@@ -258,10 +258,11 @@ def verify_release_inventory(oracle_dir: Path, releases_path: Path, summary: dic
         raise ValueError("native oracle header identity differs from the decoded summary")
     native_kg = read_header(header_path, endian)["release_mass_kg"]
     requested_kg = requested_release_mass_kg(releases_path)
-    if not (native_kg > 0 and math.isclose(native_kg, requested_kg, rel_tol=1e-7)):
+    if not (0 < native_kg < math.inf and math.isclose(native_kg, requested_kg, rel_tol=1e-7)):
         raise ValueError(f"oracle header {native_kg:.12g} kg vs fixture {requested_kg:.12g} kg")
-    if native_kg != summary.get("release_mass_kg"):
-        raise ValueError(f"oracle summary inventory {summary.get('release_mass_kg')!r} kg "
+    reported_kg = summary.get("release_mass_kg")
+    if type(reported_kg) not in (int, float) or native_kg != reported_kg:
+        raise ValueError(f"oracle summary inventory {reported_kg!r} kg "
                          f"differs from native header {native_kg:.12g} kg")
 
 
@@ -434,7 +435,7 @@ def main() -> None:
     last_weighted = weighted_sums(last, header)
     requested_kg = requested_release_mass_kg(Path(args.releases))
     mass_kg = header["release_mass_kg"]
-    if not (mass_kg > 0 and math.isclose(mass_kg, requested_kg, rel_tol=1e-7)):
+    if not (0 < mass_kg < math.inf and math.isclose(mass_kg, requested_kg, rel_tol=1e-7)):
         raise SystemExit(f"oracle header release inventory {mass_kg:.12g} kg differs from RELEASES {requested_kg:.12g} kg")
 
     summary = {

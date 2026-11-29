@@ -52,6 +52,7 @@ class OracleReleaseInventoryTest(unittest.TestCase):
 
             for variant, declared, expected_error in (
                 ("corrected", 1024, None),
+                ("corrected", True, "oracle summary inventory True kg"),
                 ("legacy", 1024000, "1024000 kg vs fixture 1024 kg"),
                 ("legacy", 1024, "1024000 kg vs fixture 1024 kg"),
             ):

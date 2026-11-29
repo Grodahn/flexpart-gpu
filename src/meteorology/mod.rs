@@ -13,6 +13,7 @@ mod grid;
 mod quantization;
 mod schema;
 mod snapshot;
+mod terrain_following;
 mod time;
 
 pub mod accumulation;
@@ -36,6 +37,9 @@ pub use quantization::{
     GRIB1_GRID_SIMPLE_ENCODING, LARGE_SCALE_PRECIPITATION_PARAM_ID, MARS_CLASS_OPERATIONAL,
     SOURCE_UNIT_METRE,
 };
-pub use schema::{ContractError, SchemaIdentity, SCHEMA_ID, SCHEMA_VERSION};
+pub use schema::{ContractError, SchemaIdentity, SCHEMA_ID, SCHEMA_V1, SCHEMA_VERSION};
 pub use snapshot::{Provenance, Snapshot};
+pub use terrain_following::{
+    TerrainFollowingComponent, TerrainFollowingGeometry, TerrainFollowingVolume,
+};
 pub use time::{Accumulation, Calendar, FieldTime, TemporalKind};

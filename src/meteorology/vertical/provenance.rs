@@ -1,6 +1,6 @@
 //! Canonical transform identity and serialized input lineage.
 
-use super::super::{Snapshot, VerticalOrdering, VerticalReference, SCHEMA_ID, SCHEMA_VERSION};
+use super::super::{Snapshot, VerticalOrdering, VerticalReference};
 use super::VerticalTransformError;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -28,8 +28,8 @@ impl VerticalTransformProvenance {
     /// Bind derived geometry to its immutable Snapshot and existing algorithm identities.
     pub(super) fn from_snapshot(snapshot: &Snapshot) -> Result<Self, VerticalTransformError> {
         Ok(Self {
-            source_schema_id: SCHEMA_ID.to_string(),
-            source_schema_version: SCHEMA_VERSION,
+            source_schema_id: snapshot.schema.id.clone(),
+            source_schema_version: snapshot.schema.version,
             source_snapshot_sha256: sha256_serialized(snapshot, "canonical_snapshot")?,
             source_vertical_ordering: snapshot.vertical_coordinate.ordering,
             source_level_count: snapshot.vertical_coordinate.level_values.len(),

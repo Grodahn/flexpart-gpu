@@ -3,7 +3,7 @@
 //! Derived runtime geometry and actual-local-pressure reconstruction belong
 //! to `vertical`; this module only checks the serialized coordinate contract.
 
-use super::{ContractError, FieldId};
+use super::{ContractError, FieldId, HorizontalGrid, TerrainFollowingGeometry, SCHEMA_V1};
 use serde::{Deserialize, Serialize};
 
 /// Records native levels and optional hybrid interfaces before runtime derivation.
@@ -23,6 +23,9 @@ pub struct VerticalCoordinate {
     pub reference_surface_pressure_pa: Option<f32>,
     #[serde(default)]
     pub surface_pressure_dependency: Option<FieldId>,
+    /// Column-varying source geometry carried only by schema v2.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terrain_following: Option<TerrainFollowingGeometry>,
 }
 
 /// Identifies the physical quantity represented by native vertical levels.
@@ -32,6 +35,8 @@ pub enum VerticalCoordinateKind {
     GeometricHeight,
     Pressure,
     HybridSigmaPressure,
+    /// Source heights at every interface of every horizontal column.
+    HeightBasedTerrainFollowing,
 }
 
 /// Identifies the datum of native height or model-coordinate metadata.
@@ -60,7 +65,17 @@ pub enum VerticalStaggering {
     LevelInterface,
 }
 
-pub(super) fn validate_vertical(vertical: &VerticalCoordinate) -> Result<(), ContractError> {
+pub(super) fn validate_vertical<'a>(
+    vertical: &'a VerticalCoordinate,
+    schema_version: u32,
+    grid: &HorizontalGrid,
+) -> Result<Option<&'a TerrainFollowingGeometry>, ContractError> {
+    if vertical.kind == VerticalCoordinateKind::HeightBasedTerrainFollowing {
+        return validate_terrain_following(vertical, schema_version, grid).map(Some);
+    }
+    if vertical.terrain_following.is_some() {
+        return Err(ContractError::UnexpectedTerrainFollowingGeometry);
+    }
     if vertical.level_values.is_empty()
         || vertical.level_values.iter().any(|value| !value.is_finite())
         || !monotonic(&vertical.level_values, vertical.ordering)
@@ -77,6 +92,9 @@ pub(super) fn validate_vertical(vertical: &VerticalCoordinate) -> Result<(), Con
     }
 
     match vertical.kind {
+        VerticalCoordinateKind::HeightBasedTerrainFollowing => {
+            return Err(ContractError::InvalidVerticalCoordinate);
+        }
         VerticalCoordinateKind::GeometricHeight => {
             if vertical.reference == VerticalReference::ModelNative
                 || vertical.hybrid_a_interface_pa.is_some()
@@ -146,7 +164,35 @@ pub(super) fn validate_vertical(vertical: &VerticalCoordinate) -> Result<(), Con
             }
         }
     }
-    Ok(())
+    Ok(None)
+}
+
+fn validate_terrain_following<'a>(
+    vertical: &'a VerticalCoordinate,
+    schema_version: u32,
+    grid: &HorizontalGrid,
+) -> Result<&'a TerrainFollowingGeometry, ContractError> {
+    if schema_version == SCHEMA_V1 {
+        return Err(ContractError::TerrainFollowingRequiresSchemaV2);
+    }
+    if vertical.reference != VerticalReference::AboveMeanSeaLevel {
+        return Err(ContractError::InvalidTerrainFollowingReference);
+    }
+    if !vertical.level_values.is_empty()
+        || vertical.interface_values.is_some()
+        || vertical.hybrid_a_interface_pa.is_some()
+        || vertical.hybrid_b_interface.is_some()
+        || vertical.reference_surface_pressure_pa.is_some()
+        || vertical.surface_pressure_dependency.is_some()
+    {
+        return Err(ContractError::ConflictingTerrainFollowingCoordinates);
+    }
+    let geometry = vertical
+        .terrain_following
+        .as_ref()
+        .ok_or(ContractError::MissingTerrainFollowingGeometry)?;
+    geometry.validate_volumes(grid)?;
+    Ok(geometry)
 }
 
 fn vertical_close(actual: f32, expected: f32) -> bool {

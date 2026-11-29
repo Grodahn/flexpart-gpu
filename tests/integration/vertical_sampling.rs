@@ -121,6 +121,7 @@ fn snapshot_ordered(ordering: VerticalOrdering, nz: usize) -> Snapshot {
             hybrid_b_interface: Some(b),
             reference_surface_pressure_pa: Some(surface_pa),
             surface_pressure_dependency: Some(FieldId::SurfacePressure),
+            terrain_following: None,
         },
         fields: vec![
             surface_field(

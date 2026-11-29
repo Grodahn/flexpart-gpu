@@ -1,6 +1,7 @@
-# Canonical meteorology contract (schema v1)
+# Canonical meteorology contract
 
-Issue: #29 / RISK-03.3G-10a  
+Issues: #29 / RISK-03.3G-10a and #241 / terrain-following source geometry
+
 Parent: #12
 
 ## Boundary
@@ -14,7 +15,9 @@ provider sign conventions must be normalized before a Snapshot is accepted.
 Schema identity:
 
 - id: flexpart-gpu.canonical-meteorology
-- version: 1
+- current version: 2
+- accepted versions: 1 and 2. Existing schema-v1 snapshots retain their version,
+  field layout, validation and serialized representation.
 
 The stable Rust API lives in `src/meteorology/mod.rs`. Private metadata owners
 implement the contract: `field.rs` owns the matrix/layout/requirements, `schema.rs`
@@ -73,6 +76,63 @@ and derived runtime geometry retain their existing domain modules.
   interval end is the common snapshot validity time. Mixed dynamic times/calendars fail closed.
 - Unknown calendars or enum values fail deserialization. Supported calendars in v1 are
   Gregorian and proleptic Gregorian.
+
+## Schema v2 terrain-following source geometry
+
+`vertical_coordinate.kind = "height_based_terrain_following"` admits the
+column-varying half-level geometry established by the [ICON-EU decision (#231)](research/icon-eu-vertical-231.md).
+Its reference is `above_mean_sea_level`. `ordering` declares the stored
+height direction for both volumes. ICON-EU retains its original top-to-bottom
+order (`decreasing`). `level_values` is empty and the legacy interface profile,
+hybrid coefficients and reference surface-pressure metadata are absent or null.
+
+`vertical_coordinate.terrain_following` is required for this kind and gives
+the sole paths to the two source volumes:
+
+| Member | Shape | Location | Unit and time |
+| --- | --- | --- | --- |
+| `half_level_height` | `[nx, ny, half_level_count]` | Cell center horizontally, `level_interface` vertically | meters ASL, static |
+| `model_level_pressure` | `[nx, ny, half_level_count - 1]` | Cell center horizontally, `level_center` vertically | pascals, instantaneous |
+
+Both volumes carry explicit `axis_order = ["x", "y", "z"]` and
+`storage_order = "x_fastest"`. Full level `k` belongs between half levels `k`
+and `k+1`. At least two half levels are required. Each volume supplies its
+original `vertical_grid_id` as 32 lowercase hexadecimal digits with a nonzero
+value. The IDs must match. For ICON-EU this is GRIB2 `uuidOfVGrid`; decoding
+and checking the identities of the original messages belongs to the adapter.
+
+Canonical `orography` (m ASL) and `surface_pressure` (Pa) are mandatory fields
+on the same horizontal grid regardless of the caller's requirements. The
+dynamic pressure volume shares the validity time and calendar of
+`surface_pressure`. In every column, half-level heights are strictly monotone
+in the declared order. The lowest half level equals orography exactly after
+exact promotion of the canonical surface value from `f32` to `f64`. Full-level
+pressures are strictly positive and strictly increase toward the surface, and
+even the lowest full-level pressure must be strictly below surface pressure.
+Validation checks finite values, layout, units, staggering and time metadata
+before comparing columns. Column and level indices in errors are zero-based.
+
+The two native volumes use `f64` because some decoded #231 HHL and pressure
+values cannot be represented exactly in `f32`. The two existing surface
+fields retain the canonical `f32` representation. The exact terrain equality
+rejects any surface height that cannot be represented by that surface field.
+An independent `pressure` entry in the snapshot's ordinary field list
+conflicts with the nested source volume and is rejected. The P0 field matrix
+continues to describe existing physics-ready fields and requirements.
+
+This kind supplies source geometry only. Runtime AGL and full-level height
+derivation belongs to #243. Interface pressure remains unsupported by this
+contract (#242), and native vertical velocity remains owned by #234.
+The existing hybrid runtime rejects terrain-following coordinates. The
+runtime run-manifest writer remains bound to the schema-v1 fixture used by its
+existing consumers. Snapshot provenance reports the actual supplied version.
+
+`cargo test --test terrain_following_contract` checks all seven retained
+columns from the pinned [#231 decoded evidence](../fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json).
+Each round trip compares the raw bits of all 75 half-level heights and
+74 model-level pressures with the decoded source values. The same tests
+exercise both storage directions and typed validation failures. The #29
+compatibility gate is `cargo test --test meteorology_contract`.
 
 ## P0 field matrix
 

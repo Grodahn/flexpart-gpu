@@ -12,7 +12,7 @@ use super::time::validate_time;
 use super::{
     Axis, Calendar, ContractError, Field, FieldId, HorizontalGrid, HorizontalStaggering,
     Requirements, SchemaIdentity, TemporalKind, VerticalCoordinate, VerticalCoordinateKind,
-    VerticalStaggering, SCHEMA_ID, SCHEMA_VERSION,
+    VerticalStaggering, SCHEMA_ID, SCHEMA_V1, SCHEMA_VERSION,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
@@ -36,13 +36,18 @@ impl Snapshot {
     /// Validate schema, dimensions, units, signs, time semantics and required fields.
     ///
     /// # Errors
-    /// Returns ContractError for any ambiguous, missing, unsupported or inconsistent input.
+    /// Returns `ContractError` for any ambiguous, missing, unsupported or inconsistent input.
     pub fn validate(&self, requirements: &Requirements) -> Result<(), ContractError> {
-        if self.schema.id != SCHEMA_ID || self.schema.version != SCHEMA_VERSION {
+        if self.schema.id != SCHEMA_ID || !matches!(self.schema.version, SCHEMA_V1 | SCHEMA_VERSION)
+        {
             return Err(ContractError::UnsupportedSchema);
         }
         validate_grid(&self.horizontal_grid)?;
-        validate_vertical(&self.vertical_coordinate)?;
+        let geometry = validate_vertical(
+            &self.vertical_coordinate,
+            self.schema.version,
+            &self.horizontal_grid,
+        )?;
 
         let mut seen = BTreeSet::new();
         let mut dynamic_time_anchor: Option<(Calendar, i64)> = None;
@@ -69,6 +74,22 @@ impl Snapshot {
             return Err(ContractError::MissingRequiredField(
                 FieldId::SurfacePressure,
             ));
+        }
+        if let Some(geometry) = geometry {
+            let required_surface = |id| {
+                self.fields
+                    .iter()
+                    .find(|field| field.id == id)
+                    .ok_or(ContractError::MissingRequiredField(id))
+            };
+            if seen.contains(&FieldId::Pressure) {
+                return Err(ContractError::ConflictingTerrainFollowingPressure);
+            }
+            geometry.validate_columns(
+                self.vertical_coordinate.ordering,
+                required_surface(FieldId::Orography)?,
+                required_surface(FieldId::SurfacePressure)?,
+            )?;
         }
 
         for id in &requirements.required_fields {
@@ -131,7 +152,13 @@ impl Snapshot {
             )
         } else if field.id.is_3d() {
             let nz = match field.vertical_staggering {
-                VerticalStaggering::LevelCenter => self.vertical_coordinate.level_values.len(),
+                VerticalStaggering::LevelCenter => self
+                    .vertical_coordinate
+                    .terrain_following
+                    .as_ref()
+                    .map_or(self.vertical_coordinate.level_values.len(), |geometry| {
+                        geometry.half_level_count - 1
+                    }),
                 VerticalStaggering::LevelInterface => self
                     .vertical_coordinate
                     .interface_values
@@ -240,6 +267,7 @@ mod tests {
                 hybrid_b_interface: None,
                 reference_surface_pressure_pa: None,
                 surface_pressure_dependency: None,
+                terrain_following: None,
             },
             fields: vec![
                 field(FieldId::WindU, vec![1.0; 4]),
@@ -558,6 +586,7 @@ mod tests {
             hybrid_b_interface: Some(vec![0.0, 0.5, 1.0]),
             reference_surface_pressure_pa: Some(100_000.0),
             surface_pressure_dependency: Some(FieldId::SurfacePressure),
+            terrain_following: None,
         };
 
         assert_eq!(
@@ -579,6 +608,7 @@ mod tests {
             hybrid_b_interface: Some(vec![0.0, 0.5, 1.0]),
             reference_surface_pressure_pa: Some(100_000.0),
             surface_pressure_dependency: Some(FieldId::SurfacePressure),
+            terrain_following: None,
         };
 
         assert_eq!(
@@ -600,6 +630,7 @@ mod tests {
             hybrid_b_interface: Some(vec![0.0, 0.5, 1.0]),
             reference_surface_pressure_pa: Some(100_000.0),
             surface_pressure_dependency: None,
+            terrain_following: None,
         };
 
         assert_eq!(
@@ -621,6 +652,7 @@ mod tests {
             hybrid_b_interface: Some(vec![0.0, 0.5, 1.0]),
             reference_surface_pressure_pa: Some(100_000.0),
             surface_pressure_dependency: Some(FieldId::SurfacePressure),
+            terrain_following: None,
         };
 
         assert_eq!(

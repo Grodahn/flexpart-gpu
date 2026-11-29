@@ -82,6 +82,11 @@ pub const SETTLING_DIAMETER_MIN_UM: f64 = 0.1;
 /// Declared valid particle diameter domain [um] (spherical carriers only).
 pub const SETTLING_DIAMETER_MAX_UM: f64 = 100.0;
 
+// Keep the original REAL bin endpoints separated from one another and well
+// inside the finite range when part0 evaluates d * sigma**(±3).
+const SETTLING_SIGMA_MIN: f64 = 1.01;
+const SETTLING_SIGMA_MAX: f64 = 10.0;
+
 /// Declared valid particle density domain [kg/m3].
 pub const SETTLING_DENSITY_MIN_KG_M3: f32 = 500.0;
 /// Declared valid particle density domain [kg/m3].
@@ -176,6 +181,9 @@ pub enum GpuSettlingError {
     /// GPU output is non-finite where the oracle is finite.
     #[error("non-finite GPU settling output")]
     NonFiniteOutputValue,
+    /// Spherical aerosol settling must give a strictly downward velocity.
+    #[error("GPU aerosol settling output must be strictly negative, got {0} m/s")]
+    NonDownwardOutputValue(f32),
     /// Candidate revision must be a 40-character lowercase Git SHA.
     #[error("candidate revision must be a 40-character lowercase Git SHA, got {value}")]
     InvalidCandidateRevision {
@@ -241,9 +249,12 @@ impl SettlingCarrier {
         }
         if species
             .relative_diffusivity
-            .is_some_and(|value| value > 0.0)
+            .is_some_and(|value| !value.is_finite() || value > 0.0)
         {
-            return Err(invalid("PRELDIFF > 0 identifies a gas carrier".to_string()));
+            return Err(invalid(
+                "supplied PRELDIFF must be finite and non-positive for an aerosol carrier"
+                    .to_string(),
+            ));
         }
         let density = species.particle_density_kg_m3.ok_or_else(|| {
             invalid("missing PDENSITY (settling requires an aerosol carrier)".to_string())
@@ -251,11 +262,15 @@ impl SettlingCarrier {
         let diameter = species.mean_diameter_um.ok_or_else(|| {
             invalid("missing PDIA (settling requires a positive diameter)".to_string())
         })?;
+        // The #10 metre-to-micrometre multiplication can round a decimal
+        // endpoint by one f64 ULP (for example, PDIA=1e-7 m).
+        let diameter_bounds =
+            SETTLING_DIAMETER_MIN_UM.next_down()..=SETTLING_DIAMETER_MAX_UM.next_up();
         if !density.is_finite()
             || !(f64::from(SETTLING_DENSITY_MIN_KG_M3)..=f64::from(SETTLING_DENSITY_MAX_KG_M3))
                 .contains(&density)
             || !diameter.is_finite()
-            || !(SETTLING_DIAMETER_MIN_UM..=SETTLING_DIAMETER_MAX_UM).contains(&diameter)
+            || !diameter_bounds.contains(&diameter)
         {
             return Err(invalid(
                 "PDENSITY/PDIA outside the declared domain".to_string(),
@@ -263,11 +278,11 @@ impl SettlingCarrier {
         }
         if !species
             .diameter_sigma
-            .is_some_and(|sigma| sigma.is_finite() && sigma > 1.0)
+            .is_some_and(|sigma| (SETTLING_SIGMA_MIN..=SETTLING_SIGMA_MAX).contains(&sigma))
         {
-            return Err(invalid(
-                "PDSIGMA must be finite and greater than 1".to_string(),
-            ));
+            return Err(invalid(format!(
+                "PDSIGMA must be in [{SETTLING_SIGMA_MIN}, {SETTLING_SIGMA_MAX}] for settling"
+            )));
         }
         #[allow(clippy::cast_possible_truncation)]
         let carrier = Self {
@@ -511,8 +526,7 @@ impl SettlingVelocityKernel {
 /// state; invalid inputs fail closed on the host and never reach the device.
 #[derive(Debug)]
 pub struct SettlingQueryBuffers {
-    /// Packed queries.
-    pub buffer: wgpu::Buffer,
+    buffer: wgpu::Buffer,
     query_count: usize,
 }
 
@@ -550,10 +564,6 @@ impl SettlingVelocityOutput {
 pub struct SettlingUniforms {
     buffer: wgpu::Buffer,
     params: SettlingParamsRaw,
-}
-
-fn storage_usage() -> wgpu::BufferUsages {
-    wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC
 }
 
 fn validate_storage_size(
@@ -627,7 +637,7 @@ pub fn create_settling_query_buffers(
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("settling_queries"),
             contents: bytemuck::cast_slice(queries),
-            usage: storage_usage(),
+            usage: wgpu::BufferUsages::STORAGE,
         });
     pop_device_error_scopes(&ctx.device, "query upload")?;
     Ok(SettlingQueryBuffers {
@@ -665,7 +675,7 @@ pub fn create_settling_output_buffer(
     let buffer = ctx.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("settling_output"),
         size,
-        usage: storage_usage(),
+        usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
         mapped_at_creation: false,
     });
     pop_device_error_scopes(&ctx.device, "output allocation")?;
@@ -821,12 +831,12 @@ pub fn dispatch_settling_velocities_and_wait(
 
 /// Explicit D2H readback of settling velocities.
 ///
-/// Allowed only at validation/output boundaries. Fails closed on non-finite
-/// values; the length check itself never hides a device failure.
+/// Allowed only at validation/output boundaries. An unwritten (zero-filled)
+/// aerosol output, non-finite value or non-downward velocity fails closed.
 ///
 /// # Errors
 /// Forwards [`GpuSettlingError::Buffer`] from staging and mapping, or
-/// [`GpuSettlingError::NonFiniteOutputValue`] for non-finite outputs.
+/// an invalid-output error for non-finite or non-downward velocities.
 pub async fn download_settling_velocities(
     ctx: &GpuContext,
     output: &SettlingVelocityOutput,
@@ -838,6 +848,9 @@ pub async fn download_settling_velocities(
         if !value.is_finite() {
             return Err(GpuSettlingError::NonFiniteOutputValue);
         }
+        if *value >= 0.0 {
+            return Err(GpuSettlingError::NonDownwardOutputValue(*value));
+        }
     }
     Ok(values)
 }
@@ -847,12 +860,12 @@ pub async fn download_settling_velocities(
 /// Isolated oracle-verification workflow. Revalidates [`SettlingQuery`]
 /// inputs before upload, executes the WGSL kernel,
 /// reads back at an explicit validation boundary and fails closed on
-/// non-finite outputs. No CPU fallback exists: any GPU failure surfaces as
+/// invalid outputs. No CPU fallback exists: any GPU failure surfaces as
 /// an error.
 ///
 /// # Errors
 /// Returns [`GpuSettlingError`] for empty queries, buffer/GPU failures or
-/// non-finite outputs.
+/// invalid outputs.
 pub async fn compute_settling_velocities_gpu(
     ctx: &GpuContext,
     queries: &[SettlingQuery],

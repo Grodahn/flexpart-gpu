@@ -24,6 +24,15 @@ run-window clipping or short-window collapse. See the
 
 ---
 
+### 2026-11-29 - Validate the spherical settling input and evidence contract (#35)
+
+The isolated GPU operator accepts spherical aerosol carriers within the
+[documented domain](science/settling.md), including a geometric width of
+1.01 to 10 for the pinned one-bin reduction. Broader widths require separate
+validation. The paired test loads the #10 species diameter in metres at both
+domain endpoints. Unwritten device output fails readback. The recorded replay
+requires byte-identical raw output from the pristine pinned routines.
+
 ### 2026-11-28 - Account for stable forward release and horizontal exits (#38)
 
 **Impact** - physics and numerics. Regional forward trajectories now terminate

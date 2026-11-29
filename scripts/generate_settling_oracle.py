@@ -12,7 +12,7 @@ is built in retained scratch; the reference checkout is never modified. Raw
 outputs, source/object/build identities and the executable are retained.
 
 Usage:
-    python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart [--check]
+    python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart [--check | --replay]
 """
 
 from __future__ import annotations
@@ -22,6 +22,7 @@ import hashlib
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -32,6 +33,8 @@ ORACLE_DIR = PROJECT_ROOT / "oracle"
 FIXTURE_DIR = PROJECT_ROOT / "fixtures" / "settling"
 HARNESS = ORACLE_DIR / "settling_oracle.f90"
 PINNED_MANIFEST = PROJECT_ROOT / "reference" / "flexpart-11.1.json"
+PINNED_SOURCE_FILES = ("settling_mod.f90", "drydepo_mod.f90", "par_mod.f90", "readoptions_mod.f90")
+ORACLE_IMPLEMENTATION = "FLEXPART-11.1 settling_mod::get_settling (sphere)"
 
 # Canonical vectors spanning the declared #35 valid domain and regime
 # boundaries (Cunningham slip below ~1 um, Stokes/Clift-Gauvin Re=0.02
@@ -168,6 +171,10 @@ def audit_fixtures() -> None:
         raise ValueError("canonical inputs, units or domain differ from the declared contract")
     if oracle["schema"] != {"id": "flexpart-gpu.settling-oracle", "version": 1}:
         raise ValueError("unsupported oracle schema")
+    if (oracle["pinned_implementation"] != ORACLE_IMPLEMENTATION
+            or oracle["harness"] != "oracle/settling_oracle.f90"
+            or oracle["raw_output"] != "fixtures/settling/oracle-output-v1.txt"):
+        raise ValueError("unexpected direct oracle implementation or artifact path")
     if canonical["pinned_flexpart_revision"] != pinned_revision() or oracle["pinned_revision"] != pinned_revision():
         raise ValueError("unpinned fixture revision")
     if oracle["canonical_sha256"] != sha256_file(canonical_path) or oracle["output_sha256"] != sha256_bytes(raw):
@@ -185,8 +192,17 @@ def audit_fixtures() -> None:
         raise ValueError("stale build recipe")
     if provenance["checkout_clean"] is not True or provenance["executable_sha256"] != oracle["executable_sha256"]:
         raise ValueError("inconsistent source/executable provenance")
+    sources = provenance["source_files_sha256"]
+    objects = provenance["linked_objects_sha256"]
+    if set(sources) != set(PINNED_SOURCE_FILES):
+        raise ValueError("missing or unexpected pinned source file identities")
+    hashes = [provenance[key] for key in ("source_archive_sha256", "dockerfile_sha256", "executable_sha256")]
+    if (not all(re.fullmatch(r"[0-9a-f]{64}", digest) for digest in [*hashes, *sources.values(), *objects.values()])
+            or not re.fullmatch(r"sha256:[0-9a-f]{64}", provenance["docker_image_id"])
+            or not provenance["compiler"].strip()):
+        raise ValueError("invalid oracle build identity")
     for name in ("settling_mod.o", "drydepo_mod.o", "par_mod.o", "erf_mod.o"):
-        if name not in provenance["linked_objects_sha256"]:
+        if name not in objects:
             raise ValueError(f"missing linked pinned object: {name}")
     decoded = decode_outputs(raw, CANONICAL_VECTORS)
     expected = [{"id": v["id"], "settling_velocity_m_s": decoded[v["id"]]} for v in CANONICAL_VECTORS]
@@ -248,7 +264,7 @@ def run_oracle_harness(vectors: list[dict], checkout: Path) -> tuple[dict, bytes
             name: sha256_bytes(subprocess.check_output([
                 "git", "-c", f"safe.directory={checkout.resolve().as_posix()}",
                 "-C", str(checkout), "show", f"{pinned_revision()}:src/{name}",
-            ])) for name in ("settling_mod.f90", "drydepo_mod.f90", "par_mod.f90", "readoptions_mod.f90")
+            ])) for name in PINNED_SOURCE_FILES
         },
     })
     return decode_outputs(raw, vectors), raw, identity
@@ -257,15 +273,23 @@ def run_oracle_harness(vectors: list[dict], checkout: Path) -> tuple[dict, bytes
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--oracle-checkout", type=Path, default=Path(os.environ.get("FLEXPART_DIR", PROJECT_ROOT.parent / "flexpart")))
-    parser.add_argument("--check", action="store_true", help="verify fixtures match harness")
-    parser.add_argument("--audit", action="store_true", help="audit frozen fixtures without Docker")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify fixtures and build identities match")
+    mode.add_argument("--replay", action="store_true", help="require byte-identical outputs and retain this build's separate provenance")
+    mode.add_argument("--audit", action="store_true", help="audit frozen fixtures without Docker")
     args = parser.parse_args()
+    replay_path = PROJECT_ROOT / "target" / "settling-oracle" / "replay.json"
+    if args.replay:
+        replay_path.unlink(missing_ok=True)
     if args.audit:
         audit_fixtures()
         print("settling fixture audit passed")
         return 0
 
-    FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
+    if args.check or args.replay:
+        audit_fixtures()
+    else:
+        FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
     canonical_path = FIXTURE_DIR / "canonical-vectors-v1.json"
     oracle_path = FIXTURE_DIR / "oracle-v1.json"
 
@@ -277,7 +301,7 @@ def main() -> int:
     executable_sha = provenance["executable_sha256"]
     oracle_doc = {
         "schema": {"id": "flexpart-gpu.settling-oracle", "version": 1},
-        "pinned_implementation": "FLEXPART-11.1 settling_mod::get_settling (sphere)",
+        "pinned_implementation": ORACLE_IMPLEMENTATION,
         "pinned_revision": pinned_revision(),
         "harness": "oracle/settling_oracle.f90",
         "harness_sha256": sha256_bytes(HARNESS.read_bytes().replace(b"\r\n", b"\n")),
@@ -293,6 +317,19 @@ def main() -> int:
     oracle_sha = sha256_bytes(raw_output)
     oracle_doc["output_sha256"] = oracle_sha
     oracle_bytes = json.dumps(oracle_doc, indent=2, sort_keys=True).encode()
+
+    if args.replay:
+        frozen = json.loads(oracle_path.read_bytes())
+        # The tar container can differ with the git version. The clean pinned
+        # tree and archived source bytes are verified before accepting output.
+        if provenance["source_files_sha256"] != frozen["provenance"]["source_files_sha256"]:
+            raise ValueError("replayed pinned source file hashes differ")
+        if (canonical_path.read_bytes() != canonical_bytes
+                or (FIXTURE_DIR / "oracle-output-v1.txt").read_bytes() != raw_output):
+            raise ValueError("replayed inputs or raw Fortran output differ from the frozen fixture")
+        replay_path.write_bytes(oracle_bytes)
+        print(f"settling replay matched {len(outputs)} rows byte-for-byte, sha256={oracle_sha}; {replay_path}")
+        return 0
 
     if args.check:
         existing = json.loads(oracle_path.read_text(encoding="utf-8"))

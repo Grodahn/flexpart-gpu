@@ -223,6 +223,10 @@ fn test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff() {
         include_bytes!("../fixtures/meteorology/era5-etex-native-omega-v1.decision.json");
     let decision: serde_json::Value = serde_json::from_slice(decision_bytes).unwrap();
     let decision_sha256 = format!("{:x}", Sha256::digest(decision_bytes));
+    let source_semantics = &decision["native_source"];
+    assert_eq!(source_semantics["units"], "Pa/s");
+    assert_eq!(source_semantics["sign"], "positive_pressure_increasing");
+    assert_eq!(source_semantics["vertical_staggering"], "level_center");
     assert_eq!(evidence.sources.len(), 2);
     for (source, file) in evidence.sources.iter().zip([DAY_ONE, DAY_TWO]) {
         assert_eq!(source.file, file);
@@ -239,7 +243,18 @@ fn test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff() {
                 OmegaHandoff::RequiresPreprocessing
             );
             let provenance = diagnostic.provenance();
-            assert_eq!(provenance["omega"]["handoff"], decision["status"]);
+            let omega_metadata = &provenance["omega"];
+            assert_eq!(omega_metadata["parameter_id"], 135);
+            assert_eq!(omega_metadata["parameter_id"], source_semantics["param_id"]);
+            assert_eq!(omega_metadata["shape"], serde_json::json!([65, 41, 137]));
+            assert_eq!(omega_metadata["unit"], "pascal_per_second");
+            assert_eq!(omega_metadata["sign"], source_semantics["sign"]);
+            assert_eq!(omega_metadata["vertical_reference"], "model_native");
+            assert_eq!(
+                omega_metadata["vertical_staggering"],
+                source_semantics["vertical_staggering"]
+            );
+            assert_eq!(omega_metadata["handoff"], decision["status"]);
             assert_eq!(provenance["omega"]["decision_sha256"], decision_sha256);
             assert_eq!(
                 provenance["omega"]["volume_f32_le_sha256"],

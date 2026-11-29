@@ -611,7 +611,7 @@ fn decode_verified(
         });
     }
     let snapshot = Snapshot {
-        schema: SchemaIdentity::default(),
+        schema: SchemaIdentity::v1(),
         horizontal_grid: HorizontalGrid {
             nx: NX,
             ny: NY,
@@ -655,6 +655,7 @@ fn vertical(pv: &[f64]) -> VerticalCoordinate {
         hybrid_b_interface: Some(b.iter().copied().map(narrow).collect()),
         reference_surface_pressure_pa: Some(REFERENCE_SURFACE_PRESSURE_PA),
         surface_pressure_dependency: Some(FieldId::SurfacePressure),
+        terrain_following: None,
     }
 }
 

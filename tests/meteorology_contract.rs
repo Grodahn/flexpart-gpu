@@ -1,9 +1,12 @@
 use flexpart_gpu::meteorology::{
-    ContractError, FieldId, Requirements, Snapshot, StorageOrder, SCHEMA_ID, SCHEMA_VERSION,
+    ContractError, FieldId, Requirements, Snapshot, StorageOrder, SCHEMA_ID, SCHEMA_V1,
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{fs, process::Command};
+
+#[path = "meteorology_contract/terrain_following.rs"]
+mod terrain_following;
 
 /// Pinned SHA-256 of the checked-in real-data fixture at commit time.
 ///
@@ -47,7 +50,7 @@ fn checked_in_synthetic_fixture_validates_and_roundtrips() {
         .validate(&Requirements::advection())
         .expect("checked-in canonical fixture must validate");
 
-    assert_eq!(snapshot.provenance().schema_version, SCHEMA_VERSION);
+    assert_eq!(snapshot.provenance().schema_version, SCHEMA_V1);
 
     let encoded = serde_json::to_string(&snapshot).expect("serialize canonical fixture");
     let decoded: Snapshot = serde_json::from_str(&encoded).expect("roundtrip canonical fixture");
@@ -64,8 +67,8 @@ fn checked_in_real_data_fixture_validates_and_roundtrips() {
         .expect("checked-in real-data fixture must validate its own requirement set");
 
     assert_eq!(snapshot.schema.id, SCHEMA_ID);
-    assert_eq!(snapshot.schema.version, SCHEMA_VERSION);
-    assert_eq!(snapshot.provenance().schema_version, SCHEMA_VERSION);
+    assert_eq!(snapshot.schema.version, SCHEMA_V1);
+    assert_eq!(snapshot.provenance().schema_version, SCHEMA_V1);
 
     // The native ERA5 snapshot carries exactly wind, temperature, humidity and
     // surface pressure: canonical 3-D pressure and upward-positive vertical
@@ -163,7 +166,7 @@ fn real_data_fixture_provenance_metadata_is_present_and_consistent() {
     // Canonical schema identity must be shared by artifact and provenance and
     // must match the snapshot itself (fail closed on any drift).
     assert_eq!(provenance.schema.id, SCHEMA_ID);
-    assert_eq!(provenance.schema.version, SCHEMA_VERSION);
+    assert_eq!(provenance.schema.version, SCHEMA_V1);
     assert_eq!(provenance.schema.id, snapshot.schema.id);
     assert_eq!(provenance.schema.version, snapshot.schema.version);
 

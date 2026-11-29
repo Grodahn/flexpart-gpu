@@ -69,6 +69,7 @@ fn vertical() -> VerticalCoordinate {
         hybrid_b_interface: Some(vec![0.39, 0.58, 0.77, 1.0]),
         reference_surface_pressure_pa: Some(100000.0),
         surface_pressure_dependency: Some(FieldId::SurfacePressure),
+        terrain_following: None,
     }
 }
 

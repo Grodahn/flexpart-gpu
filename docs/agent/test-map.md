@@ -85,6 +85,7 @@ Choose the subdomain; do not run every row for one field edit.
 | Surface | Fast focused check | Required device/oracle evidence |
 | --- | --- | --- |
 | Canonical metadata | `cargo test --lib meteorology::field::tests` and `cargo test --lib meteorology::snapshot::tests`, then `cargo test --test meteorology_contract` | Host schema and compact/pretty serialized-byte regression only; [contract](../meteorology-contract.md). |
+| Terrain-following source schema v2 (#241) | `cargo test --test meteorology_contract --test icon_eu_vertical_geometry --test vertical_geometry_contract` | Bitwise round trips from all seven pinned #231 columns, typed rejection tests and schema-v1 byte/provenance preservation; [contract](../meteorology-contract.md#schema-v2-terrain-following-source-geometry). |
 | Horizontal | `cargo test --test horizontal_gpu test_gpu_interior_matches_oracle -- --exact` | Stable full `cargo test --test horizontal_gpu`; fresh horizontal report tied to revision and interpolation pin. |
 | Vertical / W | `cargo test --test vertical_gpu` | Use `FLEXPART_GPU_REQUIRE_VERTICAL=1` for required execution; per-scenario reports checked by software CI. [Private owners and focused evidence](#gpu-vertical), [spatial contract](../interpolation-contract.md). |
 | Instantaneous time | `cargo test --test temporal_gpu test_gpu_linear_interior_interpolation -- --exact` | `cargo test --test temporal_gpu test_gpu_vs_oracle_parity -- --exact`; temporal report and paired row evidence. |

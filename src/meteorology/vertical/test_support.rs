@@ -57,6 +57,7 @@ pub(super) fn hybrid_snapshot(ordering: VerticalOrdering) -> Snapshot {
             hybrid_b_interface: Some(b),
             reference_surface_pressure_pa: Some(100_000.0),
             surface_pressure_dependency: Some(FieldId::SurfacePressure),
+            terrain_following: None,
         },
         fields: vec![
             Field {
@@ -199,6 +200,7 @@ pub(super) fn eta_dot_snapshot(ordering: VerticalOrdering) -> Snapshot {
             hybrid_b_interface: Some(b),
             reference_surface_pressure_pa: Some(100_000.0),
             surface_pressure_dependency: Some(FieldId::SurfacePressure),
+            terrain_following: None,
         },
         fields: vec![Field {
             id: FieldId::SurfacePressure,

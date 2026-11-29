@@ -5,6 +5,9 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{fs, process::Command};
 
+#[path = "meteorology_contract/terrain_following.rs"]
+mod terrain_following;
+
 /// Pinned SHA-256 of the checked-in real-data fixture at commit time.
 ///
 /// Recompute with `Get-FileHash`/`sha256sum` after regeneration and update

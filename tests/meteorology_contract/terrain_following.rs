@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;
 
 const DECODED_EVIDENCE: &str =
-    include_str!("../fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json");
+    include_str!("../../fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json");
 const EVIDENCE_SHA256_LF: &str = "6547e77ea8a33a3aecc7028934ae5e76359e22aadc661037c57b4155a5f3ace9";
 const VERTICAL_GRID_ID: &str = "f4e27f3af03da229299dca84d11c2e40";
 const ICON_GRID_SPACING_DEGREES: f64 = 0.0625;

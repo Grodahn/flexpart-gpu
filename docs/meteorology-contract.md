@@ -127,7 +127,7 @@ The existing hybrid runtime rejects terrain-following coordinates. The
 runtime run-manifest writer remains bound to the schema-v1 fixture used by its
 existing consumers. Snapshot provenance reports the actual supplied version.
 
-`cargo test --test terrain_following_contract` checks all seven retained
+`cargo test --test meteorology_contract terrain_following` checks all seven retained
 columns from the pinned [#231 decoded evidence](../fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json).
 Each round trip compares the raw bits of all 75 half-level heights and
 74 model-level pressures with the decoded source values. The same tests

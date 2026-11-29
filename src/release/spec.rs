@@ -326,8 +326,15 @@ pub struct ReleaseSpecFields {
 }
 
 #[derive(Serialize, Deserialize)]
+enum ReleaseSpecSchema {
+    #[serde(rename = "flexpart-gpu.release-spec")]
+    ReleaseSpec,
+}
+
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ReleaseSpecDocument {
+    schema: ReleaseSpecSchema,
     schema_version: u32,
     release: ReleaseSpecFields,
 }
@@ -348,6 +355,7 @@ impl Deref for ReleaseSpec {
 impl From<ReleaseSpec> for ReleaseSpecDocument {
     fn from(value: ReleaseSpec) -> Self {
         Self {
+            schema: ReleaseSpecSchema::ReleaseSpec,
             schema_version: VERSION,
             release: value.0,
         }

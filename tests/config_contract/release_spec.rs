@@ -252,6 +252,7 @@ fn test_release_spec_input_rejects_conflicts_and_missing_semantics() {
 fn test_release_spec_canonical_document_validates_version_enums_and_provenance() {
     let mut value = serde_json::to_value(&releases(POINT, &species())[0]).unwrap();
     for (path, replacement) in [
+        ("/schema", json!("flexpart-gpu.validation-case")),
         ("/schema_version", json!(2)),
         ("/release/profile/kind", json!("constant")),
         ("/release/profile/at", json!(i64::MAX)),
@@ -323,6 +324,13 @@ fn test_release_spec_forward_rejects_invalid_lane_and_unsupported_asl_before_dev
     assert!(forward_error(window, &species).contains("requires AGL"));
     let point = specs.pop().unwrap();
     assert!(forward_error(point, &species[..1]).contains("does not bind"));
+}
+
+#[test]
+fn test_release_spec_forward_rejects_subnormal_particle_mass_before_device() {
+    let species = species();
+    let point = releases(&POINT.replace("MASS_KG=8", "MASS_KG=1e-40"), &species).remove(0);
+    assert!(forward_error(point, &species).contains("outside existing f32 particle mass range"));
 }
 
 #[test]

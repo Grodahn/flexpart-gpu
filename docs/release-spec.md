@@ -6,8 +6,8 @@ The forward driver rechecks every inventory identity and lane before it
 initializes the particle store. `ValidationCaseManifest::normalize_release`
 maps the #51 v2 forward declaration to the same canonical validator.
 
-The JSON envelope is `{"schema_version":1,"release":{...}}`. Deserialization
-rejects unsupported versions, unknown fields and enum variants. A physical
+The JSON envelope is `{"schema":"flexpart-gpu.release-spec","schema_version":1,"release":{...}}`.
+Deserialization rejects unsupported schema identities or versions, unknown fields and enum variants. A physical
 interpretation change requires a new version and explicit migration.
 Normalization preserves release record order, sorts inventories by explicit
 mass slot, and canonicalizes signed zero. The typed geometry uses geographic
@@ -77,7 +77,9 @@ The oracle fixture and input-equivalence correction is tracked in [#259](https:/
 - The existing scheduler consumes explicit normalized mass rows. It accepts
   AGL and mass, with its current unseeded sampling. The spatial bounds must
   fit the release grid and the time interval must fit the run and end on a
-  scheduler tick. Its particle time and mass representations constrain the
-  usable subset of the canonical document.
+  scheduler tick. Particle times must fit the existing layout. Each positive
+  per-particle mass must be finite and normal in the existing `f32` layout.
+  [WGSL floating-point evaluation](https://www.w3.org/TR/WGSL/#floating-point-evaluation)
+  permits subnormal operands to be flushed to zero.
 - Older programmatic diagnostic and backward receptor entry points retain a
   transitional type. The production forward constructor takes `ReleaseSpec`.

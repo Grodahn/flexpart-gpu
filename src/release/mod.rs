@@ -294,11 +294,12 @@ impl ReleaseState {
             release_point: i32::try_from(index)
                 .map_err(|_| invalid("index exceeds the particle layout"))?,
         };
+        // WGSL may flush subnormal operands to zero, losing positive inventory.
         if state
             .mass_per_species_slot(state.particle_count)
             .iter()
             .zip(state.masses_kg)
-            .any(|(&mass, total)| !mass.is_finite() || (total > 0.0 && mass == 0.0))
+            .any(|(&mass, total)| !mass.is_finite() || (total > 0.0 && !mass.is_normal()))
         {
             return Err(invalid("inventory outside existing f32 particle mass range").into());
         }

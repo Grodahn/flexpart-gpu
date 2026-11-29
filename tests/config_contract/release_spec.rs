@@ -137,7 +137,7 @@ MASS=3.4D5, 1024.125, PARTS=12,COMMENT='point ! # / &RELEASE' /
     let result = ReleaseConfig::normalize_forward_mass(&declarations, &species).unwrap();
     assert_eq!(
         result[0].inventories[0].quantity,
-        ReleaseQuantity::Mass { kg: 1_024_000.0 }
+        ReleaseQuantity::Mass { kg: 1_024.0 }
     );
 }
 

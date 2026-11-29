@@ -8,8 +8,7 @@ from demonstrably equal inputs:
 - OUTGRID (OUTLON0/OUTLAT0/NUMXGRID/NUMYGRID/DXOUT/DYOUT/OUTHEIGHTS) is
   driven exclusively by the case ``output_grid`` contract.
 - RELEASES (LON/LAT/Z/PARTS) mirrors the case ``release`` exactly.
-- RELEASES MASS is the case total mass converted from kilograms (candidate
-  unit) to grams (FLEXPART unit): ``MASS_g = mass_kg * 1000``.
+- RELEASES MASS is the case total in kg for FLEXPART forward mass mode.
 - COMMAND dates follow the case ``integration`` window; turbulence,
   convection and timestepping switches follow ``oracle_command_overrides``;
   direction (LDIRECT) and output timing (LOUTSTEP/LOUTAVER/LOUTSAMPLE)
@@ -49,8 +48,7 @@ CORPUS = REPO / "fixtures" / "corpus"
 CASES = CORPUS / "cases"
 FORTRAN_OUT = CORPUS / "fortran"
 
-# FLEXPART RELEASES MASS is in grams; candidate case masses are in kilograms.
-KG_TO_G = 1000.0
+FORWARD_MASS_MAPPING = "MASS_kg = mass_kg (forward mass mode)"
 MASS_CONSISTENCY_TOLERANCE_REL = 1e-6
 
 ORACLE_EXECUTION_PROFILE_ID = "flexpart-11.1-single-thread"
@@ -1464,10 +1462,10 @@ def command_text(case_id: str, case: dict) -> str:
 def releases_text(case_id: str, case: dict, specnum: int) -> str:
     """RELEASES namelist derived from the normalized release block.
 
-    FLEXPART MASS is in grams; the candidate works in kilograms.
+    FLEXPART forward mass-mode MASS and the candidate inventory both use kg.
     """
     release = _required_release(case_id, case)
-    mass_g = case_total_mass_kg(case_id, case) * KG_TO_G
+    mass_kg = case_total_mass_kg(case_id, case)
     start_stamp, end_stamp = release_window_datetimes(case_id, case)
     idate1, itime1 = flexpart_datetime(start_stamp)
     idate2, itime2 = flexpart_datetime(end_stamp)
@@ -1491,7 +1489,7 @@ def releases_text(case_id: str, case: dict, specnum: int) -> str:
         f" Z1      =     {z1:9.3f},\n"
         f" Z2      =     {z2:9.3f},\n"
         f" ZKIND   =              {zkind},\n"
-        f" MASS    =       {mass_g:.4E},\n"
+        f" MASS    =       {mass_kg:.4E},\n"
         f" PARTS   =       {particles:10d},\n"
         f' COMMENT =    "{case_id}",\n'
         " /\n"
@@ -1785,9 +1783,9 @@ def verify_rendered_case(case_id: str, case: dict, files: dict, specnum: int) ->
     check("RELEASES ITIME2", int(namelist_value(releases, "ITIME2")), itime2)
     check("RELEASES PARTS", int(namelist_value(releases, "PARTS")), int(release["particle_count"]))
     check("RELEASES SPECNUM_REL", int(namelist_value(releases, "SPECNUM_REL")), specnum)
-    expected_g = case_total_mass_kg(case_id, case) * KG_TO_G
-    actual_g = float(namelist_value(releases, "MASS").replace("D", "E"))
-    check("RELEASES MASS_g", actual_g, expected_g, 1e-4 * expected_g)
+    expected_kg = case_total_mass_kg(case_id, case)
+    actual_kg = float(namelist_value(releases, "MASS").replace("D", "E"))
+    check("RELEASES MASS (kg)", actual_kg, expected_kg, 1e-4 * expected_kg)
 
     outgrid = files["OUTGRID"]
     output_grid = _required_output_grid(case_id, case)
@@ -1817,6 +1815,7 @@ def verify_rendered_case(case_id: str, case: dict, files: dict, specnum: int) ->
     direction = _required_simulation_direction(case_id, case)
     expected_ldirect = LDIRECT_FORWARD if direction == "forward" else LDIRECT_BACKWARD
     check("COMMAND LDIRECT", int(namelist_value(command, "LDIRECT")), expected_ldirect)
+    check("COMMAND IND_SOURCE", int(namelist_value(command, "IND_SOURCE")), 1)
     output = _required_output(case_id, case, int(overrides["lsynctime_s"]))
     check("COMMAND LOUTSTEP", int(namelist_value(command, "LOUTSTEP")), output["interval_s"])
     check("COMMAND LOUTAVER", int(namelist_value(command, "LOUTAVER")), output["averaging_window_s"])
@@ -2018,8 +2017,8 @@ def validate_and_normalize_case_for_generation(
         "release_z_m": z1,
         "particle_count": release["particle_count"],
         "candidate_mass_kg": mass_kg,
-        "mass_conversion": "MASS_g = mass_kg * 1000 (FLEXPART MASS is in grams)",
-        "oracle_mass_g": mass_kg * KG_TO_G,
+        "mass_conversion": FORWARD_MASS_MAPPING,
+        "oracle_mass_kg": mass_kg,
         "oracle_meteorology_profile": copy.deepcopy(case["oracle_meteorology_profile"]),
         "output_grid": {
             key: output_grid[key]
@@ -2102,11 +2101,11 @@ def write_case_fixtures(normalized: dict, out_root: Path = None) -> None:
     (outdir / "SPECIES").mkdir(parents=True, exist_ok=True)
 
     (outdir / "SPECIES" / f"SPECIES_{specnum:03d}").write_text(
-        files["SPECIES"], encoding="utf-8"
+        files["SPECIES"], encoding="utf-8", newline="\n"
     )
     if files["SPECIES_PROVENANCE"] is not None:
         (outdir / "SPECIES" / f"SPECIES_{specnum:03d}.PROVENANCE.txt").write_text(
-            files["SPECIES_PROVENANCE"], encoding="utf-8"
+            files["SPECIES_PROVENANCE"], encoding="utf-8", newline="\n"
         )
 
     for name in (
@@ -2119,10 +2118,10 @@ def write_case_fixtures(normalized: dict, out_root: Path = None) -> None:
         "METEO.txt",
         "INPUT_DERIVATION.json",
     ):
-        (outdir / name).write_text(files[name], encoding="utf-8")
+        (outdir / name).write_text(files[name], encoding="utf-8", newline="\n")
     if files["RESTART-NOTE.txt"] is not None:
         (outdir / "RESTART-NOTE.txt").write_text(
-            files["RESTART-NOTE.txt"], encoding="utf-8"
+            files["RESTART-NOTE.txt"], encoding="utf-8", newline="\n"
         )
     print(f"wrote preflight-verified {outdir}")
 

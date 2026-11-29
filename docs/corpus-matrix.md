@@ -29,9 +29,11 @@ overrides it.
   (`scripts/corpus/generate_fortran_fixtures.py`, recorded per case in
   `INPUT_DERIVATION.json`, checked by
   `scripts/corpus/audit_corpus_inputs.py`): OUTGRID mirrors the case domain,
-  RELEASES mirrors the case release with MASS converted kg to g
-  (`MASS_g = mass_kg * 1000`; FLEXPART MASS is in grams). FLEXPART 11.1
-  writes binary concentration output only (`grid_conc_*`); per-particle
+  RELEASES carries the case's literal kg inventory in forward mass mode
+  (`LDIRECT=1, IND_SOURCE=1`). The binary header records the release
+  inventory and the decoder checks it against RELEASES.
+  [Original executable evidence and migration](science/forward-release-mass.md).
+  The standard corpus run writes binary concentration output (`grid_conc_*`). Per-particle
   partposit dumps are NetCDF-only in v11.1, so the decoded
   `oracle_summary.json` (concentration, dry/wet deposition grid sums,
   vertical profile, center of mass) is the paired oracle artifact.

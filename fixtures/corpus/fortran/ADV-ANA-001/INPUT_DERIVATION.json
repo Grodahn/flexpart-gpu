@@ -5,8 +5,8 @@
   "release_z_m": 100.0,
   "particle_count": 1024,
   "candidate_mass_kg": 1024.0,
-  "mass_conversion": "MASS_g = mass_kg * 1000 (FLEXPART MASS is in grams)",
-  "oracle_mass_g": 1024000.0,
+  "mass_conversion": "MASS_kg = mass_kg (forward mass mode)",
+  "oracle_mass_kg": 1024.0,
   "oracle_meteorology_profile": {
     "id": "flexpart-synthetic-grib-v1",
     "version": 1,

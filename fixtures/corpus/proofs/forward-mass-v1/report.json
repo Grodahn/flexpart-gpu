@@ -1,0 +1,139 @@
+{
+  "schema": "flexpart-gpu.forward-release-mass-proof.v1",
+  "case_id": "ADV-ANA-001",
+  "case_sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+  "mode": {
+    "LDIRECT": 1,
+    "IND_SOURCE": 1
+  },
+  "release_profile": {
+    "kind": "instant",
+    "at": "20240101000000"
+  },
+  "candidate_inventory_kg": 1024,
+  "native_mass_unit": "kg",
+  "oracle": {
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "image": "sha256:f1641e22dcaa33020aaf15e8a0e3a3a0b051650307ac40d0933278a07ad95b17",
+    "make_arguments": "FC=gfortran eta=no arch=x86-64 -j4",
+    "executable": "src/FLEXPART",
+    "executable_sha256": "a58c365b0e68c2136de335dccac8ebccd94ba44de9d7f44f1983bb878872e3da",
+    "reference_manifest_sha256": "f74dc7136bbf507d2585d91dbb6a180dadf0b8fb5b6f38bd07f4cee83d14b5d7",
+    "source_sha256": {
+      "src/readoptions_mod.f90": "110ddc3851baeb891a4e13cd3334560b0739f8be4e06eb74c728b0135ce8e09d",
+      "src/initialise_mod.f90": "1976aed6ef4e21bef6e491631cb21f53dd99651d911e7e8a49ca558c6a4bc723",
+      "src/output_mod.f90": "7c24649841da6e801a88f4036663fb4d699e274c6701c2c957972ff1f3449634",
+      "src/netcdf_output_mod.f90": "d7e53b35e75ca908fdadbe079fe619e627700d6b4b616b3d17a1989df49c41c7",
+      "src/binary_output_mod.f90": "d244584be4e29cda5972600eb09995f0b6c2e1f02d476dfcf8fbb22e32bf1b06"
+    }
+  },
+  "openmp": {
+    "OMP_NUM_THREADS": "1",
+    "OMP_THREAD_LIMIT": "1",
+    "OMP_DYNAMIC": "FALSE",
+    "OMP_NESTED": "FALSE",
+    "OMP_MAX_ACTIVE_LEVELS": "1",
+    "OMP_SCHEDULE": "static",
+    "OMP_PROC_BIND": "FALSE",
+    "OMP_WAIT_POLICY": "PASSIVE"
+  },
+  "meteo_args": "--profile reference/oracle-meteorology/synthetic-grib-v1.json --nx 32 --ny 32 --nz 12 --u-wind 10.0 --v-wind 0.0 --w-wind 0.0 --u-shear-per-m 0.0 --sshf 40.0 --blh 1500.0 --lsp 0.0 --cp 0.0 --start-date 20240101 --hours 3",
+  "meteorology_sha256": {
+    "AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+    "EN2024010100": "2869f1320e1688272a1befb9c1199dda8a61948edd137c5a71e95c92964c5fd5",
+    "EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d"
+  },
+  "runs": {
+    "corrected": {
+      "native_mass": 1024,
+      "binary_header_release_mass_kg": 1024.0,
+      "observation": {
+        "variable": "m001",
+        "unit": "kg",
+        "record_index": 0,
+        "time_s": 1800,
+        "particle_count": 1024,
+        "mass_per_particle_kg": 1.0,
+        "total_mass_kg": 1024.0
+      },
+      "input_sha256": {
+        "options": {
+          "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+          "COMMAND": "b7d363454c8363e2f0fb3bfd452c41304b1af9927658064866a5f110c3de4130",
+          "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+          "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+          "PARTOPTIONS": "6e3094dd0e5597c1c7e922fc70ead0d6303273bfc234f1bb3c6c074a9f3b9b2f",
+          "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+          "RELEASES": "c7774c93812e2b73a0dcfa17166bda54286d1c7247afc2b25d09dd0600f8252d",
+          "sfcdata.t": "fe2592bcf4789ae394601cd6ab1c65c744d062bbbd3d03c9c3416e6fdc9e96db",
+          "sfcdepo.t": "4521f8fd2e868af35f3c60b91bd3ea6b6a1ff77497bf18df6862bbbba14fdf93",
+          "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+        },
+        "pathnames": "5fa6c76a2519871820741ae97cbb7a86a42013dcfded4ccbb86c23d776869342"
+      },
+      "output_sha256": {
+        "COMMAND.namelist": "c0731f6b84b98e98ba56c62452fad17a705a98f7aa998f8d53df84a5bbaf21a5",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "9fc3d9a24ed81635cc067dd7de9d7aab87d6597cce7db75c6a6fbc30b2e597e9",
+        "grid_conc_20240101010000_001": "3c7c5632e05398c14dedf5e0e6d6f25d8dfedc35b5a842f8bc964f34966fe2c5",
+        "header": "1a8a2052a3fa21eb78766d8b9e886cfc5748d99150e6b567cda139239f1a5a32",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "00afe8e0d6e5f2265d05122911359bb3698cdea60e5083862d46dfc5d1e8f0f2",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
+        "partoutput_20240101000000_init.nc": "4fc36b3b400a8b1705824b69b54b5f0e7bdf9692863990629baab63cbe7ffc28",
+        "RELEASES.namelist": "1403838536b3ad7197481faca76bd6adcd8a19e615deb2c6da6807d96d0daba1",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "2303e9bff7c9e2ad2507a875e5b514ed0618f6b5c9218491d5ae98d6ff1d8484"
+      },
+      "log_sha256": "b28c8c77d57a0c4bd8447d2bf35e0b4847d877fe106b606f1bd0f76b774ffeba"
+    },
+    "legacy": {
+      "native_mass": 1024000,
+      "binary_header_release_mass_kg": 1024000.0,
+      "observation": {
+        "variable": "m001",
+        "unit": "kg",
+        "record_index": 0,
+        "time_s": 1800,
+        "particle_count": 1024,
+        "mass_per_particle_kg": 1000.0,
+        "total_mass_kg": 1024000.0
+      },
+      "input_sha256": {
+        "options": {
+          "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+          "COMMAND": "b7d363454c8363e2f0fb3bfd452c41304b1af9927658064866a5f110c3de4130",
+          "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+          "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+          "PARTOPTIONS": "6e3094dd0e5597c1c7e922fc70ead0d6303273bfc234f1bb3c6c074a9f3b9b2f",
+          "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+          "RELEASES": "3e9be8b759caf830835f20f3e0924edd0a01cce2f90d3cc7646dc4a2d5d8ec98",
+          "sfcdata.t": "fe2592bcf4789ae394601cd6ab1c65c744d062bbbd3d03c9c3416e6fdc9e96db",
+          "sfcdepo.t": "4521f8fd2e868af35f3c60b91bd3ea6b6a1ff77497bf18df6862bbbba14fdf93",
+          "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+        },
+        "pathnames": "5fa6c76a2519871820741ae97cbb7a86a42013dcfded4ccbb86c23d776869342"
+      },
+      "output_sha256": {
+        "COMMAND.namelist": "c0731f6b84b98e98ba56c62452fad17a705a98f7aa998f8d53df84a5bbaf21a5",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "25e9c0e760f933f1a5736ff9f8699d1ca7e2b58846edba073ebd008066c6ba0d",
+        "grid_conc_20240101010000_001": "d0fd2b222657909cd8f27719e6c723c5c1e9062285863de17cb6491e1d1d88d8",
+        "header": "b516262dea4c836317823461ba69615dcbb0e00f74a8d0f09de632df3bc3d859",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "f4e6de4b13a2218acf04165e0c82b2644491be2cf97da700551b3d211873afee",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
+        "partoutput_20240101000000_init.nc": "f14952beebc5bd457d68491bcad3167e0a2b645df88bda13ccf6c2600f9d7ea2",
+        "RELEASES.namelist": "08777418d625bd185f324b9d22967171da8452ff1062f0a626c6572c9d927eb2",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "49b5f70ec0cb1db31cdd6b870d6e03b370cbd1e9548a1a1775cb5d108c7b39b9"
+      },
+      "log_sha256": "d3fb86c7d66d7eebad8bc51894a57eeb2ed659ee67cff798a2f04ac2c4037b49"
+    }
+  }
+}

@@ -3,6 +3,15 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Forward RELEASES mass in synthetic oracle fixtures (#259)
+
+Synthetic inputs now pass the literal case inventory in kg to pinned
+FLEXPART 11.1 for `LDIRECT=1, IND_SOURCE=1`. The first native particle
+snapshot of ADV-ANA-001 records 1 kg per particle with the corrected input
+and 1,000 kg with the historical input. The
+[execution evidence](science/forward-release-mass.md) records affected
+comparisons and replay requirements.
+
 ## ReleaseSpec v1 (#26)
 
 Forward release inputs preserve UTC endpoints, explicit geographic and height

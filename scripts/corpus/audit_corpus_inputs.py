@@ -5,7 +5,7 @@ Checks, for every implemented synthetic case with a case JSON:
 
 - Fortran OUTGRID mirrors the explicit case ``output_grid`` contract.
 - Fortran RELEASES mirrors the case ``release`` (position, particle count)
-  with MASS converted kg -> g (``MASS_g = mass_kg * 1000``).
+  with forward mass-mode MASS in kg.
 - Fortran COMMAND switches mirror ``oracle_command_overrides``.
 - The expected SPECIES file (inert 024, depositing 040 for DRY/WET) exists.
 - The derived fixtures regenerate byte-identically (via
@@ -330,10 +330,12 @@ def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: b
         return
     data = json.loads(summary.read_text(encoding="utf-8"))
     releases = (fort_dir / case_id / "RELEASES").read_text(encoding="utf-8")
-    expected_g = float(GEN.namelist_value(releases, "MASS").replace("D", "E"))
-    actual_g = float(data.get("release_mass_g", -1.0))
-    check(f"{case_id} oracle summary release mass", math.isclose(actual_g, expected_g, rel_tol=1e-9),
-          f"{actual_g} vs {expected_g}")
+    expected_kg = float(GEN.namelist_value(releases, "MASS").replace("D", "E"))
+    actual_kg = data.get("release_mass_kg")
+    check(f"{case_id} oracle summary release mass",
+          isinstance(actual_kg, (float, int)) and not isinstance(actual_kg, bool)
+          and math.isclose(actual_kg, expected_kg, rel_tol=1e-7),
+          f"oracle header {actual_kg} kg vs fixture {expected_kg:g} kg")
     # Decoder stores reservoirs under first_slice.weighted and last_slice.weighted
     # with keys: airborne, dry_deposited, wet_deposited
     for key in ("raw_files", "header", "first_slice", "last_slice"):

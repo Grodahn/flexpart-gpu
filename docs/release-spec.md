@@ -61,10 +61,10 @@ adapter accepts one leading `&RELEASES_CTRL` followed by `&RELEASE` records.
 
 The native kg interpretation follows the pinned source and the
 [FLEXPART input/output unit table](https://acp.copernicus.org/articles/5/2461/2005/),
-Table 1. The existing corpus and ETEX fixture tooling uses a conflicting gram
-convention. A native file supplies its literal quantity in kg at this
-boundary. The #51 candidate input uses its explicit manifest quantity in kg.
-The oracle fixture and input-equivalence correction is tracked in [#259](https://github.com/Grodahn/flexpart-gpu/issues/259).
+Table 1. The #51 manifest and synthetic oracle fixture both carry the inventory in kg.
+The pinned executable confirms this mapping in the
+[forward release mass evidence](science/forward-release-mass.md).
+The ETEX source-input provenance has a separate proof obligation.
 
 ## Runtime handoff
 

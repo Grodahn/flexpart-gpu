@@ -60,6 +60,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -144,11 +145,12 @@ REQUIRED_FIELD_IDS = (
 
 # Named, versioned conversions recorded in every report. No conversion is
 # applied silently: each field cites the conversion it used.
+FORWARD_MASS_CONVERSION = "forward_mass_kg_identity:v1"
 CONVERSIONS = [
     {
-        "id": "mass_kg_to_g",
+        "id": "forward_mass_kg_identity",
         "version": "v1",
-        "description": "MASS_g = mass_kg * 1000 (FLEXPART RELEASES MASS is in grams; candidate inventory is in kg).",
+        "description": GEN.FORWARD_MASS_MAPPING,
     },
     {
         "id": "time_yyyymmddhhmmss_to_ibdate_ibtime",
@@ -313,9 +315,9 @@ def _read_text(path):
         raise InputEquivalenceError(f"cannot read {path}: {exc}") from exc
 
 
-def _namelist_scalar(text, key):
+def _namelist_scalar(text, key, *, unique=False):
     try:
-        return GEN.namelist_value(text, key)
+        return GEN.namelist_value(text, key, unique=unique)
     except (ValueError, AttributeError) as exc:
         raise InputEquivalenceError(f"namelist key {key} missing/malformed: {exc}") from exc
 
@@ -608,12 +610,8 @@ def build_report(case_id, case, oracle_dir):
                     case_id, case["release"]
                 ),
                 "candidate_mass_kg": GEN.case_total_mass_kg(case_id, case),
-                "mass_conversion": (
-                    "MASS_g = mass_kg * 1000 (FLEXPART MASS is in grams)"
-                ),
-                "oracle_mass_g": (
-                    GEN.case_total_mass_kg(case_id, case) * GEN.KG_TO_G
-                ),
+                "mass_conversion": GEN.FORWARD_MASS_MAPPING,
+                "oracle_mass_kg": GEN.case_total_mass_kg(case_id, case),
                 "oracle_meteorology_profile": case["oracle_meteorology_profile"],
                 "output_grid": {
                     key: output_grid[key]
@@ -734,21 +732,38 @@ def build_report(case_id, case, oracle_dir):
     # --- release.species_inventory ---
     try:
         total_kg = GEN.case_total_mass_kg(case_id, case)
-        exp_g = total_kg * GEN.KG_TO_G
-        o_mass_g = float(_namelist_scalar(releases_text, "MASS").replace("D", "E"))
-        o_specnum = int(float(_namelist_scalar(releases_text, "SPECNUM_REL")))
+        ldirect = int(_namelist_scalar(command_text, "LDIRECT", unique=True))
+        ind_source = int(_namelist_scalar(command_text, "IND_SOURCE", unique=True))
+        mdomainfill = int(_namelist_scalar(command_text, "MDOMAINFILL", unique=True))
+        native_mass = float(_namelist_scalar(releases_text, "MASS", unique=True).upper().replace("D", "E"))
+        if not math.isfinite(native_mass):
+            raise ValueError("RELEASES MASS must be finite")
+        o_specnum = int(_namelist_scalar(releases_text, "SPECNUM_REL", unique=True))
         candidate_inv = {"species": case["release"]["species"]["id"], "quantity_kg": total_kg, "unit": "kg"}
-        oracle_inv = {"SPECNUM_REL": o_specnum, "MASS_g": o_mass_g}
-        rel_err = abs(o_mass_g - exp_g) / exp_g if exp_g else float("inf")
-        if rel_err <= 1e-4 * 1.0 + 1e-12 and o_specnum == specnum:
+        oracle_inv = {"SPECNUM_REL": o_specnum, "MASS_kg": native_mass, "unit": "kg"}
+        rel_err = abs(native_mass - total_kg) / total_kg
+        if is_real_weather and o_specnum != specnum:
+            fields.append(_mismatch(FIELD_RELEASE_SPECIES_INVENTORY,
+                f"Expected SPECNUM_REL={specnum}, oracle has {o_specnum}.",
+                candidate_inv, {"SPECNUM_REL": o_specnum, "MASS": native_mass}, None))
+        elif is_real_weather:
+            fields.append(_not_demonstrated(FIELD_RELEASE_SPECIES_INVENTORY,
+                "The ETEX native RELEASES inventory and its derivation from the observed source require independent evidence.",
+                candidate_inv, {"SPECNUM_REL": o_specnum, "MASS": native_mass}))
+        elif (ldirect, ind_source, mdomainfill) != (1, 1, 0):
+            fields.append(_mismatch(FIELD_RELEASE_SPECIES_INVENTORY,
+                "Forward mass inventory requires LDIRECT=1, IND_SOURCE=1 and MDOMAINFILL=0.",
+                candidate_inv, {"LDIRECT": ldirect, "IND_SOURCE": ind_source, "MDOMAINFILL": mdomainfill}, None))
+        elif rel_err <= 1e-4 + 1e-12 and o_specnum == specnum:
             # Tolerance mirrors GEN.verify_rendered_case (1e-4 relative on MASS).
             fields.append(_equivalent(FIELD_RELEASE_SPECIES_INVENTORY,
-                f"RELEASES MASS_g matches inventory kg->g within tolerance (rel_err={rel_err:.2e}) and SPECNUM_REL={o_specnum} matches {specnum}.",
-                candidate_inv, oracle_inv, "mass_kg_to_g:v1"))
+                f"RELEASES MASS matches the inventory directly in kg (rel_err={rel_err:.2e}) and SPECNUM_REL={o_specnum} matches {specnum}.",
+                candidate_inv, oracle_inv, FORWARD_MASS_CONVERSION))
         else:
             fields.append(_mismatch(FIELD_RELEASE_SPECIES_INVENTORY,
-                f"Inventory mismatch: expected MASS_g={exp_g} SPECNUM={specnum}, oracle has MASS_g={o_mass_g} SPECNUM={o_specnum} (rel_err={rel_err:.2e}).",
-                candidate_inv, oracle_inv, "mass_kg_to_g:v1"))
+                f"Inventory mismatch: candidate {total_kg:.12g} kg, oracle {native_mass:.12g} kg "
+                f"(candidate SPECNUM={specnum}, oracle SPECNUM={o_specnum}, rel_err={rel_err:.2e}).",
+                candidate_inv, oracle_inv, FORWARD_MASS_CONVERSION))
     except REPORT_EVALUATION_ERRORS as exc:
         fields.append(_integrity(FIELD_RELEASE_SPECIES_INVENTORY, str(exc)))
 
@@ -1307,7 +1322,7 @@ def build_report(case_id, case, oracle_dir):
         "particle_count": FIELD_RELEASE_PARTICLE_COUNT,
         "candidate_mass_kg": FIELD_RELEASE_SPECIES_INVENTORY,
         "mass_conversion": FIELD_CONVERSIONS,
-        "oracle_mass_g": FIELD_RELEASE_SPECIES_INVENTORY,
+        "oracle_mass_kg": FIELD_RELEASE_SPECIES_INVENTORY,
         "oracle_meteorology_profile": FIELD_METEOROLOGY_IDENTITY,
         "output_grid": FIELD_OUTPUT_GRID,
     }
@@ -1389,6 +1404,13 @@ def require_input_equivalent(report_or_path, expected_case_id=None):
         raise InputEquivalenceError(
             f"paired scientific scoring refused: case {case_id} verdict is {verdict} "
             "(INPUT_EQUIVALENT required; #53 provenance must also be verified)"
+        )
+    inventory = next(field for field in report["fields"]
+                     if field["field_id"] == FIELD_RELEASE_SPECIES_INVENTORY)
+    if inventory["conversion"] == "mass_kg_to_g:v1":
+        raise InputEquivalenceError(
+            f"paired scientific scoring refused: case {report['case_id']} used the obsolete "
+            "forward release mass conversion; regenerate oracle outputs and input equivalence"
         )
     return report
 

@@ -66,8 +66,70 @@ class EquivalentSyntheticTest(unittest.TestCase):
         # Conversions are named and recorded; #53 is referenced, not implemented.
         self.assertTrue(report["conversions"])
         self.assertEqual(report["provenance_dependency"]["owner"], "#53")
+        inventory = next(field for field in report["fields"]
+                         if field["field_id"] == IE.FIELD_RELEASE_SPECIES_INVENTORY)
+        self.assertEqual(inventory["candidate"]["quantity_kg"], 1024.0)
+        self.assertEqual(inventory["oracle"]["MASS_kg"], 1024.0)
+        self.assertEqual(inventory["conversion"], "forward_mass_kg_identity:v1")
         # Downstream gate allows this report.
         IE.require_input_equivalent(report)
+
+    def test_legacy_thousandfold_mass_fails_in_kg(self):
+        case_id = "ADV-ANA-001"
+        case = load_case(case_id)
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / case_id
+            shutil.copytree(oracle_dir_for(case_id), folder)
+            releases = folder / "RELEASES"
+            text = releases.read_text(encoding="utf-8")
+            mass = float(IE.GEN.namelist_value(text, "MASS"))
+            updated, _ = IE.GEN.set_namelist_key(text, "MASS", f"{mass * 1000:.4E}")
+            releases.write_text(updated, encoding="utf-8")
+            report = IE.build_report(case_id, case, folder)
+        self.assertEqual(report["verdict"], IE.VERDICT_MISMATCH)
+        inventory = next(field for field in report["fields"]
+                         if field["field_id"] == IE.FIELD_RELEASE_SPECIES_INVENTORY)
+        self.assertEqual(inventory["status"], "mismatch")
+        self.assertEqual(inventory["candidate"]["quantity_kg"], 1024.0)
+        self.assertEqual(inventory["oracle"]["MASS_kg"], 1024000.0)
+        self.assertIn("candidate 1024 kg, oracle 1024000 kg", inventory["detail"])
+        with self.assertRaises(IE.InputEquivalenceError):
+            IE.require_input_equivalent(report)
+
+    def test_duplicate_native_mass_fails_closed(self):
+        case_id = "ADV-ANA-001"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / case_id
+            shutil.copytree(oracle_dir_for(case_id), folder)
+            releases = folder / "RELEASES"
+            text = releases.read_text(encoding="utf-8")
+            releases.write_text(text.replace(" PARTS ", " MASS = 1.0240E+06,\n PARTS "),
+                                encoding="utf-8")
+            report = IE.build_report(case_id, load_case(case_id), folder)
+        self.assertEqual(report["verdict"], IE.VERDICT_INTEGRITY_ERROR)
+        self.assertEqual(field_status(report, IE.FIELD_RELEASE_SPECIES_INVENTORY), "integrity_error")
+
+    def test_mass_mixing_ratio_cannot_use_forward_mass_mapping(self):
+        case_id = "ADV-ANA-001"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / case_id
+            shutil.copytree(oracle_dir_for(case_id), folder)
+            command = folder / "COMMAND"
+            text = command.read_text(encoding="utf-8")
+            updated, _ = IE.GEN.set_namelist_key(text, "IND_SOURCE", "2")
+            command.write_text(updated, encoding="utf-8")
+            report = IE.build_report(case_id, load_case(case_id), folder)
+        self.assertEqual(report["verdict"], IE.VERDICT_MISMATCH)
+        self.assertEqual(field_status(report, IE.FIELD_RELEASE_SPECIES_INVENTORY), "mismatch")
+
+    def test_historical_gram_report_cannot_authorize_scoring(self):
+        case_id = "ADV-ANA-001"
+        report = IE.build_report(case_id, load_case(case_id), oracle_dir_for(case_id))
+        inventory = next(field for field in report["fields"]
+                         if field["field_id"] == IE.FIELD_RELEASE_SPECIES_INVENTORY)
+        inventory["conversion"] = "mass_kg_to_g:v1"
+        with self.assertRaisesRegex(IE.InputEquivalenceError, "obsolete forward release mass conversion"):
+            IE.require_input_equivalent(report)
 
     def test_wind_uni_002_is_not_demonstrated_for_turbulence_inputs(self):
         case = load_case("WIND-UNI-002")

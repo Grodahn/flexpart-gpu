@@ -6,6 +6,8 @@ Parser/unit-level only: no GPU or model execution.
 
 import importlib.util
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -32,6 +34,44 @@ AUDIT = load_audit()
 def load_case(case_id: str) -> dict:
     path = REPO / "fixtures" / "corpus" / "cases" / f"{case_id}.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+class OracleReleaseInventoryTest(unittest.TestCase):
+    def test_comparator_refuses_historical_inventory_and_relabelled_summary(self):
+        case_id = "ADV-ANA-001"
+        fixtures = REPO / "fixtures" / "corpus"
+        proof = fixtures / "proofs" / "forward-mass-v1"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            oracle = root / "oracle" / case_id
+            raw = oracle / "raw"
+            raw.mkdir(parents=True)
+            header = raw / "header"
+            releases = fixtures / "fortran" / case_id / "RELEASES"
+            from decode_oracle_output import sha256, verify_release_inventory
+
+            for variant, declared, expected_error in (
+                ("corrected", 1024, None),
+                ("corrected", True, "oracle summary inventory True kg"),
+                ("legacy", 1024000, "1024000 kg vs fixture 1024 kg"),
+                ("legacy", 1024, "1024000 kg vs fixture 1024 kg"),
+            ):
+                with self.subTest(variant=variant, declared=declared):
+                    shutil.copyfile(proof / variant / "header", header)
+                    summary = {"release_mass_kg": declared, "header": {"endian": "<"},
+                               "raw_sha256": {"header": sha256(header)}}
+                    if expected_error is None:
+                        verify_release_inventory(oracle, releases, summary)
+                        continue
+                    (oracle / "oracle_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+                    result = subprocess.run([
+                        sys.executable, REPO / "scripts" / "corpus" / "compare_corpus.py",
+                        "--case", case_id, "--candidate-dir", root / "candidate",
+                        "--oracle-dir", oracle.parent, "--output", root / "report.json",
+                    ], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 1)
+                    self.assertIn(expected_error, result.stderr)
+                    self.assertFalse((root / "report.json").exists())
 
 
 class PhiloxIdentityTest(unittest.TestCase):

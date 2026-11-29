@@ -37,8 +37,11 @@ import argparse
 import hashlib
 import json
 import math
+import struct
 import sys
 from pathlib import Path
+
+from decode_oracle_output import verify_release_inventory
 
 
 def sha256(path: Path) -> str:
@@ -208,14 +211,14 @@ def same_grid(header_a, header_b):
 
 
 def calibrate_oracle_scale(summaries, target_header, closure_tolerance):
-    """Calibrate mass-proportional units per released gram from an inert run.
+    """Calibrate mass-proportional units per released kilogram from an inert run.
 
     Raw grid sums are not mass-conserving across windows when the plume
     redistributes vertically, so no run-internal scale is used. An inert
     tracer run (zero dry/wet reservoirs in both slices) on the identical
     OUTGRID instead gives a conserved scale: its volume/latitude-weighted
     airborne reservoirs coincide across windows (self-consistency gate) and
-    their mean per released gram calibrates every deposition case sharing
+    their mean per released kilogram calibrates every deposition case sharing
     the grid. Returns (scale, source_case, self_consistency_error) or
     (None, reason, None).
     """
@@ -237,7 +240,7 @@ def calibrate_oracle_scale(summaries, target_header, closure_tolerance):
         consistency = abs(last_w["airborne"] - first_w["airborne"]) / first_w["airborne"]
         if consistency > closure_tolerance:
             continue
-        scale = (first_w["airborne"] + last_w["airborne"]) / 2.0 / summary["release_mass_g"]
+        scale = (first_w["airborne"] + last_w["airborne"]) / 2.0 / summary["release_mass_kg"]
         return scale, case_id, consistency
     return None, "no inert same-grid oracle run with closed self-consistency", None
 
@@ -350,6 +353,12 @@ def main():
             for case_id, summary in oracle_summaries.items()
             if case_id in consumed_oracle_cases
         }
+    for case_id, summary in oracle_summaries.items():
+        releases = repo_root / "fixtures" / "corpus" / "fortran" / case_id / "RELEASES"
+        try:
+            verify_release_inventory(oracle_dir / case_id, releases, summary)
+        except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
+            raise SystemExit(f"{case_id}: oracle release inventory audit failed: {exc}") from None
     if (
         args.oracle_calibration_case
         and args.oracle_calibration_case not in oracle_summaries
@@ -423,7 +432,7 @@ def main():
                 oracle_summaries, oracle_summary["header"], closure_tolerance
             )
             if scale is not None:
-                expected = scale * oracle_summary["release_mass_g"]
+                expected = scale * oracle_summary["release_mass_kg"]
                 total = last_w["airborne"] + last_w["dry_deposited"] + last_w["wet_deposited"]
                 cal_closure = abs(total - expected) / expected
                 oracle_status = (
@@ -436,10 +445,10 @@ def main():
                 oracle_status = f"open ({calib_from})"
             deposited = last_w["dry_deposited"] + last_w["wet_deposited"]
             entry["oracle_budget"] = {
-                "release_mass_g": oracle_summary["release_mass_g"],
+                "release_mass_kg": oracle_summary["release_mass_kg"],
                 "reservoirs_weighted": last_w,
                 "calibration_from": calib_from,
-                "scale_weighted_per_g": scale,
+                "scale_weighted_per_kg": scale,
                 "calibration_self_consistency_rel_error": calib_consistency,
                 "calibrated_closure_rel_error": cal_closure,
                 "deposited_split_of_deposited": {

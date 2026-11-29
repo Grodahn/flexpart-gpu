@@ -14,7 +14,7 @@
  Z1      =       100.000,
  Z2      =       100.000,
  ZKIND   =              1,
- MASS    =       1.0240E+06,
+ MASS    =       1.0240E+03,
  PARTS   =             1024,
  COMMENT =    "ADV-ANA-001",
  /

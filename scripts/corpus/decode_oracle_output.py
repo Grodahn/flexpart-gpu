@@ -6,7 +6,7 @@ Reads one corpus oracle case directory produced by scripts/run-corpus.sh
 run) and writes ``oracle_summary.json`` consumed by
 scripts/corpus/compare_corpus.py. This script reports facts only; budget
 closure and calibration live in the comparator next to the versioned
-thresholds.
+thresholds. The corpus supports forward mass-mode RELEASES (kg).
 
 FLEXPART 11.1 writes binary concentration output only (``grid_conc_*``);
 per-particle ``partposit`` dumps are NetCDF-only in v11.1
@@ -92,6 +92,7 @@ def read_header(path: Path, endian: str) -> dict:
         rec = read_record(source, endian)
         (numpoint,) = struct.unpack(f"{endian}i", rec[:4])
         nspec = n3spec // 3
+        release_masses_kg = []
         for _ in range(numpoint):
             read_record(source, endian)  # ireleasestart, ireleaseend, kindz
             read_record(source, endian)  # xp1, yp1, xp2, yp2, z1, z2
@@ -100,7 +101,9 @@ def read_header(path: Path, endian: str) -> dict:
             for _ in range(nspec):
                 read_record(source, endian)  # xmass (wet)
                 read_record(source, endian)  # xmass (dry)
-                read_record(source, endian)  # xmass (conc)
+                record = read_record(source, endian)  # xmass (conc)
+                (mass_kg,) = struct.unpack(f"{endian}f", record)
+                release_masses_kg.append(mass_kg)
         rec = read_record(source, endian)  # method, lsubgrid, ...
         rec = read_record(source, endian)  # nageclass, lage
         (nageclass,) = struct.unpack(f"{endian}i", rec[:4])
@@ -114,6 +117,7 @@ def read_header(path: Path, endian: str) -> dict:
         "dyout": float(dyout),
         "outheights": [float(h) for h in outheights],
         "nspec": nspec,
+        "release_mass_kg": math.fsum(release_masses_kg),
         "maxpointspec_act": maxpointspec_act,
         "nageclass": nageclass,
         "loutstep": loutstep,
@@ -238,12 +242,28 @@ def weighted_sums(slice_data: dict, header: dict) -> dict:
     return {"airborne": air, "dry_deposited": dry, "wet_deposited": wet}
 
 
-def release_mass_g(releases_path: Path) -> float:
+def requested_release_mass_kg(releases_path: Path) -> float:
     text = re.sub(r"!.*", "", releases_path.read_text(encoding="utf-8"))
-    match = re.search(r"\bMASS\s*=\s*([^,/\n]+)", text, re.IGNORECASE)
-    if not match:
-        raise ValueError(f"MASS not found in {releases_path}")
-    return float(match.group(1).strip().replace("D", "E"))
+    values = re.findall(r"\bMASS\s*=\s*([^,/\n]+)", text, re.IGNORECASE)
+    if len(values) != 1:
+        raise ValueError(f"expected one MASS in {releases_path}, found {len(values)}")
+    return float(values[0].strip().upper().replace("D", "E"))
+
+
+def verify_release_inventory(oracle_dir: Path, releases_path: Path, summary: dict) -> None:
+    """Bind a decoded inventory to the native header and current RELEASES."""
+    header_path = oracle_dir / "raw" / "header"
+    endian = summary["header"]["endian"]
+    if endian not in ("<", ">") or sha256(header_path) != summary["raw_sha256"]["header"]:
+        raise ValueError("native oracle header identity differs from the decoded summary")
+    native_kg = read_header(header_path, endian)["release_mass_kg"]
+    requested_kg = requested_release_mass_kg(releases_path)
+    if not (0 < native_kg < math.inf and math.isclose(native_kg, requested_kg, rel_tol=1e-7)):
+        raise ValueError(f"oracle header {native_kg:.12g} kg vs fixture {requested_kg:.12g} kg")
+    reported_kg = summary.get("release_mass_kg")
+    if type(reported_kg) not in (int, float) or native_kg != reported_kg:
+        raise ValueError(f"oracle summary inventory {reported_kg!r} kg "
+                         f"differs from native header {native_kg:.12g} kg")
 
 
 def center_of_mass(cells, header: dict):
@@ -413,7 +433,10 @@ def main() -> None:
     last = read_slice(conc_files[-1], header, header["endian"])
     first_weighted = weighted_sums(first, header)
     last_weighted = weighted_sums(last, header)
-    mass_g = release_mass_g(Path(args.releases))
+    requested_kg = requested_release_mass_kg(Path(args.releases))
+    mass_kg = header["release_mass_kg"]
+    if not (0 < mass_kg < math.inf and math.isclose(mass_kg, requested_kg, rel_tol=1e-7)):
+        raise SystemExit(f"oracle header release inventory {mass_kg:.12g} kg differs from RELEASES {requested_kg:.12g} kg")
 
     summary = {
         "status": "ORACLE_DECODED_NO_PARITY_VERDICT",
@@ -423,7 +446,7 @@ def main() -> None:
         "first_file": conc_files[0].name,
         "last_file": conc_files[-1].name,
         "file_count": len(conc_files),
-        "release_mass_g": mass_g,
+        "release_mass_kg": mass_kg,
         "first_slice": {
             "level_sums_native": first["level_sums_native"],
             "dry_sum_native": sum(first["dry_cells"]),

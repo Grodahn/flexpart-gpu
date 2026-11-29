@@ -179,7 +179,7 @@ class BenchmarkTests(unittest.TestCase):
             self.assertRegex(result["files"]["RELEASES"], rf"PARTS\s*=\s*{count}")
             self.assertRegex(result["files"]["COMMAND"], r"LTURBULENCE\s*=\s*0")
             self.assertEqual(result["case"]["release"]["particle_count"], count)
-            self.assertEqual(json.loads(result["files"]["INPUT_DERIVATION.json"])["oracle_mass_g"], count * 1000)
+            self.assertEqual(json.loads(result["files"]["INPUT_DERIVATION.json"])["oracle_mass_kg"], count)
 
 
 if __name__ == "__main__":

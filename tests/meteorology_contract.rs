@@ -349,6 +349,8 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
                 && !path.ends_with(".grib2")
                 && !path.ends_with(".npz")
                 && !path.ends_with(".zip")
+                && !(path.starts_with("fixtures/corpus/proofs/forward-mass-v1/")
+                    && (path.ends_with("/header") || path.ends_with(".nc")))
         })
         .collect();
     assert!(!text_paths.is_empty());

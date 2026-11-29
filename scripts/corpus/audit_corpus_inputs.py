@@ -5,7 +5,7 @@ Checks, for every implemented synthetic case with a case JSON:
 
 - Fortran OUTGRID mirrors the explicit case ``output_grid`` contract.
 - Fortran RELEASES mirrors the case ``release`` (position, particle count)
-  with MASS converted kg -> g (``MASS_g = mass_kg * 1000``).
+  with forward mass-mode MASS in kg.
 - Fortran COMMAND switches mirror ``oracle_command_overrides``.
 - The expected SPECIES file (inert 024, depositing 040 for DRY/WET) exists.
 - The derived fixtures regenerate byte-identically (via
@@ -30,6 +30,7 @@ import argparse
 import importlib.util
 import json
 import math
+import struct
 import sys
 from pathlib import Path
 
@@ -50,6 +51,7 @@ def load_generator():
 
 GEN = load_generator()
 
+from decode_oracle_output import verify_release_inventory
 from validation_case_schema import ValidationCaseSchemaError, validate_case_document
 
 # Canonical #52 input-equivalence implementation. The fixture-vs-case
@@ -329,11 +331,12 @@ def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: b
               "run scripts/run-corpus.sh oracle" if require else "oracle not run yet")
         return
     data = json.loads(summary.read_text(encoding="utf-8"))
-    releases = (fort_dir / case_id / "RELEASES").read_text(encoding="utf-8")
-    expected_g = float(GEN.namelist_value(releases, "MASS").replace("D", "E"))
-    actual_g = float(data.get("release_mass_g", -1.0))
-    check(f"{case_id} oracle summary release mass", math.isclose(actual_g, expected_g, rel_tol=1e-9),
-          f"{actual_g} vs {expected_g}")
+    try:
+        verify_release_inventory(summary.parent, fort_dir / case_id / "RELEASES", data)
+    except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
+        check(f"{case_id} oracle summary release mass", False, str(exc))
+    else:
+        check(f"{case_id} oracle summary release mass", True)
     # Decoder stores reservoirs under first_slice.weighted and last_slice.weighted
     # with keys: airborne, dry_deposited, wet_deposited
     for key in ("raw_files", "header", "first_slice", "last_slice"):

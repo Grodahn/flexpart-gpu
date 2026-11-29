@@ -13,8 +13,8 @@ Pinned FLEXPART 11.1 revision `c70586c2b7f5258850705325881c61f557ea9bd8`
 | --- | --- | --- |
 | `get_settling` sphere branch | `src/settling_mod.f90:93-289` (`subroutine get_settling`, `ishape == 0` path) | Iterative Reynolds/settling loop, Clift-Gauvin drag, `settling = -sqrt(4*g*d*rho_p*Cun/(3*Cd*rho_air))`, up to 20 iterations, exit when `\|v-v_old\|/\|v\| < 0.01` |
 | `viscosity` | `src/settling_mod.f90:291-303` (`real function viscosity`) | Sutherland dynamic viscosity: `eta0 = 1.827e-5`, `t_0 = 291.15`, `c = 120` |
-| `part0` | `src/drydepo_mod.f90` (`subroutine part0`, single diameter bin) | Cunningham slip (`lam = 6.53e-8`, `alpha = 1.257 + 0.4*exp(-1.1/Kn)` with `eps = 1.2e-38` guard, `Cun = 1 + alpha*Kn`) and Stokes init (`myl = 1.81e-5`, `vsh = g*rho_p*d^2*Cun/(18*myl)`) |
-| Species init | `src/readoptions_mod.f90` (`dquer` m-to-um conversion, `part0` call, `vsetaver = -vset`, `cunningham` weighting) | `PDIA`/`PDQUER` [m] to `dquer` [um]; single bin (`maxndia = 1`, `par_mod.f90:192`) gives `dmean = d`, `cunningham = cun`, `vsetaver = -vsh` |
+| `part0` | `src/drydepo_mod.f90:607-728` | Cunningham slip (`lam = 6.53e-8 m`, `Kn = 2*lam/d`, `alpha = 1.257 + 0.4*exp(-1.1/Kn)` with `eps = 1.2e-38` guard, `Cun = 1 + alpha*Kn`) and Stokes init (`myl = 1.81e-5 kg/(m s)`, `vsh = g*rho_p*d^2*Cun/(18*myl)`) |
+| Species init | `src/readoptions_mod.f90:2337-2352,3097` | Converts `PDIA`/`PDQUER` [m] to `dquer` [um] and weights Cunningham and the Stokes initializer by bin mass fraction. With one bin (`maxndia = 1`, `par_mod.f90:192`), the geometric mean is `dmean = d`, the fraction is 1, and `vsetaver = -vsh`. |
 | Constants | `src/par_mod.f90:61` | `ga = 9.81` |
 | Shape guardrail | `PSHAPE` handling in `src/readoptions_mod.f90` + #126 scope | Only `PSHAPE == 0` spheres; all other shapes fail closed |
 
@@ -34,6 +34,12 @@ species diameter. WGSL evaluates that single-bin identity directly; small
 rounding differences from Fortran `exp/log` initialization are covered by
 the declared comparison tolerance, rather than a bitwise parity claim.
 
+For the spherical branch, `Re = d*abs(v)/(mu/rho_air)`, initialized with
+`vsetaver`. The pinned comparison is `Re <= 0.02` for `Cd = 24/Re`. Above
+the threshold, `Cd = (24/Re)*(1+0.15*Re^0.687) + 0.42/(1+42500/Re^1.16)`.
+Here `d` is in metres, `mu` in kg/(m s), kinematic viscosity in m²/s, and
+`Re`, `Cd` and `Cun` are dimensionless.
+
 ## Required inputs
 
 Carrier (per-species #10 properties, no shared defaults):
@@ -41,7 +47,12 @@ Carrier (per-species #10 properties, no shared defaults):
 - `PDENSITY` [kg/m3] (`SpeciesConfig::particle_density_kg_m3`)
 - `PDIA` [um] (`SpeciesConfig::mean_diameter_um`, converted from [m] per
   `readoptions_mod.f90:2341`)
-- `PDSIGMA > 1`, finite, per the #10 carrier validation (one pinned mass bin)
+- `PDSIGMA` in `[1.01, 10]`, dimensionless. #10 defines the carrier width and
+  #35 limits the one-bin reduction to a numerically well-conditioned range.
+  The bin endpoint factors `sigma^(-3)` and `sigma^3` stay between `0.001`
+  and `1000` and the log-width denominator stays separated from zero. Widths
+  near unity can round to `1` in original `REAL` arithmetic. Very large
+  widths can overflow an endpoint before its geometric mean is taken.
 - `PSHAPE == 0` only (checked in `SpeciesConfig` validation and re-checked
   from the raw species map in `SettlingCarrier::from_species_config`)
 
@@ -50,6 +61,16 @@ Meteorology (local air state, same quantities interpolated by
 
 - `temperature` [K]
 - `air_density` [kg/m3]
+
+The original samples `tt` and `rho` from the selected horizontal column in
+meteorology slot 1 and interpolates vertically (`settling_mod.f90:162-192`).
+Pressure enters upstream through air density. For example, the ECMWF height
+transform computes `rho = p/(R_air*T_v)` with `T_v = T*(1+0.608*q)` at the
+internal levels (`verttransform_mod.f90:1413-1423`). The settling operator
+accepts already-sampled density and temperature. A pressure-only input is
+insufficient, and the Cunningham initializer uses the pinned fixed reference
+mean free path. Input sampling and coupling at both transport stages belong
+to #37.
 
 ## Declared valid domain
 
@@ -90,8 +111,13 @@ Regenerate and independently repeat the check with:
 ```bash
 python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart
 python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart --check
+python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart --replay
 python scripts/generate_settling_oracle.py --audit
 ```
+
+`--check` requires the frozen build and artifact identities. `--replay`
+requires identical pinned source and byte-identical Fortran outputs, and
+records the replay build's own hashes in `target/settling-oracle/replay.json`.
 
 ## GPU implementation
 
@@ -111,7 +137,8 @@ python scripts/generate_settling_oracle.py --audit
   evidence, audits frozen inputs/raw outputs, executes all vectors on Lavapipe,
   and verifies the checked-out candidate revision and paired evidence.
 - Sign convention: settling is strictly negative (downward, added to
-  upward-positive vertical wind). Non-negative values fail row validation.
+  upward-positive vertical wind). Non-negative values fail readback and
+  row validation, including the zero-filled bytes of an undispatched output.
 - Mass: the kernel binds no mass buffer; settling alone never removes mass
   (the mass-invariance test uploads particles and checks their GPU readback
   across a settling dispatch).

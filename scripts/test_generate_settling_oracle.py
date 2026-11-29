@@ -2,6 +2,7 @@
 
 import copy
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -64,6 +65,29 @@ class SettlingOracleTests(unittest.TestCase):
         for results in (["0" * 40], [oracle.pinned_revision(), " M src/settling_mod.f90"]):
             with patch.object(oracle, "git", side_effect=results), self.assertRaises(ValueError):
                 oracle.verify_checkout(Path("unused"))
+
+    def test_replay_requires_same_sources_and_raw_bytes(self):
+        frozen = json.loads((oracle.FIXTURE_DIR / "oracle-v1.json").read_bytes())
+        raw = (oracle.FIXTURE_DIR / "oracle-output-v1.txt").read_bytes()
+        outputs = oracle.decode_outputs(raw, oracle.CANONICAL_VECTORS)
+        replay = dict(frozen["provenance"], docker_image_id="sha256:" + "a" * 64)
+        with tempfile.TemporaryDirectory() as tmp, patch.object(sys, "argv", ["oracle", "--replay"]):
+            root = Path(tmp)
+            report = root / "target/settling-oracle/replay.json"
+            report.parent.mkdir(parents=True)
+            with patch.object(oracle, "PROJECT_ROOT", root):
+                for data, provenance in (
+                    (raw + b"\n", replay),
+                    (raw, dict(replay, source_files_sha256={})),
+                ):
+                    report.write_text("stale report", encoding="utf-8")
+                    with patch.object(oracle, "run_oracle_harness", return_value=(outputs, data, provenance)):
+                        with self.assertRaises(ValueError):
+                            oracle.main()
+                        self.assertFalse(report.exists())
+                with patch.object(oracle, "run_oracle_harness", return_value=(outputs, raw, replay)):
+                    self.assertEqual(oracle.main(), 0)
+                self.assertEqual(json.loads(report.read_bytes())["provenance"], replay)
 
 
 if __name__ == "__main__":

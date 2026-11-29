@@ -344,10 +344,26 @@ fn test_settling_carriers_use_per_species_properties() {
         SettlingCarrier::from_species_config(&aerosol_species("ROUNDING", 1000.0, 100.000001))
             .is_err()
     );
-    for sigma in [None, Some(1.0), Some(f64::NAN)] {
+    for diffusivity in [f64::NAN, f64::NEG_INFINITY] {
+        mixed.relative_diffusivity = Some(diffusivity);
+        assert!(SettlingCarrier::from_species_config(&mixed).is_err());
+    }
+    for sigma in [
+        None,
+        Some(1.0 + f64::EPSILON),
+        Some(1.009),
+        Some(10.01),
+        Some(f64::MAX),
+        Some(f64::NAN),
+    ] {
         let mut invalid = aerosol_species("INVALID-WIDTH", 1000.0, 10.0);
         invalid.diameter_sigma = sigma;
         assert!(SettlingCarrier::from_species_config(&invalid).is_err());
+    }
+    for sigma in [1.01, 2.0, 10.0] {
+        let mut supported = aerosol_species("SPHERICAL", 1000.0, 10.0);
+        supported.diameter_sigma = Some(sigma);
+        assert!(SettlingCarrier::from_species_config(&supported).is_ok());
     }
 
     // Out-of-domain carriers fail closed.
@@ -389,14 +405,31 @@ fn test_settling_gpu_matches_pinned_oracle() {
     // One dispatch for all vectors proves per-species independence: each row
     // carries its own #10 diameter/density through the same WGSL execution.
     let mut queries = Vec::with_capacity(canonical.vectors.len());
+    let species_dir = tempfile::tempdir().expect("temporary species directory");
+    let species_path = species_dir.path().join("SPECIES_035");
     for vector in &canonical.vectors {
+        std::fs::write(
+            &species_path,
+            format!(
+                "&SPECIES_PARAMS\nPSPECIES=\"{}\", PDENSITY={}, PDIA={}E-6, PDSIGMA=2.0, PSHAPE=0, /\n",
+                vector.species, vector.density_kg_m3, vector.diameter_um
+            ),
+        )
+        .expect("write canonical species with PDIA in metres");
+        let species = SpeciesConfig::from_file(&species_path).expect("parse canonical species");
+        let carrier = SettlingCarrier::from_species_config(&species)
+            .unwrap_or_else(|err| panic!("canonical carrier {} must validate: {err}", vector.id));
         #[allow(clippy::cast_possible_truncation)]
-        let carrier = SettlingCarrier::from_species_config(&aerosol_species(
-            &vector.species,
-            vector.density_kg_m3,
-            vector.diameter_um,
-        ))
-        .expect("canonical species carrier");
+        {
+            assert_eq!(
+                carrier.diameter_um.to_bits(),
+                (vector.diameter_um as f32).to_bits()
+            );
+            assert_eq!(
+                carrier.particle_density_kg_m3.to_bits(),
+                (vector.density_kg_m3 as f32).to_bits()
+            );
+        }
         #[allow(clippy::cast_possible_truncation)]
         let query = SettlingQuery::new(
             carrier,
@@ -619,8 +652,21 @@ fn test_settling_direct_queries_are_rejected_before_upload() {
         return;
     };
     for query in &invalid {
-        assert!(flexpart_gpu::gpu::create_settling_query_buffers(&ctx, &[*query]).is_err());
+        assert!(flexpart_gpu::gpu::create_settling_query_buffers(&ctx, &[valid, *query]).is_err());
     }
+}
+
+#[test]
+fn test_settling_unwritten_output_fails_closed() {
+    let Some(ctx) = try_gpu_context() else {
+        return;
+    };
+    let output =
+        flexpart_gpu::gpu::create_settling_output_buffer(&ctx, 1).expect("output allocation");
+    assert!(matches!(
+        pollster::block_on(flexpart_gpu::gpu::download_settling_velocities(&ctx, &output)),
+        Err(flexpart_gpu::gpu::GpuSettlingError::NonDownwardOutputValue(value)) if value == 0.0
+    ));
 }
 
 #[test]

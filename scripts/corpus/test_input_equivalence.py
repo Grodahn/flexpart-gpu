@@ -96,6 +96,19 @@ class EquivalentSyntheticTest(unittest.TestCase):
         with self.assertRaises(IE.InputEquivalenceError):
             IE.require_input_equivalent(report)
 
+    def test_duplicate_native_mass_fails_closed(self):
+        case_id = "ADV-ANA-001"
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp) / case_id
+            shutil.copytree(oracle_dir_for(case_id), folder)
+            releases = folder / "RELEASES"
+            text = releases.read_text(encoding="utf-8")
+            releases.write_text(text.replace(" PARTS ", " MASS = 1.0240E+06,\n PARTS "),
+                                encoding="utf-8")
+            report = IE.build_report(case_id, load_case(case_id), folder)
+        self.assertEqual(report["verdict"], IE.VERDICT_INTEGRITY_ERROR)
+        self.assertEqual(field_status(report, IE.FIELD_RELEASE_SPECIES_INVENTORY), "integrity_error")
+
     def test_mass_mixing_ratio_cannot_use_forward_mass_mapping(self):
         case_id = "ADV-ANA-001"
         with tempfile.TemporaryDirectory() as temp:

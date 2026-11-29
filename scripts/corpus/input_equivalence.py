@@ -315,9 +315,9 @@ def _read_text(path):
         raise InputEquivalenceError(f"cannot read {path}: {exc}") from exc
 
 
-def _namelist_scalar(text, key):
+def _namelist_scalar(text, key, *, unique=False):
     try:
-        return GEN.namelist_value(text, key)
+        return GEN.namelist_value(text, key, unique=unique)
     except (ValueError, AttributeError) as exc:
         raise InputEquivalenceError(f"namelist key {key} missing/malformed: {exc}") from exc
 
@@ -732,13 +732,13 @@ def build_report(case_id, case, oracle_dir):
     # --- release.species_inventory ---
     try:
         total_kg = GEN.case_total_mass_kg(case_id, case)
-        ldirect = int(_namelist_scalar(command_text, "LDIRECT"))
-        ind_source = int(_namelist_scalar(command_text, "IND_SOURCE"))
-        mdomainfill = int(_namelist_scalar(command_text, "MDOMAINFILL"))
-        native_mass = float(_namelist_scalar(releases_text, "MASS").upper().replace("D", "E"))
+        ldirect = int(_namelist_scalar(command_text, "LDIRECT", unique=True))
+        ind_source = int(_namelist_scalar(command_text, "IND_SOURCE", unique=True))
+        mdomainfill = int(_namelist_scalar(command_text, "MDOMAINFILL", unique=True))
+        native_mass = float(_namelist_scalar(releases_text, "MASS", unique=True).upper().replace("D", "E"))
         if not math.isfinite(native_mass):
             raise ValueError("RELEASES MASS must be finite")
-        o_specnum = int(float(_namelist_scalar(releases_text, "SPECNUM_REL")))
+        o_specnum = int(_namelist_scalar(releases_text, "SPECNUM_REL", unique=True))
         candidate_inv = {"species": case["release"]["species"]["id"], "quantity_kg": total_kg, "unit": "kg"}
         oracle_inv = {"SPECNUM_REL": o_specnum, "MASS_kg": native_mass, "unit": "kg"}
         rel_err = abs(native_mass - total_kg) / total_kg

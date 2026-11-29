@@ -1724,14 +1724,17 @@ def species_for_case(case_id: str, profile: str, tracer: Path, aerosol: Path) ->
     return header + "".join(kept), provenance
 
 
-def namelist_value(text: str, key: str) -> str:
-    """Extract one raw scalar value for KEY from namelist text (comments stripped)."""
+def namelist_value(text: str, key: str, *, unique: bool = False) -> str:
+    """Extract a scalar, optionally requiring an unambiguous assignment."""
     stripped = re.sub(r"!.*", "", text)
-    match = re.search(
+    matches = re.finditer(
         rf"\b{re.escape(key)}\s*=\s*([^,/\n]+)", stripped, re.IGNORECASE
     )
+    match = next(matches, None)
     if not match:
         raise ValueError(f"key {key} not found in namelist")
+    if unique and next(matches, None) is not None:
+        raise ValueError(f"multiple {key} assignments in namelist")
     return match.group(1).strip().strip("\"'")
 
 

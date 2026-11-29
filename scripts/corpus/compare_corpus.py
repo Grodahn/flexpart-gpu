@@ -37,8 +37,11 @@ import argparse
 import hashlib
 import json
 import math
+import struct
 import sys
 from pathlib import Path
+
+from decode_oracle_output import verify_release_inventory
 
 
 def sha256(path: Path) -> str:
@@ -350,6 +353,12 @@ def main():
             for case_id, summary in oracle_summaries.items()
             if case_id in consumed_oracle_cases
         }
+    for case_id, summary in oracle_summaries.items():
+        releases = repo_root / "fixtures" / "corpus" / "fortran" / case_id / "RELEASES"
+        try:
+            verify_release_inventory(oracle_dir / case_id, releases, summary)
+        except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
+            raise SystemExit(f"{case_id}: oracle release inventory audit failed: {exc}") from None
     if (
         args.oracle_calibration_case
         and args.oracle_calibration_case not in oracle_summaries

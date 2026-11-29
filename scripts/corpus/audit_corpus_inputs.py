@@ -30,6 +30,7 @@ import argparse
 import importlib.util
 import json
 import math
+import struct
 import sys
 from pathlib import Path
 
@@ -50,6 +51,7 @@ def load_generator():
 
 GEN = load_generator()
 
+from decode_oracle_output import verify_release_inventory
 from validation_case_schema import ValidationCaseSchemaError, validate_case_document
 
 # Canonical #52 input-equivalence implementation. The fixture-vs-case
@@ -329,13 +331,12 @@ def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: b
               "run scripts/run-corpus.sh oracle" if require else "oracle not run yet")
         return
     data = json.loads(summary.read_text(encoding="utf-8"))
-    releases = (fort_dir / case_id / "RELEASES").read_text(encoding="utf-8")
-    expected_kg = float(GEN.namelist_value(releases, "MASS").replace("D", "E"))
-    actual_kg = data.get("release_mass_kg")
-    check(f"{case_id} oracle summary release mass",
-          isinstance(actual_kg, (float, int)) and not isinstance(actual_kg, bool)
-          and math.isclose(actual_kg, expected_kg, rel_tol=1e-7),
-          f"oracle header {actual_kg} kg vs fixture {expected_kg:g} kg")
+    try:
+        verify_release_inventory(summary.parent, fort_dir / case_id / "RELEASES", data)
+    except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
+        check(f"{case_id} oracle summary release mass", False, str(exc))
+    else:
+        check(f"{case_id} oracle summary release mass", True)
     # Decoder stores reservoirs under first_slice.weighted and last_slice.weighted
     # with keys: airborne, dry_deposited, wet_deposited
     for key in ("raw_files", "header", "first_slice", "last_slice"):

@@ -244,10 +244,25 @@ def weighted_sums(slice_data: dict, header: dict) -> dict:
 
 def requested_release_mass_kg(releases_path: Path) -> float:
     text = re.sub(r"!.*", "", releases_path.read_text(encoding="utf-8"))
-    match = re.search(r"\bMASS\s*=\s*([^,/\n]+)", text, re.IGNORECASE)
-    if not match:
-        raise ValueError(f"MASS not found in {releases_path}")
-    return float(match.group(1).strip().upper().replace("D", "E"))
+    values = re.findall(r"\bMASS\s*=\s*([^,/\n]+)", text, re.IGNORECASE)
+    if len(values) != 1:
+        raise ValueError(f"expected one MASS in {releases_path}, found {len(values)}")
+    return float(values[0].strip().upper().replace("D", "E"))
+
+
+def verify_release_inventory(oracle_dir: Path, releases_path: Path, summary: dict) -> None:
+    """Bind a decoded inventory to the native header and current RELEASES."""
+    header_path = oracle_dir / "raw" / "header"
+    endian = summary["header"]["endian"]
+    if endian not in ("<", ">") or sha256(header_path) != summary["raw_sha256"]["header"]:
+        raise ValueError("native oracle header identity differs from the decoded summary")
+    native_kg = read_header(header_path, endian)["release_mass_kg"]
+    requested_kg = requested_release_mass_kg(releases_path)
+    if not (native_kg > 0 and math.isclose(native_kg, requested_kg, rel_tol=1e-7)):
+        raise ValueError(f"oracle header {native_kg:.12g} kg vs fixture {requested_kg:.12g} kg")
+    if native_kg != summary.get("release_mass_kg"):
+        raise ValueError(f"oracle summary inventory {summary.get('release_mass_kg')!r} kg "
+                         f"differs from native header {native_kg:.12g} kg")
 
 
 def center_of_mass(cells, header: dict):

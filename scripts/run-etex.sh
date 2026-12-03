@@ -52,8 +52,20 @@ if [ "${ETEX_PROFILE}" = "mini" ]; then
     ETEX_DIR="${ETEX_DIR}/mini"
 fi
 ERA5_RAW="${ETEX_DIR}/era5_raw"
+ETEX_SHARED_RAW=0
 if [ "${ETEX_PROFILE}" = "mini" ]; then
     ERA5_RAW="${PROJECT_ROOT}/fixtures/etex/native-mini"
+elif [ -n "${FLEXPART_DATA_ROOT:-}" ]; then
+    data_root="${FLEXPART_DATA_ROOT}"
+    if [ -n "${MSYSTEM:-}" ]; then
+        data_root="$(cygpath -u -- "${data_root}")"
+    fi
+    if [[ "${data_root}" != /* ]]; then
+        echo "FLEXPART_DATA_ROOT must be an absolute path" >&2
+        exit 1
+    fi
+    ERA5_RAW="${data_root%/}/ERA5/ETEX-1994/arco-era5"
+    ETEX_SHARED_RAW=1
 fi
 METEO_DIR="${ETEX_DIR}/meteo"
 FORTRAN_RUN="${ETEX_DIR}/fortran_run"
@@ -114,9 +126,13 @@ check_prereqs() {
 }
 
 # ---------------------------------------------------------------------------
+shared_era5() {
+    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/etex/download_era5_gcs.py" \
+        --output-dir "${ERA5_RAW}" "$@"
+}
+
 step_download() {
     log_step "Download ERA5 data"
-    mkdir -p "${ERA5_RAW}"
 
     if [ "${ETEX_PROFILE}" = "mini" ]; then
         docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
@@ -125,6 +141,12 @@ step_download() {
         return 0
     fi
 
+    if [ "${ETEX_SHARED_RAW}" = 1 ]; then
+        shared_era5 --shared
+        return
+    fi
+
+    mkdir -p "${ERA5_RAW}"
     if [ -f "${ERA5_RAW}/metadata.json" ] && [ -f "${ERA5_RAW}/times.npy" ] \
         && [ -f "${ERA5_RAW}/u_component_of_wind.npy" ]; then
         log_info "ERA5 data already downloaded. Skipping."
@@ -145,7 +167,7 @@ step_prepare() {
     log_step "Prepare FLEXPART input"
     mkdir -p "${METEO_DIR}"
 
-    if [ "${ETEX_PROFILE}" != "mini" ] && \
+    if [ "${ETEX_PROFILE}" != "mini" ] && [ "${ETEX_SHARED_RAW}" = 0 ] && \
         { [ ! -f "${ERA5_RAW}/metadata.json" ] || [ ! -f "${ERA5_RAW}/times.npy" ]; }; then
         log_error "ERA5 data not downloaded. Run: scripts/run-etex.sh download"
         return 1
@@ -159,6 +181,9 @@ step_prepare() {
             --meteo-dir "${C_ETEX}/meteo" \
             --gpu-dir "${C_ETEX}/gpu_meteo"
     else
+        if [ "${ETEX_SHARED_RAW}" = 1 ]; then
+            shared_era5 --check-shared
+        fi
         "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/etex/prepare_flexpart_input_from_npy.py" \
             --era5-dir "${ERA5_RAW}" --output-dir "${METEO_DIR}"
         "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/etex/prepare_gpu_meteo.py" \
@@ -373,6 +398,8 @@ step_compare() {
     if [ "${ETEX_PROFILE}" = "mini" ]; then
         test -s "${ETEX_DIR}/input_equivalence_report.json"
         audit_artifact_args=(--artifact "${ETEX_DIR}/input_equivalence_report.json")
+    elif [ "${ETEX_SHARED_RAW}" = 1 ]; then
+        shared_era5 --check-shared
     fi
 
     "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/etex/compare_oracle_observations.py" \

@@ -119,6 +119,19 @@ rules, the GPU contract, or the owning issue's proof obligations.
 Keep mapped paths current and run `python scripts/check_agent_navigation.py`
 when changing a navigation surface or moving a mapped file.
 
+## Shared Meteorological Inputs
+
+Follow the [shared data storage contract](docs/meteorological-data-storage.md).
+When `FLEXPART_DATA_ROOT` is configured, inspect the relevant direct provider
+directory (`ERA5`, `ICON-EU`, or `IFS`) and its existing request and provenance
+before requesting data. Select a dataset-specific directory by source/product,
+cycle or time range, domain/resolution, levels/fields and request identity as
+applicable. Reuse complete, matching inputs only. Preserve verified raw bytes,
+retrieval manifests, checksums and licensing. Keep derived data and run evidence
+separate, coordinate a single writer per dataset, and keep staged downloads
+unavailable to consumers. Never overwrite another worktree's dataset or perform
+recursive operations on the root. Scientific admission follows the owning issue.
+
 ## Required Agent Workflows
 
 Workflow-specific instructions live under `.agents/skills/` and are mandatory when applicable:

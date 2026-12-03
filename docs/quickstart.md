@@ -21,6 +21,8 @@ Optional (for GPU execution inside Docker):
 - `docker/docker-compose.nvidia.yml` (NVIDIA overlay)
 
 ERA5 is downloaded from the public ARCO-ERA5 dataset. No CDS token is used.
+Set [`FLEXPART_DATA_ROOT`](meteorological-data-storage.md) to reuse verified
+full-profile raw ERA5 inputs across worktrees.
 
 ## 2) Check pipeline status
 

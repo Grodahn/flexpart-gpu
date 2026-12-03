@@ -77,8 +77,11 @@ read-only provider archives. Use the existing [#266 reader recipe](era5-reader-e
 and [#264 handoff recipe](era5-eta-w-handoff-264.md#replay). The binaries, prepared
 files and handoff may live in their existing replay directories. The scripts
 verify the recorded #264 snapshot, motion, pressure and reader hashes and
-use the #266 checked decode for the U/V fields. They stage only derived
-validation inputs under the current checkout's `target/`.
+use the #266 checked decode for the U/V fields. The device test also compares
+each enriched snapshot against its hash-bound #264 original before upload. A
+changed pressure in the second analysis is rejected even when its staged hash
+has been updated. The scripts stage derived validation inputs under the current
+checkout's `target/`.
 
 With `HANDOFF`, `VERTICAL_REPLAY`, `READER_BUILD`, `READER_REPLAY` and
 `RAIN_REPLAY` pointing to those existing absolute directories, run from

@@ -85,7 +85,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "4c49bf1c6eeb2d2cd1ff4ff2ae59cba9d8b70177322552aa96352ef2e84be306"
+              "prepared_uv_sha256": "a3beaeada2d0ff6919590f7e32caeae9bd6dd14dcdb326868a16163ffc3f0bb1"
             },
             {
               "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
@@ -102,7 +102,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+              "prepared_uv_sha256": "ce7976ccbbd4672c90639412e27a74eeb3c02334d7582bfbfff92c20b2d36faf"
             }
           ],
           "preparation": "shared_height_uvw_190",
@@ -110,7 +110,7 @@
             "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
             "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
           ],
-          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+          "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3"
         },
         "sign": "positive_eastward",
         "source_snapshot_sha256": [
@@ -244,7 +244,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "4c49bf1c6eeb2d2cd1ff4ff2ae59cba9d8b70177322552aa96352ef2e84be306"
+              "prepared_uv_sha256": "a3beaeada2d0ff6919590f7e32caeae9bd6dd14dcdb326868a16163ffc3f0bb1"
             },
             {
               "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
@@ -261,7 +261,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+              "prepared_uv_sha256": "ce7976ccbbd4672c90639412e27a74eeb3c02334d7582bfbfff92c20b2d36faf"
             }
           ],
           "preparation": "shared_height_uvw_190",
@@ -269,7 +269,7 @@
             "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
             "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
           ],
-          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+          "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3"
         },
         "sign": "positive_northward",
         "source_snapshot_sha256": [
@@ -426,7 +426,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "4c49bf1c6eeb2d2cd1ff4ff2ae59cba9d8b70177322552aa96352ef2e84be306"
+              "prepared_uv_sha256": "a3beaeada2d0ff6919590f7e32caeae9bd6dd14dcdb326868a16163ffc3f0bb1"
             },
             {
               "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
@@ -443,7 +443,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+              "prepared_uv_sha256": "ce7976ccbbd4672c90639412e27a74eeb3c02334d7582bfbfff92c20b2d36faf"
             }
           ],
           "preparation": "shared_height_uvw_190",
@@ -451,7 +451,7 @@
             "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
             "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
           ],
-          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+          "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3"
         },
         "sign": "positive_upward",
         "source_snapshot_sha256": [
@@ -585,7 +585,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+              "prepared_uv_sha256": "ce7976ccbbd4672c90639412e27a74eeb3c02334d7582bfbfff92c20b2d36faf"
             },
             {
               "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
@@ -602,7 +602,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "f0d93400808dee48ffa747b0e3b67e79f854caad94322bb44e70fd9f5afbe710"
+              "prepared_uv_sha256": "bc07a273567d911f884a85f9a7617d4e78a210c1d04d97b31c065659b1acee09"
             }
           ],
           "preparation": "shared_height_uvw_190",
@@ -610,7 +610,7 @@
             "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
             "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
           ],
-          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+          "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3"
         },
         "sign": "positive_eastward",
         "source_snapshot_sha256": [
@@ -744,7 +744,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+              "prepared_uv_sha256": "ce7976ccbbd4672c90639412e27a74eeb3c02334d7582bfbfff92c20b2d36faf"
             },
             {
               "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
@@ -761,7 +761,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "f0d93400808dee48ffa747b0e3b67e79f854caad94322bb44e70fd9f5afbe710"
+              "prepared_uv_sha256": "bc07a273567d911f884a85f9a7617d4e78a210c1d04d97b31c065659b1acee09"
             }
           ],
           "preparation": "shared_height_uvw_190",
@@ -769,7 +769,7 @@
             "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
             "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
           ],
-          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+          "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3"
         },
         "sign": "positive_northward",
         "source_snapshot_sha256": [
@@ -926,7 +926,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+              "prepared_uv_sha256": "ce7976ccbbd4672c90639412e27a74eeb3c02334d7582bfbfff92c20b2d36faf"
             },
             {
               "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
@@ -943,7 +943,7 @@
                 "source_unit": "pascal_per_second",
                 "source_vertical_staggering": "level_interface"
               },
-              "prepared_uv_sha256": "f0d93400808dee48ffa747b0e3b67e79f854caad94322bb44e70fd9f5afbe710"
+              "prepared_uv_sha256": "bc07a273567d911f884a85f9a7617d4e78a210c1d04d97b31c065659b1acee09"
             }
           ],
           "preparation": "shared_height_uvw_190",
@@ -951,7 +951,7 @@
             "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
             "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
           ],
-          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+          "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3"
         },
         "sign": "positive_upward",
         "source_snapshot_sha256": [
@@ -1862,9 +1862,9 @@
         44
       ],
       "target": {
-        "identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+        "identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3",
         "initial_source": {
-          "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+          "device_context_identity": "725544acfed204e049471561e74d956aacbdbbcdeadac9e985a6f2cf1d83fd6d",
           "geometry_identity": "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
           "geometry_provenance": {
             "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
@@ -2905,9 +2905,9 @@
           76439.03125
         ],
         "height_sha256": "904360ac5d9e8d2d06616f838543ba77d036820e5fbc555ca567526ac1e768da",
-        "identity_sha256": "125adfbaac45570ceb14bf2258ae53b07bd11e1b8b7551a7cdb76105e9d9f713",
+        "identity_sha256": "da94ad47dc5409ac61ae1f2e7c98c21b104ff4fbde9fcf9769c2c8984d1ac551",
         "initial_source": {
-          "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+          "device_context_identity": "725544acfed204e049471561e74d956aacbdbbcdeadac9e985a6f2cf1d83fd6d",
           "geometry_identity": "snapshot=a2c105236ebe1de2428277c6b0a471c8b1f0a471a3d84c65eeb33374e4ad8280:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
           "geometry_provenance": {
             "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
@@ -3822,9 +3822,9 @@
         2
       ],
       "target": {
-        "identity_sha256": "fca6628f2189a868749a886bb915752037504e464282b0466ec2afe5311af2f7",
+        "identity_sha256": "1d9fd3921aa7b3ea08af6586c3ce6dd43d289113003e79e13483081726266b82",
         "initial_source": {
-          "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+          "device_context_identity": "725544acfed204e049471561e74d956aacbdbbcdeadac9e985a6f2cf1d83fd6d",
           "geometry_identity": "snapshot=15241b22f44f8d2b4d51daaa26ea914193f4ed0cf5199c9c149d9ea4ceb39b3f:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
           "geometry_provenance": {
             "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
@@ -3871,7 +3871,7 @@
     "candidate": {
       "implementation_id": "shared_height_uv_initializer",
       "input_sha256": "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
-      "revision": "cf295d65ca95ceb94b2d405ea1da01d01d15d9b2",
+      "revision": "354778a57bd3c7bdc64a12e65fe1c93e8c36c5dc",
       "shader_sha256": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3"
     },
     "case_id": "ERA5-SHARED-HEIGHT-INITIALIZER-272",
@@ -3974,17 +3974,17 @@
   },
   "member_statuses": [
     {
-      "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+      "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3",
       "uv_completed_columns": 2665,
       "w_completed_columns": 2665
     },
     {
-      "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+      "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3",
       "uv_completed_columns": 2665,
       "w_completed_columns": 2665
     },
     {
-      "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+      "target_identity_sha256": "65de88e93775cecb37abeb893596ed9f284e7df0344e98e62e82f1ee1231a1f3",
       "uv_completed_columns": 2665,
       "w_completed_columns": 2665
     }
@@ -3992,7 +3992,8 @@
   "negative_controls": {
     "foreign_source_geometry": "PASS",
     "stale_target_reuse": "PASS",
-    "wrong_time_reuse": "PASS"
+    "wrong_time_reuse": "PASS",
+    "altered_following_pressure_with_updated_staged_sha256": "PASS"
   },
   "one_encoder_one_submission": true,
   "original_inputs": {
@@ -4030,7 +4031,7 @@
   },
   "sources": [
     {
-      "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+      "device_context_identity": "725544acfed204e049471561e74d956aacbdbbcdeadac9e985a6f2cf1d83fd6d",
       "geometry_identity": "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
       "geometry_provenance": {
         "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
@@ -4068,7 +4069,7 @@
       }
     },
     {
-      "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+      "device_context_identity": "725544acfed204e049471561e74d956aacbdbbcdeadac9e985a6f2cf1d83fd6d",
       "geometry_identity": "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
       "geometry_provenance": {
         "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
@@ -4106,7 +4107,7 @@
       }
     },
     {
-      "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+      "device_context_identity": "725544acfed204e049471561e74d956aacbdbbcdeadac9e985a6f2cf1d83fd6d",
       "geometry_identity": "snapshot=96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
       "geometry_provenance": {
         "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",

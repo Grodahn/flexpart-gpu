@@ -1,0 +1,1428 @@
+{
+  "state": "PASS_BOUNDED_OFFLINE_HANDOFF",
+  "eccodes": "2.48.0",
+  "reader_manifest_sha256": "cb71cda1af9feaffaed35b3f9fa7a0151e40d95bc0d87182d5fd6528491068fc",
+  "pinmconv_driver_sha256": "4deb0b71fc352eabca7d0fde4755cb6ca0f3f9d59aea4836c09649ee92df5847",
+  "direct_column_scope": "pinned routine, distinct from reader execution",
+  "cases": {
+    "1994102315": {
+      "reader": {
+        "state": "MISSING_PRECIPITATION_SUPPORT"
+      },
+      "preparation": {
+        "decoded_w_range_pa_s": [
+          -3.480537176132202,
+          2.0651278495788574
+        ],
+        "binary64": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.818201674585467e-05,
+          "bottom_max_abs_pa_s": 6.567696427157987e-08
+        },
+        "gridded_lnsp_negative": {
+          "count": 367770,
+          "outside": 108231,
+          "max_abs_pa_s": 0.03751536903428976,
+          "bottom_max_abs_pa_s": 5.103250177159401e-05
+        },
+        "max_w_packing_half_step_pa_s": 6.103515625e-05,
+        "ps_packing_half_step_pa": 0.25,
+        "max_ps_difference": {
+          "abs_pa": 1634.025709150519,
+          "prepared_pa": 97749.234375,
+          "gridded_pa": 96115.20866584948,
+          "latitude": 43.25,
+          "longitude": -0.25
+        },
+        "legacy_diagnostic": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.818771362304688e-05,
+          "bottom_max_abs_pa_s": 6.56727934256196e-08
+        },
+        "nearest_f32_diagnostic": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.818771362304688e-05,
+          "bottom_max_abs_pa_s": 6.56727934256196e-08
+        },
+        "outliers": []
+      },
+      "typed_full_grid": null,
+      "columns": {
+        "etex": {
+          "valid_time_epoch_seconds": 782924400,
+          "pressure_source_sha256": "f3e73390189023763a2b148d9d7613775f14d7bf4cfa01f59a631f242279e7e9",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.011249999995925464
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.00812499999301508
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.008749999993597157
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.02562499999476131
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.01968749999650754
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 1.2950937986443145e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 0.0009217773437057986
+            }
+          },
+          "original_driver_output_sha256": "3fdbe1a51f8682d0a985151d52f4588e08f5ccba0ebc1f9144a0ee418c9a9149",
+          "pinmconv_driver_output_sha256": "1c63f08cbe20969e5dc5db07c48f2ccaee901cd5e434fc54b19735a046e58b2a"
+        },
+        "pyrenees": {
+          "valid_time_epoch_seconds": 782924400,
+          "pressure_source_sha256": "f3e73390189023763a2b148d9d7613775f14d7bf4cfa01f59a631f242279e7e9",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.014374999998835847
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.009375000001455192
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.00968750000174623
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.02156249999825377
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.025937500002328306
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 2.0522377300324912e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 4.5703125124418875e-05
+            }
+          },
+          "original_driver_output_sha256": "df7bd609ab89e04c7bdfd1829b5bfa3088a33235afff0c785e3dca9175e8f845",
+          "pinmconv_driver_output_sha256": "e939a9bef6f1fff1780b477546b00468deb10dd87c5e9d6292d468ae3d2a3b82"
+        }
+      }
+    },
+    "1994102318": {
+      "reader": {
+        "state": "MISSING_PRECIPITATION_SUPPORT"
+      },
+      "preparation": {
+        "decoded_w_range_pa_s": [
+          -3.3474011421203613,
+          2.521383047103882
+        ],
+        "binary64": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.610223626690725e-05,
+          "bottom_max_abs_pa_s": 6.85345091927525e-08
+        },
+        "gridded_lnsp_negative": {
+          "count": 367770,
+          "outside": 105334,
+          "max_abs_pa_s": 0.035910154544197326,
+          "bottom_max_abs_pa_s": 4.606902453932471e-05
+        },
+        "max_w_packing_half_step_pa_s": 6.103515625e-05,
+        "ps_packing_half_step_pa": 0.25,
+        "max_ps_difference": {
+          "abs_pa": 1637.2932514205895,
+          "prepared_pa": 97950.7890625,
+          "gridded_pa": 96313.49581107941,
+          "latitude": 43.25,
+          "longitude": -0.25
+        },
+        "legacy_diagnostic": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.604194641113281e-05,
+          "bottom_max_abs_pa_s": 6.853952072560787e-08
+        },
+        "nearest_f32_diagnostic": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.604194641113281e-05,
+          "bottom_max_abs_pa_s": 6.853952072560787e-08
+        },
+        "outliers": []
+      },
+      "typed_full_grid": null,
+      "columns": {
+        "etex": {
+          "valid_time_epoch_seconds": 782935200,
+          "pressure_source_sha256": "c9dae8623af3f63bb512a15efe701c8d0a3763695a1047b01574004185645283",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.015625
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.0032499999997526174
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.003390624999155989
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.004249999999956344
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.004218750000291038
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 5.4953942584846927e-08
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 4.609374991559889e-05
+            }
+          },
+          "original_driver_output_sha256": "dc9c2cf47d088dddc796b5b18ae808142c77c1e537a31281d12d85ca0b2de061",
+          "pinmconv_driver_output_sha256": "2a13288ee9d81268b6aa58194487f5ad27b616485c48495f5f8a25669cedcbff"
+        },
+        "pyrenees": {
+          "valid_time_epoch_seconds": 782935200,
+          "pressure_source_sha256": "c9dae8623af3f63bb512a15efe701c8d0a3763695a1047b01574004185645283",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.01156250000349246
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.005156250001164153
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.005624999997962732
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.008000000001629815
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.007468750001862645
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 3.1332852935828104e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 0.00046845703127473826
+            }
+          },
+          "original_driver_output_sha256": "c15d16d3b5fb08fa337dee2b241224c11f1b03acfda2ed564e0882c016200f05",
+          "pinmconv_driver_output_sha256": "9277e2c0eea7f9f41712a56082c2505bed24256877eeb103fd98a941c6cda867"
+        }
+      }
+    },
+    "1994102321": {
+      "reader": {
+        "state": "PASS",
+        "slots": {
+          "grid_degrees": {
+            "count": 4,
+            "max_abs_error": 0.0,
+            "min_reader": -8.0,
+            "max_reader": 43.0
+          },
+          "interface_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 20442.078125
+          },
+          "interface_b": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "model_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0009765625,
+            "min_reader": 0.0,
+            "max_reader": 20433.8984375
+          },
+          "model_b": {
+            "count": 138,
+            "max_abs_error": 2.9802322387695312e-08,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "w_pa_s": {
+            "count": 367770,
+            "max_abs_error": 9.313225746154785e-10,
+            "min_reader": -2.9873366355895996,
+            "max_reader": 2.1506989002227783
+          },
+          "bottom_w_pa_s": {
+            "count": 2665,
+            "min_reader": -0.0036032518837600946,
+            "max_reader": 0.002600757172331214,
+            "max_abs_error": 0.0
+          },
+          "surface_pressure_pa": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 73359.390625,
+            "max_reader": 101951.390625
+          },
+          "orography_m": {
+            "count": 2665,
+            "max_abs_error": 0.00013986445583213936,
+            "min_reader": -30.84488868713379,
+            "max_reader": 2416.674560546875
+          },
+          "u10_m_s": {
+            "count": 2665,
+            "max_abs_error": 4.172325134277344e-07,
+            "min_reader": -0.949645459651947,
+            "max_reader": 13.578675270080566
+          },
+          "v10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -5.831326484680176,
+            "max_reader": 5.198458671569824
+          },
+          "t2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 268.42041015625,
+            "max_reader": 291.26220703125
+          },
+          "td2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 268.40966796875,
+            "max_reader": 286.8056640625
+          },
+          "lsp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 0.365386962890625
+          },
+          "cp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 3.40625
+          }
+        }
+      },
+      "preparation": {
+        "decoded_w_range_pa_s": [
+          -2.9873366355895996,
+          2.1506989002227783
+        ],
+        "binary64": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.648847443635475e-05,
+          "bottom_max_abs_pa_s": 6.701371350545382e-08
+        },
+        "gridded_lnsp_negative": {
+          "count": 367770,
+          "outside": 105429,
+          "max_abs_pa_s": 0.03411982681551162,
+          "bottom_max_abs_pa_s": 5.6488761045034655e-05
+        },
+        "max_w_packing_half_step_pa_s": 6.103515625e-05,
+        "ps_packing_half_step_pa": 0.25,
+        "max_ps_difference": {
+          "abs_pa": 1644.9597043904505,
+          "prepared_pa": 98124.390625,
+          "gridded_pa": 96479.43092060955,
+          "latitude": 43.25,
+          "longitude": -0.25
+        },
+        "legacy_diagnostic": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.651878356933594e-05,
+          "bottom_max_abs_pa_s": 6.702612154185772e-08
+        },
+        "nearest_f32_diagnostic": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.651878356933594e-05,
+          "bottom_max_abs_pa_s": 6.702612154185772e-08
+        },
+        "outliers": []
+      },
+      "typed_full_grid": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      },
+      "columns": {
+        "etex": {
+          "valid_time_epoch_seconds": 782946000,
+          "pressure_source_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.011249999995925464
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.0053124999976716936
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.0054687500014551915
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.00968750000174623
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.008593749997089617
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 1.8189894035458565e-12
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 4.427657699507259e-08
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 0.0009261718749939973
+            }
+          },
+          "original_driver_output_sha256": "aa52e22bcd938cd871acfdda4a76e0f76c7e6224ef19c1410bc8e89e78f52351",
+          "pinmconv_driver_output_sha256": "793d42ca803da307fe05209e0e10ef2f06ba019c6ed2f4cc11e3dc54fb637142"
+        },
+        "pyrenees": {
+          "valid_time_epoch_seconds": 782946000,
+          "pressure_source_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.012499999997089617
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.009062500001164153
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.01156250000349246
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.018750000002910383
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.014374999998835847
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 1.8189894035458565e-12
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 2.4333931922942975e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 4.77773437488338e-05
+            }
+          },
+          "original_driver_output_sha256": "2f79136397f8fed9bfa7c4d54ed1735a2a4cec63659bd5079b3d849eeab005db",
+          "pinmconv_driver_output_sha256": "a1753ec2994f97f17fed50c26c45d2a453ebdafbd5dcde81dad658104f8cf4a5"
+        }
+      },
+      "negative_controls": {
+        "missing_provenance": {
+          "exit": 1,
+          "diagnostic": "missing field `provenance` at line 146 column 1"
+        },
+        "wrong_units": {
+          "exit": 1,
+          "diagnostic": "unsupported or ambiguous native vertical-motion semantics: kind/unit/sign combination is not canonical for the declared representation"
+        },
+        "truncated_interfaces": {
+          "exit": 1,
+          "diagnostic": "shape mismatch for native_vertical_motion: expected 138, got 137"
+        },
+        "raw_eta_dot": {
+          "exit": 1,
+          "diagnostic": "unsupported or ambiguous native vertical-motion semantics: eta-dot preprocessing is validation-only; production requires preprocessed interface pressure velocity"
+        },
+        "center_staggered_omega": {
+          "exit": 1,
+          "diagnostic": "unsupported or ambiguous native vertical-motion semantics: kind/unit/sign combination is not canonical for the declared representation"
+        },
+        "incompatible_gridded_lnsp": {
+          "state": "REJECTED"
+        },
+        "mismatched_reader_stream": {
+          "state": "REJECTED"
+        },
+        "missing_preparation": {
+          "state": "REJECTED"
+        }
+      }
+    },
+    "1994102400": {
+      "reader": {
+        "state": "PASS",
+        "slots": {
+          "grid_degrees": {
+            "count": 4,
+            "max_abs_error": 0.0,
+            "min_reader": -8.0,
+            "max_reader": 43.0
+          },
+          "interface_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 20442.078125
+          },
+          "interface_b": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "model_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0009765625,
+            "min_reader": 0.0,
+            "max_reader": 20433.8984375
+          },
+          "model_b": {
+            "count": 138,
+            "max_abs_error": 2.9802322387695312e-08,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "w_pa_s": {
+            "count": 367770,
+            "max_abs_error": 1.1920928955078125e-07,
+            "min_reader": -2.204559803009033,
+            "max_reader": 2.506023645401001
+          },
+          "bottom_w_pa_s": {
+            "count": 2665,
+            "min_reader": -0.003188781440258026,
+            "max_reader": 0.0025861933827400208,
+            "max_abs_error": 0.0
+          },
+          "surface_pressure_pa": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 73353.2734375,
+            "max_reader": 102056.7734375
+          },
+          "orography_m": {
+            "count": 2665,
+            "max_abs_error": 0.00013986445583213936,
+            "min_reader": -30.84488868713379,
+            "max_reader": 2416.674560546875
+          },
+          "u10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -1.0055208206176758,
+            "max_reader": 12.353610038757324
+          },
+          "v10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -4.482965469360352,
+            "max_reader": 6.025823593139648
+          },
+          "t2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 266.6005859375,
+            "max_reader": 291.16748046875
+          },
+          "td2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 265.853271484375,
+            "max_reader": 286.433837890625
+          },
+          "lsp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 0.43450927734375
+          },
+          "cp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 2.12872314453125
+          }
+        }
+      },
+      "preparation": {
+        "decoded_w_range_pa_s": [
+          -2.204559803009033,
+          2.506023645401001
+        ],
+        "binary64": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.604127737031007e-05,
+          "bottom_max_abs_pa_s": 6.293016364261605e-08
+        },
+        "gridded_lnsp_negative": {
+          "count": 367770,
+          "outside": 102027,
+          "max_abs_pa_s": 0.04276769134459579,
+          "bottom_max_abs_pa_s": 5.5735608104231366e-05
+        },
+        "max_w_packing_half_step_pa_s": 6.103515625e-05,
+        "ps_packing_half_step_pa": 0.25,
+        "max_ps_difference": {
+          "abs_pa": 1646.9184020513494,
+          "prepared_pa": 98246.7734375,
+          "gridded_pa": 96599.85503544865,
+          "latitude": 43.25,
+          "longitude": -0.25
+        },
+        "legacy_diagnostic": {
+          "count": 367770,
+          "outside": 2,
+          "max_abs_pa_s": 6.604194641113281e-05,
+          "bottom_max_abs_pa_s": 2.0329025574028492e-07
+        },
+        "nearest_f32_diagnostic": {
+          "count": 367770,
+          "outside": 1,
+          "max_abs_pa_s": 6.604194641113281e-05,
+          "bottom_max_abs_pa_s": 1.7695128917694092e-07
+        },
+        "outliers": [
+          {
+            "interface_top_zero": 137,
+            "latitude": 43.0,
+            "longitude": -0.75,
+            "prepared_pa_s": 0.00033492594957351685,
+            "rust_pa_s": 0.00033512923982925713,
+            "limit_pa_s": 1.7034336843049493e-07,
+            "abs_error_pa_s": 2.0329025574028492e-07,
+            "binary64_error_pa_s": 4.118099265759678e-08,
+            "grib_to_nearest_f32_shift_pa_s": 4.812015674815484e-09,
+            "json_midpoint_rounding_shift_pa_s": 1.5728366609124578e-07,
+            "eta_levels_with_different_json_rounding": [
+              82,
+              88
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 43.0,
+            "longitude": -0.5,
+            "prepared_pa_s": 0.0012970641255378723,
+            "rust_pa_s": 0.0012972403783351183,
+            "limit_pa_s": 1.6986449534694683e-07,
+            "abs_error_pa_s": 1.762527972459793e-07,
+            "binary64_error_pa_s": 1.7496717449883015e-08,
+            "grib_to_nearest_f32_shift_pa_s": 5.5352642469586044e-09,
+            "json_midpoint_rounding_shift_pa_s": 1.5322172552956204e-07,
+            "eta_levels_with_different_json_rounding": [
+              82,
+              88
+            ]
+          }
+        ]
+      },
+      "typed_full_grid": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      },
+      "columns": {
+        "etex": {
+          "valid_time_epoch_seconds": 782956800,
+          "pressure_source_sha256": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.018125000002328306
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.0054687500014551915
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.00578125000174623
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.008312500001920853
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.008281249996798579
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 4.8018848418374116e-08
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 0.0008347656250862201
+            }
+          },
+          "original_driver_output_sha256": "f08efccc684b9ba92af27e3fb872866fb4665802c4da98ab60945737568bc18d",
+          "pinmconv_driver_output_sha256": "cdd2646dc3ef5668e72604499cfae8d716610ec0ce0bff7c02f27f514c6d269c"
+        },
+        "pyrenees": {
+          "valid_time_epoch_seconds": 782956800,
+          "pressure_source_sha256": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.01750000000174623
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.00968750000174623
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.010937500002910383
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.016875000001164153
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.015249999996740371
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 4.777570343228454e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 4.492187508731149e-05
+            }
+          },
+          "original_driver_output_sha256": "af39f98e4c7595696dca9119c0bf1fdd8260331a373242babd49d493912ea7e3",
+          "pinmconv_driver_output_sha256": "8bd4e4d3d791e5bcdee7bd8bc00f286d2a647fc86d688b1f08027f199e8635c6"
+        }
+      }
+    },
+    "1994102403": {
+      "reader": {
+        "state": "PASS",
+        "slots": {
+          "grid_degrees": {
+            "count": 4,
+            "max_abs_error": 0.0,
+            "min_reader": -8.0,
+            "max_reader": 43.0
+          },
+          "interface_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 20442.078125
+          },
+          "interface_b": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "model_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0009765625,
+            "min_reader": 0.0,
+            "max_reader": 20433.8984375
+          },
+          "model_b": {
+            "count": 138,
+            "max_abs_error": 2.9802322387695312e-08,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "w_pa_s": {
+            "count": 367770,
+            "max_abs_error": 1.1920928955078125e-07,
+            "min_reader": -2.4322633743286133,
+            "max_reader": 2.2190170288085938
+          },
+          "bottom_w_pa_s": {
+            "count": 2665,
+            "min_reader": -0.0026690231170505285,
+            "max_reader": 0.0021936430130153894,
+            "max_abs_error": 0.0
+          },
+          "surface_pressure_pa": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 73324.609375,
+            "max_reader": 102004.609375
+          },
+          "orography_m": {
+            "count": 2665,
+            "max_abs_error": 0.00013986445583213936,
+            "min_reader": -30.84488868713379,
+            "max_reader": 2416.674560546875
+          },
+          "u10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -3.072598457336426,
+            "max_reader": 12.326083183288574
+          },
+          "v10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -5.571328163146973,
+            "max_reader": 6.211874961853027
+          },
+          "t2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 265.5625,
+            "max_reader": 290.53271484375
+          },
+          "td2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 264.406494140625,
+            "max_reader": 285.907470703125
+          },
+          "lsp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 0.26309967041015625
+          },
+          "cp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 4.0386962890625
+          }
+        }
+      },
+      "preparation": {
+        "decoded_w_range_pa_s": [
+          -2.4322633743286133,
+          2.2190170288085938
+        ],
+        "binary64": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.60397219425235e-05,
+          "bottom_max_abs_pa_s": 6.356484308659913e-08
+        },
+        "gridded_lnsp_negative": {
+          "count": 367770,
+          "outside": 103167,
+          "max_abs_pa_s": 0.037844333190819146,
+          "bottom_max_abs_pa_s": 5.014138201539682e-05
+        },
+        "max_w_packing_half_step_pa_s": 6.103515625e-05,
+        "ps_packing_half_step_pa": 0.25,
+        "max_ps_difference": {
+          "abs_pa": 1648.058644616307,
+          "prepared_pa": 98217.609375,
+          "gridded_pa": 96569.5507303837,
+          "latitude": 43.25,
+          "longitude": -0.25
+        },
+        "legacy_diagnostic": {
+          "count": 367770,
+          "outside": 1,
+          "max_abs_pa_s": 6.604194641113281e-05,
+          "bottom_max_abs_pa_s": 2.0803418010473251e-07
+        },
+        "nearest_f32_diagnostic": {
+          "count": 367770,
+          "outside": 1,
+          "max_abs_pa_s": 6.604194641113281e-05,
+          "bottom_max_abs_pa_s": 2.701999619603157e-07
+        },
+        "outliers": [
+          {
+            "interface_top_zero": 137,
+            "latitude": 43.0,
+            "longitude": -0.5,
+            "prepared_pa_s": 0.0015550388488918543,
+            "rust_pa_s": 0.0015548308147117496,
+            "limit_pa_s": 1.6707225673821537e-07,
+            "abs_error_pa_s": 2.0803418010473251e-07,
+            "binary64_error_pa_s": 3.110593088662128e-08,
+            "grib_to_nearest_f32_shift_pa_s": 2.3914203683972346e-07,
+            "json_midpoint_rounding_shift_pa_s": -4.782840736794469e-07,
+            "eta_levels_with_different_json_rounding": [
+              82,
+              89
+            ]
+          }
+        ]
+      },
+      "typed_full_grid": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      },
+      "columns": {
+        "etex": {
+          "valid_time_epoch_seconds": 782967600,
+          "pressure_source_sha256": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.00968750000174623
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.01156250000349246
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.009062500001164153
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.00999999999476131
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.009218749997671694
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 4.056023502480022e-08
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 0.0008569921875505315
+            }
+          },
+          "original_driver_output_sha256": "ec5628b9f44ef2b8987aa095f121bf87134e7f8ad47a1cb3f783a789ee12ae9e",
+          "pinmconv_driver_output_sha256": "059efd4428d332b2a8ae99342cbbb4388315908c6084cc4a048216f3c37c6e64"
+        },
+        "pyrenees": {
+          "valid_time_epoch_seconds": 782967600,
+          "pressure_source_sha256": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.016875000001164153
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.010937500002910383
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.010312500002328306
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.014999999999417923
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.01937500000349246
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 1.8189894035458565e-12
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 2.4026674270288817e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 4.003906246907718e-05
+            }
+          },
+          "original_driver_output_sha256": "d7b8cbda998801df28075b82e33fafb2c016bf23eb0e5d5bda8069cf4d645757",
+          "pinmconv_driver_output_sha256": "68bcdc3196d75cfa569bb0dde8c7c983308cae3d9d0418ed402db10a9ab2f84a"
+        }
+      }
+    },
+    "1994102406": {
+      "reader": {
+        "state": "PASS",
+        "slots": {
+          "grid_degrees": {
+            "count": 4,
+            "max_abs_error": 0.0,
+            "min_reader": -8.0,
+            "max_reader": 43.0
+          },
+          "interface_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 20442.078125
+          },
+          "interface_b": {
+            "count": 138,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "model_a_pa": {
+            "count": 138,
+            "max_abs_error": 0.0009765625,
+            "min_reader": 0.0,
+            "max_reader": 20433.8984375
+          },
+          "model_b": {
+            "count": 138,
+            "max_abs_error": 2.9802322387695312e-08,
+            "min_reader": 0.0,
+            "max_reader": 1.0
+          },
+          "w_pa_s": {
+            "count": 367770,
+            "max_abs_error": 1.1920928955078125e-07,
+            "min_reader": -2.382683277130127,
+            "max_reader": 2.596975088119507
+          },
+          "bottom_w_pa_s": {
+            "count": 2665,
+            "min_reader": -0.0023772758431732655,
+            "max_reader": 0.0022613960318267345,
+            "max_abs_error": 0.0
+          },
+          "surface_pressure_pa": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 73388.8515625,
+            "max_reader": 102033.8515625
+          },
+          "orography_m": {
+            "count": 2665,
+            "max_abs_error": 0.00013986445583213936,
+            "min_reader": -30.84488868713379,
+            "max_reader": 2416.674560546875
+          },
+          "u10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -3.535841941833496,
+            "max_reader": 12.260300636291504
+          },
+          "v10_m_s": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": -6.664600372314453,
+            "max_reader": 6.702831268310547
+          },
+          "t2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 266.54541015625,
+            "max_reader": 289.9609375
+          },
+          "td2m_k": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 265.048583984375,
+            "max_reader": 285.718994140625
+          },
+          "lsp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 0.3354644775390625
+          },
+          "cp_member_mm_h": {
+            "count": 2665,
+            "max_abs_error": 0.0,
+            "min_reader": 0.0,
+            "max_reader": 2.01702880859375
+          }
+        }
+      },
+      "preparation": {
+        "decoded_w_range_pa_s": [
+          -2.382683277130127,
+          2.596975088119507
+        ],
+        "binary64": {
+          "count": 367770,
+          "outside": 0,
+          "max_abs_pa_s": 6.67220539511959e-05,
+          "bottom_max_abs_pa_s": 6.396268528718885e-08
+        },
+        "gridded_lnsp_negative": {
+          "count": 367770,
+          "outside": 104270,
+          "max_abs_pa_s": 0.04463413987545284,
+          "bottom_max_abs_pa_s": 6.265773573228828e-05
+        },
+        "max_w_packing_half_step_pa_s": 6.103515625e-05,
+        "ps_packing_half_step_pa": 0.25,
+        "max_ps_difference": {
+          "abs_pa": 1648.654013465508,
+          "prepared_pa": 98250.3515625,
+          "gridded_pa": 96601.69754903449,
+          "latitude": 43.25,
+          "longitude": -0.25
+        },
+        "legacy_diagnostic": {
+          "count": 367770,
+          "outside": 8,
+          "max_abs_pa_s": 6.67572021484375e-05,
+          "bottom_max_abs_pa_s": 1.0575749911367893e-06
+        },
+        "nearest_f32_diagnostic": {
+          "count": 367770,
+          "outside": 11,
+          "max_abs_pa_s": 6.67572021484375e-05,
+          "bottom_max_abs_pa_s": 4.1374005377292633e-07
+        },
+        "outliers": [
+          {
+            "interface_top_zero": 136,
+            "latitude": 45.25,
+            "longitude": 6.25,
+            "prepared_pa_s": 0.005552161484956741,
+            "rust_pa_s": 0.005553624127060175,
+            "limit_pa_s": 1.152602225113187e-06,
+            "abs_error_pa_s": 1.462642103433609e-06,
+            "binary64_error_pa_s": 3.731381437929726e-07,
+            "grib_to_nearest_f32_shift_pa_s": 9.027583569576336e-09,
+            "json_midpoint_rounding_shift_pa_s": 1.0805315660000758e-06,
+            "eta_levels_with_different_json_rounding": [
+              101,
+              104,
+              105,
+              115,
+              116
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 45.5,
+            "longitude": 6.5,
+            "prepared_pa_s": -2.3607630282640457e-05,
+            "rust_pa_s": -2.2683270799461752e-05,
+            "limit_pa_s": 1.720280059285719e-07,
+            "abs_error_pa_s": 9.24359483178705e-07,
+            "binary64_error_pa_s": -4.4848161920296725e-08,
+            "grib_to_nearest_f32_shift_pa_s": -1.4576496409901551e-07,
+            "json_midpoint_rounding_shift_pa_s": 1.1149728775805556e-06,
+            "eta_levels_with_different_json_rounding": [
+              100,
+              107
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 45.5,
+            "longitude": 6.75,
+            "prepared_pa_s": 0.000834460835903883,
+            "rust_pa_s": 0.0008339406340382993,
+            "limit_pa_s": 1.6743935803462525e-07,
+            "abs_error_pa_s": 5.202018655836582e-07,
+            "binary64_error_pa_s": -2.2527891503643094e-08,
+            "grib_to_nearest_f32_shift_pa_s": 2.4941822607260633e-07,
+            "json_midpoint_rounding_shift_pa_s": -7.471030549766056e-07,
+            "eta_levels_with_different_json_rounding": [
+              104,
+              105,
+              107,
+              115
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 45.25,
+            "longitude": 6.25,
+            "prepared_pa_s": 0.000875349622219801,
+            "rust_pa_s": 0.0008742920472286642,
+            "limit_pa_s": 1.7244382064976878e-07,
+            "abs_error_pa_s": 1.0575749911367893e-06,
+            "binary64_error_pa_s": 3.1997618256396354e-08,
+            "grib_to_nearest_f32_shift_pa_s": -9.027583569576336e-09,
+            "json_midpoint_rounding_shift_pa_s": -1.0805315660000758e-06,
+            "eta_levels_with_different_json_rounding": [
+              101,
+              104,
+              105,
+              115,
+              116
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 45.25,
+            "longitude": 6.5,
+            "prepared_pa_s": 0.00011431751772761345,
+            "rust_pa_s": 0.00011380005889805034,
+            "limit_pa_s": 1.7421036703030015e-07,
+            "abs_error_pa_s": 5.174588295631111e-07,
+            "binary64_error_pa_s": -7.595342393224014e-09,
+            "grib_to_nearest_f32_shift_pa_s": 2.5543790949100753e-07,
+            "json_midpoint_rounding_shift_pa_s": -7.652983540218372e-07,
+            "eta_levels_with_different_json_rounding": [
+              104,
+              105,
+              107,
+              116
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 45.0,
+            "longitude": 6.0,
+            "prepared_pa_s": 0.0008729654364287853,
+            "rust_pa_s": 0.0008726464584469795,
+            "limit_pa_s": 1.7243589590470722e-07,
+            "abs_error_pa_s": 3.189779818058014e-07,
+            "binary64_error_pa_s": -4.476299130667938e-08,
+            "grib_to_nearest_f32_shift_pa_s": 2.714079396781699e-07,
+            "json_midpoint_rounding_shift_pa_s": -5.456448217699972e-07,
+            "eta_levels_with_different_json_rounding": [
+              104,
+              105,
+              107
+            ]
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 45.0,
+            "longitude": 6.25,
+            "prepared_pa_s": 0.0009403186850249767,
+            "rust_pa_s": 0.0009405572200194001,
+            "limit_pa_s": 1.740207896365863e-07,
+            "abs_error_pa_s": 2.3853499442338943e-07,
+            "binary64_error_pa_s": -6.123320205053684e-09,
+            "grib_to_nearest_f32_shift_pa_s": 2.446753768481358e-07,
+            "json_midpoint_rounding_shift_pa_s": 0.0,
+            "eta_levels_with_different_json_rounding": []
+          },
+          {
+            "interface_top_zero": 137,
+            "latitude": 44.25,
+            "longitude": 6.5,
+            "prepared_pa_s": 0.001211042981594801,
+            "rust_pa_s": 0.0012106394860893488,
+            "limit_pa_s": 1.6424023912127152e-07,
+            "abs_error_pa_s": 4.0349550545215607e-07,
+            "binary64_error_pa_s": 5.131918646983369e-09,
+            "grib_to_nearest_f32_shift_pa_s": 4.08593956890968e-07,
+            "json_midpoint_rounding_shift_pa_s": -8.171879133378468e-07,
+            "eta_levels_with_different_json_rounding": [
+              115,
+              116,
+              118
+            ]
+          }
+        ]
+      },
+      "typed_full_grid": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      },
+      "columns": {
+        "etex": {
+          "valid_time_epoch_seconds": 782978400,
+          "pressure_source_sha256": "bb8e9d332428ce05db7cd5e5cfb7bd870d7b1e11c7af87277d682b2990bb6c2b",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.01750000000174623
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.004687500000727596
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.004765624998981366
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.008125000000291038
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.008156249998137355
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 5.969341659861627e-08
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 5.208007812740334e-05
+            }
+          },
+          "original_driver_output_sha256": "a3e3223c3699673ba407ac1edbef0266a221ab70502a4f797e4c90dfcdd1269d",
+          "pinmconv_driver_output_sha256": "50436f811bfa946f3736e344848fe34c86e6e45b25255b07c450dcb1630a60d3"
+        },
+        "pyrenees": {
+          "valid_time_epoch_seconds": 782978400,
+          "pressure_source_sha256": "bb8e9d332428ce05db7cd5e5cfb7bd870d7b1e11c7af87277d682b2990bb6c2b",
+          "geometry": {
+            "level_pressure_pa": {
+              "count": 137,
+              "max_abs": 0.014374999998835847
+            },
+            "height_agl_m": {
+              "count": 137,
+              "max_abs": 0.003125000002910383
+            },
+            "height_asl_m": {
+              "count": 137,
+              "max_abs": 0.0034374999959254637
+            },
+            "interface_pressure_pa": {
+              "count": 138,
+              "max_abs": 0.0034374999959254637
+            },
+            "interface_height_agl_m": {
+              "count": 138,
+              "max_abs": 0.003125000002910383
+            },
+            "interface_height_asl_m": {
+              "count": 138,
+              "max_abs": 0.0037500000034924597
+            },
+            "driver_input_rounding_pa_s": {
+              "count": 138,
+              "max_abs": 0.0
+            },
+            "geometric_w_ms": {
+              "count": 138,
+              "max_abs": 2.8139621735534526e-07
+            },
+            "pinmconv_m_pa": {
+              "count": 138,
+              "max_abs": 2.8124999971623765e-05
+            }
+          },
+          "original_driver_output_sha256": "a878e494322df74d05aff90c1c5619a52e2aefe48364d5efb013684a0acdae39",
+          "pinmconv_driver_output_sha256": "4dce4fd64013a076ae697ffcdcb9ac38a7dfcbafd44878fd7126d83e91a44a75"
+        }
+      }
+    }
+  }
+}

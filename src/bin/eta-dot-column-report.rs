@@ -1,4 +1,4 @@
-use std::{env, fs, path::PathBuf};
+use std::{env, ffi::OsStr, fs, path::PathBuf};
 
 use anyhow::{bail, Context, Result};
 use flexpart_gpu::meteorology::{
@@ -25,18 +25,20 @@ struct EtaDotColumnReport {
 }
 
 fn main() -> Result<()> {
+    const USAGE: &str = "usage: eta-dot-column-report <snapshot.json> <eta-dot-motion.json> <output.json> [--trace-operands <eta-f32-le>]";
     let mut args = env::args_os().skip(1);
-    let snapshot_path = args.next().map(PathBuf::from).context(
-        "usage: eta-dot-column-report <snapshot.json> <eta-dot-motion.json> <output.json>",
-    )?;
-    let motion_path = args.next().map(PathBuf::from).context(
-        "usage: eta-dot-column-report <snapshot.json> <eta-dot-motion.json> <output.json>",
-    )?;
-    let output = args.next().map(PathBuf::from).context(
-        "usage: eta-dot-column-report <snapshot.json> <eta-dot-motion.json> <output.json>",
-    )?;
+    let snapshot_path = args.next().map(PathBuf::from).context(USAGE)?;
+    let motion_path = args.next().map(PathBuf::from).context(USAGE)?;
+    let output = args.next().map(PathBuf::from).context(USAGE)?;
+    let trace_path = match args.next() {
+        None => None,
+        Some(flag) if flag == OsStr::new("--trace-operands") => {
+            Some(args.next().map(PathBuf::from).context(USAGE)?)
+        }
+        Some(_) => bail!(USAGE),
+    };
     if args.next().is_some() {
-        bail!("usage: eta-dot-column-report <snapshot.json> <eta-dot-motion.json> <output.json>");
+        bail!(USAGE);
     }
 
     let source = fs::read_to_string(&snapshot_path)
@@ -55,6 +57,19 @@ fn main() -> Result<()> {
             motion_path.display()
         )
     })?;
+
+    if let Some(trace_path) = trace_path {
+        // Record the parsed operands to distinguish input rounding from errors
+        // in the validation-only recurrence.
+        use std::io::{BufWriter, Write};
+        let file = fs::File::create_new(&trace_path)
+            .with_context(|| format!("create operand trace {}", trace_path.display()))?;
+        let mut trace = BufWriter::new(file);
+        for value in &motion.values {
+            trace.write_all(&value.to_le_bytes())?;
+        }
+        trace.flush()?;
+    }
 
     let report = EtaDotColumnReport {
         schema: SchemaIdentityReport {

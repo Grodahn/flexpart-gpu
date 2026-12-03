@@ -1,0 +1,21 @@
+{
+  "repository_base": "497586b60430adf11d9d07978d898807ca522919",
+  "rustc": [
+    "rustc 1.98.1 (48a229cea 2026-09-01)",
+    "binary: rustc",
+    "commit-hash: 48a229ceaefd4985c50990b14116b6d856af0985",
+    "commit-date: 2026-09-01",
+    "host: x86_64-pc-windows-msvc",
+    "release: 1.98.1",
+    "LLVM version: 22.1.8"
+  ],
+  "profile": "debug",
+  "binary_features": [],
+  "artifact_sha256": {
+    "src/bin/eta-dot-column-report.rs": "32c331b1a4cc0171add60fec182855083c7d5961af8b13c085b93fd0992d6c70",
+    "src/bin/vertical-column-report.rs": "9bf6502580bb617525f9ac46272fa468b38e25cc6299eeca755ebdfcd0318680",
+    "target/debug/eta-dot-column-report.exe": "af35ad72fc72f5e10dc6a53c3acc43611fd316cee20297115e3ecb5c6e8bd1b6",
+    "target/debug/vertical-column-report.exe": "4b5b181ac6b7cb822aded218425246f2d4090a83448eaaab9e38e2bb993aed50",
+    "Cargo.lock": "b5a94874001b6dbb2215816e9bd8d7b85d9616064342019dd313ff58f154b4d4"
+  }
+}

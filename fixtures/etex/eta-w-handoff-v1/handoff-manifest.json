@@ -1,0 +1,50 @@
+{
+  "pressure_representation": "same_fort15_parameter_134_pa",
+  "original_reader_manifest_sha256": "cb71cda1af9feaffaed35b3f9fa7a0151e40d95bc0d87182d5fd6528491068fc",
+  "cases": {
+    "1994102321": {
+      "snapshot_sha256": "a13ac3ca4ce7d83c6b98a5d17b9f52e08892da5f09b84d5556c9ea63b0f3a353",
+      "motion_sha256": "341a764a698a0ba30ab912b8b29e26b00de2b8de06c12c24d4450557a4a2818c",
+      "fort15_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+      "reader_slots_sha256": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+      "shape": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      }
+    },
+    "1994102400": {
+      "snapshot_sha256": "b906003140499642e5f67866f33b92731a8631dac4ac9d1859d6d68c237941b4",
+      "motion_sha256": "5de12a86280aab8d8bff67d9e5b1c355e1c1a746a128cfe53d0d9579552e0b00",
+      "fort15_sha256": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+      "reader_slots_sha256": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+      "shape": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      }
+    },
+    "1994102403": {
+      "snapshot_sha256": "046ff246985ceaf88bee19ad3d605cb9fee54322d88d9ba3f0fb863b6aa9d5da",
+      "motion_sha256": "be141b8c843321e000ce47ccfcc5bce1912ba4610e0aa559ede0f69672682e12",
+      "fort15_sha256": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+      "reader_slots_sha256": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+      "shape": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      }
+    },
+    "1994102406": {
+      "snapshot_sha256": "2a5c1b5212d6ee8f6da6c64126b1c337b75a1824ba58501a960754cea38e6388",
+      "motion_sha256": "654042e28c040c7dfbe4a8b75c14c0e39f3e41203cc4069460b5f3c6258369ef",
+      "fort15_sha256": "bb8e9d332428ce05db7cd5e5cfb7bd870d7b1e11c7af87277d682b2990bb6c2b",
+      "reader_slots_sha256": "d04d930aa8a7ed9868aec5e28c7ae2b5fc58b2a83357e00e01810aa69f28471d",
+      "shape": {
+        "model_levels": 137,
+        "interfaces": 138,
+        "points": 2665
+      }
+    }
+  }
+}

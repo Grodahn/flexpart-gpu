@@ -62,6 +62,81 @@ legacy diagnostics cannot accept canonical fields. Host-query `prepare_sample`
 is absent from canonical transport. Legacy wind in a canonical `MetTimeBracket`
 is ignored by advection; its existing surface fields remain the PBL input.
 
+
+## Deterministic forward mode v1 (#273)
+
+Select `ForwardTimeLoopMode::DeterministicAdvectionOnly` with
+`ForwardTimeLoopDriver::new_with_mode`. Supply one canonical `ReleaseSpec`,
+one stable passive gas, and its matching run-owned `TransportSettlingConfig`.
+Set `collect_deposition_probabilities_each_step` to false. Host spatial sorting
+and the legacy diagnostic timestep are rejected. The ordinary `new` constructor
+selects `Standard` and uses the existing forward configuration defaults.
+
+Prepare the #190 owners with `prepare_canonical_meteorology` and keep the
+`CanonicalMeteorologySlot` across source changes. Pass the borrowed
+`CanonicalMeteorologyResources` directly to `run_timestep`:
+
+```rust,ignore
+let prepared = driver.prepare_canonical_meteorology(bracket, &mut slot)?;
+let meteorology = std::sync::Arc::clone(prepared.resources());
+drop(prepared);
+driver.run_timestep(meteorology.as_ref(), &ForwardStepForcing::default()).await?;
+```
+
+The canonical-only input needs no legacy wind or PBL surfaces. Current and
+predicted times come from the canonical bracket under #89. The preceding
+snippet uses the empty one-species per-step forcing shape. A wrong species
+count, missing forcing lane, nonzero or nonfinite density gradient or decay
+value, per-particle or nonzero deposition forcing, and an explicit settling
+request all fail preflight. Prepared interfaces, context, grid, run target,
+and time coverage use the canonical validation paths. Missing normalized W
+cannot be replaced by a center-W diagnostic or a default.
+
+| Operator or lifecycle step | Standard forward | Deterministic forward |
+| --- | --- | --- |
+| Source staging | Canonical schedule and deterministic stratified release; legacy diagnostics have their own upload path | Same canonical schedule, represented kg, species and source identity; exactly one source |
+| Surface/PBL diagnostics | Surface preparation plus GPU PBL dispatch; explicit CPU PBL diagnostic override exists | Surface interpolation, PBL preparation/upload and PBL dispatch are disabled |
+| Petterssen | Current U/V/W → boundary-adjusted predictor queries → advanced U/V/W → corrected GPU update | Same six #76/#171 samples and the same GPU operators |
+| Transport boundaries | Regional horizontal exit, lower AGL bound and the shared-height upper action at predictor and corrector; atomic sample guard | Same transport and status actions. The terminal boundary only stages any due release, audits and publishes |
+| Hanna/Langevin/other stochastic movement | Fused Hanna/Langevin, or separate Hanna then Langevin in validation mode. The same Langevin path owns PBL reflection and random draws | All such dispatches disabled in both configurations. Fresh canonical releases have zero turbulent velocity, which stays zero, and the Philox counter does not advance |
+| Standalone CBL, convection, separate RNG operators | Standalone GPU APIs, with no call or process selector in this forward driver | Unavailable. The mode cannot represent a request for those operators |
+| Dry deposition → wet deposition → radioactive decay | Conditional encoders are reachable in the legacy diagnostic path. Production rejects active loss forcing or species under the stable ledger contract | Process encoders are disabled by mode. Active forcing, an incompatible carrier/species, and deposition output requests are rejected |
+| Sedimentation and sticky particle stop | The carrier route preserves the original derived flag for supported zero-velocity gas. Positive-density settling velocity is unsupported. Sticky backward settling-top stop is outside forward; regional horizontal exits are still scientific terminations | Same stable gas and horizontal exit contract; explicit settling override and aerosol carrier rejected |
+| Ledger, compaction, publication | Production audits represented releases, live mass and explicit exits on device, optionally compacts, then publishes guarded state | Same. Inactive lanes and prefix are preserved by the same device contract. Unsupported loss or retirement cannot publish |
+| Output | Configured particle sync, diagnostic deposition probabilities and explicit concentration gridding | Existing optional particle sync and explicit gridding. Deposition probabilities are unavailable. Optional compaction retains its existing count readback |
+
+On a transport step, private release staging precedes resident Petterssen.
+The mode then audits mass and exits, optionally compacts and publishes once
+through the existing step encoder and queue submission. Particle state is
+committed only after the device verdict. A deferred failure is surfaced at the
+existing observation or finalization boundary. No intermediate wind, query or
+particle readback is needed to continue the scientific operators. Driver
+construction still allocates the existing GPU resources.
+
+The issue-owned test exercises the actual forward entry with time-varying
+synthetic U, nonzero V and normalized upward W. It observes an adjusted
+predictor, the corrected trajectory, horizontal exit, a nontrivial inactive
+tail, terminal publication, and a fatal predicted-W query. The test records the
+executed encoder call sites, six sample statuses and current/predicted results.
+Two fresh runs must match in scientific output and ledger values. The test also
+asserts preflight rejection of incompatible forcing, species, sources and
+meteorological inputs.
+
+Run the existing required software-WGSL production suite or the focused test.
+On a hardware runner set `FLEXPART_273_REQUIRE_HARDWARE=1` and select the locally
+supported wgpu backend. Adapter acquisition and classification must succeed.
+
+```text
+cargo test --lib deterministic_forward -- --nocapture --test-threads=1
+```
+
+The focused test retains its versioned `deterministic-forward-273-*.json`
+inputs and per-configuration evidence under
+`target/ci-gate/resident-advection-production/`. This test covers operator
+selection and regression on a canonical synthetic source. #270 owns real ERA5
+provider integration. #263 owns paired M1 validation, including the equivalent
+pinned FLEXPART 11.1 process setup and real-data transport verdict.
+
 ## Supported boundary and unresolved inputs
 
 Transport retains existing horizontal and lower-AGL handling. The run-owned

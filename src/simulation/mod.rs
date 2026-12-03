@@ -10,7 +10,8 @@ pub use timeloop::{
     BackwardStepReport, BackwardTimeLoopConfig, BackwardTimeLoopDriver,
     CanonicalMeteorologyBracket, CanonicalMeteorologyIdentity, CanonicalMeteorologyResources,
     CanonicalMeteorologySlot, CanonicalMeteorologyStepTimes, ForwardSpatialSortConfig,
-    ForwardStepForcing, ForwardStepReport, ForwardTimeLoopConfig, ForwardTimeLoopDriver,
-    MetTimeBracket, ParticleForcingField, PreparedCanonicalMeteorology, StepTimingReport,
-    TimeDirection, TimeLoopError, TransportSettlingConfig, CANONICAL_WIND_FIELDS,
+    ForwardStepForcing, ForwardStepMeteorology, ForwardStepReport, ForwardTimeLoopConfig,
+    ForwardTimeLoopDriver, ForwardTimeLoopMode, MetTimeBracket, ParticleForcingField,
+    PreparedCanonicalMeteorology, StepTimingReport, TimeDirection, TimeLoopError,
+    TransportSettlingConfig, CANONICAL_WIND_FIELDS,
 };

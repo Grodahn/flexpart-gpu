@@ -1,15 +1,15 @@
 ERROR STOP Conditions for precipitation interpolation not fulfilled! Please check number of precipitation fields per type in GRIB files and numpf parameter in par_mod.f90.
 
 Error termination. Backtrace:
-#0  0x760d63390960 in ???
-#1  0x760d633914d9 in ???
-#2  0x760d63392b47 in ???
-#3  0x58c2bc9b53fc in __windfields_mod_MOD_gridcheck_ecmwf
+#0  0x7e000252a960 in ???
+#1  0x7e000252b4d9 in ???
+#2  0x7e000252cb47 in ???
+#3  0x5daa571f13fc in __windfields_mod_MOD_gridcheck_ecmwf
 	at /out/reader-build/upstream/windfields_mod.f90:760
-#4  0x58c2bc82865a in ???
-#5  0x58c2bc82a7d4 in ???
-#6  0x760d62ea0d8f in ???
-#7  0x760d62ea0e3f in ???
-#8  0x58c2bc827e14 in ???
+#4  0x5daa5706465a in ???
+#5  0x5daa570667d4 in ???
+#6  0x7e000203ad8f in ???
+#7  0x7e000203ae3f in ???
+#8  0x5daa57063e14 in ???
 #9  0xffffffffffffffff in ???
  grid dim:          65          41         138         138         137         138

@@ -4,7 +4,6 @@
 import argparse
 from datetime import datetime, timedelta
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
@@ -13,7 +12,9 @@ from types import SimpleNamespace
 import eccodes as ec
 import numpy as np
 
-from retrieve_reader_precipitation import CDS_URL, DATASET, FORECASTS, digest, request
+from retrieve_reader_precipitation import (
+    CDS_URL, DATASET, FORECASTS, check_frozen_response, digest, rain_directory, request,
+)
 
 HOUR = timedelta(hours=1)
 PARAMS = (142, 143)
@@ -80,6 +81,7 @@ def values(handle):
 def raw_intervals(directory, forecasts):
     observations = {}
     audit = []
+    responses = []
     for date, hour, steps in forecasts:
         stem = f"era5-{date}-{hour}-rain"
         path = directory / f"{stem}.grib"
@@ -87,6 +89,8 @@ def raw_intervals(directory, forecasts):
                             "bytes": path.stat().st_size, "sha256": digest(path)}
         require(json.loads(path.with_suffix(".request.json").read_text()) == expected_receipt,
                 f"Archive provenance mismatch: {path}")
+        check_frozen_response(expected_receipt)
+        responses.append(expected_receipt)
         base = datetime.fromisoformat(f"{date}T{hour}:00")
         observed = set()
         for handle in messages(path):
@@ -114,7 +118,7 @@ def raw_intervals(directory, forecasts):
             audit.append(dict(file=path.name, **product, **time, **encoding, **geometry))
         require(observed == {(step, param) for step in steps for param in PARAMS},
                 f"Incomplete rain inventory: {path}")
-    return observations, audit
+    return observations, audit, responses
 
 
 def compare_members(path, analysis, observations):
@@ -152,6 +156,20 @@ def compare_members(path, analysis, observations):
     return report
 
 
+def audited_intervals(directory, analyses):
+    needed = {analysis + offset * HOUR for analysis in analyses for offset in (-1, 0, 1, 2)}
+    forecasts = []
+    for date, hour, steps in FORECASTS:
+        base = datetime.fromisoformat(f"{date}T{hour}:00")
+        if any(base + step * HOUR in needed for step in steps):
+            forecasts.append((date, hour, steps))
+    observations, input_audit, responses = raw_intervals(directory, forecasts)
+    ends = sorted({end for end, _ in observations})
+    require(needed.issubset(ends) and all(b - a == HOUR for a, b in zip(ends, ends[1:])),
+            "Preprocessing needs continuous one-hour intervals covering all four supports per member")
+    return forecasts, observations, input_audit, responses
+
+
 def prepare(directory, checkout, out, analyses):
     # Reuse the #202 archive and source blob verification without its OD fixture
     # or trace instrumentation. The original routines and ecCodes write the bytes.
@@ -167,16 +185,7 @@ def prepare(directory, checkout, out, analyses):
                 "flex_extract checkout must be clean at the pin")
 
     verify()
-    needed = {analysis + offset * HOUR for analysis in analyses for offset in (-1, 0, 1, 2)}
-    forecasts = []
-    for date, hour, steps in FORECASTS:
-        base = datetime.fromisoformat(f"{date}T{hour}:00")
-        if any(base + step * HOUR in needed for step in steps):
-            forecasts.append((date, hour, steps))
-    observations, input_audit = raw_intervals(directory, forecasts)
-    ends = sorted({end for end, _ in observations})
-    require(needed.issubset(ends) and all(b - a == HOUR for a, b in zip(ends, ends[1:])),
-            "Preprocessing needs continuous one-hour intervals covering all four supports per member")
+    forecasts, observations, input_audit, responses = audited_intervals(directory, analyses)
     out.mkdir()
     source = out / "source"
     hashes = extract_pinned_source(str(checkout), str(source))
@@ -203,7 +212,7 @@ def prepare(directory, checkout, out, analyses):
     (out / "audit.json").write_text(json.dumps({
         "flex_extract_commit": FLEX_EXTRACT_PIN, "source_sha256": hashes, "eccodes": ec.codes_get_api_version(),
         "python": sys.version, "numpy": np.__version__, "rrint": 0, "dtime_hours": 1,
-        "purefc": 0, "basetime": None, "source": input_audit, "prepared": report,
+        "purefc": 0, "basetime": None, "cds_responses": responses, "source": input_audit, "prepared": report,
     }, indent=2) + "\n")
 
 
@@ -214,6 +223,6 @@ if __name__ == "__main__":
     parser.add_argument("--analysis", action="append", choices=tuple(map(stamp, ANALYSES)),
                         help="prove selected analyses on a continuous series of contributing forecasts")
     args = parser.parse_args()
-    directory = Path(os.environ["FLEXPART_DATA_ROOT"]) / "ERA5/ETEX-1994/cds-complete-reader-precipitation"
+    directory = rain_directory()
     analyses = tuple(time for time in ANALYSES if not args.analysis or stamp(time) in args.analysis)
     prepare(directory.resolve(), args.checkout.resolve(), args.out.resolve(), analyses)

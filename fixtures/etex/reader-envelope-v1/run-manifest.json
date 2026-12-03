@@ -21,12 +21,33 @@
       },
       "bytes": 130512,
       "sha256": "4f2a73e22de7d4835efb5e1d42de0843fee81bcfae2d607dcfe893a35e3563fb"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "provider": "https://cds.climate.copernicus.eu/api",
+      "request": {
+        "date": "1994-10-24",
+        "time": "06",
+        "step": "1/2",
+        "class": "ea",
+        "expver": "1",
+        "stream": "oper",
+        "type": "fc",
+        "levtype": "sfc",
+        "param": "142/143",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25",
+        "format": "grib"
+      },
+      "bytes": 21752,
+      "sha256": "a18aa371b511fa1c44a4b656d0d682f68b8689bd31a5ff97861526611a88e71a"
     }
   ],
   "supported_analyses_utc": [
     "1994102321",
     "1994102400",
-    "1994102403"
+    "1994102403",
+    "1994102406"
   ],
   "reader": {
     "image_id": "sha256:f1641e22dcaa33020aaf15e8a0e3a3a0b051650307ac40d0933278a07ad95b17",
@@ -94,16 +115,18 @@
       "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
     }
   },
-  "precipitation_log_sha256": "ecf0d49df2f8a65a08d6f486c0a577a95340858dad5c108567f0062507d868e8",
+  "precipitation_log_sha256": "04f5f59e5a639543e78b477089dcc4b46b541c01fe723564da386a25551a95d7",
   "artifact_sha256": {
     "1994102321-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
-    "1994102321-missing-rain.txt": "b5ec9432860d00c9e15ea44aed9b65b2199dceffe5c3c28d18a3ac44efc847c1",
+    "1994102321-missing-rain.txt": "43e7308838e7ce9599d96bc8da489dea12d52a78dead556e882b4b020bc27ff5",
     "1994102400-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
-    "1994102400-missing-rain.txt": "9ab20f21f7043224ebfeb77754901b96df7bfe41e7bc2097e2f44d87a5f05d1c",
+    "1994102400-missing-rain.txt": "fef97148b3359c4a4077b961437a2c5eca3415642a4e6f73a24b93b691b2657e",
     "1994102403-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
-    "1994102403-missing-rain.txt": "1bad53a9a7f659700f346920ade48e5c9f940b2778c70314068efb4a31bfa483",
-    "comparison.json": "6b6aaaab0fa72253b13cfa4f54d580b053bb1b3de0a248012187a5f6408053c2",
-    "precipitation-audit.json": "c1fb1f8d5757ff12461d2d0aee1bcc718b1f4c8d72967050b85b5de280c3cd06",
+    "1994102403-missing-rain.txt": "2b435aaa3d45e8473f7838ee4ddc65ded1cb2b80b6718b228a1befa2bfe08852",
+    "1994102406-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
+    "1994102406-missing-rain.txt": "6e5760b4472443e0edbb5b63a2bbdaf14868b4f4b55a64ebc3fe5c0746f09ff1",
+    "comparison.json": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
+    "precipitation-audit.json": "c4770aed3279f3893815266d698f61f384ff0df6af7f806c6d033bf72f840a48",
     "vertical-inputs.json": "41e2b3ba89d5b3da4d29759ba3716119327b2522fd90b9f0502eb1a80f58d7aa"
   }
 }

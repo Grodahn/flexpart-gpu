@@ -13,9 +13,10 @@ import eccodes as ec
 import numpy as np
 
 from prepare_reader_precipitation import (
-    ANALYSES, PARAMS, era5, grid, keys, messages, require, stamp, time_keys, validity, values,
+    ANALYSES, PARAMS, audited_intervals, compare_members, era5, grid, keys, messages,
+    require, stamp, time_keys, validity, values,
 )
-from retrieve_reader_precipitation import VERTICAL_RECEIPTS, digest
+from retrieve_reader_precipitation import VERTICAL_RECEIPTS, digest, rain_directory
 
 SURFACE = (165, 166, 167, 168, 129)
 LEVEL_COUNT = 137
@@ -214,15 +215,38 @@ def check_negative_controls(fort15, rain, surface, analysis, work):
     return results
 
 
+def verified_reader_hash(binary):
+    root = Path(__file__).resolve().parents[2]
+    pin = json.loads((root / "reference/flexpart-11.1.json").read_text())["pinned_commit"]
+    for when in ("before", "after"):
+        require((binary.parent / f"checkout-{when}.txt").read_text().strip() == pin,
+                f"Reader build does not attest the pinned checkout {when} compilation")
+    receipt = (binary.parent / "build.sha256").read_text().splitlines()
+    expected_hashes = [line.split(maxsplit=1)[0] for line in receipt
+                       if Path(line.split(maxsplit=1)[1]).name == "era5-reader-oracle"]
+    sha256 = digest(binary)
+    require(expected_hashes == [sha256], f"Reader binary differs from its build receipt: {binary}")
+    return sha256
+
+
 def evaluate(binary, preprocessed, rain_dir, output, analyses):
+    reader_hash = verified_reader_hash(binary)
     audit = json.loads((rain_dir / "audit.json").read_text())
+    _, observations, _, responses = audited_intervals(rain_directory(), analyses)
+    pin = json.loads((Path(__file__).resolve().parents[2] / "reference/flex-extract.json").read_text())["pinned_commit"]
+    require(audit.get("flex_extract_commit") == pin and audit.get("cds_responses") == responses
+            and audit.get("rrint") == 0 and audit.get("dtime_hours") == 1
+            and audit.get("purefc") == 0 and "basetime" in audit and audit["basetime"] is None,
+            "Precipitation audit does not bind the pinned hourly ERA5 profile and CDS responses")
     receipts = json.loads(VERTICAL_RECEIPTS.read_text())["cases"]
     report = {}
     output.mkdir()
     for analysis in analyses:
         member = rain_dir / f"flux{stamp(analysis)}"
-        require(digest(member) == audit["prepared"][stamp(analysis)]["sha256"],
+        prepared_receipt = audit["prepared"][stamp(analysis)]
+        require(digest(member) == prepared_receipt["sha256"],
                 f"Prepared rain member changed: {member}")
+        compare_members(member, analysis, observations)
         original_dir = preprocessed / analysis.strftime("run-%d-%H")
         fort15 = original_dir / "fort.15"
         raw77 = original_dir / "fort.21"
@@ -261,7 +285,8 @@ def evaluate(binary, preprocessed, rain_dir, output, analyses):
                 fort15, member, surface, analysis, work)
         print(f"{analysis.isoformat()}Z PASS (missing-rain control exit {status})", flush=True)
     (output / "comparison.json").write_text(json.dumps({
-        "state": "PASS", "reader_sha256": digest(binary), "independent_eccodes": ec.codes_get_api_version(),
+        "state": "PASS", "reader_sha256": reader_hash, "independent_eccodes": ec.codes_get_api_version(),
+        "cds_responses": responses,
         "cases": report,
     }, indent=2) + "\n")
 

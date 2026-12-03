@@ -10,7 +10,8 @@ from pathlib import Path
 
 DATASET = "reanalysis-era5-complete"
 CDS_URL = "https://cds.climate.copernicus.eu/api"
-VERTICAL_RECEIPTS = Path(__file__).resolve().parents[2] / "fixtures/etex/reader-envelope-v1/vertical-inputs.json"
+EVIDENCE = Path(__file__).resolve().parents[2] / "fixtures/etex/reader-envelope-v1"
+VERTICAL_RECEIPTS = EVIDENCE / "vertical-inputs.json"
 FORECASTS = (
     ("1994-10-23", "06", range(8, 13)),
     ("1994-10-23", "18", range(1, 13)),
@@ -35,6 +36,20 @@ def digest(path):
     return digest.hexdigest()
 
 
+def check_frozen_response(record):
+    frozen = json.loads((EVIDENCE / "run-manifest.json").read_text(encoding="utf-8"))
+    for response in frozen["cds_responses"]:
+        if response["request"] == record["request"] and response != record:
+            raise ValueError(f"CDS response differs from the frozen #266 archive: {record['request']}")
+
+
+def rain_directory():
+    root = Path(os.environ["FLEXPART_DATA_ROOT"])
+    if not root.is_absolute():
+        raise ValueError("FLEXPART_DATA_ROOT must be absolute")
+    return root / "ERA5/ETEX-1994/cds-complete-reader-precipitation"
+
+
 def fetch(output, request_payload):
     import cdsapi
 
@@ -57,9 +72,11 @@ def retrieve(directory, date, hour, steps):
         actual = dict(record, bytes=output.stat().st_size, sha256=digest(output))
         if actual != expected:
             raise ValueError(f"Existing archive or request differs from its receipt: {output}")
+        check_frozen_response(actual)
         return
     pending = fetch(output, record["request"])
     record.update(bytes=pending.stat().st_size, sha256=digest(pending))
+    check_frozen_response(record)
     receipt.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
     pending.replace(output)
     print(f"{output.name} {record['bytes']} {record['sha256']}", flush=True)
@@ -87,7 +104,7 @@ def main():
     if args.ancillary:
         retrieve_ancillary(root)
         return
-    directory = root / "ERA5" / "ETEX-1994" / "cds-complete-reader-precipitation"
+    directory = rain_directory()
     directory.mkdir(parents=True, exist_ok=True)
     with ThreadPoolExecutor(max_workers=len(FORECASTS)) as executor:
         jobs = [executor.submit(retrieve, directory, *forecast) for forecast in FORECASTS]

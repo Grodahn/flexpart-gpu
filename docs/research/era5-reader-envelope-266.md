@@ -5,9 +5,9 @@ This evidence covers the input envelope consumed by the pristine FLEXPART
 `fort.15`. The #264 provider handoff and #263 GPU transport have separate
 validation gates.
 
-The retained run passed at **1994-10-23 21:00 UTC and 1994-10-24 00:00
-and 03:00 UTC**. The first and last 06 UTC forecast requests for the
-six-analysis extension were still queued when this run was prepared.
+The retained run passed at **1994-10-23 21:00 UTC and 1994-10-24 00:00,
+03:00 and 06:00 UTC**. The 1994-10-23 06:00 UTC forecast request for the
+remaining 15:00 and 18:00 analyses was still pending when this run was prepared.
 The [run manifest](../../fixtures/etex/reader-envelope-v1/run-manifest.json)
 binds the delivered source archive, builds and evidence. See the
 [reader comparison](../../fixtures/etex/reader-envelope-v1/comparison.json)
@@ -18,7 +18,7 @@ for the complete maxima, counts, metadata and checksums.
 |---|---:|
 | Loaded W versus decoded prepared W | 1.192093e-7 Pa/s, exact after binary32 rounding |
 | Loaded bottom W versus prepared level 137; loaded top W versus zero | 0 Pa/s |
-| Independent eta-dot recurrence versus prepared W, all interfaces | 6.648848e-5 Pa/s, zero values outside the declared packing-aware envelope |
+| Independent eta-dot recurrence versus prepared W, all interfaces | 6.672206e-5 Pa/s, zero values outside the declared packing-aware envelope |
 | Independent recurrence versus prepared W, bottom interface | 6.701372e-8 Pa/s |
 | Loaded surface pressure versus prepared surface pressure | 0 Pa |
 | Loaded interface A and B versus GRIB PV | 0 |
@@ -26,7 +26,7 @@ for the complete maxima, counts, metadata and checksums.
 | Loaded terrain versus independent geopotential/gravity | 1.398645e-4 m |
 | Loaded LSP and CP versus prepared point members | 0 mm/h |
 
-Across the three cases the reader loaded 1,103,310 W values on the 65×41
+Across the four cases the reader loaded 1,471,080 W values on the 65×41
 grid. The complete files exited 0. Removing their precipitation messages
 reproduced the inventory error with exit 1. The repository retains readable
 log excerpts. The comparison records the SHA-256 of each original log
@@ -173,7 +173,13 @@ python3 /repo/scripts/etex/check_reader_envelope.py /out/reader-build/era5-reade
 
 Both Python commands that handle precipitation accept repeated
 `--analysis YYYYMMDDHH` arguments for bounded replay. Use the same
-selection for both. The build scripts keep clean-checkout receipts,
+selection for both. To replay the retained cases, repeat the option for
+`1994102321`, `1994102400`, `1994102403` and `1994102406`.
+The comparison command revalidates the shared CDS archives against the
+recorded requests and the committed hashes where available. It checks
+the prepared rain values against those archives again before passing them
+to the reader. It also checks the executable against the build's checksum
+and pinned checkout receipts. The build scripts keep clean-checkout receipts,
 compiler and library versions, source/object/binary checksums and logs.
 The comparison produces per-slot maxima and hashes in `comparison.json`
 and retains the assembled files, exit logs and original reader arrays.

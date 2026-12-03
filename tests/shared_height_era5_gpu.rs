@@ -151,6 +151,24 @@ fn test_shared_height_era5_matches_original_initializer() {
             member_inputs[case]["candidate_snapshot_sha256"]
         );
         let snapshot: Snapshot = serde_json::from_slice(&bytes).unwrap();
+        let original = fs::read(handoff.join(case).join("snapshot.json")).unwrap();
+        assert_eq!(
+            sha256_hex(&original),
+            handoff_lock["cases"][case]["snapshot_sha256"],
+            "#264 source receipt for {case}"
+        );
+        let original: Snapshot = serde_json::from_slice(&original).unwrap();
+        let mut geometry_snapshot = snapshot.clone();
+        geometry_snapshot.fields.retain(|field| {
+            !matches!(
+                field.id,
+                FieldId::WindU | FieldId::WindV | FieldId::WindU10m | FieldId::WindV10m
+            )
+        });
+        assert!(
+            geometry_snapshot == original,
+            "staged geometry or time differs from the original #264 snapshot for {case}"
+        );
         assert_eq!(
             (snapshot.horizontal_grid.nx, snapshot.horizontal_grid.ny),
             (NX, NY)

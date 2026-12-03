@@ -17,21 +17,12 @@ Usage:
 import argparse
 import json
 import os
+from pathlib import Path
 import sys
+from tempfile import TemporaryDirectory
 import time as time_mod
 
-try:
-    import numpy as np
-except ImportError:
-    print("Missing numpy", file=sys.stderr); sys.exit(1)
-try:
-    import xarray as xr
-except ImportError:
-    print("Missing xarray. Install: uv pip install xarray", file=sys.stderr); sys.exit(1)
-try:
-    import gcsfs
-except ImportError:
-    print("Missing gcsfs. Install: uv pip install gcsfs", file=sys.stderr); sys.exit(1)
+import numpy as np
 
 
 ARCO_ERA5_BUCKET = "gs://gcp-public-data-arco-era5/ar/full_37-1h-0p25deg-chunk-1.zarr-v3"
@@ -40,6 +31,7 @@ LON_RANGE = slice(-15, 35)
 LAT_RANGE = slice(65, 35)
 TIME_START = "1994-10-23T00:00"
 TIME_END = "1994-10-26T23:00"
+GRID_STEP_DEGREES = 0.25
 
 PRESSURE_LEVELS = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100, 70, 50]
 
@@ -68,9 +60,15 @@ VARS_SFC = [
     "geopotential_at_surface",
     "land_sea_mask",
 ]
+# The existing downloader skips invariant source fields without a time axis.
+# The Fortran preparer accepts their absence; the GPU preparer does not use them.
+OPTIONAL_STATIC_FIELDS = {"geopotential_at_surface", "land_sea_mask"}
 
 
 def open_arco_era5():
+    import gcsfs
+    import xarray as xr
+
     fs = gcsfs.GCSFileSystem(token="anon")
     store = gcsfs.GCSMap(ARCO_ERA5_BUCKET, gcs=fs)
     return xr.open_zarr(store, consolidated=True)
@@ -79,6 +77,8 @@ def open_arco_era5():
 def select_longitudes(dataset, west: float, east: float):
     """Return increasing signed longitudes even when ARCO uses 0..360."""
     if west < 0 <= east and float(dataset.longitude.min()) >= 0:
+        import xarray as xr
+
         negative = dataset.sel(longitude=slice(360 + west, None))
         negative = negative.assign_coords(longitude=negative.longitude - 360)
         positive = dataset.sel(longitude=slice(0, east))
@@ -146,36 +146,174 @@ def download_variable(ds, var_name: str, output_dir: str, is_3d: bool,
     }
 
 
+def request_identity(args):
+    return {
+        "source": ARCO_ERA5_BUCKET,
+        "time_start": args.time_start,
+        "time_end": args.time_end,
+        "requested_domain": {
+            "lat_north": args.lat_north, "lat_south": args.lat_south,
+            "lon_west": args.lon_west, "lon_east": args.lon_east,
+        },
+        "pressure_levels_hpa": PRESSURE_LEVELS,
+    }
+
+
+def load_shared_array(directory, name):
+    path = directory / name
+    if path.is_symlink() or not path.is_file():
+        raise ValueError(f"{name} must be a regular file")
+    try:
+        # A read-only mapping checks the payload length without reading each field.
+        array = np.load(path, mmap_mode="r", allow_pickle=False)
+        if not isinstance(array, np.memmap):
+            raise ValueError("expected an NPY array")
+        if path.stat().st_size != array.offset + array.nbytes:
+            raise ValueError("file length differs from its NPY header")
+        return array
+    except (OSError, ValueError, EOFError) as error:
+        raise ValueError(f"{name}: {error}") from error
+
+
+def validate_shared(directory, args):
+    metadata_path = directory / "metadata.json"
+    if directory.is_symlink() or metadata_path.is_symlink() or not metadata_path.is_file():
+        raise ValueError("expected a dataset directory with a regular metadata.json")
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    if not isinstance(metadata, dict):
+        raise ValueError("metadata.json must be an object")
+    for key, expected in request_identity(args).items():
+        if metadata.get(key) != expected:
+            raise ValueError(f"request mismatch in metadata.json: {key}")
+
+    hour = np.timedelta64(1, "h")
+    times = np.arange(np.datetime64(args.time_start), np.datetime64(args.time_end) + hour, hour)
+    step = GRID_STEP_DEGREES
+    lats = np.arange(args.lat_north, args.lat_south - step, -step)
+    lons = np.arange(args.lon_west, args.lon_east + step, step)
+    actual_times = load_shared_array(directory, "times.npy")
+    if actual_times.dtype.kind != "U" or not np.array_equal(
+        actual_times.astype("datetime64[ns]"), times
+    ):
+        raise ValueError("times.npy differs from the requested hourly timestamps")
+    for filename, axis in (("latitudes.npy", lats), ("longitudes.npy", lons)):
+        array = load_shared_array(directory, filename)
+        if array.dtype.kind != "f" or not np.array_equal(array, axis):
+            raise ValueError(f"{filename} differs from the requested grid")
+
+    grid_metadata = {
+        "n_timesteps": len(times), "n_lat": len(lats), "n_lon": len(lons),
+        "latitudes_range": [lats[-1], lats[0]], "longitudes_range": [lons[0], lons[-1]],
+        "timesteps": actual_times[:4].tolist() + ["..."],
+    }
+    for key, expected in grid_metadata.items():
+        if metadata.get(key) != expected:
+            raise ValueError(f"array coordinates differ from metadata.json: {key}")
+
+    entries = metadata.get("variables")
+    if not isinstance(entries, list) or not all(
+        isinstance(entry, dict) and isinstance(entry.get("name"), str) for entry in entries
+    ):
+        raise ValueError("metadata.json has an invalid variables list")
+    fields = {entry["name"]: entry for entry in entries}
+    requested = set(VARS_3D + VARS_SFC)
+    if (len(fields) != len(entries)
+            or not requested - OPTIONAL_STATIC_FIELDS <= fields.keys() <= requested):
+        raise ValueError("metadata.json variable inventory differs from the requested fields")
+    for name in OPTIONAL_STATIC_FIELDS - fields.keys():
+        if os.path.lexists(directory / f"{name}.npy"):
+            raise ValueError(f"{name}.npy is present but missing from metadata.json")
+    for name, entry in fields.items():
+        filename = f"{name}.npy"
+        dimensions = ["time", "latitude", "longitude"]
+        shape = [len(times), len(lats), len(lons)]
+        if name in VARS_3D:
+            dimensions.insert(1, "level")
+            shape.insert(1, len(PRESSURE_LEVELS))
+        array = load_shared_array(directory, filename)
+        if (entry.get("file") != filename or entry.get("dims") != dimensions
+                or entry.get("shape") != shape or list(array.shape) != shape
+                or entry.get("dtype") != str(array.dtype) or array.dtype.kind != "f"):
+            raise ValueError(f"{filename}: array or metadata differs from the requested layout")
+
+
+def use_shared(args):
+    output = args.output_dir
+    checkout = Path(__file__).resolve().parents[2]
+    if not output.is_absolute() or output.resolve().is_relative_to(checkout):
+        raise ValueError("shared ERA5 output must be absolute and outside the checkout")
+
+    lock = output.with_name(f".{output.name}.lock")
+    if os.path.lexists(output):
+        validate_shared(output, args)
+        print(f"Verified shared ERA5 dataset: {output}")
+        return
+    if args.check_shared:
+        if os.path.lexists(lock):
+            raise ValueError(f"acquisition in progress or interrupted: {lock}")
+        raise ValueError("shared ERA5 dataset missing; run scripts/run-etex.sh download")
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        lock.mkdir()
+    except FileExistsError as error:
+        raise ValueError(f"acquisition in progress or interrupted: {lock}") from error
+    try:
+        # Recheck under the lock in case another writer just published.
+        if os.path.lexists(output):
+            validate_shared(output, args)
+            print(f"Verified shared ERA5 dataset: {output}")
+            return
+        with TemporaryDirectory(dir=lock) as temporary_directory:
+            staging = Path(temporary_directory) / output.name
+            download(args, staging)
+            validate_shared(staging, args)
+            if os.path.lexists(output):
+                raise ValueError("destination appeared during acquisition; leaving it untouched")
+            staging.rename(output)
+        print(f"Published shared ERA5 dataset: {output}")
+    finally:
+        lock.rmdir()
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("--output-dir", default="target/etex/era5_raw")
+    parser.add_argument("--output-dir", type=Path, default="target/etex/era5_raw")
     parser.add_argument("--time-start", default=TIME_START)
     parser.add_argument("--time-end", default=TIME_END)
     parser.add_argument("--lon-west", type=float, default=LON_RANGE.start)
     parser.add_argument("--lon-east", type=float, default=LON_RANGE.stop)
     parser.add_argument("--lat-north", type=float, default=LAT_RANGE.start)
     parser.add_argument("--lat-south", type=float, default=LAT_RANGE.stop)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--shared", action="store_true", help="reuse or publish a complete dataset")
+    mode.add_argument("--check-shared", action="store_true", help="validate without writing")
     args = parser.parse_args()
+    if args.shared or args.check_shared:
+        try:
+            use_shared(args)
+        except (ImportError, OSError, ValueError) as error:
+            parser.exit(1, f"Shared ERA5 dataset {args.output_dir}: {error}\n")
+    else:
+        download(args, args.output_dir)
+
+
+def download(args, output_dir):
     lat_range = slice(args.lat_north, args.lat_south)
     lon_range = slice(args.lon_west, args.lon_east)
 
-    os.makedirs(args.output_dir, exist_ok=True)
-    request = {"lat_north": args.lat_north, "lat_south": args.lat_south,
-               "lon_west": args.lon_west, "lon_east": args.lon_east}
-    metadata_path = os.path.join(args.output_dir, "metadata.json")
-    if any(name.endswith(".npy") for name in os.listdir(args.output_dir)):
+    output_dir.mkdir(parents=True, exist_ok=True)
+    identity = request_identity(args)
+    metadata_path = output_dir / "metadata.json"
+    if any(name.endswith(".npy") for name in os.listdir(output_dir)):
         if not os.path.isfile(metadata_path):
             raise ValueError("cached ERA5 arrays lack metadata; use a fresh output directory")
         with open(metadata_path, encoding="utf-8") as source:
             previous = json.load(source)
-        if (previous.get("source") != ARCO_ERA5_BUCKET
-                or previous.get("time_start") != args.time_start
-                or previous.get("time_end") != args.time_end
-                or previous.get("requested_domain") != request
-                or previous.get("pressure_levels_hpa") != PRESSURE_LEVELS):
+        if any(previous.get(key) != value for key, value in identity.items()):
             raise ValueError("cached ERA5 request differs; use a fresh output directory")
 
     print("=" * 70)
@@ -202,23 +340,19 @@ def main():
     print(f"  Grid: {len(lat_sub)} lat x {len(lon_sub)} lon")
 
     metadata = {
-        "source": ARCO_ERA5_BUCKET,
-        "time_start": args.time_start,
-        "time_end": args.time_end,
+        **identity,
         "n_timesteps": n_times,
         "timesteps": [str(t) for t in time_ds.time.values[:4]] + ["..."],
         "latitudes_range": [float(lat_sub[-1]), float(lat_sub[0])],
         "longitudes_range": [float(lon_sub[0]), float(lon_sub[-1])],
         "n_lat": len(lat_sub),
         "n_lon": len(lon_sub),
-        "pressure_levels_hpa": PRESSURE_LEVELS,
-        "requested_domain": request,
         "variables": [],
     }
 
     print("\nDownloading 3D fields (pressure levels):")
     for var in VARS_3D:
-        info = download_variable(ds, var, args.output_dir, is_3d=True,
+        info = download_variable(ds, var, output_dir, is_3d=True,
                                  time_start=args.time_start, time_end=args.time_end,
                                  lat_range=lat_range, lon_range=lon_range)
         if info:
@@ -226,26 +360,25 @@ def main():
 
     print("\nDownloading surface fields:")
     for var in VARS_SFC:
-        info = download_variable(ds, var, args.output_dir, is_3d=False,
+        info = download_variable(ds, var, output_dir, is_3d=False,
                                  time_start=args.time_start, time_end=args.time_end,
                                  lat_range=lat_range, lon_range=lon_range)
         if info:
             metadata["variables"].append(info)
 
-    np.save(os.path.join(args.output_dir, "latitudes.npy"), lat_sub)
-    np.save(os.path.join(args.output_dir, "longitudes.npy"), lon_sub)
-    np.save(os.path.join(args.output_dir, "times.npy"),
+    np.save(output_dir / "latitudes.npy", lat_sub)
+    np.save(output_dir / "longitudes.npy", lon_sub)
+    np.save(output_dir / "times.npy",
             np.array([str(t) for t in time_ds.time.values]))
 
-    meta_path = os.path.join(args.output_dir, "metadata.json")
-    with open(meta_path, "w") as f:
+    with metadata_path.open("w", encoding="utf-8") as f:
         json.dump(metadata, f, indent=2)
 
     total_mb = sum(v.get("size_mb", 0) for v in metadata["variables"])
     print(f"\nDone: {len(metadata['variables'])} variables, {total_mb:.0f} MB total")
-    print(f"Metadata: {meta_path}")
+    print(f"Metadata: {metadata_path}")
     print(f"\nNext: python3 scripts/etex/prepare_flexpart_input_from_npy.py \\")
-    print(f"        --era5-dir {args.output_dir} --output-dir target/etex/meteo")
+    print(f"        --era5-dir {output_dir} --output-dir target/etex/meteo")
 
 
 if __name__ == "__main__":

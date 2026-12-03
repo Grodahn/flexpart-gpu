@@ -1,0 +1,166 @@
+{
+  "ancillary": [
+    {
+      "dataset": "reanalysis-era5-complete",
+      "request": {
+        "date": "1994-10-23",
+        "time": "15/18/21",
+        "stream": "oper",
+        "type": "an",
+        "format": "grib",
+        "levtype": "sfc",
+        "param": "165/166",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25"
+      },
+      "status": "downloaded",
+      "sha256": "0eb1d4d1c9325f81338223d7005d423457ae6b444e0234bb0fe5b6c8c48d068c",
+      "bytes": 32628,
+      "file": "reader-wind10m-23.grib"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "request": {
+        "date": "1994-10-24",
+        "time": "00/03/06",
+        "stream": "oper",
+        "type": "an",
+        "format": "grib",
+        "levtype": "sfc",
+        "param": "165/166",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25"
+      },
+      "status": "downloaded",
+      "sha256": "dc70d7dd9e644c6877e10b885b5891a3d1d3b92e636ce9597eed75f063c4eee9",
+      "bytes": 32628,
+      "file": "reader-wind10m-24.grib"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "request": {
+        "date": "1994-10-23",
+        "time": "15/18/21",
+        "stream": "oper",
+        "type": "an",
+        "format": "grib",
+        "levtype": "ml",
+        "levelist": "1",
+        "param": "152"
+      },
+      "status": "downloaded",
+      "sha256": "db2430a2b4a8c36565a609962d2de2862c13e77ecaa058c054638c58193fe259",
+      "bytes": 2468022,
+      "file": "spectral-23.grib"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "request": {
+        "date": "1994-10-24",
+        "time": "00/03/06",
+        "stream": "oper",
+        "type": "an",
+        "format": "grib",
+        "levtype": "ml",
+        "levelist": "1",
+        "param": "152"
+      },
+      "status": "downloaded",
+      "sha256": "baaee4a10f5a1872c2809c94940200038a97b29e351db2997f3beac013cddc02",
+      "bytes": 2468022,
+      "file": "spectral-24.grib"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "request": {
+        "date": "1994-10-23",
+        "time": "15/18/21",
+        "stream": "oper",
+        "type": "an",
+        "format": "grib",
+        "levtype": "sfc",
+        "param": "129/167/168",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25"
+      },
+      "status": "downloaded",
+      "sha256": "ae18e63ea6d7a298f0b9bb9c49d5cdef7620e6aabb1e3f58c329c9b62439d44e",
+      "bytes": 56934,
+      "file": "surface-23.grib"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "request": {
+        "date": "1994-10-24",
+        "time": "00/03/06",
+        "stream": "oper",
+        "type": "an",
+        "format": "grib",
+        "levtype": "sfc",
+        "param": "129/167/168",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25"
+      },
+      "status": "downloaded",
+      "sha256": "936c6780b02d88d5363934f8022de51f80c3f5c06e04b0aceb72f7a08bc42fed",
+      "bytes": 56934,
+      "file": "surface-24.grib"
+    }
+  ],
+  "cases": {
+    "run-23-15": {
+      "fort.10": "55e6057617c880b3611ea8b2558cd1ff6b2c366c6b2db11ccf12ce8d6067776c",
+      "fort.11": "90e3e664c009af4b0e2d1e93439f95fbabcca071613dabe3eb5111b0eb008970",
+      "fort.12": "cc5e009cc41c779d72fd8cb41bb12b8c63de69e8348748c2f09f11961409a63a",
+      "fort.17": "0ee9bd8edffc5342ed644f421d6f6d552ded6374bdc9602324aa3c3dc7705ab3",
+      "fort.21": "523c850922afdfa33203057abccf27ffd0f304b530d5df18f0d162cca9844086",
+      "fort.15": "f3e73390189023763a2b148d9d7613775f14d7bf4cfa01f59a631f242279e7e9",
+      "prepared.grib": "f1c3d14318aaa7e0c844f168a32dd634b1d8f9476abeaeebd994310598c0eb0a"
+    },
+    "run-23-18": {
+      "fort.10": "ba9937bcb61a515a111ec8df43c1a6b533a2c420edf3a732517d6010180cae5a",
+      "fort.11": "c0ff639f3d88a4d271c5f4a68245482ba270ee8d2cbda54d3b591dabc73a5c05",
+      "fort.12": "f71008233369417d2106ef6aa80a20e4c0e508d0294d52a6f2c3261bd0d505b2",
+      "fort.17": "0f77fc4a9228d015bc830a260cfe23e73bd6ab8c0c7cc85fd1e3041b9058fd67",
+      "fort.21": "f6f0c9d51ad6a40018d133c3a798df300ca603203437c40673cb083c34cc899c",
+      "fort.15": "c9dae8623af3f63bb512a15efe701c8d0a3763695a1047b01574004185645283",
+      "prepared.grib": "afe1915f0b4f79190e6a4bc8a2b9f76a8945cc6f7412b83f62f9f11be56c9266"
+    },
+    "run-23-21": {
+      "fort.10": "745e390f52041163f4b87e10d7b66870661713fecd25fc9fff53d386a58fcda4",
+      "fort.11": "ae08b91ad56691f8305b9d11655f6cedafcd05d45132c9e4e20eb979fec04ff9",
+      "fort.12": "045da973f3083700994c6f254c850102903d3c734f0ede43f3853f9ff39b6a25",
+      "fort.17": "c6375467ba6208d6b647d1b6317ad6b9471d8feccbfe1d5924937bca86334812",
+      "fort.21": "e161a40021a6eca9cc5f2dc40b227b77a4d92ce5481ad67a6878ea08f619a477",
+      "fort.15": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+      "prepared.grib": "0ed106fdd202e14cfb927c2f807b792a0684d0c9671bdde4faa355935959cfd3"
+    },
+    "run-24-00": {
+      "fort.10": "5083fe719d7ea7115ee6658412ab0853274a00c635ff37c397c7820d70224f8b",
+      "fort.11": "9045625b49184128e791aa859324a0db8d63b5f6ad775430cab1204078cbea38",
+      "fort.12": "11782947df3064bae90653c73983093e01e9d24a70ca451f0e12a5d99c6609e2",
+      "fort.17": "b31a5793337958735fb2a503ee74044f7940a4f3de34bd07d71fda3f97bceb32",
+      "fort.21": "2ec2213caa1ae69251dcf587f40bc2472515c24a3295ae5225c98503ff1d8c61",
+      "fort.15": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+      "prepared.grib": "4af8ce4c2196844f0df58b01e4fece4f6fe6233b9240e51b6e7ac59a93de52ad"
+    },
+    "run-24-03": {
+      "fort.10": "95f9c02dd2f6bb67772ddad933abeacc9364ae3581913b5b66b81e17f28f58bc",
+      "fort.11": "df49519252d5b1c808ee6926bc76d88f31e46f1d5842665ad7a4c3948346216f",
+      "fort.12": "a08d28f3c83ad0a28678de042803fe261adfcfd02316e01eeb264bc38aba66e9",
+      "fort.17": "f9987b8d2d7682326bd219c007f55c068b32d830377e0264ccb71becb81d8f50",
+      "fort.21": "a4692f72e114d0d8f0c92c93f4cec4065ebc18dfce7871edba8665dd0c7eaa33",
+      "fort.15": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+      "prepared.grib": "018f1378b7669cd9d040ae35a6f08d864cd995db1c5806fe9c9789405650c842"
+    },
+    "run-24-06": {
+      "fort.10": "58fce9d3b5e8adfac0d1452b9159fa175f7f8b32837880820d6d05e291e7b74e",
+      "fort.11": "8ac7a0e22e1e602dc5a375771c35afc972e3e5e6323bb15f940f87adc3039713",
+      "fort.12": "ddc9146269510a74dc9ed9c1acff8cbc782dc9f04dc9b466f558b810bd6ecb6b",
+      "fort.17": "492ad59835f53bf16c8641c2b657ffca6e0223de96d49d5dcdcf05c81ac54645",
+      "fort.21": "376a654ee99fba10e420858209aca5678209a36a4b1e0768c658005e2b1a7fba",
+      "fort.15": "bb8e9d332428ce05db7cd5e5cfb7bd870d7b1e11c7af87277d682b2990bb6c2b",
+      "prepared.grib": "7831ac2b3d8f23e347c0e73a94c75f1f192f7ad78cad8ca5cf6ab29d2b476105"
+    }
+  }
+}

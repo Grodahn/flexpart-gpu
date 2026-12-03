@@ -89,7 +89,7 @@ W values with a maximum absolute error of 0.04463414 Pa/s.
 
 The [comparison](../../fixtures/etex/eta-w-handoff-v1/comparison.json) lists
 all 11 failed diagnostics by latitude, longitude and interface, all reader
-slot maxima, and the per-column #30 metrics. The [oracle lock](../../fixtures/etex/eta-w-handoff-v1/geometry-output.sha256)
+slot maxima, and the per-column #30 metrics. The [oracle lock](../../fixtures/etex/eta-w-handoff-v1/geometry-output.sha256.txt)
 records the actual and unit-probe input token hashes and text output hashes.
 A [retained original output](../../fixtures/etex/eta-w-handoff-v1/pyrenees-1994102406-oracle.txt)
 covers the 06 UTC Pyrenees column. The [candidate build receipt](../../fixtures/etex/eta-w-handoff-v1/candidate-build.json)

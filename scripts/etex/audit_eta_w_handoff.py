@@ -30,7 +30,7 @@ from compare_oracle_column import (
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "fixtures/etex/native-mini"
-GEOMETRY_LOCK = ROOT / "fixtures/etex/eta-w-handoff-v1/geometry-output.sha256"
+GEOMETRY_LOCK = ROOT / "fixtures/etex/eta-w-handoff-v1/geometry-output.sha256.txt"
 CASES = ("1994102315", "1994102318", "1994102321", "1994102400", "1994102403", "1994102406")
 READER_CASES = CASES[2:]
 DEPENDENCY = {

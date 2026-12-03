@@ -1,0 +1,4156 @@
+{
+  "adjacent_bracket_reuse_checked": true,
+  "canonical_queries": [
+    {
+      "metadata": {
+        "field_id": "wind_u",
+        "geometry_identity": [
+          "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "geometry_provenance": [
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          }
+        ],
+        "horizontal_grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "horizontal_staggering": "cell_center",
+        "interval": null,
+        "motion_provenance": [],
+        "request": {
+          "height": {
+            "meters": 500.0,
+            "reference": "above_ground_level"
+          },
+          "time": {
+            "instantaneous": {
+              "calendar": "gregorian",
+              "epoch_seconds": 782951400
+            }
+          },
+          "xt": 44.25,
+          "yt": 0.5
+        },
+        "resolved_heights_agl_m": [
+          500.0,
+          500.0
+        ],
+        "shared_height": {
+          "corrected_w": [
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "4c49bf1c6eeb2d2cd1ff4ff2ae59cba9d8b70177322552aa96352ef2e84be306"
+            },
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+            }
+          ],
+          "preparation": "shared_height_uvw_190",
+          "source_input_sha256": [
+            "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+            "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+          ],
+          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+        },
+        "sign": "positive_eastward",
+        "source_snapshot_sha256": [
+          "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+          "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013"
+        ],
+        "source_times": [
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782946000
+          },
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782956800
+          }
+        ],
+        "temporal_bracket": {
+          "application": "linear_interior",
+          "lower_index": 0,
+          "sampling_basis": "instantaneous_state",
+          "source_timestamps": {
+            "lower_epoch_seconds": 782946000,
+            "upper_epoch_seconds": 782956800
+          },
+          "upper_index": 1,
+          "weights": {
+            "dt1_seconds": 5400.0,
+            "dt2_seconds": 5400.0,
+            "inverse_span_per_second": 9.259259259259259e-05
+          }
+        },
+        "unit": "meter_per_second",
+        "value_count": 1,
+        "vertical_staggering": "level_center"
+      },
+      "status": [
+        0,
+        2
+      ],
+      "value_m_s": 14.984525680541992
+    },
+    {
+      "metadata": {
+        "field_id": "wind_v",
+        "geometry_identity": [
+          "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "geometry_provenance": [
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          }
+        ],
+        "horizontal_grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "horizontal_staggering": "cell_center",
+        "interval": null,
+        "motion_provenance": [],
+        "request": {
+          "height": {
+            "meters": 500.0,
+            "reference": "above_ground_level"
+          },
+          "time": {
+            "instantaneous": {
+              "calendar": "gregorian",
+              "epoch_seconds": 782951400
+            }
+          },
+          "xt": 44.25,
+          "yt": 0.5
+        },
+        "resolved_heights_agl_m": [
+          500.0,
+          500.0
+        ],
+        "shared_height": {
+          "corrected_w": [
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "4c49bf1c6eeb2d2cd1ff4ff2ae59cba9d8b70177322552aa96352ef2e84be306"
+            },
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+            }
+          ],
+          "preparation": "shared_height_uvw_190",
+          "source_input_sha256": [
+            "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+            "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+          ],
+          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+        },
+        "sign": "positive_northward",
+        "source_snapshot_sha256": [
+          "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+          "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013"
+        ],
+        "source_times": [
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782946000
+          },
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782956800
+          }
+        ],
+        "temporal_bracket": {
+          "application": "linear_interior",
+          "lower_index": 0,
+          "sampling_basis": "instantaneous_state",
+          "source_timestamps": {
+            "lower_epoch_seconds": 782946000,
+            "upper_epoch_seconds": 782956800
+          },
+          "upper_index": 1,
+          "weights": {
+            "dt1_seconds": 5400.0,
+            "dt2_seconds": 5400.0,
+            "inverse_span_per_second": 9.259259259259259e-05
+          }
+        },
+        "unit": "meter_per_second",
+        "value_count": 1,
+        "vertical_staggering": "level_center"
+      },
+      "status": [
+        0,
+        2
+      ],
+      "value_m_s": -5.508513450622559
+    },
+    {
+      "metadata": {
+        "field_id": "vertical_velocity",
+        "geometry_identity": [
+          "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "geometry_provenance": [
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          }
+        ],
+        "horizontal_grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "horizontal_staggering": "cell_center",
+        "interval": null,
+        "motion_provenance": [
+          {
+            "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+            "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+            "output_vertical_staggering": "level_interface",
+            "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+            "source_kind": "pressure_velocity_omega",
+            "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+            "source_sign": "positive_pressure_increasing",
+            "source_unit": "pascal_per_second",
+            "source_vertical_staggering": "level_interface"
+          },
+          {
+            "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+            "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+            "output_vertical_staggering": "level_interface",
+            "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+            "source_kind": "pressure_velocity_omega",
+            "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+            "source_sign": "positive_pressure_increasing",
+            "source_unit": "pascal_per_second",
+            "source_vertical_staggering": "level_interface"
+          }
+        ],
+        "request": {
+          "height": {
+            "meters": 500.0,
+            "reference": "above_ground_level"
+          },
+          "time": {
+            "instantaneous": {
+              "calendar": "gregorian",
+              "epoch_seconds": 782951400
+            }
+          },
+          "xt": 44.25,
+          "yt": 0.5
+        },
+        "resolved_heights_agl_m": [
+          500.0,
+          500.0
+        ],
+        "shared_height": {
+          "corrected_w": [
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "4c49bf1c6eeb2d2cd1ff4ff2ae59cba9d8b70177322552aa96352ef2e84be306"
+            },
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+            }
+          ],
+          "preparation": "shared_height_uvw_190",
+          "source_input_sha256": [
+            "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+            "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+          ],
+          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+        },
+        "sign": "positive_upward",
+        "source_snapshot_sha256": [
+          "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+          "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013"
+        ],
+        "source_times": [
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782946000
+          },
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782956800
+          }
+        ],
+        "temporal_bracket": {
+          "application": "linear_interior",
+          "lower_index": 0,
+          "sampling_basis": "instantaneous_state",
+          "source_timestamps": {
+            "lower_epoch_seconds": 782946000,
+            "upper_epoch_seconds": 782956800
+          },
+          "upper_index": 1,
+          "weights": {
+            "dt1_seconds": 5400.0,
+            "dt2_seconds": 5400.0,
+            "inverse_span_per_second": 9.259259259259259e-05
+          }
+        },
+        "unit": "meter_per_second",
+        "value_count": 1,
+        "vertical_staggering": "level_center"
+      },
+      "status": [
+        0,
+        2
+      ],
+      "value_m_s": 0.021153941750526428
+    },
+    {
+      "metadata": {
+        "field_id": "wind_u",
+        "geometry_identity": [
+          "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "geometry_provenance": [
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          }
+        ],
+        "horizontal_grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "horizontal_staggering": "cell_center",
+        "interval": null,
+        "motion_provenance": [],
+        "request": {
+          "height": {
+            "meters": 500.0,
+            "reference": "above_ground_level"
+          },
+          "time": {
+            "instantaneous": {
+              "calendar": "gregorian",
+              "epoch_seconds": 782962200
+            }
+          },
+          "xt": 44.25,
+          "yt": 0.5
+        },
+        "resolved_heights_agl_m": [
+          500.0,
+          500.0
+        ],
+        "shared_height": {
+          "corrected_w": [
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+            },
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "f0d93400808dee48ffa747b0e3b67e79f854caad94322bb44e70fd9f5afbe710"
+            }
+          ],
+          "preparation": "shared_height_uvw_190",
+          "source_input_sha256": [
+            "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+            "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+          ],
+          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+        },
+        "sign": "positive_eastward",
+        "source_snapshot_sha256": [
+          "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+          "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b"
+        ],
+        "source_times": [
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782956800
+          },
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782967600
+          }
+        ],
+        "temporal_bracket": {
+          "application": "linear_interior",
+          "lower_index": 0,
+          "sampling_basis": "instantaneous_state",
+          "source_timestamps": {
+            "lower_epoch_seconds": 782956800,
+            "upper_epoch_seconds": 782967600
+          },
+          "upper_index": 1,
+          "weights": {
+            "dt1_seconds": 5400.0,
+            "dt2_seconds": 5400.0,
+            "inverse_span_per_second": 9.259259259259259e-05
+          }
+        },
+        "unit": "meter_per_second",
+        "value_count": 1,
+        "vertical_staggering": "level_center"
+      },
+      "status": [
+        0,
+        2
+      ],
+      "value_m_s": 15.376934051513672
+    },
+    {
+      "metadata": {
+        "field_id": "wind_v",
+        "geometry_identity": [
+          "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "geometry_provenance": [
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          }
+        ],
+        "horizontal_grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "horizontal_staggering": "cell_center",
+        "interval": null,
+        "motion_provenance": [],
+        "request": {
+          "height": {
+            "meters": 500.0,
+            "reference": "above_ground_level"
+          },
+          "time": {
+            "instantaneous": {
+              "calendar": "gregorian",
+              "epoch_seconds": 782962200
+            }
+          },
+          "xt": 44.25,
+          "yt": 0.5
+        },
+        "resolved_heights_agl_m": [
+          500.0,
+          500.0
+        ],
+        "shared_height": {
+          "corrected_w": [
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+            },
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "f0d93400808dee48ffa747b0e3b67e79f854caad94322bb44e70fd9f5afbe710"
+            }
+          ],
+          "preparation": "shared_height_uvw_190",
+          "source_input_sha256": [
+            "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+            "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+          ],
+          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+        },
+        "sign": "positive_northward",
+        "source_snapshot_sha256": [
+          "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+          "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b"
+        ],
+        "source_times": [
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782956800
+          },
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782967600
+          }
+        ],
+        "temporal_bracket": {
+          "application": "linear_interior",
+          "lower_index": 0,
+          "sampling_basis": "instantaneous_state",
+          "source_timestamps": {
+            "lower_epoch_seconds": 782956800,
+            "upper_epoch_seconds": 782967600
+          },
+          "upper_index": 1,
+          "weights": {
+            "dt1_seconds": 5400.0,
+            "dt2_seconds": 5400.0,
+            "inverse_span_per_second": 9.259259259259259e-05
+          }
+        },
+        "unit": "meter_per_second",
+        "value_count": 1,
+        "vertical_staggering": "level_center"
+      },
+      "status": [
+        0,
+        2
+      ],
+      "value_m_s": -6.054359436035156
+    },
+    {
+      "metadata": {
+        "field_id": "vertical_velocity",
+        "geometry_identity": [
+          "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "geometry_provenance": [
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          }
+        ],
+        "horizontal_grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "horizontal_staggering": "cell_center",
+        "interval": null,
+        "motion_provenance": [
+          {
+            "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+            "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+            "output_vertical_staggering": "level_interface",
+            "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+            "source_kind": "pressure_velocity_omega",
+            "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+            "source_sign": "positive_pressure_increasing",
+            "source_unit": "pascal_per_second",
+            "source_vertical_staggering": "level_interface"
+          },
+          {
+            "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+            "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+            "output_vertical_staggering": "level_interface",
+            "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+            "source_kind": "pressure_velocity_omega",
+            "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+            "source_sign": "positive_pressure_increasing",
+            "source_unit": "pascal_per_second",
+            "source_vertical_staggering": "level_interface"
+          }
+        ],
+        "request": {
+          "height": {
+            "meters": 500.0,
+            "reference": "above_ground_level"
+          },
+          "time": {
+            "instantaneous": {
+              "calendar": "gregorian",
+              "epoch_seconds": 782962200
+            }
+          },
+          "xt": 44.25,
+          "yt": 0.5
+        },
+        "resolved_heights_agl_m": [
+          500.0,
+          500.0
+        ],
+        "shared_height": {
+          "corrected_w": [
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "41fde47802735cbd1c078c7e4a5a77bd97aba813dc399b5eb83b68d550e598ef"
+            },
+            {
+              "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+              "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+              "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+              "normalization": {
+                "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                "output_vertical_staggering": "level_interface",
+                "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                "source_kind": "pressure_velocity_omega",
+                "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                "source_sign": "positive_pressure_increasing",
+                "source_unit": "pascal_per_second",
+                "source_vertical_staggering": "level_interface"
+              },
+              "prepared_uv_sha256": "f0d93400808dee48ffa747b0e3b67e79f854caad94322bb44e70fd9f5afbe710"
+            }
+          ],
+          "preparation": "shared_height_uvw_190",
+          "source_input_sha256": [
+            "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+            "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+          ],
+          "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b"
+        },
+        "sign": "positive_upward",
+        "source_snapshot_sha256": [
+          "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+          "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b"
+        ],
+        "source_times": [
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782956800
+          },
+          {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782967600
+          }
+        ],
+        "temporal_bracket": {
+          "application": "linear_interior",
+          "lower_index": 0,
+          "sampling_basis": "instantaneous_state",
+          "source_timestamps": {
+            "lower_epoch_seconds": 782956800,
+            "upper_epoch_seconds": 782967600
+          },
+          "upper_index": 1,
+          "weights": {
+            "dt1_seconds": 5400.0,
+            "dt2_seconds": 5400.0,
+            "inverse_span_per_second": 9.259259259259259e-05
+          }
+        },
+        "unit": "meter_per_second",
+        "value_count": 1,
+        "vertical_staggering": "level_center"
+      },
+      "status": [
+        0,
+        2
+      ],
+      "value_m_s": 0.0030148024670779705
+    }
+  ],
+  "cases": {
+    "era5": {
+      "comparison": {
+        "candidate_value_count": 138,
+        "compared_value_count": 138,
+        "first_failure": null,
+        "max_absolute_error": 0.00244140625,
+        "max_relative_error": 3.236096003200793e-05,
+        "oracle_value_count": 138,
+        "policy": {
+          "absolute_tolerance": 0.02,
+          "relative_tolerance": 1e-05
+        },
+        "verdict": "passed"
+      },
+      "heights": [
+        {
+          "gpu_m_agl": 0.0,
+          "level_fortran": 1,
+          "oracle_m_agl": 0.0,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 10.04698657989502,
+          "level_fortran": 2,
+          "oracle_m_agl": 10.04698657989502,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 31.120216369628906,
+          "level_fortran": 3,
+          "oracle_m_agl": 31.11920928955078,
+          "signed_error_m": 0.001007080078125
+        },
+        {
+          "gpu_m_agl": 54.198158264160156,
+          "level_fortran": 4,
+          "oracle_m_agl": 54.19715118408203,
+          "signed_error_m": 0.001007080078125
+        },
+        {
+          "gpu_m_agl": 79.45222473144531,
+          "level_fortran": 5,
+          "oracle_m_agl": 79.45021057128906,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 107.07582092285156,
+          "level_fortran": 6,
+          "oracle_m_agl": 107.07380676269531,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 137.27622985839844,
+          "level_fortran": 7,
+          "oracle_m_agl": 137.2752227783203,
+          "signed_error_m": 0.001007080078125
+        },
+        {
+          "gpu_m_agl": 170.2935333251953,
+          "level_fortran": 8,
+          "oracle_m_agl": 170.2925262451172,
+          "signed_error_m": 0.001007080078125
+        },
+        {
+          "gpu_m_agl": 206.3582763671875,
+          "level_fortran": 9,
+          "oracle_m_agl": 206.35726928710938,
+          "signed_error_m": 0.001007080078125
+        },
+        {
+          "gpu_m_agl": 245.72781372070312,
+          "level_fortran": 10,
+          "oracle_m_agl": 245.72579956054688,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 288.67926025390625,
+          "level_fortran": 11,
+          "oracle_m_agl": 288.67724609375,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 335.5044860839844,
+          "level_fortran": 12,
+          "oracle_m_agl": 335.5024719238281,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 386.5137023925781,
+          "level_fortran": 13,
+          "oracle_m_agl": 386.5116882324219,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 442.033447265625,
+          "level_fortran": 14,
+          "oracle_m_agl": 442.03143310546875,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 502.4065246582031,
+          "level_fortran": 15,
+          "oracle_m_agl": 502.4045104980469,
+          "signed_error_m": 0.00201416015625
+        },
+        {
+          "gpu_m_agl": 567.9940795898438,
+          "level_fortran": 16,
+          "oracle_m_agl": 567.9930419921875,
+          "signed_error_m": 0.00103759765625
+        },
+        {
+          "gpu_m_agl": 639.1693115234375,
+          "level_fortran": 17,
+          "oracle_m_agl": 639.1683349609375,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 716.3181762695312,
+          "level_fortran": 18,
+          "oracle_m_agl": 716.3171997070312,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 799.8345947265625,
+          "level_fortran": 19,
+          "oracle_m_agl": 799.8336181640625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 890.127685546875,
+          "level_fortran": 20,
+          "oracle_m_agl": 890.127685546875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 987.611083984375,
+          "level_fortran": 21,
+          "oracle_m_agl": 987.610107421875,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 1092.7022705078125,
+          "level_fortran": 22,
+          "oracle_m_agl": 1092.7012939453125,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 1205.833740234375,
+          "level_fortran": 23,
+          "oracle_m_agl": 1205.832763671875,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 1327.4410400390625,
+          "level_fortran": 24,
+          "oracle_m_agl": 1327.4400634765625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 1457.933349609375,
+          "level_fortran": 25,
+          "oracle_m_agl": 1457.932373046875,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 1597.6812744140625,
+          "level_fortran": 26,
+          "oracle_m_agl": 1597.6812744140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 1747.025634765625,
+          "level_fortran": 27,
+          "oracle_m_agl": 1747.025634765625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 1906.3011474609375,
+          "level_fortran": 28,
+          "oracle_m_agl": 1906.3011474609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 2075.802734375,
+          "level_fortran": 29,
+          "oracle_m_agl": 2075.8017578125,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 2255.734619140625,
+          "level_fortran": 30,
+          "oracle_m_agl": 2255.733642578125,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 2446.20654296875,
+          "level_fortran": 31,
+          "oracle_m_agl": 2446.20458984375,
+          "signed_error_m": 0.001953125
+        },
+        {
+          "gpu_m_agl": 2647.230712890625,
+          "level_fortran": 32,
+          "oracle_m_agl": 2647.229736328125,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 2858.720947265625,
+          "level_fortran": 33,
+          "oracle_m_agl": 2858.718994140625,
+          "signed_error_m": 0.001953125
+        },
+        {
+          "gpu_m_agl": 3080.48095703125,
+          "level_fortran": 34,
+          "oracle_m_agl": 3080.480712890625,
+          "signed_error_m": 0.000244140625
+        },
+        {
+          "gpu_m_agl": 3312.1923828125,
+          "level_fortran": 35,
+          "oracle_m_agl": 3312.191162109375,
+          "signed_error_m": 0.001220703125
+        },
+        {
+          "gpu_m_agl": 3553.426513671875,
+          "level_fortran": 36,
+          "oracle_m_agl": 3553.42529296875,
+          "signed_error_m": 0.001220703125
+        },
+        {
+          "gpu_m_agl": 3803.62890625,
+          "level_fortran": 37,
+          "oracle_m_agl": 3803.62841796875,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 4062.1142578125,
+          "level_fortran": 38,
+          "oracle_m_agl": 4062.11279296875,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 4328.10986328125,
+          "level_fortran": 39,
+          "oracle_m_agl": 4328.1083984375,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 4600.703125,
+          "level_fortran": 40,
+          "oracle_m_agl": 4600.70068359375,
+          "signed_error_m": 0.00244140625
+        },
+        {
+          "gpu_m_agl": 4878.77685546875,
+          "level_fortran": 41,
+          "oracle_m_agl": 4878.7763671875,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 5161.2021484375,
+          "level_fortran": 42,
+          "oracle_m_agl": 5161.20166015625,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 5446.50390625,
+          "level_fortran": 43,
+          "oracle_m_agl": 5446.50244140625,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 5733.02197265625,
+          "level_fortran": 44,
+          "oracle_m_agl": 5733.0205078125,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 6019.70947265625,
+          "level_fortran": 45,
+          "oracle_m_agl": 6019.7080078125,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 6306.232421875,
+          "level_fortran": 46,
+          "oracle_m_agl": 6306.23095703125,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 6592.60595703125,
+          "level_fortran": 47,
+          "oracle_m_agl": 6592.6044921875,
+          "signed_error_m": 0.00146484375
+        },
+        {
+          "gpu_m_agl": 6878.818359375,
+          "level_fortran": 48,
+          "oracle_m_agl": 6878.81787109375,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 7164.80908203125,
+          "level_fortran": 49,
+          "oracle_m_agl": 7164.80859375,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 7450.484375,
+          "level_fortran": 50,
+          "oracle_m_agl": 7450.48388671875,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 7735.75146484375,
+          "level_fortran": 51,
+          "oracle_m_agl": 7735.7509765625,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 8020.55908203125,
+          "level_fortran": 52,
+          "oracle_m_agl": 8020.55859375,
+          "signed_error_m": 0.00048828125
+        },
+        {
+          "gpu_m_agl": 8304.921875,
+          "level_fortran": 53,
+          "oracle_m_agl": 8304.9208984375,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 8588.923828125,
+          "level_fortran": 54,
+          "oracle_m_agl": 8588.9228515625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 8872.73046875,
+          "level_fortran": 55,
+          "oracle_m_agl": 8872.7294921875,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 9156.58203125,
+          "level_fortran": 56,
+          "oracle_m_agl": 9156.58203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 9440.8369140625,
+          "level_fortran": 57,
+          "oracle_m_agl": 9440.8369140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 9725.9580078125,
+          "level_fortran": 58,
+          "oracle_m_agl": 9725.9580078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 10012.41796875,
+          "level_fortran": 59,
+          "oracle_m_agl": 10012.41796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 10300.712890625,
+          "level_fortran": 60,
+          "oracle_m_agl": 10300.712890625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 10591.4453125,
+          "level_fortran": 61,
+          "oracle_m_agl": 10591.4453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 10885.1025390625,
+          "level_fortran": 62,
+          "oracle_m_agl": 10885.1015625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 11181.822265625,
+          "level_fortran": 63,
+          "oracle_m_agl": 11181.8212890625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 11481.34375,
+          "level_fortran": 64,
+          "oracle_m_agl": 11481.3427734375,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 11783.220703125,
+          "level_fortran": 65,
+          "oracle_m_agl": 11783.2197265625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 12087.533203125,
+          "level_fortran": 66,
+          "oracle_m_agl": 12087.5322265625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 12394.275390625,
+          "level_fortran": 67,
+          "oracle_m_agl": 12394.2744140625,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 12703.1943359375,
+          "level_fortran": 68,
+          "oracle_m_agl": 12703.193359375,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 13014.1171875,
+          "level_fortran": 69,
+          "oracle_m_agl": 13014.1171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 13326.865234375,
+          "level_fortran": 70,
+          "oracle_m_agl": 13326.865234375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 13641.24609375,
+          "level_fortran": 71,
+          "oracle_m_agl": 13641.24609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 13957.130859375,
+          "level_fortran": 72,
+          "oracle_m_agl": 13957.130859375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 14274.451171875,
+          "level_fortran": 73,
+          "oracle_m_agl": 14274.451171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 14593.3505859375,
+          "level_fortran": 74,
+          "oracle_m_agl": 14593.3505859375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 14914.083984375,
+          "level_fortran": 75,
+          "oracle_m_agl": 14914.0849609375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 15236.5927734375,
+          "level_fortran": 76,
+          "oracle_m_agl": 15236.5927734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 15560.79296875,
+          "level_fortran": 77,
+          "oracle_m_agl": 15560.79296875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 15887.0078125,
+          "level_fortran": 78,
+          "oracle_m_agl": 15887.0078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 16215.4716796875,
+          "level_fortran": 79,
+          "oracle_m_agl": 16215.470703125,
+          "signed_error_m": 0.0009765625
+        },
+        {
+          "gpu_m_agl": 16546.09375,
+          "level_fortran": 80,
+          "oracle_m_agl": 16546.09375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 16879.13671875,
+          "level_fortran": 81,
+          "oracle_m_agl": 16879.13671875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17215.5078125,
+          "level_fortran": 82,
+          "oracle_m_agl": 17215.5078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17555.63671875,
+          "level_fortran": 83,
+          "oracle_m_agl": 17555.63671875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17899.26953125,
+          "level_fortran": 84,
+          "oracle_m_agl": 17899.26953125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18246.23828125,
+          "level_fortran": 85,
+          "oracle_m_agl": 18246.23828125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18597.314453125,
+          "level_fortran": 86,
+          "oracle_m_agl": 18597.314453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18954.16015625,
+          "level_fortran": 87,
+          "oracle_m_agl": 18954.16015625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19320.439453125,
+          "level_fortran": 88,
+          "oracle_m_agl": 19320.439453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19699.580078125,
+          "level_fortran": 89,
+          "oracle_m_agl": 19699.580078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20091.421875,
+          "level_fortran": 90,
+          "oracle_m_agl": 20091.421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20494.009765625,
+          "level_fortran": 91,
+          "oracle_m_agl": 20494.009765625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20906.306640625,
+          "level_fortran": 92,
+          "oracle_m_agl": 20906.306640625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 21328.439453125,
+          "level_fortran": 93,
+          "oracle_m_agl": 21328.439453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 21761.31640625,
+          "level_fortran": 94,
+          "oracle_m_agl": 21761.31640625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22205.990234375,
+          "level_fortran": 95,
+          "oracle_m_agl": 22205.990234375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22663.021484375,
+          "level_fortran": 96,
+          "oracle_m_agl": 22663.021484375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 23134.27734375,
+          "level_fortran": 97,
+          "oracle_m_agl": 23134.27734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 23621.208984375,
+          "level_fortran": 98,
+          "oracle_m_agl": 23621.208984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 24124.271484375,
+          "level_fortran": 99,
+          "oracle_m_agl": 24124.271484375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 24643.48828125,
+          "level_fortran": 100,
+          "oracle_m_agl": 24643.48828125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 25179.2890625,
+          "level_fortran": 101,
+          "oracle_m_agl": 25179.2890625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 25732.486328125,
+          "level_fortran": 102,
+          "oracle_m_agl": 25732.486328125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 26303.2890625,
+          "level_fortran": 103,
+          "oracle_m_agl": 26303.2890625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 26891.482421875,
+          "level_fortran": 104,
+          "oracle_m_agl": 26891.482421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 27498.939453125,
+          "level_fortran": 105,
+          "oracle_m_agl": 27498.939453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 28129.484375,
+          "level_fortran": 106,
+          "oracle_m_agl": 28129.484375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 28787.287109375,
+          "level_fortran": 107,
+          "oracle_m_agl": 28787.287109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 29473.01171875,
+          "level_fortran": 108,
+          "oracle_m_agl": 29473.01171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 30184.833984375,
+          "level_fortran": 109,
+          "oracle_m_agl": 30184.833984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 30922.701171875,
+          "level_fortran": 110,
+          "oracle_m_agl": 30922.701171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 31689.388671875,
+          "level_fortran": 111,
+          "oracle_m_agl": 31689.388671875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 32486.443359375,
+          "level_fortran": 112,
+          "oracle_m_agl": 32486.443359375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 33311.74609375,
+          "level_fortran": 113,
+          "oracle_m_agl": 33311.74609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 34165.0546875,
+          "level_fortran": 114,
+          "oracle_m_agl": 34165.0546875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 35052.4453125,
+          "level_fortran": 115,
+          "oracle_m_agl": 35052.4453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 35984.5546875,
+          "level_fortran": 116,
+          "oracle_m_agl": 35984.5546875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 36971.7421875,
+          "level_fortran": 117,
+          "oracle_m_agl": 36971.7421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 38022.4140625,
+          "level_fortran": 118,
+          "oracle_m_agl": 38022.4140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 39141.2578125,
+          "level_fortran": 119,
+          "oracle_m_agl": 39141.2578125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 40330.265625,
+          "level_fortran": 120,
+          "oracle_m_agl": 40330.265625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 41598.2265625,
+          "level_fortran": 121,
+          "oracle_m_agl": 41598.2265625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 42955.046875,
+          "level_fortran": 122,
+          "oracle_m_agl": 42955.046875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 44396.59375,
+          "level_fortran": 123,
+          "oracle_m_agl": 44396.59375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 45911.05078125,
+          "level_fortran": 124,
+          "oracle_m_agl": 45911.05078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 47491.5,
+          "level_fortran": 125,
+          "oracle_m_agl": 47491.5,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 49136.3046875,
+          "level_fortran": 126,
+          "oracle_m_agl": 49136.3046875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 50847.34765625,
+          "level_fortran": 127,
+          "oracle_m_agl": 50847.34765625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 52627.5,
+          "level_fortran": 128,
+          "oracle_m_agl": 52627.5,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 54476.67578125,
+          "level_fortran": 129,
+          "oracle_m_agl": 54476.67578125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 56388.32421875,
+          "level_fortran": 130,
+          "oracle_m_agl": 56388.32421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 58352.6328125,
+          "level_fortran": 131,
+          "oracle_m_agl": 58352.6328125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 60362.43359375,
+          "level_fortran": 132,
+          "oracle_m_agl": 60362.43359375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 62417.3203125,
+          "level_fortran": 133,
+          "oracle_m_agl": 62417.3203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 64530.22265625,
+          "level_fortran": 134,
+          "oracle_m_agl": 64530.22265625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 66702.5859375,
+          "level_fortran": 135,
+          "oracle_m_agl": 66702.5859375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 68941.8828125,
+          "level_fortran": 136,
+          "oracle_m_agl": 68941.8828125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 71299.6796875,
+          "level_fortran": 137,
+          "oracle_m_agl": 71299.6796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 76551.21875,
+          "level_fortran": 138,
+          "oracle_m_agl": 76551.21875,
+          "signed_error_m": 0.0
+        }
+      ],
+      "selected_pressure_pa": 100344.890625,
+      "selected_xy_one_based": [
+        45,
+        1
+      ],
+      "selected_xy_zero_based": [
+        44,
+        0
+      ],
+      "state": "PASS",
+      "status": [
+        2,
+        44
+      ],
+      "target": {
+        "identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+        "initial_source": {
+          "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+          "geometry_identity": "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "geometry_provenance": {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          "grid": {
+            "dx_deg": 0.25,
+            "dy_deg": 0.25,
+            "longitude_domain": "minus180_to180",
+            "nx": 65,
+            "ny": 41,
+            "xlon0_deg": -8.0,
+            "ylat0_deg": 43.0
+          },
+          "input_sha256": "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+          "levels": 138,
+          "snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+          "time": {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782946000
+          }
+        },
+        "selection_rule": "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_ground_zero"
+      },
+      "target_height_sha256": "b326ac96c7cfc143aaf3168f49aef6e6333608071b8e17a4f32c956ce61954ea"
+    },
+    "first": {
+      "comparison": {
+        "candidate_value_count": 138,
+        "compared_value_count": 138,
+        "first_failure": null,
+        "max_absolute_error": 0.00439453125,
+        "max_relative_error": 1.264399451427066e-05,
+        "oracle_value_count": 138,
+        "policy": {
+          "absolute_tolerance": 0.02,
+          "relative_tolerance": 1e-05
+        },
+        "verdict": "passed"
+      },
+      "heights": [
+        {
+          "gpu_m_agl": 0.0,
+          "level_fortran": 1,
+          "oracle_m_agl": 0.0,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 9.855411529541016,
+          "level_fortran": 2,
+          "oracle_m_agl": 9.855411529541016,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 30.499473571777344,
+          "level_fortran": 3,
+          "oracle_m_agl": 30.499473571777344,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 53.10498046875,
+          "level_fortran": 4,
+          "oracle_m_agl": 53.10498046875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 77.83769989013672,
+          "level_fortran": 5,
+          "oracle_m_agl": 77.83868408203125,
+          "signed_error_m": -0.00098419189453125
+        },
+        {
+          "gpu_m_agl": 104.88786315917969,
+          "level_fortran": 6,
+          "oracle_m_agl": 104.88885498046875,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 134.46292114257812,
+          "level_fortran": 7,
+          "oracle_m_agl": 134.4639129638672,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 166.78407287597656,
+          "level_fortran": 8,
+          "oracle_m_agl": 166.78506469726562,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 202.09939575195312,
+          "level_fortran": 9,
+          "oracle_m_agl": 202.1003875732422,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 240.6575927734375,
+          "level_fortran": 10,
+          "oracle_m_agl": 240.65858459472656,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 282.72869873046875,
+          "level_fortran": 11,
+          "oracle_m_agl": 282.7306823730469,
+          "signed_error_m": -0.001983642578125
+        },
+        {
+          "gpu_m_agl": 328.5986633300781,
+          "level_fortran": 12,
+          "oracle_m_agl": 328.60064697265625,
+          "signed_error_m": -0.001983642578125
+        },
+        {
+          "gpu_m_agl": 378.5749206542969,
+          "level_fortran": 13,
+          "oracle_m_agl": 378.576904296875,
+          "signed_error_m": -0.001983642578125
+        },
+        {
+          "gpu_m_agl": 432.9850158691406,
+          "level_fortran": 14,
+          "oracle_m_agl": 432.98797607421875,
+          "signed_error_m": -0.002960205078125
+        },
+        {
+          "gpu_m_agl": 492.1694641113281,
+          "level_fortran": 15,
+          "oracle_m_agl": 492.17144775390625,
+          "signed_error_m": -0.001983642578125
+        },
+        {
+          "gpu_m_agl": 556.48193359375,
+          "level_fortran": 16,
+          "oracle_m_agl": 556.48486328125,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 626.2965087890625,
+          "level_fortran": 17,
+          "oracle_m_agl": 626.3004150390625,
+          "signed_error_m": -0.00390625
+        },
+        {
+          "gpu_m_agl": 701.9928588867188,
+          "level_fortran": 18,
+          "oracle_m_agl": 701.9957885742188,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 783.9818115234375,
+          "level_fortran": 19,
+          "oracle_m_agl": 783.9847412109375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 872.6994018554688,
+          "level_fortran": 20,
+          "oracle_m_agl": 872.7033081054688,
+          "signed_error_m": -0.00390625
+        },
+        {
+          "gpu_m_agl": 968.5574951171875,
+          "level_fortran": 21,
+          "oracle_m_agl": 968.5604248046875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 1071.9735107421875,
+          "level_fortran": 22,
+          "oracle_m_agl": 1071.9764404296875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 1183.3612060546875,
+          "level_fortran": 23,
+          "oracle_m_agl": 1183.3641357421875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 1303.11083984375,
+          "level_fortran": 24,
+          "oracle_m_agl": 1303.11376953125,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 1431.59912109375,
+          "level_fortran": 25,
+          "oracle_m_agl": 1431.60205078125,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 1569.1832275390625,
+          "level_fortran": 26,
+          "oracle_m_agl": 1569.1851806640625,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 1716.19775390625,
+          "level_fortran": 27,
+          "oracle_m_agl": 1716.20166015625,
+          "signed_error_m": -0.00390625
+        },
+        {
+          "gpu_m_agl": 1872.94970703125,
+          "level_fortran": 28,
+          "oracle_m_agl": 1872.9527587890625,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 2039.6785888671875,
+          "level_fortran": 29,
+          "oracle_m_agl": 2039.6807861328125,
+          "signed_error_m": -0.002197265625
+        },
+        {
+          "gpu_m_agl": 2216.645263671875,
+          "level_fortran": 30,
+          "oracle_m_agl": 2216.6484375,
+          "signed_error_m": -0.003173828125
+        },
+        {
+          "gpu_m_agl": 2404.271728515625,
+          "level_fortran": 31,
+          "oracle_m_agl": 2404.27490234375,
+          "signed_error_m": -0.003173828125
+        },
+        {
+          "gpu_m_agl": 2603.31640625,
+          "level_fortran": 32,
+          "oracle_m_agl": 2603.320556640625,
+          "signed_error_m": -0.004150390625
+        },
+        {
+          "gpu_m_agl": 2814.00927734375,
+          "level_fortran": 33,
+          "oracle_m_agl": 2814.01171875,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 3035.86181640625,
+          "level_fortran": 34,
+          "oracle_m_agl": 3035.8662109375,
+          "signed_error_m": -0.00439453125
+        },
+        {
+          "gpu_m_agl": 3268.2490234375,
+          "level_fortran": 35,
+          "oracle_m_agl": 3268.25146484375,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 3510.6904296875,
+          "level_fortran": 36,
+          "oracle_m_agl": 3510.693603515625,
+          "signed_error_m": -0.003173828125
+        },
+        {
+          "gpu_m_agl": 3762.53466796875,
+          "level_fortran": 37,
+          "oracle_m_agl": 3762.537109375,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 4022.928466796875,
+          "level_fortran": 38,
+          "oracle_m_agl": 4022.930908203125,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 4290.998046875,
+          "level_fortran": 39,
+          "oracle_m_agl": 4291.00048828125,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 4565.92529296875,
+          "level_fortran": 40,
+          "oracle_m_agl": 4565.927734375,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 4846.7939453125,
+          "level_fortran": 41,
+          "oracle_m_agl": 4846.79736328125,
+          "signed_error_m": -0.00341796875
+        },
+        {
+          "gpu_m_agl": 5132.51025390625,
+          "level_fortran": 42,
+          "oracle_m_agl": 5132.513671875,
+          "signed_error_m": -0.00341796875
+        },
+        {
+          "gpu_m_agl": 5421.5546875,
+          "level_fortran": 43,
+          "oracle_m_agl": 5421.55810546875,
+          "signed_error_m": -0.00341796875
+        },
+        {
+          "gpu_m_agl": 5712.2265625,
+          "level_fortran": 44,
+          "oracle_m_agl": 5712.22998046875,
+          "signed_error_m": -0.00341796875
+        },
+        {
+          "gpu_m_agl": 6003.302734375,
+          "level_fortran": 45,
+          "oracle_m_agl": 6003.3056640625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 6294.2080078125,
+          "level_fortran": 46,
+          "oracle_m_agl": 6294.2109375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 6584.8037109375,
+          "level_fortran": 47,
+          "oracle_m_agl": 6584.806640625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 6875.06689453125,
+          "level_fortran": 48,
+          "oracle_m_agl": 6875.06982421875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 7165.02685546875,
+          "level_fortran": 49,
+          "oracle_m_agl": 7165.0283203125,
+          "signed_error_m": -0.00146484375
+        },
+        {
+          "gpu_m_agl": 7454.71875,
+          "level_fortran": 50,
+          "oracle_m_agl": 7454.720703125,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 7744.18017578125,
+          "level_fortran": 51,
+          "oracle_m_agl": 7744.18212890625,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 8033.4267578125,
+          "level_fortran": 52,
+          "oracle_m_agl": 8033.42822265625,
+          "signed_error_m": -0.00146484375
+        },
+        {
+          "gpu_m_agl": 8322.4345703125,
+          "level_fortran": 53,
+          "oracle_m_agl": 8322.435546875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 8611.12109375,
+          "level_fortran": 54,
+          "oracle_m_agl": 8611.1220703125,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 8899.3193359375,
+          "level_fortran": 55,
+          "oracle_m_agl": 8899.3203125,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 9186.802734375,
+          "level_fortran": 56,
+          "oracle_m_agl": 9186.8037109375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 9473.5087890625,
+          "level_fortran": 57,
+          "oracle_m_agl": 9473.509765625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 9759.59765625,
+          "level_fortran": 58,
+          "oracle_m_agl": 9759.5986328125,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 10045.349609375,
+          "level_fortran": 59,
+          "oracle_m_agl": 10045.3515625,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 10331.0888671875,
+          "level_fortran": 60,
+          "oracle_m_agl": 10331.0908203125,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 10617.095703125,
+          "level_fortran": 61,
+          "oracle_m_agl": 10617.09765625,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 10903.67578125,
+          "level_fortran": 62,
+          "oracle_m_agl": 10903.677734375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 11191.17578125,
+          "level_fortran": 63,
+          "oracle_m_agl": 11191.177734375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 11479.9541015625,
+          "level_fortran": 64,
+          "oracle_m_agl": 11479.95703125,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 11770.4580078125,
+          "level_fortran": 65,
+          "oracle_m_agl": 11770.4609375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 12063.15234375,
+          "level_fortran": 66,
+          "oracle_m_agl": 12063.15625,
+          "signed_error_m": -0.00390625
+        },
+        {
+          "gpu_m_agl": 12358.6376953125,
+          "level_fortran": 67,
+          "oracle_m_agl": 12358.640625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 12657.2822265625,
+          "level_fortran": 68,
+          "oracle_m_agl": 12657.28515625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 12958.984375,
+          "level_fortran": 69,
+          "oracle_m_agl": 12958.9873046875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 13263.052734375,
+          "level_fortran": 70,
+          "oracle_m_agl": 13263.0556640625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 13569.115234375,
+          "level_fortran": 71,
+          "oracle_m_agl": 13569.1181640625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 13877.0712890625,
+          "level_fortran": 72,
+          "oracle_m_agl": 13877.07421875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 14187.0576171875,
+          "level_fortran": 73,
+          "oracle_m_agl": 14187.0595703125,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 14499.12890625,
+          "level_fortran": 74,
+          "oracle_m_agl": 14499.130859375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 14813.2041015625,
+          "level_fortran": 75,
+          "oracle_m_agl": 14813.2060546875,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 15129.39453125,
+          "level_fortran": 76,
+          "oracle_m_agl": 15129.396484375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 15448.21875,
+          "level_fortran": 77,
+          "oracle_m_agl": 15448.220703125,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 15769.7197265625,
+          "level_fortran": 78,
+          "oracle_m_agl": 15769.7216796875,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 16093.6611328125,
+          "level_fortran": 79,
+          "oracle_m_agl": 16093.6630859375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 16420.466796875,
+          "level_fortran": 80,
+          "oracle_m_agl": 16420.46875,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 16750.251953125,
+          "level_fortran": 81,
+          "oracle_m_agl": 16750.251953125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17082.9140625,
+          "level_fortran": 82,
+          "oracle_m_agl": 17082.9140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17418.845703125,
+          "level_fortran": 83,
+          "oracle_m_agl": 17418.845703125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17759.205078125,
+          "level_fortran": 84,
+          "oracle_m_agl": 17759.205078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18105.044921875,
+          "level_fortran": 85,
+          "oracle_m_agl": 18105.044921875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18457.533203125,
+          "level_fortran": 86,
+          "oracle_m_agl": 18457.533203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18817.2109375,
+          "level_fortran": 87,
+          "oracle_m_agl": 18817.2109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19184.828125,
+          "level_fortran": 88,
+          "oracle_m_agl": 19184.828125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19561.638671875,
+          "level_fortran": 89,
+          "oracle_m_agl": 19561.638671875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19948.78125,
+          "level_fortran": 90,
+          "oracle_m_agl": 19948.78125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20346.267578125,
+          "level_fortran": 91,
+          "oracle_m_agl": 20346.267578125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20754.583984375,
+          "level_fortran": 92,
+          "oracle_m_agl": 20754.583984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 21174.02734375,
+          "level_fortran": 93,
+          "oracle_m_agl": 21174.02734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 21605.3671875,
+          "level_fortran": 94,
+          "oracle_m_agl": 21605.3671875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22048.83984375,
+          "level_fortran": 95,
+          "oracle_m_agl": 22048.83984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22504.83984375,
+          "level_fortran": 96,
+          "oracle_m_agl": 22504.83984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22974.61328125,
+          "level_fortran": 97,
+          "oracle_m_agl": 22974.61328125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 23459.158203125,
+          "level_fortran": 98,
+          "oracle_m_agl": 23459.158203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 23958.77734375,
+          "level_fortran": 99,
+          "oracle_m_agl": 23958.77734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 24474.421875,
+          "level_fortran": 100,
+          "oracle_m_agl": 24474.421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 25007.07421875,
+          "level_fortran": 101,
+          "oracle_m_agl": 25007.07421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 25556.98046875,
+          "level_fortran": 102,
+          "oracle_m_agl": 25556.98046875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 26125.0390625,
+          "level_fortran": 103,
+          "oracle_m_agl": 26125.0390625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 26713.14453125,
+          "level_fortran": 104,
+          "oracle_m_agl": 26713.14453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 27322.09375,
+          "level_fortran": 105,
+          "oracle_m_agl": 27322.09375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 27950.908203125,
+          "level_fortran": 106,
+          "oracle_m_agl": 27950.908203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 28599.90625,
+          "level_fortran": 107,
+          "oracle_m_agl": 28599.90625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 29270.67578125,
+          "level_fortran": 108,
+          "oracle_m_agl": 29270.67578125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 29965.52734375,
+          "level_fortran": 109,
+          "oracle_m_agl": 29965.52734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 30687.529296875,
+          "level_fortran": 110,
+          "oracle_m_agl": 30687.529296875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 31438.921875,
+          "level_fortran": 111,
+          "oracle_m_agl": 31438.921875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 32220.939453125,
+          "level_fortran": 112,
+          "oracle_m_agl": 32220.939453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 33035.44921875,
+          "level_fortran": 113,
+          "oracle_m_agl": 33035.44921875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 33888.37890625,
+          "level_fortran": 114,
+          "oracle_m_agl": 33888.37890625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 34786.546875,
+          "level_fortran": 115,
+          "oracle_m_agl": 34786.546875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 35734.625,
+          "level_fortran": 116,
+          "oracle_m_agl": 35734.625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 36739.12109375,
+          "level_fortran": 117,
+          "oracle_m_agl": 36739.12109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 37806.3203125,
+          "level_fortran": 118,
+          "oracle_m_agl": 37806.3203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 38936.24609375,
+          "level_fortran": 119,
+          "oracle_m_agl": 38936.24609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 40127.609375,
+          "level_fortran": 120,
+          "oracle_m_agl": 40127.609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 41385.80859375,
+          "level_fortran": 121,
+          "oracle_m_agl": 41385.80859375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 42717.5625,
+          "level_fortran": 122,
+          "oracle_m_agl": 42717.5625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 44124.6171875,
+          "level_fortran": 123,
+          "oracle_m_agl": 44124.6171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 45606.77734375,
+          "level_fortran": 124,
+          "oracle_m_agl": 45606.77734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 47165.859375,
+          "level_fortran": 125,
+          "oracle_m_agl": 47165.859375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 48804.72265625,
+          "level_fortran": 126,
+          "oracle_m_agl": 48804.72265625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 50527.29296875,
+          "level_fortran": 127,
+          "oracle_m_agl": 50527.29296875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 52335.49609375,
+          "level_fortran": 128,
+          "oracle_m_agl": 52335.49609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 54221.15234375,
+          "level_fortran": 129,
+          "oracle_m_agl": 54221.15234375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 56170.50390625,
+          "level_fortran": 130,
+          "oracle_m_agl": 56170.50390625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 58171.90625,
+          "level_fortran": 131,
+          "oracle_m_agl": 58171.90625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 60214.30859375,
+          "level_fortran": 132,
+          "oracle_m_agl": 60214.30859375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 62289.76171875,
+          "level_fortran": 133,
+          "oracle_m_agl": 62289.76171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 64403.78515625,
+          "level_fortran": 134,
+          "oracle_m_agl": 64403.78515625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 66572.7109375,
+          "level_fortran": 135,
+          "oracle_m_agl": 66572.7109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 68814.7265625,
+          "level_fortran": 136,
+          "oracle_m_agl": 68814.7265625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 71176.078125,
+          "level_fortran": 137,
+          "oracle_m_agl": 71176.078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 76439.03125,
+          "level_fortran": 138,
+          "oracle_m_agl": 76439.03125,
+          "signed_error_m": 0.0
+        }
+      ],
+      "selected_pressure_pa": 100001.0,
+      "selected_xy_one_based": [
+        1,
+        1
+      ],
+      "selected_xy_zero_based": [
+        0,
+        0
+      ],
+      "state": "PASS",
+      "status": [
+        2,
+        0
+      ],
+      "target": {
+        "height_m_agl": [
+          0.0,
+          9.855411529541016,
+          30.499473571777344,
+          53.10498046875,
+          77.83769989013672,
+          104.88786315917969,
+          134.46292114257812,
+          166.78407287597656,
+          202.09939575195312,
+          240.6575927734375,
+          282.72869873046875,
+          328.5986633300781,
+          378.5749206542969,
+          432.9850158691406,
+          492.1694641113281,
+          556.48193359375,
+          626.2965087890625,
+          701.9928588867188,
+          783.9818115234375,
+          872.6994018554688,
+          968.5574951171875,
+          1071.9735107421875,
+          1183.3612060546875,
+          1303.11083984375,
+          1431.59912109375,
+          1569.1832275390625,
+          1716.19775390625,
+          1872.94970703125,
+          2039.6785888671875,
+          2216.645263671875,
+          2404.271728515625,
+          2603.31640625,
+          2814.00927734375,
+          3035.86181640625,
+          3268.2490234375,
+          3510.6904296875,
+          3762.53466796875,
+          4022.928466796875,
+          4290.998046875,
+          4565.92529296875,
+          4846.7939453125,
+          5132.51025390625,
+          5421.5546875,
+          5712.2265625,
+          6003.302734375,
+          6294.2080078125,
+          6584.8037109375,
+          6875.06689453125,
+          7165.02685546875,
+          7454.71875,
+          7744.18017578125,
+          8033.4267578125,
+          8322.4345703125,
+          8611.12109375,
+          8899.3193359375,
+          9186.802734375,
+          9473.5087890625,
+          9759.59765625,
+          10045.349609375,
+          10331.0888671875,
+          10617.095703125,
+          10903.67578125,
+          11191.17578125,
+          11479.9541015625,
+          11770.4580078125,
+          12063.15234375,
+          12358.6376953125,
+          12657.2822265625,
+          12958.984375,
+          13263.052734375,
+          13569.115234375,
+          13877.0712890625,
+          14187.0576171875,
+          14499.12890625,
+          14813.2041015625,
+          15129.39453125,
+          15448.21875,
+          15769.7197265625,
+          16093.6611328125,
+          16420.466796875,
+          16750.251953125,
+          17082.9140625,
+          17418.845703125,
+          17759.205078125,
+          18105.044921875,
+          18457.533203125,
+          18817.2109375,
+          19184.828125,
+          19561.638671875,
+          19948.78125,
+          20346.267578125,
+          20754.583984375,
+          21174.02734375,
+          21605.3671875,
+          22048.83984375,
+          22504.83984375,
+          22974.61328125,
+          23459.158203125,
+          23958.77734375,
+          24474.421875,
+          25007.07421875,
+          25556.98046875,
+          26125.0390625,
+          26713.14453125,
+          27322.09375,
+          27950.908203125,
+          28599.90625,
+          29270.67578125,
+          29965.52734375,
+          30687.529296875,
+          31438.921875,
+          32220.939453125,
+          33035.44921875,
+          33888.37890625,
+          34786.546875,
+          35734.625,
+          36739.12109375,
+          37806.3203125,
+          38936.24609375,
+          40127.609375,
+          41385.80859375,
+          42717.5625,
+          44124.6171875,
+          45606.77734375,
+          47165.859375,
+          48804.72265625,
+          50527.29296875,
+          52335.49609375,
+          54221.15234375,
+          56170.50390625,
+          58171.90625,
+          60214.30859375,
+          62289.76171875,
+          64403.78515625,
+          66572.7109375,
+          68814.7265625,
+          71176.078125,
+          76439.03125
+        ],
+        "height_sha256": "904360ac5d9e8d2d06616f838543ba77d036820e5fbc555ca567526ac1e768da",
+        "identity_sha256": "125adfbaac45570ceb14bf2258ae53b07bd11e1b8b7551a7cdb76105e9d9f713",
+        "initial_source": {
+          "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+          "geometry_identity": "snapshot=a2c105236ebe1de2428277c6b0a471c8b1f0a471a3d84c65eeb33374e4ad8280:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "geometry_provenance": {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "a2c105236ebe1de2428277c6b0a471c8b1f0a471a3d84c65eeb33374e4ad8280",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          "grid": {
+            "dx_deg": 0.25,
+            "dy_deg": 0.25,
+            "longitude_domain": "minus180_to180",
+            "nx": 65,
+            "ny": 41,
+            "xlon0_deg": -8.0,
+            "ylat0_deg": 43.0
+          },
+          "input_sha256": "a9e93e874c25002ffed49dbf2e1a2e34d4503a1bc281e92bbe8096111b765cbe",
+          "levels": 138,
+          "snapshot_sha256": "a2c105236ebe1de2428277c6b0a471c8b1f0a471a3d84c65eeb33374e4ad8280",
+          "time": {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782946000
+          }
+        },
+        "selected_xy": [
+          0,
+          0
+        ],
+        "selection_rule": "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_at_0_0_ground_zero"
+      },
+      "target_height_sha256": "904360ac5d9e8d2d06616f838543ba77d036820e5fbc555ca567526ac1e768da"
+    },
+    "no_match": {
+      "original_fallback_zero_based": [
+        0,
+        40
+      ],
+      "state": "BLOCKED",
+      "status": [
+        3,
+        4294967295
+      ]
+    },
+    "ordering": {
+      "comparison": {
+        "candidate_value_count": 138,
+        "compared_value_count": 138,
+        "first_failure": null,
+        "max_absolute_error": 0.004150390625,
+        "max_relative_error": 1.2645494253554118e-05,
+        "oracle_value_count": 138,
+        "policy": {
+          "absolute_tolerance": 0.02,
+          "relative_tolerance": 1e-05
+        },
+        "verdict": "passed"
+      },
+      "heights": [
+        {
+          "gpu_m_agl": 0.0,
+          "level_fortran": 1,
+          "oracle_m_agl": 0.0,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 9.857210159301758,
+          "level_fortran": 2,
+          "oracle_m_agl": 9.857210159301758,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 30.505399703979492,
+          "level_fortran": 3,
+          "oracle_m_agl": 30.505399703979492,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 53.10293197631836,
+          "level_fortran": 4,
+          "oracle_m_agl": 53.10293197631836,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 77.8284683227539,
+          "level_fortran": 5,
+          "oracle_m_agl": 77.82945251464844,
+          "signed_error_m": -0.00098419189453125
+        },
+        {
+          "gpu_m_agl": 104.86541748046875,
+          "level_fortran": 6,
+          "oracle_m_agl": 104.86640930175781,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 134.4204864501953,
+          "level_fortran": 7,
+          "oracle_m_agl": 134.42147827148438,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 166.72702026367188,
+          "level_fortran": 8,
+          "oracle_m_agl": 166.72801208496094,
+          "signed_error_m": -0.0009918212890625
+        },
+        {
+          "gpu_m_agl": 202.01516723632812,
+          "level_fortran": 9,
+          "oracle_m_agl": 202.01617431640625,
+          "signed_error_m": -0.001007080078125
+        },
+        {
+          "gpu_m_agl": 240.53648376464844,
+          "level_fortran": 10,
+          "oracle_m_agl": 240.53749084472656,
+          "signed_error_m": -0.001007080078125
+        },
+        {
+          "gpu_m_agl": 282.5674743652344,
+          "level_fortran": 11,
+          "oracle_m_agl": 282.5694580078125,
+          "signed_error_m": -0.001983642578125
+        },
+        {
+          "gpu_m_agl": 328.3896484375,
+          "level_fortran": 12,
+          "oracle_m_agl": 328.39166259765625,
+          "signed_error_m": -0.00201416015625
+        },
+        {
+          "gpu_m_agl": 378.3022766113281,
+          "level_fortran": 13,
+          "oracle_m_agl": 378.3042907714844,
+          "signed_error_m": -0.00201416015625
+        },
+        {
+          "gpu_m_agl": 432.6369323730469,
+          "level_fortran": 14,
+          "oracle_m_agl": 432.6399230957031,
+          "signed_error_m": -0.00299072265625
+        },
+        {
+          "gpu_m_agl": 491.746337890625,
+          "level_fortran": 15,
+          "oracle_m_agl": 491.7483825683594,
+          "signed_error_m": -0.002044677734375
+        },
+        {
+          "gpu_m_agl": 556.0106201171875,
+          "level_fortran": 16,
+          "oracle_m_agl": 556.013671875,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 625.7940063476562,
+          "level_fortran": 17,
+          "oracle_m_agl": 625.7980346679688,
+          "signed_error_m": -0.0040283203125
+        },
+        {
+          "gpu_m_agl": 701.470703125,
+          "level_fortran": 18,
+          "oracle_m_agl": 701.4737548828125,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 783.453369140625,
+          "level_fortran": 19,
+          "oracle_m_agl": 783.4564208984375,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 872.1566162109375,
+          "level_fortran": 20,
+          "oracle_m_agl": 872.1605834960938,
+          "signed_error_m": -0.00396728515625
+        },
+        {
+          "gpu_m_agl": 967.98193359375,
+          "level_fortran": 21,
+          "oracle_m_agl": 967.9849243164062,
+          "signed_error_m": -0.00299072265625
+        },
+        {
+          "gpu_m_agl": 1071.3651123046875,
+          "level_fortran": 22,
+          "oracle_m_agl": 1071.3681640625,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 1182.7281494140625,
+          "level_fortran": 23,
+          "oracle_m_agl": 1182.731201171875,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 1302.4490966796875,
+          "level_fortran": 24,
+          "oracle_m_agl": 1302.4521484375,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 1430.907470703125,
+          "level_fortran": 25,
+          "oracle_m_agl": 1430.9105224609375,
+          "signed_error_m": -0.0030517578125
+        },
+        {
+          "gpu_m_agl": 1568.47119140625,
+          "level_fortran": 26,
+          "oracle_m_agl": 1568.4732666015625,
+          "signed_error_m": -0.0020751953125
+        },
+        {
+          "gpu_m_agl": 1715.4752197265625,
+          "level_fortran": 27,
+          "oracle_m_agl": 1715.4791259765625,
+          "signed_error_m": -0.00390625
+        },
+        {
+          "gpu_m_agl": 1872.1956787109375,
+          "level_fortran": 28,
+          "oracle_m_agl": 1872.1986083984375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 2038.8486328125,
+          "level_fortran": 29,
+          "oracle_m_agl": 2038.8507080078125,
+          "signed_error_m": -0.0020751953125
+        },
+        {
+          "gpu_m_agl": 2215.73046875,
+          "level_fortran": 30,
+          "oracle_m_agl": 2215.733642578125,
+          "signed_error_m": -0.003173828125
+        },
+        {
+          "gpu_m_agl": 2403.3486328125,
+          "level_fortran": 31,
+          "oracle_m_agl": 2403.351806640625,
+          "signed_error_m": -0.003173828125
+        },
+        {
+          "gpu_m_agl": 2602.36962890625,
+          "level_fortran": 32,
+          "oracle_m_agl": 2602.373779296875,
+          "signed_error_m": -0.004150390625
+        },
+        {
+          "gpu_m_agl": 2813.057373046875,
+          "level_fortran": 33,
+          "oracle_m_agl": 2813.0595703125,
+          "signed_error_m": -0.002197265625
+        },
+        {
+          "gpu_m_agl": 3034.937744140625,
+          "level_fortran": 34,
+          "oracle_m_agl": 3034.94189453125,
+          "signed_error_m": -0.004150390625
+        },
+        {
+          "gpu_m_agl": 3267.26708984375,
+          "level_fortran": 35,
+          "oracle_m_agl": 3267.269287109375,
+          "signed_error_m": -0.002197265625
+        },
+        {
+          "gpu_m_agl": 3509.50732421875,
+          "level_fortran": 36,
+          "oracle_m_agl": 3509.510498046875,
+          "signed_error_m": -0.003173828125
+        },
+        {
+          "gpu_m_agl": 3761.0673828125,
+          "level_fortran": 37,
+          "oracle_m_agl": 3761.069580078125,
+          "signed_error_m": -0.002197265625
+        },
+        {
+          "gpu_m_agl": 4021.21533203125,
+          "level_fortran": 38,
+          "oracle_m_agl": 4021.217529296875,
+          "signed_error_m": -0.002197265625
+        },
+        {
+          "gpu_m_agl": 4289.11767578125,
+          "level_fortran": 39,
+          "oracle_m_agl": 4289.1201171875,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 4563.9169921875,
+          "level_fortran": 40,
+          "oracle_m_agl": 4563.91943359375,
+          "signed_error_m": -0.00244140625
+        },
+        {
+          "gpu_m_agl": 4844.65234375,
+          "level_fortran": 41,
+          "oracle_m_agl": 4844.6552734375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 5130.18505859375,
+          "level_fortran": 42,
+          "oracle_m_agl": 5130.18798828125,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 5418.95166015625,
+          "level_fortran": 43,
+          "oracle_m_agl": 5418.95458984375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 5709.248046875,
+          "level_fortran": 44,
+          "oracle_m_agl": 5709.2509765625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 5999.8994140625,
+          "level_fortran": 45,
+          "oracle_m_agl": 5999.90234375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 6290.39208984375,
+          "level_fortran": 46,
+          "oracle_m_agl": 6290.39501953125,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 6580.625,
+          "level_fortran": 47,
+          "oracle_m_agl": 6580.6279296875,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 6870.60546875,
+          "level_fortran": 48,
+          "oracle_m_agl": 6870.6083984375,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 7160.373046875,
+          "level_fortran": 49,
+          "oracle_m_agl": 7160.3740234375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 7449.92041015625,
+          "level_fortran": 50,
+          "oracle_m_agl": 7449.921875,
+          "signed_error_m": -0.00146484375
+        },
+        {
+          "gpu_m_agl": 7739.21826171875,
+          "level_fortran": 51,
+          "oracle_m_agl": 7739.2197265625,
+          "signed_error_m": -0.00146484375
+        },
+        {
+          "gpu_m_agl": 8028.27783203125,
+          "level_fortran": 52,
+          "oracle_m_agl": 8028.27880859375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 8317.14453125,
+          "level_fortran": 53,
+          "oracle_m_agl": 8317.1455078125,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 8605.7626953125,
+          "level_fortran": 54,
+          "oracle_m_agl": 8605.763671875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 8893.921875,
+          "level_fortran": 55,
+          "oracle_m_agl": 8893.9228515625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 9181.3525390625,
+          "level_fortran": 56,
+          "oracle_m_agl": 9181.353515625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 9467.9501953125,
+          "level_fortran": 57,
+          "oracle_m_agl": 9467.951171875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 9753.828125,
+          "level_fortran": 58,
+          "oracle_m_agl": 9753.8291015625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 10039.275390625,
+          "level_fortran": 59,
+          "oracle_m_agl": 10039.27734375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 10324.6513671875,
+          "level_fortran": 60,
+          "oracle_m_agl": 10324.65234375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 10610.275390625,
+          "level_fortran": 61,
+          "oracle_m_agl": 10610.2763671875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 10896.5361328125,
+          "level_fortran": 62,
+          "oracle_m_agl": 10896.537109375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 11183.9140625,
+          "level_fortran": 63,
+          "oracle_m_agl": 11183.9150390625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 11472.830078125,
+          "level_fortran": 64,
+          "oracle_m_agl": 11472.8310546875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 11763.68359375,
+          "level_fortran": 65,
+          "oracle_m_agl": 11763.6845703125,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 12057.080078125,
+          "level_fortran": 66,
+          "oracle_m_agl": 12057.08203125,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 12353.365234375,
+          "level_fortran": 67,
+          "oracle_m_agl": 12353.3662109375,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 12652.8291015625,
+          "level_fortran": 68,
+          "oracle_m_agl": 12652.830078125,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 12954.986328125,
+          "level_fortran": 69,
+          "oracle_m_agl": 12954.9873046875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 13259.212890625,
+          "level_fortran": 70,
+          "oracle_m_agl": 13259.2138671875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 13565.2587890625,
+          "level_fortran": 71,
+          "oracle_m_agl": 13565.259765625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 13873.267578125,
+          "level_fortran": 72,
+          "oracle_m_agl": 13873.2685546875,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 14183.4453125,
+          "level_fortran": 73,
+          "oracle_m_agl": 14183.4453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 14495.7529296875,
+          "level_fortran": 74,
+          "oracle_m_agl": 14495.7529296875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 14810.0390625,
+          "level_fortran": 75,
+          "oracle_m_agl": 14810.0400390625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 15126.4619140625,
+          "level_fortran": 76,
+          "oracle_m_agl": 15126.462890625,
+          "signed_error_m": -0.0009765625
+        },
+        {
+          "gpu_m_agl": 15445.6318359375,
+          "level_fortran": 77,
+          "oracle_m_agl": 15445.6337890625,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 15767.42578125,
+          "level_fortran": 78,
+          "oracle_m_agl": 15767.427734375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 16091.685546875,
+          "level_fortran": 79,
+          "oracle_m_agl": 16091.6884765625,
+          "signed_error_m": -0.0029296875
+        },
+        {
+          "gpu_m_agl": 16418.84375,
+          "level_fortran": 80,
+          "oracle_m_agl": 16418.845703125,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 16748.84765625,
+          "level_fortran": 81,
+          "oracle_m_agl": 16748.849609375,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 17081.58984375,
+          "level_fortran": 82,
+          "oracle_m_agl": 17081.591796875,
+          "signed_error_m": -0.001953125
+        },
+        {
+          "gpu_m_agl": 17417.6640625,
+          "level_fortran": 83,
+          "oracle_m_agl": 17417.6640625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 17758.208984375,
+          "level_fortran": 84,
+          "oracle_m_agl": 17758.208984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18104.396484375,
+          "level_fortran": 85,
+          "oracle_m_agl": 18104.396484375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18457.14453125,
+          "level_fortran": 86,
+          "oracle_m_agl": 18457.14453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 18816.908203125,
+          "level_fortran": 87,
+          "oracle_m_agl": 18816.908203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19184.74609375,
+          "level_fortran": 88,
+          "oracle_m_agl": 19184.74609375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19561.796875,
+          "level_fortran": 89,
+          "oracle_m_agl": 19561.796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 19949.11328125,
+          "level_fortran": 90,
+          "oracle_m_agl": 19949.11328125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20346.619140625,
+          "level_fortran": 91,
+          "oracle_m_agl": 20346.619140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 20754.841796875,
+          "level_fortran": 92,
+          "oracle_m_agl": 20754.841796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 21174.12890625,
+          "level_fortran": 93,
+          "oracle_m_agl": 21174.12890625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 21605.232421875,
+          "level_fortran": 94,
+          "oracle_m_agl": 21605.232421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22048.53125,
+          "level_fortran": 95,
+          "oracle_m_agl": 22048.53125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22504.73828125,
+          "level_fortran": 96,
+          "oracle_m_agl": 22504.73828125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 22975.232421875,
+          "level_fortran": 97,
+          "oracle_m_agl": 22975.232421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 23460.5625,
+          "level_fortran": 98,
+          "oracle_m_agl": 23460.5625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 23960.787109375,
+          "level_fortran": 99,
+          "oracle_m_agl": 23960.787109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 24476.91796875,
+          "level_fortran": 100,
+          "oracle_m_agl": 24476.91796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 25009.89453125,
+          "level_fortran": 101,
+          "oracle_m_agl": 25009.89453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 25559.857421875,
+          "level_fortran": 102,
+          "oracle_m_agl": 25559.857421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 26127.841796875,
+          "level_fortran": 103,
+          "oracle_m_agl": 26127.841796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 26715.947265625,
+          "level_fortran": 104,
+          "oracle_m_agl": 26715.947265625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 27324.923828125,
+          "level_fortran": 105,
+          "oracle_m_agl": 27324.923828125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 27953.6640625,
+          "level_fortran": 106,
+          "oracle_m_agl": 27953.6640625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 28602.708984375,
+          "level_fortran": 107,
+          "oracle_m_agl": 28602.708984375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 29273.73046875,
+          "level_fortran": 108,
+          "oracle_m_agl": 29273.73046875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 29968.734375,
+          "level_fortran": 109,
+          "oracle_m_agl": 29968.734375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 30690.87109375,
+          "level_fortran": 110,
+          "oracle_m_agl": 30690.87109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 31442.71484375,
+          "level_fortran": 111,
+          "oracle_m_agl": 31442.71484375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 32225.515625,
+          "level_fortran": 112,
+          "oracle_m_agl": 32225.515625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 33040.8203125,
+          "level_fortran": 113,
+          "oracle_m_agl": 33040.8203125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 33894.4140625,
+          "level_fortran": 114,
+          "oracle_m_agl": 33894.4140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 34793.328125,
+          "level_fortran": 115,
+          "oracle_m_agl": 34793.328125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 35742.03125,
+          "level_fortran": 116,
+          "oracle_m_agl": 35742.03125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 36746.92578125,
+          "level_fortran": 117,
+          "oracle_m_agl": 36746.92578125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 37815.0,
+          "level_fortran": 118,
+          "oracle_m_agl": 37815.0,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 38945.796875,
+          "level_fortran": 119,
+          "oracle_m_agl": 38945.796875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 40136.1875,
+          "level_fortran": 120,
+          "oracle_m_agl": 40136.1875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 41390.76953125,
+          "level_fortran": 121,
+          "oracle_m_agl": 41390.76953125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 42718.2109375,
+          "level_fortran": 122,
+          "oracle_m_agl": 42718.2109375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 44123.19140625,
+          "level_fortran": 123,
+          "oracle_m_agl": 44123.19140625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 45606.65625,
+          "level_fortran": 124,
+          "oracle_m_agl": 45606.65625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 47169.37890625,
+          "level_fortran": 125,
+          "oracle_m_agl": 47169.37890625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 48812.82421875,
+          "level_fortran": 126,
+          "oracle_m_agl": 48812.82421875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 50539.06640625,
+          "level_fortran": 127,
+          "oracle_m_agl": 50539.06640625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 52347.9765625,
+          "level_fortran": 128,
+          "oracle_m_agl": 52347.9765625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 54231.046875,
+          "level_fortran": 129,
+          "oracle_m_agl": 54231.046875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 56176.76171875,
+          "level_fortran": 130,
+          "oracle_m_agl": 56176.76171875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 58175.375,
+          "level_fortran": 131,
+          "oracle_m_agl": 58175.375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 60215.359375,
+          "level_fortran": 132,
+          "oracle_m_agl": 60215.359375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 62288.34375,
+          "level_fortran": 133,
+          "oracle_m_agl": 62288.34375,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 64400.64453125,
+          "level_fortran": 134,
+          "oracle_m_agl": 64400.64453125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 66570.078125,
+          "level_fortran": 135,
+          "oracle_m_agl": 66570.078125,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 68813.875,
+          "level_fortran": 136,
+          "oracle_m_agl": 68813.875,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 71175.515625,
+          "level_fortran": 137,
+          "oracle_m_agl": 71175.515625,
+          "signed_error_m": 0.0
+        },
+        {
+          "gpu_m_agl": 76437.8046875,
+          "level_fortran": 138,
+          "oracle_m_agl": 76437.8046875,
+          "signed_error_m": 0.0
+        }
+      ],
+      "selected_pressure_pa": 100001.0,
+      "selected_xy_one_based": [
+        3,
+        1
+      ],
+      "selected_xy_zero_based": [
+        2,
+        0
+      ],
+      "state": "PASS",
+      "status": [
+        2,
+        2
+      ],
+      "target": {
+        "identity_sha256": "fca6628f2189a868749a886bb915752037504e464282b0466ec2afe5311af2f7",
+        "initial_source": {
+          "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+          "geometry_identity": "snapshot=15241b22f44f8d2b4d51daaa26ea914193f4ed0cf5199c9c149d9ea4ceb39b3f:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "geometry_provenance": {
+            "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+            "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+            "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+            "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+            "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+            "source_level_count": 137,
+            "source_schema_id": "flexpart-gpu.canonical-meteorology",
+            "source_schema_version": 1,
+            "source_snapshot_sha256": "15241b22f44f8d2b4d51daaa26ea914193f4ed0cf5199c9c149d9ea4ceb39b3f",
+            "source_vertical_ordering": "increasing",
+            "terrain_reference": "above_mean_sea_level",
+            "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+          },
+          "grid": {
+            "dx_deg": 0.25,
+            "dy_deg": 0.25,
+            "longitude_domain": "minus180_to180",
+            "nx": 65,
+            "ny": 41,
+            "xlon0_deg": -8.0,
+            "ylat0_deg": 43.0
+          },
+          "input_sha256": "e210d92b27852c7cd941c55bb79b7cad161167cd05ce9d3f0bdbefbb67c0b500",
+          "levels": 138,
+          "snapshot_sha256": "15241b22f44f8d2b4d51daaa26ea914193f4ed0cf5199c9c149d9ea4ceb39b3f",
+          "time": {
+            "accumulation": null,
+            "calendar": "gregorian",
+            "interval_end_epoch_seconds": null,
+            "interval_start_epoch_seconds": null,
+            "kind": "instantaneous",
+            "valid_time_epoch_seconds": 782946000
+          }
+        },
+        "selection_rule": "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_ground_zero"
+      },
+      "target_height_sha256": "a971bb60074b3b66c983bc31d02be5bfcc9b9b8a8a0493018108945a95826fcc"
+    }
+  },
+  "fortran_artifacts_sha256": "07f0b1ac3fef0bf9d0d128a1fc42a8f9482c255ca126e74aae1b0e82b92fbec5  /repo/target/issue-272/reference-verified/shared-height-initializer-oracle\ne497f05582a0e4224182bd07cd961b8fb038f5402db2cd03a73fe43873523054  /repo/scripts/interpolation/shared_height_initializer_oracle.f90\n7d7ba231f960779dc63f19073103c489441da116cec12c6b8875dc06a5b7422c  /reader/upstream/verttransform_mod.f90\nb81ccf26eb3b90955d6d5f8e060f10e35f719723b450d7b2ca4a88a08473538e  driver.o\n9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6  compiler.txt\n70d118d8865ced707ee5f243510c555c17485b43c97aa3743ca2ceb6b41a7cf9  call-sites.txt\n6c13e387e274d168cadeba1345808c585d937472405315e879bc1a84b6217242  linked-routines.txt\n1f2a3b4ff61d2e8e8638fa8c977e48f5282a8bc4516783b9990604d367bcc19a  inputs.json\nade2af807854ba251e673a93350c58627c858d9ba2c30bbed531de0e41e6c7b2  ./era5.input\nddb80b553877cb3fd6355ef06b101d2ff1516692cc3730faf1486a8a181f9cd9  ./first.input\n52d6f89332997213cc2f8c43589334a9d7aa81fdafeba769b74bf0df3871ece3  ./no_match.input\n848a48b94b3fda7a0dd2e858b2e01b2a516f36492cf0be4766f8925db0165e7e  ./ordering.input\n87cb046f8ac00d496637712cd2f9bdeba6b5fc4a74a7f8090eabe9650bb399d8  ./era5.output\n9b374c0bb025cfd448c3cf779120d6302486d9b8f7152c829e6092622479bd6c  ./first.output\n20119f8889cc758cf4e9749a2a290dd1e865a3b4aa1f74a23524390053c0ef46  ./no_match.output\n745f621b0c56c971d38b37d01c12c969d76933f10578ad37f60bb14bfd749717  ./ordering.output\n",
+  "gpu_evidence": {
+    "candidate": {
+      "implementation_id": "shared_height_uv_initializer",
+      "input_sha256": "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+      "revision": "cf295d65ca95ceb94b2d405ea1da01d01d15d9b2",
+      "shader_sha256": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3"
+    },
+    "case_id": "ERA5-SHARED-HEIGHT-INITIALIZER-272",
+    "comparison": {
+      "candidate_value_count": 138,
+      "compared_value_count": 138,
+      "first_failure": null,
+      "max_absolute_error": 0.00244140625,
+      "max_relative_error": 3.236096003200793e-05,
+      "oracle_value_count": 138,
+      "policy": {
+        "absolute_tolerance": 0.02,
+        "relative_tolerance": 1e-05
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "07f0b1ac3fef0bf9d0d128a1fc42a8f9482c255ca126e74aae1b0e82b92fbec5",
+      "implementation_id": "FLEXPART 11.1 verttransform_init",
+      "output_sha256": "87cb046f8ac00d496637712cd2f9bdeba6b5fc4a74a7f8090eabe9650bb399d8",
+      "revision": "c70586c2b7f5258850705325881c61f557ea9bd8"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "member_inputs": {
+    "1994102321": {
+      "candidate_snapshot_sha256": "a5f5e3d46a982adbfaf9d18310421d66ec29cdf8029fcdd35ec32c596d65b57a",
+      "fort15_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+      "motion_sha256": "341a764a698a0ba30ab912b8b29e26b00de2b8de06c12c24d4450557a4a2818c",
+      "reader_slots_sha256": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+      "shape": {
+        "interfaces": 138,
+        "model_levels": 137,
+        "points": 2665
+      },
+      "snapshot_sha256": "a13ac3ca4ce7d83c6b98a5d17b9f52e08892da5f09b84d5556c9ea63b0f3a353",
+      "sources_sha256": {
+        "complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+        "flux1994102321": "5940b23c6d6bd18432b03a0f3d36f55a4f0ec42a2517c0490022e63819c7d69c",
+        "fort.15": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+        "surface.grib": "e25a017a720836fa4ef45fcad57f9628fb3042fcbfb72dd0fbecea1286fc2cab"
+      }
+    },
+    "1994102400": {
+      "candidate_snapshot_sha256": "fcecac751fe54e963c7af41bccec3d3eea4325d730ca9ac8027ad36745efa43c",
+      "fort15_sha256": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+      "motion_sha256": "5de12a86280aab8d8bff67d9e5b1c355e1c1a746a128cfe53d0d9579552e0b00",
+      "reader_slots_sha256": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+      "shape": {
+        "interfaces": 138,
+        "model_levels": 137,
+        "points": 2665
+      },
+      "snapshot_sha256": "b906003140499642e5f67866f33b92731a8631dac4ac9d1859d6d68c237941b4",
+      "sources_sha256": {
+        "complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+        "flux1994102400": "29c1b4b4826a16ab643868ef7e5dfc9ade4800f81cdf47f8f94b57d65f9ab56e",
+        "fort.15": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+        "surface.grib": "8c13ac52fd43cce66f659e0918a11130da85cfdb8b9c353dfa10f467146cc9d0"
+      }
+    },
+    "1994102403": {
+      "candidate_snapshot_sha256": "331ae8ff1ea0d38086785645a755ccab4ab2c01f095ad843c2feca58332e3d50",
+      "fort15_sha256": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+      "motion_sha256": "be141b8c843321e000ce47ccfcc5bce1912ba4610e0aa559ede0f69672682e12",
+      "reader_slots_sha256": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+      "shape": {
+        "interfaces": 138,
+        "model_levels": 137,
+        "points": 2665
+      },
+      "snapshot_sha256": "046ff246985ceaf88bee19ad3d605cb9fee54322d88d9ba3f0fb863b6aa9d5da",
+      "sources_sha256": {
+        "complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+        "flux1994102403": "361268bc80abeccdc8d7e936846a442fed6903ba493d8e376366f49bb9233eec",
+        "fort.15": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+        "surface.grib": "2801580dbfd3dbd8fdeddc80759d7343b32bd34e19f49cb2dfa05922c8325e94"
+      }
+    }
+  },
+  "member_statuses": [
+    {
+      "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+      "uv_completed_columns": 2665,
+      "w_completed_columns": 2665
+    },
+    {
+      "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+      "uv_completed_columns": 2665,
+      "w_completed_columns": 2665
+    },
+    {
+      "target_identity_sha256": "38e34720a1cb1b56a6270bab8e7a94cbf03b9b19af7ddc0d36188ede13fa147b",
+      "uv_completed_columns": 2665,
+      "w_completed_columns": 2665
+    }
+  ],
+  "negative_controls": {
+    "foreign_source_geometry": "PASS",
+    "stale_target_reuse": "PASS",
+    "wrong_time_reuse": "PASS"
+  },
+  "one_encoder_one_submission": true,
+  "original_inputs": {
+    "case": "1994102321",
+    "handoff_manifest_sha256": "2019abf917509eee7ab4082d11049952ab07dd0d45f62fa51032c2175f53cc2b",
+    "inputs": {
+      "era5": {
+        "pressure_sha256": "b0e4d82e5a48dd8e32b7c3c7c008f6796db8e261e0aeb074712e4070e1bda700",
+        "sha256": "ade2af807854ba251e673a93350c58627c858d9ba2c30bbed531de0e41e6c7b2"
+      },
+      "first": {
+        "pressure_sha256": "e953d95ad3f68a8905943ddee0eb3189f3988bfbbf09a200fb7e644a4f734760",
+        "sha256": "ddb80b553877cb3fd6355ef06b101d2ff1516692cc3730faf1486a8a181f9cd9"
+      },
+      "no_match": {
+        "pressure_sha256": "36e300e3c110951ce2dc0b9daf48e9457a6a27293a6f72d52f3d284795237377",
+        "sha256": "52d6f89332997213cc2f8c43589334a9d7aa81fdafeba769b74bf0df3871ece3"
+      },
+      "ordering": {
+        "pressure_sha256": "385e7a6d24b442a366618e0951da75db79c74b15a6c427722c4e305515e60e71",
+        "sha256": "848a48b94b3fda7a0dd2e858b2e01b2a516f36492cf0be4766f8925db0165e7e"
+      }
+    },
+    "source": {
+      "fort15_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+      "motion_sha256": "341a764a698a0ba30ab912b8b29e26b00de2b8de06c12c24d4450557a4a2818c",
+      "reader_slots_sha256": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+      "shape": {
+        "interfaces": 138,
+        "model_levels": 137,
+        "points": 2665
+      },
+      "snapshot_sha256": "a13ac3ca4ce7d83c6b98a5d17b9f52e08892da5f09b84d5556c9ea63b0f3a353"
+    }
+  },
+  "sources": [
+    {
+      "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+      "geometry_identity": "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+      "geometry_provenance": {
+        "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+        "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+        "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+        "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+        "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+        "source_level_count": 137,
+        "source_schema_id": "flexpart-gpu.canonical-meteorology",
+        "source_schema_version": 1,
+        "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+        "source_vertical_ordering": "increasing",
+        "terrain_reference": "above_mean_sea_level",
+        "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+      },
+      "grid": {
+        "dx_deg": 0.25,
+        "dy_deg": 0.25,
+        "longitude_domain": "minus180_to180",
+        "nx": 65,
+        "ny": 41,
+        "xlon0_deg": -8.0,
+        "ylat0_deg": 43.0
+      },
+      "input_sha256": "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+      "levels": 138,
+      "snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+      "time": {
+        "accumulation": null,
+        "calendar": "gregorian",
+        "interval_end_epoch_seconds": null,
+        "interval_start_epoch_seconds": null,
+        "kind": "instantaneous",
+        "valid_time_epoch_seconds": 782946000
+      }
+    },
+    {
+      "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+      "geometry_identity": "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+      "geometry_provenance": {
+        "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+        "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+        "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+        "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+        "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+        "source_level_count": 137,
+        "source_schema_id": "flexpart-gpu.canonical-meteorology",
+        "source_schema_version": 1,
+        "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+        "source_vertical_ordering": "increasing",
+        "terrain_reference": "above_mean_sea_level",
+        "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+      },
+      "grid": {
+        "dx_deg": 0.25,
+        "dy_deg": 0.25,
+        "longitude_domain": "minus180_to180",
+        "nx": 65,
+        "ny": 41,
+        "xlon0_deg": -8.0,
+        "ylat0_deg": 43.0
+      },
+      "input_sha256": "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+      "levels": 138,
+      "snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+      "time": {
+        "accumulation": null,
+        "calendar": "gregorian",
+        "interval_end_epoch_seconds": null,
+        "interval_start_epoch_seconds": null,
+        "kind": "instantaneous",
+        "valid_time_epoch_seconds": 782956800
+      }
+    },
+    {
+      "device_context_identity": "14701b238793b2826586fc5d9defa1c00e17eb09178c5ebf1b642a87b84cf874",
+      "geometry_identity": "snapshot=96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+      "geometry_provenance": {
+        "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+        "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+        "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+        "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+        "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+        "source_level_count": 137,
+        "source_schema_id": "flexpart-gpu.canonical-meteorology",
+        "source_schema_version": 1,
+        "source_snapshot_sha256": "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b",
+        "source_vertical_ordering": "increasing",
+        "terrain_reference": "above_mean_sea_level",
+        "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+      },
+      "grid": {
+        "dx_deg": 0.25,
+        "dy_deg": 0.25,
+        "longitude_domain": "minus180_to180",
+        "nx": 65,
+        "ny": 41,
+        "xlon0_deg": -8.0,
+        "ylat0_deg": 43.0
+      },
+      "input_sha256": "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
+      "levels": 138,
+      "snapshot_sha256": "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b",
+      "time": {
+        "accumulation": null,
+        "calendar": "gregorian",
+        "interval_end_epoch_seconds": null,
+        "interval_start_epoch_seconds": null,
+        "kind": "instantaneous",
+        "valid_time_epoch_seconds": 782967600
+      }
+    }
+  ],
+  "state": "PASS",
+  "reference_build": {
+    "image_id": "sha256:f1641e22dcaa33020aaf15e8a0e3a3a0b051650307ac40d0933278a07ad95b17",
+    "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "linked_routines": [
+      "000000000015f1a0 T __verttransform_mod_MOD_verttransform_init",
+      "000000000015d2f0 T __verttransform_mod_MOD_verttransform_ecmwf_heights"
+    ]
+  }
+}

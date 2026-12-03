@@ -33,6 +33,15 @@ run-window clipping or short-window collapse. See the
 
 ---
 
+### 2026-12-03 - Select the first eligible regional ERA5 shared target on the GPU (#272)
+
+The shared-height initializer copies the existing #30 AGL profile at the
+first x-fastest column with pressure above 100,000 Pa. The complete 138-level
+profile agrees with pinned FLEXPART 11.1 under the unchanged #30 tolerance.
+Without a candidate the GPU rejects initialization. FLEXPART instead uses
+the northwest column in that branch. The [initializer evidence](research/shared-height-initializer-272.md)
+records the scope and comparisons.
+
 ### 2026-11-29 - Validate the spherical settling input and evidence contract (#35)
 
 The isolated GPU operator accepts spherical aerosol carriers within the

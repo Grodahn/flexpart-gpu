@@ -13,13 +13,16 @@ Artificial ground is exactly zero with required U10/V10 values. The source
 records snapshot, geometry, coordinate, time, grid, input and device identities.
 There is no new hypsometric calculation, CPU remapping or intermediate readback.
 
-`SharedHeightPreparer::initialize` encodes GPU selection of the initial `(0,0)`
-column and copies its native #30 heights plus ground into a run-lifetime target.
-Only a regional mother grid, no restart/nests/poles, with initial pressure
-strictly above 100000 Pa is supported. Other initialization variants fail
-explicitly. Expected target bytes/hash are host audit metadata derived from #30;
-the actual authoritative target used by remapping is produced on the GPU.
-Validation compares those device bytes with the expectation and pinned oracle.
+`SharedHeightPreparer::initialize` selects the first column with surface
+pressure strictly above 100,000 Pa in the pinned x-fastest scan and copies
+the existing #30 AGL heights plus ground into a run-lifetime device target.
+The [#272 direct ERA5 comparison](research/shared-height-initializer-272.md)
+extends the #118 first-cell proof to the original 65 × 41 grid. This route
+requires a regional, nonpolar mother grid at first load. The initial source,
+selection rule and target resource identity are available before execution.
+The original #118 first-cell metadata retains its expected target bytes and
+hash. For later columns the selected index and height bytes are resident;
+the validation checkpoint records their observed values and target SHA-256.
 
 `prepare` encodes the pinned endpoint and strict interior remapping into two
 immutable f32 scalar field resources in x-fastest `[target-level,y,x]` order.
@@ -37,16 +40,18 @@ submission, scoped device errors and the final status checkpoint. Buffer sizes,
 binding limits, dispatch counts and u32 indexing are checked before allocation.
 Pipeline construction captures validation, internal and out-of-memory errors.
 
-Target status is a single u32; preparation status is one u32 per column:
-zero is unexecuted, one is pending, two is valid, three is invalid prerequisite
-or geometry, four is a nonfinite result. Every consumer must require target
+Target status starts with the existing u32 status code. The second word
+contains the selected flat column on success. Preparation status is one u32
+per column. Zero is unexecuted, one is pending, two is valid, three is an
+invalid prerequisite or geometry, and four is a nonfinite result. A grid
+with no qualifying column returns target status three and no selected column. Every consumer must require target
 status two and all columns it consumes to be two. A failed source is not accepted
 even when some output words were written. Status remains device-resident; the
 test consumer demonstrates this handoff in one encoder and one submission.
 Readbacks occur only at the explicit final validation boundary.
 
 Unsupported: W in every form, restarts, nesting, global/polar routes, pressure
-selection fallback or a different selected column, face staggering, changing
+selection fallback, face staggering, changing
 grid/vertical-coordinate definitions, unequal native/target counts, malformed or
 nonfinite inputs, resource/device mismatches, and device limit violations.
 Transport top-boundary physics, ingestion, ASL conversion and production

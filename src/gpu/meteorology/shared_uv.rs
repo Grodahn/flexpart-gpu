@@ -8,9 +8,10 @@ use super::{
     SourceMember, TemporalKind, VerticalGridBuffers, VerticalQueryBuffers, VerticalReference,
     VerticalRuntimeView, VerticalSampleOutput, VerticalStaggering, VALUE_BYTES,
 };
-use crate::gpu::shared_height::{PreparedSharedHeightUv, SharedHeightTargetIdentity};
+use crate::gpu::shared_height::PreparedSharedHeightUv;
 use crate::gpu::vertical::{
-    create_vertical_output_buffer, create_vertical_query_buffers, create_vertical_shared_grid,
+    create_vertical_device_shared_grid, create_vertical_output_buffer,
+    create_vertical_query_buffers,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
@@ -23,8 +24,9 @@ pub struct SharedHeightQueryIdentity {
     pub preparation: String,
     /// Full run target identity, including the initial source and selection rule.
     pub target_identity_sha256: String,
-    /// Common AGL f32 target byte hash.
-    pub target_height_sha256: String,
+    /// Expected #118 AGL bytes when the initializer starts at the first cell.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target_height_sha256: Option<String>,
     /// Per-member native upload hashes, aligned with selected source snapshots.
     pub source_input_sha256: Vec<String>,
     /// Exact corrected-interface lineage for a complete prepared vector, in source order.
@@ -84,9 +86,8 @@ impl CanonicalGpuField<'_> {
             {
                 return Err(invalid());
             }
-            let target: &SharedHeightTargetIdentity = resource.target().identity();
             let plane_values =
-                vec![vec![0.0; identity.grid.nx * identity.grid.ny]; target.height_m_agl.len()];
+                vec![vec![0.0; identity.grid.nx * identity.grid.ny]; identity.levels as usize];
             let planes = plane_values
                 .iter()
                 .map(|values| {
@@ -234,7 +235,7 @@ pub(super) fn prepare_vertical(
         ));
     }
     Ok((
-        create_vertical_shared_grid(ctx, &prepared.target().identity().height_m_agl)?,
+        create_vertical_device_shared_grid(ctx, prepared.source_identity().levels as usize)?,
         create_vertical_query_buffers(ctx, &[height.meters])?,
         create_vertical_output_buffer(ctx, 1)?,
         height.meters,

@@ -223,20 +223,35 @@ def diagnostic(case, analysis, pv, ps, eta, args, work, label):
     return np.array(report["result"]["values_interface_pa_s"], dtype="f").reshape(138, 41, 65)[:, ::-1].reshape(138, 2665)
 
 
-def check_reader(case, analysis, directory, source, rain, report):
-    prior = report["cases"][case]
+def check_reader(case, analysis, directory, source, rain, frozen, replay):
+    prior = frozen["cases"][case]
+    current = replay["cases"][case]
     paths = {name: directory / name for name in prior["sha256"]}
     for name in ("fort.15", "fort.21"):
         paths[name] = source / name
     paths[rain.name] = rain
     for name, path in paths.items():
-        verify(path, prior["sha256"][name])
-    require(prior["positive_exit_code"] == 0 and prior["negative_exit_code"] != 0
+        # A fresh Fortran backtrace contains process-dependent addresses.
+        # Keep the data streams locked to both runs and the logs to their run.
+        if path.suffix != ".log":
+            verify(path, prior["sha256"][name])
+        verify(path, current["sha256"][name])
+    require(current["positive_exit_code"] == 0 and current["negative_exit_code"] != 0
             and not (directory / "missing-rain.float32").exists()
             and "Conditions for precipitation interpolation not fulfilled!" in paths["missing-rain.log"].read_text(),
             f"Reader execution evidence failed: {case}")
     fields, pv = decode_inputs(paths["fort.15"], rain, paths["surface.grib"], analysis)
     return compare(fields, pv, paths["complete.float32"])
+
+
+def reader_replay(path, frozen):
+    report = load(path / "comparison.json")
+    require(report["state"] == "PASS"
+            and report["reader_sha256"] == frozen["reader_sha256"]
+            and report["cds_responses"] == frozen["cds_responses"]
+            and set(report["cases"]) == set(READER_CASES),
+            "Reader replay does not attest the frozen executable, source and analysis scope")
+    return report
 
 
 def prepare_motion(prepared, cell=None):
@@ -461,6 +476,10 @@ def main():
     parser.add_argument("--handoff-dir", type=lambda path: Path(path).resolve(),
                         help="new directory for the four reader-verified typed #30 inputs")
     args = parser.parse_args()
+    require(not args.report.exists(), "Comparison output file already exists")
+    if args.handoff_dir:
+        require(not args.report.is_relative_to(args.handoff_dir),
+                "Comparison output must be outside the handoff directory")
     data_root = Path(os.environ["FLEXPART_DATA_ROOT"])
     require(data_root.is_absolute(), "FLEXPART_DATA_ROOT must be absolute")
     ancillary = args.ancillary_dir or data_root / "ERA5/ETEX-1994/cds-complete-reader-ancillary"
@@ -478,6 +497,7 @@ def audit(args, ancillary):
         verify(receipt_dir / filename, hash_value)
     receipts = load(receipt_dir / "vertical-inputs.json")
     prior = load(receipt_dir / "comparison.json")
+    replay = reader_replay(args.reader_output, prior)
     manifest = load(receipt_dir / "run-manifest.json")
     require(manifest["reader"]["binary_sha256"] == prior["reader_sha256"]
             and tuple(manifest["supported_analyses_utc"]) == READER_CASES,
@@ -514,7 +534,7 @@ def audit(args, ancillary):
             if case in READER_CASES:
                 member = args.rain / f"flux{case}"
                 compare_members(member, analysis, observations)
-                slots = check_reader(case, analysis, args.reader_output / case, source, member, prior)
+                slots = check_reader(case, analysis, args.reader_output / case, source, member, prior, replay)
                 reader = {"state": "PASS", "slots": {key: {k: v for k, v in field.items()
                                                           if k != "max_abs_error_by_slot"}
                                                     for key, field in slots.items()}}
@@ -534,11 +554,14 @@ def audit(args, ancillary):
             print(case, reader["state"], prep["legacy_diagnostic"]["outside"], flush=True)
         if args.handoff_dir:
             publish_handoff(args.handoff_dir, Path(temp), prior, result)
-    write(args.report, {"state": "PASS_BOUNDED_OFFLINE_HANDOFF", "eccodes": ec.codes_get_api_version(),
-                        "reader_manifest_sha256": DEPENDENCY["run-manifest.json"],
-                        "pinmconv_driver_sha256": GEOMETRY_ORACLE,
-                        "direct_column_scope": "pinned routine, distinct from reader execution",
-                        "cases": result})
+    report = {"state": "PASS_BOUNDED_OFFLINE_HANDOFF", "eccodes": ec.codes_get_api_version(),
+              "reader_manifest_sha256": DEPENDENCY["run-manifest.json"],
+              "pinmconv_driver_sha256": GEOMETRY_ORACLE,
+              "direct_column_scope": "pinned routine, distinct from reader execution",
+              "cases": result}
+    with args.report.open("x", encoding="utf-8", newline="\n") as output:
+        json.dump(report, output, indent=2, allow_nan=False)
+        output.write("\n")
 
 
 def publish_handoff(destination, staged, reader, result):

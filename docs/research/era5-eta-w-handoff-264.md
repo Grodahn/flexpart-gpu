@@ -104,6 +104,10 @@ Keep its pinned reader/precipitation, vertical replay and reader-build
 directories. Use the four reader analysis selectors in both precipitation
 preparation and reader verification. Original spectral and surface archives
 can also be read from an existing archive with `--ancillary-dir`.
+Keep the reader output's `comparison.json` with its per-case logs and arrays.
+The replay checks fresh logs against that run's receipt since Fortran
+backtrace addresses can change between runs. The reader binary and the
+input and output data streams remain bound to the committed #266 checksums.
 
 Run the #30 link step in the same `flexpart-fortran` image and mount the
 repository at `/repo`. The output digest is bound to the committed #266
@@ -130,7 +134,8 @@ On hosts that cannot execute the Fortran oracle, pass `--geometry-evidence`
 with an existing directory of exact `run-DD-HH-COLUMN.actual` and
 `run-DD-HH-COLUMN.output` oracle streams. The replay checks their digests
 and regenerates the source-derived input tokens before comparison. The
-`--handoff-dir` option requires a new directory. Its manifest is written
+`--report` requires a new file, and `--handoff-dir` requires a separate new
+directory. The handoff manifest is written
 after the four validated pairs, and consumers must verify all file hashes
 before using a pair. Prepared GRIB and full-grid outputs belong in the
 replay directory.

@@ -1,0 +1,8 @@
+ grid dim:          65          41         138         138         137         138
+ Vertical levels in ECMWF data:     138    138
+
+ Mother domain:
+  Longitude range:   -8.00000 to    8.00000   Grid distance:    0.25000
+  Latitude range :   43.00000 to   53.00000   Grid distance:    0.25000
+
+ WARNING: No flux data contained in GRIB file complete.grib

@@ -1,0 +1,132 @@
+{
+  "state": "PASS",
+  "repository_base": "fd4e078acab51b3e3fc5c9d2b79e1b8fd0b3fdbc",
+  "cds_responses": [
+    {
+      "dataset": "reanalysis-era5-complete",
+      "provider": "https://cds.climate.copernicus.eu/api",
+      "request": {
+        "date": "1994-10-23",
+        "time": "18",
+        "step": "1/2/3/4/5/6/7/8/9/10/11/12",
+        "class": "ea",
+        "expver": "1",
+        "stream": "oper",
+        "type": "fc",
+        "levtype": "sfc",
+        "param": "142/143",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25",
+        "format": "grib"
+      },
+      "bytes": 130512,
+      "sha256": "4f2a73e22de7d4835efb5e1d42de0843fee81bcfae2d607dcfe893a35e3563fb"
+    },
+    {
+      "dataset": "reanalysis-era5-complete",
+      "provider": "https://cds.climate.copernicus.eu/api",
+      "request": {
+        "date": "1994-10-24",
+        "time": "06",
+        "step": "1/2",
+        "class": "ea",
+        "expver": "1",
+        "stream": "oper",
+        "type": "fc",
+        "levtype": "sfc",
+        "param": "142/143",
+        "area": "53/-8/43/8",
+        "grid": "0.25/0.25",
+        "format": "grib"
+      },
+      "bytes": 21752,
+      "sha256": "a18aa371b511fa1c44a4b656d0d682f68b8689bd31a5ff97861526611a88e71a"
+    }
+  ],
+  "supported_analyses_utc": [
+    "1994102321",
+    "1994102400",
+    "1994102403",
+    "1994102406"
+  ],
+  "reader": {
+    "image_id": "sha256:f1641e22dcaa33020aaf15e8a0e3a3a0b051650307ac40d0933278a07ad95b17",
+    "checkout_before": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "checkout_after": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "libraries": [
+      "libeccodes-dev:amd64\t2.24.2-1",
+      "libeccodes0:amd64\t2.24.2-1",
+      "libnetcdff-dev\t4.5.4+ds-1"
+    ],
+    "binary_sha256": "e3ab6acb2c7f633ec365f36da902675eef2c3964c1cea97ff61f6152932b37a3",
+    "build_sha256": {
+      "pristine-src.sha256": "d51fdce69de1f54aac137a534633def59f0bf113da0e41df9f12a32cc19dde19",
+      "build.log": "ce7d6794bf41d7c626351f61227b2059e3acaaff271a656281dede5e761bd940",
+      "build.sha256": "a6957befbbb480b8f082d67e89de6b9392a48c57d06abfde3498b85e6c6078c9"
+    }
+  },
+  "calc_etadot": {
+    "image_id": "sha256:717f14dfd25610d2cc54624243610e8f654ba3a746ea973fd2b33f9841f288ec",
+    "checkout_before": "e0005c99ac81d12faa45a8ff799debbd592b0dc0",
+    "checkout_after": "e0005c99ac81d12faa45a8ff799debbd592b0dc0",
+    "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "libraries": [
+      "libeccodes-dev:amd64\t2.24.2-1",
+      "libeccodes0:amd64\t2.24.2-1",
+      "libemos-dev:amd64\t2:4.5.9-7"
+    ],
+    "binary_sha256": "9a2747baf76fee8d3b86a8404357f7a4bf2a7e4e2de14f3e82209155a9d963f6",
+    "build_sha256": {
+      "pristine-src.sha256": "94ba583376dc8ad6f073270885ca59848dd1d1af0f0877d78174ae4f33c9bb07",
+      "build.log": "fd19f55a9b2a0e61e880ee48746a31875c38bbdca39a8860a8d4b0b709c2c889",
+      "build.sha256": "a51ce70065e9380a8c758c71661478f52cda02c31bb7a6ed941c86774e77434b"
+    }
+  },
+  "vertical_replay": {
+    "run-23-15": {
+      "calc_exit_code": 0,
+      "calc_log_sha256": "cad024eaaea035eb87cdbbf9c7f0bea55a1749f60096ce3748a56e5f6a37881f",
+      "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
+    },
+    "run-23-18": {
+      "calc_exit_code": 0,
+      "calc_log_sha256": "8da31343498d79b63433d08445b05beca84ee2dc25ddfa1cb79544aae6845617",
+      "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
+    },
+    "run-23-21": {
+      "calc_exit_code": 0,
+      "calc_log_sha256": "d27ac4aafa26fb5a759062a224f56fba313b20023a3edd8ace720e71be01b1a1",
+      "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
+    },
+    "run-24-00": {
+      "calc_exit_code": 0,
+      "calc_log_sha256": "e083e54af3697b78ab868918034ee0964ea46df127f589428d44b888b9a4f269",
+      "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
+    },
+    "run-24-03": {
+      "calc_exit_code": 0,
+      "calc_log_sha256": "a5b27de836a224788a044cd3bdd84ba4ee21816eb75285afb7649be4d03cc38a",
+      "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
+    },
+    "run-24-06": {
+      "calc_exit_code": 0,
+      "calc_log_sha256": "c49f5abba51e94c1f1c14add0352c6f0174b1009f21793b7e15486811038b22c",
+      "namelist_sha256": "f1b632d4e45bc3f0334667ad2119a8e4d0f05a8340459b2bb5095b7795511563"
+    }
+  },
+  "precipitation_log_sha256": "04f5f59e5a639543e78b477089dcc4b46b541c01fe723564da386a25551a95d7",
+  "artifact_sha256": {
+    "1994102321-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
+    "1994102321-missing-rain.txt": "43e7308838e7ce9599d96bc8da489dea12d52a78dead556e882b4b020bc27ff5",
+    "1994102400-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
+    "1994102400-missing-rain.txt": "fef97148b3359c4a4077b961437a2c5eca3415642a4e6f73a24b93b691b2657e",
+    "1994102403-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
+    "1994102403-missing-rain.txt": "2b435aaa3d45e8473f7838ee4ddc65ded1cb2b80b6718b228a1befa2bfe08852",
+    "1994102406-complete.txt": "26f863f9ffb2416a70fcfafcf28f4c3064e3413cbef6ddbdea6f061eb9ead62f",
+    "1994102406-missing-rain.txt": "6e5760b4472443e0edbb5b63a2bbdaf14868b4f4b55a64ebc3fe5c0746f09ff1",
+    "comparison.json": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
+    "precipitation-audit.json": "c4770aed3279f3893815266d698f61f384ff0df6af7f806c6d033bf72f840a48",
+    "vertical-inputs.json": "41e2b3ba89d5b3da4d29759ba3716119327b2522fd90b9f0502eb1a80f58d7aa"
+  }
+}

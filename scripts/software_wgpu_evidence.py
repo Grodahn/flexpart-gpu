@@ -461,9 +461,36 @@ def aggregate(root, results, env):
     return {'state': 'PASS', 'identity': expected, 'domains': execution}
 
 
+ORACLE_CI_PERMISSIONS = '    permissions:\n      contents: read\n      packages: read\n'
+ORACLE_CI_LOAD_STEP = """      - name: Load digest-pinned Oracle toolchains
+        if: inputs.cache_audit != true
+        working-directory: flexpart-gpu
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p target/ci-gate
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          python3 scripts/oracle_ci_images.py all --checkout ../flexpart > target/ci-gate/oracle-ci-images.json
+
+"""
+
+
 def audit_independent_workflow(path, text, expected):
-    """Allow only the exact additive #198 gate; preserve every frozen pre-existing byte."""
+    """Allow bounded additions while preserving every frozen pre-existing byte."""
     if path == '.github/workflows/validation-gate.yml':
+        permissions = '    timeout-minutes: 60\n' + ORACLE_CI_PERMISSIONS + '    env:'
+        test = '          python3 scripts/test_oracle_build_cache.py\n          python3 scripts/test_oracle_ci_images.py\n'
+        gate = '      - name: Run small deterministic technical gate\n'
+        additions = (
+            (permissions, '    timeout-minutes: 60\n    env:'),
+            (test, '          python3 scripts/test_oracle_build_cache.py\n'),
+            (ORACLE_CI_LOAD_STEP + gate, gate),
+        )
+        for current, frozen in additions:
+            require(text.count(current) == 1, 'missing/changed Oracle CI image setup')
+            text = text.replace(current, frozen, 1)
         require(text.count(TRANSPORT_TOP_TECHNICAL_STEP) == 1, 'missing/changed transport-top technical gate')
         text = text.replace(TRANSPORT_TOP_TECHNICAL_STEP, '', 1)
         require(text.count(PRECIPITATION_TEMPORAL_TECHNICAL_STEP) == 1, 'missing/changed precipitation temporal gate')

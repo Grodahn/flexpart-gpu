@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Pull and verify the repository's pinned Oracle toolchain images for CI."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+import oracle_build_cache as cache
+
+
+ROOT = Path(__file__).resolve().parents[1]
+IMAGE_NAMES = {
+    "fortran": ("flexpart-gpu-oracle-fortran", "flexpart-fortran:latest", "Dockerfile.fortran"),
+    "flex_extract": ("flexpart-gpu-oracle-flex-extract", "flex-extract:latest", "Dockerfile.flex-extract"),
+}
+REGISTRY = "ghcr.io/grodahn/"
+SOURCE = "https://github.com/Grodahn/flexpart-gpu"
+SHA256 = re.compile(r"[0-9a-f]{64}")
+
+
+def load_lock(root: Path) -> dict:
+    lock = json.loads((root / "docker/oracle-ci-images.json").read_text(encoding="utf-8"))
+    if lock["version"] != 1 or lock["platform"] != "linux/amd64":
+        raise ValueError("unsupported Oracle CI image lock")
+    for name, (repository, _, dockerfile) in IMAGE_NAMES.items():
+        recipe = (root / "docker" / dockerfile).read_text(encoding="utf-8").encode()
+        record = lock["images"][name]
+        if record["dockerfile_sha256"] != hashlib.sha256(recipe).hexdigest():
+            raise ValueError(f"{dockerfile} changed, refresh the Oracle CI image lock")
+        prefix = REGISTRY + repository + "@sha256:"
+        reference = record["reference"]
+        if not reference.startswith(prefix) or not SHA256.fullmatch(reference[len(prefix):]):
+            raise ValueError(f"invalid digest reference for {name}")
+        image_id = record["config_id"]
+        if not image_id.startswith("sha256:") or not SHA256.fullmatch(image_id[7:]):
+            raise ValueError(f"invalid image ID for {name}")
+    return lock
+
+
+def prepare_images(root: Path, names: tuple[str, ...]) -> dict:
+    lock = load_lock(root)
+    verified = {}
+    for name in names:
+        record = lock["images"][name]
+        reference = record["reference"]
+        subprocess.run(["docker", "pull", "--platform", lock["platform"], reference],
+                       stdout=sys.stderr, check=True)
+        inspection = subprocess.check_output(["docker", "image", "inspect", reference], text=True)
+        [image] = json.loads(inspection)
+        labels = image["Config"]["Labels"]
+        # Docker's classic store reports the config digest and the containerd
+        # store can report the single-platform manifest digest instead.
+        manifest_id = reference.rsplit("@", 1)[1]
+        if (image["Id"] not in (record["config_id"], manifest_id)
+                or f'{image["Os"]}/{image["Architecture"]}' != lock["platform"]
+                or labels.get("org.opencontainers.image.source") != SOURCE
+                or labels.get("org.opencontainers.image.ubuntu.snapshot") != lock["ubuntu_snapshot"]):
+            raise ValueError(f"pulled Oracle image identity mismatch for {name}")
+        verified[name] = dict(record, image_id=image["Id"])
+    for name, record in verified.items():
+        subprocess.run(["docker", "tag", record["reference"], IMAGE_NAMES[name][1]], check=True)
+    return verified
+
+
+def compile_fortran(root: Path, checkout: Path, image_id: str) -> None:
+    """Freshly compile the pinned sources with the verified CI toolchain."""
+    checkout = checkout.resolve()
+    directory = root / "target/oracle-cache"
+    directory.mkdir(parents=True, exist_ok=True)
+    lock = directory / "prepare.lock"
+    lock.mkdir()
+    try:
+        cache.require_pristine(checkout, root)
+        image, toolchain = cache.image_identity()
+        if image != image_id:
+            raise ValueError("the verified Fortran toolchain tag changed before compilation")
+        identity = cache.resolved_identity(root, checkout, image, toolchain)
+        metadata = directory / "build.json"
+        metadata.unlink(missing_ok=True)
+        executable = checkout / "src/FLEXPART"
+        log = directory / "build.log"
+        environment = dict(os.environ, FLEXPART_DIR=checkout.as_posix(),
+                           FLEXPART_ORACLE_IMAGE_ID=image)
+        compose = ["docker", "compose", "-f", str(root / "docker/docker-compose.fortran.yml")]
+        user = ["--user", f"{os.getuid()}:{os.getgid()}"]
+        recipe = ("set -euo pipefail; cd /workspace/flexpart/src; "
+                  "make -f makefile_gfortran clean; "
+                  f"make -f makefile_gfortran {cache.MAKE_ARGUMENTS}; test -x FLEXPART")
+        with log.open("w", encoding="utf-8") as stream:
+            stream.write("=== fresh Oracle compilation with verified CI toolchain ===\n" + image + "\n")
+            stream.flush()
+            try:
+                subprocess.run(compose + ["run", "--rm", *user,
+                    "-e", "GIT_CONFIG_COUNT=1", "-e", "GIT_CONFIG_KEY_0=safe.directory",
+                    "-e", "GIT_CONFIG_VALUE_0=/workspace/flexpart",
+                    "flexpart-fortran", "bash", "-c", recipe],
+                    env=environment, stdout=stream, stderr=subprocess.STDOUT, check=True)
+            finally:
+                subprocess.run(["git", "-c", f"safe.directory={checkout.as_posix()}",
+                                "-C", str(checkout), "checkout", "--", "src/FLEXPART.f90"], check=True)
+                (checkout / "src/gitversion.txt").unlink(missing_ok=True)
+            stream.write("\n=== resolved image and toolchain ===\n" + image + "\n" + toolchain)
+        cache.require_pristine(checkout, root)
+        cache.atomic_json(metadata, {
+            "schema": cache.SCHEMA, "identity": identity, "docker_image_id": image,
+            "oracle_executable_sha256": cache.sha256(executable),
+            "artifacts_sha256": cache.build_artifacts(executable),
+            "build_log_sha256": cache.sha256(log),
+        })
+    finally:
+        lock.rmdir()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("profile", choices=["fortran", "all"])
+    parser.add_argument("--checkout", type=Path, help="compile the pristine pinned Fortran checkout")
+    args = parser.parse_args()
+    names = tuple(IMAGE_NAMES) if args.profile == "all" else ("fortran",)
+    images = prepare_images(ROOT, names)
+    print(json.dumps(images, indent=2), flush=True)
+    if args.checkout:
+        compile_fortran(ROOT, args.checkout, images["fortran"]["image_id"])
+
+
+if __name__ == "__main__":
+    main()

@@ -79,6 +79,7 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 
 - Shared-height W preparation: `cargo test --test shared_height_w_gpu`; then `python scripts/interpolation/check_shared_height_w_gpu.py target/ci-gate/interior-w-gpu/comparison.json --hardware` for the hardware proof. Required software CI uses `--software`; direct oracle/reproducibility and unsupported routes are defined in [the preparation handoff](../shared-height-w-preparation.md).
 
+- Real ERA5 shared target (#272): [stage the checksum-bound #264 member, run the pristine Fortran initializer, and compare all 138 levels](../research/shared-height-initializer-272.md#replay). Required hardware target `cargo test --test shared_height_era5_gpu -- --ignored --nocapture --test-threads=1`; the ordinary test run leaves the external-data gate opt-in.
 - Shared-height U/V preparation: `cargo test --test shared_height_gpu -- --test-threads=1`; [evidence audit](../../scripts/interpolation/check_shared_height_gpu.py). Required actual device execution; compare all #118 rows, then repeat with the freshly regenerated direct oracle. [Lifecycle and unsupported routes](../shared-height-preparation.md).
 
 Choose the subdomain; do not run every row for one field edit.

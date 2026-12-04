@@ -30,7 +30,7 @@ fn invalid(message: &'static str) -> Error {
     Error::Incompatible(message)
 }
 
-/// Explicit initializer choices; only the direct #118 regional mother route is supported.
+/// Explicit initializer choices; #118/#272 cover the regional mother route.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SharedHeightInitialization {
     /// First load, regional mother grid, no restart or nests.
@@ -77,19 +77,24 @@ struct Source {
     initial_pressure_pa: f32,
 }
 
-/// Run-lifetime target provenance; host bytes are an audit expectation of the device copy.
+/// Run-lifetime target provenance, available before the device executes.
+/// The established #118 first-cell expectation is available immediately. Other
+/// selections have device-only coordinates and heights until final diagnostics.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct SharedHeightTargetIdentity {
     /// Initial mother member, including geometry and time identity.
     pub initial_source: SharedHeightSourceIdentity,
     /// Exact accepted selection rule.
     pub selection_rule: String,
-    /// Zero-based x/y of the GPU-selected source column.
-    pub selected_xy: [u32; 2],
-    /// Expected f32 AGL target bytes from #30, ground first.
+    /// Legacy first-cell expectation. See the target status buffer for device selection.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub selected_xy: Option<[u32; 2]>,
+    /// Expected #118 f32 AGL bytes, ground first, when the first cell qualifies.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
     pub height_m_agl: Vec<f32>,
-    /// SHA-256 of expected target bytes; validate against actual GPU bytes in evidence.
-    pub height_sha256: String,
+    /// SHA-256 of the legacy expected bytes, when known before device execution.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub height_sha256: Option<String>,
     /// Complete target provenance identity, including source and selection.
     pub identity_sha256: String,
 }
@@ -346,6 +351,8 @@ impl SharedHeightTarget {
         &self.0.heights
     }
     /// Target status: consumers require word zero == 2 before using any prepared value.
+    /// Word one records the selected x-fastest column index on success. Status 3
+    /// rejects an invalid or unmatched initializer without selecting a fallback.
     #[must_use]
     pub fn status(&self) -> &wgpu::Buffer {
         &self.0.status
@@ -458,7 +465,8 @@ impl SharedHeightPreparer {
 
     /// Encode the accepted GPU column selection/copy once. Retain the returned target for the run.
     /// # Errors
-    /// Other initializer variants and pressure-selection fallback fail before producing a target.
+    /// Other initializer variants fail before encoding. A grid without a
+    /// qualifying column produces a failed device status.
     pub fn initialize(
         &self,
         ctx: &GpuContext,
@@ -470,18 +478,25 @@ impl SharedHeightPreparer {
         if mode != SharedHeightInitialization::RegionalMother {
             return Err(Error::Unsupported("shared-height initializer variant"));
         }
-        if source.0.initial_pressure_pa <= INITIAL_SELECTION_PRESSURE_PA {
-            return Err(Error::Unsupported(
-                "shared-height (0,0) selection requires ps > 100000 Pa",
-            ));
-        }
+        // Preserve the #118 audit metadata for the established first-cell case.
+        // No host expectation is used to select or to populate the device target.
+        let first_cell_expected = source.0.initial_pressure_pa > INITIAL_SELECTION_PRESSURE_PA;
         let mut identity = SharedHeightTargetIdentity {
             initial_source: source.identity().clone(),
-            selection_rule:
-                "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_at_0_0_ground_zero".into(),
-            selected_xy: [0, 0],
-            height_sha256: sha256_hex(bytemuck::cast_slice(&source.0.initial_heights)),
-            height_m_agl: source.0.initial_heights.clone(),
+            selection_rule: if first_cell_expected {
+                "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_at_0_0_ground_zero"
+            } else {
+                "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_ground_zero"
+            }
+            .into(),
+            selected_xy: first_cell_expected.then_some([0, 0]),
+            height_sha256: first_cell_expected
+                .then(|| sha256_hex(bytemuck::cast_slice(&source.0.initial_heights))),
+            height_m_agl: if first_cell_expected {
+                source.0.initial_heights.clone()
+            } else {
+                Vec::new()
+            },
             identity_sha256: String::new(),
         };
         identity.identity_sha256 = sha256_hex(&serde_json::to_vec(&identity)?);
@@ -492,7 +507,7 @@ impl SharedHeightPreparer {
                 u64::from(source.identity().levels) * 4,
                 "run shared heights",
             ),
-            status: storage(ctx, 4, "run shared height status"),
+            status: storage(ctx, 8, "run shared height status and selected column"),
             identity,
         }));
         let dummy_u = storage(ctx, 4, "initializer unused U");

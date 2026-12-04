@@ -424,7 +424,14 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
     .unwrap();
     assert_eq!(
         sha256_hex(bytemuck::cast_slice(&target_values)),
-        prepared[0].source().uv().target().identity().height_sha256
+        prepared[0]
+            .source()
+            .uv()
+            .target()
+            .identity()
+            .height_sha256
+            .as_deref()
+            .unwrap()
     );
     let mut final_w_status = Vec::new();
     let mut final_uv_status = Vec::new();

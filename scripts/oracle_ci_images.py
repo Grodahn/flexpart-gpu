@@ -4,10 +4,13 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+
+import oracle_build_cache as cache
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,12 +67,65 @@ def prepare_images(root: Path, names: tuple[str, ...]) -> dict:
     return verified
 
 
+def compile_fortran(root: Path, checkout: Path, image_id: str) -> None:
+    """Freshly compile the pinned sources with the verified CI toolchain."""
+    checkout = checkout.resolve()
+    directory = root / "target/oracle-cache"
+    directory.mkdir(parents=True, exist_ok=True)
+    lock = directory / "prepare.lock"
+    lock.mkdir()
+    try:
+        cache.require_pristine(checkout, root)
+        image, toolchain = cache.image_identity()
+        if image != image_id:
+            raise ValueError("the verified Fortran toolchain tag changed before compilation")
+        identity = cache.resolved_identity(root, checkout, image, toolchain)
+        metadata = directory / "build.json"
+        metadata.unlink(missing_ok=True)
+        executable = checkout / "src/FLEXPART"
+        log = directory / "build.log"
+        environment = dict(os.environ, FLEXPART_DIR=checkout.as_posix(),
+                           FLEXPART_ORACLE_IMAGE_ID=image)
+        compose = ["docker", "compose", "-f", str(root / "docker/docker-compose.fortran.yml")]
+        user = ["--user", f"{os.getuid()}:{os.getgid()}"]
+        recipe = ("set -euo pipefail; cd /workspace/flexpart/src; "
+                  "make -f makefile_gfortran clean; "
+                  f"make -f makefile_gfortran {cache.MAKE_ARGUMENTS}; test -x FLEXPART")
+        with log.open("w", encoding="utf-8") as stream:
+            stream.write("=== fresh Oracle compilation with verified CI toolchain ===\n" + image + "\n")
+            stream.flush()
+            try:
+                subprocess.run(compose + ["run", "--rm", *user,
+                    "-e", "GIT_CONFIG_COUNT=1", "-e", "GIT_CONFIG_KEY_0=safe.directory",
+                    "-e", "GIT_CONFIG_VALUE_0=/workspace/flexpart",
+                    "flexpart-fortran", "bash", "-c", recipe],
+                    env=environment, stdout=stream, stderr=subprocess.STDOUT, check=True)
+            finally:
+                subprocess.run(["git", "-c", f"safe.directory={checkout.as_posix()}",
+                                "-C", str(checkout), "checkout", "--", "src/FLEXPART.f90"], check=True)
+                (checkout / "src/gitversion.txt").unlink(missing_ok=True)
+            stream.write("\n=== resolved image and toolchain ===\n" + image + "\n" + toolchain)
+        cache.require_pristine(checkout, root)
+        cache.atomic_json(metadata, {
+            "schema": cache.SCHEMA, "identity": identity, "docker_image_id": image,
+            "oracle_executable_sha256": cache.sha256(executable),
+            "artifacts_sha256": cache.build_artifacts(executable),
+            "build_log_sha256": cache.sha256(log),
+        })
+    finally:
+        lock.rmdir()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=["fortran", "all"])
+    parser.add_argument("--checkout", type=Path, help="compile the pristine pinned Fortran checkout")
     args = parser.parse_args()
     names = tuple(IMAGE_NAMES) if args.profile == "all" else ("fortran",)
-    print(json.dumps(prepare_images(ROOT, names), indent=2))
+    images = prepare_images(ROOT, names)
+    print(json.dumps(images, indent=2), flush=True)
+    if args.checkout:
+        compile_fortran(ROOT, args.checkout, images["fortran"]["image_id"])
 
 
 if __name__ == "__main__":

@@ -472,9 +472,7 @@ ORACLE_CI_LOAD_STEP = """      - name: Load digest-pinned Oracle toolchains
           mkdir -p target/ci-gate
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
-          python3 scripts/oracle_ci_images.py all > target/ci-gate/oracle-ci-images.json
-          image=$(jq -er .fortran.image_id target/ci-gate/oracle-ci-images.json)
-          echo "FLEXPART_ORACLE_CI_IMAGE_ID=$image" >> "$GITHUB_ENV"
+          python3 scripts/oracle_ci_images.py all --checkout ../flexpart > target/ci-gate/oracle-ci-images.json
 
 """
 

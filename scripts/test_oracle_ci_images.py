@@ -64,6 +64,41 @@ class OracleCiImagesTest(unittest.TestCase):
                 images.prepare_images(self.root, ("fortran",))
         self.assertEqual(run.call_count, 1)
 
+    def test_fresh_compilation_publishes_existing_cache_format(self):
+        image = self.lock["images"]["fortran"]["config_id"]
+        checkout = self.root / "pristine"
+        source = checkout / "src"
+        source.mkdir(parents=True)
+        executable = source / "FLEXPART"
+        executable.write_bytes(b"fresh Fortran executable")
+        (source / "driver.o").write_bytes(b"linked object")
+        (source / "driver.mod").write_bytes(b"compiler module")
+        identity = {"cache_key": "existing-cache-key"}
+        with mock.patch.object(images.cache, "require_pristine") as pristine, \
+                mock.patch.object(images.cache, "image_identity", return_value=(image, "toolchain")), \
+                mock.patch.object(images.cache, "resolved_identity", return_value=identity), \
+                mock.patch.object(images.os, "getuid", return_value=1000, create=True), \
+                mock.patch.object(images.os, "getgid", return_value=1000, create=True), \
+                mock.patch.object(images.subprocess, "run") as run:
+            images.compile_fortran(self.root, checkout, image)
+        self.assertEqual(pristine.call_count, 2)
+        compile_command, restore_source = run.call_args_list
+        self.assertIn(images.cache.MAKE_ARGUMENTS, compile_command.args[0][-1])
+        self.assertEqual(compile_command.kwargs["env"]["FLEXPART_ORACLE_IMAGE_ID"], image)
+        self.assertEqual(restore_source.args[0][-3:], ["checkout", "--", "src/FLEXPART.f90"])
+        metadata = self.root / "target/oracle-cache/build.json"
+        self.assertTrue(images.cache.validate(metadata, identity, image, executable))
+
+    def test_changed_local_tag_never_runs_the_compiler(self):
+        image = self.lock["images"]["fortran"]["config_id"]
+        with mock.patch.object(images.cache, "require_pristine"), \
+                mock.patch.object(images.cache, "image_identity", return_value=("other", "toolchain")), \
+                mock.patch.object(images.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "tag changed"):
+                images.compile_fortran(self.root, self.root / "pristine", image)
+        run.assert_not_called()
+        self.assertFalse((self.root / "target/oracle-cache/build.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

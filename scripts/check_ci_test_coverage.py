@@ -159,7 +159,12 @@ def audit(workflows=None, baseline=None):
             from software_wgpu_evidence import monolithic_view
             text = monolithic_view(text)
         # Triggers, required job identity and global adapter/provenance settings stay exact.
-        require(text.split('    steps:')[0] == baseline['headers'][path], f'{path}: trigger/job/env drift')
+        header = text.split('    steps:')[0]
+        if path == WORKFLOWS[1]:
+            from software_wgpu_evidence import ORACLE_CI_PERMISSIONS
+            require(header.count(ORACLE_CI_PERMISSIONS) == 1, 'missing/changed Oracle CI read permissions')
+            header = header.replace(ORACLE_CI_PERMISSIONS, '', 1)
+        require(header == baseline['headers'][path], f'{path}: trigger/job/env drift')
         actual = steps(text)
         for name, block in baseline['protected_steps'][path].items():
             require(name in actual and hashlib.sha256(normalized(actual[name]).encode()).hexdigest() == block, f'{path}: protected evidence step changed: {name}')

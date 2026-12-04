@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "platform": "linux/amd64",
+  "ubuntu_snapshot": "20260910T000000Z",
+  "images": {
+    "fortran": {
+      "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "config_id": "sha256:719051bc8bded9d4eb22ac8d004d90a5e1de866f9b0dfaba11d08352c9cec8bb",
+      "dockerfile_sha256": "a5d494f8cef79db36cad8e85e4421c33e11d0ff64de30bf6680ed01a0f1c6362"
+    },
+    "flex_extract": {
+      "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+      "config_id": "sha256:a3ef188360d4941e231a41b8e667171e6fbbe2a5c3d97e2b2e2e49c17b64cd37",
+      "dockerfile_sha256": "f4e3c59d8fa361a40d7eb805a93153ac1ecd82e424f58c9105aa5a9610187377"
+    }
+  }
+}

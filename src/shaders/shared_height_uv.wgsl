@@ -19,17 +19,29 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     if (params.initialize != 0u) {
         if (column != 0u) { return; }
         target_status[0] = 1u;
-        // Accepted regional mother route selects the first point in the pinned y/x scan.
-        if (!finite(native[0].w) || native[0].w <= INITIAL_SELECTION_PRESSURE_PA) { target_status[0] = 3u; return; }
+        // Native ground lanes are in pinned scan order (x fastest).
+        // One invocation owns both the choice and the subsequent profile copy.
+        target_status[1] = 0xffffffffu;
+        var selected = params.columns;
+        for (var candidate = 0u; candidate < params.columns; candidate++) {
+            let ps = native[candidate].w;
+            if (!finite(ps) || ps <= 0.0) { target_status[0] = 3u; return; }
+            if (ps > INITIAL_SELECTION_PRESSURE_PA) {
+                selected = candidate;
+                break;
+            }
+        }
+        if (selected == params.columns) { target_status[0] = 3u; return; }
         var previous = -1.0;
         for (var level = 0u; level < params.levels; level++) {
-            let height = native[level*params.columns].x;
+            let height = native[level*params.columns+selected].x;
             if (!finite(height) || height <= previous || (level == 0u && height != 0.0)) {
                 target_status[0] = 3u; return;
             }
             shared_heights[level] = height;
             previous = height;
         }
+        target_status[1] = selected;
         target_status[0] = 2u;
         return;
     }

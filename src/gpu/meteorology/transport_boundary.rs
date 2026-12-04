@@ -55,7 +55,7 @@ impl SharedHeightTransportBoundary {
         let top_margin_m = original_top_margin_m(grid.nx).ok_or_else(invalid)?;
         if levels < 3
             || identity.initial_source.grid != *grid
-            || identity.height_m_agl.len() != levels as usize
+            || target.heights().size() != u64::from(levels) * 4
         {
             return Err(invalid());
         }

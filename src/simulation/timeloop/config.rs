@@ -8,6 +8,16 @@ use crate::physics::{PhiloxCounter, PhiloxKey, VelocityToGridScale};
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::time::{parse_timestamp_seconds, timestep_seconds_f32};
 
+/// Run-owned forward operator selection.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ForwardTimeLoopMode {
+    /// Preserve the existing forward physics and process defaults.
+    #[default]
+    Standard,
+    /// M1 transport for one canonical release and one stable passive gas.
+    DeterministicAdvectionOnly,
+}
+
 /// Time-loop configuration for forward integration.
 #[derive(Debug, Clone)]
 pub struct ForwardTimeLoopConfig {

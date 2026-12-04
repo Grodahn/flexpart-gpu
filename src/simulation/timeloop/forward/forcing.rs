@@ -19,6 +19,48 @@ pub(super) struct PreparedForcing {
 }
 
 impl ForwardTimeLoopDriver {
+    pub(super) fn prepare_deterministic_forcing(
+        &self,
+        forcing: &ForwardStepForcing,
+    ) -> Result<PreparedForcing, TimeLoopError> {
+        if forcing.check_species_shape()? != 1 {
+            return Err(TimeLoopError::DeterministicAdvection(
+                "forcing must bind to exactly one species",
+            ));
+        }
+        if forcing.settling_enabled {
+            return Err(TimeLoopError::DeterministicAdvection("settling override"));
+        }
+        if !forcing.skip_dry_deposition() {
+            return Err(TimeLoopError::DeterministicAdvection(
+                "dry deposition forcing",
+            ));
+        }
+        if !forcing.wet_scavenging_coefficient_s_inv[0].is_zero()
+            || !forcing.wet_precipitating_fraction.is_zero()
+        {
+            return Err(TimeLoopError::DeterministicAdvection(
+                "wet deposition forcing",
+            ));
+        }
+        if forcing.decay_constant_s_inv[0] != 0.0 {
+            return Err(TimeLoopError::DeterministicAdvection("decay forcing"));
+        }
+        if forcing.rho_grad_over_rho != 0.0 {
+            return Err(TimeLoopError::DeterministicAdvection(
+                "Langevin density-gradient forcing",
+            ));
+        }
+        Ok(PreparedForcing {
+            step_dt_seconds: timestep_seconds_f32(self.config.timestep_seconds)?,
+            skip_dry_deposition: true,
+            skip_wet_deposition: true,
+            skip_decay: true,
+            forcing_dur: Duration::ZERO,
+            dep_upload_dur: Duration::ZERO,
+        })
+    }
+
     /// Validate and stage capacity-sized species forcing before the previous-step wait.
     ///
     /// Uniform caches retain the original upload-elision semantics. Failures

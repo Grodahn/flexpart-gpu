@@ -18,7 +18,9 @@ use crate::particles::{ParticleStore, MAX_SPECIES};
 use crate::physics::PhiloxCounter;
 use crate::release::ReleaseManager;
 use crate::release::{validate_release_bindings, LegacyReleaseConfig, ReleaseError, ReleaseSpec};
-use crate::simulation::timeloop::config::{validate_config, ForwardTimeLoopConfig};
+use crate::simulation::timeloop::config::{
+    validate_config, ForwardTimeLoopConfig, ForwardTimeLoopMode,
+};
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::MetTimeBracket;
@@ -42,6 +44,9 @@ mod timestep;
 /// eliminates per-step `ensure_*` lazy-init checks.
 pub struct ForwardTimeLoopDriver {
     config: ForwardTimeLoopConfig,
+    mode: ForwardTimeLoopMode,
+    #[cfg(test)]
+    last_operator_trace: std::cell::RefCell<Vec<&'static str>>,
     current_time_seconds: i64,
     end_time_seconds: i64,
     step_index: usize,
@@ -161,6 +166,59 @@ impl ForwardTimeLoopDriver {
         release_grid: GridDomain,
         particle_capacity: usize,
     ) -> Result<Self, TimeLoopError> {
+        Self::new_with_mode(
+            config,
+            releases,
+            species,
+            release_grid,
+            particle_capacity,
+            ForwardTimeLoopMode::Standard,
+        )
+        .await
+    }
+
+    /// Construct the same forward driver with an explicit run-owned operator selection.
+    ///
+    /// Deterministic advection requires one canonical release and a stable passive gas.
+    /// Use the canonical-only meteorology input to run without legacy surface fields.
+    ///
+    /// # Errors
+    /// Rejects incompatible sources, species, or output settings before GPU initialization.
+    pub async fn new_with_mode(
+        config: ForwardTimeLoopConfig,
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        release_grid: GridDomain,
+        particle_capacity: usize,
+        mode: ForwardTimeLoopMode,
+    ) -> Result<Self, TimeLoopError> {
+        if mode == ForwardTimeLoopMode::DeterministicAdvectionOnly {
+            let [tracer] = species else {
+                return Err(TimeLoopError::DeterministicAdvection(
+                    "exactly one species required",
+                ));
+            };
+            if releases.len() != 1 {
+                return Err(TimeLoopError::DeterministicAdvection(
+                    "exactly one canonical release required",
+                ));
+            }
+            if !tracer.is_passive_tracer() || tracer.mean_diameter_um.is_some() {
+                return Err(TimeLoopError::DeterministicAdvection(
+                    "species must be a stable passive gas without deposition or settling",
+                ));
+            }
+            if config.transport_settling.is_none() {
+                return Err(TimeLoopError::DeterministicAdvection(
+                    "run-owned transport carrier required",
+                ));
+            }
+            if config.spatial_sort.is_some() || config.collect_deposition_probabilities_each_step {
+                return Err(TimeLoopError::DeterministicAdvection(
+                    "host spatial sort and deposition probability output are unsupported",
+                ));
+            }
+        }
         validate_release_bindings(releases, species).map_err(ReleaseError::from)?;
         if let Some(carriers) = &config.transport_settling {
             if carriers.species != species {
@@ -175,6 +233,7 @@ impl ForwardTimeLoopDriver {
             ForwardSources::Canonical(releases),
             release_grid,
             particle_capacity,
+            mode,
         )
         .await
     }
@@ -200,6 +259,7 @@ impl ForwardTimeLoopDriver {
             ForwardSources::LegacyDiagnostic(releases),
             release_grid,
             particle_capacity,
+            ForwardTimeLoopMode::Standard,
         )
         .await
     }
@@ -216,6 +276,7 @@ impl ForwardTimeLoopDriver {
             ForwardSources::LegacyDiagnostic(releases),
             release_grid,
             particle_capacity,
+            ForwardTimeLoopMode::Standard,
         )
         .await
     }
@@ -225,6 +286,7 @@ impl ForwardTimeLoopDriver {
         sources: ForwardSources<'_>,
         release_grid: GridDomain,
         particle_capacity: usize,
+        mode: ForwardTimeLoopMode,
     ) -> Result<Self, TimeLoopError> {
         let (start_time_seconds, end_time_seconds) = validate_config(&config)?;
         let initial_philox_counter = config.initial_philox_counter;
@@ -344,6 +406,9 @@ impl ForwardTimeLoopDriver {
 
         Ok(Self {
             config,
+            mode,
+            #[cfg(test)]
+            last_operator_trace: Default::default(),
             current_time_seconds: start_time_seconds,
             end_time_seconds,
             step_index: 0,
@@ -397,6 +462,11 @@ impl ForwardTimeLoopDriver {
             compaction_pipelines,
             compaction_buffers,
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_operator_trace(&self) -> Vec<&'static str> {
+        self.last_operator_trace.borrow().clone()
     }
 
     #[cfg(test)]

@@ -3,6 +3,14 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Deterministic forward advection-only mode (#273)
+
+The opt-in forward mode for one stable gas and one canonical release excludes
+PBL diagnostics, stochastic transport, deposition and decay from the timestep
+encoder. It retains the existing shared-height Petterssen transport, boundary
+actions and GPU mass ledger. See the [operator inventory and device evidence](resident-advection.md#deterministic-forward-mode-v1-273).
+The equivalent FLEXPART 11.1 process setup and ERA5 trajectory verdict belong to #263.
+
 ## Forward RELEASES mass in synthetic oracle fixtures (#259)
 
 Synthetic inputs now pass the literal case inventory in kg to pinned

@@ -29,6 +29,27 @@ pub(super) struct PreparedMeteorology {
 }
 
 impl ForwardTimeLoopDriver {
+    pub(super) fn prepare_deterministic_meteorology(
+        &self,
+        canonical: &super::super::meteorology::CanonicalMeteorologyResources<'_>,
+    ) -> Result<PreparedMeteorology, TimeLoopError> {
+        let [lower, upper] = canonical.bracket().identity().source_times;
+        Ok(PreparedMeteorology {
+            interpolation_alpha: interpolation_alpha(
+                lower.epoch_seconds,
+                upper.epoch_seconds,
+                self.current_time_seconds,
+                crate::io::TimeBoundsBehavior::Strict,
+            )?,
+            use_gpu_pbl: false,
+            wind_upload_dur: Duration::ZERO,
+            wind_interp_dur: Duration::ZERO,
+            surf_interp_dur: Duration::ZERO,
+            pbl_dur: Duration::ZERO,
+            pbl_upload_dur: Duration::ZERO,
+        })
+    }
+
     /// Lend this run's device for explicit #184/#188 source preparation in caller encoders.
     #[must_use]
     pub fn meteorology_context(&self) -> &crate::gpu::GpuContext {

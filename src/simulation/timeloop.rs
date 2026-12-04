@@ -39,15 +39,16 @@ pub use settling::TransportSettlingConfig;
 pub use backward::BackwardTimeLoopDriver;
 pub use config::{
     BackwardReceptorConfig, BackwardSourceCollection, BackwardSourceRegionConfig,
-    BackwardTimeLoopConfig, ForwardSpatialSortConfig, ForwardTimeLoopConfig, TimeDirection,
+    BackwardTimeLoopConfig, ForwardSpatialSortConfig, ForwardTimeLoopConfig, ForwardTimeLoopMode,
+    TimeDirection,
 };
 pub use error::TimeLoopError;
 pub use forcing::{ForwardStepForcing, ParticleForcingField};
 pub use forward::ForwardTimeLoopDriver;
 pub use meteorology::{
     CanonicalMeteorologyBracket, CanonicalMeteorologyIdentity, CanonicalMeteorologyResources,
-    CanonicalMeteorologySlot, CanonicalMeteorologyStepTimes, MetTimeBracket,
-    PreparedCanonicalMeteorology, CANONICAL_WIND_FIELDS,
+    CanonicalMeteorologySlot, CanonicalMeteorologyStepTimes, ForwardStepMeteorology,
+    MetTimeBracket, PreparedCanonicalMeteorology, CANONICAL_WIND_FIELDS,
 };
 pub use reports::{BackwardStepReport, ForwardStepReport, StepTimingReport};
 

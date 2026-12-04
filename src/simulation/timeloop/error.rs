@@ -40,6 +40,9 @@ pub enum TimeLoopError {
     InvalidLangevinMinHeight { value: f32 },
     #[error("forward time-loop has reached end time; no remaining steps")]
     SimulationComplete,
+    /// The selected inputs request work outside deterministic forward transport.
+    #[error("deterministic forward advection: {0}")]
+    DeterministicAdvection(&'static str),
     /// The stable ledger cannot represent a configured boundary or particle range.
     #[error("forward mass ledger index or clock out of range")]
     MassLedgerRange,

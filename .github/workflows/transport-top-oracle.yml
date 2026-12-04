@@ -10,13 +10,20 @@ jobs:
   transport-top-oracle:
     runs-on: ubuntu-22.04
     timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare existing Fortran image and pristine pin
+      - name: Prepare digest-pinned Fortran image and pristine pin
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p target/ci-gate
-          docker build -f docker/Dockerfile.fortran -t flexpart-fortran:latest . > target/ci-gate/top-image-build.log 2>&1
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          python3 scripts/oracle_ci_images.py fortran > target/ci-gate/oracle-ci-images.json
           pinned=$(python3 -c 'import json; print(json.load(open("reference/flexpart-11.1.json"))["pinned_commit"])')
           git -c core.autocrlf=false clone https://gitlab.phaidra.org/flexpart/flexpart.git target/pristine-flexpart > target/ci-gate/top-clone.log 2>&1
           git -C target/pristine-flexpart checkout "$pinned"

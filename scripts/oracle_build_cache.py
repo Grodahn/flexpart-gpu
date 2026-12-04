@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import tempfile
 from pathlib import Path
@@ -201,6 +202,12 @@ def prepare(project: Path, checkout: Path, status_output: Path, clean: bool) -> 
             image, toolchain = image_identity()
         except subprocess.CalledProcessError:
             image, toolchain = "", ""
+        ci_image = os.environ.get("FLEXPART_ORACLE_CI_IMAGE_ID")
+        if ci_image is not None:
+            if clean:
+                raise ValueError("forced-clean builds require the Oracle Dockerfile path")
+            if not re.fullmatch(r"sha256:[0-9a-f]{64}", ci_image) or image != ci_image:
+                raise ValueError("expected preloaded Oracle CI image does not match the local image")
         identity = resolved_identity(project, checkout, image, toolchain)
         if not clean and image and validate(metadata, identity, image, executable):
             disposition = "REUSED"
@@ -211,11 +218,14 @@ def prepare(project: Path, checkout: Path, status_output: Path, clean: bool) -> 
                                FLEXPART_ORACLE_IMAGE_ID="flexpart-fortran:latest")
             compose = ["docker", "compose", "-f", str(project / "docker/docker-compose.fortran.yml")]
             with log.open("w", encoding="utf-8") as stream:
-                command = compose + ["build"] + (["--no-cache"] if clean else []) + ["flexpart-fortran"]
-                stream.write("=== docker compose build ===\n")
-                stream.flush()
-                subprocess.run(command, env=environment, stdout=stream, stderr=subprocess.STDOUT, check=True)
-                image, toolchain = image_identity()
+                if ci_image is None:
+                    command = compose + ["build"] + (["--no-cache"] if clean else []) + ["flexpart-fortran"]
+                    stream.write("=== docker compose build ===\n")
+                    stream.flush()
+                    subprocess.run(command, env=environment, stdout=stream, stderr=subprocess.STDOUT, check=True)
+                    image, toolchain = image_identity()
+                else:
+                    stream.write("=== using verified digest-pinned Oracle CI image ===\n")
                 run_environment = dict(environment, FLEXPART_ORACLE_IMAGE_ID=image)
                 stream.write("=== make clean; full Fortran compilation ===\n")
                 stream.flush()

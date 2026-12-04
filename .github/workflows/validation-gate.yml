@@ -20,6 +20,9 @@ jobs:
   technical-gate:
     runs-on: ubuntu-22.04
     timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
     env:
       FLEXPART_GPU_SOFTWARE: "1"
       WGPU_BACKEND: vulkan
@@ -69,6 +72,7 @@ jobs:
         run: |
           python3 scripts/test_agent_validation.py
           python3 scripts/test_oracle_build_cache.py
+          python3 scripts/test_oracle_ci_images.py
           python3 scripts/test_cargo_cache_integrity.py
       - name: Check Rust formatting
         working-directory: flexpart-gpu
@@ -138,6 +142,20 @@ jobs:
           git -C ../flex_extract checkout "$pinned"
           git -C ../flex_extract rev-parse HEAD
           test -z "$(git -C ../flex_extract status --porcelain)"
+
+      - name: Load digest-pinned Oracle toolchains
+        if: inputs.cache_audit != true
+        working-directory: flexpart-gpu
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p target/ci-gate
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          python3 scripts/oracle_ci_images.py all > target/ci-gate/oracle-ci-images.json
+          image=$(jq -er .fortran.image_id target/ci-gate/oracle-ci-images.json)
+          echo "FLEXPART_ORACLE_CI_IMAGE_ID=$image" >> "$GITHUB_ENV"
 
       - name: Run small deterministic technical gate
         run: |

@@ -196,6 +196,31 @@ class VerifiedCacheTest(unittest.TestCase):
                          cache.hashlib.sha256(b"built toolchain").hexdigest())
         self.assertEqual(json.loads(status.read_text())["docker_image_id"], "sha256:built")
 
+    def test_preloaded_ci_image_compiles_source_without_rebuilding_the_image(self):
+        status = self.root / "status.json"
+        image_id = "sha256:" + "a" * 64
+        with mock.patch.dict(cache.os.environ, {"FLEXPART_ORACLE_CI_IMAGE_ID": image_id}), \
+                mock.patch.object(cache, "require_pristine"), \
+                mock.patch.object(cache, "image_identity", return_value=(image_id, "toolchain")), \
+                mock.patch.object(cache.subprocess, "run") as run, \
+                contextlib.redirect_stdout(io.StringIO()):
+            cache.prepare(self.project, self.oracle, status, clean=False)
+        self.assertFalse(any("build" in call.args[0] for call in run.call_args_list))
+        [compile_call] = [call for call in run.call_args_list if "run" in call.args[0]]
+        self.assertEqual(compile_call.kwargs["env"]["FLEXPART_ORACLE_IMAGE_ID"], image_id)
+        self.assertEqual(json.loads(status.read_text())["docker_image_id"], image_id)
+
+    def test_mismatched_ci_image_fails_before_build_or_reuse(self):
+        status = self.root / "status.json"
+        with mock.patch.dict(cache.os.environ, {"FLEXPART_ORACLE_CI_IMAGE_ID": "sha256:" + "a" * 64}), \
+                mock.patch.object(cache, "require_pristine"), \
+                mock.patch.object(cache, "image_identity", return_value=("sha256:" + "b" * 64, "toolchain")), \
+                mock.patch.object(cache.subprocess, "run") as run:
+            with self.assertRaisesRegex(ValueError, "does not match"):
+                cache.prepare(self.project, self.oracle, status, clean=False)
+        run.assert_not_called()
+        self.assertFalse(status.exists())
+
     def test_dirty_or_unpinned_checkout_is_rejected_before_reuse(self):
         (self.project / "reference/flexpart-11.1.json").write_text(
             json.dumps({"pinned_commit": "a" * 40}))

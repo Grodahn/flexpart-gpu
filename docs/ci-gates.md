@@ -35,6 +35,27 @@ The technical and manual extended workflows remain unchanged.
 `scripts/compare-fortran.sh local` is intentionally unimplemented; Docker mode
 is required for Fortran comparisons.
 
+### Oracle toolchains on GitHub Actions
+
+The technical and transport-top jobs pull the Linux/amd64 toolchains recorded
+in [the Oracle image lock](../docker/oracle-ci-images.json). Each entry binds a
+registry manifest digest and its Docker config digest to the corresponding
+Dockerfile hash. The loader checks the architecture, source repository and
+Ubuntu snapshot label before tagging the images for the existing gate commands.
+The jobs keep the resulting identities with their CI artifacts and compile
+and run the pinned Fortran sources as before. Missing images, mismatched
+identities and stale Dockerfile hashes fail the gate.
+
+To refresh the lock, build the existing Dockerfiles for `linux/amd64`, starting
+with Fortran. Tag the exact Fortran build as `flexpart-fortran:latest` before
+building the flex_extract child. Set `org.opencontainers.image.source` to the
+repository URL on both builds. Publish the single-platform manifests to the
+repository's GHCR packages and update the lock with the manifest and config
+digests and the corresponding Dockerfile hashes. Give this repository's
+Actions jobs read access to both packages. Run the existing gates to verify
+the refreshed artifacts. The manually selected cold/warm/clean audit still
+exercises the original Dockerfile path.
+
 ## 2. Small deterministic CI gate
 
 Entry point: `scripts/ci-gate.sh` (also executed by `validation-gate.yml`).

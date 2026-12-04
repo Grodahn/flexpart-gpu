@@ -461,6 +461,7 @@ def aggregate(root, results, env):
     return {'state': 'PASS', 'identity': expected, 'domains': execution}
 
 
+ORACLE_CI_PERMISSIONS = '    permissions:\n      contents: read\n      packages: read\n'
 ORACLE_CI_LOAD_STEP = """      - name: Load digest-pinned Oracle toolchains
         if: inputs.cache_audit != true
         working-directory: flexpart-gpu
@@ -481,7 +482,7 @@ ORACLE_CI_LOAD_STEP = """      - name: Load digest-pinned Oracle toolchains
 def audit_independent_workflow(path, text, expected):
     """Allow bounded additions while preserving every frozen pre-existing byte."""
     if path == '.github/workflows/validation-gate.yml':
-        permissions = '    timeout-minutes: 60\n    permissions:\n      contents: read\n      packages: read\n    env:'
+        permissions = '    timeout-minutes: 60\n' + ORACLE_CI_PERMISSIONS + '    env:'
         test = '          python3 scripts/test_oracle_build_cache.py\n          python3 scripts/test_oracle_ci_images.py\n'
         gate = '      - name: Run small deterministic technical gate\n'
         additions = (

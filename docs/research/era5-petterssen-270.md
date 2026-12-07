@@ -132,7 +132,7 @@ docker run --rm -v "$PWD:/repo" -v "$READER_BUILD:/reader:ro" \
 WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 \
   FLEXPART_270_HANDOFF="$HANDOFF" FLEXPART_270_MEMBERS="$RUN/members" \
   FLEXPART_270_ORACLE="$RUN/oracle" FLEXPART_270_REPORT="$RUN/hardware.json" \
-  cargo test --lib test_era5_petterssen_forward_production -- --ignored --nocapture --test-threads=1 \
+  cargo test --features era5-petterssen-replay --lib test_era5_petterssen_forward_production -- --nocapture --test-threads=1 \
   > "$RUN/hardware.log" 2>&1
 ```
 

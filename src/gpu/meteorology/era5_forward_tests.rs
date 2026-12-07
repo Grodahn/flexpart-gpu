@@ -630,7 +630,6 @@ async fn run(stages: &mut Value) -> Value {
 }
 
 #[test]
-#[ignore = "requires the checksum-pinned #264/#266 ERA5 replay, original oracle and a hardware GPU"]
 fn test_era5_petterssen_forward_production() {
     let path = replay_dir("FLEXPART_270_REPORT");
     let mut file = fs::OpenOptions::new()

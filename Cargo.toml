@@ -7,6 +7,8 @@ license = "GPL-3.0-or-later"
 
 [features]
 default = []
+# Opt-in validation requiring original ERA5 replay files and a hardware adapter.
+era5-petterssen-replay = []
 eccodes = ["dep:eccodes", "dep:eccodes-sys"]
 netcdf = ["dep:netcdf"]
 

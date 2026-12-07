@@ -650,6 +650,13 @@ slope proof before general production adoption. This does not resolve #180's
 transport-domain top. The research document defines field scope, target identity,
 met-bracket lifetime, memory cost, unsupported routes and reproduction commands.
 
+Issue #272 verifies the original regional, first-load initializer on the
+source-bound #264 ERA5 grid. It extends #184's existing GPU selection to the
+first qualifying x-fastest column and retains the same target across later
+meteorology brackets. The [direct initializer replay](research/shared-height-initializer-272.md)
+records the full AGL vector, strict pressure threshold, ordering controls and
+unsupported no-match branch.
+
 ## 11. Interior W correction decision (#186)
 
 The [direct four-control interior experiment](research/interior-w-186.md) extends

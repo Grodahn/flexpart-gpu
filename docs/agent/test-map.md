@@ -79,6 +79,7 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 
 - Shared-height W preparation: `cargo test --test shared_height_w_gpu`; then `python scripts/interpolation/check_shared_height_w_gpu.py target/ci-gate/interior-w-gpu/comparison.json --hardware` for the hardware proof. Required software CI uses `--software`; direct oracle/reproducibility and unsupported routes are defined in [the preparation handoff](../shared-height-w-preparation.md).
 
+- Real ERA5 shared target (#272): [stage the checksum-bound #264 member, run the pristine Fortran initializer, and compare all 138 levels](../research/shared-height-initializer-272.md#replay). Required hardware target `cargo test --test shared_height_era5_gpu -- --ignored --nocapture --test-threads=1`; the ordinary test run leaves the external-data gate opt-in.
 - Shared-height U/V preparation: `cargo test --test shared_height_gpu -- --test-threads=1`; [evidence audit](../../scripts/interpolation/check_shared_height_gpu.py). Required actual device execution; compare all #118 rows, then repeat with the freshly regenerated direct oracle. [Lifecycle and unsupported routes](../shared-height-preparation.md).
 
 Choose the subdomain; do not run every row for one field edit.
@@ -156,6 +157,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 - Canonical driver preparation (#173): `cargo test --test canonical_timeloop_meteorology -- --nocapture --test-threads=1`; [integration target](../../tests/canonical_timeloop_meteorology.rs), [handoff/lifetimes](../canonical-timeloop-meteorology.md). Required real WGSL U/V/center-W readiness evidence is `target/ci-gate/canonical-timeloop-meteorology/report.json`; negative preflight, reuse, transitions and both signed time selections are covered. Keep the existing #171 and pinned stage gates; this is preparation, not migrated advection.
 - Focused production check: `cargo test --test forward_timeloop test_forward_timeloop_synthetic_uniform_wind_is_deterministic -- --exact`; backward changes: `cargo test --test backward_timeloop`.
+- Deterministic forward M1 (#273): `cargo test --lib deterministic_forward -- --nocapture --test-threads=1`. Set `FLEXPART_273_REQUIRE_HARDWARE=1` for the required hardware run. The existing software production suite also runs the test in fused, separated and compaction configurations. See [retained evidence](../resident-advection.md#deterministic-forward-mode-v1-273).
 - Operator structure: `cargo test --test forward_timeloop test_forward_timeloop_operator_call_order_is_preserved -- --exact`.
 - Required driver device/order regression: `cargo test --test forward_timeloop test_forward_timeloop_transport_precedes_deposition_and_reports_precede_advance -- --exact --nocapture`.
 - Deferred host/output boundary: `cargo test --test forward_timeloop test_forward_timeloop_deferred_readback_preserves_gpu_output_and_cached_host_mass -- --exact --nocapture`.

@@ -945,7 +945,7 @@ fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
     let actual_target = read::<f32>(&ctx, target.heights(), 4);
     assert_eq!(
         sha256_hex(bytemuck::cast_slice(&actual_target)),
-        target.identity().height_sha256
+        target.identity().height_sha256.as_deref().unwrap()
     );
     let mut target_preimage = target.identity().clone();
     target_preimage.identity_sha256.clear();

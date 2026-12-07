@@ -200,7 +200,7 @@ pub fn encode_vertical_remap_w_with_kernel(
     if nz < 2 {
         return Err(VerticalSamplingError::InsufficientInterfaceLevels { nz }.into());
     }
-    if shared_grid.heights_sha256 != inputs.shared_heights_sha256 {
+    if shared_grid.heights_sha256.as_deref() != Some(&inputs.shared_heights_sha256) {
         return Err(VerticalSamplingError::UnsupportedInterfaceRuntime {
             reason: "shared grid heights differ from the W source model heights",
         }

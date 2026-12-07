@@ -4,9 +4,10 @@ use super::forcing::PreparedForcing;
 use super::meteorology::PreparedMeteorology;
 use super::ForwardTimeLoopDriver;
 use crate::release::ReleaseStepReport;
+use crate::simulation::timeloop::config::ForwardTimeLoopMode;
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
-use crate::simulation::timeloop::meteorology::MetTimeBracket;
+use crate::simulation::timeloop::meteorology::{ForwardStepMeteorology, MetTimeBracket};
 use crate::simulation::timeloop::options::{dur_ms, is_profiling_enabled};
 use crate::simulation::timeloop::reports::{ForwardStepReport, StepTimingReport};
 use crate::simulation::timeloop::time::format_timestamp_seconds;
@@ -34,12 +35,12 @@ impl ForwardTimeLoopDriver {
     /// Production releases are private until the device accepts the complete
     /// boundary. Reports without observation can describe queued work.
     /// Finalization and output require the sticky device verdict.
-    pub async fn run_timestep(
+    pub async fn run_timestep<'a>(
         &mut self,
-        met: &MetTimeBracket<'_>,
+        met: impl Into<ForwardStepMeteorology<'a>>,
         forcing: &ForwardStepForcing,
     ) -> Result<ForwardStepReport, TimeLoopError> {
-        self.run_timestep_impl(met, forcing, false).await
+        self.run_timestep_impl(met.into(), forcing, false).await
     }
 
     /// Explicit legacy diagnostic only; never production or canonical-migration evidence.
@@ -49,12 +50,12 @@ impl ForwardTimeLoopDriver {
         met: &MetTimeBracket<'_>,
         forcing: &ForwardStepForcing,
     ) -> Result<ForwardStepReport, TimeLoopError> {
-        self.run_timestep_impl(met, forcing, true).await
+        self.run_timestep_impl(met.into(), forcing, true).await
     }
 
     async fn run_timestep_impl(
         &mut self,
-        met: &MetTimeBracket<'_>,
+        met: ForwardStepMeteorology<'_>,
         forcing: &ForwardStepForcing,
         legacy_diagnostic: bool,
     ) -> Result<ForwardStepReport, TimeLoopError> {
@@ -76,11 +77,33 @@ impl ForwardTimeLoopDriver {
         if !self.has_remaining_steps() {
             return Err(TimeLoopError::SimulationComplete);
         }
-        if !legacy_diagnostic && met.canonical.is_none() {
+        let deterministic = self.mode == ForwardTimeLoopMode::DeterministicAdvectionOnly;
+        if deterministic && legacy_diagnostic {
+            return Err(TimeLoopError::DeterministicAdvection(
+                "legacy diagnostic route",
+            ));
+        }
+        let (met_with_surface, canonical) = match met {
+            ForwardStepMeteorology::WithSurface(met) => (Some(met), met.canonical),
+            ForwardStepMeteorology::CanonicalOnly(canonical) if deterministic => {
+                (None, Some(canonical))
+            }
+            ForwardStepMeteorology::CanonicalOnly(_) => {
+                return Err(TimeLoopError::CanonicalMeteorology(
+                    crate::gpu::meteorology::MeteorologyCompositionError::Missing(
+                        "standard forward mode requires PBL surface fields",
+                    ),
+                ));
+            }
+        };
+        let deterministic_forcing = deterministic
+            .then(|| self.prepare_deterministic_forcing(forcing))
+            .transpose()?;
+        if !legacy_diagnostic && canonical.is_none() {
             return Err(crate::gpu::meteorology::MeteorologyCompositionError::Missing(
                 "production advection requires #173 canonical meteorology; legacy-only provider inputs need #32").into());
         }
-        if legacy_diagnostic && met.canonical.is_some() {
+        if legacy_diagnostic && canonical.is_some() {
             return Err(
                 crate::gpu::meteorology::MeteorologyCompositionError::Incompatible(
                     "canonical fields cannot enter the legacy diagnostic path",
@@ -107,8 +130,13 @@ impl ForwardTimeLoopDriver {
                 )?,
             )?;
         }
-        if let Some(canonical) = met.canonical {
+        if let Some(canonical) = canonical {
             canonical.validate_production(&self.gpu_context)?;
+            if deterministic {
+                canonical
+                    .bracket()
+                    .require_run_target(&self.canonical_run_target)?;
+            }
             let grid = canonical.bracket().horizontal_grid();
             let release = &self.release_grid;
             if grid.nx != release.nx
@@ -181,8 +209,7 @@ impl ForwardTimeLoopDriver {
                 ));
             }
         }
-        let times = met
-            .canonical
+        let times = canonical
             .filter(|_| !terminal)
             .map(|canonical| {
                 canonical
@@ -236,10 +263,15 @@ impl ForwardTimeLoopDriver {
                 .set_dispatch_count(self.particle_store.active_count());
         }
 
-        if legacy_diagnostic {
-            self.upload_dual_wind_if_bracket_changed(met)?;
-        }
-        let prepared_met = self.prepare_meteorology(met, profiling)?;
+        let prepared_met = if deterministic {
+            self.prepare_deterministic_meteorology(canonical.expect("canonical preflight"))?
+        } else {
+            let met = met_with_surface.expect("standard surface preflight");
+            if legacy_diagnostic {
+                self.upload_dual_wind_if_bracket_changed(met)?;
+            }
+            self.prepare_meteorology(met, profiling)?
+        };
         let PreparedMeteorology {
             interpolation_alpha,
             wind_upload_dur,
@@ -250,7 +282,10 @@ impl ForwardTimeLoopDriver {
             ..
         } = prepared_met;
 
-        let prepared_forcing = self.prepare_forcing(forcing, profiling)?;
+        let prepared_forcing = match deterministic_forcing {
+            Some(prepared) => prepared,
+            None => self.prepare_forcing(forcing, profiling)?,
+        };
         let PreparedForcing {
             skip_dry_deposition,
             skip_wet_deposition,
@@ -282,7 +317,7 @@ impl ForwardTimeLoopDriver {
 
         let (next_philox_counter, gpu_encode_dur, advection) = self.submit_operators(
             &prepared_met,
-            met.canonical,
+            canonical,
             times,
             &prepared_forcing,
             forcing,
@@ -306,7 +341,9 @@ impl ForwardTimeLoopDriver {
             }
         }
         self.gpu_submission_pending = true;
-        self.pbl_write_index = 1 - self.pbl_write_index;
+        if !deterministic {
+            self.pbl_write_index = 1 - self.pbl_write_index;
+        }
 
         // ── Phase 4: Optional wait + readback ──────────────────────────
         // When profiling, we always poll to measure `gpu_exec`. When

@@ -208,7 +208,12 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
     .unwrap();
     assert_eq!(
         sha256_hex(bytemuck::cast_slice(&gpu_target)),
-        prepared[0].target().identity().height_sha256
+        prepared[0]
+            .target()
+            .identity()
+            .height_sha256
+            .as_deref()
+            .unwrap()
     );
     assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
     // Adjacent [t1,t2] bracket reuses t1 exactly; t2 changes fields but keeps the run target.
@@ -425,28 +430,65 @@ fn test_shared_height_negative_inputs_and_ownership() {
         )
         .unwrap();
     assert!(p.require_reuse(&ctx, &source, &other_target).is_err());
-    for pressure in [0.0, 100000.0, 99999.0] {
+    for pressure in [0.0, -1.0, f32::NAN, f32::INFINITY] {
         let mut bad = s.clone();
         bad.fields
             .iter_mut()
             .find(|f| f.id == FieldId::SurfacePressure)
             .unwrap()
-            .values[0] = pressure;
-        if pressure == 0.0 {
-            assert!(reconstruct_vertical_geometry(&bad).is_err());
-            continue;
-        }
-        let g = reconstruct_vertical_geometry(&bad).unwrap();
-        let src = SharedHeightSource::upload(&ctx, &bad, g.runtime_view().unwrap()).unwrap();
-        assert!(preparer
-            .initialize(
-                &ctx,
-                &src,
-                SharedHeightInitialization::RegionalMother,
-                &mut encoder
-            )
-            .is_err());
+            .values[1] = pressure;
+        assert!(SharedHeightSource::upload(&ctx, &bad, runtime).is_err());
+        assert!(reconstruct_vertical_geometry(&bad).is_err());
     }
+    let mut no_match = s.clone();
+    no_match
+        .fields
+        .iter_mut()
+        .find(|f| f.id == FieldId::SurfacePressure)
+        .unwrap()
+        .values
+        .fill(100_000.0);
+    let no_match_geometry = reconstruct_vertical_geometry(&no_match).unwrap();
+    let no_match_source =
+        SharedHeightSource::upload(&ctx, &no_match, no_match_geometry.runtime_view().unwrap())
+            .unwrap();
+    let mut no_match_encoder = ctx.device.create_command_encoder(&Default::default());
+    let no_match_target = preparer
+        .initialize(
+            &ctx,
+            &no_match_source,
+            SharedHeightInitialization::RegionalMother,
+            &mut no_match_encoder,
+        )
+        .unwrap();
+    let rejected = preparer
+        .prepare(
+            &ctx,
+            &no_match_source,
+            &no_match_target,
+            &mut no_match_encoder,
+        )
+        .unwrap();
+    let rejected_output = consume(&ctx, &rejected, &mut no_match_encoder);
+    ctx.queue.submit(Some(no_match_encoder.finish()));
+    assert_eq!(
+        pollster::block_on(download_buffer_typed::<u32>(
+            &ctx,
+            no_match_target.status(),
+            2,
+            "no match"
+        ))
+        .unwrap(),
+        [3, u32::MAX],
+    );
+    let rejected_values = pollster::block_on(download_buffer_typed::<[f32; 4]>(
+        &ctx,
+        &rejected_output,
+        16,
+        "no-match consumer",
+    ))
+    .unwrap();
+    assert!(rejected_values.iter().all(|v| v[3] == 0.0));
     let mut bad_time = s.clone();
     bad_time
         .fields
@@ -456,6 +498,18 @@ fn test_shared_height_negative_inputs_and_ownership() {
         .time
         .valid_time_epoch_seconds += 1;
     assert!(SharedHeightSource::upload(&ctx, &bad_time, runtime).is_err());
+    let mut shifted_grid = s.clone();
+    shifted_grid.horizontal_grid.xlon0_deg += 1.0;
+    let shifted_geometry = reconstruct_vertical_geometry(&shifted_grid).unwrap();
+    let shifted_source = SharedHeightSource::upload(
+        &ctx,
+        &shifted_grid,
+        shifted_geometry.runtime_view().unwrap(),
+    )
+    .unwrap();
+    assert!(preparer
+        .prepare(&ctx, &shifted_source, &target, &mut encoder)
+        .is_err());
     let mut fewer = s.clone();
     fewer.vertical_coordinate.level_values.remove(0);
     fewer

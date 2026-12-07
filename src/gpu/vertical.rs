@@ -112,6 +112,7 @@ pub use provenance::{
     VERTICAL_ORACLE_REVISION, VERTICAL_W_ORACLE_BINARY_SHA256, VERTICAL_W_ORACLE_IMPLEMENTATION_ID,
     VERTICAL_W_ORACLE_OUTPUT_SHA256,
 };
+pub(crate) use resources::create_vertical_device_shared_grid;
 pub use resources::{
     create_vertical_grid_buffers, create_vertical_output_buffer, create_vertical_query_buffers,
     create_vertical_shared_grid, create_vertical_w_interface_inputs, VerticalGridBuffers,

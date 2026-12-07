@@ -18,7 +18,7 @@ pub struct VerticalGridBuffers {
     /// Grid field values, aligned with `heights`.
     pub values: wgpu::Buffer,
     grid_count: usize,
-    pub(super) heights_sha256: String,
+    pub(super) heights_sha256: Option<String>,
 }
 
 impl VerticalGridBuffers {
@@ -304,7 +304,7 @@ pub fn create_vertical_grid_buffers(
         heights,
         values: value_buffer,
         grid_count: heights_agl_m.len(),
-        heights_sha256: height_geometry_sha256(heights_agl_m.iter().copied()),
+        heights_sha256: Some(height_geometry_sha256(heights_agl_m.iter().copied())),
     })
 }
 
@@ -408,7 +408,29 @@ pub fn create_vertical_shared_grid(
         heights,
         values,
         grid_count: shared_heights_agl_m.len(),
-        heights_sha256: height_geometry_sha256(shared_heights_agl_m.iter().copied()),
+        heights_sha256: Some(height_geometry_sha256(shared_heights_agl_m.iter().copied())),
+    })
+}
+
+/// Allocate the #76 column workspace for an initialized-on-device shared target.
+pub(crate) fn create_vertical_device_shared_grid(
+    ctx: &GpuContext,
+    grid_count: usize,
+) -> Result<VerticalGridBuffers, GpuVerticalError> {
+    let size = checked_byte_len(grid_count, "vertical_shared_values")?;
+    let allocate = |label| {
+        ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some(label),
+            size,
+            usage: storage_usage(),
+            mapped_at_creation: false,
+        })
+    };
+    Ok(VerticalGridBuffers {
+        heights: allocate("vertical_shared_heights"),
+        values: allocate("vertical_shared_values"),
+        grid_count,
+        heights_sha256: None,
     })
 }
 

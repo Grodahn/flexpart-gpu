@@ -707,6 +707,18 @@ fn test_forward_interior_time_deferred_failure_and_top_boundary() {
         let forcing = ForwardStepForcing::default();
         let initial = pollster::block_on(driver.test_raw_particles());
         let result = pollster::block_on(driver.run_timestep(&met, &forcing));
+        if variant == "interior" {
+            let trace = driver.test_operator_trace();
+            let stochastic = if std::env::var("FLEXPART_GPU_VALIDATION").as_deref() == Ok("1") {
+                &["hanna", "langevin"][..]
+            } else {
+                &["fused-hanna-langevin"][..]
+            };
+            assert!(trace
+                .windows(stochastic.len() + 1)
+                .any(|operators| operators[0] == "resident-petterssen"
+                    && operators[1..] == *stochastic));
+        }
         let (particles, status, metadata, values, queries) =
             pollster::block_on(driver.test_advection_state());
         if variant == "deferred-fatal" {
@@ -1805,3 +1817,6 @@ fn test_forward_mass_ledger_production() {
     )
     .unwrap();
 }
+
+#[path = "deterministic_forward_tests.rs"]
+mod deterministic_forward_tests;

@@ -77,7 +77,9 @@ class AggregateTests(unittest.TestCase):
         text = (evidence.ROOT / path).read_text()
         evidence.audit_independent_workflow(path, text, baseline)
         for changed in (text.replace(evidence.TRANSPORT_TOP_TECHNICAL_STEP, ''),
-                        text.replace('name: Technical validation gate', 'name: changed old gate')):
+                        text.replace('name: Technical validation gate', 'name: changed old gate'),
+                        text.replace(evidence.ORACLE_CI_LOAD_STEP, ''),
+                        text.replace('packages: read', 'packages: write')):
             with self.assertRaises(ValueError):
                 evidence.audit_independent_workflow(path, changed, baseline)
 

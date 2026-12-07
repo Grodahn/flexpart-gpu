@@ -129,7 +129,7 @@ PYTHONPATH=scripts/etex python scripts/interpolation/stage_shared_height_members
 docker run --rm -v "$PWD:/repo" -v "$READER_BUILD:/reader:ro" \
   -v "$READER_REPLAY:/met:ro" "$IMAGE" bash /repo/scripts/interpolation/run_era5_petterssen_oracle.sh \
   /reader /met "/repo/$RUN/oracle" > "$RUN/oracle.log" 2>&1
-FLEXPART_GPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 \
+WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 \
   FLEXPART_270_HANDOFF="$HANDOFF" FLEXPART_270_MEMBERS="$RUN/members" \
   FLEXPART_270_ORACLE="$RUN/oracle" FLEXPART_270_REPORT="$RUN/hardware.json" \
   cargo test --lib test_era5_petterssen_forward_production -- --ignored --nocapture --test-threads=1 \

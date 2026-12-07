@@ -1,4 +1,5 @@
 *.sh text eol=lf
+scripts/interpolation/era5_petterssen_oracle.f90 text eol=lf
 reference/flexpart-11.1-seedable.patch text eol=lf
 
 # Canonical fixture text participates in exact-byte provenance. Keep its

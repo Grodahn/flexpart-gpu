@@ -1,5 +1,5 @@
 {
-  "candidate_revision": "01dab94c893bd6e1bda65e23e046d945e2162555",
+  "candidate_revision": "aba4bdc8d9d83792b79d4f4b0d3792d9051c1fee",
   "evidence": {
     "adapter": {
       "adapter_class": "hardware_gpu",
@@ -25,7 +25,7 @@
       ]
     ],
     "calculation_path": "wgsl_device",
-    "candidate_executable_sha256": "e8f9b8ba4d29457c23fff966329c7b2465ed037f6376e943af64ae0dfe53b25d",
+    "candidate_executable_sha256": "2069c26842f7b21953f3d454f7b111f4c86981f98ed60bcd5d1773ed882f3895",
     "cargo_lock_sha256": "b5a94874001b6dbb2215816e9bd8d7b85d9616064342019dd313ff58f154b4d4",
     "config": {
       "capacity": 1,
@@ -123,7 +123,7 @@
       "era5-petterssen-oracle": "f2c761aac591d7d3dc954e5c77b77e805dc04be4d9c33d0c2a46ba1d2f04308b",
       "oracle.txt": "ff075211a7e591449a46401e26daaf5c70ce0387eca99b6958db2c4a5489625d"
     },
-    "oracle_link_manifest_sha256": "c2e217c1922ddf8f057f37d78d61193af2345a5f2aba2ec7793def35db2f88f6",
+    "oracle_link_manifest_sha256": "304b73f33148fc8ee26aba3e194deb1ce20ee87f1e6378d05cd3d1c5e9eb78dc",
     "oracle_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
     "reader_comparison_sha256": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
     "shader_sha256": {
@@ -289,7 +289,7 @@
               "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "linear_interior",
               "lower_index": 0,
@@ -320,7 +320,7 @@
               "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "linear_interior",
               "lower_index": 0,
@@ -351,7 +351,7 @@
               "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "linear_interior",
               "lower_index": 0,
@@ -382,7 +382,7 @@
               "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "last_endpoint",
               "lower_index": 0,
@@ -413,7 +413,7 @@
               "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "last_endpoint",
               "lower_index": 0,
@@ -444,7 +444,7 @@
               "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "last_endpoint",
               "lower_index": 0,
@@ -644,7 +644,7 @@
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
               "8651e98ed76f98080231da14953e1091ed188e8947f025db265cbd53094f4b83"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "first_endpoint",
               "lower_index": 0,
@@ -675,7 +675,7 @@
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
               "8651e98ed76f98080231da14953e1091ed188e8947f025db265cbd53094f4b83"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "first_endpoint",
               "lower_index": 0,
@@ -706,7 +706,7 @@
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
               "8651e98ed76f98080231da14953e1091ed188e8947f025db265cbd53094f4b83"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "first_endpoint",
               "lower_index": 0,
@@ -737,7 +737,7 @@
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
               "8651e98ed76f98080231da14953e1091ed188e8947f025db265cbd53094f4b83"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "linear_interior",
               "lower_index": 0,
@@ -768,7 +768,7 @@
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
               "8651e98ed76f98080231da14953e1091ed188e8947f025db265cbd53094f4b83"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "linear_interior",
               "lower_index": 0,
@@ -799,7 +799,7 @@
               "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000",
               "8651e98ed76f98080231da14953e1091ed188e8947f025db265cbd53094f4b83"
             ],
-            "target_identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+            "target_identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
             "temporal_bracket": {
               "application": "linear_interior",
               "lower_index": 0,
@@ -935,9 +935,9 @@
       }
     ],
     "target": {
-      "identity_sha256": "0d08edeab3ed4f503e706c877664f443d1892cc302bfa0d977ba9e0f84a6b074",
+      "identity_sha256": "c34eb625aac1b66493237e0b5e4170c159cf51d4dea75db5f1ae2a040dd8a80a",
       "initial_source": {
-        "device_context_identity": "0cb1196911da27641f9627e7f37e922d6efdf5d684acbab9d62366b73f5421fb",
+        "device_context_identity": "4b4456c5f36ea82b7e94be1bab527a53e2b7d1859af9ae5ea94321c6a00bf3a0",
         "geometry_identity": "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
         "geometry_provenance": {
           "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",

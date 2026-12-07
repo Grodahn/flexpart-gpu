@@ -40,6 +40,8 @@ path moves. Markdown links are the machine-readable path surface, audited by
 - Shared-height W preparation (#188): [owner](../../src/gpu/shared_height_w.rs), [interface remap](../../src/shaders/shared_height_w_remap.wgsl), [interior slopes](../../src/shaders/interior_w_slope.wgsl), [handoff](../shared-height-w-preparation.md), [device proof](../../tests/shared_height_w_gpu.rs). Reuses #184; #190 owns adoption.
 
 - Shared-height U/V preparation (#184): [owner](../../src/gpu/shared_height.rs), [kernel](../../src/shaders/shared_height_uv.wgsl), [lifecycle](../shared-height-preparation.md), [device proof](../../tests/shared_height_gpu.rs). Preparation only; #185 owns adoption.
+- Real ERA5/ETEX forward production replay (#270): [hardware test](../../src/gpu/meteorology/era5_forward_tests.rs), [original-routine probe](../../scripts/interpolation/era5_petterssen_oracle.f90), [source and replay](../research/era5-petterssen-270.md). Reuses the #264 handoff, #184/#188/#190 shared-height preparation and #173/#273 forward production driver.
+
 - Shared-height initializer search (#272): [direct pinned routine driver](../../scripts/interpolation/shared_height_initializer_oracle.f90), [ERA5 hardware proof](../../tests/shared_height_era5_gpu.rs), [source replay and results](../research/shared-height-initializer-272.md). Extends the #184 owner and reuses the #190 query handoff.
 - Shared-height full-vector queries (#190): [typed adoption](../../src/gpu/meteorology/shared_w.rs), [handoff](../shared-height-vector.md), [device/oracle proof](../../tests/shared_height_vector.rs). Reuses #184/#188 and #76/#171; production consumers remain separate.
 

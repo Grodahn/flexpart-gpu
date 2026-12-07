@@ -1820,3 +1820,7 @@ fn test_forward_mass_ledger_production() {
 
 #[path = "deterministic_forward_tests.rs"]
 mod deterministic_forward_tests;
+
+#[cfg(feature = "era5-petterssen-replay")]
+#[path = "era5_forward_tests.rs"]
+mod era5_forward_tests;

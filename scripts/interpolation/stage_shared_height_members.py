@@ -19,7 +19,7 @@ def checked(path, expected):
     return data
 
 
-def prepare(handoff_path, replay, reader_dir, rain_dir, output):
+def prepare(handoff_path, replay, reader_dir, rain_dir, output, all_reader_confirmed=False):
     # This is replay plumbing, using the existing #266 decoder and audit.
     from check_reader_envelope import compare, decode_inputs
 
@@ -31,7 +31,8 @@ def prepare(handoff_path, replay, reader_dir, rain_dir, output):
         raise ValueError("unapproved reader scope")
     output.mkdir(parents=True, exist_ok=False)
     members = {}
-    for case in CASES:
+    cases = handoff["cases"] if all_reader_confirmed else CASES
+    for case in cases:
         receipt = handoff["cases"][case]
         snapshot_path = handoff_path / case / "snapshot.json"
         motion_path = handoff_path / case / "motion.json"
@@ -43,7 +44,10 @@ def prepare(handoff_path, replay, reader_dir, rain_dir, output):
         slots = reader_source / "complete.float32"
         rain = rain_dir / f"flux{case}"
         checksums = {}
-        for path in (fort, surface, slots, rain):
+        paths = (fort, surface, slots, rain)
+        if all_reader_confirmed:
+            paths += (reader_source / "complete.grib",)
+        for path in paths:
             expected = reader["cases"][case]["sha256"][path.name]
             checked(path, expected)
             checksums[path.name] = expected
@@ -78,5 +82,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for argument in ("handoff", "vertical_replay", "reader", "rain", "output"):
         parser.add_argument(argument, type=Path)
+    parser.add_argument("--all-reader-confirmed", action="store_true",
+                        help="Stage all four #264 analyses and check the original-reader GRIBs")
     args = parser.parse_args()
-    prepare(args.handoff, args.vertical_replay, args.reader, args.rain, args.output)
+    prepare(args.handoff, args.vertical_replay, args.reader, args.rain, args.output, args.all_reader_confirmed)

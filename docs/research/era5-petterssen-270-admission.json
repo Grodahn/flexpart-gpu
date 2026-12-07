@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "issue": 270,
+  "state": "BLOCKED",
+  "candidate_revision": "4f49e9e2503915f88469632b7b2917318a85b80b",
+  "handoff_manifest_sha256": "2019abf917509eee7ab4082d11049952ab07dd0d45f62fa51032c2175f53cc2b",
+  "reader_comparison_sha256": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
+  "oracle_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+  "stages": {
+    "approved_source_and_30_handoff_receipts": "PASS",
+    "independent_reader_and_surface_pressure_check": "PASS",
+    "shared_height_target_admission": "BLOCKED",
+    "canonical_time_bracket_samples": "BLOCKED",
+    "forward_petterssen_device_execution": "BLOCKED"
+  },
+  "dependency": "Oracle-backed #184 regional target selection beyond (0,0)",
+  "initializer_pressure_threshold_pa_exclusive": 100000,
+  "cases": {
+    "1994102321": {
+      "southwest_ps_pa": 95926.390625,
+      "first_eligible_xy": [
+        44,
+        0
+      ],
+      "first_eligible_ps_pa": 100344.890625
+    },
+    "1994102400": {
+      "southwest_ps_pa": 96023.2734375,
+      "first_eligible_xy": [
+        44,
+        0
+      ],
+      "first_eligible_ps_pa": 100466.2734375
+    },
+    "1994102403": {
+      "southwest_ps_pa": 95968.109375,
+      "first_eligible_xy": [
+        44,
+        0
+      ],
+      "first_eligible_ps_pa": 100518.109375
+    },
+    "1994102406": {
+      "southwest_ps_pa": 95959.8515625,
+      "first_eligible_xy": [
+        44,
+        0
+      ],
+      "first_eligible_ps_pa": 100635.8515625
+    }
+  }
+}

@@ -82,6 +82,27 @@ fields through #76 and compares U/V/W against the original interpolant.
 The test records the actual query lanes used during Petterssen, their
 source IDs, times, weights, sample values and device status.
 
+## Hardware result
+
+The [machine-readable hardware report](../../fixtures/etex/petterssen-v1/hardware-report.json)
+records both production submissions and the terminal ledger checkpoint on an
+NVIDIA GeForce MX150 (Vulkan, NVIDIA 582.42). The 138 target heights agree
+with the original transform within the existing policy, with a maximum
+absolute error of 0.00244140625 m. All U/V/W and particle comparisons pass.
+The largest interior W difference was 1.24e-7 m/s. The final AGL height
+differed from the original-routine reference by 0.0000168 m.
+
+| UTC after step | Longitude | Latitude | Height (m AGL) |
+| --- | ---: | ---: | ---: |
+| 03:00 | −1.86995092° | 48.12623382° | 99.9953079 |
+| 03:01 | −1.86491251° | 48.12747455° | 99.9906540 |
+
+Over 120 seconds the particle moved about 748.73 m east and 275.16 m
+north in the local grid metric and descended 9.35 mm AGL. The terminal
+ledger retained 1 kg airborne from the 1 kg release, with zero exits and
+zero losses in this case. The receipt identifies the tested code commit.
+The follow-up commit only records the evidence and results.
+
 ## Replay
 
 First use the [#266](era5-reader-envelope-266.md#replay) and

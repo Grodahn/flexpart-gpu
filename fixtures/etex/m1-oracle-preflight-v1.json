@@ -79,7 +79,6 @@
   "input_equivalence": {
     "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
     "not_demonstrated_fields": [
-      "species_physics_contract",
       "meteorology.identity",
       "meteorology.coverage",
       "meteorology.candidate_transformation",

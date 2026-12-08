@@ -819,8 +819,8 @@ def build_report(case_id, case, oracle_dir):
                 "species contract oracle_physics must be an object"
             )
         species_ok = o_specnum == expected_specnum
-        if not is_real_weather:
-            species_path = oracle_dir / "SPECIES" / f"SPECIES_{expected_specnum:03d}"
+        species_path = oracle_dir / "SPECIES" / f"SPECIES_{expected_specnum:03d}"
+        if species_path.exists() or not is_real_weather:
             if not species_path.is_file():
                 fields.append(_integrity(FIELD_SPECIES_PHYSICS_CONTRACT,
                     f"missing required oracle SPECIES file: {species_path}",

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Check the frozen #277 preregistration and its fail-closed #52 audit."""
 
+from datetime import datetime, timedelta
 import json
 import struct
 import tempfile
@@ -45,7 +46,8 @@ class OraclePreflightTests(unittest.TestCase):
         for stamp, files in self.receipt["original_reader_members"].items():
             member = reader["cases"][stamp]
             self.assertEqual((member["positive_exit_code"], member["negative_exit_code"]), (0, 1))
-            self.assertEqual(files, {name: member["sha256"][name] for name in files})
+            roles = ("fort.15", "surface.grib", f"flux{stamp}", "complete.grib", "complete.float32")
+            self.assertEqual(files, {name: member["sha256"][name] for name in roles})
 
         height_report = ROOT / "fixtures/interpolation/shared-height-initializer-v1/hardware-report.json"
         heights = json.loads(height_report.read_bytes())["cases"]["era5"]["heights"]
@@ -55,6 +57,36 @@ class OraclePreflightTests(unittest.TestCase):
             struct.pack(f"<{len(declared)}f", *declared),
             struct.pack(f"<{len(heights)}f", *(row["oracle_m_agl"] for row in heights)),
         )
+
+    def test_brackets_cover_predictors_and_the_terminal_iteration(self):
+        integration = self.case["integration"]
+        start = datetime.strptime(integration["start"], "%Y%m%d%H%M%S")
+        step = timedelta(seconds=integration["dt_s"])
+        end = start + step * integration["steps"]
+        members = self.receipt["original_reader_members"]
+        observed_times = []
+        used_members = set()
+        for bracket in self.receipt["static_brackets"]:
+            left_key, right_key = bracket["members_utc"]
+            used_members.update((left_key, right_key))
+            left, right = (datetime.strptime(key, "%Y%m%d%H") for key in (left_key, right_key))
+            current, last = (
+                datetime.strptime(bracket[field], "%Y%m%d%H%M%S")
+                for field in ("current_from_utc", "current_through_utc")
+            )
+            self.assertLessEqual(current, last)
+            self.assertLessEqual(left, current)
+            self.assertLess(last, right)
+            while current <= last:
+                observed_times.append(current)
+                if current < end:
+                    self.assertLessEqual(current + step, right)
+                current += step
+
+        self.assertEqual(used_members, set(members))
+        self.assertEqual(observed_times, [
+            start + index * step for index in range(integration["steps"] + 1)
+        ])
 
     def test_staged_inputs_stay_blocked_and_mass_and_switch_mutations_fail(self):
         case_id = self.case["case_id"]
@@ -95,6 +127,14 @@ class OraclePreflightTests(unittest.TestCase):
                     field = next(f for f in report["fields"] if f["field_id"] == field_id)
                     self.assertEqual(field["status"], "mismatch")
                     target.write_bytes(original)
+
+            species = options / "SPECIES/SPECIES_024"
+            species.write_bytes(species.read_bytes() + b"\n! changed species bytes\n")
+            report = audit.evaluate_case_file(self.case_path, options)
+            self.assertEqual(report["verdict"], audit.VERDICT_MISMATCH)
+            field = next(f for f in report["fields"]
+                         if f["field_id"] == audit.FIELD_SPECIES_PHYSICS_CONTRACT)
+            self.assertEqual(field["status"], "mismatch")
 
 
 if __name__ == "__main__":

@@ -95,7 +95,12 @@ shape. Pressure is parameter 134 from the *same* `fort.15` as prepared 77
 gridded lnsp, raw eta-dot and native parameter 135 are ineligible
 substitutes. The case records the 21 UTC original [#272 target][target]
 with artificial ground. The candidate must still derive this target
-independently at runtime, and #270 owns real-driver source admission.
+independently at runtime. [#270][production] verifies source admission and
+the real GPU driver for its own release. Its Fortran probe calls original
+wind interpolants and assembles the interior Petterssen update without
+running the full original `advance` path. Its short-step position bounds
+apply to that replay. The full original #277 transport comparison still
+requires equivalent PBL and boundary semantics.
 
 The receipt freezes U/V/W probe locations, one grid node and off-node
 samples, points before and after the midnight rotation, and the two
@@ -138,7 +143,8 @@ The focused test stages COMMAND, RELEASES, OUTGRID, AGECLASSES, RECEPTORS
 and SPECIES using the existing fixture generator, selects periodic
 particle output, and checks their hashes. It verifies that the canonical
 gate refuses scoring and detects a Ãƒâ€”1000 mass change and an enabled
-turbulence switch. The hash checks bind the retained #264/#266/#272/#259
+turbulence switch, as well as replaced SPECIES bytes. The time check covers
+every current and predictor time and the terminal field bracket. The hash checks bind the retained #264/#266/#272/#259
 artifacts. [#266 replay][reader] independently regenerates and checks the
 three complete reader inputs with its analysis selectors. [#53][provenance]
 owns attribution for any future transport run. After an equivalent
@@ -162,3 +168,4 @@ code or transport output receipt.
 [thresholds]: ../../evaluation/thresholds/scientific-thresholds-v1.json
 [provenance]: ../agent/repo-map.md#validation-provenance
 [m1]: https://github.com/Grodahn/flexpart-gpu/issues/263
+[production]: era5-petterssen-270.md#independent-comparison

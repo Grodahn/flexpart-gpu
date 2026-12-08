@@ -324,6 +324,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
     let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let safe_directory = format!("safe.directory={}", repository.display());
     let fixture_path = "fixtures/meteorology/era5-etex-native-v1.json";
+    let particle_output = "fixtures/etex/m1-wind-decision-v1/partoutput_19941023233000_init.nc";
     let tracked = Command::new("git")
         .args(["-c", &safe_directory, "ls-files", "-z", "fixtures"])
         .current_dir(repository)
@@ -349,6 +350,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
                 && !path.ends_with(".grib2")
                 && !path.ends_with(".npz")
                 && !path.ends_with(".zip")
+                && *path != particle_output
                 && !(path.starts_with("fixtures/corpus/proofs/forward-mass-v1/")
                     && (path.ends_with("/header") || path.ends_with(".nc")))
         })
@@ -410,6 +412,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
             &format!("--prefix={checkout_prefix}"),
             "--",
             fixture_path,
+            particle_output,
         ])
         .current_dir(repository)
         .output()
@@ -424,6 +427,10 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
     assert_eq!(checked_out_bytes.len(), 37_544);
     assert_eq!(sha256_hex(&checked_out_bytes), REAL_DATA_FIXTURE_SHA256);
     assert!(!checked_out_bytes.windows(2).any(|pair| pair == b"\r\n"));
+    let native_output = fs::read(repository.join(particle_output)).expect("read native fixture");
+    let checked_out_output =
+        fs::read(simulated_checkout.path().join(particle_output)).expect("read native checkout");
+    assert_eq!(native_output, checked_out_output);
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

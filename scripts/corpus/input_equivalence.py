@@ -742,11 +742,11 @@ def build_report(case_id, case, oracle_dir):
         candidate_inv = {"species": case["release"]["species"]["id"], "quantity_kg": total_kg, "unit": "kg"}
         oracle_inv = {"SPECNUM_REL": o_specnum, "MASS_kg": native_mass, "unit": "kg"}
         rel_err = abs(native_mass - total_kg) / total_kg
-        if is_real_weather and o_specnum != specnum:
+        if case_id == "ETEX-MINI-013" and o_specnum != specnum:
             fields.append(_mismatch(FIELD_RELEASE_SPECIES_INVENTORY,
                 f"Expected SPECNUM_REL={specnum}, oracle has {o_specnum}.",
                 candidate_inv, {"SPECNUM_REL": o_specnum, "MASS": native_mass}, None))
-        elif is_real_weather:
+        elif case_id == "ETEX-MINI-013":
             fields.append(_not_demonstrated(FIELD_RELEASE_SPECIES_INVENTORY,
                 "The ETEX native RELEASES inventory and its derivation from the observed source require independent evidence.",
                 candidate_inv, {"SPECNUM_REL": o_specnum, "MASS": native_mass}))
@@ -819,8 +819,8 @@ def build_report(case_id, case, oracle_dir):
                 "species contract oracle_physics must be an object"
             )
         species_ok = o_specnum == expected_specnum
-        if not is_real_weather:
-            species_path = oracle_dir / "SPECIES" / f"SPECIES_{expected_specnum:03d}"
+        species_path = oracle_dir / "SPECIES" / f"SPECIES_{expected_specnum:03d}"
+        if species_path.exists() or not is_real_weather:
             if not species_path.is_file():
                 fields.append(_integrity(FIELD_SPECIES_PHYSICS_CONTRACT,
                     f"missing required oracle SPECIES file: {species_path}",
@@ -912,27 +912,10 @@ def build_report(case_id, case, oracle_dir):
         else:
             met = wind["meteorology"]
             identity = {k: met.get(k) for k in ("dataset_id", "version", "source_path", "digest", "horizontal_coord", "vertical_coord")}
-            # Digest manifest must exist when manifest:-prefixed.
-            digest = met.get("digest", "")
-            if isinstance(digest, str) and digest.startswith("manifest:"):
-                manifest_rel = digest[len("manifest:"):]
-                if not (REPO / manifest_rel).is_file():
-                    # Missing source-data digest is missing independent evidence,
-                    # not a malformed manifest: ETEX must stay
-                    # INPUT_EQUIVALENCE_NOT_DEMONSTRATED, never PASS, when its
-                    # provenance evidence is absent.
-                    fields.append(_not_demonstrated(FIELD_METEOROLOGY_IDENTITY,
-                        f"Real-weather meteorology digest manifest not found: {manifest_rel}; "
-                        f"identity {met['dataset_id']} {met['version']} lacks independent hash evidence.",
-                        identity, None))
-                else:
-                    fields.append(_equivalent(FIELD_METEOROLOGY_IDENTITY,
-                        f"Real-weather meteorology identity {met['dataset_id']} {met['version']} from {met['source_path']} with digest {digest}; source is shared, transformations compared separately.",
-                        identity, identity, None))
-            else:
-                fields.append(_equivalent(FIELD_METEOROLOGY_IDENTITY,
-                    f"Real-weather meteorology identity {met['dataset_id']} {met['version']} with sha256 digest; source is shared, transformations compared separately.",
-                    identity, identity, None))
+            fields.append(_not_demonstrated(FIELD_METEOROLOGY_IDENTITY,
+                f"Declared real-weather source {met['dataset_id']} {met['version']} with digest "
+                f"{met['digest']}; resolved candidate and oracle source bytes are not independently checked by this audit.",
+                identity, None))
     except REPORT_EVALUATION_ERRORS as exc:
         fields.append(_integrity(FIELD_METEOROLOGY_IDENTITY, str(exc)))
 
@@ -958,9 +941,10 @@ def build_report(case_id, case, oracle_dir):
             met = wind["meteorology"]
             coverage = met.get("temporal_coverage")
             # GEN._required_meteorology already verified coverage covers simulation.
-            fields.append(_equivalent(FIELD_METEOROLOGY_COVERAGE,
-                f"ERA5 temporal coverage {coverage} covers simulation {integration['start']} + {integration['total_s']}s.",
-                coverage, coverage, None))
+            fields.append(_not_demonstrated(FIELD_METEOROLOGY_COVERAGE,
+                f"Declared coverage {coverage} covers simulation {integration['start']} + "
+                f"{integration['total_s']}s; resolved member times are not checked by this audit.",
+                coverage, None))
     except REPORT_EVALUATION_ERRORS as exc:
         fields.append(_integrity(FIELD_METEOROLOGY_COVERAGE, str(exc)))
 
@@ -1066,8 +1050,7 @@ def build_report(case_id, case, oracle_dir):
                     reason, or_t, cand_t))
             else:
                 reason = (
-                    "Real-weather candidate (16 fixed AGL levels, omega-derived w) vs oracle "
-                    "(137 native hybrid levels, etadot) differ with no demonstrated equivalence mapping."
+                    "Resolved real-weather candidate and oracle transformations lack an independent equivalence mapping."
                 )
                 fields.append(_not_demonstrated(FIELD_METEOROLOGY_CANDIDATE_TRANSFORMATION,
                     f"{reason} candidate={cand_t}.", cand_t, or_t))
@@ -1149,8 +1132,8 @@ def build_report(case_id, case, oracle_dir):
                 domain, {"oracle_synthetic_grid": {"nx": 32, "ny": 32, "nz": 12}}))
         else:
             fields.append(_not_demonstrated(FIELD_DOMAIN_GRID,
-                f"Candidate meteorology domain 65x41x16 differs from oracle 137 native hybrid levels with no equivalence mapping. Declared: {rep.get('horizontal_grid')!r}.",
-                domain, {"oracle_levels": 137}))
+                f"Real-weather runtime domain equivalence is unverified. Declared: {rep.get('horizontal_grid')!r}.",
+                domain, None))
     except REPORT_EVALUATION_ERRORS as exc:
         fields.append(_integrity(FIELD_DOMAIN_GRID, str(exc)))
 
@@ -1219,9 +1202,9 @@ def build_report(case_id, case, oracle_dir):
                     {"oracle_vertical": "pinned 12-level simplified hybrid-eta"}))
         else:
             fields.append(_not_demonstrated(FIELD_VERTICAL_COORDINATE,
-                f"Candidate 16 fixed AGL levels {domain.get('wind_heights_m')} vs oracle 137 native hybrid levels; candidate omega-derived w vs oracle etadot. Declared: vertical={rep.get('vertical_coordinate')!r} wind={rep.get('wind_components')!r}. No equivalence mapping demonstrated.",
-                {"candidate_levels": domain.get("wind_heights_m"), "candidate_w": "omega-derived"},
-                {"oracle_levels": 137, "oracle_w": "etadot"}))
+                f"Real-weather runtime vertical-coordinate equivalence is unverified. "
+                f"Declared: vertical={rep.get('vertical_coordinate')!r} wind={rep.get('wind_components')!r}.",
+                {"candidate_heights_ref": domain.get("wind_heights_ref")}, None))
     except REPORT_EVALUATION_ERRORS as exc:
         fields.append(_integrity(FIELD_VERTICAL_COORDINATE, str(exc)))
 

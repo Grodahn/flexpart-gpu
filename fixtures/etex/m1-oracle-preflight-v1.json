@@ -1,0 +1,165 @@
+{
+  "state": "BLOCKED",
+  "case_id": "M1-ERA5-DET-277",
+  "case_path": "fixtures/corpus/cases/M1-ERA5-DET-277.json",
+  "case_sha256": "d2033224cba92dd49cf3676fc86406577557862d3aeca27cc0e3eb00513f6e63",
+  "repository_base": "ac689d96c07030227b70f067631b95e04f58bc24",
+  "pinned_reference": {
+    "commit": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "source_git_blobs": {
+      "src/advance_mod.f90": "8c18451026b8660db887b304d3ba23b06b6c9e55",
+      "src/getfields_mod.f90": "2e256233c3acceb73c971be7b170691f5f3d0063",
+      "src/initialise_mod.f90": "052f070f6637ad1c045f36dcf85b1511dcbdb64e",
+      "src/readoptions_mod.f90": "9d46837c8f9912d5a3eb5b6f211e3854b57f1dc1",
+      "src/timemanager_mod.f90": "2625cc29f0b79b9f2129e24b45ac32251c07e719",
+      "src/par_mod.f90": "98d831a487e77ca0daa596f5aa1c2a6b3a9e9197",
+      "src/output_mod.f90": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "src/netcdf_output_mod.f90": "a505fec06eac1616d73fb0601a64c109a84022bd"
+    }
+  },
+  "prior_evidence_sha256": {
+    "fixtures/etex/reader-envelope-v1/run-manifest.json": "cb71cda1af9feaffaed35b3f9fa7a0151e40d95bc0d87182d5fd6528491068fc",
+    "fixtures/etex/reader-envelope-v1/vertical-inputs.json": "41e2b3ba89d5b3da4d29759ba3716119327b2522fd90b9f0502eb1a80f58d7aa",
+    "fixtures/etex/reader-envelope-v1/comparison.json": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
+    "fixtures/etex/reader-envelope-v1/precipitation-audit.json": "c4770aed3279f3893815266d698f61f384ff0df6af7f806c6d033bf72f840a48",
+    "fixtures/etex/eta-w-handoff-v1/handoff-manifest.json": "2019abf917509eee7ab4082d11049952ab07dd0d45f62fa51032c2175f53cc2b",
+    "fixtures/interpolation/shared-height-initializer-v1/hardware-report.json": "341e38907add50f738db93a8be4c3148219cba0867debd45a9b26c8af0ef1b6b",
+    "fixtures/corpus/proofs/forward-mass-v1/report.json": "d5a0ed37842f64f8b99bbe976c0cafb8128f08573f1c25e9c50df087d4675395"
+  },
+  "original_reader_members": {
+    "1994102321": {
+      "fort.15": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+      "surface.grib": "e25a017a720836fa4ef45fcad57f9628fb3042fcbfb72dd0fbecea1286fc2cab",
+      "flux1994102321": "5940b23c6d6bd18432b03a0f3d36f55a4f0ec42a2517c0490022e63819c7d69c",
+      "complete.grib": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+      "complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e"
+    },
+    "1994102400": {
+      "fort.15": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+      "surface.grib": "8c13ac52fd43cce66f659e0918a11130da85cfdb8b9c353dfa10f467146cc9d0",
+      "flux1994102400": "29c1b4b4826a16ab643868ef7e5dfc9ade4800f81cdf47f8f94b57d65f9ab56e",
+      "complete.grib": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+      "complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee"
+    },
+    "1994102403": {
+      "fort.15": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+      "surface.grib": "2801580dbfd3dbd8fdeddc80759d7343b32bd34e19f49cb2dfa05922c8325e94",
+      "flux1994102403": "361268bc80abeccdc8d7e936846a442fed6903ba493d8e376366f49bb9233eec",
+      "complete.grib": "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb",
+      "complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029"
+    }
+  },
+  "verified_unused_reader_member_utc": "1994102406",
+  "static_brackets": [
+    {
+      "current_from_utc": "19941023233000",
+      "current_through_utc": "19941023234500",
+      "members_utc": [
+        "1994102321",
+        "1994102400"
+      ]
+    },
+    {
+      "current_from_utc": "19941024000000",
+      "current_through_utc": "19941024003000",
+      "members_utc": [
+        "1994102400",
+        "1994102403"
+      ]
+    }
+  ],
+  "staged_options_sha256": {
+    "COMMAND": "3c90e07e9c75c73227186f90627fc30d3324fff8620b30f2a8e3b0ae36fde3b0",
+    "RELEASES": "85521e9aacd3069746547cf754060ba47fc1df28ae9b5d6a217dc316bef30286",
+    "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+    "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+    "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+    "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "input_equivalence": {
+    "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "not_demonstrated_fields": [
+      "meteorology.identity",
+      "meteorology.coverage",
+      "meteorology.candidate_transformation",
+      "meteorology.oracle_transformation",
+      "domain_grid",
+      "vertical_coordinate",
+      "representation_differences"
+    ],
+    "scope": "Static #52 audit of #51 declaration against staged options. No resolved transport inputs or outputs."
+  },
+  "physics_blocker": {
+    "original": "PBL diagnosis and PBL-dependent transport retained with LTURBULENCE=0; predictor and corrector reflect below-ground z using h.",
+    "candidate": "#273 skips PBL and clamps the lower transport bound to 0 m AGL.",
+    "original_initial_pbl_branch": "REQUIRED_BY_SOURCE_FOR_DECLARED_10_M_AGL_AND_100_M_MINIMUM_HMIX",
+    "below_ground_crossing_in_case": "NOT_OBSERVED"
+  },
+  "full_original_execution": {
+    "status": "NOT_RUN",
+    "reason": "Original operator equivalence gate blocked. No run command, full executable hash, exit code or raw trajectory artifacts for this case."
+  },
+  "comparison_plan": {
+    "wind_probes_lon_lat_z_m_agl_utc": [
+      [
+        -2,
+        48,
+        10,
+        "19941023233000"
+      ],
+      [
+        -2,
+        48.058,
+        10,
+        "19941023234500"
+      ],
+      [
+        -2,
+        48.058,
+        10,
+        "19941024000000"
+      ],
+      [
+        -1.875,
+        48.125,
+        100,
+        "19941024001500"
+      ],
+      [
+        -2,
+        48,
+        100,
+        "19941024003000"
+      ]
+    ],
+    "particle_snapshots_utc": [
+      "19941024000000",
+      "19941024003000"
+    ],
+    "release_inventory_utc": "19941023233000",
+    "required_particle_fields": [
+      "release identity",
+      "longitude",
+      "latitude",
+      "height AGL",
+      "status and exit time or interval",
+      "mass kg"
+    ],
+    "required_mass_terms": [
+      "represented release kg",
+      "live kg",
+      "regional exit kg",
+      "wet/dry deposition kg",
+      "decay kg",
+      "unexplained residual kg"
+    ],
+    "trajectory_tolerance": "OPEN_SCIENTIFIC_PREREQUISITE",
+    "mass_budget_contract": {
+      "owner": "https://github.com/Grodahn/flexpart-gpu/issues/263",
+      "scope": "stable loss-disabled production path, per species and total",
+      "identity": "injected = airborne + explicit exits",
+      "max_relative_error": 0.0001,
+      "small_transfer_policy": "Use the scaled absolute checks referenced by #263 work package E and #38."
+    }
+  }
+}

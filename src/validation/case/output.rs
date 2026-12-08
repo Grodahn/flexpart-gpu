@@ -424,10 +424,7 @@ mod tests {
     }
 
     #[test]
-    fn migrated_cases_keep_their_output_direction_semantics() {
-        // Synthetic cases run forward with LOUTSTEP=1800 / LOUTAVER=1800 /
-        // LOUTSAMPLE=300; ETEX-MINI-013 uses the real ETEX window
-        // (LOUTSTEP=10800 / LOUTAVER=10800 / LOUTSAMPLE=900).
+    fn checked_in_cases_keep_their_output_direction_semantics() {
         for case_id in ALL_CHECKED_IN_CASES {
             let manifest = load_checked_in_case(case_id);
             assert_eq!(
@@ -440,15 +437,20 @@ mod tests {
                 1,
                 "{case_id} ldirect mapping"
             );
-            if *case_id == "ETEX-MINI-013" {
-                assert_eq!(manifest.output.interval_s, 10800, "{case_id}");
-                assert_eq!(manifest.output.averaging_window_s, 10800, "{case_id}");
-                assert_eq!(manifest.output.sampling_interval_s, 900, "{case_id}");
-            } else {
-                assert_eq!(manifest.output.interval_s, 1800, "{case_id}");
-                assert_eq!(manifest.output.averaging_window_s, 1800, "{case_id}");
-                assert_eq!(manifest.output.sampling_interval_s, 300, "{case_id}");
-            }
+            let (interval_s, averaging_window_s, sampling_interval_s) = match *case_id {
+                "ETEX-MINI-013" => (10800, 10800, 900),
+                "M1-ERA5-DET-277" => (1800, 1800, 900),
+                _ => (1800, 1800, 300),
+            };
+            assert_eq!(manifest.output.interval_s, interval_s, "{case_id}");
+            assert_eq!(
+                manifest.output.averaging_window_s, averaging_window_s,
+                "{case_id}"
+            );
+            assert_eq!(
+                manifest.output.sampling_interval_s, sampling_interval_s,
+                "{case_id}"
+            );
             assert_eq!(
                 manifest.output.quantity,
                 OutputQuantity::TimeAveragedMassConcentrationKgM3,

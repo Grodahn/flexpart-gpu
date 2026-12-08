@@ -1,0 +1,383 @@
+{
+  "schema_version": 2,
+  "case_id": "M1-ERA5-DET-277",
+  "description": "Preregistered regional ERA5 Complete Petterssen preflight at the ETEX-1 site. Original deterministic operator equivalence is blocked.",
+  "domain": {
+    "nx": 65,
+    "ny": 41,
+    "nz": 138,
+    "dx_deg": 0.25,
+    "dy_deg": 0.25,
+    "xlon0_deg": -8,
+    "ylat0_deg": 43,
+    "horizontal_ref": "geographic_lon_lat_degrees",
+    "wind_heights_m": [
+      0.0,
+      10.046987,
+      31.11921,
+      54.19715,
+      79.45021,
+      107.07381,
+      137.27522,
+      170.29253,
+      206.35727,
+      245.7258,
+      288.67725,
+      335.50247,
+      386.5117,
+      442.03143,
+      502.4045,
+      567.99304,
+      639.16833,
+      716.3172,
+      799.8336,
+      890.1277,
+      987.6101,
+      1092.7013,
+      1205.8328,
+      1327.4401,
+      1457.9324,
+      1597.6813,
+      1747.0256,
+      1906.3011,
+      2075.8018,
+      2255.7336,
+      2446.2046,
+      2647.2297,
+      2858.719,
+      3080.4807,
+      3312.1912,
+      3553.4253,
+      3803.6284,
+      4062.1128,
+      4328.1084,
+      4600.7007,
+      4878.7764,
+      5161.2017,
+      5446.5024,
+      5733.0205,
+      6019.708,
+      6306.231,
+      6592.6045,
+      6878.818,
+      7164.8086,
+      7450.484,
+      7735.751,
+      8020.5586,
+      8304.921,
+      8588.923,
+      8872.7295,
+      9156.582,
+      9440.837,
+      9725.958,
+      10012.418,
+      10300.713,
+      10591.445,
+      10885.102,
+      11181.821,
+      11481.343,
+      11783.22,
+      12087.532,
+      12394.274,
+      12703.193,
+      13014.117,
+      13326.865,
+      13641.246,
+      13957.131,
+      14274.451,
+      14593.351,
+      14914.085,
+      15236.593,
+      15560.793,
+      15887.008,
+      16215.471,
+      16546.094,
+      16879.137,
+      17215.508,
+      17555.637,
+      17899.27,
+      18246.238,
+      18597.314,
+      18954.16,
+      19320.44,
+      19699.58,
+      20091.422,
+      20494.01,
+      20906.307,
+      21328.44,
+      21761.316,
+      22205.99,
+      22663.021,
+      23134.277,
+      23621.209,
+      24124.271,
+      24643.488,
+      25179.29,
+      25732.486,
+      26303.29,
+      26891.482,
+      27498.94,
+      28129.484,
+      28787.287,
+      29473.012,
+      30184.834,
+      30922.701,
+      31689.389,
+      32486.443,
+      33311.746,
+      34165.055,
+      35052.445,
+      35984.555,
+      36971.742,
+      38022.414,
+      39141.258,
+      40330.266,
+      41598.227,
+      42955.047,
+      44396.594,
+      45911.05,
+      47491.5,
+      49136.305,
+      50847.348,
+      52627.5,
+      54476.676,
+      56388.324,
+      58352.633,
+      60362.434,
+      62417.32,
+      64530.223,
+      66702.586,
+      68941.88,
+      71299.68,
+      76551.22
+    ],
+    "wind_heights_ref": "agl"
+  },
+  "release": {
+    "geometry": {
+      "kind": "point",
+      "lon_deg": -2,
+      "lat_deg": 48.058,
+      "z_m": 10
+    },
+    "vertical_ref": "agl",
+    "timing": {
+      "kind": "instant",
+      "at": "19941023233000"
+    },
+    "species": {
+      "id": "SPECIES_024",
+      "physics_contract": {
+        "profile": "species_024_inert_v1",
+        "id": "species-024-inert-v1",
+        "version": 1,
+        "path": "reference/species-physics/species-024-inert-v1.json",
+        "git_blob_sha": "21dd5ccd2b616642be9e3989e9b7444774d97fd9"
+      }
+    },
+    "inventory": {
+      "quantity_kg": 16,
+      "unit": "kg"
+    },
+    "particle_count": 16,
+    "mass_kg_per_particle": 1
+  },
+  "wind": {
+    "profile": "real_weather",
+    "meteorology": {
+      "dataset_id": "era5-complete-etex-reader-envelope-v1",
+      "version": "reader-envelope-v1",
+      "source_path": "fixtures/etex/native-mini/",
+      "digest": "manifest:fixtures/etex/reader-envelope-v1/run-manifest.json",
+      "temporal_coverage": [
+        "19941023210000",
+        "19941024030000"
+      ],
+      "horizontal_coord": "geographic_lon_lat_degrees",
+      "vertical_coord": "era5_native_hybrid_137_levels",
+      "required_fields": [
+        "u",
+        "v",
+        "temperature",
+        "specific_humidity",
+        "surface_pressure",
+        "prepared_interface_pressure_motion",
+        "geopotential_at_surface",
+        "2m_temperature",
+        "2m_dewpoint_temperature",
+        "10m_u_component_of_wind",
+        "10m_v_component_of_wind",
+        "large_scale_precipitation",
+        "convective_precipitation"
+      ],
+      "candidate_transformation": {
+        "description": "Source-matched #264 typed snapshot/motion pair, #30 geometric W, #184/#188 shared-height preparation and #76/#171 samples. Real driver admission is owned by #270.",
+        "script": "scripts/etex/audit_eta_w_handoff.py",
+        "version": "eta-w-handoff-v1"
+      },
+      "oracle_transformation": {
+        "description": "Pristine flex_extract fort.15 with spectral surface pressure and prepared interface motion, then #266 ancillary/rain envelope, original readwind_ecmwf and non-ETA verttransform_ecmwf.",
+        "script": "scripts/etex/check_reader_envelope.py",
+        "version": "reader-envelope-v1"
+      }
+    }
+  },
+  "surface": null,
+  "integration": {
+    "start": "19941023233000",
+    "dt_s": 900,
+    "steps": 4,
+    "total_s": 3600
+  },
+  "physics_switches": {
+    "turbulence": false,
+    "convection": false,
+    "dry_deposition": false,
+    "wet_deposition": false,
+    "decay": false
+  },
+  "simulation_direction": "forward",
+  "output": {
+    "interval_s": 1800,
+    "averaging_window_s": 1800,
+    "sampling_interval_s": 900,
+    "quantity": "time_averaged_mass_concentration_kg_m3"
+  },
+  "units": {
+    "wind": "m/s",
+    "pressure": "Pa",
+    "temperature": "K",
+    "heat_flux": "W/m2",
+    "height": "m",
+    "mass": "kg",
+    "time": "s",
+    "concentration": "kg/m3",
+    "inv_obukhov": "1/m"
+  },
+  "validation_definition_refs": {
+    "metric_contracts": [
+      {
+        "id": "evaluation-metrics",
+        "version": "report-schema-1.0.0",
+        "path": "scripts/evaluate/metrics.py"
+      }
+    ],
+    "threshold_contracts": [
+      {
+        "id": "scientific-thresholds",
+        "version": "v1",
+        "path": "evaluation/thresholds/scientific-thresholds-v1.json"
+      },
+      {
+        "id": "corpus-thresholds",
+        "version": "1",
+        "path": "fixtures/corpus/thresholds.json"
+      }
+    ]
+  },
+  "stochastic": {
+    "candidate_philox": null,
+    "oracle_seed": {
+      "kind": "pristine-oracle",
+      "repetitions": 1,
+      "strategy": null,
+      "mode": "default",
+      "seed": null
+    }
+  },
+  "execution_profile": {
+    "id": "flexpart-11.1-single-thread",
+    "version": 1,
+    "manifest_path": "reference/flexpart-11.1.json"
+  },
+  "candidate_physics_profile": {
+    "id": "candidate-forward-timeloop-v1",
+    "version": 1,
+    "manifest_path": "reference/candidate-physics/candidate-forward-timeloop-v1.json"
+  },
+  "oracle_command_overrides": {
+    "turbulence_formulation": "fixed_sync_w",
+    "lturbulence": 0,
+    "ctl": -5,
+    "ifine": 1,
+    "lconvection": 0,
+    "lsynctime_s": 900
+  },
+  "expected_artifacts": {
+    "required": [
+      {
+        "id": "candidate.raw",
+        "producer": "candidate",
+        "class": "raw_model_output"
+      },
+      {
+        "id": "candidate.decoded",
+        "producer": "candidate",
+        "class": "decoded_model_output"
+      },
+      {
+        "id": "oracle.raw",
+        "producer": "oracle",
+        "class": "raw_model_output"
+      },
+      {
+        "id": "oracle.decoded",
+        "producer": "oracle",
+        "class": "decoded_model_output"
+      },
+      {
+        "id": "comparison.report",
+        "producer": "validation_pipeline",
+        "class": "comparison_report"
+      },
+      {
+        "id": "run.manifest",
+        "producer": "validation_pipeline",
+        "class": "run_manifest"
+      }
+    ]
+  },
+  "representation_differences": {
+    "vertical_coordinate": "137 native hybrid levels and 138 W interfaces; compare on the first member's original #272 138-slot shared AGL target (including ground). Runtime derives the target independently.",
+    "horizontal_grid": "Same regional 65x41 source grid. Original reader reverses native scans and uses grid indices; candidate uses canonical geographic coordinates and normalized order.",
+    "temporal_resolution": "900 s fixed sync on both sides; old bracket reaches 00:00 in the predictor, terminal/current evaluation uses strict-right field selection.",
+    "wind_components": "Oracle non-ETA conversion and remap; candidate #30 pressure motion to upward geometric W then #184/#188 remap. Both require parameter 134 from the same fort.15 as prepared 77.",
+    "pbl_diagnostics": "Original calcpar and PBL-dependent transport/ground reflection remain reachable with LTURBULENCE=0; #273 omits PBL and clamps the lower AGL bound.",
+    "known_input_equivalence_limitations": [
+      {
+        "code": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+        "description": "No paired resolved transport forcing, no demonstrated equivalent original PBL/boundary semantics, and no M1 trajectory or exit tolerance contract."
+      }
+    ]
+  },
+  "require_source_containment": true,
+  "notes": [
+    "One ETEX-site probe, independent of candidate trajectories. Instantaneous 10 m AGL and 16 kg of inert SPECIES_024 are preflight parameters.",
+    "The declared AGL vector is the #272 original result for the 21 UTC first member and is used only for preregistration. The driver must independently derive its run-owned target.",
+    "Particle snapshot requests at 00:00 and 00:30 UTC are separate from the concentration window semantics declared in output. See docs/research/m1-oracle-preflight-277.md."
+  ],
+  "output_grid": {
+    "nx": 64,
+    "ny": 40,
+    "nz": 5,
+    "dx_deg": 0.25,
+    "dy_deg": 0.25,
+    "xlon0_deg": -8,
+    "ylat0_deg": 43,
+    "horizontal_ref": "geographic_lon_lat_degrees",
+    "heights_m": [
+      100,
+      500,
+      1000,
+      2000,
+      5000
+    ],
+    "heights_ref": "agl"
+  },
+  "oracle_execution": "required",
+  "oracle_meteorology_profile": {
+    "id": "real-weather-manifest-v1",
+    "version": 1,
+    "manifest_path": "reference/oracle-meteorology/real-weather-manifest-v1.json"
+  }
+}

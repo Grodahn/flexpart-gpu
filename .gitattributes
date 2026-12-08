@@ -26,3 +26,7 @@ fixtures/meteorology/ifs-open-audit-v1/*.grib2 binary
 # #259 retains native FLEXPART binary records and NetCDF output.
 fixtures/corpus/proofs/forward-mass-v1/*/header binary
 fixtures/corpus/proofs/forward-mass-v1/*/*.nc binary
+
+# #280 hashes the original source list and retains the native NetCDF trace.
+fixtures/etex/m1-wind-decision-v1/source.sha256 text eol=lf
+fixtures/etex/m1-wind-decision-v1/*.nc binary

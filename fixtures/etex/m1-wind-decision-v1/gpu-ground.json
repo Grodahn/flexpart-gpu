@@ -1,0 +1,66 @@
+{
+  "check": "PASS",
+  "controlled_lower_boundary_equivalence": "FAIL",
+  "candidate_transport_base_revision": "6924ad00d0c4ec9148ac300c64833266ba0d4179",
+  "test": "test_m1_deterministic_ground_control",
+  "shader_sha256": {
+    "src/shaders/advection_predictor_query.wgsl": "be39ce4ef71fe3570dd906df3f576556121303b9416fe02ec5e8447c5361f9ab",
+    "src/shaders/advection_corrector.wgsl": "759c47fdb5a5bcd80e7f956574de808413925a4872d8373b1952a8b5ec409856"
+  },
+  "controls": [
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "final_m": 10.0,
+      "name": "no crossing",
+      "predictor_query_m": 10.0,
+      "w0_m_s": 0.0,
+      "w1_m_s": 0.0
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "final_m": 0.0,
+      "name": "predictor crossing",
+      "predictor_query_m": 0.0,
+      "w0_m_s": -0.03125,
+      "w1_m_s": -0.03125
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "final_m": 0.0,
+      "name": "corrector crossing",
+      "predictor_query_m": 10.0,
+      "w0_m_s": 0.0,
+      "w1_m_s": -0.03125
+    }
+  ]
+}

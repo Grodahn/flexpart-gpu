@@ -741,3 +741,100 @@ fn mixed_lifecycle(
     }
     evidence
 }
+
+#[test]
+fn test_m1_deterministic_ground_control() {
+    pollster::block_on(async {
+        let grid = GridDomain {
+            xlon0: 0.0,
+            ylat0: 0.0,
+            dx: 1.0,
+            dy: 1.0,
+            nx: 2,
+            ny: 2,
+        };
+        let snapshots = sources(0, 1);
+        let runtimes = snapshots
+            .each_ref()
+            .map(|s| runtime(s, "#280 controlled shared W"));
+        let mut transport = gas_settling(1);
+        transport.species[0].particle_density_kg_m3 = None;
+        let species = transport.species.clone();
+        let config = ForwardTimeLoopConfig {
+            transport_settling: Some(transport),
+            start_timestamp: timestamp(0),
+            end_timestamp: timestamp(900),
+            timestep_seconds: 900,
+            sync_particle_store_each_step: false,
+            collect_deposition_probabilities_each_step: false,
+            ..Default::default()
+        };
+        let release = crate::config::ReleaseConfig::parse_many(
+            "ID=ground,START=20240101000000,END=20240101000000,LON_MIN=0.25,LON_MAX=0.25,LAT_MIN=0.25,LAT_MAX=0.25,Z1=10,Z2=10,VERTICAL_REF=agl,PARTICLES=1,MASS_SPECIES='1'",
+            std::path::Path::new("ground/RELEASES"),
+        )
+        .unwrap();
+        let release =
+            crate::config::ReleaseConfig::normalize_forward_mass(&release, &species).unwrap();
+        for (name, w0, w1, query_z, final_z) in [
+            ("no crossing", 0.0, 0.0, 10.0, 10.0),
+            ("predictor crossing", -0.03125, -0.03125, 0.0, 0.0),
+            ("corrector crossing", 0.0, -0.03125, 10.0, 0.0),
+        ] {
+            let mut driver = ForwardTimeLoopDriver::new_with_mode(
+                config.clone(),
+                &release,
+                &species,
+                grid.clone(),
+                1,
+                crate::simulation::ForwardTimeLoopMode::DeterministicAdvectionOnly,
+            )
+            .await
+            .expect("required #280 WGSL adapter");
+            let ctx = driver.meteorology_context();
+            let source = bracket(ctx, snapshots.each_ref(), runtimes.each_ref());
+            let mut slot = CanonicalMeteorologySlot::default();
+            let prepared = driver
+                .prepare_canonical_meteorology(source, &mut slot)
+                .unwrap();
+            let owners = Arc::clone(prepared.resources());
+            let ctx = prepared.context();
+            let adapter = GpuAdapterEvidence::from_context(ctx);
+            // The member timestamps are 0 and 3600 s. The predicted query is at 900 s.
+            for (member, member_w) in owners.fields()[0]
+                .members
+                .iter()
+                .zip([w0, w0 + 4.0 * (w1 - w0)])
+            {
+                let uv = member.prepared_uv.as_ref().unwrap();
+                upload_control(ctx, uv.u(), &[0.0; 16]);
+                upload_control(ctx, uv.v(), &[0.0; 16]);
+                upload_control(
+                    ctx,
+                    member.prepared_w.as_ref().unwrap().w(),
+                    &[member_w; 16],
+                );
+            }
+            drop(prepared);
+            driver
+                .run_timestep(owners.as_ref(), &ForwardStepForcing::default())
+                .await
+                .unwrap();
+            driver.finalize().await.unwrap();
+            let (particles, status, _, values, queries) = driver.test_advection_state().await;
+            assert_eq!(values[2], w0, "{name}");
+            assert_eq!(values[5], w1, "{name}");
+            assert_eq!(queries[0].height_agl_m, 10.0, "{name}");
+            assert_eq!(queries[1].height_agl_m, query_z, "{name}");
+            assert_eq!(particles[0].pos_z, final_z, "{name}");
+            assert!(status.chunks_exact(2).all(|batch| batch[0] == 0));
+            println!(
+                "M1_GPU_CONTROL {}",
+                json!({
+                    "name": name, "adapter": adapter, "w0_m_s": values[2], "w1_m_s": values[5],
+                    "predictor_query_m": queries[1].height_agl_m, "final_m": particles[0].pos_z
+                })
+            );
+        }
+    });
+}

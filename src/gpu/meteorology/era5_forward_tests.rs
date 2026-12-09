@@ -681,3 +681,6 @@ fn test_era5_petterssen_forward_production() {
         std::panic::resume_unwind(error);
     }
 }
+
+#[path = "era5_frozen_wind_tests.rs"]
+mod era5_frozen_wind_tests;

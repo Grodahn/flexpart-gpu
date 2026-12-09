@@ -1,0 +1,2986 @@
+{
+  "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+  },
+  "brackets": [
+    {
+      "field_ids": [
+        "wind_u",
+        "wind_v",
+        "vertical_velocity"
+      ],
+      "geometry_identity": [
+        "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+        "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+      ],
+      "geometry_provenance": [
+        {
+          "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+          "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+          "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+          "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+          "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+          "source_level_count": 137,
+          "source_schema_id": "flexpart-gpu.canonical-meteorology",
+          "source_schema_version": 1,
+          "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+          "source_vertical_ordering": "increasing",
+          "terrain_reference": "above_mean_sea_level",
+          "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+        },
+        {
+          "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+          "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+          "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+          "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+          "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+          "source_level_count": 137,
+          "source_schema_id": "flexpart-gpu.canonical-meteorology",
+          "source_schema_version": 1,
+          "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+          "source_vertical_ordering": "increasing",
+          "terrain_reference": "above_mean_sea_level",
+          "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+        }
+      ],
+      "motion_provenance": [
+        {
+          "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+          "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+          "output_vertical_staggering": "level_interface",
+          "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+          "source_kind": "pressure_velocity_omega",
+          "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+          "source_sign": "positive_pressure_increasing",
+          "source_unit": "pascal_per_second",
+          "source_vertical_staggering": "level_interface"
+        },
+        {
+          "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+          "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+          "output_vertical_staggering": "level_interface",
+          "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+          "source_kind": "pressure_velocity_omega",
+          "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+          "source_sign": "positive_pressure_increasing",
+          "source_unit": "pascal_per_second",
+          "source_vertical_staggering": "level_interface"
+        }
+      ],
+      "source_snapshot_sha256": [
+        "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+        "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013"
+      ],
+      "source_times": [
+        {
+          "calendar": "gregorian",
+          "epoch_seconds": 782946000
+        },
+        {
+          "calendar": "gregorian",
+          "epoch_seconds": 782956800
+        }
+      ]
+    },
+    {
+      "field_ids": [
+        "wind_u",
+        "wind_v",
+        "vertical_velocity"
+      ],
+      "geometry_identity": [
+        "snapshot=16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+        "snapshot=96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+      ],
+      "geometry_provenance": [
+        {
+          "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+          "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+          "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+          "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+          "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+          "source_level_count": 137,
+          "source_schema_id": "flexpart-gpu.canonical-meteorology",
+          "source_schema_version": 1,
+          "source_snapshot_sha256": "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+          "source_vertical_ordering": "increasing",
+          "terrain_reference": "above_mean_sea_level",
+          "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+        },
+        {
+          "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+          "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+          "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+          "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+          "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+          "source_level_count": 137,
+          "source_schema_id": "flexpart-gpu.canonical-meteorology",
+          "source_schema_version": 1,
+          "source_snapshot_sha256": "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b",
+          "source_vertical_ordering": "increasing",
+          "terrain_reference": "above_mean_sea_level",
+          "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+        }
+      ],
+      "motion_provenance": [
+        {
+          "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+          "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+          "output_vertical_staggering": "level_interface",
+          "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+          "source_kind": "pressure_velocity_omega",
+          "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+          "source_sign": "positive_pressure_increasing",
+          "source_unit": "pascal_per_second",
+          "source_vertical_staggering": "level_interface"
+        },
+        {
+          "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+          "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+          "output_vertical_staggering": "level_interface",
+          "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+          "source_kind": "pressure_velocity_omega",
+          "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+          "source_sign": "positive_pressure_increasing",
+          "source_unit": "pascal_per_second",
+          "source_vertical_staggering": "level_interface"
+        }
+      ],
+      "source_snapshot_sha256": [
+        "16a154b2d65039af5cba77daf498eadbf063739d7e542dec603b731293a19013",
+        "96004c3482292de4ea722b8bec81c5f4e7433224447550de3f3179c53424ba4b"
+      ],
+      "source_times": [
+        {
+          "calendar": "gregorian",
+          "epoch_seconds": 782956800
+        },
+        {
+          "calendar": "gregorian",
+          "epoch_seconds": 782967600
+        }
+      ]
+    }
+  ],
+  "calculation_path": "wgsl_device",
+  "candidate_executable_sha256": "5f2327863f4664ec028263b042f5692c62173325cc3bf43fd4a6687c5af3aa49",
+  "candidate_revision": "907b54441bddaffc9efecd109ab38b11305f5a16",
+  "case_id": "M1-ERA5-DET-277",
+  "gpu_execution_evidence": {
+    "candidate": {
+      "implementation_id": "canonical-resident-wind/component-error-in-limit-units",
+      "input_sha256": "bbcec7a399261acd081812f3920536085fe4e3315d28a6fa067d8c296adf521c",
+      "revision": "907b54441bddaffc9efecd109ab38b11305f5a16",
+      "shader_sha256": "a64326e68861893fabcd2152c9d36f544bfeff74382d781c990179b12318da19"
+    },
+    "case_id": "M1-ERA5-DET-277",
+    "comparison": {
+      "candidate_value_count": 24,
+      "compared_value_count": 24,
+      "first_failure": null,
+      "max_absolute_error": 0.021849591519701582,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 24,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "71815a90fbdb0464345bfba859a189efa53df1024e87bf2ddccce1cba2b56f0b",
+      "implementation_id": "FLEXPART-11.1 adv_in_pbl and interpol_wind_short",
+      "output_sha256": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9",
+      "revision": "c70586c2b7f5258850705325881c61f557ea9bd8"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "input": {
+    "case_sha256": "d2033224cba92dd49cf3676fc86406577557862d3aeca27cc0e3eb00513f6e63",
+    "cases": [
+      "1994102321",
+      "1994102400",
+      "1994102403"
+    ],
+    "complete_envelope_sha256": [
+      "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+      "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+      "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+    ],
+    "handoff_sha256": "2019abf917509eee7ab4082d11049952ab07dd0d45f62fa51032c2175f53cc2b",
+    "height_reference_sha256": "ff075211a7e591449a46401e26daaf5c70ce0387eca99b6958db2c4a5489625d",
+    "original_decision_sha256": "ad2947af17cebef7f616a3bf4ce33ac5f76bc0eddb3558cf8bdbd096b14cb4e8",
+    "original_executable_sha256": "71815a90fbdb0464345bfba859a189efa53df1024e87bf2ddccce1cba2b56f0b",
+    "original_manifest_sha256": "bfb39d2cdf0e4e5e55346820fbf77892797d801822ad376f200ab713fd5e369a",
+    "original_run_execution_id": "534d7956431fe5e51587983f905abd2dcbfa4dedb3d5406160ce990443ec377c",
+    "original_trace_sha256": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9",
+    "preflight_sha256": "db6f33119ae247d3c4a20436f268910a981b7fbbb511d913badb08b8e78ec509",
+    "pressure_representation": "same_fort15_parameter_134_pa",
+    "reader_comparison_sha256": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
+    "reader_uv_sha256": [
+      "ca195bafd72f3fe98e26aac205ef76a1c0243deb9179a67d4b4b7e35ea3b7b5a",
+      "6f7734110856c17fd6726dd8a4ae5ec5a6e8b2c522c44277f4c58a97527ee156",
+      "765b7e33fc491e96a4c8825da1d0d842c9fba039953e1d8125f827ce38502fcd"
+    ],
+    "staged_manifest_sha256": "b0ddfe685f261cf6ff9936c3768043672d95d8014c03871c59a7b9cc2c554240",
+    "staged_members": [
+      {
+        "candidate_snapshot_sha256": "a5f5e3d46a982adbfaf9d18310421d66ec29cdf8029fcdd35ec32c596d65b57a",
+        "fort15_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+        "motion_sha256": "341a764a698a0ba30ab912b8b29e26b00de2b8de06c12c24d4450557a4a2818c",
+        "reader_slots_sha256": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+        "shape": {
+          "interfaces": 138,
+          "model_levels": 137,
+          "points": 2665
+        },
+        "snapshot_sha256": "a13ac3ca4ce7d83c6b98a5d17b9f52e08892da5f09b84d5556c9ea63b0f3a353",
+        "sources_sha256": {
+          "complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+          "complete.grib": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+          "flux1994102321": "5940b23c6d6bd18432b03a0f3d36f55a4f0ec42a2517c0490022e63819c7d69c",
+          "fort.15": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+          "surface.grib": "e25a017a720836fa4ef45fcad57f9628fb3042fcbfb72dd0fbecea1286fc2cab"
+        }
+      },
+      {
+        "candidate_snapshot_sha256": "fcecac751fe54e963c7af41bccec3d3eea4325d730ca9ac8027ad36745efa43c",
+        "fort15_sha256": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+        "motion_sha256": "5de12a86280aab8d8bff67d9e5b1c355e1c1a746a128cfe53d0d9579552e0b00",
+        "reader_slots_sha256": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+        "shape": {
+          "interfaces": 138,
+          "model_levels": 137,
+          "points": 2665
+        },
+        "snapshot_sha256": "b906003140499642e5f67866f33b92731a8631dac4ac9d1859d6d68c237941b4",
+        "sources_sha256": {
+          "complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+          "complete.grib": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+          "flux1994102400": "29c1b4b4826a16ab643868ef7e5dfc9ade4800f81cdf47f8f94b57d65f9ab56e",
+          "fort.15": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+          "surface.grib": "8c13ac52fd43cce66f659e0918a11130da85cfdb8b9c353dfa10f467146cc9d0"
+        }
+      },
+      {
+        "candidate_snapshot_sha256": "331ae8ff1ea0d38086785645a755ccab4ab2c01f095ad843c2feca58332e3d50",
+        "fort15_sha256": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+        "motion_sha256": "be141b8c843321e000ce47ccfcc5bce1912ba4610e0aa559ede0f69672682e12",
+        "reader_slots_sha256": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+        "shape": {
+          "interfaces": 138,
+          "model_levels": 137,
+          "points": 2665
+        },
+        "snapshot_sha256": "046ff246985ceaf88bee19ad3d605cb9fee54322d88d9ba3f0fb863b6aa9d5da",
+        "sources_sha256": {
+          "complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+          "complete.grib": "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb",
+          "flux1994102403": "361268bc80abeccdc8d7e936846a442fed6903ba493d8e376366f49bb9233eec",
+          "fort.15": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+          "surface.grib": "2801580dbfd3dbd8fdeddc80759d7343b32bd34e19f49cb2dfa05922c8325e94"
+        }
+      }
+    ]
+  },
+  "input_sha256": "bbcec7a399261acd081812f3920536085fe4e3315d28a6fa067d8c296adf521c",
+  "max_absolute_error_m_s": {
+    "u": 9.5367431640625e-7,
+    "v": 2.9802322387695312e-8,
+    "w": 3.321474650874734e-9
+  },
+  "negative_controls": [
+    "wrong_source_hash",
+    "foreign_geometry",
+    "missing_w_motion",
+    "missing_or_stale_prepared_w",
+    "wrong_midnight_bracket",
+    "out_of_bracket_time",
+    "missing_gpu_output",
+    "nonfinite_gpu_output",
+    "invalid_gpu_status"
+  ],
+  "oracle_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+  "output_sha256": "f625218f2f000dd8b27102766d7066c9bc03dd3605424e57df0584b9a39cd4ca",
+  "paired_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+  "queries": [
+    {
+      "bracket_epoch_seconds": [
+        782946000,
+        782956800
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_u",
+          "gpu_m_s": 4.311073303222656,
+          "limit_m_s": 0.00004411073303222656,
+          "original_m_s": 4.311073303222656,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 2.9802322387695312e-8,
+          "field": "wind_v",
+          "gpu_m_s": 0.3314858675003052,
+          "limit_m_s": 4.314858675003052e-6,
+          "original_m_s": 0.3314858376979828,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 3.321474650874734e-9,
+          "field": "vertical_velocity",
+          "gpu_m_s": 0.00003414774255361408,
+          "limit_m_s": 1.000341477425536e-6,
+          "original_m_s": 0.000034144421078963205,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.0,
+        "fraction_y": 0.23199462890625,
+        "height_agl_m": 10.0,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -2.0,
+        48.05799865722656
+      ],
+      "original_target_bounds_m_agl": [
+        0.0,
+        10.04698657989502
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.0,
+        20.23199462890625,
+        10.0
+      ],
+      "routine": "adv_in_pbl",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9000.0,
+              "dt2_seconds": 1800.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082782800
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9000.0,
+              "dt2_seconds": 1800.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1051310212
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9000.0,
+              "dt2_seconds": 1800.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 940521948
+        }
+      ],
+      "stage": "current_pbl",
+      "state": "PASS",
+      "time_epoch_seconds": 782955000
+    },
+    {
+      "bracket_epoch_seconds": [
+        782946000,
+        782956800
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_u",
+          "gpu_m_s": 4.2643303871154785,
+          "limit_m_s": 0.00004364330387115478,
+          "original_m_s": 4.2643303871154785,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_v",
+          "gpu_m_s": 0.3319626748561859,
+          "limit_m_s": 4.319626748561859e-6,
+          "original_m_s": 0.3319626748561859,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 1.027729013003409e-9,
+          "field": "vertical_velocity",
+          "gpu_m_s": 0.000024656350433360785,
+          "limit_m_s": 1.0002465635043336e-6,
+          "original_m_s": 0.000024655322704347782,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.20882415771484375,
+        "fraction_y": 0.24272727966308594,
+        "height_agl_m": 10.030730247497559,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.9477939568459988,
+        48.06068166834302
+      ],
+      "original_target_bounds_m_agl": [
+        0.0,
+        10.04698657989502
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.208824172616005,
+        20.24272667337209,
+        10.030729979276657
+      ],
+      "routine": "interpol_wind_short",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082684773
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1051326211
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 936301852
+        }
+      ],
+      "stage": "endpoint",
+      "state": "PASS",
+      "time_epoch_seconds": 782955900
+    },
+    {
+      "bracket_epoch_seconds": [
+        782946000,
+        782956800
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 9.5367431640625e-7,
+          "field": "wind_u",
+          "gpu_m_s": 4.264723777770996,
+          "limit_m_s": 0.00004364723777770996,
+          "original_m_s": 4.26472282409668,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 2.9802322387695312e-8,
+          "field": "wind_v",
+          "gpu_m_s": 0.3318749666213989,
+          "limit_m_s": 4.3187496662139895e-6,
+          "original_m_s": 0.33187493681907654,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 1.0295480024069548e-9,
+          "field": "vertical_velocity",
+          "gpu_m_s": 0.00002468003731337376,
+          "limit_m_s": 1.0002468003731336e-6,
+          "original_m_s": 0.000024679007765371352,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.20769119262695312,
+        "fraction_y": 0.2427349090576172,
+        "height_agl_m": 10.026459693908691,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.9480769942165352,
+        48.06068359807773
+      ],
+      "original_target_bounds_m_agl": [
+        0.0,
+        10.04698657989502
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.20769202313386,
+        20.242734392310922,
+        10.02645988482982
+      ],
+      "routine": "adv_in_pbl",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082685598
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1051323268
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 936314874
+        }
+      ],
+      "stage": "current_pbl",
+      "state": "PASS",
+      "time_epoch_seconds": 782955900
+    },
+    {
+      "bracket_epoch_seconds": [
+        782946000,
+        782956800
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_u",
+          "gpu_m_s": 4.225151062011719,
+          "limit_m_s": 0.00004325151062011719,
+          "original_m_s": 4.225151062011719,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 2.9802322387695312e-8,
+          "field": "wind_v",
+          "gpu_m_s": 0.32849955558776855,
+          "limit_m_s": 4.284995555877686e-6,
+          "original_m_s": 0.32849952578544617,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 6.384652806445956e-10,
+          "field": "vertical_velocity",
+          "gpu_m_s": 0.000015257042832672596,
+          "limit_m_s": 1.0001525768129796e-6,
+          "original_m_s": 0.00001525768129795324,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.41428184509277344,
+        "fraction_y": 0.25347900390625,
+        "height_agl_m": 10.048670768737793,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.8964295508922078,
+        48.06336975869431
+      ],
+      "original_target_bounds_m_agl": [
+        10.04698657989502,
+        31.11920928955078
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.41428179643117,
+        20.25347903477723,
+        10.048670991323888
+      ],
+      "routine": "interpol_wind_short",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "last_endpoint",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 10800.0,
+              "dt2_seconds": 0.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082602608
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "last_endpoint",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 10800.0,
+              "dt2_seconds": 0.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1051210008
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "8b31249c0741a557fa6d8423a8bf4e6859e41b8aea1eed3ee8bdc3e0f0a84aa4",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a:1994102321:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "3f9847589e620088a3721a4fdb7776fb166b592a3f8245cadbfd2cc66c8df0ec",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "2d4d99a363a482e81e22f6a4dd39bad1a7f83d043e4764b7a888895c17b4a78f"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "last_endpoint",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782946000,
+              "upper_epoch_seconds": 782956800
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 10800.0,
+              "dt2_seconds": 0.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 931133568
+        }
+      ],
+      "stage": "endpoint",
+      "state": "PASS",
+      "time_epoch_seconds": 782956800
+    },
+    {
+      "bracket_epoch_seconds": [
+        782956800,
+        782967600
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_u",
+          "gpu_m_s": 4.225297927856445,
+          "limit_m_s": 0.000043252979278564454,
+          "original_m_s": 4.225297927856445,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_v",
+          "gpu_m_s": 0.3284190893173218,
+          "limit_m_s": 4.284190893173218e-6,
+          "original_m_s": 0.3284190893173218,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 6.275513442233205e-10,
+          "field": "vertical_velocity",
+          "gpu_m_s": 0.000015275491023203358,
+          "limit_m_s": 1.0001527611857455e-6,
+          "original_m_s": 0.00001527611857454758,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.41332244873046875,
+        "fraction_y": 0.25342369079589844,
+        "height_agl_m": 10.044431686401367,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.8966691780515248,
+        48.06335609858502
+      ],
+      "original_target_bounds_m_agl": [
+        0.0,
+        10.04698657989502
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.4133232877939,
+        20.253424394340072,
+        10.04443139443174
+      ],
+      "routine": "adv_in_pbl",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "first_endpoint",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 0.0,
+              "dt2_seconds": 10800.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082602916
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "first_endpoint",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 0.0,
+              "dt2_seconds": 10800.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1051207308
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "first_endpoint",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 0.0,
+              "dt2_seconds": 10800.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 931144670
+        }
+      ],
+      "stage": "current_pbl",
+      "state": "PASS",
+      "time_epoch_seconds": 782956800
+    },
+    {
+      "bracket_epoch_seconds": [
+        782956800,
+        782967600
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_u",
+          "gpu_m_s": 4.059092998504639,
+          "limit_m_s": 0.00004159092998504639,
+          "original_m_s": 4.059092998504639,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_v",
+          "gpu_m_s": 0.43506574630737305,
+          "limit_m_s": 5.350657463073731e-6,
+          "original_m_s": 0.43506574630737305,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 8.431015885435045e-10,
+          "field": "vertical_velocity",
+          "gpu_m_s": 9.786144801182672e-6,
+          "limit_m_s": 1.0000978698790277e-6,
+          "original_m_s": 9.786987902771216e-6,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.6180133819580078,
+        "fraction_y": 0.2640571594238281,
+        "height_agl_m": 10.05817985534668,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.8454965341516072,
+        48.06601428785939
+      ],
+      "original_target_bounds_m_agl": [
+        10.04698657989502,
+        31.11920928955078
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.61801386339357,
+        20.264057151437555,
+        10.058179901447147
+      ],
+      "routine": "interpol_wind_short",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082254359
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1054785776
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 925118252
+        }
+      ],
+      "stage": "endpoint",
+      "state": "PASS",
+      "time_epoch_seconds": 782957700
+    },
+    {
+      "bracket_epoch_seconds": [
+        782956800,
+        782967600
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 4.76837158203125e-7,
+          "field": "wind_u",
+          "gpu_m_s": 4.0581583976745605,
+          "limit_m_s": 0.0000415815839767456,
+          "original_m_s": 4.058157920837402,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 2.9802322387695312e-8,
+          "field": "wind_v",
+          "gpu_m_s": 0.4349442422389984,
+          "limit_m_s": 5.349442422389984e-6,
+          "original_m_s": 0.434944212436676,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 8.340066415257752e-10,
+          "field": "vertical_velocity",
+          "gpu_m_s": 9.93900448520435e-6,
+          "limit_m_s": 1.0000993983849183e-6,
+          "original_m_s": 9.939838491845876e-6,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.6139869689941406,
+        "fraction_y": 0.26578330993652344,
+        "height_agl_m": 10.055709838867188,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.8465030413499335,
+        48.0664458812505
+      ],
+      "original_target_bounds_m_agl": [
+        10.04698657989502,
+        31.11920928955078
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.613987834600266,
+        20.265783525002007,
+        10.05570979253389
+      ],
+      "routine": "adv_in_pbl",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1082252399
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1054781699
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 925286323
+        }
+      ],
+      "stage": "current_pbl",
+      "state": "PASS",
+      "time_epoch_seconds": 782957700
+    },
+    {
+      "bracket_epoch_seconds": [
+        782956800,
+        782967600
+      ],
+      "components": [
+        {
+          "absolute_error_m_s": 4.76837158203125e-7,
+          "field": "wind_u",
+          "gpu_m_s": 3.8908069133758545,
+          "limit_m_s": 0.00003990807390213013,
+          "original_m_s": 3.8908073902130127,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 0.0,
+          "field": "wind_v",
+          "gpu_m_s": 0.5360350608825684,
+          "limit_m_s": 6.360350608825684e-6,
+          "original_m_s": 0.5360350608825684,
+          "state": "PASS"
+        },
+        {
+          "absolute_error_m_s": 7.31915861251764e-10,
+          "field": "vertical_velocity",
+          "gpu_m_s": 3.446678647378576e-6,
+          "limit_m_s": 1.0000344741056323e-6,
+          "original_m_s": 3.4474105632398278e-6,
+          "state": "PASS"
+        }
+      ],
+      "gpu_query_lane": {
+        "active": 1,
+        "cell_x": 24,
+        "cell_y": 20,
+        "fraction_x": 0.8105926513671875,
+        "fraction_y": 0.2798652648925781,
+        "height_agl_m": 10.064655303955078,
+        "padding": [
+          0,
+          0
+        ]
+      },
+      "longitude_latitude_deg": [
+        -1.7973516766360262,
+        48.06996627359763
+      ],
+      "original_target_bounds_m_agl": [
+        10.04698657989502,
+        31.11920928955078
+      ],
+      "position_grid_xy_and_m_agl": [
+        24.810593293455895,
+        20.279865094390516,
+        10.064655646914616
+      ],
+      "routine": "interpol_wind_short",
+      "sample_evidence": [
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_u",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_eastward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 1800.0,
+              "dt2_seconds": 9000.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1081672443
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "wind_v",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_northward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 1800.0,
+              "dt2_seconds": 9000.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 1057569176
+        },
+        {
+          "dispatches": {
+            "horizontal_interpolation": 276,
+            "particle_query": 1,
+            "resident_query_adapter": 2,
+            "resident_sample_status": 1,
+            "resident_status_reset": 1,
+            "scientific_stage_trace_sha256": "b3ce43472b5c4f3cab73733d57190cdd21271bc79be823990729121d8b45a260",
+            "shared_height_query_status": 2,
+            "temporal_interpolation": 1,
+            "vertical_sample": 2
+          },
+          "field": "vertical_velocity",
+          "shared_height": {
+            "corrected_w": [
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "01ab149f1aff6f0ffdb9114316f4f23cd4b9a2d1fa271af9e8da24adc91d34c9",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516:1994102400:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "0bbce5a77f99a140b25d3601b82a50e77b2ee020cc28a2b73f16e2446889c177",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "f97f18316cccfebaed770964f96342c6434c38c68a690fb470f05163b819d325"
+              },
+              {
+                "correction_algorithm": "flexpart11_regional_interior_w_slope_v1",
+                "horizontal_sha256": "752c36689992f5daa29ef6a9f89228dc47898d1f2c861f8fbe318fb3a294a68b",
+                "interface_input_sha256": "475a1d7cc805efc7fc985d706046a78fb18da073075508aff6c30807336465dc",
+                "normalization": {
+                  "algorithm_id": "omega_interface_flexpart11_pinmconv_v1",
+                  "conversion": "omega[Pa/s] * FLEXPART-style pinmconv dz/dp on W/interfaces -> geometric m/s positive upward",
+                  "output_vertical_staggering": "level_interface",
+                  "source_id": "fort.15:c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922:1994102403:full-grid",
+                  "source_kind": "pressure_velocity_omega",
+                  "source_native_motion_sha256": "77e0a9a865c4005ccce5961b59d7d0229d873ab131ee21a52113ffa5acc334d7",
+                  "source_sign": "positive_pressure_increasing",
+                  "source_unit": "pascal_per_second",
+                  "source_vertical_staggering": "level_interface"
+                },
+                "prepared_uv_sha256": "603fcd9ac9f4f80f95610eb750dc1c2e613aa6e6df4d97d3cdd689cb13d47c27"
+              }
+            ],
+            "preparation": "shared_height_uvw_190",
+            "source_input_sha256": [
+              "e872ed0620375fb41048179e900b2c0a2db022c35c6ddf70bea68dede477b431",
+              "1fc728261753051f70e55c2c1bd2767ac74cbdfe489d256c5c92f5f84a677000"
+            ],
+            "target_identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4"
+          },
+          "sign": "positive_upward",
+          "status_words": [
+            0,
+            2
+          ],
+          "temporal_bracket": {
+            "application": "linear_interior",
+            "lower_index": 0,
+            "sampling_basis": "instantaneous_state",
+            "source_timestamps": {
+              "lower_epoch_seconds": 782956800,
+              "upper_epoch_seconds": 782967600
+            },
+            "upper_index": 1,
+            "weights": {
+              "dt1_seconds": 1800.0,
+              "dt2_seconds": 9000.0,
+              "inverse_span_per_second": 0.00009259259259259259
+            }
+          },
+          "unit": "meter_per_second",
+          "value_bits": 912739709
+        }
+      ],
+      "stage": "endpoint",
+      "state": "PASS",
+      "time_epoch_seconds": 782958600
+    }
+  ],
+  "replay_source_sha256": "47d7756e2ccf2be5659152b0fd59de50ff00645d576614b0932ea8ebd960f318",
+  "schema": "flexpart-gpu.era5-frozen-wind-281.v1",
+  "shader_sha256": {
+    "horizontal_interpolation": "d64b09e1e62a63d19b8183d1d1710b4bb468308737fc52a29c55b8a074fce393",
+    "interior_w_slope": "ffb4d251f3f30314ae0ab9680903d304a52afaa684553d3c99b425f7457b52e2",
+    "particle_query": "31213c4c7b17836ff8b5dac5bdfcde8b99459a09f5581621e262aef724d68dd5",
+    "resident_query_adapter": "b0f0dba4d69a6e6c97cb723d97e9ecedcc37826a30a98ea100298165ded4b1d2",
+    "resident_sample_status": "8b2e70a32e4c97772d98bc896e9566cd76af80e03defbf8e315c5fd0440fe856",
+    "resident_status_reset": "5c1ce3fd57b123412114458bea10e1aa80d6c4171db4bde2d923c08de3e7758c",
+    "shared_height_query_status": "43235d6b63169460b70d1cb3bbf117443d7f403968d11e2e2677c285b30cd1dd",
+    "shared_height_uv": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3",
+    "shared_height_w_remap": "8433b956f1f5e8735f3b0cdbc3078356f9b58b8f2d815327872be6f1f486c389",
+    "temporal_interpolation": "26f362509a0f8768d2451b31c947c1c15da61d201049d92d1ca800ae0df44173",
+    "vertical_sample": "d6b83e4de2ed32eacae77a5eda85ee3cad0725e7de32619fa717a71bbcdae28f"
+  },
+  "state": "PASS",
+  "target": {
+    "comparison": {
+      "candidate_value_count": 138,
+      "compared_value_count": 138,
+      "first_failure": null,
+      "max_absolute_error": 0.00244140625,
+      "max_relative_error": 0.00003236096003200793,
+      "oracle_value_count": 138,
+      "policy": {
+        "absolute_tolerance": 0.02,
+        "relative_tolerance": 0.00001
+      },
+      "verdict": "passed"
+    },
+    "dispatches": {
+      "interior_w_slope": 3,
+      "shared_height_initialize": 1,
+      "shared_height_uv": 3,
+      "shared_height_w_remap": 3
+    },
+    "height_sha256": "b326ac96c7cfc143aaf3168f49aef6e6333608071b8e17a4f32c956ce61954ea",
+    "heights_m_agl": [
+      0.0,
+      10.04698657989502,
+      31.120216369628906,
+      54.198158264160156,
+      79.45222473144531,
+      107.07582092285156,
+      137.27622985839844,
+      170.2935333251953,
+      206.3582763671875,
+      245.72781372070312,
+      288.67926025390625,
+      335.5044860839844,
+      386.5137023925781,
+      442.033447265625,
+      502.4065246582031,
+      567.9940795898438,
+      639.1693115234375,
+      716.3181762695312,
+      799.8345947265625,
+      890.127685546875,
+      987.611083984375,
+      1092.7022705078125,
+      1205.833740234375,
+      1327.4410400390625,
+      1457.933349609375,
+      1597.6812744140625,
+      1747.025634765625,
+      1906.3011474609375,
+      2075.802734375,
+      2255.734619140625,
+      2446.20654296875,
+      2647.230712890625,
+      2858.720947265625,
+      3080.48095703125,
+      3312.1923828125,
+      3553.426513671875,
+      3803.62890625,
+      4062.1142578125,
+      4328.10986328125,
+      4600.703125,
+      4878.77685546875,
+      5161.2021484375,
+      5446.50390625,
+      5733.02197265625,
+      6019.70947265625,
+      6306.232421875,
+      6592.60595703125,
+      6878.818359375,
+      7164.80908203125,
+      7450.484375,
+      7735.75146484375,
+      8020.55908203125,
+      8304.921875,
+      8588.923828125,
+      8872.73046875,
+      9156.58203125,
+      9440.8369140625,
+      9725.9580078125,
+      10012.41796875,
+      10300.712890625,
+      10591.4453125,
+      10885.1025390625,
+      11181.822265625,
+      11481.34375,
+      11783.220703125,
+      12087.533203125,
+      12394.275390625,
+      12703.1943359375,
+      13014.1171875,
+      13326.865234375,
+      13641.24609375,
+      13957.130859375,
+      14274.451171875,
+      14593.3505859375,
+      14914.083984375,
+      15236.5927734375,
+      15560.79296875,
+      15887.0078125,
+      16215.4716796875,
+      16546.09375,
+      16879.13671875,
+      17215.5078125,
+      17555.63671875,
+      17899.26953125,
+      18246.23828125,
+      18597.314453125,
+      18954.16015625,
+      19320.439453125,
+      19699.580078125,
+      20091.421875,
+      20494.009765625,
+      20906.306640625,
+      21328.439453125,
+      21761.31640625,
+      22205.990234375,
+      22663.021484375,
+      23134.27734375,
+      23621.208984375,
+      24124.271484375,
+      24643.48828125,
+      25179.2890625,
+      25732.486328125,
+      26303.2890625,
+      26891.482421875,
+      27498.939453125,
+      28129.484375,
+      28787.287109375,
+      29473.01171875,
+      30184.833984375,
+      30922.701171875,
+      31689.388671875,
+      32486.443359375,
+      33311.74609375,
+      34165.0546875,
+      35052.4453125,
+      35984.5546875,
+      36971.7421875,
+      38022.4140625,
+      39141.2578125,
+      40330.265625,
+      41598.2265625,
+      42955.046875,
+      44396.59375,
+      45911.05078125,
+      47491.5,
+      49136.3046875,
+      50847.34765625,
+      52627.5,
+      54476.67578125,
+      56388.32421875,
+      58352.6328125,
+      60362.43359375,
+      62417.3203125,
+      64530.22265625,
+      66702.5859375,
+      68941.8828125,
+      71299.6796875,
+      76551.21875
+    ],
+    "identity": {
+      "identity_sha256": "6e5d589cdbb00da03d57081a8b201f24121963da4b40eb1d89621960d4aa59a4",
+      "initial_source": {
+        "device_context_identity": "2041449a7909188034df393930014b5d4c056781951947fdca1328e76b9957fd",
+        "geometry_identity": "snapshot=3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2:ordering=Increasing:levels=137:nx=65:ny=41:pressure=hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+        "geometry_provenance": {
+          "height_algorithm_id": "flexpart11_verttransform_ecmwf_heights_v1",
+          "height_reconstruction": "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q",
+          "height_reference": "agl_integrated_from_local_surface; asl=agl+orography_asl",
+          "pressure_algorithm_id": "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+          "pressure_reconstruction": "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)",
+          "source_level_count": 137,
+          "source_schema_id": "flexpart-gpu.canonical-meteorology",
+          "source_schema_version": 1,
+          "source_snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+          "source_vertical_ordering": "increasing",
+          "terrain_reference": "above_mean_sea_level",
+          "w_height_algorithm_id": "flexpart11_wzlev_from_uvzlev_v1"
+        },
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "input_sha256": "83823f1f1ca46b3f7fee5b6fc25139e8ed11f16aa0bd2d5428c359488bbb8c96",
+        "levels": 138,
+        "snapshot_sha256": "3dad71eecb77b53f87018d37168aaa003ac5a4d270662caa725c8f1d430e0ae2",
+        "time": {
+          "accumulation": null,
+          "calendar": "gregorian",
+          "interval_end_epoch_seconds": null,
+          "interval_start_epoch_seconds": null,
+          "kind": "instantaneous",
+          "valid_time_epoch_seconds": 782946000
+        }
+      },
+      "selection_rule": "regional_mother_nonrestart_first_y_then_x_ps_gt_100000_ground_zero"
+    },
+    "status": [
+      2,
+      44
+    ]
+  },
+  "wind_abs_m_s": 1e-6,
+  "wind_rel": 0.00001
+}

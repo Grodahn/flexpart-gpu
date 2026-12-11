@@ -1,0 +1,884 @@
+{
+  "absolute_tolerance_grid_intervals": 3e-6,
+  "candidate_executable_sha256": "537176455484b691f96b146c3d24944ca46f225c7524d810321c1f0a0b4d2086",
+  "candidate_revision": "127e47414b7ea6f1cf40626b83146fd8bf3e8050",
+  "first_failing_stage": {
+    "itime": 900,
+    "stage": "predictor"
+  },
+  "gpu_execution_evidence": {
+    "candidate": {
+      "implementation_id": "resident-petterssen-fixed-wind-x-displacement",
+      "input_sha256": "d1a2cc8134742d13554b1a02ad238b9a94c7f51c571262b187c525593c20e044",
+      "revision": "127e47414b7ea6f1cf40626b83146fd8bf3e8050",
+      "shader_sha256": "76552bbe5ee6048654e4517379c0f6ad470694fe3cb6946e898726e7931048e6"
+    },
+    "case_id": "M1-ERA5-DET-277",
+    "comparison": {
+      "candidate_value_count": 8,
+      "compared_value_count": 3,
+      "first_failure": {
+        "candidate_value": 0.2065790295600891,
+        "index": 2,
+        "kind": "tolerance_exceeded",
+        "oracle_value": 0.20658977329730988
+      },
+      "max_absolute_error": 0.00001074373722076416,
+      "max_relative_error": 0.00005200517455093243,
+      "oracle_value_count": 8,
+      "policy": {
+        "absolute_tolerance": 3e-6,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "failed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "62bb6ce8de794466671fefd2f5bdf73932bcf5be3675a8e596bc07ff3f5bad53",
+      "implementation_id": "FLEXPART-11.1 advance_mod::update_xy",
+      "output_sha256": "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee",
+      "revision": "c70586c2b7f5258850705325881c61f557ea9bd8"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "inputs": {
+    "case_sha256": "d2033224cba92dd49cf3676fc86406577557862d3aeca27cc0e3eb00513f6e63",
+    "dt_s": 900,
+    "grid_origin_deg": [
+      -8.0,
+      43.0
+    ],
+    "grid_shape": [
+      65,
+      41
+    ],
+    "grid_spacing_deg": [
+      0.25,
+      0.25
+    ],
+    "observation_provenance_sha256": "ff3729bb90dde98cd90e5afd16ebd01eadcd39d62499c69b47954a369dc5e595",
+    "observations_sha256": "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee",
+    "oracle_manifest_sha256": "ad5a62c82e32b7610930e6a88d2eae20368ec04fff7fb0595721c6db062ba4e1",
+    "release_lat_deg": 48.058,
+    "trace_manifest_sha256": "bfb39d2cdf0e4e5e55346820fbf77892797d801822ad376f200ab713fd5e369a",
+    "trace_sha256": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9"
+  },
+  "max_absolute_error_grid_intervals": {
+    "corrector": 9.746290743350983e-7,
+    "predictor": 0.000032261013984680176
+  },
+  "output_sha256": "ec19a0e643c9e8fcaeebddc8be76a48db85bcd539a962c918dd9cf01aaf4673f",
+  "replay_test_sha256": "bcf780133d68cad02e4a44870b58b938d417f0b134ec83d2ff11a51049a7b677",
+  "rows": [
+    {
+      "absolute_error": 1.4901161193847656e-8,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.20769208669662476,
+      "combined_original_dx": 0.20769202313385904,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.20769208669662476
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.0,
+          "fraction_y": 0.23199462890625,
+          "height_agl_m": 10.0,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.20882418751716614,
+          "fraction_y": 0.242726668715477,
+          "height_agl_m": 10.030730247497559,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082782800,
+        1051310211,
+        940521035,
+        1082684773,
+        1051326211,
+        936301287
+      ],
+      "frozen_wind_bits": [
+        1082782800,
+        1051310211,
+        940521035,
+        1082684773,
+        1051326211,
+        936301287
+      ],
+      "gpu_dx": 0.20882418751716614,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.23199462890625,
+      "gpu_grid_y_minus_frozen": 0.0,
+      "limit": 3e-6,
+      "oracle_dx": 0.20882417261600494,
+      "original": {
+        "cosfact": 0.00005382113522500731,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 0,
+        "latitude_operand_radians": 0.83877032995224,
+        "stage": "predictor",
+        "x_after": 24.208824172616005,
+        "x_before": 24.0,
+        "xchange_m": 3879.966064453125,
+        "y_before": 20.23199462890625
+      },
+      "original_frozen_latitude_deg": 48.05799865722656,
+      "remaining_signed_error": 7.859268791321483e-10,
+      "scale_only_signed_error": 1.4115234314715508e-8,
+      "state": "PASS"
+    },
+    {
+      "absolute_error": 4.866160452365875e-8,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.20769208669662476,
+      "combined_original_dx": 0.20769202313385904,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.20769208669662476
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.0,
+          "fraction_y": 0.23199462890625,
+          "height_agl_m": 10.0,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.20882418751716614,
+          "fraction_y": 0.242726668715477,
+          "height_agl_m": 10.030730247497559,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082782800,
+        1051310211,
+        940521035,
+        1082684773,
+        1051326211,
+        936301287
+      ],
+      "frozen_wind_bits": [
+        1082782800,
+        1051310211,
+        940521035,
+        1082684773,
+        1051326211,
+        936301287
+      ],
+      "gpu_dx": -0.0011321008205413818,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.242726668715477,
+      "gpu_grid_y_minus_frozen": -4.6566128730773926e-9,
+      "limit": 3e-6,
+      "oracle_dx": -0.0011321494821459055,
+      "original": {
+        "cosfact": 0.00005382393646868877,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 0,
+        "latitude_operand_radians": 0.8388171195983887,
+        "stage": "corrector",
+        "x_after": 24.20769202313386,
+        "x_before": 24.208824172616005,
+        "xchange_m": -21.034313201904297,
+        "y_before": 20.24272667337209
+      },
+      "original_frozen_latitude_deg": 48.06068166834302,
+      "remaining_signed_error": -1.0184110041389083e-8,
+      "scale_only_signed_error": 5.8845714565047835e-8,
+      "state": "PASS"
+    },
+    {
+      "absolute_error": 0.00001074373722076416,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.20562058687210083,
+      "combined_original_dx": 0.20563126466004178,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.4133126139640808
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.20769202709197998,
+          "fraction_y": 0.2427343875169754,
+          "height_agl_m": 10.026459693908691,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.4142710566520691,
+          "fraction_y": 0.2534790337085724,
+          "height_agl_m": 10.048670768737793,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082685596,
+        1051323267,
+        936314308,
+        1082602608,
+        1051210007,
+        931134270
+      ],
+      "frozen_wind_bits": [
+        1082685596,
+        1051323267,
+        936314308,
+        1082602608,
+        1051210007,
+        931134270
+      ],
+      "gpu_dx": 0.2065790295600891,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.242734387516975,
+      "gpu_grid_y_minus_frozen": -4.793946573045105e-9,
+      "limit": 3e-6,
+      "oracle_dx": 0.20658977329730988,
+      "original": {
+        "cosfact": 0.000053823943744646385,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 900,
+        "latitude_operand_radians": 0.8388171792030334,
+        "stage": "predictor",
+        "x_after": 24.41428179643117,
+        "x_before": 24.20769202313386,
+        "xchange_m": 3838.25048828125,
+        "y_before": 20.242734392310922
+      },
+      "original_frozen_latitude_deg": 48.06068359807773,
+      "remaining_signed_error": 2.210118132950356e-8,
+      "scale_only_signed_error": -0.000010765838402093664,
+      "state": "FAIL"
+    },
+    {
+      "absolute_error": 6.594927981495857e-8,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.20562058687210083,
+      "combined_original_dx": 0.20563126466004178,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.4133126139640808
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.20769202709197998,
+          "fraction_y": 0.2427343875169754,
+          "height_agl_m": 10.026459693908691,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.4142710566520691,
+          "fraction_y": 0.2534790337085724,
+          "height_agl_m": 10.048670768737793,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082685596,
+        1051323267,
+        936314308,
+        1082602608,
+        1051210007,
+        931134270
+      ],
+      "frozen_wind_bits": [
+        1082685596,
+        1051323267,
+        936314308,
+        1082602608,
+        1051210007,
+        931134270
+      ],
+      "gpu_dx": -0.0009584426879882812,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.253479033708572,
+      "gpu_grid_y_minus_frozen": -1.0686562745831907e-9,
+      "limit": 3e-6,
+      "oracle_dx": -0.0009585086372680962,
+      "original": {
+        "cosfact": 0.000053826744988327846,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 900,
+        "latitude_operand_radians": 0.8388640284538269,
+        "stage": "corrector",
+        "x_after": 24.4133232877939,
+        "x_before": 24.41428179643117,
+        "xchange_m": -17.807292938232422,
+        "y_before": 20.25347903477723
+      },
+      "original_frozen_latitude_deg": 48.06336975869431,
+      "remaining_signed_error": -3.3880636393646135e-8,
+      "scale_only_signed_error": 9.982991620860471e-8,
+      "state": "PASS"
+    },
+    {
+      "absolute_error": 0.000021278858184814453,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.2006438970565796,
+      "combined_original_dx": 0.20066454680636525,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.6139671802520752
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.4133232831954956,
+          "fraction_y": 0.25342440605163574,
+          "height_agl_m": 10.044431686401367,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.6179925799369812,
+          "fraction_y": 0.2640571594238281,
+          "height_agl_m": 10.05817985534668,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082602916,
+        1051207308,
+        931145015,
+        1082254359,
+        1054785776,
+        925119179
+      ],
+      "frozen_wind_bits": [
+        1082602916,
+        1051207308,
+        931145015,
+        1082254359,
+        1054785776,
+        925119179
+      ],
+      "gpu_dx": 0.2046692967414856,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.253424406051636,
+      "gpu_grid_y_minus_frozen": 1.1711563274729997e-8,
+      "limit": 3e-6,
+      "oracle_dx": 0.2046905755996704,
+      "original": {
+        "cosfact": 0.00005382673043641262,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 1800,
+        "latitude_operand_radians": 0.8388637900352478,
+        "stage": "predictor",
+        "x_after": 24.61801386339357,
+        "x_before": 24.4133232877939,
+        "xchange_m": 3802.76806640625,
+        "y_before": 20.253424394340072
+      },
+      "original_frozen_latitude_deg": 48.06335609858502,
+      "remaining_signed_error": -1.540131755461971e-8,
+      "scale_only_signed_error": -0.000021263456867259833,
+      "state": "FAIL"
+    },
+    {
+      "absolute_error": 6.291083991527557e-7,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.2006438970565796,
+      "combined_original_dx": 0.20066454680636525,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.6139671802520752
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.4133232831954956,
+          "fraction_y": 0.25342440605163574,
+          "height_agl_m": 10.044431686401367,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.6179925799369812,
+          "fraction_y": 0.2640571594238281,
+          "height_agl_m": 10.05817985534668,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082602916,
+        1051207308,
+        931145015,
+        1082254359,
+        1054785776,
+        925119179
+      ],
+      "frozen_wind_bits": [
+        1082602916,
+        1051207308,
+        931145015,
+        1082254359,
+        1054785776,
+        925119179
+      ],
+      "gpu_dx": -0.004025399684906006,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.264057159423828,
+      "gpu_grid_y_minus_frozen": 7.986272976268083e-9,
+      "limit": 3e-6,
+      "oracle_dx": -0.004026028793305159,
+      "original": {
+        "cosfact": 0.000053829509852221236,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 1800,
+        "latitude_operand_radians": 0.8389101624488831,
+        "stage": "corrector",
+        "x_after": 24.613987834600266,
+        "x_before": 24.61801386339357,
+        "xchange_m": -74.79222106933594,
+        "y_before": 20.264057151437555
+      },
+      "original_frozen_latitude_deg": 48.06601428785939,
+      "remaining_signed_error": 3.0235217107765777e-9,
+      "scale_only_signed_error": 6.260848774419792e-7,
+      "state": "PASS"
+    },
+    {
+      "absolute_error": 0.000032261013984680176,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.19252008199691772,
+      "combined_original_dx": 0.19255136838182807,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.80650794506073
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.6139878630638123,
+          "fraction_y": 0.26578351855278015,
+          "height_agl_m": 10.055709838867188,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.8105610609054565,
+          "fraction_y": 0.2798650860786438,
+          "height_agl_m": 10.064655303955078,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082252398,
+        1054781698,
+        925287240,
+        1081672445,
+        1057569176,
+        912742928
+      ],
+      "frozen_wind_bits": [
+        1082252398,
+        1054781698,
+        925287240,
+        1081672445,
+        1057569176,
+        912742928
+      ],
+      "gpu_dx": 0.1965731978416443,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.26578351855278,
+      "gpu_grid_y_minus_frozen": -6.449226930271834e-9,
+      "limit": 3e-6,
+      "oracle_dx": 0.19660545885562897,
+      "original": {
+        "cosfact": 0.00005382996823755093,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 2700,
+        "latitude_operand_radians": 0.8389177322387695,
+        "stage": "predictor",
+        "x_after": 24.810593293455895,
+        "x_before": 24.613987834600266,
+        "xchange_m": 3652.342041015625,
+        "y_before": 20.265783525002007
+      },
+      "original_frozen_latitude_deg": 48.0664458812505,
+      "remaining_signed_error": -1.3118065744777141e-8,
+      "scale_only_signed_error": -0.0000322478959189354,
+      "state": "FAIL"
+    },
+    {
+      "absolute_error": 9.746290743350983e-7,
+      "advection_dispatches": {
+        "commit": 1,
+        "corrector": 1,
+        "guard": 1,
+        "predictor": 3
+      },
+      "combined_gpu_dx": 0.19252008199691772,
+      "combined_original_dx": 0.19255136838182807,
+      "device_final_x_cell_and_fraction": [
+        24.0,
+        0.80650794506073
+      ],
+      "device_queries": [
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.6139878630638123,
+          "fraction_y": 0.26578351855278015,
+          "height_agl_m": 10.055709838867188,
+          "padding": [
+            0,
+            0
+          ]
+        },
+        {
+          "active": 1,
+          "cell_x": 24,
+          "cell_y": 20,
+          "fraction_x": 0.8105610609054565,
+          "fraction_y": 0.2798650860786438,
+          "height_agl_m": 10.064655303955078,
+          "padding": [
+            0,
+            0
+          ]
+        }
+      ],
+      "device_status_words": [
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "device_wind_bits": [
+        1082252398,
+        1054781698,
+        925287240,
+        1081672445,
+        1057569176,
+        912742928
+      ],
+      "frozen_wind_bits": [
+        1082252398,
+        1054781698,
+        925287240,
+        1081672445,
+        1057569176,
+        912742928
+      ],
+      "gpu_dx": -0.0040531158447265625,
+      "gpu_fixed_x_scale": 0.00005382113886298612,
+      "gpu_fixed_x_scale_bits": 945929730,
+      "gpu_grid_y": 20.279865086078644,
+      "gpu_grid_y_minus_frozen": -8.311872079502791e-9,
+      "limit": 3e-6,
+      "oracle_dx": -0.004054090473800898,
+      "original": {
+        "cosfact": 0.000053833649872103706,
+        "dt_s": 900,
+        "dxconst": 0.000035972861951449886,
+        "ipart": 1,
+        "itime": 2700,
+        "latitude_operand_radians": 0.838979184627533,
+        "stage": "corrector",
+        "x_after": 24.806539202982094,
+        "x_before": 24.810593293455895,
+        "xchange_m": -75.3077392578125,
+        "y_before": 20.279865094390516
+      },
+      "original_frozen_latitude_deg": 48.06996627359763,
+      "remaining_signed_error": 3.245326185563613e-8,
+      "scale_only_signed_error": 9.421758124794621e-7,
+      "state": "PASS"
+    }
+  ],
+  "schema": {
+    "id": "flexpart-gpu.m1-petterssen-x",
+    "version": 1
+  },
+  "shader_hashes": [
+    [
+      "advection_predictor_query",
+      "1ebc6c701d0ba39865d80c0812d50a7b95882f206939ac756dac0c33dedb6714"
+    ],
+    [
+      "advection_corrector",
+      "26c28288acc3ad9e45184aab47aef6a794c68e553a2f5cc1addbcc68bca10c3f"
+    ],
+    [
+      "advection_step_guard",
+      "1df98bfc8b96a451e8b29a9470118a9b56ee2dcc382cf090b93fcbaee871ef75"
+    ],
+    [
+      "advection_step_commit",
+      "42ae89aaee9d9dce253a75021ab54538001f3c6fdf1f511fb0a2a640b425069b"
+    ]
+  ],
+  "state": "FAIL"
+}

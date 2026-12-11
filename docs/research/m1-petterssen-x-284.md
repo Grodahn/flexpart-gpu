@@ -95,8 +95,8 @@ export FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0
 mkdir -p target/issue-284
 export FLEXPART_284_REPORT=target/issue-284/hardware.json
 cargo test --lib test_m1_x_frozen_input_controls -- --nocapture
-cargo test --lib test_m1_frozen_petterssen_x_displacement -- \
-  --ignored --nocapture --test-threads=1
+cargo test --features era5-petterssen-replay --lib test_m1_frozen_petterssen_x_displacement -- \
+  --nocapture --test-threads=1
 ```
 
 ## Follow-up contract for #263

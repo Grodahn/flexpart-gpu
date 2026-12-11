@@ -16,6 +16,7 @@ use wgpu::util::DeviceExt;
 #[cfg(test)]
 thread_local! {
     // One-lane replay controls fix the two wind vectors at the advection handoff.
+    #[cfg(feature = "era5-petterssen-replay")]
     pub(crate) static TEST_FIXED_WINDS: std::cell::Cell<Option<[f32; 6]>> = const { std::cell::Cell::new(None) };
 
     // Validation-only producer corruption proves one failed lane blocks valid peers.
@@ -241,7 +242,7 @@ impl ResidentAdvectionStep {
         let capacity = result.capacity;
         let active = u32::try_from(original.particle_count())
             .map_err(|_| MeteorologyCompositionError::Incompatible("advection prefix overflow"))?;
-        #[cfg(test)]
+        #[cfg(all(test, feature = "era5-petterssen-replay"))]
         let fixed_winds = TEST_FIXED_WINDS.with(std::cell::Cell::take).map(|winds| {
             assert_eq!((capacity, active), (1, 1));
             assert!(winds.iter().all(|wind| wind.is_finite()));
@@ -312,7 +313,7 @@ impl ResidentAdvectionStep {
                 let sample = plan.encode(ctx, sampling, resident, encoder)?;
                 result.metadata.push(sample.metadata.clone());
                 let (wind_buffer, wind_offset) = (sample.values, 0);
-                #[cfg(test)]
+                #[cfg(all(test, feature = "era5-petterssen-replay"))]
                 let (wind_buffer, wind_offset) = fixed_winds
                     .as_ref()
                     .map_or((wind_buffer, wind_offset), |buffer| {

@@ -1,7 +1,7 @@
 {
   "absolute_tolerance_grid_intervals": 3e-6,
-  "candidate_executable_sha256": "537176455484b691f96b146c3d24944ca46f225c7524d810321c1f0a0b4d2086",
-  "candidate_revision": "127e47414b7ea6f1cf40626b83146fd8bf3e8050",
+  "candidate_executable_sha256": "a69722fe7074bcf39750c9572ebb4fa6c3de2db76b878b51c1c222c35b092bf7",
+  "candidate_revision": "5f1d638107f712163235dc2a9ecd0a67b2acf09a",
   "first_failing_stage": {
     "itime": 900,
     "stage": "predictor"
@@ -9,8 +9,8 @@
   "gpu_execution_evidence": {
     "candidate": {
       "implementation_id": "resident-petterssen-fixed-wind-x-displacement",
-      "input_sha256": "d1a2cc8134742d13554b1a02ad238b9a94c7f51c571262b187c525593c20e044",
-      "revision": "127e47414b7ea6f1cf40626b83146fd8bf3e8050",
+      "input_sha256": "ef116a95966beff7d9401e5599acc0476969b39ad2893fdc5f6cd6c74c757a54",
+      "revision": "5f1d638107f712163235dc2a9ecd0a67b2acf09a",
       "shader_sha256": "76552bbe5ee6048654e4517379c0f6ad470694fe3cb6946e898726e7931048e6"
     },
     "case_id": "M1-ERA5-DET-277",
@@ -63,6 +63,7 @@
   "inputs": {
     "case_sha256": "d2033224cba92dd49cf3676fc86406577557862d3aeca27cc0e3eb00513f6e63",
     "dt_s": 900,
+    "frozen_fixture_validator_sha256": "514494ca8ef56dcf2ca460c67bf3d7356d97329c184c6fef230d356742f9f8b8",
     "grid_origin_deg": [
       -8.0,
       43.0
@@ -87,7 +88,7 @@
     "predictor": 0.000032261013984680176
   },
   "output_sha256": "ec19a0e643c9e8fcaeebddc8be76a48db85bcd539a962c918dd9cf01aaf4673f",
-  "replay_test_sha256": "bcf780133d68cad02e4a44870b58b938d417f0b134ec83d2ff11a51049a7b677",
+  "replay_test_sha256": "764c3b9cf980b6edaf68c7e5edb87405c9412d394a0dd79136b050841e83dece",
   "rows": [
     {
       "absolute_error": 1.4901161193847656e-8,

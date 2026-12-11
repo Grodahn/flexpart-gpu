@@ -15,6 +15,10 @@ use wgpu::util::DeviceExt;
 
 #[cfg(test)]
 thread_local! {
+    // One-lane replay controls fix the two wind vectors at the advection handoff.
+    #[cfg(feature = "era5-petterssen-replay")]
+    pub(crate) static TEST_FIXED_WINDS: std::cell::Cell<Option<[f32; 6]>> = const { std::cell::Cell::new(None) };
+
     // Validation-only producer corruption proves one failed lane blocks valid peers.
     pub(crate) static TEST_QUERY_FAULT: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) };
 }
@@ -238,6 +242,17 @@ impl ResidentAdvectionStep {
         let capacity = result.capacity;
         let active = u32::try_from(original.particle_count())
             .map_err(|_| MeteorologyCompositionError::Incompatible("advection prefix overflow"))?;
+        #[cfg(all(test, feature = "era5-petterssen-replay"))]
+        let fixed_winds = TEST_FIXED_WINDS.with(std::cell::Cell::take).map(|winds| {
+            assert_eq!((capacity, active), (1, 1));
+            assert!(winds.iter().all(|wind| wind.is_finite()));
+            ctx.device
+                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                    label: Some("Frozen Petterssen replay winds"),
+                    contents: bytemuck::cast_slice(&winds),
+                    usage: wgpu::BufferUsages::COPY_SRC,
+                })
+        });
         // Transaction state is an explicit D2D snapshot. Scientific particles remain unchanged until commit.
         encoder.copy_buffer_to_buffer(
             &original.particle_buffer,
@@ -297,9 +312,16 @@ impl ResidentAdvectionStep {
                 let mut plan = field.prepare_resident(ctx, &mut batch, time)?;
                 let sample = plan.encode(ctx, sampling, resident, encoder)?;
                 result.metadata.push(sample.metadata.clone());
+                let (wind_buffer, wind_offset) = (sample.values, 0);
+                #[cfg(all(test, feature = "era5-petterssen-replay"))]
+                let (wind_buffer, wind_offset) = fixed_winds
+                    .as_ref()
+                    .map_or((wind_buffer, wind_offset), |buffer| {
+                        (buffer, index as u64 * 4)
+                    });
                 encoder.copy_buffer_to_buffer(
-                    sample.values,
-                    0,
+                    wind_buffer,
+                    wind_offset,
                     &result.values,
                     index as u64 * u64::from(capacity) * 4,
                     u64::from(capacity) * 4,

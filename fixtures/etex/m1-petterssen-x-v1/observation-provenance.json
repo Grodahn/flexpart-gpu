@@ -1,0 +1,13 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.update-xy-observation",
+    "version": 1
+  },
+  "oracle_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+  "executable_sha256": "62bb6ce8de794466671fefd2f5bdf73932bcf5be3675a8e596bc07ff3f5bad53",
+  "source_tree_sha256": "d51fdce69de1f54aac137a534633def59f0bf113da0e41df9f12a32cc19dde19",
+  "staged_inputs_sha256": "0d833f696e7765a081a334364160003f7904c67d0e952a9a8cc4cc77ee6021bb",
+  "toolchain_sha256": "015b6d31d0663b1816be5fa8781f1c48c97a0babdee95b61ff70c4602477e78b",
+  "gdb_log_sha256": "e04050cade87a1fcb2c53332d271a4a86b78d2008e486f345edcc7b96ca25b2e",
+  "observation_sha256": "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee"
+}

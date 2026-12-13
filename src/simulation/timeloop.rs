@@ -40,7 +40,7 @@ pub use backward::BackwardTimeLoopDriver;
 pub use config::{
     BackwardReceptorConfig, BackwardSourceCollection, BackwardSourceRegionConfig,
     BackwardTimeLoopConfig, ForwardSpatialSortConfig, ForwardTimeLoopConfig, ForwardTimeLoopMode,
-    TimeDirection,
+    ForwardXDisplacementScaling, TimeDirection,
 };
 pub use error::TimeLoopError;
 pub use forcing::{ForwardStepForcing, ParticleForcingField};

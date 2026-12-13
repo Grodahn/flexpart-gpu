@@ -19,7 +19,7 @@ use crate::physics::PhiloxCounter;
 use crate::release::ReleaseManager;
 use crate::release::{validate_release_bindings, LegacyReleaseConfig, ReleaseError, ReleaseSpec};
 use crate::simulation::timeloop::config::{
-    validate_config, ForwardTimeLoopConfig, ForwardTimeLoopMode,
+    validate_config, ForwardTimeLoopConfig, ForwardTimeLoopMode, ForwardXDisplacementScaling,
 };
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
@@ -288,6 +288,14 @@ impl ForwardTimeLoopDriver {
         particle_capacity: usize,
         mode: ForwardTimeLoopMode,
     ) -> Result<Self, TimeLoopError> {
+        // #286 admits stage-local X scaling only for the deterministic forward route.
+        if config.x_displacement_scaling != ForwardXDisplacementScaling::FixedRunScale
+            && mode != ForwardTimeLoopMode::DeterministicAdvectionOnly
+        {
+            return Err(TimeLoopError::DeterministicAdvection(
+                "stage-local X scaling requires deterministic forward advection",
+            ));
+        }
         let (start_time_seconds, end_time_seconds) = validate_config(&config)?;
         let initial_philox_counter = config.initial_philox_counter;
         let met_grid_shape = (release_grid.nx, release_grid.ny);
@@ -514,12 +522,29 @@ impl ForwardTimeLoopDriver {
         let step = self.latest_advection.as_ref().expect("encoded step");
         crate::gpu::download_buffer_typed(
             &self.gpu_context,
-            &step.predictor_heights,
+            &step.predictor_state,
             self.particle_buffers.capacity(),
             "test predictor heights",
         )
         .await
         .expect("predictor readback")
+    }
+
+    /// Validation readback of the complete resident predictor state of the latest step.
+    #[cfg(test)]
+    pub(crate) async fn test_predictor_state(&self) -> Vec<u32> {
+        let step = self.latest_advection.as_ref().expect("encoded step");
+        let regions = usize::try_from(crate::gpu::advection_resident::PREDICTOR_STATE_REGIONS)
+            .expect("twelve predictor state regions");
+        let words = regions * self.particle_buffers.capacity();
+        crate::gpu::download_buffer_typed(
+            &self.gpu_context,
+            &step.predictor_state,
+            words,
+            "test predictor state",
+        )
+        .await
+        .expect("predictor state readback")
     }
 
     #[cfg(test)]

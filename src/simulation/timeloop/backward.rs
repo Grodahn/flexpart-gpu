@@ -188,7 +188,7 @@ impl BackwardTimeLoopDriver {
         let step = self.latest_advection.as_ref().expect("encoded step");
         crate::gpu::download_buffer_typed(
             &self.gpu_context,
-            &step.predictor_heights,
+            &step.predictor_state,
             self.particle_buffers.capacity(),
             "test predictor heights",
         )
@@ -674,6 +674,7 @@ impl BackwardTimeLoopDriver {
                     TimeDirection::Backward.advection_dt_seconds(dt_seconds),
                     false,
                     self.config.velocity_to_grid_scale,
+                    crate::simulation::ForwardXDisplacementScaling::FixedRunScale,
                     &self.resident_advection_kernels,
                     sampling_kernels
                         .as_ref()

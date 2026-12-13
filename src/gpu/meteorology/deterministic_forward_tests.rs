@@ -466,3 +466,6 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
         eprintln!("DETERMINISTIC-FORWARD-273: actual Petterssen dispatch and stable ledger repeated; predictor W fatal preserved all particle bytes");
     });
 }
+
+#[path = "deterministic_forward_regional_x_tests.rs"]
+mod regional_x_tests;

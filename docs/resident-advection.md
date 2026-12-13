@@ -113,6 +113,14 @@ existing observation or finalization boundary. No intermediate wind, query or
 particle readback is needed to continue the scientific operators. Driver
 construction still allocates the existing GPU resources.
 
+Set `x_displacement_scaling` to
+`ForwardXDisplacementScaling::StageLocalLatitude` to apply the original
+regional `update_xy` X metric at each stage's own latitude (#286). The
+selection requires this mode and a non-periodic lon/lat grid inside the
+poles. The [#286 report](research/m1-petterssen-x-286.md) gives the
+resident predictor handoff, the failure contract and the frozen original
+comparison. The default keeps the run-owned fixed X scale.
+
 The issue-owned test exercises the actual forward entry with time-varying
 synthetic U, nonzero V and normalized upward W. It observes an adjusted
 predictor, the corrected trajectory, horizontal exit, a nontrivial inactive

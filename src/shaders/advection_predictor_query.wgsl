@@ -2,6 +2,8 @@
 // Sampling belongs exclusively to #87/#88/#89. Particle scientific state is read-only.
 // advance_mod.f90:879,893: params.top_margin_m is the original f32 100*(nxmax/3.e5), evaluated
 // once on the host because WGSL division is not correctly rounded and may be contracted.
+// #286 stage-local X (params.x_mode == 1): advance_mod.f90:279 -> update_xy:792-793,
+// dx = (u * dt) * dxconst / cos((y * dy + ylat0) * pi180) at the current particle Y.
 struct Particle {
     pos_x: f32, pos_y: f32, pos_z: f32, cell_x: i32, cell_y: i32, flags: u32,
     mass: array<f32, 4>, vel_u: f32, vel_v: f32, vel_w: f32,
@@ -14,18 +16,52 @@ struct Query {
 };
 struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
     dt: f32, x_scale: f32, y_scale: f32, target_levels: u32,
-    top_margin_m: f32, stop_route: u32, forward_exits: u32, periodic_x: u32 };
+    top_margin_m: f32, stop_route: u32, forward_exits: u32, periodic_x: u32,
+    x_mode: u32, dxconst: f32, dy_deg: f32, ylat0_deg: f32,
+    pi180: f32, pad0: u32, pad1: u32, pad2: u32 };
 @group(0) @binding(0) var<storage, read> particles: array<Particle>;
 @group(0) @binding(1) var<storage, read> velocities: array<f32>;
 @group(0) @binding(2) var<storage, read> status: array<u32>;
 @group(0) @binding(3) var<storage, read_write> queries: array<Query>;
 @group(0) @binding(4) var<storage, read> target_heights: array<f32>;
 @group(0) @binding(5) var<storage, read> target_status: array<u32>;
-// Private raw predictor height: the corrector consumes this exact value and boundary decision.
-@group(0) @binding(6) var<storage, read_write> predictor_z: array<f32>;
+// Private predictor state (PREDICTOR_STATE_REGIONS lane-major regions). Region 0 is the raw
+// predictor height: the corrector consumes this exact value and boundary decision. Regions
+// 1-5 carry the placed split X/Y and owning lane; 6-8 retain this stage's X-scale operands.
+@group(0) @binding(6) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(7) var<storage, read_write> stops: array<u32>;
 @group(0) @binding(8) var<uniform> params: Params;
 fn finite(v: f32) -> bool { return (bitcast<u32>(v) & 0x7f800000u) != 0x7f800000u; }
+const NAN_BITS: u32 = 0x7fc00000u;
+const MAX_LATITUDE_OPERAND_RAD: f32 = 1.5707963;
+fn store(region: u32, lane: u32, word: u32) { predictor_state[region * params.capacity + lane] = word; }
+// Cephes binary32 cosf kernels, restricted to |x| < pi/2. The WGSL builtin only guarantees an
+// absolute error of 2^-11, which cannot meet the #286 budget; this keeps ~1 ulp on every backend.
+// The pi/2 split is exact in its first subtraction (Sterbenz) for pi/4 < |x| < pi/2.
+fn cos_f32(x: f32) -> f32 {
+    let a = abs(x);
+    if (a <= 0.78539816) {
+        let z = a * a;
+        let tail = ((2.443315711809948e-5 * z - 1.388731625493765e-3) * z + 4.166664568298827e-2) * z * z;
+        return (tail - 0.5 * z) + 1.0;
+    }
+    let r = ((1.5703125 - a) + 4.837512969970703125e-4) + 7.54978995489188216e-8;
+    let z = r * r;
+    return ((-1.9515295891e-4 * z + 8.3321608736e-3) * z - 1.6666654611e-1) * z * r + r;
+}
+// advance_mod.f90:792: binary32 (real(ylat) * dy + ylat0) * pi180 from the split particle Y.
+fn latitude_operand(grid_y: f32) -> f32 { return (grid_y * params.dy_deg + params.ylat0_deg) * params.pi180; }
+// Returns (grid Y, latitude operand, X scale); a non-positive scale marks an invalid operand.
+fn regional_x_scale(cell_y: i32, fraction_y: f32) -> vec3<f32> {
+    let grid_y = f32(cell_y) + fraction_y;
+    let operand = latitude_operand(grid_y);
+    if (!finite(operand) || abs(operand) >= MAX_LATITUDE_OPERAND_RAD) {
+        return vec3<f32>(grid_y, operand, 0.0);
+    }
+    let cosine = cos_f32(operand);
+    if (!finite(cosine) || cosine <= 0.0) { return vec3<f32>(grid_y, operand, 0.0); }
+    return vec3<f32>(grid_y, operand, params.dxconst / cosine);
+}
 // Split-cell arithmetic never reconstructs a signed cell as a floating-point position.
 fn moved(cell: i32, fraction: f32, delta: f32, n: u32) -> vec2<f32> {
     let local = fraction + delta;
@@ -61,7 +97,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     let lane = gid.y * (nwg.x * 64u) + gid.x;
     if (lane >= params.capacity) { return; }
     queries[lane] = Query(0, 0, 0.0, 0.0, 0.0, 0u, 0u, 0u);
-    predictor_z[lane] = bitcast<f32>(0x7fc00000u);
+    // An unwritten lane can never be mistaken for a placed predictor of this step.
+    for (var region = 0u; region < 12u; region++) { store(region, lane, NAN_BITS); }
+    store(5u, lane, 0xffffffffu);
     if (lane >= params.active_count) { return; }
     let p = particles[lane];
     if ((p.flags & 1u) == 0u) { return; }
@@ -72,7 +110,16 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     let u = velocities[lane] + p.turb_u;
     let v = velocities[params.capacity + lane] + p.turb_v;
     let w = velocities[2u * params.capacity + lane];
-    let dx = u * params.x_scale * params.dt;
+    var dx = u * params.x_scale * params.dt;
+    var x_scale = vec3<f32>(0.0, 0.0, params.x_scale);
+    if (params.x_mode == 1u) {
+        x_scale = regional_x_scale(p.cell_y, p.pos_y);
+        store(6u, lane, bitcast<u32>(x_scale.x));
+        store(7u, lane, bitcast<u32>(x_scale.y));
+        store(8u, lane, bitcast<u32>(x_scale.z));
+        // advance_mod.f90:609 dxsave = u * dt, then update_xy:793 xchange * cosfact.
+        dx = (u * params.dt) * x_scale.z;
+    }
     let dy = v * params.y_scale * params.dt;
     let dz = w * params.dt;
     let top = target_heights[params.target_levels - 1u];
@@ -80,6 +127,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     // advance_mod.f90:889-893: one correctly rounded f32 subtraction from the device endpoint.
     let placed_z = top - params.top_margin_m;
     if (!finite(dx) || !finite(dy) || !finite(predicted_z) || target_status[0] != 2u
+        || (params.x_mode == 1u && (!finite(x_scale.z) || x_scale.z <= 0.0))
         || !finite(top) || !finite(placed_z) || placed_z <= 0.0 || placed_z >= top) {
         queries[lane] = Query(p.cell_x, p.cell_y, bitcast<f32>(0x7fc00000u), p.pos_y, p.pos_z, 1u, 0u, 0u);
         return;
@@ -88,7 +136,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     if (horizontal != 0u) { stops[lane] |= horizontal; return; }
     let x = moved_x(p, dx);
     let y = moved(p.cell_y, p.pos_y, dy, params.ny);
-    predictor_z[lane] = predicted_z;
+    store(0u, lane, bitcast<u32>(predicted_z));
+    store(1u, lane, bitcast<u32>(p.cell_x + i32(x.x)));
+    store(2u, lane, bitcast<u32>(x.y));
+    store(3u, lane, bitcast<u32>(p.cell_y + i32(y.x)));
+    store(4u, lane, bitcast<u32>(y.y));
+    store(5u, lane, lane);
     // advance_mod.f90:889-895: stop retains z and does not suppress correction.
     let stopped = params.stop_route != 0u && predicted_z >= top;
     if (stopped) { stops[lane] |= 1u; }

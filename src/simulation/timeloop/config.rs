@@ -18,6 +18,25 @@ pub enum ForwardTimeLoopMode {
     DeterministicAdvectionOnly,
 }
 
+/// Run-owned conversion from an eastward Petterssen displacement in metres to grid X intervals.
+///
+/// FLEXPART 11.1 regional grids (`advance_mod.f90:776-794`, `update_xy`) scale X by
+/// `dxconst / cos(latitude)` at the particle latitude seen by each `update_xy` call
+/// (predictor call site `advance_mod.f90:279`, corrector call site `advance_mod.f90:768`).
+/// The fixed variant keeps the existing run-wide `velocity_to_grid_scale.x_grid_per_meter`.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ForwardXDisplacementScaling {
+    /// Existing behavior: one run-owned X scale for predictor and mean-wind corrector.
+    #[default]
+    FixedRunScale,
+    /// Issue #286: the predictor uses its current latitude and the corrector applies the
+    /// half wind difference at the latitude of the same lane's placed predictor.
+    ///
+    /// Admitted only for deterministic forward advection on non-periodic, cell-centred
+    /// canonical lon/lat grids whose latitude extent lies strictly inside the poles.
+    StageLocalLatitude,
+}
+
 /// Time-loop configuration for forward integration.
 #[derive(Debug, Clone)]
 pub struct ForwardTimeLoopConfig {
@@ -33,6 +52,8 @@ pub struct ForwardTimeLoopConfig {
     pub time_bounds_behavior: TimeBoundsBehavior,
     /// Conversion from wind velocity to grid-coordinate displacement.
     pub velocity_to_grid_scale: VelocityToGridScale,
+    /// X displacement conversion; the default keeps `velocity_to_grid_scale.x_grid_per_meter`.
+    pub x_displacement_scaling: ForwardXDisplacementScaling,
     /// PBL diagnostic options used by IO-05 computation.
     pub pbl_options: PblComputationOptions,
     /// Dry-deposition reference height [m].
@@ -75,6 +96,7 @@ impl Default for ForwardTimeLoopConfig {
             timestep_seconds: 1,
             time_bounds_behavior: TimeBoundsBehavior::Clamp,
             velocity_to_grid_scale: VelocityToGridScale::IDENTITY,
+            x_displacement_scaling: ForwardXDisplacementScaling::FixedRunScale,
             pbl_options: PblComputationOptions::default(),
             dry_reference_height_m: 15.0,
             langevin_vertical_substeps: 4,

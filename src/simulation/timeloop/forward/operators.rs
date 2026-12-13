@@ -161,6 +161,7 @@ impl ForwardTimeLoopDriver {
                     step_dt_seconds,
                     true,
                     self.config.velocity_to_grid_scale,
+                    self.config.x_displacement_scaling,
                     &self.resident_advection_kernels,
                     sampling_kernels
                         .as_ref()

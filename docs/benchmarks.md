@@ -398,7 +398,8 @@ done
 
 Detailed benchmark results are in `docs/benchmarks/`:
 
-- [`early-11.1-stage-a-20261021.md`](benchmarks/early-11.1-stage-a-20261021.md) — measured canonical hardware and pinned 11.1 diagnostic timings, explicitly non-comparable.
+- [`early-11.1-v2-20261215.md`](benchmarks/early-11.1-v2-20261215.md) — current `early-11.1-v2` series (#225): shared-height production path and pinned 11.1 timings, explicitly non-comparable.
+- [`early-11.1-stage-a-20261021.md`](benchmarks/early-11.1-stage-a-20261021.md) — historical Stage A (v1) canonical hardware and pinned 11.1 diagnostic timings, explicitly non-comparable.
 - [`benchmark-fortran-vs-gpu-current.md`](benchmarks/benchmark-fortran-vs-gpu-current.md) — historical replicated legacy diagnostic baseline at 1M.
 - [`benchmark-fortran-vs-gpu-10m-production-20260307.md`](benchmarks/benchmark-fortran-vs-gpu-10m-production-20260307.md) — historical replicated legacy diagnostic campaign at 10M.
 - [`benchmark-1m-fortran-vs-gpu0.md`](benchmarks/benchmark-1m-fortran-vs-gpu0.md) — scientific comparison at 1M particles (clean aligned gridding, COM, correlation, known differences).

@@ -36,6 +36,39 @@ def load_case(case_id: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+class ResolvedInputEquivalenceTest(unittest.TestCase):
+    def test_frozen_resolved_report_promotes_only_proved_fields(self):
+        root = REPO / "fixtures/etex"
+        archived = json.loads((root / "m1-paired-production-v1/input-equivalence.json").read_text())
+        resolved = json.loads((root / "m1-resolved-input-equivalence-v1/report.json").read_text())
+        audit = AUDIT.INPUT_EQUIVALENCE
+        audit._validate_report(resolved, expected_case_id="M1-ERA5-DET-277")
+        before = {field["field_id"]: field["status"] for field in archived["fields"]}
+        after = {field["field_id"]: field["status"] for field in resolved["fields"]}
+        self.assertEqual({name for name in before if before[name] != after[name]},
+                         {"meteorology.identity", "meteorology.coverage", "domain_grid"})
+        self.assertTrue(all(after[name] == "equivalent" for name in
+                            ("meteorology.identity", "meteorology.coverage", "domain_grid")))
+        self.assertEqual(resolved["verdict"], audit.VERDICT_NOT_DEMONSTRATED)
+        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
+            audit.require_input_equivalent(resolved)
+        self.assertEqual(json.loads((root / "m1-paired-production-v1/comparison.json").read_text())[
+            "verdicts"]["trajectory_comparison"], "BLOCKED")
+
+    def test_missing_original_run_fails_closed_in_resolved_mode(self):
+        audit = AUDIT.INPUT_EQUIVALENCE
+        with tempfile.TemporaryDirectory() as temporary:
+            from types import SimpleNamespace
+            missing = Path(temporary)
+            paths = SimpleNamespace(original_run=missing, reader=missing, vertical_replay=missing, rain=missing)
+            report = audit.evaluate_resolved_m1(
+                REPO / "fixtures/corpus/cases/M1-ERA5-DET-277.json", missing, paths)
+        self.assertEqual(report["verdict"], audit.VERDICT_INTEGRITY_ERROR)
+        self.assertIn("resolved M1 inputs v1", report["provenance_dependency"]["note"])
+        with self.assertRaises(audit.InputEquivalenceError):
+            audit.require_input_equivalent(report)
+
+
 class OracleReleaseInventoryTest(unittest.TestCase):
     def test_comparator_refuses_historical_inventory_and_relabelled_summary(self):
         case_id = "ADV-ANA-001"

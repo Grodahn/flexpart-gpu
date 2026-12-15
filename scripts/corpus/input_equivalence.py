@@ -1270,7 +1270,7 @@ def build_report(case_id, case, oracle_dir):
     try:
         units = case.get("units", {})
         fields.append(_equivalent(FIELD_CONVERSIONS,
-            "Units are canonical SI (wind m/s, height m, mass kg, time s, concentration kg/m3); sign/coordinate conventions: lon/lat degrees geographic, heights AGL, mass kg->g x1000, time Gregorian YYYYMMDDHHMMSS.",
+            "Units are canonical SI (wind m/s, height m, mass kg, time s, concentration kg/m3); sign/coordinate conventions: lon/lat degrees geographic, heights AGL, forward RELEASES mass in native kg, time Gregorian YYYYMMDDHHMMSS.",
             units, units, "units_canonical_si:v1"))
     except REPORT_EVALUATION_ERRORS as exc:
         fields.append(_integrity(FIELD_CONVERSIONS, str(exc)))
@@ -1365,6 +1365,46 @@ def evaluate_case_file(case_path, oracle_dir=None):
     return build_report(case_id, case, Path(oracle_dir))
 
 
+def evaluate_resolved_m1(case_path, paired_dir, paths):
+    """Apply the canonical fields and verdict to verified frozen M1 observations."""
+    import m1_resolved_inputs as m1
+
+    case_path = Path(case_path)
+    options = paths.original_run / "frozen/options"
+    try:
+        if case_path.stem != m1.CASE_ID:
+            raise InputEquivalenceError("resolved M1 audit requires the frozen M1-ERA5-DET-277 case")
+        candidate, oracle, device, repeat, trace, basis = m1.verified_pair(case_path, paired_dir, paths)
+    except m1.EVIDENCE_ERRORS as exc:
+        report = _integrity_report(case_path.stem, case_path, options, f"resolved evidence rejected: {exc}")
+        report["case_file"] = case_path.name
+    else:
+        report = evaluate_case_file(case_path, options)
+        fields = {field["field_id"]: field for field in report["fields"]}
+        if report["verdict"] not in (VERDICT_INTEGRITY_ERROR, VERDICT_MISMATCH):
+            try:
+                replacements = m1.compare_fields(load_case(case_path), device, trace, paths, candidate, oracle, basis)
+                if not m1.replay.same_device_result(device, repeat):
+                    raise InputEquivalenceError("paired device repeat differs from the verified primary receipt")
+                for field in replacements:
+                    fields[field["field_id"]] = field
+                report["conversions"] = [*report["conversions"], *m1.CONVERSIONS]
+            except m1.InputMismatch as exc:
+                fields[exc.field] = _mismatch(exc.field, str(exc), candidate=basis)
+            except m1.EVIDENCE_ERRORS as exc:
+                fields[FIELD_METEOROLOGY_IDENTITY] = _integrity(
+                    FIELD_METEOROLOGY_IDENTITY, f"resolved evidence rejected: {exc}", candidate=basis)
+        report["fields"] = list(fields.values())
+        report["verdict"] = _overall_verdict(report["fields"])
+    report["oracle_dir"] = "frozen/options"
+    report["provenance_dependency"] = dict(report["provenance_dependency"])
+    report["provenance_dependency"]["note"] += (
+        " Evaluation basis: resolved M1 inputs v1. The scoped consumed artifact set is "
+        "verified against existing #53 records; generic downstream binding belongs to #108."
+    )
+    return _validate_report(report)
+
+
 def require_input_equivalent(report_or_path, expected_case_id=None):
     """Gate downstream paired scientific scoring on INPUT_EQUIVALENT.
 
@@ -1424,7 +1464,7 @@ def render_summary(report):
 def write_report(report, output_path, summary_path=None):
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    output_path.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
     if summary_path is not None:
         summary_path = Path(summary_path)
         summary_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1441,6 +1481,9 @@ def main():
     parser.add_argument("--oracle-dir", default=None, help="Resolved oracle input directory (default: fixtures/corpus/fortran/<CASE> or fixtures/etex/mini/config for ETEX-MINI-013).")
     parser.add_argument("--output", default=None, help="Machine-readable report JSON path.")
     parser.add_argument("--summary", default=None, help="Human-readable summary path.")
+    import m1_resolved_inputs as m1
+
+    m1.add_arguments(parser)
     args = parser.parse_args()
 
     if args.case_file is not None:
@@ -1453,7 +1496,12 @@ def main():
         raise SystemExit("supply --case and/or --case-file")
 
     oracle_dir = Path(args.oracle_dir) if args.oracle_dir else default_oracle_dir(case_id)
-    report = evaluate_case_file(case_path, oracle_dir)
+    if args.m1_paired_dir is not None:
+        if args.oracle_dir is not None:
+            parser.error("--m1-paired-dir uses the original run options; omit --oracle-dir")
+        report = evaluate_resolved_m1(case_path, args.m1_paired_dir, m1.offline_paths(parser, args))
+    else:
+        report = evaluate_case_file(case_path, oracle_dir)
     print(f"{case_id}: {report['verdict']}")
     for field in report["fields"]:
         if field["status"] != "equivalent":
@@ -1463,12 +1511,12 @@ def main():
         print(f"Report: {args.output}")
         if args.summary is not None:
             print(f"Summary: {args.summary}")
-    # Fail-closed exit status: only INPUT_EQUIVALENT exits 0 when --output is a gate;
-    # plain evaluation always exits 0 so NOT_DEMONSTRATED/MISMATCH/INTEGRITY_ERROR
-    # remain inspectable artifacts. Downstream scoring must call
-    # require_input_equivalent() explicitly.
-    return report
+    # Preserve the declaration-only CLI contract. The resolved command is also a gate.
+    if args.m1_paired_dir is not None:
+        return {VERDICT_EQUIVALENT: 0, VERDICT_NOT_DEMONSTRATED: 2,
+                VERDICT_MISMATCH: 3, VERDICT_INTEGRITY_ERROR: 4}[report["verdict"]]
+    return None
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

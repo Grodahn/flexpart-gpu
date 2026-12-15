@@ -11,7 +11,7 @@ import struct
 import subprocess
 import sys
 
-from input_equivalence import evaluate_case_file
+from input_equivalence import evaluate_case_file, evaluate_resolved_m1, write_report
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts" / "provenance"))
@@ -400,6 +400,16 @@ def main():
             oracle=original["oracle"], runtime={"adapter":adapter})
         provenance.verify_manifest_integrity(paired)
         provenance.write_run_manifest(paired, output / "run-manifest.json")
+        # Audit consumes the sealed manifest. The resolved report must not be a manifest input/output hash.
+        resolved = evaluate_resolved_m1(CASE, output, args)
+        write_report(resolved, output / "input-equivalence-resolved-v1.json")
+        report["input_equivalence_reason"] = resolved["verdict"]
+        report["unresolved_equivalence_fields"] = [field["field_id"] for field in resolved["fields"]
+                                                   if field["status"] != "equivalent"]
+        report["verdicts"]["input_equivalence"] = {
+            "INPUT_EQUIVALENT": "PASS", "INPUT_EQUIVALENCE_NOT_DEMONSTRATED": "BLOCKED",
+            "INPUT_MISMATCH": "FAIL", "INTEGRITY_ERROR": "FAIL",
+        }[resolved["verdict"]]
         report["run_manifest_sha256"] = provenance.digest(output / "run-manifest.json")
         report["verdicts"]["provenance"] = "PASS" if paired["attribution"]["state"] == "VERIFIED" else "BLOCKED"
         report["state"] = "FAIL" if "FAIL" in report["verdicts"].values() else "BLOCKED"

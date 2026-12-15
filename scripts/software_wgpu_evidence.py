@@ -75,6 +75,8 @@ DEPOSITION_METEOROLOGY_STEP = 'name: Prove canonical deposition consumer boundar
 
 PRECIPITATION_TEMPORAL_TECHNICAL_STEP = '      - name: Compare precipitation temporal sampling with fresh original inputs (#119)\n        working-directory: flexpart-gpu\n        env:\n          FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: |\n          set -euo pipefail\n          # The #119 evidence requires a clean candidate; name any path an earlier step dirtied.\n          dirty=$(git status --porcelain)\n          if [ -n "$dirty" ]; then\n            echo "::error::candidate checkout is dirty before #119 evidence"\n            echo "$dirty"\n            exit 1\n          fi\n          cargo test --test precipitation_temporal_gpu -- --test-threads=1 > target/ci-gate/precipitation-temporal.log 2>&1\n          python3 scripts/precipitation/temporal_oracle.py run target/ci-gate/precipitation-temporal/original-software --checkout ../flexpart --device-report target/ci-gate/precipitation-temporal/software_wgsl.json --output target/ci-gate/precipitation-temporal/matched-software.json\n          python3 scripts/precipitation/check_genuine_production_replay.py --temporal target/ci-gate/precipitation-temporal/software_wgsl.json --software --matched target/ci-gate/precipitation-temporal/matched-software.json\n          python3 scripts/precipitation/test_check_precipitation_temporal.py\n\n'
 
+RELEASE_ALLOCATION_TECHNICAL_STEP = '      - name: Prove cohort-independent release allocation contract (#169)\n        working-directory: flexpart-gpu\n        run: cargo test --test release_allocation\n\n'
+
 def require(condition, message):
     """Fail closed on incomplete execution or provenance."""
     if not condition:
@@ -497,6 +499,8 @@ def audit_independent_workflow(path, text, expected):
         text = text.replace(PRECIPITATION_TEMPORAL_TECHNICAL_STEP, '', 1)
         require(text.count(PRECIPITATION_RESIDENT_TECHNICAL_STEP) == 1, 'missing/changed resident precipitation gate')
         text = text.replace(PRECIPITATION_RESIDENT_TECHNICAL_STEP, '', 1)
+        require(text.count(RELEASE_ALLOCATION_TECHNICAL_STEP) == 1, 'missing/changed release allocation gate')
+        text = text.replace(RELEASE_ALLOCATION_TECHNICAL_STEP, '', 1)
     require(hashlib.sha256(text.encode()).hexdigest() == expected, 'independent workflow changed: '+path)
 
 

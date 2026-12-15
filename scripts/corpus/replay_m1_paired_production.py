@@ -2,6 +2,7 @@
 """Replay and diagnose the frozen M1 production path without a trajectory tolerance."""
 
 import argparse
+from copy import deepcopy
 import json
 import math
 import os
@@ -185,6 +186,7 @@ def compare(observation, trace, native):
     require(observation["state"] == "PASS" and observation["calculation_path"] == "wgsl_device",
             "candidate device path did not complete")
     require(observation["adapter"]["adapter_class"] == "hardware_gpu", "hardware device required")
+    replay_payload(observation)
     require(observation["trajectory_policy"] == "DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE",
             "trajectory policy must precede observation")
     require(len(observation["steps"]) == 4, "four production submissions required")
@@ -250,18 +252,41 @@ def compare(observation, trace, native):
         validate_mass(observed["lanes"], observed["device_ledger"])
         previous = observed["lanes"]
         result.append({"step": step + 1, "end_epoch_seconds": start + 900,
-                       "analysis_pair_epoch_seconds": pair, "lanes": lanes,
+                       "analysis_pair_epoch_seconds": list(pair), "lanes": lanes,
                        "ledger": observed["device_ledger"]})
     validate_mass(previous, observation["terminal_device_ledger"])
     return result
 
 
+def replay_payload(observation):
+    """Retain every observed value except wall times and device-context-local handles."""
+    payload = deepcopy(observation)
+    target = payload["target"]["identity"]
+    source = target["initial_source"]
+    context_digest = source.pop("device_context_identity")
+    target_digest = target.pop("identity_sha256")
+    require(all(len(digest) == 64 for digest in (context_digest, target_digest)),
+            "missing run-local context/target identity")
+    uv_handles = {}
+    for step in payload["steps"]:
+        del step["submit_wall_ms"], step["observed_wall_ms"]
+        for sample in step["sampling"]:
+            shared = sample["shared_height"]
+            require(shared.pop("target_identity_sha256") == target_digest, "foreign shared-height target")
+            for upload, wind in zip(shared["source_input_sha256"], shared["corrected_w"], strict=True):
+                handle = wind.pop("prepared_uv_sha256")
+                require(len(handle) == 64 and uv_handles.setdefault(upload, handle) == handle,
+                        "inconsistent run-local prepared U/V handle")
+    require(len(uv_handles) == len(set(uv_handles.values())) == 3,
+            "wrong prepared U/V member inventory")
+    # SharedHeightSourceIdentity hashes an in-process device-context address.
+    # Its descendant target and prepared U/V handles are process-local as well.
+    return payload
+
+
 def same_device_result(first, second):
-    excluded = {"submit_wall_ms", "observed_wall_ms"}
-    def without_timing(run):
-        return {**run, "steps": [{key: value for key, value in step.items() if key not in excluded}
-                                 for step in run["steps"]]}
-    return without_timing(first) == without_timing(second)
+    return replay_payload(first) == replay_payload(second)
+
 
 
 def execute(args, output):
@@ -370,7 +395,7 @@ def main():
             realization={"mode":"production", "repeated":True}, inputs_sha256=inputs,
             outputs_sha256={f"candidate/{name}":provenance.digest(output / name)
                             for name in ("device.json","device-repeat.json","input-equivalence.json")})
-        paired = provenance.create_run_manifest(cases=[case], executions=[candidate, *original["executions"]],
+        paired = provenance.create_run_manifest(cases=[case], executions=[candidate, *(row for row in original["executions"] if row["role"] == "oracle")],
             candidate={"revision":revision,"worktree_dirty":dirty,"executable_sha256":executable,"build":build},
             oracle=original["oracle"], runtime={"adapter":adapter})
         provenance.verify_manifest_integrity(paired)
@@ -386,7 +411,9 @@ def main():
             report["state"] = "FAIL"
     write_json(output / "comparison.json", report)
     print(json.dumps({key:report[key] for key in ("state","execution_state","verdicts")}), flush=True)
-    return 0 if report["execution_state"] == "PASS" and report["state"] != "FAIL" else 1
+    complete = (report["execution_state"] == "PASS" and report["state"] != "FAIL"
+                and report["verdicts"]["provenance"] == "PASS")
+    return 0 if complete else 1
 
 
 if __name__ == "__main__":

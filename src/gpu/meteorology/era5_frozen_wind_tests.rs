@@ -262,13 +262,17 @@ fn admit_sources(
     (members, reference_heights)
 }
 
-async fn replay(report: &mut Value) {
-    let (queries, original) = frozen_queries();
-    let (members, reference_heights) = admit_sources(report, &original);
-    let ctx = &GpuContext::new().await.unwrap();
-    let adapter = GpuAdapterEvidence::from_context(ctx);
-    report["adapter"] = json!(adapter);
-    assert_eq!(adapter.adapter_class, GpuAdapterClass::HardwareGpu);
+async fn prepare_shared_height(
+    ctx: &GpuContext,
+    snapshots: &[&Snapshot; 3],
+    views: &[crate::meteorology::vertical::VerticalRuntimeView<'_>; 3],
+    reference_heights: &[f64],
+    report: &mut Value,
+) -> (
+    SharedHeightTarget,
+    [Arc<PreparedSharedHeightUv>; 3],
+    [Arc<PreparedSharedHeightW>; 3],
+) {
     for filter in [
         wgpu::ErrorFilter::Internal,
         wgpu::ErrorFilter::OutOfMemory,
@@ -276,10 +280,6 @@ async fn replay(report: &mut Value) {
     ] {
         ctx.device.push_error_scope(filter);
     }
-    let snapshots = members.each_ref().map(|(snapshot, _)| snapshot);
-    let views = members
-        .each_ref()
-        .map(|(_, geometry)| geometry.runtime_view().unwrap());
     let preparer = SharedHeightPreparer::new(ctx).await.unwrap();
     let w_preparer = SharedHeightWPreparer::new(ctx).await.unwrap();
     let sources = std::array::from_fn::<_, 3, _>(|i| {
@@ -317,6 +317,9 @@ async fn replay(report: &mut Value) {
     )
     .is_err());
     ctx.queue.submit(Some(encoder.finish()));
+    for _ in 0..3 {
+        assert!(ctx.device.pop_error_scope().await.is_none());
+    }
     let target_status = readback::<u32>(ctx, target.status(), 2).await;
     assert_eq!(target_status, [2, 44]);
     for (horizontal, vertical) in uv.iter().zip(&w) {
@@ -329,7 +332,7 @@ async fn replay(report: &mut Value) {
     }
     let heights = readback::<f32>(ctx, target.heights(), LEVELS).await;
     let height_comparison = crate::gpu::compare_finite_values(
-        &reference_heights,
+        reference_heights,
         &heights.iter().copied().map(f64::from).collect::<Vec<_>>(),
         crate::gpu::ComparisonPolicy::new(0.02, 1e-5).unwrap(),
     )
@@ -343,6 +346,30 @@ async fn replay(report: &mut Value) {
         "dispatches":{"shared_height_initialize":1,"shared_height_uv":3,
             "shared_height_w_remap":3,"interior_w_slope":3}});
 
+    (target, uv, w)
+}
+
+async fn replay(report: &mut Value) {
+    let (queries, original) = frozen_queries();
+    let (members, reference_heights) = admit_sources(report, &original);
+    let ctx = &GpuContext::new().await.unwrap();
+    let adapter = GpuAdapterEvidence::from_context(ctx);
+    report["adapter"] = json!(adapter);
+    assert_eq!(adapter.adapter_class, GpuAdapterClass::HardwareGpu);
+    let snapshots = members.each_ref().map(|(snapshot, _)| snapshot);
+    let views = members
+        .each_ref()
+        .map(|(_, geometry)| geometry.runtime_view().unwrap());
+    let (target, uv, w) =
+        prepare_shared_height(ctx, &snapshots, &views, &reference_heights, report).await;
+
+    for filter in [
+        wgpu::ErrorFilter::Internal,
+        wgpu::ErrorFilter::OutOfMemory,
+        wgpu::ErrorFilter::Validation,
+    ] {
+        ctx.device.push_error_scope(filter);
+    }
     let kernels = MeteorologyCompositionKernels::new(ctx).unwrap();
     let resident = ResidentQueryKernels::new(ctx).unwrap();
     let mut maximum = [0_f64; 3];
@@ -671,3 +698,6 @@ fn test_era5_frozen_original_winds_on_resident_gpu() {
         "frozen FLEXPART wind comparison failed; see FLEXPART_281_REPORT"
     );
 }
+
+#[path = "m1_paired_production.rs"]
+mod m1_paired_production;

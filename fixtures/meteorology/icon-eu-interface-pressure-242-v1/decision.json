@@ -1,0 +1,284 @@
+{
+ "schema": "flexpart-gpu.icon-eu-interface-pressure-decision",
+ "version": 1,
+ "issue": 242,
+ "parent_issues": [32, 230, 231],
+ "tracking_issue": 12,
+ "status": "DECIDED",
+ "validation_level": "research: ICON source definition, real decoded ICON-EU columns and offline consistency checks; no FLEXPART oracle consumes ICON input; no production path, no GPU",
+ "scope": "Decision only. No meteorology-schema change, no #30/#243 implementation, no convection change, no GPU kernel, no ERA5 change, no tolerance change.",
+ "provider": {
+  "product": "icon-eu_europe_regular-lat-lon",
+  "centre": 78,
+  "half_levels": 75,
+  "full_levels": 74,
+  "level_1": "model top (HHL(1) = 22770.33 m)",
+  "uuid_of_vgrid": "f4e27f3af03da229299dca84d11c2e40",
+  "sample_cycle": "2026-11-03T00:00:00Z"
+ },
+ "evidence": {
+  "path": "fixtures/meteorology/icon-eu-interface-pressure-242-v1/evidence.json",
+  "sha256_lf": "d1fc6320fcc7f4766679f749777e7d46e48dd2cb232693c7e56724b7a00d3713",
+  "generator": "scripts/provider/icon_eu_interface_pressure_242.py"
+ },
+ "source_evidence": {
+  "path": "fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json",
+  "sha256_lf": "6547e77ea8a33a3aecc7028934ae5e76359e22aadc661037c57b4155a5f3ace9",
+  "columns": 7,
+  "note": "The seven deterministic #231 columns (extreme and representative). Raw GRIB2 bytes are not archived in FLEXPART_DATA_ROOT and the cycle has left DWD's rolling window; no full-field recomputation was possible."
+ },
+ "normative_references": {
+  "flexpart": {
+   "version": "11.1",
+   "pinned_commit": "c70586c2b7f5258850705325881c61f557ea9bd8"
+  },
+  "icon": {
+   "repository": "https://gitlab.dkrz.de/icon/icon-model",
+   "pinned_tag": "icon-2024.10-public",
+   "pinned_commit": "a1324166fa60ec5bda5e838fdbfef4c19ae67899",
+   "sources": [
+    {
+     "path": "src/atm_dyn_iconam/mo_nh_diagnose_pres_temp.f90",
+     "routine": "diag_pres",
+     "lines": "240-328",
+     "sha256": "d4700379629280532f2388e6eb153474e84d5312fa72589c1553ab82d17eda56",
+     "definition": "pres_sfc = p0ref*exp(cpd/rd*ln(exner(nlev-2)) + grav/rd*(dz(nlev)/tempv(nlev) + dz(nlev-1)/tempv(nlev-1) + 0.5*dz(nlev-2)/tempv(nlev-2))) (272-274); pres_ifc(nlev+1) = pres_sfc (276); for jk = nlev..1: pres_ifc(jk) = pres_ifc(jk+1)*exp(-grav/rd*ddqz_z_full(jk)/tempv(jk)) (296-297); pres(jk) = sqrt(pres_ifc(jk)*pres_ifc(jk+1)) (300-301); dpres_mc(jk) = pres_ifc(jk+1) - pres_ifc(jk) (304-305)"
+    },
+    {
+     "path": "src/atm_dyn_iconam/mo_nh_diagnose_pres_temp.f90",
+     "routine": "diag_temp",
+     "lines": "339-378",
+     "sha256": "d4700379629280532f2388e6eb153474e84d5312fa72589c1553ab82d17eda56",
+     "definition": "tempv = theta_v*exner; temp = tempv/(1 + vtmpc1*qv - qsum), qsum = sum of all trHydroMass condensates (water loading)"
+    },
+    {
+     "path": "src/configure_model/mo_advection_config.f90",
+     "lines": "612-625",
+     "sha256": "2169494f7f220748f6a6eb60745c80918e6d0cfcad9b3f09b6280bae7884674f",
+     "definition": "trHydroMass: IDs of all condensate fields required for the water loading term; non-empty for NWP"
+    },
+    {
+     "path": "src/atm_dyn_iconam/mo_nonhydro_state.f90",
+     "lines": "2332-2341,2415-2445",
+     "sha256": "747daf702727f02c66ad7dc9d732d63643b6d84a56055b9fc4337e97146d73e0",
+     "definition": "pres_sfc (0,3,0, surface), pres (0,3,0, ZA_REFERENCE full levels) and pres_ifc (0,3,0, ZA_REFERENCE_HALF) are registered output variables"
+    },
+    {
+     "path": "src/atm_dyn_iconam/mo_nh_stepping.f90",
+     "routine": "diag_for_output_dyn",
+     "lines": "3218-3437",
+     "sha256": "90ecfbf3bd7a556d644e9fb213175507e0bd32b776d308f066bd21e667f3fbfd",
+     "definition": "output diagnostics call diagnose_pres_temp(opt_calc_pres=nlev>=3), i.e. diag_pres, before writing (3401-3406)"
+    },
+    {
+     "path": "run/dict.output.dwd",
+     "lines": "17-18,39",
+     "sha256": "26f19ff833eca22a083e0824b14515da3114af85de69d622282c6edb04c75bb5",
+     "definition": "DWD GRIB2 shortName map: HHL = z_ifc, P = pres, PS = pres_sfc; no shortName for pres_ifc"
+    },
+    {
+     "path": "src/shared/mo_physical_constants.f90",
+     "lines": "96,108,121,148",
+     "sha256": "42a144f39a174624ec825ed1b13dab2ce89efc34c26e67a9f34d9fa115a057c2",
+     "definition": "grav = 9.80665, rd = 287.04, rv = 461.51, vtmpc1 = rv/rd - 1"
+    }
+   ],
+   "release_stability": {
+    "compared_tag": "icon-2026.10-public",
+    "compared_commit": "7de853356c97db40d9f57105c58e72c3bf822cb0",
+    "compared_sha256": "e34f28fa8310ccec1da9c7208e95ac419ed82272c3ab68d6c11aabe1e820ed64",
+    "result": "diag_pres differs only in OpenACC directives, an lacc argument and whitespace; every numerical statement is identical"
+   },
+   "caveat": "Public ICON releases, not the DWD operational ICON-EU build; the operational version and the regular-lat-lon remapping configuration are not published. Agreement of the published fields with the diag_pres identities is tested on decoded data instead."
+  },
+  "provider_listing": {
+   "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/",
+   "checked_utc": "2026-12-15",
+   "pressure_fields": ["P on generalVerticalLayer 150 levels 1-74", "PS", "PMSL"],
+   "condensate_on_model_levels": ["QC", "QI"],
+   "condensate_column_integrals_only": ["TQC", "TQI", "TQR", "TQS"],
+   "absent": ["pres_ifc (half-level pressure)", "dpres_mc", "QR, QS, QG on model levels"],
+   "note": "The #231 base URL https://opendata.dwd.de/weather/nwp/icon-eu/grib returned 404 on the check date; DWD now serves the v1 layout."
+  }
+ },
+ "native_identities": {
+  "surface": "pres_ifc(75) = PS",
+  "half_layer_from_below": "pres_ifc(k) = P(k) * exp(-grav*dz(k) / (2*rd*Tv(k))), dz(k) = HHL(k) - HHL(k+1)",
+  "half_layer_from_above": "pres_ifc(k+1) = P(k) * exp(+grav*dz(k) / (2*rd*Tv(k)))",
+  "geometric_mean_inverse": "pres_ifc(k) = P(k)^2 / pres_ifc(k+1)",
+  "virtual_temperature": "Tv(k) = T(k) * (1 + vtmpc1*QV(k) - qsum(k)); qsum needs QC, QI, QR, QS (and QG where prognostic)",
+  "indexing": "1-based top-down GRIB levels: full level k lies between half levels k (upper) and k+1 (lower)"
+ },
+ "decisions": [
+  {
+   "interface_class": "surface",
+   "half_levels": [75],
+   "verdict": "SUPPORTED_AS_IS",
+   "owner_issue": 231,
+   "transformation": "interface pressure at half level 75 = PS (Pa)",
+   "reference": "icon mo_nh_diagnose_pres_temp.f90:276 pres_ifc(nlev+1) = pres_sfc; run/dict.output.dwd:39 PS = pres_sfc",
+   "consistency_check": "P(74)*exp(grav*dz(74)/(2*rd*Tv(74))) - PS is -4.39 to +0.63 Pa; 6 of 7 columns within the GRIB2 packing bound. Consistency only, not proof for other interfaces."
+  },
+  {
+   "interface_class": "interior",
+   "half_levels": "2-74",
+   "verdict": "UNSUPPORTED",
+   "reasons": [
+    "The only authoritative definition is ICON diag_pres. It needs Tv with condensate loading, and QR/QS/QG are not published on model levels.",
+    "The published regular-lat-lon fields over-determine each interior interface (from above and from below) and violate the native identity beyond GRIB2 packing precision in 174 of 511 retained samples (residual up to 111.8 Pa). Omitted water loading can only make the residual negative, yet 85 of the 174 are positive, and 8 negative ones would need more than 20 g/kg condensate. Which estimate is right is undetermined.",
+    "ICON-consistent reconstructions (half-layer, integration from PS, geometric-mean inverse) disagree by up to 242 Pa and 56 % in layer pressure thickness in complex terrain. The inverse also alternates in sign and amplifies packing error up to 13.9 Pa.",
+    "Arithmetic and geometric means of adjacent P ignore ICON's non-uniform layer thickness; they shift the lowest-layer pressure thickness by up to +32 % against every ICON relation.",
+    "No independent native pres_ifc is available to decide between candidates; agreement between candidates is not a reference."
+   ],
+   "rejected_candidates": [
+    "arithmetic_mean_adjacent_p",
+    "geometric_mean_adjacent_p",
+    "log_p_linear_in_height",
+    "icon_half_layer_from_below",
+    "icon_half_layer_from_above",
+    "icon_integration_from_ps_tv_from_t_qv",
+    "icon_geometric_mean_inverse_from_ps"
+   ]
+  },
+  {
+   "interface_class": "top",
+   "half_levels": [1],
+   "verdict": "UNSUPPORTED",
+   "reasons": [
+    "ICON defines pres_ifc(1) (non-zero, about 3.4-3.6 kPa at 22770 m); zero is not a valid boundary value.",
+    "Only the half-layer-from-below relation is local; it has no cross-check at the top itself and needs Tv(1) with unpublished QR/QS/QG.",
+    "In the horizontally flat levels 2-13 the identity exceeds packing precision in 20 of 84 samples (3 of 7 columns), so the remap is not shown to preserve it there.",
+    "Candidates that define the top differ by up to 4.35 Pa (0.13 %); agreement between candidates is not a reference."
+   ],
+   "rejected_candidates": [
+    "log_p_linear_in_height",
+    "icon_half_layer_from_below",
+    "icon_integration_from_ps_tv_from_t_qv",
+    "icon_geometric_mean_inverse_from_ps"
+   ]
+  }
+ ],
+ "consumers": [
+  {
+   "id": "convection_phconv_dpr_ecmwf",
+   "flexpart_location": "conv_mod.f90:606,624-631 (calcmatrix)",
+   "uses": "phconv = akm + bkm*ps (native hybrid interfaces), dpr = layer pressure thickness (layer mass dpr/ga, conv_mod.f90:683)",
+   "category": "NATIVE_INTERFACE_PRESSURE_REQUIRED",
+   "icon_status": "BLOCKED_BY_UNSUPPORTED_INTERIOR",
+   "icon_interfaces_read": "75 down to 2 in all retained columns (FLEXPART-analogue 50 hPa cut, conv_mod.f90:116-133); half level 1 is not read"
+  },
+  {
+   "id": "convection_redist_and_emanuel",
+   "flexpart_location": "conv_mod.f90:655-656,770-805,852,885-932,1300-1430",
+   "uses": "phconv/phconv_hpa and dpr downstream: interface Tv interpolation, log-p displacement, subsidence wsub, Emanuel convect layer masses and GZ",
+   "category": "NATIVE_INTERFACE_PRESSURE_REQUIRED",
+   "icon_status": "BLOCKED_BY_UNSUPPORTED_INTERIOR"
+  },
+  {
+   "id": "convection_phconv_non_ecmwf_branch",
+   "flexpart_location": "conv_mod.f90:628-629",
+   "uses": "phconv = 0.5*(pconv(k)+pconv(k-1)), defined for NCEP/GFS pressure-level input (metdata_format NCEP)",
+   "category": "FLEXPART_DEFINED_APPROXIMATION",
+   "icon_status": "NOT_ADMITTED",
+   "reason": "Pinned FLEXPART stops on centre 78 ('Unknown metdata format', FLEXPART.f90:255-265; class_gribfile_mod.f90:150-160), so it defines no ICON behaviour. On ICON's stretched layers it shifts the lowest-layer pressure thickness by up to +32 %."
+  },
+  {
+   "id": "obukhov",
+   "flexpart_location": "getfields_mod.f90:1391-1460 (called 996-1003, 1255-1257)",
+   "uses": "ECMWF: plev = (akm(1)+akm(2))/2 + (bkm(1)+bkm(2))/2*ps, the lowest full-level pressure",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "PROVIDER_FULL_LEVEL_P74",
+   "reason": "Needs a full-level pressure, which ICON supplies as P(74); #233/#244 own the flux side"
+  },
+  {
+   "id": "richardson_calcpar_plume_full_level_pressure",
+   "flexpart_location": "getfields_mod.f90:1092,1333,1598; plume_mod.f90:367,674",
+   "uses": "akz + bkz*ps (full levels)",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "PROVIDER_FULL_LEVEL_P"
+  },
+  {
+   "id": "pinmconv",
+   "flexpart_location": "verttransform_mod.f90:1437-1448",
+   "uses": "aknew = akz (full-level pressures, windfields_mod.f90:862-863) to convert ECMWF etadot*dp/deta to m/s",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "NOT_APPLICABLE_GEOMETRIC_W",
+   "reason": "Not an interface pressure; ICON W is geometric and owned by #234 (UNSUPPORTED)"
+  },
+  {
+   "id": "eta_wweta_conversion",
+   "flexpart_location": "verttransform_mod.f90:449-466,2370-2382 (ETA builds)",
+   "uses": "dp/deta from akm/bkm differences",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "NOT_APPLICABLE_HYBRID_ETA_ONLY"
+  },
+  {
+   "id": "log_pressure_vertical_interpolation",
+   "flexpart_location": "interpol_mod.f90:337-387 (log_interpol, readoptions_mod.f90:603)",
+   "uses": "akm/akz pressures for log interpolation on W/UV levels",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "NOT_APPLICABLE_HYBRID_ETA_ONLY",
+   "reason": "Only for pressure-following eta coordinates; metre levels use linear interpolation"
+  },
+  {
+   "id": "hypsometric_heights",
+   "flexpart_location": "verttransform_mod.f90:1975-2051",
+   "uses": "akz + bkz*ps (full levels)",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "REJECTED_BY_231"
+  },
+  {
+   "id": "gfs_relative_humidity_conversion",
+   "flexpart_location": "windfields_mod.f90:3362,3385",
+   "uses": "akm = GFS pressure levels with bkm = 0 (windfields_mod.f90:1366-1399)",
+   "category": "NO_INTERFACE_PRESSURE_FOR_ICON",
+   "icon_status": "NOT_APPLICABLE_GFS_ONLY"
+  },
+  {
+   "id": "runtime_interface_pressure_pa",
+   "flexpart_location": "FLEXPART-GPU #30 runtime role (src/meteorology/vertical/runtime.rs interface_pressure_pa; docs/vertical-transform.md)",
+   "uses": "pressure at every interface",
+   "category": "NATIVE_INTERFACE_PRESSURE_REQUIRED",
+   "icon_status": "SURFACE_ONLY",
+   "reason": "Surface = PS; interior and top fail closed (#243)"
+  }
+ ],
+ "key_findings": {
+  "identity_interior_samples": 511,
+  "identity_interior_within_packing_bound": 337,
+  "identity_interior_max_abs_residual_pa": 111.8,
+  "identity_beyond_bound_above_condensate_ceiling": 8,
+  "identity_beyond_bound_positive_not_condensate": 85,
+  "identity_flat_upper_within_packing_bound": 64,
+  "identity_flat_upper_samples": 84,
+  "surface_identity_max_abs_pa": 4.39,
+  "icon_relation_envelope_max_pa": 242.1,
+  "inverse_packing_amplification_bound_max_pa": 13.86,
+  "arithmetic_mean_lowest_layer_thickness_relative_max": 0.322,
+  "top_interface_envelope_max_pa": 4.35,
+  "convection_reads_top_interface": false
+ },
+ "required_provider_data": [
+  {
+   "field": "pres_ifc (GRIB2 0/3/0 on generalVertical 150, half levels 1-75), from the same run, valid time and regular-lat-lon remap as P/PS/HHL",
+   "closes": "interior and top interfaces directly; it is an ICON output variable (mo_nonhydro_state.f90) but has no DWD shortName and is not on DWD open data",
+   "publicly_available": false
+  },
+  {
+   "field": "QR, QS and QG (where prognostic) on model levels 1-74",
+   "closes": "the condensate gap in Tv; it does not by itself prove that the remapped product preserves diag_pres",
+   "publicly_available": false
+  },
+  {
+   "field": "Full-field (all columns) or multi-cycle retained evidence, or native-grid ICON-EU P/PS",
+   "closes": "domain coverage of any future validity rule; the 7 #231 columns cannot define one",
+   "publicly_available": "native-grid ICON-EU is not on DWD open data; regular-lat-lon cycles are rolling"
+  }
+ ],
+ "impacts": {
+  "243": "Implement interior and top interface pressure as a permanent typed fail-closed path for this provider product, not as a placeholder awaiting #242. Surface interface = PS.",
+  "convection": "ICON convection integration must stay blocked until a provider supplies pres_ifc (or an equivalent native half-level pressure) and a new decision admits it. Neither the FLEXPART non-ECMWF arithmetic branch nor any candidate here may be substituted.",
+  "other_consumers": "obukhov, richardson/calcpar, plume and hypsometric paths need only full-level P, which is SUPPORTED_AS_IS (#231)."
+ },
+ "follow_up": "None opened: the remaining gap is a provider data dependency (required_provider_data), not an implementation step."
+}

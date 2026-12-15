@@ -1402,6 +1402,8 @@ def evaluate_resolved_m1(case_path, paired_dir, paths):
         " Evaluation basis: resolved M1 inputs v1. The scoped consumed artifact set is "
         "verified against existing #53 records; generic downstream binding belongs to #108."
     )
+    if getattr(paths, "m1_native_geometry", False):
+        report["provenance_dependency"]["note"] += " The #293 native geometry handoff applies only to vertical_coordinate."
     return _validate_report(report)
 
 
@@ -1484,7 +1486,11 @@ def main():
     import m1_resolved_inputs as m1
 
     m1.add_arguments(parser)
+    parser.add_argument("--m1-native-geometry", action="store_true",
+                        help="Consume the versioned #293 native geometry proof with --m1-paired-dir.")
     args = parser.parse_args()
+    if args.m1_native_geometry and args.m1_paired_dir is None:
+        parser.error("--m1-native-geometry requires --m1-paired-dir")
 
     if args.case_file is not None:
         case_path = Path(args.case_file)

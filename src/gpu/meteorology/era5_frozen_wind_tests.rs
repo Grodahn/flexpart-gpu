@@ -701,3 +701,6 @@ fn test_era5_frozen_original_winds_on_resident_gpu() {
 
 #[path = "m1_paired_production.rs"]
 mod m1_paired_production;
+
+#[path = "m1_native_geometry.rs"]
+mod m1_native_geometry;

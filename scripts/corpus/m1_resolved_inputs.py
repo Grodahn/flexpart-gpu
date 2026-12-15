@@ -446,6 +446,8 @@ def compare_fields(case, device, trace, paths, candidate, oracle, basis):
         "height_reference": {"path": HEIGHTS.relative_to(ROOT).as_posix(), "sha256": height_control},
         "wind": wind,
     }
+    vertical_field = vertical_evidence(device, trace, basis, vertical, original,
+                                       getattr(paths, "m1_native_geometry", False))
     return [
         audit._equivalent(FIELDS[0], "All three verified source members are shared; derived snapshot and reader artifacts retain their own hashes.",
                           basis | {"members": receipts, "source_receipts_sha256": {
@@ -460,9 +462,28 @@ def compare_fields(case, device, trace, paths, candidate, oracle, basis):
         audit._not_demonstrated(FIELDS[3], "Verified pristine non-ETA reader inputs, independent native slots and isolated probes. Need original prepared U/V/W on the same preregistered support set as the GPU values.", basis | {"wind_control": wind}, original),
         audit._equivalent(FIELDS[4], "All three source grids and the runtime grid agree. Source scan is reversed by row; both normalize to zero-based southwest grid positions in the admitted cells.",
                           basis | grid, grid["original_members"], "m1_era5_scan_to_southwest:v1"),
-        audit._not_demonstrated(FIELDS[5], "137/138 native geometry and the complete 138-slot initializer target are bound. Need paired terrain and native AGL/ASL height columns for the declared transformation support set.",
-                                basis | vertical, original),
+        vertical_field,
         audit._not_demonstrated(FIELDS[6], "Scoped PBL wind and inactive boundary evidence leave the prepared-field/operation-order mapping open. Boundary actions differ conditionally; trajectory tolerances are a separate scoring dependency.",
                                 basis | {"dispositions": differences, "wind_control": wind, "x_control": x_scale},
                                 case["representation_differences"]),
     ]
+
+
+def vertical_evidence(device, trace, basis, vertical, original, use_native_geometry):
+    field = audit.FIELD_VERTICAL_COORDINATE
+    if not use_native_geometry:
+        return audit._not_demonstrated(
+            field, "137/138 native geometry and the complete 138-slot initializer target are bound. Need paired terrain and native AGL/ASL height columns for the declared transformation support set.",
+            basis | vertical, original)
+    from m1_geometry_support import verify_handoff
+    try:
+        state, artifacts = verify_handoff(device, trace, basis)
+    except EVIDENCE_ERRORS as error:
+        return audit._integrity(field, f"Native geometry evidence rejected: {error}", candidate=basis)
+    native = {"native_geometry_artifacts_sha256": artifacts}
+    if state == "INPUT_MISMATCH":
+        return audit._mismatch(field, "Native geometry exceeds its owning comparison policy on the frozen support set.",
+                               basis | vertical | native, original | native)
+    return audit._equivalent(
+        field, "The three analyses agree on the declared native pressure, terrain, center and interface geometry support. The separate #272 shared target evidence covers all 138 slots.",
+        basis | vertical | native, original | native)

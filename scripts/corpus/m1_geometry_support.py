@@ -102,7 +102,7 @@ def verify_handoff(device, trace, basis, directory=FIXTURE):
     replay.require(manifest["schema"] == "flexpart-gpu.m1-native-geometry-handoff.v1"
                    and manifest["case_id"] == replay.CASE_ID
                    and manifest["selection"] == HANDOFF_SELECTION
-                   and set(artifacts) == {"support.json", "comparison.json", "points.csv.gz"},
+                   and set(artifacts) == {"support.json", "comparison.json", "points.zip"},
                    "invalid native geometry handoff")
     for name, digest in artifacts.items():
         replay.check_hash(directory / name, digest)
@@ -118,7 +118,7 @@ def verify_handoff(device, trace, basis, directory=FIXTURE):
     replay.require(report["schema"] == "flexpart-gpu.m1-native-geometry-comparison.v1"
                    and report["case_id"] == replay.CASE_ID and report["paired"] == basis
                    and report["support_sha256"] == artifacts["support.json"]
-                   and report["points_sha256"] == artifacts["points.csv.gz"]
+                   and report["points_sha256"] == artifacts["points.zip"]
                    and report["state"] == manifest["geometry_state"]
                    and report["state"] in ("EQUIVALENT", "INPUT_MISMATCH"),
                    "native geometry report attribution or status")

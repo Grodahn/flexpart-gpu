@@ -3,13 +3,14 @@
 
 from copy import deepcopy
 import csv
-import gzip
+import io
 import json
 from pathlib import Path
 import shutil
 import tempfile
 from types import SimpleNamespace
 import unittest
+import zipfile
 
 import numpy as np
 
@@ -40,7 +41,8 @@ class NativeGeometryTest(unittest.TestCase):
             for level in (range(137) if quantity.startswith("center_") else
                           range(138) if quantity.startswith("interface_") else [None])
         }
-        with gzip.open(FIXTURE / "points.csv.gz", "rt", encoding="utf-8", newline="") as stream:
+        with (zipfile.ZipFile(FIXTURE / "points.zip") as archive, archive.open("points.csv") as entry,
+              io.TextIOWrapper(entry, encoding="utf-8", newline="") as stream):
             for row in csv.DictReader(stream):
                 level = int(row["level_top_down"]) if row["level_top_down"] else None
                 expected_inventory.remove((row["member"], int(row["x"]), int(row["y"]), row["quantity"], level))
@@ -87,7 +89,7 @@ class NativeGeometryTest(unittest.TestCase):
             manifest = replay.load(FIXTURE / "handoff.json")
             for name in manifest["artifacts"]:
                 shutil.copyfile(FIXTURE / name, directory / name)
-            manifest["artifacts"]["points.csv.gz"] = "0" * 64
+            manifest["artifacts"]["points.zip"] = "0" * 64
             replay.write_json(directory / "handoff.json", manifest)
             with self.assertRaisesRegex(ValueError, "checksum mismatch"):
                 verify_handoff(self.device, self.trace, self.basis, directory)

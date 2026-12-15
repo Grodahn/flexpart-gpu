@@ -4,12 +4,12 @@
 import argparse
 from collections import defaultdict
 import csv
-import gzip
 import io
 import math
 from pathlib import Path
 import shutil
 import sys
+import zipfile
 
 import numpy as np
 
@@ -195,9 +195,10 @@ def summarize(rows):
 
 def compare(args, support, candidate, basis):
     statistics = defaultdict(list)
-    points = args.output / "points.csv.gz"
-    with (points.open("xb") as file, gzip.GzipFile(filename="", mode="wb", fileobj=file, mtime=0) as compressed,
-          io.TextIOWrapper(compressed, encoding="utf-8", newline="") as stream):
+    points = args.output / "points.zip"
+    with (zipfile.ZipFile(points, "x", compression=zipfile.ZIP_DEFLATED) as archive,
+          archive.open("points.csv", "w") as entry,
+          io.TextIOWrapper(entry, encoding="utf-8", newline="") as stream):
         writer = csv.writer(stream, lineterminator="\n")
         writer.writerow(("member", "x", "y", "level_top_down", "original_fortran_slot", "quantity", "original", "candidate",
                          "independent_source", "signed_error", "absolute_error", "relative_error", "within_policy"))
@@ -295,7 +296,7 @@ def publish(output, report):
         "artifacts": {
             "support.json": report["support_sha256"],
             "comparison.json": replay.provenance.digest(output / "comparison.json"),
-            "points.csv.gz": report["points_sha256"],
+            "points.zip": report["points_sha256"],
         },
         "selection": HANDOFF_SELECTION,
         "limitations": [

@@ -1,7 +1,7 @@
 {
   "artifacts": {
-    "comparison.json": "916766d5f4a6c34049b01c3d82fbe163c00a7f829c958870f1cd082a9f0a94be",
-    "points.csv.gz": "dbc6029796e8a4fd7d00e488435d7f27efc36011fbddf7f9f9b8531fdbf1816d",
+    "comparison.json": "bb7cefa7501cf4f93b299709dc7941916af70a38d65b7ad43d8a6e3a7dbf6482",
+    "points.zip": "e7d4fdc873dc67dde8581f521fe05cadd71b69d647a02c2a1bc83659dc97d0a4",
     "support.json": "daac92ca59587b0f4dd0fa9199740dfaed6d255d957ba1bf4a8efc9edd1ba2cb"
   },
   "case_id": "M1-ERA5-DET-277",

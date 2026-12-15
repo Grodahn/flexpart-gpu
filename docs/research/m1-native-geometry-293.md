@@ -190,6 +190,6 @@ Data source ERA5 Complete, DOI `10.24381/cds.143582cf`.
 [audit]: ../../fixtures/etex/m1-native-geometry-v1/input-equivalence.json
 [support]: ../../fixtures/etex/m1-native-geometry-v1/support.json
 [comparison]: ../../fixtures/etex/m1-native-geometry-v1/comparison.json
-[points]: ../../fixtures/etex/m1-native-geometry-v1/points.csv.gz
+[points]: ../../fixtures/etex/m1-native-geometry-v1/points.zip
 [handoff]: ../../fixtures/etex/m1-native-geometry-v1/handoff.json
 [resolved]: m1-resolved-input-equivalence-291.md#offline-reproduction

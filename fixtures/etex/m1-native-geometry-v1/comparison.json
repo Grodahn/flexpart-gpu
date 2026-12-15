@@ -78,7 +78,7 @@
     "run_id": "1c30ac23c42d40d1ab161557751c2f6c5687c5d44c5178f05a59cebd3c95f9f3",
     "run_manifest_sha256": "4d8734f02925ec635c78fc53fa1093eafb26c398f5c9c38fb0bad90faef61e0f"
   },
-  "points_sha256": "dbc6029796e8a4fd7d00e488435d7f27efc36011fbddf7f9f9b8531fdbf1816d",
+  "points_sha256": "e7d4fdc873dc67dde8581f521fe05cadd71b69d647a02c2a1bc83659dc97d0a4",
   "policies": {
     "native_height": {
       "absolute": 0.02,

@@ -41,9 +41,9 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 
 ## Early performance baseline
 
-- Focused: `python scripts/test_benchmark_early.py`; [tests](../../scripts/test_benchmark_early.py) reject missing hardware/identity/samples, scaled matrices, invalid elapsed values and Stage A production changes, and exercise existing Fortran count/mass input derivation.
-- Device instrumentation: `cargo test --bin bench-canonical`; preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
-- Actual performance: `python scripts/benchmark_early.py --checkout <pristine-flexpart> --output target/early-benchmark/<new-series-run>`; [methodology](../benchmarks/early-11.1.md), [manifest](../../fixtures/benchmarks/early-11.1-v1.json). Requires hardware GPU and pristine pinned Fortran; missing runs fail closed. `NON_COMPARABLE` never authorizes a speedup.
+- Focused: `python scripts/test_benchmark_early.py`; [tests](../../scripts/test_benchmark_early.py) reject v1/v2 mixing, changed historical records, missing or manipulated input provenance, legacy transport paths, missing native-W provenance, missing hardware, speedup/parity claims, scaled matrices, invalid elapsed values and production changes, and exercise existing Fortran count/mass input derivation.
+- Device instrumentation: `cargo test --bin bench-canonical`; rejects legacy-bracket construction from v2 inputs, the legacy diagnostic timestep and missing or geometric W on the driver, and preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
+- Actual performance: `python scripts/benchmark_early.py --checkout <pristine-flexpart> --output target/early-benchmark/<new-series-run>`; [methodology](../benchmarks/early-11.1.md), [v2 manifest](../../fixtures/benchmarks/early-11.1-v2.json). Requires hardware GPU and pristine pinned Fortran; missing runs fail closed. `NON_COMPARABLE` never authorizes a speedup.
 
 ## GPU runtime
 
@@ -137,6 +137,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 - First preservation checks: `cargo test --lib config::`, then `cargo test --test config_contract`.
 - Select the owner for narrower inspection: `cargo test --lib config::command::tests`, `cargo test --lib config::output::tests`, or `cargo test --lib config::species::tests`. Aggregate configuration and required file-path checks use `cargo test --test config_contract`.
+- Release allocation (#169): `cargo test --lib release::allocation`, then `cargo test --test release_allocation`. Evidence is in `target/ci-gate/release-allocation/`. This is an analytical contract with no injection or device evidence; see [the contract](../release-allocation.md#acceptance-mapping).
 - Release normalization and compatibility (#26): `cargo test --test config_contract release_spec` exercises the real RELEASES parser, canonical serialization, species binding and the #51 adapter. The [ReleaseSpec crosswalk](../release-spec.md) defines the input claim and downstream handoffs.
 - Public boundary evidence: the pre-decomposition transcript checks compact/pretty serialized bytes, defaults, aliases/precedence, timestamps, sentinels/conversions, process predicates, rejected inputs/error text, validation order and Serde round trips. File-loading tests check required-path failures and sorted species ownership. These are configuration preservation checks, not scientific parity evidence.
 - Representative OUTGRID task: `cargo test --lib config::output::tests::test_output_grid_inferred_spacing_and_zero_dimensions_are_preserved -- --exact`; [source context comparison](config-decomposition.md#final-layout-and-representative-context).

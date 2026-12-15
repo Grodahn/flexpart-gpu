@@ -9,12 +9,19 @@
 //!
 use thiserror::Error;
 
+mod allocation;
 mod legacy;
 mod spec;
 
 use crate::coords::{geo_to_grid, GeoCoord, GridDomain};
 use crate::gpu::{GpuBufferError, GpuContext, ParticleBuffers};
 use crate::particles::{Particle, ParticleError, ParticleInit, ParticleStore, MAX_SPECIES};
+pub use allocation::{
+    aggregate_relative_bound, lane_relative_bound, AllocationError, AllocationPolicy,
+    InventoryCheck, LaneAllocation, LogicalParticleInit, ReleaseAllocation, ReleaseAllocationEntry,
+    ReleaseAllocationFields, SpeciesAllocationTotal, MAX_LOGICAL_PARTICLES,
+    RELEASE_ALLOCATION_SCHEMA_VERSION,
+};
 pub use legacy::LegacyReleaseConfig;
 pub(crate) use spec::{invalid_release, validate_release_species, GRAMS_PER_KILOGRAM};
 pub use spec::{

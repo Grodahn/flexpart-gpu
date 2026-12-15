@@ -70,7 +70,8 @@ The ETEX source-input provenance has a separate proof obligation.
 
 - #169 receives the release ID, full interval-integrated inventory per
   validated species and lane, and the total requested logical count. It owns
-  partitioning, rounding, precision and allocation evidence.
+  partitioning, rounding, precision and allocation evidence, defined in the
+  [release allocation contract](release-allocation.md).
 - #27 consumes that allocation with canonical geometry, datum, UTC profile
   and seed intent. It owns deterministic sampling, injection and buffer
   publication. #28 owns terrain-dependent behavior and paired release parity.

@@ -38,6 +38,22 @@ and 1,000 kg with the historical input. The
 [execution evidence](science/forward-release-mass.md) records affected
 comparisons and replay requirements.
 
+## Release allocation v1 (#169)
+
+The [allocation contract](release-allocation.md) assigns each logical particle
+a fixed release, a binary32 mass per lane and a nominal release instant before
+any execution partitioning. The particle ABI, transport and the existing M1
+scheduler are unchanged. The contract deviates from pinned FLEXPART 11.1 in
+two places. The lane mass is the correctly rounded binary32 quotient of the
+`f64` inventory and count, while `initialise_mod.f90:249-251` divides
+binary32-rounded inputs. For `npart > 2^24` the two can differ by about one
+ulp. A uniform window releases exactly `N` members at
+`s + ceil((k + 1) D / N)`, while FLEXPART uses per-step fractions with
+half-weight endpoints and a binary32 carry (`initialise_mod.f90:191-209`).
+Analytical tests cover inventory bounds, cohort partitions and the #38 record
+audit. No production injection or device evidence exists yet. #27 and #28 own
+those proofs.
+
 ## ReleaseSpec v1 (#26)
 
 Forward release inputs preserve UTC endpoints, explicit geographic and height

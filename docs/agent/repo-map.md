@@ -15,8 +15,8 @@ path moves. Markdown links are the machine-readable path surface, audited by
 
 ## Early performance baseline
 
-- Owner: [launcher](../../scripts/benchmark_early.py), [canonical production binary](../../src/bin/bench-canonical.rs), [versioned Stage A manifest](../../fixtures/benchmarks/early-11.1-v1.json), [methodology and path audit](../benchmarks/early-11.1.md).
-- Verification: [fail-closed harness tests](../../scripts/test_benchmark_early.py), [focused entry](test-map.md#early-performance-baseline). Reuses the existing oracle build cache, corpus fixture generator and decoder; no production physics change.
+- Owner: [launcher](../../scripts/benchmark_early.py), [canonical production binary](../../src/bin/bench-canonical.rs), [current v2 manifest](../../fixtures/benchmarks/early-11.1-v2.json), [immutable Stage A manifest](../../fixtures/benchmarks/early-11.1-v1.json), [methodology, path audit and input provenance](../benchmarks/early-11.1.md).
+- Verification: [fail-closed harness tests](../../scripts/test_benchmark_early.py), [focused entry](test-map.md#early-performance-baseline). Reuses the existing oracle build cache, corpus fixture generator, #52 input-equivalence report and decoder; no production physics change.
 - Handoff: [simulation](#simulation), [GPU contract](../GPU_CONTRACT.md), [reference environment](../reference-environment.md). Legacy timings remain separately identified.
 
 ## GPU runtime
@@ -100,6 +100,7 @@ path moves. Markdown links are the machine-readable path surface, audited by
 - Shared handoffs: [file grammar, scalar/timestamp parsing and version policy](../../src/config/parsing.rs), [typed errors](../../src/config/error.rs); [temporary test files](../../src/config/test_support.rs) are test-only.
 - Authority: [pre-move field/default/alias inventory and context comparison](config-decomposition.md), [species compatibility](../species-config.md). #129 preserves the existing schema and behavior; it adds no settings or scientific semantics.
 - Release input: [ReleaseSpec v1](../../src/release/spec.rs), [FLEXPART crosswalk and compatibility](../release-spec.md), and [#51 adapter](../../src/validation/release_adapter.rs).
+- Release allocation (#169): [cohort-independent mass partitioning](../../src/release/allocation.rs), [contract and handoffs](../release-allocation.md), [analytical tests](../../tests/release_allocation.rs). Pure contract; #27 owns injection and #163 owns cohorts.
 - Tests: [ReleaseSpec and production input boundary](../../tests/config_contract/release_spec.rs), [public facade and aggregate loading](../../tests/config_contract.rs), [pre-move transcript](../../tests/fixtures/config-behavior-v1.json); [verification](test-map.md#configuration).
 - Dependencies: file inputs -> config -> [release scheduling](../../src/release/mod.rs), [species mapping](../../src/physics/species.rs), [validation loading](../../src/validation/mod.rs). GPU/runtime and meteorology provider configuration belong to their existing owners; unknown COMMAND keys remain raw assignments.
 

@@ -45,8 +45,12 @@ class CoverageTests(unittest.TestCase):
                        text.count('cargo test --lib precipitation_resident')
                        for text in self.workflows().values())
         self.assertEqual(resident, 3)
-        self.assertLess(result['after_invocations'] - 1 - temporal - deposition - resident,
-                        result['baseline_invocations'])
+        # #169 adds one host-only analytical release allocation contract run.
+        allocation = sum(text.count('cargo test --test release_allocation')
+                         for text in self.workflows().values())
+        self.assertEqual(allocation, 1)
+        self.assertLess(result['after_invocations'] - 1 - temporal - deposition - resident
+                        - allocation, result['baseline_invocations'])
 
     def test_missing_secondary_validation_cell_fails(self):
         texts = self.workflows()

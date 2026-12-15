@@ -11,7 +11,157 @@ use super::meteorology::{
 use super::{GpuContext, ParticleBuffers};
 use crate::meteorology::HorizontalGrid;
 use crate::physics::VelocityToGridScale;
+use crate::simulation::ForwardXDisplacementScaling;
 use wgpu::util::DeviceExt;
+
+/// FLEXPART 11.1 binary32 `pi` (`par_mod.f90:61`), used by `update_xy` and `dxconst`.
+///
+/// The original literal `3.14159265` rounds to the same binary32 value as `f32::consts::PI`;
+/// it is kept verbatim so the ported constant remains auditable against the source.
+#[allow(clippy::approx_constant, clippy::excessive_precision)]
+const FLEXPART_PI_F32: f32 = 3.141_592_65;
+/// FLEXPART 11.1 binary32 Earth radius [m] (`par_mod.f90:61`).
+const FLEXPART_EARTH_RADIUS_M_F32: f32 = 6.371e6;
+/// Largest admitted |latitude operand| [rad]: the binary32 value just below pi/2.
+///
+/// The WGSL kernels repeat it as the literal `1.5707963`; at or beyond it `cos` is not
+/// safely positive.
+pub(crate) const MAX_LATITUDE_OPERAND_RAD: f32 =
+    f32::from_bits(std::f32::consts::FRAC_PI_2.to_bits() - 1);
+/// Lane-major regions of the step-private predictor state, `capacity` words each.
+///
+/// 0 raw predictor height, 1–4 placed predictor X/Y split cell and fraction,
+/// 5 owning lane, 6–8 predictor grid Y, latitude operand and X scale,
+/// 9–11 corrector grid Y, latitude operand and X scale (#286 stage operands).
+pub(crate) const PREDICTOR_STATE_REGIONS: u64 = 12;
+/// Uniform word selecting the existing fixed run-owned X scale.
+const X_MODE_FIXED: u32 = 0;
+/// Uniform word selecting the #286 stage-local regional latitude X scale.
+const X_MODE_STAGE_LOCAL_LATITUDE: u32 = 1;
+
+/// Binary32 operands of FLEXPART 11.1 `update_xy` for a regional lon/lat grid (#286).
+///
+/// `cosfact = dxconst / cos((real(ylat) * dy + ylat0) * pi180)` (`advance_mod.f90:792`)
+/// with `dxconst = 180. / (dx * r_earth * pi)` (`windfields_mod.f90:630`). The values are
+/// rounded to binary32 in the original operation order from the canonical schema-v1 grid,
+/// whose origin is always a cell centre.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct RegionalXGeometry {
+    /// Grid X intervals per metre of eastward displacement on the equator.
+    pub(crate) dxconst: f32,
+    /// Canonical latitude increment per grid Y interval [degrees].
+    pub(crate) dy_deg: f32,
+    /// Canonical latitude of the Y=0 cell centre [degrees].
+    pub(crate) ylat0_deg: f32,
+    /// Binary32 degrees-to-radians factor `pi180 = pi / 180.` (`par_mod.f90:62`).
+    pub(crate) pi180: f32,
+}
+
+impl RegionalXGeometry {
+    /// Admit only validated, non-periodic regional grids strictly inside the poles.
+    ///
+    /// # Errors
+    /// Returns `Incompatible` for periodic, non-finite, non-positive or polar geometry.
+    pub(crate) fn from_grid(grid: &HorizontalGrid) -> Result<Self, MeteorologyCompositionError> {
+        let invalid = MeteorologyCompositionError::Incompatible;
+        if grid.is_periodic_x() {
+            return Err(invalid(
+                "stage-local X scaling requires a non-periodic regional grid",
+            ));
+        }
+        if grid.nx < 2
+            || grid.ny < 2
+            || !grid.dx_deg.is_finite()
+            || !grid.dy_deg.is_finite()
+            || !grid.ylat0_deg.is_finite()
+            || grid.dx_deg <= 0.0
+            || grid.dy_deg <= 0.0
+        {
+            return Err(invalid(
+                "stage-local X scaling requires finite positive lon/lat grid spacing",
+            ));
+        }
+        #[allow(clippy::cast_precision_loss)]
+        let north = grid.ylat0_deg + (grid.ny - 1) as f64 * grid.dy_deg;
+        if grid.ylat0_deg <= -90.0 || north >= 90.0 {
+            return Err(invalid(
+                "stage-local X scaling requires a latitude extent strictly inside the poles",
+            ));
+        }
+        // Fortran holds dx, dy and ylat0 as binary32 (`windfields_mod.f90:626-629`).
+        #[allow(clippy::cast_possible_truncation, clippy::similar_names)]
+        let (longitude_step_deg, latitude_step_deg, origin_latitude_deg) = (
+            grid.dx_deg as f32,
+            grid.dy_deg as f32,
+            grid.ylat0_deg as f32,
+        );
+        let geometry = Self {
+            dxconst: 180.0 / (longitude_step_deg * FLEXPART_EARTH_RADIUS_M_F32 * FLEXPART_PI_F32),
+            dy_deg: latitude_step_deg,
+            ylat0_deg: origin_latitude_deg,
+            pi180: FLEXPART_PI_F32 / 180.0,
+        };
+        #[allow(clippy::cast_precision_loss)]
+        let last_row = (grid.ny - 1) as f32;
+        let admitted = geometry.dxconst.is_finite()
+            && geometry.dxconst > 0.0
+            && latitude_step_deg > 0.0
+            && [0.0, last_row].into_iter().all(|grid_y| {
+                let operand = geometry.latitude_operand(grid_y);
+                operand.is_finite() && operand.abs() < MAX_LATITUDE_OPERAND_RAD
+            });
+        if !admitted {
+            return Err(invalid(
+                "stage-local X scaling binary32 latitude operands must stay inside the poles",
+            ));
+        }
+        Ok(geometry)
+    }
+
+    /// Resolve the run-owned selection for one step; `None` keeps the fixed run scale.
+    fn select(
+        x_scaling: ForwardXDisplacementScaling,
+        grid: &HorizontalGrid,
+        signed_dt: f32,
+        forward_exits: bool,
+    ) -> Result<Option<Self>, MeteorologyCompositionError> {
+        match x_scaling {
+            ForwardXDisplacementScaling::FixedRunScale => Ok(None),
+            ForwardXDisplacementScaling::StageLocalLatitude if forward_exits && signed_dt > 0.0 => {
+                Self::from_grid(grid).map(Some)
+            }
+            ForwardXDisplacementScaling::StageLocalLatitude => {
+                Err(MeteorologyCompositionError::Incompatible(
+                    "stage-local X scaling is admitted for forward advection only",
+                ))
+            }
+        }
+    }
+
+    /// Uniform words 12-19 shared by both Petterssen stages: mode, constants and padding.
+    fn control_words(selection: Option<Self>) -> [u32; 8] {
+        selection.map_or([X_MODE_FIXED, 0, 0, 0, 0, 0, 0, 0], |geometry| {
+            [
+                X_MODE_STAGE_LOCAL_LATITUDE,
+                geometry.dxconst.to_bits(),
+                geometry.dy_deg.to_bits(),
+                geometry.ylat0_deg.to_bits(),
+                geometry.pi180.to_bits(),
+                0,
+                0,
+                0,
+            ]
+        })
+    }
+
+    /// Host mirror of the binary32 `(real(ylat) * dy + ylat0) * pi180` operand.
+    ///
+    /// Used for admission and validation readback only; the device computes its own operand.
+    #[must_use]
+    pub(crate) fn latitude_operand(self, grid_y: f32) -> f32 {
+        (grid_y * self.dy_deg + self.ylat0_deg) * self.pi180
+    }
+}
 
 #[cfg(test)]
 thread_local! {
@@ -21,7 +171,82 @@ thread_local! {
 
     // Validation-only producer corruption proves one failed lane blocks valid peers.
     pub(crate) static TEST_QUERY_FAULT: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) };
+
+    // Validation-only corruption of the resident predictor handoff before the corrector.
+    pub(crate) static TEST_PREDICTOR_STATE_FAULT: std::cell::Cell<Option<PredictorStateFault>> = const { std::cell::Cell::new(None) };
 }
+
+/// Validation-only predictor-state corruptions applied between the predictor and corrector.
+#[cfg(test)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PredictorStateFault {
+    /// Replace every active lane's placed predictor Y by its starting particle Y.
+    SubstituteStartLatitude = 1,
+    /// Exchange only the placed predictor Y of lane 0 and the last active lane, keeping owners.
+    SwapLatitudes = 2,
+    /// Exchange the complete predictor state of lane 0 and the last active lane, with owners.
+    SwapLanes = 3,
+    /// Replace lane 0's placed predictor Y fraction with NaN.
+    NonFiniteLatitude = 4,
+    /// Replace lane 0's placed predictor X fraction with positive infinity.
+    NonFiniteX = 5,
+}
+
+#[cfg(test)]
+impl PredictorStateFault {
+    /// Validation-only dispatch between the predictor and corrector of one encoder.
+    fn encode(
+        self,
+        ctx: &GpuContext,
+        original: &ParticleBuffers,
+        predictor_state: &wgpu::Buffer,
+        capacity: u32,
+        active: u32,
+        encoder: &mut wgpu::CommandEncoder,
+    ) {
+        let pass = QueryPass::new(
+            ctx,
+            "validation predictor state fault",
+            PREDICTOR_STATE_FAULT_WGSL,
+            &[true, false],
+        );
+        let params =
+            super::meteorology::resident::uniform(ctx, &[self as u32, capacity, active, 0]);
+        pass.encode(
+            ctx,
+            &[&original.particle_buffer, predictor_state, &params],
+            1,
+            encoder,
+        );
+    }
+}
+
+#[cfg(test)]
+const PREDICTOR_STATE_FAULT_WGSL: &str = "
+@group(0) @binding(0) var<storage, read> particles: array<u32>;
+@group(0) @binding(1) var<storage, read_write> state: array<u32>;
+@group(0) @binding(2) var<uniform> fault: vec4<u32>;
+fn swap(region: u32) {
+    let c = fault.y;
+    let other = fault.z - 1u;
+    let first = state[region * c];
+    state[region * c] = state[region * c + other];
+    state[region * c + other] = first;
+}
+@compute @workgroup_size(1)
+fn main() {
+    let c = fault.y;
+    switch fault.x {
+        case 1u: { for (var lane = 0u; lane < fault.z; lane++) {
+            state[3u * c + lane] = particles[lane * 24u + 4u];
+            state[4u * c + lane] = particles[lane * 24u + 1u]; } }
+        case 2u: { swap(3u); swap(4u); }
+        case 3u: { for (var region = 0u; region < 12u; region++) { swap(region); } }
+        case 4u: { state[4u * c] = 0x7fc00000u; }
+        case 5u: { state[2u * c] = 0x7f800000u; }
+        default: {}
+    }
+}";
 
 /// Consumer stages reuse the existing resident layout/pipeline helper.
 pub(crate) struct ResidentAdvectionKernels {
@@ -47,7 +272,7 @@ impl ResidentAdvectionKernels {
                 ctx,
                 "Petterssen private corrector",
                 include_str!("../shaders/advection_corrector.wgsl"),
-                &[true, true, false, false, true, true, true, false],
+                &[true, true, false, false, true, true, false, false],
             ),
             guard: QueryPass::new(
                 ctx,
@@ -92,7 +317,8 @@ pub(crate) struct ResidentAdvectionStep {
     #[cfg(test)]
     pub(crate) settling_provenance_json: String,
     boundary: SharedHeightTransportBoundary,
-    pub(crate) predictor_heights: wgpu::Buffer,
+    /// Step-private predictor state; see [`PREDICTOR_STATE_REGIONS`] for its layout.
+    pub(crate) predictor_state: wgpu::Buffer,
     params: wgpu::Buffer,
     capacity: u32,
     pub(crate) metadata: Vec<ResidentSampleMetadata>,
@@ -110,6 +336,7 @@ impl ResidentAdvectionStep {
         signed_dt: f32,
         forward_exits: bool,
         scale: VelocityToGridScale,
+        x_scaling: ForwardXDisplacementScaling,
     ) -> Result<Self, MeteorologyCompositionError> {
         let stop_route = settling.stop_route(ctx, signed_dt)?;
         let invalid = |reason| MeteorologyCompositionError::Incompatible(reason);
@@ -131,6 +358,7 @@ impl ResidentAdvectionStep {
                 "canonical advection requires finite scales and AGL metres with z scale one",
             ));
         }
+        let regional = RegionalXGeometry::select(x_scaling, grid, signed_dt, forward_exits)?;
         let capacity = u32::try_from(original.capacity())
             .map_err(|_| invalid("advection capacity overflow"))?;
         let active = u32::try_from(original.particle_count())
@@ -171,8 +399,12 @@ impl ResidentAdvectionStep {
             u32::from(forward_exits),
             u32::from(grid.is_periodic_x()),
         ];
+        let words = [&words[..], &RegionalXGeometry::control_words(regional)].concat();
         let result = Self {
-            predictor_heights: allocation(u64::from(capacity), "Petterssen raw predictor height")?,
+            predictor_state: allocation(
+                PREDICTOR_STATE_REGIONS * u64::from(capacity),
+                "Petterssen resident predictor state",
+            )?,
             #[cfg(test)]
             settling_provenance_sha256: settling.provenance_sha256.clone(),
             #[cfg(test)]
@@ -221,6 +453,7 @@ impl ResidentAdvectionStep {
         signed_dt: f32,
         forward_exits: bool,
         scale: VelocityToGridScale,
+        x_scaling: ForwardXDisplacementScaling,
         kernels: &ResidentAdvectionKernels,
         sampling: &MeteorologyCompositionKernels<'_>,
         resident: &ResidentQueryKernels<'_>,
@@ -236,9 +469,12 @@ impl ResidentAdvectionStep {
             signed_dt,
             forward_exits,
             scale,
+            x_scaling,
         )?;
         #[cfg(test)]
         let query_fault = TEST_QUERY_FAULT.with(std::cell::Cell::take);
+        #[cfg(test)]
+        let predictor_state_fault = TEST_PREDICTOR_STATE_FAULT.with(std::cell::Cell::take);
         let capacity = result.capacity;
         let active = u32::try_from(original.particle_count())
             .map_err(|_| MeteorologyCompositionError::Incompatible("advection prefix overflow"))?;
@@ -280,7 +516,7 @@ impl ResidentAdvectionStep {
                             target.lanes,
                             result.boundary.target.heights(),
                             result.boundary.target.status(),
-                            &result.predictor_heights,
+                            &result.predictor_state,
                             &result.stop_words,
                             &result.params,
                         ],
@@ -335,6 +571,18 @@ impl ResidentAdvectionStep {
                 );
             }
         }
+        #[cfg(test)]
+        if let Some(fault) = predictor_state_fault {
+            fault.encode(
+                ctx,
+                original,
+                &result.predictor_state,
+                capacity,
+                active,
+                encoder,
+            );
+        }
+        // The corrector consumes the same-lane placed predictor directly from device memory.
         kernels.corrector.encode(
             ctx,
             &[
@@ -344,7 +592,7 @@ impl ResidentAdvectionStep {
                 &staged.particle_buffer,
                 result.boundary.target.heights(),
                 result.boundary.target.status(),
-                &result.predictor_heights,
+                &result.predictor_state,
                 &result.stop_words,
                 &result.params,
             ],

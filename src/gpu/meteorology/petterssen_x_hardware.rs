@@ -1,15 +1,19 @@
 //! Opt-in hardware comparison for the frozen #284 replay.
+//!
+//! #286 selects the stage-local regional X conversion for the gate and retains the #284
+//! fixed run-scale route as a separate control that must keep reproducing the divergence.
 
 use super::{super::*, *};
 use crate::{
     config::ReleaseConfig,
+    gpu::advection_resident::{RegionalXGeometry, PREDICTOR_STATE_REGIONS},
     gpu::{
         advection_resident::TEST_FIXED_WINDS, compare_finite_values, ComparisonPolicy,
         GpuAdapterClass, GpuCalculationEvidence, GpuCalculationPath, GpuCandidateEvidence,
         GpuExecutionEvidence, GpuExecutionStatus, PinnedOracleEvidence,
     },
     physics::VelocityToGridScale,
-    simulation::ForwardTimeLoopMode,
+    simulation::{ForwardTimeLoopMode, ForwardXDisplacementScaling},
 };
 use std::{fs, path::Path};
 
@@ -22,6 +26,9 @@ const TIMESTAMPS: [&str; 5] = [
     "19941024001500",
     "19941024003000",
 ];
+/// The #284 fixed-scale hardware result; the fixed control is compared to its rows.
+const FIXED_SCALE_284_REPORT: &[u8] =
+    include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/hardware-report.json");
 const SHADERS: [(&str, &[u8]); 4] = [
     (
         "advection_predictor_query",
@@ -68,10 +75,25 @@ fn replay_snapshots(index: usize) -> [Snapshot; 2] {
     snapshots
 }
 
+fn scaling_name(scaling: ForwardXDisplacementScaling) -> &'static str {
+    match scaling {
+        ForwardXDisplacementScaling::FixedRunScale => "fixed_run_scale",
+        ForwardXDisplacementScaling::StageLocalLatitude => "stage_local_latitude",
+    }
+}
+
+/// Binary32 grid Y exactly as both WGSL stages form it from a split coordinate.
+fn split_grid_y(cell: i32, fraction: f32) -> f32 {
+    #[allow(clippy::cast_precision_loss)]
+    let cell = cell as f32;
+    cell + fraction
+}
+
 async fn replay_step(
     index: usize,
     step: &FrozenStep,
     originals: &[OriginalCall],
+    scaling: ForwardXDisplacementScaling,
 ) -> (GpuAdapterEvidence, [Value; 2]) {
     let snapshots = replay_snapshots(index);
     let runtimes = snapshots
@@ -92,6 +114,7 @@ async fn replay_step(
             y_grid_per_meter: y_scale as f32,
             ..VelocityToGridScale::IDENTITY
         },
+        x_displacement_scaling: scaling,
         sync_particle_store_each_step: false,
         collect_deposition_probabilities_each_step: false,
         ..Default::default()
@@ -145,6 +168,38 @@ async fn replay_step(
     );
     driver.finalize().await.unwrap();
     let (particles, status, _, values, queries) = driver.test_advection_state().await;
+    let state = driver.test_predictor_state().await;
+    assert_eq!(state.len(), PREDICTOR_STATE_REGIONS as usize);
+    let word = |region: usize| f32::from_bits(state[region]);
+    let regional = scaling == ForwardXDisplacementScaling::StageLocalLatitude;
+    // Stage operands: (grid Y, latitude operand [rad], X scale [grid intervals/m]).
+    let operands = [[6, 7, 8], [9, 10, 11]].map(|regions| regions.map(word));
+    let geometry = RegionalXGeometry::from_grid(&replay_snapshots(index)[0].horizontal_grid)
+        .expect("admitted #284 regional grid");
+    if regional {
+        // The corrector consumed the same lane's placed predictor straight from device memory.
+        assert_eq!(state[5], 0, "predictor state belongs to lane 0");
+        assert_eq!(
+            [state[1], state[2], state[3], state[4]],
+            [
+                queries[1].cell_x.cast_unsigned(),
+                queries[1].fraction_x.to_bits(),
+                queries[1].cell_y.cast_unsigned(),
+                queries[1].fraction_y.to_bits()
+            ],
+            "resident predictor state differs from the placed predictor query"
+        );
+        for (stage, query) in queries.iter().enumerate() {
+            assert_eq!(
+                operands[stage][0].to_bits(),
+                split_grid_y(query.cell_y, query.fraction_y).to_bits(),
+                "stage latitude does not come from this stage's own particle Y"
+            );
+        }
+        assert_ne!(operands[0][0].to_bits(), operands[1][0].to_bits());
+    } else {
+        assert!(operands.iter().flatten().all(|value| value.is_nan()));
+    }
     assert_eq!(status, [0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0, 2, 0]);
     assert_eq!(
         values.iter().map(|wind| wind.to_bits()).collect::<Vec<_>>(),
@@ -177,13 +232,35 @@ async fn replay_step(
         let original = &originals[stage];
         let oracle_dx = original.x_after - original.x_before;
         let gpu_dx = x[stage + 1] - x[stage];
-        let scale_effect =
-            f64::from(original.xchange_m) * (f64::from(x_scale) - f64::from(original.cosfact));
-        json!({
+        let effective_scale = if regional {
+            operands[stage][2]
+        } else {
+            x_scale
+        };
+        let scale_effect = f64::from(original.xchange_m)
+            * (f64::from(effective_scale) - f64::from(original.cosfact));
+        let stage_operands = regional.then(|| {
+            let [grid_y, operand, scale] = operands[stage];
+            json!({
+                "gpu_grid_y":grid_y,"gpu_grid_y_bits":grid_y.to_bits(),
+                "gpu_latitude_operand_radians":operand,"gpu_latitude_operand_bits":operand.to_bits(),
+                "host_mirror_latitude_operand_radians":geometry.latitude_operand(grid_y),
+                "original_latitude_operand_radians":original.latitude_operand_radians,
+                "latitude_operand_minus_original":f64::from(operand)-f64::from(original.latitude_operand_radians),
+                "gpu_x_scale_grid_per_m":scale,"gpu_x_scale_bits":scale.to_bits(),
+                "original_cosfact_grid_per_m":original.cosfact,
+                "x_scale_relative_difference":(f64::from(scale)-f64::from(original.cosfact))/f64::from(original.cosfact),
+                "gpu_dxconst":geometry.dxconst,"original_dxconst":original.dxconst,
+                "dxconst_bits_equal":geometry.dxconst.to_bits()==original.dxconst.to_bits(),
+            })
+        });
+        json!({"x_scaling":scaling_name(scaling),"stage_operands":stage_operands,
+            "resident_predictor_state_words":state,
             "original":original,"frozen_wind_bits":step.winds.map(f32::to_bits),"device_wind_bits":values.iter().map(|wind| wind.to_bits()).collect::<Vec<_>>(),
             "device_queries":queries,"device_final_x_cell_and_fraction":[f64::from(particles[0].cell_x), f64::from(particles[0].pos_x)],
             "device_status_words":status,"advection_dispatches":{"predictor":3,"corrector":1,"guard":1,"commit":1},
             "gpu_fixed_x_scale_bits":x_scale.to_bits(),"gpu_fixed_x_scale":x_scale,
+            "gpu_effective_x_scale":effective_scale,
             "gpu_grid_y":y[stage],"gpu_grid_y_minus_frozen":y[stage]-original.y_before,
             "original_frozen_latitude_deg":GRID.ylat0 + GRID.dy * original.y_before,
             "oracle_dx":oracle_dx,"gpu_dx":gpu_dx,"absolute_error":(gpu_dx-oracle_dx).abs(),"limit":TOLERANCE,
@@ -195,16 +272,64 @@ async fn replay_step(
     (adapter, rows)
 }
 
-async fn compare(report: &mut Value) -> GpuCalculationEvidence {
+async fn replay_all(
+    scaling: ForwardXDisplacementScaling,
+    adapter: &mut Option<GpuAdapterEvidence>,
+) -> Vec<Value> {
     let (steps, calls) = oracle_inputs();
     let mut rows = Vec::new();
-    let mut adapter = None;
     for (index, step) in steps.iter().enumerate() {
-        let (device, pair) = replay_step(index, step, &calls[index * 2..index * 2 + 2]).await;
+        let (device, pair) =
+            replay_step(index, step, &calls[index * 2..index * 2 + 2], scaling).await;
         assert!(adapter.as_ref().is_none_or(|previous| *previous == device));
-        adapter = Some(device);
+        *adapter = Some(device);
         rows.extend(pair);
     }
+    rows
+}
+
+fn max_error(rows: &[Value], stage: usize) -> f64 {
+    rows.iter()
+        .skip(stage)
+        .step_by(2)
+        .map(|row| row["absolute_error"].as_f64().unwrap())
+        .fold(0., f64::max)
+}
+
+/// The unchanged #284 route must still exceed the budget; bitwise reuse is diagnostic.
+fn fixed_scale_control(rows: &[Value], adapter: &GpuAdapterEvidence) -> Value {
+    let previous: Value = serde_json::from_slice(FIXED_SCALE_284_REPORT).unwrap();
+    let same_adapter = serde_json::to_value(adapter).unwrap()
+        == previous["gpu_execution_evidence"]["execution"]["adapter"];
+    let reproduced = rows
+        .iter()
+        .zip(previous["rows"].as_array().unwrap())
+        .map(|(row, old)| {
+            row["gpu_dx"].as_f64().map(f64::to_bits) == old["gpu_dx"].as_f64().map(f64::to_bits)
+        })
+        .collect::<Vec<_>>();
+    let failing = rows.iter().filter(|row| row["state"] == "FAIL").count();
+    assert!(
+        failing > 0,
+        "fixed-scale control no longer reproduces the #284 divergence"
+    );
+    json!({"x_scaling":"fixed_run_scale","rows":rows,
+        "max_absolute_error_grid_intervals":{"predictor":max_error(rows, 0),"corrector":max_error(rows, 1)},
+        "failing_increments":failing,"state":"FAIL",
+        "same_adapter_as_284":same_adapter,"gpu_dx_bitwise_equal_to_284":reproduced,
+        "reproduces_284_bitwise":reproduced.iter().all(|equal| *equal)})
+}
+
+async fn compare(report: &mut Value) -> GpuCalculationEvidence {
+    let mut adapter = None;
+    let rows = replay_all(
+        ForwardXDisplacementScaling::StageLocalLatitude,
+        &mut adapter,
+    )
+    .await;
+    let control = replay_all(ForwardXDisplacementScaling::FixedRunScale, &mut adapter).await;
+    report["fixed_scale_control"] =
+        fixed_scale_control(&control, adapter.as_ref().expect("replayed adapter"));
     let oracle: Vec<_> = rows
         .iter()
         .map(|row| row["oracle_dx"].as_f64().unwrap())
@@ -216,15 +341,8 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
     let comparison =
         compare_finite_values(&oracle, &gpu, ComparisonPolicy::new(TOLERANCE, 0.).unwrap())
             .unwrap();
-    let max_error = |stage| {
-        rows.iter()
-            .skip(stage)
-            .step_by(2)
-            .map(|row| row["absolute_error"].as_f64().unwrap())
-            .fold(0., f64::max)
-    };
     report["max_absolute_error_grid_intervals"] =
-        json!({"predictor":max_error(0), "corrector":max_error(1)});
+        json!({"predictor":max_error(&rows, 0), "corrector":max_error(&rows, 1)});
     report["first_failing_stage"] = rows.iter().find(|row| row["state"] == "FAIL").map_or(
         Value::Null,
         |row| json!({"stage":row["original"]["stage"],"itime":row["original"]["itime"]}),
@@ -238,7 +356,7 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
         schema: crate::gpu::GpuEvidenceSchema::default(),
         case_id: "M1-ERA5-DET-277".into(),
         candidate: GpuCandidateEvidence {
-            implementation_id: "resident-petterssen-fixed-wind-x-displacement".into(),
+            implementation_id: "resident-petterssen-stage-local-latitude-x-displacement".into(),
             revision: report["candidate_revision"].as_str().unwrap().into(),
             shader_sha256: sha256_hex(&serde_json::to_vec(&shaders).unwrap()),
             input_sha256: sha256_hex(&serde_json::to_vec(&report["inputs"]).unwrap()),
@@ -272,7 +390,7 @@ fn test_m1_frozen_petterssen_x_displacement() {
     let mut file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(std::env::var_os("FLEXPART_284_REPORT").expect("set FLEXPART_284_REPORT"))
+        .open(std::env::var_os("FLEXPART_286_REPORT").expect("set FLEXPART_286_REPORT"))
         .unwrap();
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
@@ -280,12 +398,14 @@ fn test_m1_frozen_petterssen_x_displacement() {
         .unwrap();
     assert!(revision.status.success());
     let mut report = json!({
-        "schema":{"id":"flexpart-gpu.m1-petterssen-x","version":1},
+        "schema":{"id":"flexpart-gpu.m1-petterssen-x","version":2},
+        "x_scaling":"stage_local_latitude",
         "candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "replay_test_sha256":sha256_hex(include_bytes!("petterssen_x_hardware.rs")),
         "inputs":{"frozen_fixture_validator_sha256":sha256_hex(include_bytes!("petterssen_x_tests.rs")),"case_sha256":sha256_hex(CASE),"trace_sha256":sha256_hex(TRACE),"trace_manifest_sha256":sha256_hex(TRACE_MANIFEST),
             "oracle_manifest_sha256":sha256_hex(ORACLE_MANIFEST),"observation_provenance_sha256":sha256_hex(OBSERVATION_PROVENANCE),"observations_sha256":OBSERVATIONS_SHA256,
+            "fixed_scale_284_report_sha256":sha256_hex(FIXED_SCALE_284_REPORT),
             "release_lat_deg":RELEASE_LAT,"grid_origin_deg":[GRID.xlon0,GRID.ylat0],
             "grid_spacing_deg":[GRID.dx,GRID.dy],"grid_shape":[GRID.nx,GRID.ny],"dt_s":DT},
         "absolute_tolerance_grid_intervals":TOLERANCE,
@@ -319,6 +439,6 @@ fn test_m1_frozen_petterssen_x_displacement() {
     }
     assert!(
         passed,
-        "frozen X displacement exceeds the preregistered limit; see FLEXPART_284_REPORT"
+        "frozen X displacement exceeds the preregistered limit; see FLEXPART_286_REPORT"
     );
 }

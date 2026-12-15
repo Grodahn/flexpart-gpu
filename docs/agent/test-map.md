@@ -179,6 +179,8 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 - Direct top-boundary research (#180): `python scripts/transport/test_top_boundary_oracle.py`; reproduce two fresh builds with [the launcher](../../scripts/transport/run_top_boundary_oracle.py) and audit with [the paired verifier](../../scripts/transport/compare_top_boundary_builds.py). [Exact commands, scope and precision limitation](../research/transport-top-180.md#reproduction-and-audit); [CI](../../.github/workflows/transport-top-oracle.yml). This is direct pinned-routine evidence, not GPU parity.
 
+- Stage-local regional X scaling (#286): `cargo test --lib deterministic_forward -- --nocapture --test-threads=1` covers same-lane stage latitudes, injected predictor-state faults, the fixed default and admission. The opt-in hardware gate `cargo test --features era5-petterssen-replay --lib test_m1_frozen_petterssen_x_displacement -- --nocapture --test-threads=1` with `FLEXPART_286_REPORT` set compares all eight frozen #284 increments; [replay and evidence](../research/m1-petterssen-x-286.md#replay).
+
 - Real ERA5/ETEX forward production replay (#270): use the [read-only verified source and hardware replay](../research/era5-petterssen-270.md#replay). The opt-in hardware test requires the #264 and #266 analyses and checks original-routine U/V/W, shared AGL heights, current and predicted queries, particle states and ledger publication.
 
 - Canonical production adoption: `cargo test --lib gpu::meteorology::advection_production_tests`; repeat with validation and compaction environments, retaining [real-driver evidence](../resident-advection.md). Legacy diagnostic timeloop checks do not replace it. After the real-driver target, run

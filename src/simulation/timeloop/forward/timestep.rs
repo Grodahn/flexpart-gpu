@@ -153,6 +153,12 @@ impl ForwardTimeLoopDriver {
                     .into(),
                 );
             }
+            // #286: reject incompatible regional geometry before any operator is encoded.
+            if self.config.x_displacement_scaling
+                == crate::simulation::ForwardXDisplacementScaling::StageLocalLatitude
+            {
+                crate::gpu::advection_resident::RegionalXGeometry::from_grid(grid)?;
+            }
         }
         let step_number =
             u32::try_from(self.step_index).map_err(|_| TimeLoopError::MassLedgerRange)?;

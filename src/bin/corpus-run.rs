@@ -821,6 +821,8 @@ fn run_driver_case(
         timestep_seconds: dt,
         time_bounds_behavior: profile.time_bounds_behavior(),
         velocity_to_grid_scale: velocity_scale(lat, dx, dy, &heights),
+        x_displacement_scaling:
+            flexpart_gpu::simulation::ForwardXDisplacementScaling::FixedRunScale,
         pbl_options: profile.pbl_options(),
         dry_reference_height_m: candidate_dry_reference_height_m(manifest, profile)?,
         langevin_vertical_substeps: profile.langevin.vertical_substeps_per_timestep,

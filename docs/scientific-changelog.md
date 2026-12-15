@@ -3,6 +3,24 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Stage-local regional Petterssen X scaling (#286)
+
+`ForwardXDisplacementScaling::StageLocalLatitude` adopts the FLEXPART 11.1
+regional `update_xy` metric `dxconst / cos(latitude)` for deterministic
+forward advection. The predictor scales `u0 * dt` at the current particle
+latitude. The corrector scales `((u1 - u0) * 0.5) * dt` at the latitude of
+the same lane's placed predictor and starts from that predictor's X. The
+default `FixedRunScale` keeps the existing run-wide X scale and mean-wind
+corrector. Y and Z keep their existing formulation.
+
+Deviation from the original: WGSL evaluates the cosine with the Cephes
+binary32 `cosf` polynomials instead of the builtin, whose 2^-11 absolute
+error bound exceeds the budget. FLEXPART calls the C library `cosf`. The
+measured scale difference is at most two binary32 ulps. Positions remain
+binary32 split coordinates rather than binary64. All eight frozen #284
+X increments pass the 3e-6 grid-interval budget on hardware. See the
+[#286 report](research/m1-petterssen-x-286.md).
+
 ## Deterministic forward advection-only mode (#273)
 
 The opt-in forward mode for one stable gas and one canonical release excludes

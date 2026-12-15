@@ -85,6 +85,12 @@ Executable build hashes can vary when absolute debug paths change.
 
 ### Reproduce the hardware comparison
 
+#286 changed this replay. It now selects the stage-local regional X scale
+for its gate and keeps this fixed-scale result as a control. It writes to
+`FLEXPART_286_REPORT`. See the
+[#286 replay](m1-petterssen-x-286.md#replay). The commands below describe
+the replay at the #284 revision.
+
 Use an unused report path. The default Rust suite runs the frozen-input
 controls. The explicit device command reports `FAIL` and exits nonzero
 when the measured increments exceed the preregistered limit.

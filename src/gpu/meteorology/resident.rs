@@ -442,7 +442,7 @@ impl QueryPass {
 }
 
 /// Keep query/status control parameters separate from scientific field transfers.
-pub(super) fn uniform(ctx: &GpuContext, words: &[u32]) -> wgpu::Buffer {
+pub(crate) fn uniform(ctx: &GpuContext, words: &[u32]) -> wgpu::Buffer {
     ctx.device
         .create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("resident control-plane parameters"),

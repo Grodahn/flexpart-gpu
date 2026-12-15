@@ -302,6 +302,10 @@ class BenchmarkTests(unittest.TestCase):
                 bench.validate_candidate(changed, 100000, "abc", self.manifest)
         bench.reject_claims({"speedup": None, "scientific_verdict": "NON_COMPARABLE",
                              "runs": [{"speedup": None}]})
+        # Per-count records use integer keys; the scan must still reach their claims.
+        bench.reject_claims({"input_equivalence": {100000: {"verdict": "INPUT_EQUIVALENT"}}})
+        with self.assertRaises(ValueError):
+            bench.reject_claims({"input_equivalence": {100000: {"speedup": 2.0}}})
         with self.assertRaises(ValueError):
             bench.reject_claims({"runs": [{"result": {"speedup": 2.0}}]})
         rows = bench.aggregate([], [100000])
@@ -410,12 +414,14 @@ class BenchmarkTests(unittest.TestCase):
         rows = bench.aggregate([], [100000])
         self.assertTrue(all(row["state"] == "FAIL" for row in rows))
         records = [{"regime":"canonical-production","particles":100000,"state":"PASS",
-                    "result":{"measured_wall_seconds":2}},
+                    "result":{"measured_wall_seconds":2,"particle_steps_per_second":600000}},
                    {"regime":"canonical-production","particles":100000,"state":"FAIL"}]
         rows = bench.aggregate(records, [100000])
         self.assertEqual(rows[0]["state"], "FAIL")
         self.assertEqual(rows[0]["passed"], 1)
         self.assertEqual(rows[0]["wall_seconds"]["mean"], 2)
+        self.assertEqual(rows[0]["particle_steps_per_second"]["mean"], 600000)
+        self.assertIsNone(rows[1]["particle_steps_per_second"])
 
     def test_invalid_elapsed_values_rejected(self):
         for value in [0, -1, float("inf"), float("nan")]:

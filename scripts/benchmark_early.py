@@ -338,6 +338,8 @@ def reject_claims(value, path="report"):
     """No v2 record may carry a computed speedup, parity or comparability claim."""
     if isinstance(value, dict):
         for key, item in value.items():
+            # Reports key per-count records by integer particle count.
+            key = str(key)
             if "speedup" in key and item is not None:
                 raise ValueError(f"{path}.{key}: speedup must be null")
             if key == "scientific_verdict" and item != NOT_COMPARABLE:
@@ -650,8 +652,12 @@ def aggregate(records, counts):
             passed = [r for r in selected if r["state"] == "PASS"]
             values = [r["result"]["measured_wall_seconds"] if regime == "canonical-production"
                       else r["timing"]["model_wall_seconds"] for r in passed]
+            # Fortran exposes no particle integration count, so its throughput stays null.
+            throughput = (distribution([r["result"]["particle_steps_per_second"] for r in passed])
+                          if regime == "canonical-production" else None)
             result.append({"particles":count,"regime":regime,"requested":len(selected),
                 "passed":len(passed),"wall_seconds":distribution(values),
+                "particle_steps_per_second":throughput,
                 "state":"PASS" if passed and len(passed) == len(selected) else "FAIL"})
     return result
 
@@ -678,11 +684,14 @@ def render_markdown(report, revision, manifest):
         f"Candidate: `{revision}`. Series: `{manifest['series']}`. Hardware evidence: **{report['hardware_evidence']}**.",
         "", "Scientific verdict: **NON_COMPARABLE**. No speedup is calculated.", "",
         f"#52 benchmark pair: `{report['input_equivalence']['benchmark_pair_verdict']}`.", "",
-        "| Regime | Particles | Successful/requested | Mean wall s | Stddev s |", "|---|---:|---:|---:|---:|"]
+        "| Regime | Particles | Successful/requested | Mean wall s | Stddev s | Mean particle-steps/s |",
+        "|---|---:|---:|---:|---:|---:|"]
     for row in report["aggregates"]:
         d = row["wall_seconds"]
+        rate = row["particle_steps_per_second"]
         lines.append(f"| {row['regime']} | {row['particles']} | {row['passed']}/{row['requested']} | "
-            + (f"{d['mean']:.6f} | {d['stddev']} |" if d else "unavailable | unavailable |"))
+            + (f"{d['mean']:.6f} | {d['stddev']} |" if d else "unavailable | unavailable |")
+            + (f" {rate['mean']:.0f} |" if rate else " null |"))
     lines += ["", *[f"- {b}" for b in manifest["blockers"] + report["limitations"]], "",
         f"Oracle preparation error: {report['oracle_preparation_error']}", "",
         "Full provenance, phase timings, invariants, errors and hashes: `report.json`.",

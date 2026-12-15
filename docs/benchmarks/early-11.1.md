@@ -29,13 +29,18 @@ schema and manifest.
 | `canonical-production` | `bench-canonical`: `ForwardTimeLoopDriver::new_with_mode(DeterministicAdvectionOnly)` with `ForwardXDisplacementScaling::StageLocalLatitude`; meteorology prepared on the driver's own `meteorology_context()` by `SharedHeightSource::upload` + `SharedHeightPreparer::initialize(RegionalMother)` / `prepare` (U/V) and `SharedHeightWSource::upload` + `SharedHeightWPreparer::prepare` (W) for both bracket members; adopted through `CanonicalMeteorologyBracket::from_shared_height_vector` and `prepare_canonical_meteorology` into a retained `CanonicalMeteorologySlot`; every step is `ForwardTimeLoopDriver::run_timestep` | #273 deterministic advection: release, resident Petterssen, mass-ledger audit/publish. No PBL, Hanna, Langevin, PBL reflection, convection, deposition, decay, settling or compaction. Strict per-step particle synchronization and profiling enabled. |
 | `pinned-11.1-fortran` | Clean manifest-pinned upstream `FLEXPART` executable, existing frozen Docker build/runtime profile, generated `ADV-ANA-001` options | Advection-only with `LTURBULENCE=0`, `LCONVECTION=0`, inert `SPECIES_024`; full ingestion, adaptive internal integration (CTL=5, IFINE=4) and concentration output. |
 
-The binary rejects, in its own GPU regression test, the paths the v2 series must
-not use: the legacy `CanonicalMeteorologyBracket::new` composition (identity
-mismatch at the transport boundary), `run_legacy_diagnostic_timestep` in the
-deterministic mode, a bracket without native W, and the old WIP geometric
-center-W choice. The launcher additionally rejects binary sources that name a
-legacy route and run receipts whose `transport_path`, `physics_operators`,
-shared-height or native-W evidence deviate from the declared route. There is no
+The binary's GPU regression test checks the routes the v2 series must not use.
+A legacy #173 `CanonicalMeteorologyBracket::new` cannot be built from the v2
+inputs: they carry no center-W field, so construction fails at input validation
+before any driver or transport-boundary check is reached. (On `c434d7a` the v1
+binary's legacy bracket failed later, at the transport-boundary identity check.)
+The same test checks that `run_legacy_diagnostic_timestep` is refused in the
+deterministic mode, that a bracket without native W is refused, and that the old
+WIP geometric center-W choice is refused before a valid `run_timestep`. That the
+binary itself never takes a legacy route is enforced by the launcher. It rejects
+binary sources that name a legacy route, and run receipts whose
+`transport_path`, `physics_operators`, shared-height or native-W evidence
+deviate from the declared route. There is no
 CPU fallback: `FLEXPART_GPU_SOFTWARE`, `FLEXPART_GPU_PBL_CPU`,
 `FLEXPART_GPU_VALIDATION` and `FLEXPART_GPU_COMPACTION` are pinned, and a
 software WGSL adapter exits with `performance requires hardware GPU`.
@@ -84,9 +89,21 @@ pointer, unit, source files (SHA-256 after CRLF-to-LF normalization, plus a JSON
 pointer or a whitespace-collapsed anchor), consumer and reason, and one relation
 to the pinned oracle input. The launcher re-derives every value from those
 sources before any run and fails closed on a stale hash, a missing anchor, a
-changed value or a missing quantity. Relations: `same_value` (the oracle input is
-verified to carry the same value), `different`, `not_comparable`,
-`not_demonstrated`, `not_consumed`. None of them is a #52 equivalence rule.
+changed value or a missing quantity. Oracle-side citations are hash-bound to
+pinned file identities in the launcher. The cited `SPECIES_024` fixture must
+equal the pristine checkout's `examples/Tracer/SPECIES/SPECIES_024`, which the
+Fortran run consumes. Relations: `same_value`, `different`, `not_comparable`,
+`not_demonstrated` and `not_consumed`. None of them is a #52 equivalence rule.
+
+A `same_value` relation is value-checked only where its oracle citation is a
+JSON pointer (for example surface pressure in the reference profile). Where it
+is a text anchor, the launcher checks only that the cited code or option line
+exists in the hashed file. This applies to the generator lines that write the
+case wind/omega into model-level U/V, 10 m U/V and GRIB 135, and to
+`LSYNCTIME`, `RELEASES` and `PDENSITY`. For the wind and omega entries, the case
+value itself is pointer-checked against the candidate value in `sources`. The
+claim is therefore that the generator writes the case value, as cited, not an
+independent decode of the generated GRIB.
 
 | Quantity | Candidate (unit) | Relation | Resolution |
 |---|---|---|---|
@@ -137,10 +154,22 @@ The output directory must be new and under this checkout's `target/`. The launch
 builds the release binary once, delegates the Fortran build to
 `oracle_build_cache.py`, freezes the manifest in `scenario.json`, regenerates the
 Fortran options and synthetic GRIB per count, and runs five independent processes
-per engine and count in alternating order. A missing hardware adapter marks
-`hardware_evidence = BLOCKED` and fails the campaign. If a production path
-changes on the candidate branch, the v2 manifest no longer applies: a new
-versioned series must own later measurements.
+per engine and count in alternating order. A software-only or missing hardware
+adapter marks `hardware_evidence = BLOCKED` and fails the campaign.
+
+The series identity is pinned. The launcher accepts only the tracked
+`early-11.1-v2.json` and requires its git blob, the `bench-canonical.rs` blob,
+the production-path listing (against `baseline_commit`) and the normalized
+start/end snapshot hashes to equal the measured campaign's values. Any change
+to the manifest, the binary or a production path therefore needs a new
+versioned series, not another `early-11.1-v2` run.
+
+Known limitation: warm-up runs for at least 3 wall seconds within the declared
+travel budget of 270 steps (the 24 h meteorology window minus the measured
+hour). An adapter faster than about 11 ms per 100k-particle step exhausts that
+budget and fails closed with `warm-up exceeds the declared travel budget`.
+Measuring such hardware needs a new series with a longer window. The MX150 used
+here needed about 80 ms per step (35–37 warm-up steps).
 
 ## Timing and artifacts
 

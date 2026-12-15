@@ -45,7 +45,9 @@ inputs and particle bytes were retained locally under `target/early-benchmark/v2
 | canonical-production | 1,000,000 | 5/5 | 35.696 ± 10.794 (min 22.893, max 47.785) | 364,514 |
 | pinned-11.1-fortran | 1,000,000 | 5/5 | 54.331 ± 0.611 (min 53.651, max 55.074) | null |
 
-Candidate wall time covers only the 12 measured steps of a warm driver. Fortran
+Candidate wall time covers the 12 measured steps of a warm driver, including
+each step's strict particle readback, the host invariant audit and the final
+driver finalization. Fortran
 wall time covers a full release-to-end process run including meteorology decode
 and output. The intervals measure different work and must not be divided.
 
@@ -56,9 +58,10 @@ and output. The intervals measure different work and must not be divided.
 | 100,000 | 36.0 | 0.0094 | 0.7870 | 0.0122 | 0.0093 | 0.0147 | 0.0990 | 19.42 | 51.47 | 8.37 |
 | 1,000,000 | 2.0 | 0.0097 | 0.8897 | 0.0145 | 0.0338 | 0.0168 | 4.3726 | 343.94 | 2543.64 | 74.41 |
 
-At 1,000,000 particles the per-step wall time is bimodal on this laptop GPU:
-individual measured steps take about 1.5–2.6 s or about 4.6–5.5 s, mixed within
-single processes (process means 22.9–47.8 s for 12 steps). This variance is
+At 1,000,000 particles the per-step wall time varies strongly on this laptop
+GPU. Measured steps range from 1.5 to 5.5 s, mostly clustered near 1.5–2.6 s or
+4.6–5.5 s with a few steps near 3 s, and the clusters mix within single
+processes (measured 12-step totals 22.9–47.8 s). This variance is
 recorded, not diagnosed; no profiling was added. The 1M mean is therefore not a
 stable throughput figure for this adapter.
 

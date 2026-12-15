@@ -226,6 +226,11 @@
    "state": "PASS"
   }
  ],
+ "reference_concentration_repeatability": {
+  "100000": true,
+  "1000000": true,
+  "scope": "grid_conc_* byte equality across the repetitions at each count; not candidate parity"
+ },
  "runs": [
   {
    "regime": "canonical-production",
@@ -364,11 +369,138 @@
    "state": "PASS",
    "process_wall_seconds": 6.5082127999921795,
    "log_sha256": "cc5b54ad06c973e3f3f1a8fb11de97f4bb7f363098d0efa3628656e4ec82ad44",
-   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
+   "timing": {
+    "model_wall_seconds": 5.641808735999803,
+    "returncode": 0,
+    "child_peak_rss_kib": 113096,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1",
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.044921875,
+     "Timemanager": 5.37304688,
+     "first timestep": 0.33203125,
+     "Write particle files": 0.09375,
+     "Total running time": 5.625
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+    "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+    "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "cfcc19e35178c449d9537e17e03fbea5a1d0ef8ba0599b9a63e90c9dd636418c",
+    "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "ca478f554e6a5c09cb4a843d035c1adadec1dba0327ea55e6e78b35b77164cca"
+   },
    "decoded_sha256": "fb3cc9902c779cbd26b374e49b18dd1b09674e03e75c3c1b4c35cce5fa166a52",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -380,11 +512,138 @@
    "state": "PASS",
    "process_wall_seconds": 6.601143100007903,
    "log_sha256": "2620af778b60c2a52d2382ab5dcd775da9b5d98274686801c4bbcbeddde3ac6e",
-   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
+   "timing": {
+    "model_wall_seconds": 5.723835155000415,
+    "returncode": 0,
+    "child_peak_rss_kib": 113408,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1",
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.048828125,
+     "Timemanager": 5.47070312,
+     "first timestep": 0.3359375,
+     "Write particle files": 0.095703125,
+     "Total running time": 5.70703125
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+    "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+    "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "a83a5f1e1d2ce617325327424cd87f5d8d8a93685d255ce1ae03a849f4ade91f",
+    "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "5b71209ca5ecde04b6bd3f5fd4e81370b0b417ac36dfb7be9e09b80ad8170cda"
+   },
    "decoded_sha256": "3834ee73ec295af4e48bd7d8345d662e59712aa0945a5264b99f7127fc9fe237",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -654,11 +913,138 @@
    "state": "PASS",
    "process_wall_seconds": 6.776737699998193,
    "log_sha256": "53b73d6890bf81dd6b2472c87a1a6686749ce3e4142bb42406f41ed7386347e0",
-   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
+   "timing": {
+    "model_wall_seconds": 5.892748239002685,
+    "returncode": 0,
+    "child_peak_rss_kib": 113380,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1",
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.04296875,
+     "Timemanager": 5.63867188,
+     "first timestep": 0.39453125,
+     "Write particle files": 0.08203125,
+     "Total running time": 5.87695312
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+    "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+    "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "0670343317962a98c50bace1d24ef3dcf17729f0ec68961c206b082e40b52b55",
+    "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "e76179d0e5f42c66cc96389e54bf2f87fdc8e0df3ffe88f88eb8ae68ee6b7bdd"
+   },
    "decoded_sha256": "04dea25e4eb31fbf9a7bc05ca8d2f809cf70f0e902b8f62c9eadf76b69fc9fcf",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -670,11 +1056,138 @@
    "state": "PASS",
    "process_wall_seconds": 6.744194099999731,
    "log_sha256": "13c12147021ab681fbbce236853ce84cd56919e1ef2d136cfca6095dfacd0a62",
-   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
+   "timing": {
+    "model_wall_seconds": 5.8443063810009335,
+    "returncode": 0,
+    "child_peak_rss_kib": 113056,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.056640625,
+     "Timemanager": 5.59960938,
+     "first timestep": 0.375,
+     "Write particle files": 0.08984375,
+     "Total running time": 5.83203125
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+    "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+    "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "7f1416d93ecb006f09997fa7e999e82c10a734c0352ca3013639465228b9d65f",
+    "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "5e3661e4cf3b6a074b2f10c399b55a8973061b7b578d5f481e13ace548f36be1"
+   },
    "decoded_sha256": "136fa2ceec38ba6699880cb37751f861ae2a36f6ca504883872effdb47e668eb",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -944,11 +1457,138 @@
    "state": "PASS",
    "process_wall_seconds": 6.616324300004635,
    "log_sha256": "e4b54d246febe5505b72f5538ce54a5b7fcba6b453f07f46c0a990cd8370c3c1",
-   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
+   "timing": {
+    "model_wall_seconds": 5.765169220001553,
+    "returncode": 0,
+    "child_peak_rss_kib": 113192,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.04296875,
+     "Timemanager": 5.51953125,
+     "first timestep": 0.337890625,
+     "Write particle files": 0.103515625,
+     "Total running time": 5.75
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+    "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+    "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "85cfc07cfbb9c0eabb767378ac23ce7fc818dea13ddddd0d896b720f3f18c0f5",
+    "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "f03e95df3ef952d0d7b0befe8c4e9ab3169dceb624b3e9dfdb63c4188fbfb38e"
+   },
    "decoded_sha256": "a411260e4bba2f3ff2bb211535149382a13e9b3e62abaa551277ab3918edd4a2",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d73b11442923b9c8b726b06e8fecc931ec1728821b9a734323927370911c4ad2",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 100000,
+     "alive": 100000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -1089,11 +1729,138 @@
    "state": "PASS",
    "process_wall_seconds": 55.7905211999896,
    "log_sha256": "4f67bcf456064d56296b82390097b036a44a10ad442001e1c991ee465438248c",
-   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
+   "timing": {
+    "model_wall_seconds": 54.86929253899871,
+    "returncode": 0,
+    "child_peak_rss_kib": 408408,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1",
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.044921875,
+     "Timemanager": 54.6191406,
+     "first timestep": 2.65039062,
+     "Write particle files": 0.419921875,
+     "Total running time": 54.8535156
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+    "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+    "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "dc31d6fcb58f71b0f4283fe99cd5fe94dce8fcdf2b7ce69b63a060ea58734699",
+    "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "9dde1194cbd19cf7a7d10ed3b1cff865cfead25353fae6a6004913f12d1c56d2"
+   },
    "decoded_sha256": "3e9c4b6700d706af5ce7956d2cf471e3b32c8e49d221c90e56a7fa3e84ba229d",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -1105,11 +1872,138 @@
    "state": "PASS",
    "process_wall_seconds": 54.50143819999357,
    "log_sha256": "7ee5432ab9ef55e52d4758dc74a6b5fe651fe159c463b8ca555db45be41a8c2d",
-   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
+   "timing": {
+    "model_wall_seconds": 53.650771351,
+    "returncode": 0,
+    "child_peak_rss_kib": 408508,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.046875,
+     "Timemanager": 53.3925781,
+     "first timestep": 2.50390625,
+     "Write particle files": 0.439453125,
+     "Total running time": 53.6328125
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+    "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+    "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "c71e4de060d2412a637a9c37fe3ee3de9005f63822801349b596551c8f40ef0e",
+    "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "5c3fe4db5bee9068e501d4374730166e3d1cace0f606a6736f781e0e5d743884"
+   },
    "decoded_sha256": "cdf1375aed3496e10ac3cf582ca89690cb9098f3d3770f4451cd957945bca888",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -1379,11 +2273,138 @@
    "state": "PASS",
    "process_wall_seconds": 55.065336999992724,
    "log_sha256": "7e506ec51ad0a01b0b24d4f7d8203d611619bb009c9bf75929856ae74bb09351",
-   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
+   "timing": {
+    "model_wall_seconds": 54.10252764899997,
+    "returncode": 0,
+    "child_peak_rss_kib": 408140,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1",
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.044921875,
+     "Timemanager": 53.8398438,
+     "first timestep": 2.5703125,
+     "Write particle files": 0.427734375,
+     "Total running time": 54.0859375
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+    "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+    "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "404660cc9b5de6f1c00519449831034c110c816fc57414bb3b52b4638ece89f6",
+    "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "be96b0d19e2622f6cf07919e941e3dc88bd07177d5cfaf0d613ba0611e8274fb"
+   },
    "decoded_sha256": "e872d32061006170973e0e2aeb23b5df0b9814ba1a5d6891ee03abafb6acb567",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -1395,11 +2416,138 @@
    "state": "PASS",
    "process_wall_seconds": 54.77554090000922,
    "log_sha256": "45890f502c168517f05fef6325c4504a851e183be57716789692f9dbd313a2b3",
-   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
+   "timing": {
+    "model_wall_seconds": 53.96008570000049,
+    "returncode": 0,
+    "child_peak_rss_kib": 408520,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.044921875,
+     "Timemanager": 53.7148438,
+     "first timestep": 2.66992188,
+     "Write particle files": 0.421875,
+     "Total running time": 53.9433594
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+    "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+    "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "2a20ff9b7b706fca3ca16e7442853d06707e30125948ebe0334ef7e0d415a4a2",
+    "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "bb1d9db997a3aa3784e05c30c2c8727894abcd7469ddd4ea944ec6524a27c7b0"
+   },
    "decoded_sha256": "865fc96167b4b6115afa445cb2194ae412da4be04fc3d8f643d0d6c25980387d",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   },
@@ -1669,11 +2817,138 @@
    "state": "PASS",
    "process_wall_seconds": 56.05155659999582,
    "log_sha256": "7ce1cb807b70a661d73457ad3fceeaa49947bf292b9ddc6cd51e14881cdac1c0",
-   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
+   "timing": {
+    "model_wall_seconds": 55.07369070799905,
+    "returncode": 0,
+    "child_peak_rss_kib": 408324,
+    "output_included": true,
+    "container_logical_cpus": 12,
+    "openmp_environment": {
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_NESTED": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_SCHEDULE": "static",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_WAIT_POLICY": "PASSIVE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_THREAD_LIMIT": "1"
+    },
+    "transport_only_seconds": null,
+    "decode_seconds": null
+   },
+   "reference_reported_timers": {
+    "seconds": {
+     "Read wind fields": 0.048828125,
+     "Timemanager": 54.8164062,
+     "first timestep": 2.58007812,
+     "Write particle files": 0.419921875,
+     "Total running time": 55.0566406
+    },
+    "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+    "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+    "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+   },
+   "raw_output_sha256": {
+    "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+    "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+    "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+    "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+    "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+    "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+    "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+    "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+    "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+    "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+    "partoutput_20240101000000_init.nc": "4c9bd4d6edc84ce398c1bbb984327c9717e5ff50d42f1a7533aed86721597e87",
+    "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+    "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "totals.nc": "1c323aba7cb67e0a7c994a404f453cd8757c1fdfad75fead71980e575841434c"
+   },
    "decoded_sha256": "356e30e8731c830e23104c8ea40e171523f0eb0ec2950765d908be0b4963b370",
-   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "case_sha256": "d4481ed1fbb3de0e6c5ef7bade1d310424e70d27c358105f0b46ed758b88af8d",
    "executable_sha256": "4b79cdf8dbcd1d7ac5362e27cc00dac1aa7717b88f6d8cbe0b79580d41e242cf",
    "image": "sha256:25c11f1644c6b90ac93ed403198f97da9c3be794e8f7f690e67ae1c06b461eff",
+   "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "particle_count_observations": [
+    {
+     "time_seconds": 0,
+     "spawned": 0,
+     "alive": 0,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 900,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1200,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1500,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 1800,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2100,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2400,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 2700,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3000,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3300,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    },
+    {
+     "time_seconds": 3600,
+     "spawned": 1000000,
+     "alive": 1000000,
+     "terminated": 0
+    }
+   ],
    "particle_steps_per_second": null,
    "throughput_limitation": "actual adaptive particle integration count is not exposed; no assumed particle-step denominator"
   }
@@ -1692,12 +2967,16 @@
    "bytes": 0
   },
   "harness-test.log": {
-   "sha256": "37c0fc91fa17536c2abf6cbe7a3026f340f9f2e6dec9f46a671a79d1bc7bf44e",
-   "bytes": 210
+   "sha256": "97479c72eb3eb4b5194af26c71ff7dd30230ccf0a39df69e268c28e17cc1c70f",
+   "bytes": 212
   },
   "navigation.log": {
    "sha256": "f39a4bdbcb63613a1355c9f09ba8201f702d091b645dd71a15b5bcc139997346",
    "bytes": 72
+  },
+  "revalidation.log": {
+   "sha256": "4d658c9d4327cb0774762277a97a7d768354657531b2fbd02ca55dbccb48e50f",
+   "bytes": 94
   }
  },
  "blockers": [

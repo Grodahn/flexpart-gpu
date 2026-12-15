@@ -24,7 +24,7 @@ def candidate_sample(manifest, manifest_hash="abc", count=100000):
     margin = bench._f32(100.0 * bench._f32(scenario["grid"]["nx"] / 3.0e5))
     motion = {**bench.NATIVE_MOTION, "source_id": "early-11.1-v2:candidate.meteorology.native_omega_pa_s",
               "source_native_motion_sha256": "b" * 64, "conversion": "pinmconv"}
-    snapshots = ["1" * 64, "2" * 64]
+    snapshots = list(bench.EXPECTED_NORMALIZED_SNAPSHOTS)
     members = [{"uv_source": {"snapshot_sha256": snapshot}, "uv_status": "all columns 2",
                 "w_status": "all columns 2", "w_source": {"normalization": motion},
                 "w_correction_algorithm": "flexpart11_regional_interior_w_slope_v1"}
@@ -95,6 +95,38 @@ class BenchmarkTests(unittest.TestCase):
                     ["git", "hash-object", "--", str(Path(temporary) / path)], text=True).strip()):
                 with self.assertRaisesRegex(ValueError, "historical early-11.1-v1 records changed"):
                     bench.historical_series_intact()
+
+    def test_v2_series_identity_pins_manifest_and_binary_source(self):
+        bench.series_identity_intact(bench.MANIFEST)
+        with tempfile.TemporaryDirectory() as temporary:
+            copy_path = Path(temporary) / "early-11.1-v2.json"
+            copy_path.write_bytes(bench.MANIFEST.read_bytes())
+            with self.assertRaisesRegex(ValueError, "tracked series manifest"):
+                bench.series_identity_intact(copy_path)
+        for path in bench.SERIES_BLOBS:
+            def changed_blob(candidate, root, path=path):
+                return "0" * 40 if candidate == path else bench.SERIES_BLOBS[candidate]
+            with patch.object(bench, "git_blob", side_effect=changed_blob):
+                with self.assertRaisesRegex(ValueError, "use a new versioned series"):
+                    bench.series_identity_intact(bench.MANIFEST)
+
+    def test_stale_normalized_inputs_and_unpinned_oracle_citations_rejected(self):
+        data = candidate_sample(self.manifest)
+        stale = list(reversed(bench.EXPECTED_NORMALIZED_SNAPSHOTS))
+        data["canonical_identity"]["source_snapshot_sha256"] = stale
+        data["input_hashes"]["normalized_snapshot_sha256"] = stale
+        for member, snapshot in zip(data["shared_height"]["members"], stale):
+            member["uv_source"]["snapshot_sha256"] = snapshot
+        data["shared_height"]["target_identity"]["initial_source"]["snapshot_sha256"] = stale[0]
+        with self.assertRaisesRegex(ValueError, "normalized input identities"):
+            bench.validate_candidate(data, 100000, "abc", self.manifest)
+        changed = copy.deepcopy(self.manifest)
+        changed["provenance"][0]["oracle"]["path"] = "fixtures/corpus/cases/ADV-ANA-001.json"
+        with self.assertRaisesRegex(ValueError, "not hash-bound"):
+            bench.audit_provenance(changed)
+        with patch.dict(bench.ORACLE_CITATIONS, {"reference/oracle-meteorology/synthetic-grib-v1.json": "0" * 64}):
+            with self.assertRaisesRegex(ValueError, "stale provenance hash"):
+                bench.audit_provenance(self.manifest)
 
     def test_v1_series_cannot_receive_v2_runs(self):
         v1 = json.loads(V1_MANIFEST.read_text())
@@ -321,14 +353,16 @@ class BenchmarkTests(unittest.TestCase):
             folder = Path(temporary)
             log = folder / "candidate.log"
 
-            def no_adapter(args, log_path, env):
-                Path(log_path).write_text("Error: performance requires hardware GPU: software_wgsl\n")
-                return {"returncode": 1, "log": str(log_path)}
+            for message in ["Error: performance requires hardware GPU: software_wgsl\n",
+                            "Error: no suitable GPU adapter found (try setting WGPU_BACKEND)\n"]:
+                def no_adapter(args, log_path, env, message=message):
+                    Path(log_path).write_text(message)
+                    return {"returncode": 1, "log": str(log_path)}
 
-            with patch.object(bench, "command", side_effect=no_adapter):
-                record = bench.candidate_run(Path("bench"), folder / "scenario.json", "abc",
-                                             self.manifest, 100000, folder, {})
-            self.assertEqual((record["state"], record["hardware_evidence"]), ("FAIL", "BLOCKED"))
+                with patch.object(bench, "command", side_effect=no_adapter):
+                    record = bench.candidate_run(Path("bench"), folder / "scenario.json", "abc",
+                                                 self.manifest, 100000, folder, {})
+                self.assertEqual((record["state"], record["hardware_evidence"]), ("FAIL", "BLOCKED"))
             self.assertTrue(log.is_file())
 
     def test_input_equivalence_uses_existing_rules_and_keeps_pair_unclaimed(self):

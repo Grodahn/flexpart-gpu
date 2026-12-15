@@ -44,6 +44,30 @@ HISTORICAL_BLOBS = {
     "fixtures/benchmarks/results/stage-a-20261021.json": "3a3ecb1821db9e6520d83b7cb6abd2eb8bf3ce8c",
     "docs/benchmarks/early-11.1-stage-a-20261021.md": "2611effc200963952033eac0a8ba98a325d41796",
 }
+# The v2 series is the measured manifest plus the binary that consumes it; any change
+# to either is a new series, never another early-11.1-v2 run.
+SERIES_BLOBS = {
+    "fixtures/benchmarks/early-11.1-v2.json": "66ae4707db939e1b4777459cf5cc532807037248",
+    "src/bin/bench-canonical.rs": "f5fd64abd9671ea94de9a4d6577f591783370082",
+}
+# Normalized start/end snapshot identities that the pinned binary derives from the
+# hash-bound #30 column; a stale derivation must not pass as the same series input.
+EXPECTED_NORMALIZED_SNAPSHOTS = [
+    "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+    "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760",
+]
+# Oracle-side provenance citations (normalized SHA-256). The cited SPECIES_024
+# fixture must equal the pristine checkout's tracer that the Fortran run consumes.
+ORACLE_CITATIONS = {
+    "fixtures/corpus/fortran/ADV-ANA-001/COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+    "fixtures/corpus/fortran/ADV-ANA-001/RELEASES": "87182b4dd826046dc9decc410346da4480914d03a6a486de25d4be3d70109a9c",
+    "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+    "reference/oracle-meteorology/synthetic-grib-v1.json": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35",
+    "scripts/generate_synthetic_grib.py": "0b70c35024ce89709c762f2b5b5281ece79e4452bb2e3fa228cba04911c220fe",
+}
+TRACER_CITATION = "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024"
+# Exit messages of the binary when no usable hardware adapter exists.
+HARDWARE_UNAVAILABLE = ("performance requires hardware GPU", "no suitable GPU adapter found")
 PRODUCTION_PATHS = ["src", ":(exclude)src/bin/bench-canonical.rs", "Cargo.toml"]
 GPU_ENV = {"FLEXPART_GPU_PROFILE": "1", "FLEXPART_GPU_PBL_CPU": "0",
            "FLEXPART_GPU_VALIDATION": "0", "FLEXPART_GPU_COMPACTION": "0",
@@ -172,6 +196,16 @@ def historical_series_intact(root=REPO):
         raise ValueError("historical early-11.1-v1 records changed: " + ", ".join(changed))
 
 
+def series_identity_intact(manifest_path, root=REPO):
+    """Only the tracked, unchanged v2 manifest and binary source may produce v2 runs."""
+    if Path(manifest_path).resolve() != (root / "fixtures/benchmarks/early-11.1-v2.json").resolve():
+        raise ValueError(f"{SERIES} runs only from the tracked series manifest")
+    changed = [path for path, blob in SERIES_BLOBS.items() if git_blob(path, root) != blob]
+    if changed:
+        raise ValueError(f"{SERIES} manifest or binary source changed; use a new versioned series: "
+                         + ", ".join(changed))
+
+
 def production_tree(revision, root=REPO):
     """Hash the production-path listing (blob ids) that the series pins."""
     included = [path for path in PRODUCTION_PATHS if not path.startswith(":(exclude)")]
@@ -271,6 +305,13 @@ def _expected(entry, source):
     return entry["value"]
 
 
+def _oracle_citation(entry, oracle_side):
+    """Hash-bind an oracle-side citation to the series' pinned oracle file identity."""
+    if oracle_side["path"] not in ORACLE_CITATIONS:
+        raise ValueError(f"provenance {entry['quantity']}: oracle citation {oracle_side['path']} is not hash-bound")
+    return {**oracle_side, "sha256": ORACLE_CITATIONS[oracle_side["path"]]}
+
+
 def _audit_entry(entry, manifest, root):
     quantity = entry["quantity"]
     for key in ("unit", "candidate", "value", "consumer", "reason", "sources", "oracle"):
@@ -307,7 +348,7 @@ def _audit_entry(entry, manifest, root):
         raise ValueError(f"provenance {quantity}: unknown oracle relation {relation!r}")
     oracle_side = entry["oracle"]
     if "path" in oracle_side and ("pointer" in oracle_side or "anchor" in oracle_side):
-        observed = _resolve(oracle_side, root, hashed=False)
+        observed = _resolve(_oracle_citation(entry, oracle_side), root)
         if "pointer" in oracle_side:
             matches = _same(observed, _expected(entry, oracle_side))
             if (relation == "same_value") != matches:
@@ -394,6 +435,7 @@ def _validate_native_motion(data, scenario, shared):
     snapshots = identity["source_snapshot_sha256"]
     if (hashes["source_column_sha256"] != scenario["source_snapshot_sha256"]
             or hashes["normalized_snapshot_sha256"] != snapshots
+            or snapshots != EXPECTED_NORMALIZED_SNAPSHOTS
             or [m["uv_source"]["snapshot_sha256"] for m in shared["members"]] != snapshots
             or shared["target_identity"]["initial_source"]["snapshot_sha256"]
             != snapshots[scenario["transport"]["initial_member"]]):
@@ -466,7 +508,8 @@ def candidate_run(binary, manifest_path, manifest_hash, manifest, count, folder,
         record.update(state="PASS", result=data, report_sha256=sha(report))
     except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
         record["error"] = str(exc)
-        if "performance requires hardware GPU" in Path(process["log"]).read_text(errors="replace"):
+        log_text = Path(process["log"]).read_text(errors="replace")
+        if any(marker in log_text for marker in HARDWARE_UNAVAILABLE):
             record["hardware_evidence"] = "BLOCKED"
     return record
 
@@ -518,9 +561,12 @@ def prepare_fortran(checkout, output, manifest):
         case["release"]["mass_kg_per_particle"] = 1
         case_path = output / f"fortran-case-{count}.json"
         write(case_path, case)
+        tracer = checkout / "examples/Tracer/SPECIES/SPECIES_024"
+        if text_sha(tracer) != ORACLE_CITATIONS[TRACER_CITATION]:
+            raise ValueError("pristine SPECIES_024 differs from the cited species-carrier oracle file")
         normalized = fixtures.validate_and_normalize_case_for_generation(
             case["case_id"], case, case_file=str(case_path),
-            tracer=checkout / "examples/Tracer/SPECIES/SPECIES_024", aerosol=None)
+            tracer=tracer, aerosol=None)
         root = output / f"inputs-{count}"
         fixtures.write_case_fixtures(normalized, root)
         fixture = root / case["case_id"]
@@ -710,6 +756,7 @@ def main():
         return worker(args.fortran_worker)
     output = output_directory(args.output)
     historical_series_intact()
+    series_identity_intact(args.manifest)
     output.mkdir(parents=True, exist_ok=False)
     manifest_path = output / "scenario.json"
     manifest, manifest_hash, provenance_audit = freeze_manifest(args.manifest, manifest_path)

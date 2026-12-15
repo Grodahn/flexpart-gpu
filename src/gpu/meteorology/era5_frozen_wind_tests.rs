@@ -363,6 +363,13 @@ async fn replay(report: &mut Value) {
     let (target, uv, w) =
         prepare_shared_height(ctx, &snapshots, &views, &reference_heights, report).await;
 
+    for filter in [
+        wgpu::ErrorFilter::Internal,
+        wgpu::ErrorFilter::OutOfMemory,
+        wgpu::ErrorFilter::Validation,
+    ] {
+        ctx.device.push_error_scope(filter);
+    }
     let kernels = MeteorologyCompositionKernels::new(ctx).unwrap();
     let resident = ResidentQueryKernels::new(ctx).unwrap();
     let mut maximum = [0_f64; 3];

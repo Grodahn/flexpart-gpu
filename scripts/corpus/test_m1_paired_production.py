@@ -29,6 +29,8 @@ class PairedProductionReceiptTest(unittest.TestCase):
             replay.check_hash(self.fixture / Path(name).name, digest)
         comparison = replay.load(self.fixture / "comparison.json")
         self.assertEqual(comparison["state"], "BLOCKED")
+        replay.check_hash(self.fixture / "run-manifest.json", comparison["run_manifest_sha256"])
+        self.assertTrue(comparison["first_observed_difference"]["matches_frozen_281_control"])
         self.assertEqual(comparison["trajectory_policy"], "DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE")
         self.assertTrue(replay.same_device_result(self.device, self.repeat))
         steps = replay.compare(self.device, self.trace, self.native)
@@ -45,6 +47,8 @@ class PairedProductionReceiptTest(unittest.TestCase):
             ("midnight current", ("steps", 2, "sampling", 0, "bracket", "application"), "last_endpoint", "time bracket"),
             ("mass x1000", ("steps", 0, "device_ledger", "total", "injected_kg"), 16000, "device kg"),
             ("NaN wind", ("steps", 0, "lanes", 0, "current_wind_m_s", 0), float("nan"), "nonfinite wind"),
+            ("foreign target", ("steps", 0, "sampling", 0, "shared_height", "target_identity_sha256"),
+             "0" * 64, "foreign shared-height target"),
             ("guard failure", ("steps", 0, "device_status", -1), 1, "commit/guard status"),
         ]
         for name, path, replacement, detail in cases:
@@ -76,4 +80,3 @@ class PairedProductionReceiptTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

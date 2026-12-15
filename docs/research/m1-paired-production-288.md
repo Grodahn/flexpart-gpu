@@ -2,8 +2,8 @@
 
 The NVIDIA GeForce MX150 (Vulkan, NVIDIA 582.42) completed 64 particle-steps
 in one run and repeated them with identical observations after excluding wall
-times and process-local GPU resource handles. The input-equivalence and trajectory verdicts remain **BLOCKED**.
-The frozen case has no preregistered trajectory tolerance. The #270 short-run
+times and process-local GPU resource handles. The input-equivalence and
+trajectory verdicts remain **BLOCKED**. The frozen case has no preregistered trajectory tolerance. The #270 short-run
 position bounds and #281/#286 isolated wind and X bounds were never applied
 to this trajectory.
 
@@ -145,4 +145,3 @@ Data source ERA5 Complete, DOI `10.24381/cds.143582cf`.
 [repeat]: ../../fixtures/etex/m1-paired-production-v1/device-repeat.json
 [audit]: ../../fixtures/etex/m1-paired-production-v1/input-equivalence.json
 [manifest]: ../../fixtures/etex/m1-paired-production-v1/run-manifest.json
-

@@ -29,7 +29,9 @@
       "uuid_of_horizontal_grid": "832c1507fbc73eb384139890094d2c60"
     },
     "request_product_label_note": "sample-request.json says regular latitude/longitude; it predates the octet check and is kept byte-identical because the manifest binds its hash. The octets (grid template 3.101) are authoritative.",
-    "reproducibility": "Four independent oracle runs produced byte-identical synthetic outputs, deacc_fluxes records, message decodes and full-grid point hashes; the routine's own log (absolute paths) is not hashed."
+    "reproducibility": "Four independent oracle runs produced byte-identical synthetic outputs, deacc_fluxes records, message decodes and full-grid point hashes; the routine's own log (absolute paths) is not hashed.",
+    "schedule_listings_path": "fixtures/meteorology/icon-eu-flux-points-244-v1/schedule-listings.json",
+    "schedule_listings_sha256": "96edc00071b59eda8e403cfefbc95b88d0de6bb40fe370aa2db5d07178ecedef"
   },
   "inputs_from_233": {
     "decision_path": "fixtures/meteorology/icon-eu-flux-233-v1/decision.json",
@@ -497,7 +499,7 @@
   ],
   "intermediate_cycles": {
     "233_documented_schedule": "hourly to 30 h then 36, 42, 48 h: hourly boundaries 2-28 h admitted, the six-hourly segment has three intervals and no stencil",
-    "observed_2026121503": "hourly through 51 h in the DWD listing; octet-verified steps 28-36 hourly, boundaries 30-34 h interior_uniform",
+    "observed_2026121503": "octet-verified steps 28-36 hourly, boundaries 30-34 h interior_uniform; frozen listings of 2026-12-15 09 UTC and 2026-12-16 03 UTC list 0-51 h hourly",
     "rule": "schedule-driven: classes are computed from octet-verified published leads, never from hard-coded lead times"
   },
   "quantization": {
@@ -541,6 +543,52 @@
     "edge_band_night_intervals": {
       "intervals": 92,
       "intervals_fully_night_in_edge_band": 92
+    },
+    "per_field_bound_ratios": {
+      "ASHFL_S": {
+        "point_bound_over_largest_stencil_interval_bound": [
+          0.4285714285714285,
+          0.7354838709677419
+        ],
+        "point_bound_over_preceding_interval_bound": [
+          0.7549668874172185,
+          0.9999999999999999
+        ],
+        "median_fraction_correction_within_point_bound": 0.3615314958990799
+      },
+      "ASOB_S": {
+        "point_bound_over_largest_stencil_interval_bound": [
+          0.267156862745098,
+          0.7354838709677419
+        ],
+        "point_bound_over_preceding_interval_bound": [
+          0.4166666666666667,
+          2.076190476190476
+        ],
+        "median_fraction_correction_within_point_bound": 0.4493929285149257
+      },
+      "AUMFL_S": {
+        "point_bound_over_largest_stencil_interval_bound": [
+          0.42857142857142855,
+          0.7354838709677419
+        ],
+        "point_bound_over_preceding_interval_bound": [
+          0.5645754862611917,
+          1.1641869223322856
+        ],
+        "median_fraction_correction_within_point_bound": 0.653850857654357
+      },
+      "AVMFL_S": {
+        "point_bound_over_largest_stencil_interval_bound": [
+          0.4285714285714285,
+          0.7354838709677419
+        ],
+        "point_bound_over_preceding_interval_bound": [
+          0.7549668874172185,
+          0.9999999999999999
+        ],
+        "median_fraction_correction_within_point_bound": 0.7038087035263749
+      }
     }
   },
   "lat_lon_eastern_columns": {
@@ -621,5 +669,18 @@
     "PBL, turbulence or deposition code",
     "edit of the #233 decision or #230 contract",
     "new tolerance"
+  ],
+  "schedule_provenance": {
+    "fetched_leads": "the retrieval request names the fetched leads; the octets verify those messages only",
+    "absent_leads": "frozen DWD v1 step listings (schedule-listings.json, captured 2026-12-16) of main cycles 2026-12-15 06 and 12 UTC and 2026-12-16 00 UTC list exactly 0-78 h hourly and 81-120 h three-hourly for all four fields; intermediate cycles 2026-12-15 09 UTC and 2026-12-16 03 UTC list 0-51 h hourly",
+    "assumption": "the listing of the sample cycle 2026-12-15 00 UTC had expired before capture; its published lead set is assumed equal to the frozen listings of the neighbouring main cycles, which equal the fetched lead set",
+    "consumer_rule": "implementations (#303) must derive boundary classes from the listing or inventory of the cycle actually consumed, never from these lead numbers"
+  },
+  "corrections_to_prior_records": [
+    {
+      "record": "docs/temporal-interpolation.md (#120) describes both of the last two flex_extract records as a reused reconstruction",
+      "correction": "the pinned deacc_fluxes trace (EcFlexpart.py:1222-1230) writes a dapoly duplicate shifted by D at last-D and the backward interval mean (last-D, last] at last; the #120 verdict (edge records are IntervalMean or rejected) is unchanged",
+      "owner": "#120 documentation; not edited by #244"
+    }
   ]
 }

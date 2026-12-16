@@ -219,10 +219,18 @@ def main(argv=None):
     records = fetch(expand_request(request), args.output, compressed=request["version"] == 1)
     if args.expect:
         compare_with_expected(records, args.expect)
+    # The request hash is LF-canonical, matching the repository text convention,
+    # so a CRLF checkout of the same request binds the same manifest.
+    with open(args.request, "rb") as handle:
+        request_bytes = handle.read().replace(b"\r\n", b"\n")
+    if request["version"] == 2:
+        # v2 datasets carry their request, so consumers can bind it to the manifest.
+        with open(os.path.join(args.output, "sample-request.json"), "wb") as handle:
+            handle.write(request_bytes)
     manifest = {
         "schema": MANIFEST_SCHEMA,
         "version": 1,
-        "request_sha256": sha256(open(args.request, "rb").read()),
+        "request_sha256": sha256(request_bytes),
         "base_url": request["base_url"],
         "files": records,
     }

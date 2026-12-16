@@ -79,7 +79,7 @@ run-window clipping or short-window collapse. See the
 **Impact**: none (research decision; no production scientific behavior changes).
 **Files**: `docs/research/icon-eu-flux-point-reconstruction-244.md`, decision,
 oracle evidence and manifests under `fixtures/meteorology/icon-eu-flux-points-244-v1/`,
-research-only tooling (`scripts/provider/icon_eu_flux_points_244.py`, fetcher
+research-only tooling (`scripts/provider/icon_eu_flux_points_244.py`, step listing capture, fetcher
 request v2, grid template 3.101 identity in the octet reader).
 **Validation**: unmodified pinned flex_extract `dapoly`/`deacc_fluxes` executed in
 the pinned oracle image on synthetic cases with analytical expectations and on

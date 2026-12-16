@@ -103,13 +103,35 @@ class DecisionBindings(unittest.TestCase):
         for message in messages:
             path = f"{message['cycle']}/{message['variable']}/PT{message['step_h']:03d}H00M.grib2"
             self.assertEqual(message["grib2_sha256"], manifest[path], path)
-            self.assertLessEqual(message["decoder_max_abs_difference"], 1e-6, path)
+            self.assertEqual(message["decoder_max_abs_difference"], 0.0, path)
 
     def test_schedules_are_the_published_octet_steps(self):
         schedules = self.evidence["real"]["schedules"]
         self.assertEqual(schedules["2026121500"], list(range(0, 79)) + list(range(81, 121, 3)))
         self.assertEqual(schedules["2026121503"], list(range(28, 37)))
         self.assertEqual(self.decision["observed_schedules"]["2026121500"], schedules["2026121500"])
+
+    def test_schedules_match_frozen_dwd_listings(self):
+        """Absent leads (79, 80, 82, 83 h ...) come from listings, not from the request."""
+        path = os.path.join(FIXTURE, "schedule-listings.json")
+        self.assertEqual(self.decision["evidence"]["schedule_listings_sha256"], canonical_sha256(path))
+        listings = load(path)["listings"]
+        main = self.evidence["real"]["schedules"]["2026121500"]
+        intermediate = self.evidence["real"]["schedules"]["2026121503"]
+        seen = {"main": set(), "intermediate": set()}
+        for listing in listings:
+            self.assertEqual({listing["field"]}, {listing["field"]} & set(FIELDS))
+            hour = int(listing["cycle"][8:10])
+            if hour % 6 == 0:
+                self.assertEqual(listing["steps_h"], main, listing["url"])
+                seen["main"].add((listing["cycle"], listing["field"]))
+            else:
+                self.assertEqual(listing["steps_h"], list(range(0, 52)), listing["url"])
+                self.assertTrue(set(intermediate) <= set(listing["steps_h"]))
+                seen["intermediate"].add((listing["cycle"], listing["field"]))
+        for kind, pairs in seen.items():
+            self.assertEqual({field for _, field in pairs}, set(FIELDS), kind)
+            self.assertGreaterEqual(len({cycle for cycle, _ in pairs}), 2, kind)
 
 
 class SyntheticOracle(unittest.TestCase):
@@ -222,18 +244,49 @@ class RealDataPoints(unittest.TestCase):
             if row["field"] == "AVMFL_S":
                 self.assertIn("stress_magnitude", row)
 
+    def test_point_rows_are_complete(self):
+        common = {"output_sha256_f8le", "point_bound", "interval_bounds", "naive_interval_weight_bound",
+                  "stencil_steps_h", "fraction_correction_within_point_bound"}
+        extra = {"ASHFL_S": {"negation_commutes_bitwise"}, "AUMFL_S": set(), "AVMFL_S": {"stress_magnitude"},
+                 "ASOB_S": {"night_stencil_cells", "night_stencil_beyond_point_bound_cells",
+                            "night_stencil_max_abs_over_point_bound", "max_abs_difference_clip_before_dapoly",
+                            "below_minus_point_bound_outside_night_stencil"}}
+        expected_counts = {"2026121500": 86, "2026121503": 5}
+        for field in FIELDS:
+            for cycle, count in expected_counts.items():
+                rows = [r for r in self.real["points"] if r["field"] == field and r["cycle"] == cycle
+                        and r["class"] == "interior_uniform"]
+                self.assertEqual(len(rows), count, (field, cycle))
+                for row in rows:
+                    self.assertLessEqual(common | extra[field], set(row), (field, cycle, row["boundary_h"]))
+            classes = {r["class"] for r in self.real["points"] if r["field"] == field and r["cycle"] == "2026121500"}
+            self.assertEqual(classes, {"run_start", "first_boundary", "interior_uniform", "cadence_change",
+                                       "last_boundaries"}, field)
+
     def test_asob_night_points_within_propagated_bound(self):
         summary = self.decision["real_data_findings"]["asob_night_stencil_points_beyond_point_bound"]
-        recorded = sum(r.get("night_stencil_beyond_point_bound_cells", 0) for r in self.real["points"]
-                       if r["field"] == "ASOB_S" and r["class"] == "interior_uniform")
-        self.assertEqual(recorded, summary)
+        rows = [r for r in self.real["points"] if r["field"] == "ASOB_S" and r["class"] == "interior_uniform"]
+        self.assertEqual(len(rows), 91)
+        for row in rows:
+            self.assertGreater(row["night_stencil_cells"], 0, row["boundary_h"])
+            self.assertLessEqual(row["night_stencil_max_abs_over_point_bound"], 1.0, row["boundary_h"])
+            self.assertEqual(row["night_stencil_beyond_point_bound_cells"], 0, row["boundary_h"])
+        self.assertEqual(summary, 0)
+
+    def test_frozen_cells_replay_through_pinned_dapoly(self):
+        """The only re-execution of the original routine, incl. frozen cadence-change points."""
+        if not os.environ.get("FLEX_EXTRACT_GIT"):
+            self.skipTest("FLEX_EXTRACT_GIT is unset: pinned dapoly replay NOT run")
+        import numpy  # noqa: PLC0415
+        from icon_eu_flux_points_244 import load_pinned_dapoly  # noqa: PLC0415
+        pinned, _ = load_pinned_dapoly(os.environ["FLEX_EXTRACT_GIT"])
+        self._replay_cells(lambda window: float(pinned([numpy.array([m]) for m in window])[0]))
 
     def test_frozen_cells_replay(self):
-        pinned = None
-        if os.environ.get("FLEX_EXTRACT_GIT"):
-            import numpy  # noqa: PLC0415
-            from icon_eu_flux_points_244 import load_pinned_dapoly  # noqa: PLC0415
-            pinned, _ = load_pinned_dapoly(os.environ["FLEX_EXTRACT_GIT"])
+        self._replay_cells(None)
+
+    def _replay_cells(self, pinned):
+        replayed = 0
         for name, cell in self.real["cells"].items():
             for cycle, fields in cell["series"].items():
                 for field in FIELDS:
@@ -246,8 +299,8 @@ class RealDataPoints(unittest.TestCase):
                         index = steps.index(int(boundary))
                         window = means[index - 2:index + 2]
                         if pinned is not None:
-                            result = pinned([numpy.array([m]) for m in window])[0]
-                            self.assertEqual(float(result), value, (name, cycle, field, boundary))
+                            self.assertEqual(pinned(window), value, (name, cycle, field, boundary))
+                            replayed += 1
                         if len({b - a for a, b in zip(steps[index - 2:index + 3], steps[index - 1:index + 3])}) == 1:
                             # Consistency with the five-point form; not an oracle.
                             delta = steps[index] - steps[index - 1]
@@ -255,6 +308,8 @@ class RealDataPoints(unittest.TestCase):
                                 c * t * a for c, t, a in zip(AVERAGE_COEFFICIENTS, steps[index - 2:index + 3],
                                                              averages[index - 2:index + 3])) / delta
                             self.assertAlmostEqual(value, five, delta=1e-9 * max(1.0, abs(five)))
+        if pinned is not None:
+            self.assertGreater(replayed, 0)
 
 
 class RetrievalTooling(unittest.TestCase):

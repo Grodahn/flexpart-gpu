@@ -56,6 +56,7 @@ Machine-readable artifacts (`fixtures/meteorology/icon-eu-flux-points-244-v1/`):
 | `decision.json` | Versioned decision `flexpart-gpu.icon-eu-flux-points-decision` v1: verdict per field and boundary class, operation order, point bound, findings, consumer handoff, follow-ups |
 | `evidence.json` | Oracle transcript `flexpart-gpu.icon-eu-flux-points-evidence` v1: synthetic cases, `deacc_fluxes` trace, every real message, statistics and full-grid output hashes for every boundary, and a frozen cell transcript |
 | `sample-request.json`, `retrieval-manifest.json` | Flux request (v2, `dwd-v1` layout) and URL, `Last-Modified`, size and SHA-256 of all 408 files |
+| `schedule-listings.json` | Frozen DWD step listings of neighbouring main and intermediate cycles |
 | `coordinates-request.json`, `coordinates-manifest.json` | The same for `CLAT`/`CLON` |
 
 The raw bytes stay in `FLEXPART_DATA_ROOT/ICON-EU/native-grid-62_*_issue-244`.
@@ -77,7 +78,8 @@ established by #233:
 A mean is never relabelled as a point value. In this cycle the `dapoly`
 correction `p(T) − (m_b + m_c)/2` reaches 47.7 W m-2 for `ASHFL_S`,
 77.2 W m-2 for `ASOB_S` and 0.24/0.26 N m-2 for stress. In the median boundary,
-most cells' corrections exceed the propagated packing bound.
+most cells' corrections exceed the propagated packing bound for `ASHFL_S` (64 %)
+and `ASOB_S` (55 %). For stress, most stay within it (35 % and 30 % exceed it).
 
 ## 2. The pinned flex_extract procedure
 
@@ -138,7 +140,11 @@ written array was identified by exact equality with a recorded mean or
 | last | interval mean (last−Δ, last], the backward mean |
 
 The non-pure-forecast branch also writes the first mean as a point and has the
-same last-two handling, as #120 recorded.
+same last-two handling. This corrects the
+[#120 record](../temporal-interpolation.md#surface-flux-eligibility-120), which
+describes both final records as a reused reconstruction. The last record is the
+backward interval mean (`EcFlexpart.py:1222-1230`). The #120 verdict is
+unchanged, and its text is left to its owner.
 
 The out-of-domain control feeds steps 0–6, 9 and 12 with `dtime = 1`. There the
 routine labels the `dapoly` results centred at 5 h and 6 h as 7 h and 10 h, and
@@ -172,8 +178,21 @@ as flex_extract equivalence.
 
 ## 3. Boundaries and changing cadence
 
-These classes are computed from the **octet-verified** published leads, not
-from hard-coded lead times:
+These classes are computed from the published schedule, not from hard-coded
+lead times:
+
+- The request names the fetched leads, and the octets verify those messages.
+- Leads are known to be absent only from DWD step listings. The sample cycle's
+  own listing had expired before it could be captured.
+- `schedule-listings.json` freezes the listings (URL, time, SHA-256) of main
+  cycles 2026-12-15 06 and 12 UTC and 2026-12-16 00 UTC. For all four fields
+  they list exactly 0–78 h hourly and 81–120 h three-hourly, the fetched set.
+- The same file holds intermediate cycles 2026-12-15 09 UTC and 2026-12-16
+  03 UTC, which list 0–51 h hourly.
+- The 00 UTC sample schedule is **assumed** equal to its neighbours. #303 must
+  derive classes from the listing or inventory of the cycle it consumes.
+
+The classes:
 
 - **Run start and first boundary:** no genuine mean exists before the run start.
   Step 0 is exactly zero for all four fields in both cycles. A point at Δ would
@@ -228,15 +247,17 @@ The centre average cancels. Treating the four interval means as independent,
 "4/3 amplification", which overestimates by a factor of 0.35–0.92 in this
 cycle.
 
-| Field | `B_p` at 13 h | 48 h | 76 h | 84 h (3 h) | 114 h | `B_p` / bound of (T−Δ, T] at 13–114 h |
+| Field | `B_p` at 13 h | 48 h | 76 h | 84 h (3 h) | 114 h | `B_p` / largest stencil interval bound |
 | --- | --- | --- | --- | --- | --- | --- |
-| `ASHFL_S` (W m-2) | 0.0765 | 0.282 | 0.446 | 0.164 | 0.223 | 0.75–0.78 |
-| `ASOB_S` (W m-2) | 0.0762 | 0.141 | 0.223 | 0.082 | 0.111 | 0.75–0.78 |
-| `AUMFL_S` (N m-2) | 5.96e-4 | 1.10e-3 | 1.74e-3 | 6.42e-4 | 8.71e-4 | 0.75–0.78 |
-| `AVMFL_S` (N m-2) | 5.97e-4 | 2.20e-3 | 3.49e-3 | 1.28e-3 | 1.74e-3 | 0.75–0.78 |
+| `ASHFL_S` (W m-2) | 0.0765 | 0.282 | 0.446 | 0.164 | 0.223 | 0.43–0.74 |
+| `ASOB_S` (W m-2) | 0.0762 | 0.141 | 0.223 | 0.082 | 0.111 | 0.27–0.74 |
+| `AUMFL_S` (N m-2) | 5.96e-4 | 1.10e-3 | 1.74e-3 | 6.42e-4 | 8.71e-4 | 0.43–0.74 |
+| `AVMFL_S` (N m-2) | 5.97e-4 | 2.20e-3 | 3.49e-3 | 1.28e-3 | 1.74e-3 | 0.43–0.74 |
 
 **Bound check.** At every admitted boundary, `B_p` never exceeds the largest
-of its four interval bounds. The bound is tested against real data where the
+of its four interval bounds. It can exceed the bound of the single preceding
+interval (T−Δ, T]: the ratio reaches 2.08 for `ASOB_S` and 1.16 for `AUMFL_S`,
+and stays within 0.75–1.0 for `ASHFL_S` and `AVMFL_S`. The bound is tested against real data where the
 true point value is known to be zero: cells whose sun stays below −1° for the
 whole stencil (#233 night margin). In the 91 `ASOB_S` boundaries (both
 cycles), between 34 464 and 768 608 such cells per boundary all satisfy
@@ -390,10 +411,14 @@ the #233 interval-mean adapter.
 
 ## Reproduction
 
-Data: run `icon_eu_fetch.py` with `sample-request.json` and
-`coordinates-request.json`. DWD keeps a cycle for about a day. After that,
-`--expect` with the committed manifests needs a byte-identical mirror passed
-with `--base-url`. Then run the oracle from the repository root, with Docker
+Data: run `icon_eu_fetch.py --request <request> --output <new dir> --expect
+<manifest>` with `sample-request.json`/`retrieval-manifest.json` and
+`coordinates-request.json`/`coordinates-manifest.json`. A version 2 fetch
+writes the request into the output as `sample-request.json`, which the oracle
+binds to the manifest. Request hashes are LF-canonical. DWD keeps a cycle for
+about a day. After that, a byte-identical mirror must be passed with
+`--base-url`. `icon_eu_listing_244.py` captures step listings like
+`schedule-listings.json`. Then run the oracle from the repository root, with Docker
 and a flex_extract clone:
 
 ```bash
@@ -412,12 +437,14 @@ takes about 30 minutes on 12 cores.
 - **Offline tests:** run `python -I scripts/provider/test_icon_eu_flux_points_244.py`.
   - It checks the hash bindings, the pinned identity and every message against
     the manifest.
-  - It re-derives every boundary class from the schedule and recomputes `B_p`
-    from the message bounds.
+  - It checks the schedule against the frozen DWD listings, re-derives every
+    boundary class, requires complete rows per field and class, and recomputes
+    `B_p` from the message bounds.
   - It checks the synthetic expectations and the `deacc_fluxes` edge records,
     and replays the frozen cells.
   - With `FLEX_EXTRACT_GIT` set, it re-executes pinned `dapoly` on the frozen
-    cell means and requires bitwise equality.
+    cell means and requires bitwise equality. Without it, that test reports a
+    skip.
 - **Rust lock:** `cargo test --test icon_eu_flux_points_decision` pins the
   decision hash. It ties fields to `FIELD_SPECS` and #233, admits only
   `interior_uniform`, recomputes the admitted boundaries from the observed

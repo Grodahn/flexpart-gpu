@@ -23,7 +23,7 @@ const COORDINATE_MANIFEST_PATH: &str =
     "fixtures/meteorology/icon-eu-flux-points-244-v1/coordinates-manifest.json";
 const DECISION_233_PATH: &str = "fixtures/meteorology/icon-eu-flux-233-v1/decision.json";
 /// Pinned SHA-256 of the canonical LF decision; update deliberately.
-const DECISION_SHA256: &str = "27491c073519ced060458c0bc6070b0040064797bd523f02c97c42a6bbb9f91b";
+const DECISION_SHA256: &str = "8e0a47f63376286bd0a86ead85dfde941093a59dd56c251d658f931ad7e20760";
 const OWNING_ISSUE: u64 = 244;
 const ADMITTED_CLASS: &str = "interior_uniform";
 const ADMITTED_PREFIX: &str = "ADMISSIBLE";

@@ -26,7 +26,9 @@ async fn observe_winds(report: &mut Value, support: &Value, out: &Path) {
         ctx.device.push_error_scope(filter);
     }
     let preparer = SharedHeightWPreparer::new(ctx).await.unwrap();
-    let mut encoder = ctx.device.create_command_encoder(&Default::default());
+    let mut encoder = ctx
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
     let controls = w.each_ref().map(|wind| {
         [
             WValidationControl::Zero,
@@ -47,21 +49,21 @@ async fn observe_winds(report: &mut Value, support: &Value, out: &Path) {
         let columns: Vec<[usize; 2]> =
             serde_json::from_value(support["members"][member]["bilinear_cells"].clone()).unwrap();
         let geometry = views[index].vertical_velocity().unwrap();
-        let mut prepared = Vec::new();
+        let mut device_fields = Vec::new();
         for buffer in [uv[index].u(), uv[index].v(), w[index].w()] {
-            prepared.push(readback::<f32>(ctx, buffer, CELLS * LEVELS).await);
+            device_fields.push(readback::<f32>(ctx, buffer, CELLS * LEVELS).await);
         }
         for control in &controls[index] {
             assert!(readback::<u32>(ctx, control.status(), CELLS)
                 .await
                 .into_iter()
                 .all(|word| word == 2));
-            prepared.push(readback::<f32>(ctx, control.w(), CELLS * LEVELS).await);
+            device_fields.push(readback::<f32>(ctx, control.w(), CELLS * LEVELS).await);
         }
         let mut bytes = Vec::new();
         for &[x, y] in &columns {
             let cell = y * 65 + x;
-            for field in &prepared {
+            for field in &device_fields {
                 for &value in field.iter().skip(cell).step_by(CELLS) {
                     bytes.extend(value.to_le_bytes());
                 }

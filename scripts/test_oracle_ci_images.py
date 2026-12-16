@@ -64,6 +64,23 @@ class OracleCiImagesTest(unittest.TestCase):
                 images.prepare_images(self.root, ("fortran",))
         self.assertEqual(run.call_count, 1)
 
+    def test_reuses_inspected_digest_without_pulling_or_retagging(self):
+        record = self.lock["images"]["fortran"]
+        receipt = {"Id": record["reference"].split("@")[1], "Os": "linux",
+                   "Architecture": "amd64", "Config": {"Labels": {
+                       "org.opencontainers.image.source": images.SOURCE,
+                       "org.opencontainers.image.ubuntu.snapshot": self.lock["ubuntu_snapshot"],
+                   }}}
+        with mock.patch.object(images.subprocess, "run") as run, \
+                mock.patch.object(images.subprocess, "check_output",
+                                  return_value=json.dumps([receipt])):
+            run.return_value.returncode = 0
+            self.assertEqual(images.locked_image(self.root, "fortran", pull=False)["image_id"],
+                             receipt["Id"])
+            self.assertEqual(run.call_args.args[0],
+                             ["docker", "image", "inspect", record["reference"]])
+            self.assertEqual(run.call_count, 1)
+
     def test_fresh_compilation_publishes_existing_cache_format(self):
         image = self.lock["images"]["fortran"]["config_id"]
         checkout = self.root / "pristine"

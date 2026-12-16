@@ -11,6 +11,8 @@ import subprocess
 import sys
 
 import oracle_build_cache as cache
+import oracle_release_build as release
+from oracle_reference import resolve_reference
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,26 +44,30 @@ def load_lock(root: Path) -> dict:
     return lock
 
 
-def prepare_images(root: Path, names: tuple[str, ...]) -> dict:
+def locked_image(root: Path, name: str, *, pull: bool) -> dict:
+    """Resolve the locked toolchain without requiring a mutable local alias."""
     lock = load_lock(root)
-    verified = {}
-    for name in names:
-        record = lock["images"][name]
-        reference = record["reference"]
+    record = lock["images"][name]
+    reference = record["reference"]
+    inspection = ["docker", "image", "inspect", reference]
+    if pull or subprocess.run(inspection, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL).returncode:
         subprocess.run(["docker", "pull", "--platform", lock["platform"], reference],
                        stdout=sys.stderr, check=True)
-        inspection = subprocess.check_output(["docker", "image", "inspect", reference], text=True)
-        [image] = json.loads(inspection)
-        labels = image["Config"]["Labels"]
-        # Docker's classic store reports the config digest and the containerd
-        # store can report the single-platform manifest digest instead.
-        manifest_id = reference.rsplit("@", 1)[1]
-        if (image["Id"] not in (record["config_id"], manifest_id)
-                or f'{image["Os"]}/{image["Architecture"]}' != lock["platform"]
-                or labels.get("org.opencontainers.image.source") != SOURCE
-                or labels.get("org.opencontainers.image.ubuntu.snapshot") != lock["ubuntu_snapshot"]):
-            raise ValueError(f"pulled Oracle image identity mismatch for {name}")
-        verified[name] = dict(record, image_id=image["Id"])
+    [image] = json.loads(subprocess.check_output(inspection, text=True))
+    labels = image["Config"]["Labels"]
+    # Classic Docker reports the config digest, containerd can report the manifest digest.
+    manifest_id = reference.rsplit("@", 1)[1]
+    if (image["Id"] not in (record["config_id"], manifest_id)
+            or f'{image["Os"]}/{image["Architecture"]}' != lock["platform"]
+            or labels.get("org.opencontainers.image.source") != SOURCE
+            or labels.get("org.opencontainers.image.ubuntu.snapshot") != lock["ubuntu_snapshot"]):
+        raise ValueError(f"pulled Oracle image identity mismatch for {name}")
+    return dict(record, image_id=image["Id"])
+
+
+def prepare_images(root: Path, names: tuple[str, ...], *, pull: bool = True) -> dict:
+    verified = {name: locked_image(root, name, pull=pull) for name in names}
     for name, record in verified.items():
         subprocess.run(["docker", "tag", record["reference"], IMAGE_NAMES[name][1]], check=True)
     return verified
@@ -87,7 +93,7 @@ def compile_fortran(root: Path, checkout: Path, image_id: str) -> None:
         environment = dict(os.environ, FLEXPART_DIR=checkout.as_posix(),
                            FLEXPART_ORACLE_IMAGE_ID=image)
         compose = ["docker", "compose", "-f", str(root / "docker/docker-compose.fortran.yml")]
-        user = ["--user", f"{os.getuid()}:{os.getgid()}"]
+        user = ["--user", f"{os.getuid()}:{os.getgid()}"] if hasattr(os, "getuid") else []
         recipe = ("set -euo pipefail; cd /workspace/flexpart/src; "
                   "make -f makefile_gfortran clean; "
                   f"make -f makefile_gfortran {cache.MAKE_ARGUMENTS}; test -x FLEXPART")
@@ -120,9 +126,28 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("profile", choices=["fortran", "all"])
     parser.add_argument("--checkout", type=Path, help="compile the pristine pinned Fortran checkout")
+    parser.add_argument("--reference", choices=("active", "target", "historical"))
+    parser.add_argument("--version", help="explicit historical version")
+    parser.add_argument("--status-output", type=Path, help="qualified target build status path")
     args = parser.parse_args()
+    if args.version is not None and args.reference != "historical":
+        parser.error("--version requires --reference historical")
+    if args.reference == "target":
+        if args.profile != "fortran":
+            parser.error("--reference target requires the fortran image profile")
+        if args.status_output is None:
+            parser.error("--reference target requires --status-output")
+        selection = resolve_reference("target", root=ROOT)
+        image = locked_image(ROOT, "fortran", pull=False)
+        checkout = release.selected_checkout(ROOT, selection, args.checkout)
+        release.prepare_release(ROOT, selection, checkout, args.status_output, image=image)
+        return
+    if args.reference:
+        selection = resolve_reference(args.reference, version=args.version, root=ROOT)
+        if selection.manifest_path.name != "flexpart-11.1.json":
+            parser.error("use the qualified target build path for this release")
     names = tuple(IMAGE_NAMES) if args.profile == "all" else ("fortran",)
-    images = prepare_images(ROOT, names)
+    images = prepare_images(ROOT, names, pull=args.reference is None)
     print(json.dumps(images, indent=2), flush=True)
     if args.checkout:
         compile_fortran(ROOT, args.checkout, images["fortran"]["image_id"])

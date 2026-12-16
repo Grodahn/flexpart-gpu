@@ -31,3 +31,6 @@ fixtures/corpus/proofs/forward-mass-v1/*/*.nc binary
 # #280 hashes the original source list and retains the native NetCDF trace.
 fixtures/etex/m1-wind-decision-v1/source.sha256 text eol=lf
 fixtures/etex/m1-wind-decision-v1/*.nc binary
+
+# The qualified reference manifest is hashed in shared build and run evidence.
+reference/flexpart-11.2.json text eol=lf

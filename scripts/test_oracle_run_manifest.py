@@ -31,6 +31,20 @@ class OracleRunManifestTest(unittest.TestCase):
         self.assertEqual(report["runtime_environment"], environment)
         self.assertEqual(report["reference_manifest_sha256"], digest(path))
 
+    def test_selected_target_uses_its_own_profile_and_manifest_hash(self):
+        path = Path(__file__).resolve().parents[1] / "reference/flexpart-11.2.json"
+        pin = json.loads(path.read_bytes())
+        environment = pin["execution_profile"]["runtime_environment"]
+        report = validate_runtime_profile(path, environment)
+        self.assertEqual(report["execution_profile"], {"id": "flexpart-11.2-single-thread", "version": 1})
+        self.assertEqual(report["reference_manifest_sha256"], digest(path))
+        with tempfile.TemporaryDirectory() as directory:
+            wrong = Path(directory) / "wrong.json"
+            pin["execution_profile"]["id"] = "flexpart-11.1-single-thread"
+            wrong.write_text(json.dumps(pin))
+            with self.assertRaisesRegex(ValueError, "unsupported"):
+                validate_runtime_profile(wrong, environment)
+
     def test_runtime_profile_rejects_every_missing_or_changed_setting(self):
         path, canonical = self.runtime_contract()
         for key in canonical:

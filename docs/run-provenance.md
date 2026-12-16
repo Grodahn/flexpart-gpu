@@ -111,6 +111,16 @@ collapsed: seedable runs additionally carry the `strategy`
 identity; pristine runs must not carry one. The RNG-state mapping
 itself stays owned by #50; provenance only records the identity.
 
+An explicitly selected 11.2 infrastructure run records one pristine oracle
+execution in the same v1 envelope. The input map hashes the selected pin,
+build receipt and every staged input. The output map covers the runtime
+profile, native outputs, process log and decoded summary. The
+`execution_receipt` records the successful process exit, the executable
+path, the qualified runtime and the two pristine source checks. The
+oracle-only result carries `PARTIAL` paired attribution. See the
+[11.2 qualification procedure](reference-environment.md#flexpart-112-qualification-and-handoff-318)
+for the shared cache and execution paths.
+
 ## Case binding (#51)
 
 `cases[]` references the canonical #51 case files (`case_id`,

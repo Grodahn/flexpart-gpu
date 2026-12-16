@@ -1,0 +1,16 @@
+{
+  "name": "FLEXPART",
+  "version": "11.2",
+  "role": "Normative migration target; execution and scientific qualification are pending.",
+  "upstream_repository": "https://gitlab.phaidra.org/flexpart/flexpart",
+  "pinned_tag": "v11.2",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "license": "GPL-3.0-or-later",
+  "license_url": "https://gitlab.phaidra.org/flexpart/flexpart/-/blob/v11.2/LICENSE",
+  "source_requirement": "Reference checkouts must be unmodified upstream sources at exactly the pinned commit. Any deviation (different commit, dirty work tree) fails verification.",
+  "notes": [
+    "The official upstream tag list and its commit link were checked on 2026-12-16: https://gitlab.phaidra.org/flexpart/flexpart/-/tags.",
+    "The project licence is documented at https://flexpart.img.univie.ac.at/. Verify the release checkout's LICENSE during #318.",
+    "No execution profile is qualified here. #318 and #323 own build, runtime and stochastic qualification; do not inherit the 11.1 execution or seed contract by assumption."
+  ]
+}

@@ -248,6 +248,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 Choose the artifact contract being changed.
 
+- Reference selection (#317): `python scripts/test_oracle_reference.py` (explicit target/active/historical selection, wrong version/commit, missing pin and stale run-reference controls; identity only).
 - Focused wrapper: `python scripts/test_agent_validation.py`.
 - Input equivalence: `python scripts/corpus/test_audit_corpus_inputs.py`.
 - Corpus manifest: `python scripts/corpus/test_write_corpus_manifest_v1.py`; shared provenance: `python scripts/provenance/test_run_provenance.py`.

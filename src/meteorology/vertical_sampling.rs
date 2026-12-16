@@ -28,11 +28,11 @@ use super::{
     vertical::{
         NativeVerticalMotionKind, NativeVerticalMotionSign, NativeVerticalMotionUnit,
         NormalizedVerticalMotion, VerticalRuntimeView, VerticalTransformError,
+        PRESSURE_ALGORITHM_IDS,
     },
     FieldId, VerticalOrdering, VerticalReference, VerticalStaggering,
 };
 
-const PRESSURE_ALGORITHM_ID: &str = "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1";
 const HEIGHT_ALGORITHM_ID: &str = "flexpart11_verttransform_ecmwf_heights_v1";
 const W_HEIGHT_ALGORITHM_ID: &str = "flexpart11_wzlev_from_uvzlev_v1";
 const INTERFACE_OMEGA_ALGORITHM_ID: &str = "omega_interface_flexpart11_pinmconv_v1";
@@ -374,7 +374,7 @@ fn validate_interface_runtime_contract(
             reason: "runtime level count differs from the #30 source provenance",
         });
     }
-    if runtime_provenance.pressure_algorithm_id != PRESSURE_ALGORITHM_ID {
+    if !PRESSURE_ALGORITHM_IDS.contains(&runtime_provenance.pressure_algorithm_id.as_str()) {
         return Err(VerticalSamplingError::UnsupportedInterfaceRuntime {
             reason: "pressure reconstruction is not the #30 hybrid-interface contract",
         });

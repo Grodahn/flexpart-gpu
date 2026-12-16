@@ -23,6 +23,7 @@ import struct
 GRIB_MAGIC = b"GRIB"
 END_MAGIC = b"7777"
 SUPPORTED_GRID_TEMPLATE = 0
+UNSTRUCTURED_GRID_TEMPLATE = 101  # native ICON grid (#244)
 SUPPORTED_PRODUCT_TEMPLATES = (0, 8)
 CCSDS_TEMPLATE = 42
 NO_BITMAP = 255
@@ -108,8 +109,27 @@ def parse_identification(sec):
     }
 
 
+def parse_unstructured_grid(sec):
+    """Grid template 3.101 (general unstructured grid, used by native ICON output).
+
+    Only the grid identity is carried: number of the grid used, number of the
+    grid in the reference and the horizontal-grid UUID. Cell coordinates come
+    from separate CLAT/CLON messages of the same grid (#244).
+    """
+    return {
+        "number_of_points": u(sec, 6, 4),
+        "template": UNSTRUCTURED_GRID_TEMPLATE,
+        "shape_of_earth": sec[14],
+        "number_of_grid_used": u(sec, 15, 3),
+        "number_of_grid_in_reference": sec[18],
+        "uuid_of_horizontal_grid": bytes(sec[19:35]).hex(),
+    }
+
+
 def parse_grid(sec):
     template = u(sec, 12, 2)
+    if template == UNSTRUCTURED_GRID_TEMPLATE:
+        return parse_unstructured_grid(sec)
     if template != SUPPORTED_GRID_TEMPLATE:
         raise SectionError(f"unsupported grid template 3.{template}")
     return {

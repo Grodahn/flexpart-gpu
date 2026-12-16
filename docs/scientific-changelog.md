@@ -75,6 +75,23 @@ run-window clipping or short-window collapse. See the
 
 ---
 
+### 2026-12-16 - Decide dapoly point values for ICON-EU de-averaged surface fluxes (#244)
+**Impact**: none (research decision; no production scientific behavior changes).
+**Files**: `docs/research/icon-eu-flux-point-reconstruction-244.md`, decision,
+oracle evidence and manifests under `fixtures/meteorology/icon-eu-flux-points-244-v1/`,
+research-only tooling (`scripts/provider/icon_eu_flux_points_244.py`, fetcher
+request v2, grid template 3.101 identity in the octet reader).
+**Validation**: unmodified pinned flex_extract `dapoly`/`deacc_fluxes` executed in
+the pinned oracle image on synthetic cases with analytical expectations and on
+408 real native-grid ICON-EU messages (ecCodes and libaec agree exactly).
+Night-stencil short-wave points stay within the propagated packing bound
+(largest ratio 0.989). Deliberate deviation from the original for ICON: the
+flex_extract period-edge records are not admitted as point values. They are
+the forward mean at the run start, a `dapoly` with a fabricated zero at the
+first boundary, and a shifted duplicate plus the backward mean at the last two
+boundaries. Cadence-change stencils are also excluded. These boundaries stay
+`IntervalMean` only. No FLEXPART parity claim is made.
+
 ### 2026-12-03 - Select the first eligible regional ERA5 shared target on the GPU (#272)
 
 The shared-height initializer copies the existing #30 AGL profile at the

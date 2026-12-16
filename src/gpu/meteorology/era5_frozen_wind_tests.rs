@@ -704,3 +704,6 @@ mod m1_paired_production;
 
 #[path = "m1_native_geometry.rs"]
 mod m1_native_geometry;
+
+#[path = "m1_prepared_wind.rs"]
+mod m1_prepared_wind;

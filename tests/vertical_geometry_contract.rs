@@ -1,4 +1,4 @@
-//! Pre-decomposition serialization identity through the canonical #30 facade.
+//! Serialization and runtime identity through the canonical #30 facade.
 
 use flexpart_gpu::meteorology::{
     vertical::{reconstruct_vertical_geometry_with_motion, NativeVerticalMotion},
@@ -80,12 +80,18 @@ fn fixture(ordering: VerticalOrdering, multi_column: bool) -> (Snapshot, NativeV
 
 fn serialization_hashes() -> Value {
     let mut cases = Vec::new();
+    let mut pressure_algorithm_id = None;
     for multi_column in [false, true] {
         for ordering in [VerticalOrdering::Increasing, VerticalOrdering::Decreasing] {
             let (snapshot, motion) = fixture(ordering, multi_column);
             let geometry = reconstruct_vertical_geometry_with_motion(&snapshot, &motion)
                 .expect("canonical geometry and motion");
             let runtime = geometry.runtime_view().expect("validated runtime facade");
+            let algorithm = &runtime.provenance().pressure_algorithm_id;
+            assert_eq!(
+                pressure_algorithm_id.get_or_insert_with(|| algorithm.clone()),
+                algorithm
+            );
             let (nx, ny, nz) = runtime.dimensions();
             let mut points = Vec::new();
             for z in 0..=nz {
@@ -118,14 +124,14 @@ fn serialization_hashes() -> Value {
             }));
         }
     }
-    json!({"base_revision": "375426db534e666e5a95b3b203acdb167a4b7f7d", "cases": cases})
+    json!({"pressure_algorithm_id": pressure_algorithm_id, "cases": cases})
 }
 
 #[test]
-fn test_vertical_geometry_facade_preserves_pre_decomposition_identity() {
+fn test_vertical_geometry_facade_matches_coefficient_first_identity() {
     let actual = serialization_hashes();
     let expected: Value =
-        serde_json::from_str(include_str!("fixtures/vertical-geometry-identity-v1.json"))
-            .expect("pre-decomposition identities");
+        serde_json::from_str(include_str!("fixtures/vertical-geometry-identity-v2.json"))
+            .expect("coefficient-first identities");
     assert_eq!(actual, expected);
 }

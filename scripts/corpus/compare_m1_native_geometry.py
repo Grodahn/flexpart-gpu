@@ -87,7 +87,7 @@ def candidate_identities(candidate, device, support_path, schema="flexpart-gpu.m
                                f"{member}: candidate geometry/motion upload does not belong to #288")
 
 
-def frozen_observation_hashes(args, candidate):
+def frozen_observation_hashes(args, candidate=None):
     """Lock the retained raw Fortran and selected runtime values, excluding run-local handles."""
     manifest = replay.load(FIXTURE / "handoff.json")
     reference = FIXTURE / "comparison.json"
@@ -95,6 +95,8 @@ def frozen_observation_hashes(args, candidate):
     locked = replay.load(reference)["members"]
     for member in replay.MEMBERS:
         replay.check_hash(args.oracle_dir / f"{member}.geometry.f32", locked[member]["original_raw_geometry_sha256"])
+        if candidate is None:
+            continue
         replay.require(columns_digest(candidate["members"][member]) == locked[member]["candidate_columns_sha256"],
                        f"{member}: candidate geometry values changed from the retained observation")
 

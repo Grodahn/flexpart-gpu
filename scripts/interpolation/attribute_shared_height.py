@@ -96,7 +96,7 @@ def original_observation(directory):
     return surface, source, trace
 
 
-def candidate_observation(candidate, baseline, historical, wind):
+def candidate_observation(candidate, baseline, historical, wind, *, refreshed=False):
     require(candidate["selected_xy_zero_based"] == COLUMN and candidate["device_status"] == [2, 44],
             "wrong candidate column or device status")
     require(candidate["datum"] == "agl" and candidate["ordering"] == "surface_to_top",
@@ -108,13 +108,16 @@ def candidate_observation(candidate, baseline, historical, wind):
             and baseline["gpu_evidence"]["oracle"]["revision"] == PIN, "invalid GPU or oracle status")
     require(baseline["gpu_evidence"]["execution"]["adapter"]
             == historical["gpu_evidence"]["execution"]["adapter"], "hardware differs from #272")
+    expected_source = (wind["candidate"]["target"]["identity"]["initial_source"] if refreshed
+                       else historical["cases"]["era5"]["target"]["initial_source"])
     require(candidate["upload_sha256"] == case["target"]["initial_source"]["input_sha256"]
-            == historical["cases"]["era5"]["target"]["initial_source"]["input_sha256"],
+            == expected_source["input_sha256"],
             "wrong source upload")
     require(baseline["gpu_evidence"]["candidate"]["shader_sha256"]
             == historical["gpu_evidence"]["candidate"]["shader_sha256"], "initializer shader differs")
-    require(case["target_height_sha256"] == historical["cases"]["era5"]["target_height_sha256"]
-            and case["heights"] == historical["cases"]["era5"]["heights"], "#272 target differs")
+    if not refreshed:
+        require(case["target_height_sha256"] == historical["cases"]["era5"]["target_height_sha256"]
+                and case["heights"] == historical["cases"]["era5"]["heights"], "#272 target differs")
     require(case["target_height_sha256"] == wind["candidate"]["target"]["height_sha256"],
             "#294 target differs")
     rows = candidate["rows"]

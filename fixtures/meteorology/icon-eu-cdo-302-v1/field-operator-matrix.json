@@ -1,0 +1,170 @@
+{
+  "schema": "flexpart-gpu.icon-eu-cdo-302-field-operator-matrix",
+  "version": 1,
+  "issue": 302,
+  "purpose": "Field-specific external CDO transformation of the native DWD ICON-EU grid-62 product (v1 Open Data tree) to the regular 0.0625 deg target. A QUALIFIED_TRANSFORMATION status qualifies the horizontal transformation only; admitting a field to FLEXPART-GPU meteorology stays with the owning issue named in field_owner (null: no canonical consumer; #230 maps no land-use field, #36 owns land use independently of the provider).",
+  "statuses": {
+    "QUALIFIED_TRANSFORMATION": "The admitted NN profile transforms the field; the #302 replay verified octet identity, two-decoder agreement, two-reader agreement and bitwise NN value identity for every replayed message of the field.",
+    "QUALIFIED_BY_CLASS_NOT_REPLAYED": "The field is a cell-located instantaneous message of an already replayed class; NN value identity is a property of the operator, but no message of this field was replayed. A manifest that carries it must still pass the per-message identity and NN checks of the handoff contract.",
+    "TRANSFORMED_CONSUMER_UNSUPPORTED": "The transformation is qualified, but a scientific consumer requirement is not met by NN output (see reason); the owning issue keeps the field unsupported.",
+    "DIAGNOSTIC_ONLY": "Transformed for verification only; never meteorology.",
+    "UNSUPPORTED": "Must not be transformed with the admitted profile.",
+    "NOT_PUBLISHED": "The current v1 product publishes no such message."
+  },
+  "operators": {
+    "nn": {
+      "status": "ADMITTED",
+      "cdo": "genknn,grid=<target>,k=1,extrapolate=false, then remap,<target>,<weights>",
+      "origin": "own justified choice. DWD's published recipe (regrid-native-icon-grid, MIT, commit b86c3f86) uses gennn, which in CDO 2.6.5 is genknn with extrapolate=true; on the pinned target both give identical links and bitwise identical output, but gennn fills points beyond the native domain.",
+      "properties": "Copies the float64 value of the nearest native cell centre: bitwise native values, preserves categories, sentinels, sign, zero and native packing bounds per value; commutes bitwise with every per-cell temporal operation; not area-conservative; piecewise constant (staircase), so horizontal differences of the output are not physical gradients."
+    },
+    "nn_dwd_gennn": {
+      "status": "NOT_ADMITTED",
+      "reason": "Extrapolates beyond the native domain (probe target: 17248 filled points outside the grid). On the pinned target its links equal the admitted weights, which the evidence records."
+    },
+    "con": {
+      "status": "DIAGNOSTIC_NOT_ADMITTED",
+      "cdo": "gencon,<target> (YAC first-order conservative), then remap",
+      "reason": "Not needed by any current consumer contract: closure, commutation and #233/#244 rules are exact under NN. Conservative output changes native ranges (e.g. ASOB_S dapoly minimum), produces non-categories for SOILTYP and breaks the exact per-cell commutation (differences up to 7.4e-13). Kept as diagnostic evidence; a future consumer that needs area conservation (e.g. a mass budget of precipitation fields) must qualify it separately."
+    },
+    "bilinear_or_other": {
+      "status": "NOT_EVALUATED",
+      "reason": "No consumer contract requires smooth fields; NN is the only profile whose value semantics are fully provable."
+    }
+  },
+  "order_rules": {
+    "general": "Identity check of the native octets first; then one remap per native message (one message, one output); temporal and vertical operations after the remap. Because NN is a per-target selection of one source cell, every per-cell operation commutes bitwise with it, so applying them before the remap on the native grid is equally valid; the manifest records the order actually used.",
+    "no_mixed_cycles": "Every input of a temporal or cross-field operation must carry the same reference time and the same weights content hash.",
+    "masks_missing_values": "No masks; admitted sources and outputs contain no missing values. A missing value rejects the output.",
+    "clipping_rounding": "Clipping (e.g. #233 ASOB_S lower bound) and any rounding are per-cell operations and commute with NN; they are owned by the consumer issue, never by the transformation."
+  },
+  "classes": [
+    {
+      "class": "full_level_instant",
+      "fields": ["U", "V", "T", "QV", "P", "QC", "QI"],
+      "native": "cell centres, generalized vertical height (150) full levels 1-74, PDT 4.0 instantaneous",
+      "operator": "nn",
+      "order": ["octet identity", "nn remap per level message", "vertical operations (#231, #242) on the target columns"],
+      "checks": ["decoder_agreement", "reader_agreement", "nn_value_identity", "coverage", "vertical (P increasing, P > 0, P(74) < PS)", "wind_orientation for U, V", "identity_242 (reported)"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"U": 231, "V": 231, "T": 231, "QV": 231, "P": 231, "QC": 231, "QI": 231},
+      "notes": "U and V are earth-relative (template 3.101 has no grid-relative flag; ICON writes geographic components) and are copied from the same source cell, so no rotation applies. NN keeps each column a native column, so #242 column identities are those of the native column."
+    },
+    {
+      "class": "half_level_instant",
+      "fields": ["W"],
+      "native": "cell centres, half levels 1-75, PDT 4.0",
+      "operator": "nn",
+      "order": ["octet identity", "nn remap per level message"],
+      "checks": ["decoder_agreement", "reader_agreement", "nn_value_identity", "coverage"],
+      "status": "TRANSFORMED_CONSUMER_UNSUPPORTED",
+      "field_owner": {"W": 234},
+      "reason": "#234 keeps W unsupported; any terrain-following conversion needs horizontal slopes, which NN output cannot provide (zero centred differences on 29.7 % of east-west neighbour pairs)."
+    },
+    {
+      "class": "vertical_geometry_static",
+      "fields": ["HHL", "HSURF"],
+      "native": "HHL half levels 1-75 and HSURF, step 0, time-invariant",
+      "operator": "nn",
+      "order": ["octet identity", "nn remap"],
+      "checks": ["nn_value_identity", "vertical (HHL strictly decreasing, HHL(75) bitwise HSURF)"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"HHL": 231, "HSURF": 230}
+    },
+    {
+      "class": "surface_instant",
+      "fields": ["PS", "T_2M", "TD_2M", "QV_2M", "U_10M", "V_10M", "T_G", "H_SNOW", "W_SNOW", "Z0"],
+      "native": "cell centres, surface or height above ground, PDT 4.0",
+      "operator": "nn",
+      "order": ["octet identity", "nn remap", "unit transformations of the owning issue (e.g. W_SNOW / 1000)"],
+      "checks": ["nn_value_identity", "coverage", "wind_orientation for U_10M, V_10M"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"PS": 230, "T_2M": 230, "TD_2M": 230, "QV_2M": 230, "U_10M": 230, "V_10M": 230, "T_G": 230, "H_SNOW": 230, "W_SNOW": 230, "Z0": 230}
+    },
+    {
+      "class": "surface_instant_not_replayed",
+      "fields": ["CLCT"],
+      "native": "cell centres, surface, PDT 4.0, percent",
+      "operator": "nn",
+      "status": "QUALIFIED_BY_CLASS_NOT_REPLAYED",
+      "field_owner": {"CLCT": 230}
+    },
+    {
+      "class": "accumulated_precipitation",
+      "fields": ["RAIN_GSP", "SNOW_GSP", "RAIN_CON", "SNOW_CON", "TOT_PREC"],
+      "native": "PDT 4.8 accumulation from the run start, kg m-2",
+      "operator": "nn",
+      "order": ["octet identity", "nn remap of each accumulated message", "#232 closure and bounded-decrease rules on the target", "#235 interval differences and time placement"],
+      "checks": ["nn_value_identity", "precip_closure", "commutation (differences)", "#232 bounded decrease"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"RAIN_GSP": 232, "SNOW_GSP": 232, "RAIN_CON": 232, "SNOW_CON": 232, "TOT_PREC": 232},
+      "notes": "Native closure fails only in the nest lateral-boundary rows (refin_c_ctrl 1-4), which the pinned target never selects. Native packing bounds hold per value because values are copied, not because they are transferred as metadata; a consumer must still take quanta from the source messages (the NetCDF output carries none)."
+    },
+    {
+      "class": "averaged_flux",
+      "fields": ["ASHFL_S", "ASOB_S", "AUMFL_S", "AVMFL_S"],
+      "native": "PDT 4.8 average from the run start, W m-2 or N m-2",
+      "operator": "nn",
+      "order": ["octet identity", "nn remap of each averaged message", "#233 de-averaging", "#244 dapoly point reconstruction and the ASOB_S clip"],
+      "checks": ["nn_value_identity", "commutation (de-averaging, dapoly, clip)", "asob_233"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"ASHFL_S": 233, "ASOB_S": 233, "AUMFL_S": 233, "AVMFL_S": 233}
+    },
+    {
+      "class": "land_fraction_static",
+      "fields": ["FR_LAND", "FR_LAKE", "PLCOV"],
+      "native": "step 0, fractions (FR_LAND, FR_LAKE 0-1; PLCOV percent)",
+      "operator": "nn",
+      "checks": ["nn_value_identity", "range"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"FR_LAND": 230, "FR_LAKE": null, "PLCOV": null}
+    },
+    {
+      "class": "land_categorical_static",
+      "fields": ["SOILTYP"],
+      "native": "step 0, categories 1-9",
+      "operator": "nn",
+      "checks": ["nn_value_identity", "categorical"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"SOILTYP": null},
+      "notes": "Conservative remapping produces non-category values and is forbidden for this class."
+    },
+    {
+      "class": "land_continuous_static",
+      "fields": ["LAI", "ROOTDP", "DEPTH_LK"],
+      "native": "step 0; DEPTH_LK uses -1 as a no-lake sentinel",
+      "operator": "nn",
+      "checks": ["nn_value_identity", "sentinel preserved"],
+      "status": "QUALIFIED_TRANSFORMATION",
+      "field_owner": {"LAI": null, "ROOTDP": null, "DEPTH_LK": null},
+      "notes": "Any averaging operator would mix the DEPTH_LK sentinel with depths."
+    },
+    {
+      "class": "cell_coordinates",
+      "fields": ["CLAT", "CLON"],
+      "native": "cell-centre latitude/longitude, degrees",
+      "operator": "nn",
+      "status": "DIAGNOSTIC_ONLY",
+      "notes": "NN output gives the source cell centre of every target point; used to verify the weights, never as meteorology."
+    },
+    {
+      "class": "edge_located",
+      "fields": ["ELAT", "ELON"],
+      "native": "edge midpoints (numberOfGridInReference 3, 1154162 points)",
+      "status": "UNSUPPORTED",
+      "reason": "The cell weights do not apply to edge-located messages; no current consumer needs edge data."
+    },
+    {
+      "class": "not_published",
+      "fields": ["QR", "QS", "QG", "pres_ifc"],
+      "status": "NOT_PUBLISHED",
+      "reason": "Absent from the v1 variable listing on 2026-12-16 (#242 remains unsupported)."
+    },
+    {
+      "class": "non_canonical_230",
+      "fields": ["CLC", "OMEGA", "MH", "HBAS_CON", "HTOP_CON"],
+      "status": "UNSUPPORTED",
+      "reason": "#230 lists them as non-canonical provider fields; #302 does not change their status and did not replay them."
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schema": "flexpart-gpu.icon-eu-external-preprocessing-manifest-contract",
+  "version": 1,
+  "issue": 302,
+  "purpose": "Versioned contract for meteorology that was prepared outside FLEXPART-GPU by the pinned external CDO workflow of #302 (native DWD ICON-EU grid 62 -> regular lat-lon). A #32 provider adapter consumes a manifest of this contract and never re-decides regridding science. CDO is a preprocessing dependency only; the simulation core never invokes it.",
+  "manifest_schema": "flexpart-gpu.icon-eu-external-preprocessing-manifest",
+  "manifest_version": 1,
+  "product": {
+    "centre": 78,
+    "source_tree": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p",
+    "grid_definition_template": 101,
+    "number_of_grid_used": 62,
+    "number_of_grid_in_reference": 1,
+    "uuid_of_horizontal_grid": "832c1507fbc73eb384139890094d2c60",
+    "cells": 768608,
+    "uuid_of_vertical_grid": "f4e27f3af03da229299dca84d11c2e40",
+    "licence": "CC BY 4.0, attribution: Source: Deutscher Wetterdienst"
+  },
+  "admitted_profile": {
+    "name": "nn-legacy-0p0625-v1",
+    "operator": "genknn,grid=<target>,k=1,extrapolate=false",
+    "apply": "cdo -s --no_history --double -f nc2 -b F64 remap,<target>,<weights> -setgrid,<cell_area_grid> <native message> <output>",
+    "cdo_version": "2.6.5",
+    "output_format": "NetCDF classic 64-bit offset (CDO -f nc2), float64 values (-b F64), one native message per output",
+    "read_precision": "--double (CDO reads GRIB values as float64)",
+    "source_grid_extract": "cdo -s --no_history selname,cell_area <icon_grid_0062_R03B08_N02.nc> <cell_area_grid> (DWD regrid-native-icon-grid recipe)",
+    "target_grid_definition": "fixtures/meteorology/icon-eu-cdo-302-v1/target-grid-legacy-0p0625.txt",
+    "masks": "none (no source or target mask, no missing values in the admitted sources)",
+    "weights_identity": "content_sha256 of the SCRIP arrays and method attributes (history excluded), see weights_content_sha256 in scripts/provider/icon_eu_cdo_302_evaluate.py"
+  },
+  "required_fields": {
+    "schema": "must equal manifest_schema",
+    "version": "must equal manifest_version",
+    "contract_sha256_lf": "SHA-256 of this contract file with LF line endings",
+    "product": "object equal to the product block of this contract, values read from the GRIB2 octets of every source message",
+    "cycle": "YYYYMMDDHH reference time; identical for every source and output (no mixed runs)",
+    "tool": "cdo_version (full `cdo --version` first line), image_id, dockerfile_sha256_lf, conda_lock_sha256_lf",
+    "source_grid": "grid file SHA-256, uuidOfHGrid, number_of_grid_used, cells; must equal the product block",
+    "target_grid": "definition_sha256_lf, nx, ny, xfirst_deg, yfirst_deg, increment_deg, longitude_convention, row_order",
+    "weights": "list of {name, operator, content_sha256, applies_to_reference}; exactly the admitted NN set for admitted outputs",
+    "outputs": "list of {field, parameter [discipline, category, number], product_template, statistical_processing, first_surface [type, value], level, step_h, forecast_time_minutes, source_sha256, source_decoded_sha256, method, weights_content_sha256, output_sha256, output_decoded_sha256, admission}",
+    "processing_order": "the per-class order table of the #302 decision"
+  },
+  "target_grid": {
+    "nx": 1377,
+    "ny": 657,
+    "xfirst_deg": -23.5,
+    "yfirst_deg": 29.5,
+    "increment_deg": 0.0625,
+    "longitude_convention": "minus180_to180",
+    "row_order": "south_to_north, longitude fastest (CDO lat ascending; equals GRIB2 scanning mode 64 of the withdrawn export)",
+    "point_semantics": "values at cell-centre points; CDO cell bounds are centre +- 0.03125 deg",
+    "coverage": "every point lies inside a native grid-62 triangle (independent spherical containment test); no extrapolation"
+  },
+  "fail_closed_rules": [
+    "Reject a source message whose octets do not show template 3.101, grid 62, reference 1 and the horizontal UUID above; file names and paths are never identity.",
+    "Reject a manifest that mixes reference times (cycles) or contains duplicate (field, level, step) outputs.",
+    "Reject an output whose weights content_sha256, operator or target definition hash differs from the admitted profile.",
+    "Reject an output produced by a non-admitted method (DWD gennn, conservative, any other operator) as admitted meteorology.",
+    "Reject a target definition other than the pinned one until a new containment test shows no point outside the native domain; CDO extrapolate=false is not a sufficient guard.",
+    "Reject an output with missing values or a size other than nx*ny.",
+    "Reject an output whose decoded values are not the native float64 values of their source cells (NN identity) when the source is available for verification.",
+    "Reject edge-located sources (numberOfGridInReference 3, e.g. ELAT/ELON): the cell weights do not apply.",
+    "Never derive horizontal gradients of a remapped field for a consumer (W terrain-slope terms, #186-style corrections): NN output is piecewise constant.",
+    "Field admission in FLEXPART-GPU still follows the owning issues (#231-#235, #240, #242-#244, #303); qualification of the transformation does not admit a field by itself."
+  ]
+}

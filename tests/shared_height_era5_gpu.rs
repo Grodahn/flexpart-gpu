@@ -13,6 +13,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+#[path = "support/shared_height_attribution.rs"]
+mod attribution;
+
 const CASES: [&str; 3] = ["1994102321", "1994102400", "1994102403"];
 const NX: usize = 65;
 const NY: usize = 41;
@@ -336,6 +339,19 @@ fn test_shared_height_era5_matches_original_initializer() {
         };
         results.insert((*name).into(), row);
     }
+    if let Some(path) = std::env::var_os("FLEXPART_311_CANDIDATE") {
+        attribution::write_candidate(
+            Path::new(&path),
+            &ctx,
+            &snapshots[0],
+            views[0],
+            &sources[0],
+            &target,
+            &prepared,
+            &oracle,
+        );
+    }
+
     let member_statuses = prepared
         .iter()
         .zip(&w)

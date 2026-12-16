@@ -1,0 +1,28 @@
+{
+  "schema": "flexpart-gpu.icon-eu-retrieval-manifest",
+  "version": 1,
+  "request_sha256": "63f8abea0ad44139214fb003b1566e5368c2db7421266bad2def28da0259f8df",
+  "base_url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p",
+  "files": [
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLAT/r/2026-12-15T06%3A00/s/PT000H00M.grib2",
+      "path": "2026121506/CLAT/PT000H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 08:38:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 773426,
+      "grib2_sha256": "e8fadd1589152f37788930e41136cf419e605c7e65d39add6affbd6d1c04c655",
+      "downloaded_utc": "2026-12-16T07:23:55+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLON/r/2026-12-15T06%3A00/s/PT000H00M.grib2",
+      "path": "2026121506/CLON/PT000H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 08:38:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 790824,
+      "grib2_sha256": "d0e2149ab77636c68c1ae09937f62fd8fabd19c0511cbbe84abcb26e7efe0eff",
+      "downloaded_utc": "2026-12-16T07:23:56+00:00"
+    }
+  ]
+}

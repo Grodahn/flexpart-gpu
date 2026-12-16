@@ -10,6 +10,7 @@ fixtures/**/*.md text eol=lf
 fixtures/**/*.spec text eol=lf
 fixtures/**/*.txt text eol=lf
 fixtures/**/*.zip binary
+fixtures/etex/m1-full-level-pressure-v1/remaining-wind-exceedances.csv text eol=lf
 fixtures/**/AGECLASSES text eol=lf
 fixtures/**/COMMAND text eol=lf
 fixtures/**/OUTGRID text eol=lf

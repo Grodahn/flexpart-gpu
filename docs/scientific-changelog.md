@@ -3,6 +3,16 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## ECMWF binary32 full-level pressure (#314)
+
+Canonical hybrid geometry averages adjacent A and B coefficients before
+computing full-level pressure, matching the pinned FLEXPART reader's
+binary32 multiply and addition. The real ERA5 initializer column matches all
+137 original pressure words and retains nine height residuals with maximum
+0.0001220703125 m. The fresh native geometry comparison passes. The prepared
+wind comparison retains V and terrain-slope discrepancies under the existing
+policies. See the [replay and handoff](research/m1-full-level-pressure-314.md).
+
 ## Prepared ERA5 winds on the frozen M1 support (#294)
 
 The paired comparison detects prepared U/V/W differences against FLEXPART 11.1

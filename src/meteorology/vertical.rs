@@ -32,6 +32,7 @@ pub use motion::{
 };
 pub use pressure::{reconstruct_hybrid_pressure, HybridPressureGrid};
 pub use provenance::VerticalTransformProvenance;
+pub(crate) use provenance::PRESSURE_ALGORITHM_IDS;
 pub use runtime::{
     VerticalInterfacePoint, VerticalLevelPoint, VerticalRuntimeView, VerticalTransformResult,
 };

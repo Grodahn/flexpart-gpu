@@ -178,7 +178,8 @@ def check(path, software=False, hardware=False):
                 provenance['source_schema_version'] == snapshot['schema']['version'] and
                 provenance['source_vertical_ordering'] == 'increasing' and
                 provenance['source_level_count'] == 3 and
-                provenance['pressure_algorithm_id'] == 'hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1' and
+                provenance['pressure_algorithm_id'] in ('hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1',
+                    'ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2') and
                 provenance['height_algorithm_id'] == 'flexpart11_verttransform_ecmwf_heights_v1' and
                 provenance['w_height_algorithm_id'] == 'flexpart11_wzlev_from_uvzlev_v1', '#30 algorithm binding')
         geometry_identity = (f'snapshot={source_hash}:ordering=Increasing:levels=3:nx=2:ny=2:'

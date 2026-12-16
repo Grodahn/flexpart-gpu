@@ -41,9 +41,9 @@ def read_stream(path, size):
     return values
 
 
-def geometry_brackets(support, target, original_targets):
+def geometry_brackets(support, target, original_targets, geometry_dir=FIXTURE):
     """Prove bracket coverage using the sealed geometry and each side's own target."""
-    with zipfile.ZipFile(FIXTURE / "points.zip") as archive, archive.open("points.csv") as entry:
+    with zipfile.ZipFile(geometry_dir / "points.zip") as archive, archive.open("points.csv") as entry:
         rows = csv.DictReader(io.TextIOWrapper(entry, encoding="utf-8", newline=""))
         heights = {
             (row["member"], int(row["x"]), int(row["y"]), row["quantity"], int(row["level_top_down"])):
@@ -166,7 +166,7 @@ def sampled_slots(support, target, original_targets, device, same_point):
     return {member: sorted(values) for member, values in slots.items()}
 
 
-def gpu_evidence(rows, basis, artifacts, raw_hashes, shader_hashes, adapter):
+def gpu_evidence(rows, basis, artifacts, raw_hashes, shader_hashes, adapter, revision=CANDIDATE_REVISION):
     """Use the #281 error-in-limit-units encoding for heterogeneous field magnitudes."""
     device_rows = [row for row in rows if row["quantity"] in PREPARED_QUANTITIES]
     errors = [row["absolute_error"] / row["limit"] for row in device_rows]
@@ -180,7 +180,7 @@ def gpu_evidence(rows, basis, artifacts, raw_hashes, shader_hashes, adapter):
         "schema": {"id": "flexpart-gpu.gpu-execution-evidence", "version": 1}, "case_id": replay.CASE_ID,
         "candidate": {
             "implementation_id": "production-shared-height-uvw/error-in-limit-units",
-            "revision": CANDIDATE_REVISION, "shader_sha256": digest(shader_hashes),
+            "revision": revision, "shader_sha256": digest(shader_hashes),
             "input_sha256": digest({"paired": basis, "native_geometry": artifacts}),
         },
         "execution": {"status": "passed", "calculation_path": "wgsl_device", "adapter": adapter,
@@ -217,6 +217,11 @@ def prepare_inputs(args):
     wind = resolved.check_control(resolved.WIND, production["inputs_sha256"][resolved.WIND.relative_to(replay.ROOT).as_posix()])
     gpu = replay.load(args.candidate / "candidate.json")
     candidate_identities(gpu, device, FIXTURE / "support.json", "flexpart-gpu.m1-candidate-prepared-wind.v1")
+    verify_wind_observations(args, gpu, device)
+    return support, artifacts, basis, wind, gpu, device
+
+
+def verify_wind_observations(args, gpu, device):
     shader_names = ("shared_height_uv", "shared_height_w_remap", "interior_w_slope")
     for name in shader_names:
         replay.check_hash(replay.ROOT / "src/shaders" / f"{name}.wgsl", gpu["shader_sha256"][name])
@@ -230,11 +235,10 @@ def prepare_inputs(args):
     require(stable_candidate(gpu) == stable_candidate(repeat_gpu), "candidate observations did not reproduce")
     for directory in (args.original, args.original_repeat):
         replay.check_hash(directory / "m1-prepared-wind-oracle", ORIGINAL_EXECUTABLE)
-    return support, artifacts, basis, wind, gpu, device
 
 
-def compare(args):
-    support, artifacts, basis, wind, gpu, device = prepare_inputs(args)
+def compare(args, prepared=None, geometry_dir=FIXTURE, revision=CANDIDATE_REVISION):
+    support, artifacts, basis, wind, gpu, device = prepare_inputs(args) if prepared is None else prepared
     targets = {}
     paired = {}
     raw_paths = []
@@ -258,7 +262,7 @@ def compare(args):
     original_height = np.fromstring((args.reader_probe / "oracle.txt").read_text().splitlines()[0], sep=" ", dtype="<f4")
     require(all(np.array_equal(t, original_height) for t in targets.values()), "original target differs from #270/#272")
     target = gpu["target"]["heights_m_agl"]
-    brackets = geometry_brackets(support, target, targets)
+    brackets = geometry_brackets(support, target, targets, geometry_dir)
     stage_slots = sampled_slots(support, target, targets, device, replay.load(resolved.WIND))
     rows = [row for member, values in paired.items() for row in compare_rows(member, *values)]
     by_quantity = defaultdict(list)
@@ -285,7 +289,7 @@ def compare(args):
         "oracle": {"revision": PIN, "executable_sha256": ORIGINAL_EXECUTABLE, "build_image": ORACLE_IMAGE},
         "candidate": gpu, "same_point_control": wind,
         "reproduced_raw_observations": True,
-        "gpu_execution_evidence": gpu_evidence(rows, basis, artifacts, raw_hashes, gpu["shader_sha256"], gpu["adapter"]),
+        "gpu_execution_evidence": gpu_evidence(rows, basis, artifacts, raw_hashes, gpu["shader_sha256"], gpu["adapter"], revision),
         "sampled_slots_by_member": stage_slots, "first_sampled_support_failure": first_stage_support_failure,
         "representation_scope": "Prepared forcing and sampled branch ordering for the frozen case only. "
                                 "The #280 conditional ground action and #204/#289 placement precision are separate.",
@@ -295,7 +299,7 @@ def compare(args):
     }
 
 
-def resolved_audit(args, report):
+def resolved_audit(args, report, fresh_vertical=None):
     """Attach the verified #294 finding to a fresh #293-resolved canonical audit."""
     audit = resolved.audit
     args.m1_native_geometry = True
@@ -304,6 +308,10 @@ def resolved_audit(args, report):
     require(result["verdict"] == audit.VERDICT_NOT_DEMONSTRATED
             and all(field["status"] == ("not_demonstrated" if field["field_id"] in FIELDS else "equivalent")
                     for field in result["fields"]), "the #293 baseline audit did not reproduce")
+    if fresh_vertical is not None:
+        index = next(i for i, row in enumerate(result["fields"]) if row["field_id"] == audit.FIELD_VERTICAL_COORDINATE)
+        result["fields"][index] = fresh_vertical
+        result["provenance_dependency"]["note"] += " The #314 replay refreshes the scoped native geometry and prepared winds."
     verdict = report["state"]
     evidence = {"prepared_wind_comparison_sha256": replay.provenance.digest(args.output / "comparison.json"),
                 "first_failure": report["first_failure"], "first_sampled_support_failure": report["first_sampled_support_failure"]}

@@ -40,10 +40,14 @@ B_full(k) = 0.5 * (B_half(k) + B_half(k+1))
 p_full(k) = A_full(k) + B_full(k) * p_s
 ```
 
-The last expression is numerically equivalent to the mean of the two adjacent
-interface pressures. The implementation keeps the canonical Snapshot ordering
-but derives physical traversal direction from `VerticalOrdering`; no fixed
-137-level count or hard-coded pressure-index direction is allowed.
+For ECMWF geometry, the coefficient sums and means round in binary32 before
+the separate binary32 multiplication by local surface pressure and addition
+of `A_full`. This follows pinned FLEXPART 11.1 `windfields_mod.f90:824–848` and
+`verttransform_mod.f90:2006–2008`. Averaging reconstructed interface pressures
+can change the result by two ULPs. Schema v1 reference-pressure coordinate
+metadata retains its own validation rule. The runtime keeps the canonical
+Snapshot ordering and derives physical traversal from `VerticalOrdering`
+for any admitted level count.
 
 Because FLEXPART anchors the lowest W/interface coordinate at the physical
 surface (`0 m AGL`), the surface-side hybrid interface must reconstruct to the

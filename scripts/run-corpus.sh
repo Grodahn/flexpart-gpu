@@ -11,7 +11,7 @@ set -euo pipefail
 #       Run the WGSL candidate for one case (default: all implemented synthetic
 #       cases) with N Philox seeds (default 10). Writes raw per-seed outputs
 #       under target/corpus/candidate/<CASE>/seed_*.json.
-#   scripts/run-corpus.sh oracle [CASE]
+#   scripts/run-corpus.sh oracle [CASE] [--reference target | --reference historical --version 11.1]
 #       Prepare synthetic GRIB + run the pinned FLEXPART 11.1 oracle in Docker
 #       for one case (default: all). Writes raw outputs under
 #       target/corpus/oracle/<CASE>/. Requires Docker and the pinned checkout
@@ -73,6 +73,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 # FLEXPART_DIR may be exported to reuse one pinned oracle checkout from an
 # isolated worktree; default preserves the historical sibling layout.
+ORACLE_CHECKOUT_OVERRIDE="${FLEXPART_DIR:-}"
 FLEXPART_DIR="${FLEXPART_DIR:-${PROJECT_ROOT}/../flexpart}"
 FORTRAN_COMPOSE_FILE="${PROJECT_ROOT}/docker/docker-compose.fortran.yml"
 HOST_PYTHON="${CORPUS_PYTHON:-python3}"
@@ -817,18 +818,52 @@ step_candidate() {
 }
 
 step_oracle_case() {
-  local case="$1"
+  local case="$1" run_root="${2:-}" build_status="${3:-}"
   local fixture="${PROJECT_ROOT}/fixtures/corpus/fortran/${case}"
   local rundir="${PROJECT_ROOT}/target/corpus/fortran_run/${case}"
   local meteodir="${PROJECT_ROOT}/target/corpus/meteo/${case}"
   local oracledir="${ORACLE_DIR}/${case}"
+  if [ -n "${run_root}" ]; then
+    rundir="${run_root}/fortran_run/${case}"
+    oracledir="${run_root}/oracle/${case}"
+  fi
   log_step "Oracle run ${case}"
   if [ ! -d "${fixture}" ]; then
     log_error "Missing oracle fixture: ${fixture}"
     return 1
   fi
-  rm -rf "${rundir}" "${meteodir}" "${oracledir}"
-  mkdir -p "${rundir}/options/SPECIES" "${rundir}/output" "${meteodir}" "${oracledir}/raw"
+  if [ -z "${run_root}" ]; then
+    rm -rf "${rundir}" "${meteodir}" "${oracledir}"
+    mkdir -p "${meteodir}"
+  fi
+  mkdir -p "${rundir}/options/SPECIES" "${rundir}/output" "${oracledir}/raw"
+  cp "${fixture}/COMMAND" "${rundir}/options/COMMAND"
+  cp "${fixture}/RELEASES" "${rundir}/options/RELEASES"
+  cp "${fixture}/OUTGRID" "${rundir}/options/OUTGRID"
+  cp "${fixture}/AGECLASSES" "${rundir}/options/AGECLASSES"
+  cp "${fixture}/RECEPTORS" "${rundir}/options/RECEPTORS"
+  cp "${fixture}"/SPECIES/SPECIES_* "${rundir}/options/SPECIES/"
+  local name
+  for name in IGBP_int1.dat sfcdata.t sfcdepo.t PARTOPTIONS; do
+    if [ -n "${run_root}" ]; then
+      cp "${FLEXPART_DIR}/options/${name}" "${rundir}/options/"
+    else
+      cp "${FLEXPART_DIR}/options/${name}" "${rundir}/options/" 2>/dev/null || true
+    fi
+  done
+  if [ -n "${run_root}" ]; then
+    cat > "${rundir}/pathnames" <<'PATHEOF'
+./options/
+./output/
+/oracle-meteo/
+/oracle-meteo/AVAILABLE
+============================================
+PATHEOF
+    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/write_oracle_run_manifest.py" qualified-corpus \
+      --case "${case}" --run-directory "${rundir}" --evidence "${oracledir}" \
+      --build-status "${build_status}" --oracle-checkout "${FLEXPART_DIR}"
+    return
+  fi
   # Synthetic meteorology from the single generator path. Flags come from the
   # versioned METEO_ARGS.txt written by generate_fortran_fixtures.py (derived
   # from the case JSON), so no wind/surface value is duplicated in this script.
@@ -847,16 +882,6 @@ step_oracle_case() {
     --output-dir "//workspace/target/corpus/meteo/${case}" \
     $(cat "${fixture}/METEO_ARGS.txt")
   test -f "${meteodir}/AVAILABLE"
-  cp "${fixture}/COMMAND" "${rundir}/options/COMMAND"
-  cp "${fixture}/RELEASES" "${rundir}/options/RELEASES"
-  cp "${fixture}/OUTGRID" "${rundir}/options/OUTGRID"
-  cp "${fixture}/AGECLASSES" "${rundir}/options/AGECLASSES"
-  cp "${fixture}/RECEPTORS" "${rundir}/options/RECEPTORS"
-  cp "${fixture}"/SPECIES/SPECIES_* "${rundir}/options/SPECIES/"
-  cp "${FLEXPART_DIR}/options/IGBP_int1.dat" "${rundir}/options/" 2>/dev/null || true
-  cp "${FLEXPART_DIR}/options/sfcdata.t" "${rundir}/options/" 2>/dev/null || true
-  cp "${FLEXPART_DIR}/options/sfcdepo.t" "${rundir}/options/" 2>/dev/null || true
-  cp "${FLEXPART_DIR}/options/PARTOPTIONS" "${rundir}/options/" 2>/dev/null || true
   # pathnames entries are relative to the run directory
   # target/corpus/fortran_run/<case>, so the per-case meteorology at
   # target/corpus/meteo/<case> is ../../meteo/<case>.
@@ -899,6 +924,52 @@ PATHEOF
     --releases "${oracledir}/RELEASES" \
     --output "${oracledir}/oracle_summary.json"
   log_info "Oracle output for ${case} under ${oracledir}/"
+}
+
+step_oracle_selected() {
+  local case="$1"
+  shift
+  if [ "$#" -eq 0 ]; then
+    step_oracle "${case}"
+    return
+  fi
+  if [ "$#" -eq 4 ] && [ "$1" = "--reference" ] && [ "$2" = "historical" ] && [ "$3" = "--version" ]; then
+    if [ "$4" != "11.1" ]; then
+      log_error "The legacy corpus runner requires historical reference 11.1"
+      return 2
+    fi
+    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" historical --version "$4" >/dev/null
+    step_oracle "${case}"
+    return
+  fi
+  if [ "$#" -ne 2 ] || [ "$1" != "--reference" ] || [ "$2" != "target" ]; then
+    log_error "Usage: $0 oracle CASE [--reference target | --reference historical --version 11.1]"
+    return 2
+  fi
+  require_synthetic_case "${case}"
+  if [ "${case}" = "REPEAT-009" ]; then
+    log_error "REPEAT-009 has no pinned oracle counterpart"
+    return 1
+  fi
+  local selection version source run_root corpus_root
+  selection="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" target)"
+  version="$("${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1])["version"])' "${selection}")"
+  local -a checkout=() clean=()
+  if [ -n "${ORACLE_CHECKOUT_OVERRIDE}" ]; then checkout=(--oracle-checkout "${ORACLE_CHECKOUT_OVERRIDE}"); fi
+  if [ "${ORACLE_REBUILD}" = "1" ]; then clean=(--clean); fi
+  source="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_build_cache.py" verify-release "${checkout[@]}")"
+  FLEXPART_DIR="$("${HOST_PYTHON}" -c 'import json,sys; from pathlib import Path; print(Path(json.loads(sys.argv[1])["checkout"]).as_posix())' "${source}")"
+  corpus_root="${PROJECT_ROOT}/target/corpus"
+  if [ -n "${FLEXPART_DATA_ROOT:-}" ]; then
+    corpus_root="$("${HOST_PYTHON}" -c 'from pathlib import Path; import sys; print((Path(sys.argv[1]) / "Target/corpus").as_posix())' "${FLEXPART_DATA_ROOT}")"
+  fi
+  mkdir -p "${corpus_root}/oracle-releases/${version}"
+  run_root="$(mktemp -d "${corpus_root}/oracle-releases/${version}/run.XXXXXXXX")"
+  log_info "Oracle execution evidence: ${run_root}"
+  local status="${run_root}/build-status.json"
+  "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_build_cache.py" prepare --reference target \
+    --oracle-checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
+  step_oracle_case "${case}" "${run_root}" "${status}"
 }
 
 step_oracle() {
@@ -997,7 +1068,7 @@ fi
 
 case "${CMD}" in
   candidate) step_candidate "${CASE}" "${SEEDS}" ;;
-  oracle) step_oracle "${CASE}" ;;
+  oracle) step_oracle_selected "${CASE}" "${@:3}" ;;
   oracle-repeatability) step_oracle_repeatability "${CASE:-all}" "${3:-${REPEAT_MINIMUM}}" ;;
   oracle-seed-identities) step_oracle_seed_identities "${2:-${SEEDABLE_CASE}}" ;;
   compare) step_compare ;;

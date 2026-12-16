@@ -39,11 +39,9 @@ manifest="$(python scripts/oracle_reference.py target --format manifest-path)" |
 cargo run --bin reference-check -- verify --checkout ../flexpart-11.2 --manifest "$manifest"
 ```
 
-This does not build or execute 11.2. The legacy runner, bundled Rust default,
-and CI below still explicitly use 11.1; #318 owns version-bound build and
-execution, #323 owns the new stochastic profile, and #327 owns actual
-default activation. Do not feed the source-only 11.2 pin to an unmodified
-11.1 runtime/profile consumer or relabel its outputs.
+The default corpus, Rust and CI paths use 11.1. The target build and
+corpus commands below select 11.2 explicitly. Issue #323 owns the stochastic
+profile and #327 owns default activation.
 
 The Python API in [oracle_reference.py](../scripts/oracle_reference.py)
 provides `resolve_reference(mode, version=...)`, the immutable
@@ -60,16 +58,126 @@ python scripts/oracle_reference.py target --check-run-manifest path/to/run_manif
 This identity-only check rejects a 11.1 manifest selected as 11.2, including
 a changed summary with stale execution revisions. A correct reference identity
 is necessary but not sufficient for artifact attribution. The selected pin
-SHA-256 and exact commit must enter the existing #51/#53 case/input and
-execution binding; the oracle revision, executable hash and qualified
-execution profile remain in the existing run identity. #318 must include the
-pin digest, source revision, build profile and toolchain/image identity in
-the versioned build cache and keep outputs separate. No new run schema is
-introduced here. The 11.2 pin deliberately omits an unverified execution
-profile. Historical pin and evidence bytes are unchanged.
+SHA-256 and commit enter the #51/#53 bindings together with the oracle
+executable and qualified profile. The versioned cache separately binds the
+manifest, source revision, build options and toolchain image.
 
-The remainder of this document is the established **11.1** setup and its
-historical execution evidence, not a qualification of 11.2.
+## FLEXPART 11.2 qualification and handoff (#318)
+
+The target profile in [the 11.2 reference manifest](../reference/flexpart-11.2.json)
+uses the pinned upstream release under GPL-3.0-or-later. The release
+`LICENSE` contains GPL v3 and the original source headers and `CITATION.cff`
+identify the or-later grant. The verifier checks the release tag, commit,
+license bytes and clean checkout. The build reads the pinned Git tree on a
+read-only mount and compiles in scratch storage. The upstream `src/makefile`
+generates `FLEXPART_build.f90` with the full selected commit.
+
+The shared Fortran image is the existing digest-locked Jammy toolchain
+([image lock](../docker/oracle-ci-images.json)). The qualified profile uses
+gfortran 11.4.0, NetCDF-Fortran 4.5.4 and ecCodes 2.24.2. The make invocation
+sets `eta=no`, `ncf=yes`, `arch=x86-64`, `serial=no` and `O_LEV=3`
+explicitly. This preserves the historical architecture and optimization
+flags with the new makefile, whose defaults include eta coordinates and
+`-O2`. The run container enforces the eight OpenMP settings in the manifest,
+including one OpenMP thread, one active level and disabled dynamic teams.
+
+From the repository root in Bash with Docker and Python available:
+
+```bash
+export FLEXPART_DATA_ROOT=/absolute/path/to/shared/flexpart-data
+python scripts/oracle_reference.py target
+python scripts/oracle_build_cache.py fetch-release
+python scripts/oracle_build_cache.py verify-release
+
+mkdir -p target/oracle-11.2
+status=target/oracle-11.2/build-status.json
+python scripts/oracle_build_cache.py prepare --reference target --status-output "$status"
+# Repeat this command to verify and reuse the published build.
+python scripts/oracle_build_cache.py prepare --reference target --status-output "$status"
+
+bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target
+```
+
+With a pre-existing clean v11.2 checkout, pass `--oracle-checkout PATH` to
+the Python commands and set `FLEXPART_DIR=PATH` for the corpus runner.
+Without `FLEXPART_DATA_ROOT`, the target uses this checkout's `target/`
+directory. For CI-style preparation use
+`python scripts/oracle_ci_images.py fortran --reference target --status-output "$status"`.
+Both entry points select the same locked image and cache. The image is
+pulled by digest only when absent locally. The first compile reports
+`REBUILT` and an intact entry reports `REUSED`. `--clean` recompiles in
+scratch and checks the regenerated products against the retained build.
+
+For #320â€“#324, use the same `FLEXPART_DATA_ROOT`. The shared source is under
+`Target/oracle-cache/sources/flexpart-11.2`, compiled artifacts under
+`Target/oracle-cache/flexpart-11.2/<cache-key>/artifacts` and generated GRIB
+under `Target/oracle-cache/meteo/<forcing-key>`. The status file resolves
+the immutable image ID and the current build receipt. It is local to each
+caller. The build receipt binds the release, pin SHA-256, qualified flags,
+toolchain, image, libraries, executable and every Fortran object/module.
+The cache validates those bytes and uses a per-key lock and atomic directory
+publication across worktrees. Cache directories and the weather mount are
+read-only inputs to execution and probes.
+
+To link a probe in the same toolchain, first prepare a valid build as above.
+The example links the original module/object set with a small observation
+driver. Replace the driver with the issue-owned observation code and record
+its own source, binary and outputs. The original model main program object
+is excluded from the link.
+
+```bash
+cat > target/oracle-11.2/probe.f90 <<'EOF'
+program probe
+  use par_mod, only: r_earth
+  implicit none
+  print *, r_earth
+end program probe
+EOF
+build_dir="$(python -c 'from pathlib import Path; import json,sys; print((Path(json.load(open(sys.argv[1]))["metadata"]).parent / "artifacts").as_posix())' "$status")"
+image="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["docker_image_id"])' "$status")"
+probe_dir="$(python -c 'from pathlib import Path; print(Path("target/oracle-11.2").resolve().as_posix())')"
+MSYS_NO_PATHCONV=1 docker run --rm --network none \
+  --mount "type=bind,source=$build_dir,target=/build,readonly" \
+  --mount "type=bind,source=$probe_dir,target=/probe" --workdir /probe \
+  "$image" bash -O extglob -euc '
+    gfortran -fopenmp -mcmodel=large -I/build probe.f90 /build/!(FLEXPART).o \
+      -leccodes -leccodes_f90 -lnetcdff -o probe
+    ./probe
+  '
+```
+
+The qualification run retains the exact normalized `ADV-ANA-001` Fortran
+fixtures, generated GRIB, consumed upstream ancillary options, native
+output, decoder summary and process log. The historical case declaration
+is hashed as the input fixture authority. The explicit target execution
+binds its own 11.2 profile and executable separately. Successful runs
+write the #53 `run_manifest.json` with an `execution_receipt` and native
+process exit status under
+`Target/corpus/oracle-releases/11.2/run.*/oracle/ADV-ANA-001/`.
+The overall #53 attribution is `PARTIAL` because the run contains only
+the oracle. The qualification applies to building and executing the
+original model. Downstream issues can select their own existing synthetic
+case using the same command. Successful execution of another case records
+`ORACLE_EXECUTION_COMPLETED`. Issue #323 owns stochastic and seed
+qualification.
+
+Historical replay uses the original 11.1 checkout and output layout.
+Point `FLEXPART_DIR` at that checkout when it is outside the sibling path.
+
+```bash
+python scripts/oracle_reference.py historical --version 11.1
+bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference historical --version 11.1
+```
+
+The published [build receipt](../fixtures/corpus/proofs/flexpart-11.2-execution-v1/build.json)
+and [execution receipt](../fixtures/corpus/proofs/flexpart-11.2-execution-v1/run_manifest.json)
+record the checked-in qualification. The complete evidence directory is
+`Target/corpus/oracle-releases/11.2/run.f9ENkYLE/` in the shared data
+root. This run produced two native concentration grids at 00:30 and 01:00
+UTC on 2024-01-01.
+
+The following sections cover the established **11.1** setup and its
+historical evidence.
 
 ## 1. Fetch the unmodified oracle sources
 

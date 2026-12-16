@@ -9,14 +9,21 @@ import argparse
 import hashlib
 import json
 import os
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(REPO_ROOT / "provenance"))
 
 import run_provenance as provenance
+
+import oracle_build_cache as cache
+from oracle_ci_images import locked_image
+from oracle_reference import require_run_reference, resolve_reference
 
 
 def command(*args):
@@ -136,7 +143,8 @@ def adapter_line(path):
 def validate_runtime_profile(manifest_path, environment):
     reference = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     profile = reference.get("execution_profile", {})
-    if profile.get("id") != "flexpart-11.1-single-thread" or profile.get("version") != 1:
+    if (profile.get("id") != f"flexpart-{reference.get('version')}-single-thread"
+            or profile.get("version") != 1):
         raise ValueError("missing or unsupported oracle execution profile")
     expected = profile.get("runtime_environment", {})
     required = {
@@ -440,7 +448,190 @@ def make_manifest(args):
     return report
 
 
+def tree_hashes(directory):
+    return {path.relative_to(directory).as_posix(): digest(path)
+            for path in sorted(directory.rglob("*")) if path.is_file()}
+
+
+def release_container(image, mounts, workdir, command, environment=None):
+    argv = ["docker", "run", "--rm", "--network", "none", "--workdir", workdir]
+    if hasattr(os, "getuid"):
+        argv += ["--user", f"{os.getuid()}:{os.getgid()}"]
+    for path, target, readonly in mounts:
+        argv += ["--mount", cache.bind(path, target, readonly=readonly)]
+    for key, value in (environment or {}).items():
+        argv += ["--env", f"{key}={value}"]
+    return argv + [image, *command]
+
+
+def qualified_meteo(project, fixture, image):
+    """Reuse the existing synthetic weather generator and its exact inputs."""
+    generator = project / "scripts/generate_synthetic_grib.py"
+    args_file = fixture / "METEO_ARGS.txt"
+    arguments = shlex.split(args_file.read_text())
+    profile = project / arguments[arguments.index("--profile") + 1]
+    inputs = {path.relative_to(project).as_posix(): digest(path)
+              for path in (generator, args_file, profile)}
+    key = hashlib.sha256(json.dumps([image, inputs], sort_keys=True).encode()).hexdigest()
+    directory = cache.shared_cache(project) / "meteo" / key
+    with cache.publication_lock(directory.with_suffix(".lock")):
+        receipt = directory / "meteo.json"
+        if not directory.exists():
+            with tempfile.TemporaryDirectory(dir=directory.parent, prefix=".meteo-") as stage:
+                staged = Path(stage) / "meteo"
+                staged.mkdir()
+                subprocess.run(release_container(image, [
+                    (project, "/workspace/flexpart-gpu", True), (staged, "/meteo", False),
+                ], "/workspace/flexpart-gpu", ["python3", f"/workspace/flexpart-gpu/{generator.relative_to(project).as_posix()}",
+                                             "--output-dir", "/meteo", *arguments]), check=True)
+                payload = tree_hashes(staged)
+                if "AVAILABLE" not in payload or len(payload) < 2:
+                    raise ValueError("synthetic meteorology output is incomplete")
+                cache.atomic_json(staged / receipt.name, {"inputs": inputs, "weather": payload})
+                staged.rename(directory)
+        record = json.loads(receipt.read_bytes())
+        payload = tree_hashes(directory)
+        del payload[receipt.name]
+        if record != {"inputs": inputs, "weather": payload} or "AVAILABLE" not in payload or len(payload) < 2:
+            raise ValueError(f"shared synthetic meteorology is incomplete or modified: {directory}")
+    return directory, inputs
+
+
+def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata):
+    options = tree_hashes(rundir / "options")
+    fixture_options = tree_hashes(fixture)
+    for name in ("METEO_ARGS.txt", "METEO.txt", "INPUT_DERIVATION.json"):
+        fixture_options.pop(name)
+    if any(options.get(name) != expected for name, expected in fixture_options.items()):
+        raise ValueError("consumed options differ from the normalized Fortran fixture")
+    paths = [selection.manifest_path, project / f"fixtures/corpus/cases/{case}.json",
+             fixture / "INPUT_DERIVATION.json", fixture / "METEO.txt",
+             Path(__file__), project / "scripts/run-corpus.sh",
+             project / "scripts/corpus/decode_oracle_output.py",
+             project / "scripts/provenance/run_provenance.py"]
+    return {
+        **{f"{case}/repository/{p.relative_to(project).as_posix()}": digest(p) for p in paths},
+        **{f"{case}/repository/{name}": sha for name, sha in meteo_inputs.items()},
+        **{f"{case}/options/{name}": sha for name, sha in options.items()},
+        **{f"{case}/meteo/{name}": sha for name, sha in tree_hashes(meteo).items()},
+        f"{case}/pathnames": digest(rundir / "pathnames"),
+        f"{case}/build.json": digest(metadata),
+    }
+
+
+def qualified_corpus(args):
+    project = Path(__file__).resolve().parents[1]
+    selection = resolve_reference("target", root=project)
+    checkout = cache.selected_checkout(project, selection, args.oracle_checkout)
+    pin = json.loads(selection.manifest_path.read_bytes())
+    profile = pin["execution_profile"]
+    qualification_case = args.case == profile["qualified_corpus_case"]
+    status = json.loads(args.build_status.read_bytes())
+    metadata = Path(status["metadata"])
+    build = json.loads(metadata.read_bytes())
+    identity = build["identity"]
+    image = locked_image(project, "fortran", pull=False)
+    toolchain = cache.toolchain_identity(image["image_id"])
+    expected = cache.release_identity(project, selection, checkout, image, toolchain)
+    source_before = expected["source"]
+    if (identity != expected
+            or metadata.resolve() != (cache.shared_cache(project) / f"flexpart-{selection.version}"
+                                      / identity["cache_key"] / "build.json").resolve()
+            or identity["cache_key"] != status["cache_key"]
+            or identity["docker_image_id"] != status["docker_image_id"]
+            or identity["source"] != source_before
+            or not cache.valid_release(metadata.parent, identity)):
+        raise ValueError("qualified corpus run requires the selected verified build")
+    rundir, evidence = args.run_directory.resolve(), args.evidence.resolve()
+    case = args.case
+    fixture = project / f"fixtures/corpus/fortran/{case}"
+    meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"])
+    inputs = qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)
+    manifest_in_container = "/workspace/flexpart-gpu/" + selection.manifest_path.relative_to(project).as_posix()
+    script_in_container = "/workspace/flexpart-gpu/scripts/write_oracle_run_manifest.py"
+    runtime_settings = profile["runtime_environment"]
+    command = release_container(status["docker_image_id"], [
+        (project, "/workspace/flexpart-gpu", True), (meteo, "/oracle-meteo", True),
+        (metadata.parent / "artifacts", "/oracle-build", True),
+        (rundir, "/run-case", False), (evidence, "/evidence", False),
+    ], "/run-case", ["bash", "-euc", '''
+python3 "$1" check-runtime-profile --oracle-manifest "$2" > /evidence/runtime_profile.json
+exec /oracle-build/FLEXPART
+''', "--", script_in_container, manifest_in_container], runtime_settings)
+    with (evidence / "fortran.log").open("wb") as stream:
+        result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
+    result.check_returncode()
+    log = (evidence / "fortran.log").read_text(encoding="utf-8", errors="replace")
+    if ("CONGRATULATIONS" not in log or selection.pinned_commit not in log
+            or (qualification_case and "turbulence switched off" not in log)):
+        raise ValueError(f"{case} lacks the expected execution markers: {evidence / 'fortran.log'}")
+    runtime = json.loads((evidence / "runtime_profile.json").read_bytes())
+    if runtime != validate_runtime_profile(selection.manifest_path, runtime_settings):
+        raise ValueError("recorded runtime profile differs from the required profile")
+    for path in (rundir / "output").iterdir():
+        if path.is_file():
+            shutil.copyfile(path, evidence / "raw" / path.name)
+    raw = evidence / "raw"
+    if not (raw / "dates").stat().st_size:
+        raise ValueError("empty native dates output")
+    subprocess.run([sys.executable, str(project / "scripts/corpus/decode_oracle_output.py"),
+                    "--raw-dir", str(raw), "--releases", str(rundir / "options/RELEASES"),
+                    "--output", str(evidence / "oracle_summary.json")], check=True)
+    source_after = cache.verify_release(selection, checkout)
+    if (source_before != source_after or not cache.valid_release(metadata.parent, identity)
+            or inputs != qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs,
+                                          selection, metadata)):
+        raise ValueError("oracle source, build or inputs changed during execution")
+    outputs = {f"{case}/{name}": sha for name, sha in tree_hashes(evidence).items()}
+    case_path = f"fixtures/corpus/cases/{case}.json"
+    case_identity = provenance.case_manifest_identity(str(project / case_path))
+    case_identity["manifest_path"] = case_path
+    base = f"target/corpus/oracle-releases/{selection.version}"
+    executable = build["oracle_executable_sha256"]
+    cpu_runtime = status["docker_image_id"]
+    oracle_profile = runtime["execution_profile"]
+    execution = provenance.build_execution_record(
+        role="oracle", case=case_identity, realization={}, oracle_kind=provenance.ORACLE_PRISTINE,
+        oracle_revision=selection.pinned_commit, oracle_executable_sha256=executable,
+        oracle_profile=oracle_profile, cpu_runtime=cpu_runtime,
+        inputs_sha256=inputs, outputs_sha256=outputs)
+    report = provenance.create_run_manifest(
+        cases=[case_identity], candidate={},
+        oracle={"kind": provenance.ORACLE_PRISTINE, "pinned_commit": selection.pinned_commit,
+                "executable_sha256": executable, "execution_profile": oracle_profile,
+                "worktree_dirty": False, "strategy": None},
+        runtime={"cpu_runtime": cpu_runtime}, executions=[execution],
+        base=base, run_dir=f"{base}/{rundir.parent.parent.name}/oracle/{case}",
+        notes=["Oracle-only execution infrastructure qualification."],
+    )
+    receipt_status = "ORACLE_EXECUTION_QUALIFIED" if qualification_case else "ORACLE_EXECUTION_COMPLETED"
+    report["execution_receipt"] = {
+        "status": receipt_status,
+        "reference_manifest_sha256": selection.manifest_sha256,
+        "build_receipt_sha256": digest(metadata),
+        "build_cache_key": identity["cache_key"],
+        "source_before": source_before, "source_after": source_after,
+        "exit_code": result.returncode, "executable": "/oracle-build/FLEXPART",
+        "runtime": runtime,
+    }
+    require_run_reference(selection, report)
+    provenance.verify_manifest_integrity(report)
+    payload = (json.dumps(report, indent=2) + "\n").encode()
+    provenance.ensure_non_overwriting_write(evidence / "run_manifest.json", payload)
+    print(f"{receipt_status}: {evidence / 'run_manifest.json'}")
+
+
 def main():
+    if sys.argv[1:2] == ["qualified-corpus"]:
+        parser = argparse.ArgumentParser()
+        parser.add_argument("command")
+        parser.add_argument("--case", required=True)
+        parser.add_argument("--build-status", type=Path, required=True)
+        parser.add_argument("--run-directory", type=Path, required=True)
+        parser.add_argument("--evidence", type=Path, required=True)
+        parser.add_argument("--oracle-checkout", type=Path)
+        qualified_corpus(parser.parse_args())
+        return
     if sys.argv[1:2] == ["check-runtime-profile"]:
         parser = argparse.ArgumentParser()
         parser.add_argument("command")

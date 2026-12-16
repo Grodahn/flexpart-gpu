@@ -71,7 +71,6 @@ jobs:
         working-directory: flexpart-gpu
         run: |
           python3 scripts/test_agent_validation.py
-          python3 scripts/test_oracle_reference.py
           python3 scripts/test_oracle_build_cache.py
           python3 scripts/test_oracle_ci_images.py
           python3 scripts/test_cargo_cache_integrity.py

@@ -12,6 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import agent_validation
 import oracle_build_cache
 
+# Discover the reference-selection regression in the existing technical gate.
+from test_oracle_reference import OracleReferenceTest  # noqa: F401
+
 
 class OracleBuildCacheTest(unittest.TestCase):
     def create_inputs(self, root: Path) -> tuple[Path, Path]:

@@ -86,14 +86,14 @@ From the repository root in Bash with Docker and Python available:
 ```bash
 export FLEXPART_DATA_ROOT=/absolute/path/to/shared/flexpart-data
 python scripts/oracle_reference.py target
-python scripts/oracle_build_cache.py fetch-release
-python scripts/oracle_build_cache.py verify-release
+python scripts/oracle_release_build.py fetch-release
+python scripts/oracle_release_build.py verify-release
 
 mkdir -p target/oracle-11.2
 status=target/oracle-11.2/build-status.json
-python scripts/oracle_build_cache.py prepare --reference target --status-output "$status"
+python scripts/oracle_release_build.py prepare --reference target --status-output "$status"
 # Repeat this command to verify and reuse the published build.
-python scripts/oracle_build_cache.py prepare --reference target --status-output "$status"
+python scripts/oracle_release_build.py prepare --reference target --status-output "$status"
 
 bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target
 ```
@@ -103,7 +103,10 @@ the Python commands and set `FLEXPART_DIR=PATH` for the corpus runner.
 Without `FLEXPART_DATA_ROOT`, the target uses this checkout's `target/`
 directory. For CI-style preparation use
 `python scripts/oracle_ci_images.py fortran --reference target --status-output "$status"`.
-Both entry points select the same locked image and cache. The image is
+Both entry points select the same locked image and cache. The release
+adapter uses the existing cache validation, artifact hashing and status
+format. The historical cache owner retains the exact script bytes bound
+by the frozen 11.1 Oracle receipts. The image is
 pulled by digest only when absent locally. The first compile reports
 `REBUILT` and an intact entry reports `REUSED`. `--clean` recompiles in
 scratch and checks the regenerated products against the retained build.
@@ -172,7 +175,7 @@ bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference historical --version 1
 The published [build receipt](../fixtures/corpus/proofs/flexpart-11.2-execution-v1/build.json)
 and [execution receipt](../fixtures/corpus/proofs/flexpart-11.2-execution-v1/run_manifest.json)
 record the checked-in qualification. The complete evidence directory is
-`Target/corpus/oracle-releases/11.2/run.f9ENkYLE/` in the shared data
+`Target/corpus/oracle-releases/11.2/run.BFcRtue4/` in the shared data
 root. This run produced two native concentration grids at 00:30 and 01:00
 UTC on 2024-01-01.
 

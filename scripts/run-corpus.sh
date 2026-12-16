@@ -957,7 +957,7 @@ step_oracle_selected() {
   local -a checkout=() clean=()
   if [ -n "${ORACLE_CHECKOUT_OVERRIDE}" ]; then checkout=(--oracle-checkout "${ORACLE_CHECKOUT_OVERRIDE}"); fi
   if [ "${ORACLE_REBUILD}" = "1" ]; then clean=(--clean); fi
-  source="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_build_cache.py" verify-release "${checkout[@]}")"
+  source="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" verify-release "${checkout[@]}")"
   FLEXPART_DIR="$("${HOST_PYTHON}" -c 'import json,sys; from pathlib import Path; print(Path(json.loads(sys.argv[1])["checkout"]).as_posix())' "${source}")"
   corpus_root="${PROJECT_ROOT}/target/corpus"
   if [ -n "${FLEXPART_DATA_ROOT:-}" ]; then
@@ -967,7 +967,7 @@ step_oracle_selected() {
   run_root="$(mktemp -d "${corpus_root}/oracle-releases/${version}/run.XXXXXXXX")"
   log_info "Oracle execution evidence: ${run_root}"
   local status="${run_root}/build-status.json"
-  "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_build_cache.py" prepare --reference target \
+  "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" prepare --reference target \
     --oracle-checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
   step_oracle_case "${case}" "${run_root}" "${status}"
 }

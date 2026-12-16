@@ -40,8 +40,9 @@
     "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
     "docker_image_reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
     "toolchain_sha256": "756ff321d1b07db065bcb16a138d8758c2a74e368394eabd32aba1e1a6f2ca85",
-    "cache_owner_sha256": "16c64c66ae0139a335c4ae1a70f8748f3e3b050c53baa13277744195ed4d403b",
-    "cache_key": "87f4c53a025abd6078bf528eae47dbc9fa48ac8144be5438eafda044de02d8ea"
+    "release_adapter_sha256": "958f2a64167d3a3c83508fa5f23a9c45ce59fa16de912c9ffae1be2551725b2c",
+    "cache_owner_sha256": "9786c45832d999fe05deb6035ff68214210861f349425521bcacd19b4965b10c",
+    "cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5"
   },
   "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
   "source_before": {
@@ -199,5 +200,5 @@
     "/usr/lib/x86_64-linux-gnu/libnetcdff.so.7": "fc6b915e6ab6a88f53cfc670e63d9aa052fdb8fe9c6c21a21a210f6dbc90a01b"
   },
   "linked_libraries_sha256": "6f645fbda287cbc9befa334da3d82e5db291fc89b69bdf45a2abe4f1b7952fe1",
-  "build_log_sha256": "e89e7ea4aa75d443f12468170921c130d6be04110aa7ebb5690ecc00c82ff5e1"
+  "build_log_sha256": "7fef0f29f0558ab3a39a16899cc404248909458f9efd8c2a4eadaaecf2ae2cc1"
 }

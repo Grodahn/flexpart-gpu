@@ -21,7 +21,8 @@ sys.path.insert(0, str(REPO_ROOT / "provenance"))
 
 import run_provenance as provenance
 
-import oracle_build_cache as cache
+from oracle_build_cache import atomic_json
+import oracle_release_build as release
 from oracle_ci_images import locked_image
 from oracle_reference import require_run_reference, resolve_reference
 
@@ -458,7 +459,7 @@ def release_container(image, mounts, workdir, command, environment=None):
     if hasattr(os, "getuid"):
         argv += ["--user", f"{os.getuid()}:{os.getgid()}"]
     for path, target, readonly in mounts:
-        argv += ["--mount", cache.bind(path, target, readonly=readonly)]
+        argv += ["--mount", release.bind(path, target, readonly=readonly)]
     for key, value in (environment or {}).items():
         argv += ["--env", f"{key}={value}"]
     return argv + [image, *command]
@@ -473,8 +474,8 @@ def qualified_meteo(project, fixture, image):
     inputs = {path.relative_to(project).as_posix(): digest(path)
               for path in (generator, args_file, profile)}
     key = hashlib.sha256(json.dumps([image, inputs], sort_keys=True).encode()).hexdigest()
-    directory = cache.shared_cache(project) / "meteo" / key
-    with cache.publication_lock(directory.with_suffix(".lock")):
+    directory = release.shared_cache(project) / "meteo" / key
+    with release.publication_lock(directory.with_suffix(".lock")):
         receipt = directory / "meteo.json"
         if not directory.exists():
             with tempfile.TemporaryDirectory(dir=directory.parent, prefix=".meteo-") as stage:
@@ -487,7 +488,7 @@ def qualified_meteo(project, fixture, image):
                 payload = tree_hashes(staged)
                 if "AVAILABLE" not in payload or len(payload) < 2:
                     raise ValueError("synthetic meteorology output is incomplete")
-                cache.atomic_json(staged / receipt.name, {"inputs": inputs, "weather": payload})
+                atomic_json(staged / receipt.name, {"inputs": inputs, "weather": payload})
                 staged.rename(directory)
         record = json.loads(receipt.read_bytes())
         payload = tree_hashes(directory)
@@ -522,7 +523,7 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
 def qualified_corpus(args):
     project = Path(__file__).resolve().parents[1]
     selection = resolve_reference("target", root=project)
-    checkout = cache.selected_checkout(project, selection, args.oracle_checkout)
+    checkout = release.selected_checkout(project, selection, args.oracle_checkout)
     pin = json.loads(selection.manifest_path.read_bytes())
     profile = pin["execution_profile"]
     qualification_case = args.case == profile["qualified_corpus_case"]
@@ -531,16 +532,16 @@ def qualified_corpus(args):
     build = json.loads(metadata.read_bytes())
     identity = build["identity"]
     image = locked_image(project, "fortran", pull=False)
-    toolchain = cache.toolchain_identity(image["image_id"])
-    expected = cache.release_identity(project, selection, checkout, image, toolchain)
+    toolchain = release.toolchain_identity(image["image_id"])
+    expected = release.release_identity(project, selection, checkout, image, toolchain)
     source_before = expected["source"]
     if (identity != expected
-            or metadata.resolve() != (cache.shared_cache(project) / f"flexpart-{selection.version}"
+            or metadata.resolve() != (release.shared_cache(project) / f"flexpart-{selection.version}"
                                       / identity["cache_key"] / "build.json").resolve()
             or identity["cache_key"] != status["cache_key"]
             or identity["docker_image_id"] != status["docker_image_id"]
             or identity["source"] != source_before
-            or not cache.valid_release(metadata.parent, identity)):
+            or not release.valid_release(metadata.parent, identity)):
         raise ValueError("qualified corpus run requires the selected verified build")
     rundir, evidence = args.run_directory.resolve(), args.evidence.resolve()
     case = args.case
@@ -577,8 +578,8 @@ exec /oracle-build/FLEXPART
     subprocess.run([sys.executable, str(project / "scripts/corpus/decode_oracle_output.py"),
                     "--raw-dir", str(raw), "--releases", str(rundir / "options/RELEASES"),
                     "--output", str(evidence / "oracle_summary.json")], check=True)
-    source_after = cache.verify_release(selection, checkout)
-    if (source_before != source_after or not cache.valid_release(metadata.parent, identity)
+    source_after = release.verify_release(selection, checkout)
+    if (source_before != source_after or not release.valid_release(metadata.parent, identity)
             or inputs != qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs,
                                           selection, metadata)):
         raise ValueError("oracle source, build or inputs changed during execution")

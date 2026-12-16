@@ -11,6 +11,8 @@ import subprocess
 import sys
 
 import oracle_build_cache as cache
+import oracle_release_build as release
+from oracle_reference import resolve_reference
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,13 +137,13 @@ def main() -> None:
             parser.error("--reference target requires the fortran image profile")
         if args.status_output is None:
             parser.error("--reference target requires --status-output")
-        selection = cache.resolve_reference("target", root=ROOT)
+        selection = resolve_reference("target", root=ROOT)
         image = locked_image(ROOT, "fortran", pull=False)
-        checkout = cache.selected_checkout(ROOT, selection, args.checkout)
-        cache.prepare_release(ROOT, selection, checkout, args.status_output, image=image)
+        checkout = release.selected_checkout(ROOT, selection, args.checkout)
+        release.prepare_release(ROOT, selection, checkout, args.status_output, image=image)
         return
     if args.reference:
-        selection = cache.resolve_reference(args.reference, version=args.version, root=ROOT)
+        selection = resolve_reference(args.reference, version=args.version, root=ROOT)
         if selection.manifest_path.name != "flexpart-11.1.json":
             parser.error("use the qualified target build path for this release")
     names = tuple(IMAGE_NAMES) if args.profile == "all" else ("fortran",)

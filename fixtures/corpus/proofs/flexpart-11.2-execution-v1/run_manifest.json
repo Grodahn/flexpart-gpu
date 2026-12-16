@@ -3,8 +3,8 @@
     "id": "flexpart-gpu.run-manifest",
     "version": 1
   },
-  "run_id": "5bfbbe861ce84854f54644026b01101d26b891842ed7130fbb1add611469ce8e",
-  "created_utc": "2026-12-16T14:27:53Z",
+  "run_id": "333768b14c2b5a301c627c72b36b14bc3c5c072f73e10a67cfb5087a28ad9c02",
+  "created_utc": "2026-12-16T14:33:25Z",
   "cases": [
     {
       "case_id": "ADV-ANA-001",
@@ -30,7 +30,7 @@
   },
   "executions": [
     {
-      "execution_id": "4646722c30526988dbf23f028b3b082dc68a1153464bf30601abcaacefafeda2",
+      "execution_id": "2ccb4de395fea0dee0a5fdbd7f388549f3ddf3e1847ec286aff9a1848e523e8d",
       "role": "oracle",
       "case_id": "ADV-ANA-001",
       "case_manifest_sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
@@ -54,8 +54,8 @@
         "ADV-ANA-001/repository/fixtures/corpus/cases/ADV-ANA-001.json": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
         "ADV-ANA-001/repository/fixtures/corpus/fortran/ADV-ANA-001/INPUT_DERIVATION.json": "24e65d3b807b41dcc6fb189d43877aeeeee1a252ba42491ff77a76c4789d1779",
         "ADV-ANA-001/repository/fixtures/corpus/fortran/ADV-ANA-001/METEO.txt": "5dcea289b59e7d46ba0259ad541572ec7d144fba7f79cae87e85dc0a318a5667",
-        "ADV-ANA-001/repository/scripts/write_oracle_run_manifest.py": "f527d6ee7d9c28e07ef4e33851f75828338736b4b3c7520a360590ebf755da4d",
-        "ADV-ANA-001/repository/scripts/run-corpus.sh": "65f9ad4a60886dddc9fdfd4d4a2b76f4c7564957e060c8fa4a4af0fa7262d0f7",
+        "ADV-ANA-001/repository/scripts/write_oracle_run_manifest.py": "30b961697a44e98df304e83128d26b2671b6f0b528b636695d1328877a154886",
+        "ADV-ANA-001/repository/scripts/run-corpus.sh": "d1b1ed037a3addee09e0744aac4db1cf7262dda9cc20835ef727faeab8b94a2f",
         "ADV-ANA-001/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
         "ADV-ANA-001/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
         "ADV-ANA-001/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
@@ -76,11 +76,11 @@
         "ADV-ANA-001/meteo/EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
         "ADV-ANA-001/meteo/meteo.json": "ed1d456860a2931a8feaeed8177045c955bb70cfb290d1d04d8e8c1c58b4783f",
         "ADV-ANA-001/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
-        "ADV-ANA-001/build.json": "86da001f3ba4cc8e74f1155cf37ef537398dfec0e85c887f72aae363fcaf47f8"
+        "ADV-ANA-001/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
       },
       "outputs_sha256": {
-        "ADV-ANA-001/fortran.log": "3d231c62d03b78efc5f1e7e35bfd541b088bbe7cd1892d4dc90fe9e2a57e2cf4",
-        "ADV-ANA-001/oracle_summary.json": "2c68e11b4442dfc14b1099253e78e97301a6a0ee1bc4656ccfe8609fbd64ac43",
+        "ADV-ANA-001/fortran.log": "009addedd3a1b841df8b236622f8c802e422c300ecf228527ddd74a5f102a442",
+        "ADV-ANA-001/oracle_summary.json": "a76a2904281ff885bbbdda99fd67f1f3c2dfb64d5228887526cbeffc464ba19c",
         "ADV-ANA-001/raw/COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
         "ADV-ANA-001/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
         "ADV-ANA-001/raw/factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
@@ -91,10 +91,10 @@
         "ADV-ANA-001/raw/header_txt_releases": "00afe8e0d6e5f2265d05122911359bb3698cdea60e5083862d46dfc5d1e8f0f2",
         "ADV-ANA-001/raw/OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
         "ADV-ANA-001/raw/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
-        "ADV-ANA-001/raw/partoutput_20240101000000_init.nc": "0695ec3a12b4d8f22a70c739e3a8e1364819d5aaeed738444cdecec1c2371264",
+        "ADV-ANA-001/raw/partoutput_20240101000000_init.nc": "565a87bee610bed8b238947e735681c1873f9d72a1b8ebce18c5d733361c8e86",
         "ADV-ANA-001/raw/RELEASES.namelist": "1403838536b3ad7197481faca76bd6adcd8a19e615deb2c6da6807d96d0daba1",
         "ADV-ANA-001/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
-        "ADV-ANA-001/raw/totals.nc": "4784a1c9a3756c7db6085a6536c5aae2952b2e16950d823a0474ce8736aa4295",
+        "ADV-ANA-001/raw/totals.nc": "8420dabe933373dd9447f2666b47d0bc5e388c4dead42ccac716bd7e18af4868",
         "ADV-ANA-001/runtime_profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121"
       },
       "attribution": "VERIFIED"
@@ -106,8 +106,8 @@
       "ADV-ANA-001/repository/fixtures/corpus/cases/ADV-ANA-001.json": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
       "ADV-ANA-001/repository/fixtures/corpus/fortran/ADV-ANA-001/INPUT_DERIVATION.json": "24e65d3b807b41dcc6fb189d43877aeeeee1a252ba42491ff77a76c4789d1779",
       "ADV-ANA-001/repository/fixtures/corpus/fortran/ADV-ANA-001/METEO.txt": "5dcea289b59e7d46ba0259ad541572ec7d144fba7f79cae87e85dc0a318a5667",
-      "ADV-ANA-001/repository/scripts/write_oracle_run_manifest.py": "f527d6ee7d9c28e07ef4e33851f75828338736b4b3c7520a360590ebf755da4d",
-      "ADV-ANA-001/repository/scripts/run-corpus.sh": "65f9ad4a60886dddc9fdfd4d4a2b76f4c7564957e060c8fa4a4af0fa7262d0f7",
+      "ADV-ANA-001/repository/scripts/write_oracle_run_manifest.py": "30b961697a44e98df304e83128d26b2671b6f0b528b636695d1328877a154886",
+      "ADV-ANA-001/repository/scripts/run-corpus.sh": "d1b1ed037a3addee09e0744aac4db1cf7262dda9cc20835ef727faeab8b94a2f",
       "ADV-ANA-001/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
       "ADV-ANA-001/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
       "ADV-ANA-001/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
@@ -128,11 +128,11 @@
       "ADV-ANA-001/meteo/EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
       "ADV-ANA-001/meteo/meteo.json": "ed1d456860a2931a8feaeed8177045c955bb70cfb290d1d04d8e8c1c58b4783f",
       "ADV-ANA-001/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
-      "ADV-ANA-001/build.json": "86da001f3ba4cc8e74f1155cf37ef537398dfec0e85c887f72aae363fcaf47f8"
+      "ADV-ANA-001/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
     },
     "outputs": {
-      "ADV-ANA-001/fortran.log": "3d231c62d03b78efc5f1e7e35bfd541b088bbe7cd1892d4dc90fe9e2a57e2cf4",
-      "ADV-ANA-001/oracle_summary.json": "2c68e11b4442dfc14b1099253e78e97301a6a0ee1bc4656ccfe8609fbd64ac43",
+      "ADV-ANA-001/fortran.log": "009addedd3a1b841df8b236622f8c802e422c300ecf228527ddd74a5f102a442",
+      "ADV-ANA-001/oracle_summary.json": "a76a2904281ff885bbbdda99fd67f1f3c2dfb64d5228887526cbeffc464ba19c",
       "ADV-ANA-001/raw/COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
       "ADV-ANA-001/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
       "ADV-ANA-001/raw/factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
@@ -143,10 +143,10 @@
       "ADV-ANA-001/raw/header_txt_releases": "00afe8e0d6e5f2265d05122911359bb3698cdea60e5083862d46dfc5d1e8f0f2",
       "ADV-ANA-001/raw/OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
       "ADV-ANA-001/raw/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
-      "ADV-ANA-001/raw/partoutput_20240101000000_init.nc": "0695ec3a12b4d8f22a70c739e3a8e1364819d5aaeed738444cdecec1c2371264",
+      "ADV-ANA-001/raw/partoutput_20240101000000_init.nc": "565a87bee610bed8b238947e735681c1873f9d72a1b8ebce18c5d733361c8e86",
       "ADV-ANA-001/raw/RELEASES.namelist": "1403838536b3ad7197481faca76bd6adcd8a19e615deb2c6da6807d96d0daba1",
       "ADV-ANA-001/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
-      "ADV-ANA-001/raw/totals.nc": "4784a1c9a3756c7db6085a6536c5aae2952b2e16950d823a0474ce8736aa4295",
+      "ADV-ANA-001/raw/totals.nc": "8420dabe933373dd9447f2666b47d0bc5e388c4dead42ccac716bd7e18af4868",
       "ADV-ANA-001/runtime_profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121"
     }
   },
@@ -177,14 +177,14 @@
   "layout": {
     "version": 1,
     "base": "target/corpus/oracle-releases/11.2",
-    "run_dir": "target/corpus/oracle-releases/11.2/run.f9ENkYLE/oracle/ADV-ANA-001",
+    "run_dir": "target/corpus/oracle-releases/11.2/run.BFcRtue4/oracle/ADV-ANA-001",
     "non_overwriting": true
   },
   "execution_receipt": {
     "status": "ORACLE_EXECUTION_QUALIFIED",
     "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
-    "build_receipt_sha256": "86da001f3ba4cc8e74f1155cf37ef537398dfec0e85c887f72aae363fcaf47f8",
-    "build_cache_key": "87f4c53a025abd6078bf528eae47dbc9fa48ac8144be5438eafda044de02d8ea",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
     "source_before": {
       "tag": "v11.2",
       "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",

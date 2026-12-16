@@ -11,6 +11,7 @@ import unittest
 from unittest import mock
 
 import oracle_build_cache as cache
+import oracle_release_build as release
 import test_agent_validation
 
 
@@ -236,22 +237,22 @@ class QualifiedReleaseCacheTest(unittest.TestCase):
         self.checkout.mkdir()
         (self.checkout / "src").mkdir()
         (self.checkout / "src/makefile").write_text("upstream makefile")
-        self.selection = cache.resolve_reference("target", root=self.project)
+        self.selection = release.resolve_reference("target", root=self.project)
         self.source = {"commit": self.selection.pinned_commit, "pristine": True}
         self.image = {"image_id": "sha256:image", "reference": "registry@sha256:manifest"}
-        for patch in (mock.patch.object(cache, "verify_release", return_value=self.source),
-                      mock.patch.object(cache, "toolchain_identity", return_value="test toolchain"),
-                      mock.patch.dict(cache.os.environ, {"FLEXPART_DATA_ROOT": str(self.root)})):
+        for patch in (mock.patch.object(release, "verify_release", return_value=self.source),
+                      mock.patch.object(release, "toolchain_identity", return_value="test toolchain"),
+                      mock.patch.dict(release.os.environ, {"FLEXPART_DATA_ROOT": str(self.root)})):
             patch.start()
             self.addCleanup(patch.stop)
-        self.identity = cache.release_identity(self.project, self.selection, self.checkout,
+        self.identity = release.release_identity(self.project, self.selection, self.checkout,
                                                self.image, "test toolchain")
         self.status = self.root / "status.json"
-        self.directory = (cache.shared_cache(self.project) / f"flexpart-{self.selection.version}"
+        self.directory = (release.shared_cache(self.project) / f"flexpart-{self.selection.version}"
                           / self.identity["cache_key"])
 
     def prepare(self, status=None):
-        cache.prepare_release(self.project, self.selection, self.checkout, status or self.status,
+        release.prepare_release(self.project, self.selection, self.checkout, status or self.status,
                               image=self.image)
 
     @staticmethod
@@ -263,10 +264,10 @@ class QualifiedReleaseCacheTest(unittest.TestCase):
         (directory / "build.log").write_text("complete build")
 
     def test_isolated_cache_rejects_mixed_version_profile_and_damaged_artifacts(self):
-        with mock.patch.object(cache, "compile_release", side_effect=self.compile_fixture):
+        with mock.patch.object(release, "compile_release", side_effect=self.compile_fixture):
             self.prepare()
-        self.assertTrue(cache.valid_release(self.directory, self.identity))
-        historical = cache.resolve_reference("historical", version="11.1", root=self.project)
+        self.assertTrue(release.valid_release(self.directory, self.identity))
+        historical = release.resolve_reference("historical", version="11.1", root=self.project)
         for key, wrong in {
             "oracle_commit": historical.pinned_commit,
             "reference_version": historical.version,
@@ -275,21 +276,21 @@ class QualifiedReleaseCacheTest(unittest.TestCase):
             "docker_image_id": "sha256:different-image",
         }.items():
             with self.subTest(key=key):
-                self.assertFalse(cache.valid_release(self.directory, dict(self.identity, **{key: wrong})))
+                self.assertFalse(release.valid_release(self.directory, dict(self.identity, **{key: wrong})))
         for name in ("artifacts/FLEXPART", "artifacts/reference.o", "artifacts/reference.mod",
                      "libraries.sha256", "build.log"):
             with self.subTest(name=name):
                 artifact = self.directory / name
                 original = artifact.read_bytes()
                 artifact.unlink()
-                self.assertFalse(cache.valid_release(self.directory, self.identity))
+                self.assertFalse(release.valid_release(self.directory, self.identity))
                 artifact.write_bytes(b"stale 11.1 bytes")
-                self.assertFalse(cache.valid_release(self.directory, self.identity))
+                self.assertFalse(release.valid_release(self.directory, self.identity))
                 artifact.write_bytes(original)
 
     def test_parallel_prepares_publish_once(self):
         second_status = self.root / "peer.json"
-        with mock.patch.object(cache, "compile_release", side_effect=self.compile_fixture) as compile:
+        with mock.patch.object(release, "compile_release", side_effect=self.compile_fixture) as compile:
             with ThreadPoolExecutor(max_workers=2) as executor:
                 first = executor.submit(self.prepare)
                 second = executor.submit(self.prepare, second_status)
@@ -307,16 +308,16 @@ class QualifiedReleaseCacheTest(unittest.TestCase):
             self.compile_fixture(checkout, directory, identity, toolchain)
             raise subprocess.CalledProcessError(1, ["make"])
 
-        with mock.patch.object(cache, "compile_release", side_effect=failed_compile):
+        with mock.patch.object(release, "compile_release", side_effect=failed_compile):
             with self.assertRaises(subprocess.CalledProcessError):
                 self.prepare()
         self.assertFalse(self.status.exists())
         self.assertFalse(self.directory.exists())
-        self.assertFalse(cache.valid_release(self.directory, self.identity))
+        self.assertFalse(release.valid_release(self.directory, self.identity))
 
 
 class QualifiedSourceTest(unittest.TestCase):
-    @mock.patch.dict(cache.os.environ, {"GIT_CONFIG_COUNT": "0"})
+    @mock.patch.dict(release.os.environ, {"GIT_CONFIG_COUNT": "0"})
     def test_release_verifier_rejects_dirty_ignored_and_wrong_tag(self):
         with tempfile.TemporaryDirectory() as temporary:
             checkout = Path(temporary)
@@ -332,26 +333,26 @@ class QualifiedSourceTest(unittest.TestCase):
             subprocess.run(git + ["tag", "v11.2"], check=True)
             manifest = {
                 "pinned_tag": "v11.2", "license": "GPL-3.0-or-later",
-                "license_sha256": cache.sha256(license_path),
+                "license_sha256": release.sha256(license_path),
             }
             manifest_path = checkout / ".git/oracle-pin.json"
             manifest_path.write_text(json.dumps(manifest))
-            selection = cache.ReferenceSelection("target", "11.2", cache.git_head(checkout),
+            selection = release.ReferenceSelection("target", "11.2", release.git_head(checkout),
                                                  manifest_path, "digest", "11.1", "11.2")
-            self.assertTrue(cache.verify_release(selection, checkout)["pristine"])
+            self.assertTrue(release.verify_release(selection, checkout)["pristine"])
             ignored = checkout / "stale.o"
             ignored.write_text("invalid")
             with self.assertRaisesRegex(ValueError, "pristine"):
-                cache.verify_release(selection, checkout)
+                release.verify_release(selection, checkout)
             ignored.unlink()
             original = license_path.read_bytes()
             license_path.write_text("dirty")
             with self.assertRaisesRegex(ValueError, "pristine"):
-                cache.verify_release(selection, checkout)
+                release.verify_release(selection, checkout)
             license_path.write_bytes(original)
             subprocess.run(git + ["tag", "-d", "v11.2"], check=True, capture_output=True)
             with self.assertRaises(subprocess.CalledProcessError):
-                cache.verify_release(selection, checkout)
+                release.verify_release(selection, checkout)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,16 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Prepared ERA5 winds on the frozen M1 support (#294)
+
+The paired comparison detects prepared U/V/W differences against FLEXPART 11.1
+for M1-ERA5-DET-277. Native winds, geometric W before remapping and the
+zero-slope W comparison meet their existing checks. Some remapped U/V and
+both directional W slope contributions exceed the prepared velocity policy.
+See the [prepared wind study](research/m1-prepared-wind-294.md) for the
+paired evidence and the scope of the comparison. The production calculation
+is unchanged.
+
 ## Stage-local regional Petterssen X scaling (#286)
 
 `ForwardXDisplacementScaling::StageLocalLatitude` adopts the FLEXPART 11.1

@@ -56,9 +56,9 @@ def original_stream(path):
     return ps, terrain, omega, pc, zc, pi, zi
 
 
-def candidate_identities(candidate, device, support_path):
+def candidate_identities(candidate, device, support_path, schema="flexpart-gpu.m1-candidate-geometry-observation.v1"):
     """Join the actual #30 objects and uploads to the archived resident input identities."""
-    replay.require(candidate["schema"] == "flexpart-gpu.m1-candidate-geometry-observation.v1"
+    replay.require(candidate["schema"] == schema
                    and candidate["adapter"] == device["adapter"]
                    and candidate["input"] == device["input"]
                    and candidate["target"]["height_sha256"] == device["target"]["height_sha256"]

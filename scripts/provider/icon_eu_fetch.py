@@ -18,7 +18,10 @@ byte-identical inputs (for example from a private archive mirror passed via
 Request version 1 addresses the legacy ``grib/<HH>/<var>/<name>.grib2.bz2``
 tree. Version 2 (layout ``dwd-v1``, added for #244) addresses the DWD tree
 ``<base>/<VAR>/r/<YYYY-MM-DDTHH:00>/s/PT<HHH>H00M.grib2``, which serves plain
-GRIB2; its manifest records ``bz2_*`` as ``null``.
+GRIB2; its manifest records ``bz2_*`` as ``null``. Version 3 (also ``dwd-v1``,
+added for #302) additionally addresses model-level groups in
+``<base>/<VAR>/lvt1/<typeOfFirstFixedSurface>/lv1/<level>/r/<cycle>/s/...``;
+its single-level groups expand exactly as in version 2.
 
 Usage::
 
@@ -34,6 +37,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 
@@ -43,6 +47,8 @@ PRODUCT_PREFIX = "icon-eu_europe_regular-lat-lon"
 KINDS = ("time-invariant", "model-level", "pressure-level", "single-level")
 V1_LAYOUT = "dwd-v1"
 TIMEOUT_SECONDS = 120
+TRANSPORT_ATTEMPTS = 4
+RETRY_DELAY_SECONDS = 5
 
 
 class FetchError(RuntimeError):
@@ -75,17 +81,44 @@ def v1_path(cycle, variable, step):
     return f"{cycle}/{variable}/PT{step:03d}H00M.grib2"
 
 
+def v1_level_path(cycle, variable, level, step):
+    """Relative path of one ``dwd-v1`` model-level message: ``<cycle>/<VAR>/L<lll>/PT<HHH>H00M.grib2``."""
+    return f"{cycle}/{variable}/L{level:03d}/PT{step:03d}H00M.grib2"
+
+
+# Only the generalized vertical height coordinate (GRIB2 code table 4.5 value
+# 150) carries ICON-EU model and half levels in the dwd-v1 tree.
+V1_MODEL_LEVEL_TYPES = (150,)
+
+
 def expand_v1_request(request):
-    """Expand a version-2 ``dwd-v1`` request; only single-level groups are defined there."""
+    """Expand a ``dwd-v1`` request. Version 2 defines single-level groups only;
+    version 3 adds model-level groups with an explicit level type and levels."""
     base_url = request["base_url"].rstrip("/")
     entries = []
     for group in request["groups"]:
-        if group["kind"] != "single-level" or group.get("levels") is not None:
+        model_level = request["version"] == 3 and group["kind"] == "model-level"
+        if not model_level and (group["kind"] != "single-level" or group.get("levels") is not None):
             raise FetchError("dwd-v1 requests support single-level groups only")
         cycle = group.get("cycle", request["cycle"])
         if len(cycle) != 10 or not cycle.isdigit():
             raise FetchError(f"malformed cycle {cycle!r}")
         stamp = f"{cycle[:4]}-{cycle[4:6]}-{cycle[6:8]}T{cycle[8:10]}%3A00"
+        if model_level:
+            level_type = group.get("level_type")
+            if level_type not in V1_MODEL_LEVEL_TYPES or group.get("levels") is None:
+                raise FetchError("dwd-v1 model-level groups need level_type 150 and levels")
+            levels = expand_levels(group["levels"])
+            if not levels or min(levels) < 1:
+                raise FetchError("dwd-v1 model levels are 1-based")
+            for variable in group["variables"]:
+                for level in levels:
+                    for step in group["steps"]:
+                        url = (f"{base_url}/{variable}/lvt1/{level_type}/lv1/{level}"
+                               f"/r/{stamp}/s/PT{step:03d}H00M.grib2")
+                        relative = v1_level_path(cycle, variable, level, step)
+                        entries.append((url, os.path.join(*relative.split("/"))))
+            continue
         for variable in group["variables"]:
             for step in group["steps"]:
                 url = f"{base_url}/{variable}/r/{stamp}/s/PT{step:03d}H00M.grib2"
@@ -97,11 +130,11 @@ def expand_v1_request(request):
 
 def expand_request(request):
     """Expand the request into ``(url, relative path)`` pairs, rejecting malformed groups."""
-    if request.get("schema") != REQUEST_SCHEMA or request.get("version") not in (1, 2):
+    if request.get("schema") != REQUEST_SCHEMA or request.get("version") not in (1, 2, 3):
         raise FetchError("unsupported sample-request schema/version")
-    if request["version"] == 2:
+    if request["version"] in (2, 3):
         if request.get("layout") != V1_LAYOUT:
-            raise FetchError("version-2 requests must declare the dwd-v1 layout")
+            raise FetchError(f"version-{request['version']} requests must declare the dwd-v1 layout")
         return expand_v1_request(request)
     if "layout" in request:
         raise FetchError("version-1 requests use the legacy layout only")
@@ -130,16 +163,28 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def download(url):
-    """Return body and HTTP metadata; any HTTP/transport error or short read is fatal."""
-    try:
-        with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
-            body = response.read()
-            length = response.headers.get("Content-Length")
-            last_modified = response.headers.get("Last-Modified")
-            status = response.status
-    except (urllib.error.URLError, OSError) as error:
-        raise FetchError(f"{url}: {error}") from error
+def download(url, attempts=TRANSPORT_ATTEMPTS):
+    """Return body and HTTP metadata; an HTTP error or short read is fatal.
+
+    Only a transport failure (connection reset or timeout, no HTTP status) is
+    retried, at most ``attempts`` times in total, because a large bounded fetch
+    otherwise fails on one dropped connection. An HTTP status error, such as an
+    expired cycle (404), is never retried.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(url, timeout=TIMEOUT_SECONDS) as response:
+                body = response.read()
+                length = response.headers.get("Content-Length")
+                last_modified = response.headers.get("Last-Modified")
+                status = response.status
+            break
+        except urllib.error.HTTPError as error:
+            raise FetchError(f"{url}: {error}") from error
+        except (urllib.error.URLError, OSError) as error:
+            if attempt == attempts:
+                raise FetchError(f"{url}: {error}") from error
+            time.sleep(RETRY_DELAY_SECONDS * attempt)
     if status != 200 or (length is not None and int(length) != len(body)):
         raise FetchError(f"{url}: status {status}, length {length} vs {len(body)}")
     return body, last_modified
@@ -223,8 +268,8 @@ def main(argv=None):
     # so a CRLF checkout of the same request binds the same manifest.
     with open(args.request, "rb") as handle:
         request_bytes = handle.read().replace(b"\r\n", b"\n")
-    if request["version"] == 2:
-        # v2 datasets carry their request, so consumers can bind it to the manifest.
+    if request["version"] in (2, 3):
+        # v2/v3 datasets carry their request, so consumers can bind it to the manifest.
         with open(os.path.join(args.output, "sample-request.json"), "wb") as handle:
             handle.write(request_bytes)
     manifest = {

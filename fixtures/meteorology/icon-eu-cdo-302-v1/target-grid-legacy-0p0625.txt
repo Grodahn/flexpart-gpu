@@ -1,0 +1,13 @@
+# CDO grid description: flexpart-gpu ICON-EU regular target, version 1 (#302).
+# Reproduces the point geometry of the withdrawn DWD ICON-EU regular lat-lon
+# export audited by #230 (GRIB2 template 3.0, Ni x Nj = 1377 x 657, 0.0625 deg,
+# first point 29.5 N / 336.5 E = -23.5 E, last 70.5 N / 62.5 E, scanning mode 64).
+# Values are cell-centre points; CDO derives cell bounds at +-0.03125 deg.
+# Longitudes are in [-180, 180); latitudes ascend (south row first, i fastest).
+gridtype = lonlat
+xsize    = 1377
+ysize    = 657
+xfirst   = -23.5
+xinc     = 0.0625
+yfirst   = 29.5
+yinc     = 0.0625

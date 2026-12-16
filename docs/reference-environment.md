@@ -1,10 +1,75 @@
 # FLEXPART 11.1 reference environment (RISK-03.3G-01)
 
-This document defines the reproducible oracle setup behind every
-`flexpart-gpu` vs Fortran comparison. The normative oracle is **FLEXPART
-v11.1** at the pinned commit in `reference/flexpart-11.1.json`. The upstream
-repository is read-only for this project: it is never modified, and no
-issues or pull requests are filed there from this work.
+This document describes the established FLEXPART 11.1 execution environment
+and the reference selection contract for migration to 11.2 (#316/#317).
+The upstream repository is read-only for this project: it is never modified,
+and no issues or pull requests are filed there from this work.
+
+## Reference selection during migration
+
+FLEXPART v11.2 is the new scientific migration target. The upstream
+[tag list](https://gitlab.phaidra.org/flexpart/flexpart/-/tags) and its
+full commit link were checked on 2026-12-16. The exact source identity
+is stored in [the 11.2 pin](../reference/flexpart-11.2.json).
+The [selection registry](../reference/flexpart-selection.json) distinguishes
+the target (11.2), the current active legacy execution reference (11.1),
+and the explicitly replayable historical reference (11.1). Selection does
+not certify a build, runtime profile, seed strategy, or scientific result.
+
+```bash
+python scripts/oracle_reference.py target
+python scripts/oracle_reference.py active
+python scripts/oracle_reference.py historical --version 11.1
+python scripts/test_oracle_reference.py
+```
+
+The standard-library selector requires one of these explicit modes.
+It validates all registered per-release pins, rejects duplicate identities,
+unknown versions and conflicting requests, and never resolves a floating
+tag or falls back to another reference. Full SHA-1 values live in the
+per-release pin files. The JSON result names the selected version, pinned
+commit, manifest path and SHA-256, active/target versions, and the migration
+state. Its status is `REFERENCE_IDENTITY_ONLY`, not PASS.
+
+Existing manifest-aware consumers can take the resolved path directly,
+for example the existing pristine-checkout verifier:
+
+```bash
+manifest="$(python scripts/oracle_reference.py target --format manifest-path)" || exit 1
+cargo run --bin reference-check -- verify --checkout ../flexpart-11.2 --manifest "$manifest"
+```
+
+This does not build or execute 11.2. The legacy runner, bundled Rust default,
+and CI below still explicitly use 11.1; #318 owns version-bound build and
+execution, #323 owns the new stochastic profile, and #327 owns actual
+default activation. Do not feed the source-only 11.2 pin to an unmodified
+11.1 runtime/profile consumer or relabel its outputs.
+
+The Python API in [oracle_reference.py](../scripts/oracle_reference.py)
+provides `resolve_reference(mode, version=...)`, the immutable
+`ReferenceSelection`, `require_identity(selection, version=..., pinned_commit=...)`
+and `require_run_reference(selection, document)`. The last function checks
+the expected #53 oracle summary commit and oracle-bound execution revisions;
+it does not replace the existing #53 integrity, artifact-byte and coverage
+verification. Use it in addition to those checks before scoring.
+
+```bash
+python scripts/oracle_reference.py target --check-run-manifest path/to/run_manifest.json
+```
+
+This identity-only check rejects a 11.1 manifest selected as 11.2, including
+a changed summary with stale execution revisions. A correct reference identity
+is necessary but not sufficient for artifact attribution. The selected pin
+SHA-256 and exact commit must enter the existing #51/#53 case/input and
+execution binding; the oracle revision, executable hash and qualified
+execution profile remain in the existing run identity. #318 must include the
+pin digest, source revision, build profile and toolchain/image identity in
+the versioned build cache and keep outputs separate. No new run schema is
+introduced here. The 11.2 pin deliberately omits an unverified execution
+profile. Historical pin and evidence bytes are unchanged.
+
+The remainder of this document is the established **11.1** setup and its
+historical execution evidence, not a qualification of 11.2.
 
 ## 1. Fetch the unmodified oracle sources
 

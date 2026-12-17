@@ -1,0 +1,150 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  },
+  "run_id": "b1ac4ad5c92b9b80ce5511e584391a7be7a3aca6399d251517d11397fdf61f0a",
+  "created_utc": "2026-12-17T07:03:14Z",
+  "cases": [
+    {
+      "case_id": "PHYS-SETTLING-035",
+      "case_manifest_sha256": "540cf4da3dc4df4d7b5a9bdee78a3af9fd38f2a912da1b4c38a5fe31baa4da9d",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/settling/canonical-vectors-v2.json"
+    }
+  ],
+  "candidate": {},
+  "oracle": {
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "worktree_dirty": false,
+    "strategy": null
+  },
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "executions": [
+    {
+      "execution_id": "fde8f273ed6302064a951816782034fa714114412761ab4788bb235f19395572",
+      "role": "oracle",
+      "case_id": "PHYS-SETTLING-035",
+      "case_manifest_sha256": "540cf4da3dc4df4d7b5a9bdee78a3af9fd38f2a912da1b4c38a5fe31baa4da9d",
+      "case_schema_version": 2,
+      "realization": {},
+      "candidate_revision": null,
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "oracle_kind": "pristine-oracle",
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_strategy": null,
+      "runtime_adapter": null,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "inputs_sha256": {
+        "PHYS-SETTLING-035/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+        "PHYS-SETTLING-035/case.json": "540cf4da3dc4df4d7b5a9bdee78a3af9fd38f2a912da1b4c38a5fe31baa4da9d",
+        "PHYS-SETTLING-035/generate_settling_oracle_v2.py": "92836e13646a634476bf9bf0cb5e2c87ac3f0c83bbc8d7bff8ac74e5ea95cf0a",
+        "PHYS-SETTLING-035/inputs.txt": "dfa308db07f6eb7664c008d022feb003424bda89273370bb96c2fc3a3e796359",
+        "PHYS-SETTLING-035/reference.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+        "PHYS-SETTLING-035/settling_routine_11_2.f90": "6b163c2733e1f2cf13bf8f5a03b6e2f4463a9492f86dec01b53ef767e2300618",
+        "PHYS-SETTLING-035/settling_sampling_probe.f90": "b6fb1ba287636315f459f1992ef19981395fd06a921f94086f89bc00e66b8345"
+      },
+      "outputs_sha256": {
+        "PHYS-SETTLING-035/oracle-output-v2.txt": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48",
+        "PHYS-SETTLING-035/oracle-v2-reproducibility.json": "8ea22ac57626f15bd17f5401a11885979f62cd26aeabbca5f97a9c968d1a804a",
+        "PHYS-SETTLING-035/oracle-v2.json": "46c791be3f9fade6c1e8c86354cace5ca5232faef8ddeb1b7e2d198d3f7f55cb",
+        "PHYS-SETTLING-035/sampling-probe-v2.txt": "85f85dc3dc5524e486f6f9f7dbff7785a3f6ec078c0784b24810a707c8a01d15",
+        "PHYS-SETTLING-035/sampling-semantics-v2.json": "e0be687a524fc83297951158c386b1f227d4ec65f7a26cdd2a86749930169568"
+      },
+      "attribution": "VERIFIED"
+    }
+  ],
+  "artifacts": {
+    "inputs": {
+      "PHYS-SETTLING-035/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "PHYS-SETTLING-035/case.json": "540cf4da3dc4df4d7b5a9bdee78a3af9fd38f2a912da1b4c38a5fe31baa4da9d",
+      "PHYS-SETTLING-035/generate_settling_oracle_v2.py": "92836e13646a634476bf9bf0cb5e2c87ac3f0c83bbc8d7bff8ac74e5ea95cf0a",
+      "PHYS-SETTLING-035/inputs.txt": "dfa308db07f6eb7664c008d022feb003424bda89273370bb96c2fc3a3e796359",
+      "PHYS-SETTLING-035/reference.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "PHYS-SETTLING-035/settling_routine_11_2.f90": "6b163c2733e1f2cf13bf8f5a03b6e2f4463a9492f86dec01b53ef767e2300618",
+      "PHYS-SETTLING-035/settling_sampling_probe.f90": "b6fb1ba287636315f459f1992ef19981395fd06a921f94086f89bc00e66b8345"
+    },
+    "outputs": {
+      "PHYS-SETTLING-035/oracle-output-v2.txt": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48",
+      "PHYS-SETTLING-035/oracle-v2-reproducibility.json": "8ea22ac57626f15bd17f5401a11885979f62cd26aeabbca5f97a9c968d1a804a",
+      "PHYS-SETTLING-035/oracle-v2.json": "46c791be3f9fade6c1e8c86354cace5ca5232faef8ddeb1b7e2d198d3f7f55cb",
+      "PHYS-SETTLING-035/sampling-probe-v2.txt": "85f85dc3dc5524e486f6f9f7dbff7785a3f6ec078c0784b24810a707c8a01d15",
+      "PHYS-SETTLING-035/sampling-semantics-v2.json": "e0be687a524fc83297951158c386b1f227d4ec65f7a26cdd2a86749930169568"
+    }
+  },
+  "attribution": {
+    "state": "PARTIAL",
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      },
+      {
+        "name": "case.case_manifest_sha256",
+        "reason": "direct routine probe: no #51 corpus case; bound to the probe's canonical input document"
+      }
+    ],
+    "notes": [
+      "Direct original routine probe linked to the qualified target build; oracle only.",
+      "Successor of fixtures/settling/oracle-v1.json (11.1, immutable)."
+    ]
+  },
+  "layout": {
+    "version": 1,
+    "base": "fixtures",
+    "run_dir": "fixtures/settling",
+    "non_overwriting": true
+  },
+  "execution_receipt": {
+    "status": "ORACLE_PROBE_EXECUTED",
+    "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "build_origin": "cache",
+    "flexpart_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "source": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "exit_code": 0,
+    "runtime_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OMP_THREAD_LIMIT": "1",
+      "OMP_DYNAMIC": "FALSE",
+      "OMP_NESTED": "FALSE",
+      "OMP_MAX_ACTIVE_LEVELS": "1",
+      "OMP_SCHEDULE": "static",
+      "OMP_PROC_BIND": "FALSE",
+      "OMP_WAIT_POLICY": "PASSIVE"
+    }
+  }
+}

@@ -88,7 +88,7 @@ handoff](oracle-stochastic-identity-11.2.md).
 | REQUIRES_CONTRACT | 4 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
-| REGENERATED | 7 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #332 and #335 |
+| REGENERATED | 13 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #322, #332 and #335 |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
@@ -227,6 +227,12 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | BENCH-EARLY-V2 | benchmark | #199, #225 | REGENERATE | #324 / 324-D |
 | BENCH-EARLY-HIST | benchmark | #199, #225 | HISTORICAL_ONLY | historical |
 | BENCH-LEGACY-HIST | benchmark | #46, #116 | HISTORICAL_ONLY | historical |
+| PHYS-SETTLING-035-V2 | direct_routine_oracle | #10, #35, #322 | REGENERATED | #322 / 322-B |
+| PHYS-TOP-180-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
+| PHYS-TOP-213-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
+| PHYS-STOP-203-V2 | source_decision | #203, #322 | REGENERATED | #322 / 322-A |
+| PHYS-LEDGER-038-V2 | source_decision | #38, #322 | REGENERATED | #322 / 322-C |
+| PHYS-DEPO-INV-114-V2 | source_decision | #114, #322 | REGENERATED | #322 / 322-C |
 
 ### Work lists
 
@@ -245,9 +251,9 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #322
 
-- **322-A** (in ticket): Transport top boundary, settling-stop and precision contracts. Families: PHYS-TOP-180, PHYS-TOP-213, PHYS-STOP-203, PHYS-PREC-204.
-- **322-B** (in ticket): Settling routine oracle. Families: PHYS-SETTLING-035.
-- **322-C** (in ticket): Mass-ledger and deposition source crosswalks. Families: PHYS-LEDGER-038, PHYS-DEPO-INV-114.
+- **322-A** (in ticket): Transport top boundary, settling-stop and precision contracts. Families: PHYS-TOP-180, PHYS-TOP-213, PHYS-STOP-203, PHYS-PREC-204, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2.
+- **322-B** (in ticket): Settling routine oracle. Families: PHYS-SETTLING-035, PHYS-SETTLING-035-V2.
+- **322-C** (in ticket): Mass-ledger and deposition source crosswalks. Families: PHYS-LEDGER-038, PHYS-DEPO-INV-114, PHYS-LEDGER-038-V2, PHYS-DEPO-INV-114-V2.
 
 #### #323
 

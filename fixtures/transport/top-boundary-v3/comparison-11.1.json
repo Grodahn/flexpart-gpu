@@ -1,0 +1,26 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.top-boundary-legacy-comparison",
+    "version": 1
+  },
+  "purpose": "Explains whether the 11.2 regeneration changed the 11.1 expectations.",
+  "experiments": {
+    "direct-180": {
+      "legacy_fixture": "fixtures/transport/top-boundary-v1",
+      "legacy_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+      "raw_bytes_identical": {
+        "output.txt": true
+      },
+      "decoded_science_identical": true
+    },
+    "flagged-213": {
+      "legacy_fixture": "fixtures/transport/top-boundary-v2",
+      "legacy_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+      "raw_bytes_identical": {
+        "output.txt": true,
+        "output-unwrapped.txt": true
+      },
+      "decoded_science_identical": true
+    }
+  }
+}

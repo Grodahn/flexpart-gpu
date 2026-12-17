@@ -111,7 +111,7 @@ Choose the subdomain; do not run every row for one field edit.
 
 - Focused required device proof: `cargo test --test meteorology_resident -- --nocapture --test-threads=1`; [test](../../tests/meteorology_resident.rs). Missing adapters fail.
 - Evidence: `target/ci-gate/meteorology-resident/report.json` records source/grid/#30 identities, split inputs, capacities/prefixes, stages, status, adapter and one-submission/no-intermediate-D2H proof. Tests gate fixture writes on-device and compare fatal-state bytes.
-- Scientific gates remain the existing horizontal/vertical/temporal rows above, using their pinned oracles and unchanged tolerances. [Software CI](../../.github/workflows/software-wgpu.yml) requires this chain and those existing gates. This is #171 composition evidence, not #112â€“#115 migration or a new parity claim.
+- Scientific gates remain the existing horizontal/vertical/temporal rows above, using their pinned oracles and unchanged tolerances. [Software CI](../../.github/workflows/software-wgpu.yml) requires this chain and those existing gates. This is #171 composition evidence, not #112Ã¢â‚¬â€œ#115 migration or a new parity claim.
 
 ## Vertical geometry
 
@@ -252,7 +252,7 @@ Choose the artifact contract being changed.
 - Reference selection (#317): `python scripts/test_oracle_reference.py` (explicit target/active/historical selection, wrong version/commit, missing pin and stale run-reference controls; identity only).
 - Original stochastic identity (#323): `python scripts/test_oracle_seedable_release.py` and the [35-invocation qualification experiment](../oracle-stochastic-identity-11.2.md#reproduction-and-handoff). Original execution identity only.
 - Reference inventory (#319): `python scripts/reference_inventory.py` (lock: coverage, consumers, reference identity, ownership and scan receipt) and `python scripts/test_reference_inventory.py` (missing artifact/consumer, duplicate ownership, invalid identity, historical relabel and stale receipt controls). Refresh with `render`/`receipt` only after updating the owning family.
-- Original corpus migration (#324): `python scripts/check_corpus_reference_11_2.py` (shared original inputs/outputs and receipt coverage) and `python scripts/test_check_corpus_reference_11_2.py` (offline negative controls).
+- Original corpus migration (#324): `python scripts/check_corpus_reference_11_2.py` (shared original inputs/outputs and receipt coverage) and `python scripts/test_check_corpus_reference_11_2.py` (offline negative controls). #335 adds `python scripts/check_corpus_stochastic_11_2.py` and `python scripts/test_check_corpus_stochastic_11_2.py` for the shared native outputs, exact case/seed admission and negative controls.
 - Focused wrapper: `python scripts/test_agent_validation.py`.
 - Input equivalence: `python scripts/corpus/test_audit_corpus_inputs.py`.
 - Corpus manifest: `python scripts/corpus/test_write_corpus_manifest_v1.py`; shared provenance: `python scripts/provenance/test_run_provenance.py`.

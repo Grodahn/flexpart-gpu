@@ -1,0 +1,8 @@
+{
+  "status": "NEGATIVE_CONTROLS_REJECTED",
+  "requested_out_of_range": "81",
+  "shared_directories": {
+    "reject-81": "Target/corpus/oracle-releases/11.2-seedable/run.3CtMaVeY",
+    "missing-seed": "Target/corpus/oracle-releases/11.2/run.sQTBWrAe"
+  }
+}

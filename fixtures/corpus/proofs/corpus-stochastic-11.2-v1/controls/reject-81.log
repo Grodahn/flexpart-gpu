@@ -1,0 +1,5 @@
+[0;32m[INFO][0m  Oracle execution evidence: D:/Dev/FLEXPART-GPU/Target/corpus/oracle-releases/11.2-seedable/run.3CtMaVeY
+Oracle 11.2 build cache: REUSED (D:\Dev\FLEXPART-GPU\Target\oracle-cache\flexpart-11.2\922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5)
+
+[0;34m=== Step: Oracle run WIND-UNI-002-FP112 ===[0m
+ORACLE_INVALID_IDENTITY_REJECTED: D:\dev\FLEXPART-GPU\Target\corpus\oracle-releases\11.2-seedable\run.3CtMaVeY\oracle\WIND-UNI-002-FP112\rejection.json

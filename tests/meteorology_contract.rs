@@ -3,7 +3,11 @@ use flexpart_gpu::meteorology::{
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{fs, process::Command};
+use std::{
+    fs,
+    io::{Seek, Write},
+    process::Command,
+};
 
 #[path = "meteorology_contract/terrain_following.rs"]
 mod terrain_following;
@@ -346,6 +350,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
     // (including platform line endings) because the run manifests hash them.
     let exact_original_evidence = |path: &str| {
         path.starts_with("fixtures/corpus/proofs/corpus-11.2-v1/")
+            || path.starts_with("fixtures/corpus/proofs/corpus-stochastic-11.2-v1/")
             || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
             || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")
     };
@@ -371,22 +376,26 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         .collect();
     assert!(!text_paths.is_empty());
 
-    let mut command = Command::new("git");
-    command
+    // The full reference inventory exceeds the Windows command-line limit.
+    // Feed the tracked paths through a file so Git can inspect every fixture.
+    let mut input = tempfile::tempfile().expect("create fixture path input");
+    for path in text_paths.iter().chain(&original_paths) {
+        writeln!(input, "{path}").expect("write fixture path input");
+    }
+    input.rewind().expect("rewind fixture path input");
+    let attributes = Command::new("git")
         .args([
             "-c",
             &safe_directory,
             "-c",
             "core.autocrlf=true",
             "check-attr",
+            "--stdin",
             "text",
             "eol",
-            "--",
         ])
-        .args(&text_paths)
-        .args(&original_paths)
-        .current_dir(repository);
-    let attributes = command
+        .stdin(input)
+        .current_dir(repository)
         .output()
         .expect("git must be available to resolve fixture attributes");
     assert!(

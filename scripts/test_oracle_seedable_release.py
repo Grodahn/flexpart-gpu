@@ -1,0 +1,132 @@
+"""Focused #323 stochastic identity, source-scope and provenance controls."""
+import copy
+import dataclasses
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+import oracle_seedable_release as seedable
+from oracle_reference import resolve_reference
+from audit_oracle_stochastic_11_2 import native_view
+from write_oracle_run_manifest import provenance, validate_runtime_profile
+from oracle_build_cache import sha256
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class StochasticReleaseTests(unittest.TestCase):
+    def test_contract_and_distinct_initialization_domain(self):
+        selection = resolve_reference("target", root=ROOT)
+        contract, patch = seedable.contract(ROOT, selection)
+        self.assertTrue(patch.is_file())
+        self.assertEqual(contract["canonical_identity"]["maximum"], 80)
+        proof = seedable.state_proof()
+        self.assertEqual(len(proof), 3 * 81)
+        self.assertEqual(len(set(proof.values())), len(proof))
+        with self.assertRaises(ValueError):
+            seedable.contract(ROOT, dataclasses.replace(selection, version="11.1"))
+        with self.assertRaises(ValueError):
+            seedable.contract(ROOT, dataclasses.replace(selection, pinned_commit="0" * 40))
+
+    def test_invalid_spellings_and_state_marker(self):
+        for value in ("", "0", "81", "-1", "+1", "01", " 1", "1 ", "abc", True, 1.0):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                seedable.requested_state(value)
+        self.assertEqual(seedable.requested_state(None)["rannumb_table_idummy"], -320)
+        self.assertEqual(seedable.requested_state("80")["iseed1"], [-87])
+        log = "VALIDATION_RNG_INITIAL_STATE -10 -91 -323\n"
+        self.assertEqual(seedable.verify_applied(log, "3")["requested_identity"], 3)
+        for forged in ("", log + log, log.replace("-323", "-320")):
+            with self.assertRaises(ValueError):
+                seedable.verify_applied(forged, "3")
+        with self.assertRaises(ValueError):
+            seedable.verify_applied(log, "4")
+
+    def test_source_diff_rejects_unexpected_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            before = "a src/FLEXPART.f90\nb src/random_mod.f90\nc src/advance_mod.f90\n"
+            after = "d src/FLEXPART.f90\ne src/random_mod.f90\nc src/advance_mod.f90\n"
+            (path / "source-before.sha256").write_text(before)
+            (path / "source-after.sha256").write_text(after)
+            self.assertEqual(set(seedable.verify_source_changes(path)), seedable.PATCH_FILES)
+            (path / "source-after.sha256").write_text(after.replace("c src/", "f src/"))
+            with self.assertRaises(ValueError):
+                seedable.verify_source_changes(path)
+
+    def test_runtime_profile_rejects_changed_thread_count(self):
+        selection = resolve_reference("target", root=ROOT)
+        env = json.loads(selection.manifest_path.read_bytes())["execution_profile"]["runtime_environment"]
+        self.assertEqual(validate_runtime_profile(selection.manifest_path, env)["execution_profile"]["id"],
+                         "flexpart-11.2-single-thread")
+        env["OMP_NUM_THREADS"] = "2"
+        with self.assertRaisesRegex(ValueError, "OMP_NUM_THREADS"):
+            validate_runtime_profile(selection.manifest_path, env)
+
+    def test_case_api_refuses_ambiguous_request_before_build(self):
+        command = [sys.executable, str(ROOT / "scripts/write_oracle_run_manifest.py"),
+                   "qualified-corpus", "--case", "WIND-UNI-002",
+                   "--build-status", "missing.json", "--run-directory", "unused",
+                   "--evidence", "unused"]
+        for args, message in ((["--seed=3"], "seed is permitted"),
+                              (["--seedable-mode", "identity"], "missing requested"),
+                              (["--seedable-mode", "identity", "--seed=81"], "outside qualified range"),
+                              (["--seedable-mode", "default", "--seed=1"], "seed is permitted")):
+            result = subprocess.run(command + args, capture_output=True, text=True, cwd=ROOT)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(message, result.stderr)
+
+    def test_versioned_original_execution_receipts(self):
+        proof = ROOT / "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1"
+        report = json.loads((proof / "report.json").read_bytes())
+        self.assertEqual(report["verdict"], "STOCHASTIC_EXECUTION_IDENTITY_QUALIFIED")
+        self.assertEqual(report["contract_sha256"], sha256(ROOT / seedable.CONTRACT))
+        self.assertEqual(report["audit_script_sha256"], sha256(ROOT / "scripts/audit_oracle_stochastic_11_2.py"))
+        self.assertEqual(report["netcdf_reader_sha256"], sha256(ROOT / "scripts/corpus/inspect_oracle_netcdf.py"))
+        self.assertEqual(report["netcdf_inspection_sha256"], sha256(proof / "native-netcdf.json"))
+        self.assertEqual(len(report["runs"]), 25)
+        self.assertEqual(len(report["invalid_identity_rejections"]), 10)
+        self.assertTrue(all(r["exit_code"] == 1 for r in report["invalid_identity_rejections"]))
+        self.assertEqual(len({r["path"] for r in report["runs"]}), 25)
+        self.assertEqual(report["distinct_initial_state_table_sha256"], seedable.state_proof())
+        for run in report["runs"]:
+            receipt = run["receipt"]
+            provenance.verify_manifest_integrity(receipt)
+            record, = receipt["executions"]
+            self.assertEqual(record["oracle_revision"], report["reference"])
+            self.assertEqual(record["oracle_profile"], {"id": "flexpart-11.2-single-thread", "version": 1})
+            self.assertEqual(record["outputs_sha256"][f"{run['case']}/oracle_summary.json"],
+                             run["summary_sha256"])
+            for name, digest in run["raw"].items():
+                self.assertEqual(record["outputs_sha256"][f"{run['case']}/raw/{name}"], digest)
+            if record["oracle_kind"] == seedable.KIND:
+                self.assertEqual(record["oracle_strategy"]["applied_state"],
+                                 seedable.requested_state(run["seed"]))
+                self.assertEqual(record["oracle_executable_sha256"],
+                                 report["instrument_build"]["oracle_executable_sha256"])
+            else:
+                self.assertIsNone(record["oracle_strategy"])
+                self.assertEqual(record["oracle_executable_sha256"],
+                                 report["pristine_build"]["oracle_executable_sha256"])
+        rejection = json.loads((proof / "revision-rejection.json").read_bytes())
+        self.assertNotEqual(rejection["actual_revision"], rejection["expected_revision"])
+        self.assertNotEqual(rejection["exit_code"], 0)
+
+    def test_native_history_is_only_excluded_attribute(self):
+        data = {"attributes": {
+            "history": {"bytes": b"2026-12-17 01:02 +0000  created by root on abc".hex()},
+            "scientific": {"bytes": "abcd"}}, "variables": {"x": {"values_sha256": "abc"}}}
+        normalized, history = native_view(data)
+        self.assertEqual(normalized["attributes"], {"scientific": {"bytes": "abcd"}})
+        self.assertEqual(normalized["variables"], data["variables"])
+        invalid = copy.deepcopy(data)
+        invalid["attributes"]["history"]["bytes"] = b"unexpected history".hex()
+        with self.assertRaises(ValueError):
+            native_view(invalid)
+
+
+if __name__ == "__main__":
+    unittest.main()

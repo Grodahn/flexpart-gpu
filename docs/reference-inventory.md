@@ -67,6 +67,11 @@ that assembles a path at run time from fragments can go undetected. Such files
 stay listed when they were declared by review. The check proves coverage and
 identity, not scientific validity.
 
+The #323 successor contract, patch and complete execution receipts are tracked
+by ORACLE-11-2-STOCHASTIC-RECEIPTS. The historical 11.1 families and their
+migration work list remain identifiable. See the [11.2 qualification and
+handoff](oracle-stochastic-identity-11.2.md).
+
 ## Classification summary
 
 | Classification | Families | Meaning |

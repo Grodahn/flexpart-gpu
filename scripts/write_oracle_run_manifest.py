@@ -25,6 +25,7 @@ from oracle_build_cache import atomic_json
 import oracle_release_build as release
 from oracle_ci_images import locked_image
 from oracle_reference import require_run_reference, resolve_reference
+import oracle_seedable_release as seedable
 
 
 def command(*args):
@@ -526,6 +527,24 @@ def qualified_corpus(args):
     checkout = release.selected_checkout(project, selection, args.oracle_checkout)
     pin = json.loads(selection.manifest_path.read_bytes())
     profile = pin["execution_profile"]
+    mode = args.seedable_mode
+    if mode and args.case != "WIND-UNI-002":
+        raise ValueError("seedable 11.2 instrument is qualified only for WIND-UNI-002")
+    if mode in (None, "default") and args.seed is not None:
+        raise ValueError("seed is permitted only with explicit identity/rejection mode")
+    if mode == "identity" and args.seed is None:
+        raise ValueError("missing requested stochastic identity")
+    if mode == "reject" and args.seed is None:
+        raise ValueError("rejection control requires explicit invalid spelling")
+    if mode == "identity":
+        seedable.requested_state(args.seed)
+    if mode == "reject":
+        try:
+            seedable.requested_state(args.seed)
+        except ValueError:
+            pass
+        else:
+            raise ValueError("rejection control requires an invalid identity")
     qualification_case = args.case == profile["qualified_corpus_case"]
     status = json.loads(args.build_status.read_bytes())
     metadata = Path(status["metadata"])
@@ -543,17 +562,30 @@ def qualified_corpus(args):
             or identity["source"] != source_before
             or not release.valid_release(metadata.parent, identity)):
         raise ValueError("qualified corpus run requires the selected verified build")
+    build_dir = metadata.parent
+    instrument = None
+    if mode:
+        build_dir, instrument = seedable.build_instrument(project, selection, checkout, metadata, build)
     rundir, evidence = args.run_directory.resolve(), args.evidence.resolve()
+    if any((evidence / "raw").iterdir()) or any((rundir / "output").iterdir()) or any(
+            name.exists() for name in (evidence / "run_manifest.json", evidence / "fortran.log")):
+        raise ValueError("refusing to overwrite prior execution evidence")
     case = args.case
     fixture = project / f"fixtures/corpus/fortran/{case}"
     meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"])
     inputs = qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)
     manifest_in_container = "/workspace/flexpart-gpu/" + selection.manifest_path.relative_to(project).as_posix()
     script_in_container = "/workspace/flexpart-gpu/scripts/write_oracle_run_manifest.py"
-    runtime_settings = profile["runtime_environment"]
+    runtime_settings = dict(profile["runtime_environment"])
+    if instrument and args.seed is not None:
+        runtime_settings[seedable.SEED_ENV] = args.seed
+    if instrument:
+        inputs[f"{case}/instrument/build.json"] = digest(build_dir / "build.json")
+        inputs[f"{case}/instrument/contract.json"] = digest(project / seedable.CONTRACT)
+        inputs[f"{case}/instrument/patch"] = instrument["identity"]["patch_sha256"]
     command = release_container(status["docker_image_id"], [
         (project, "/workspace/flexpart-gpu", True), (meteo, "/oracle-meteo", True),
-        (metadata.parent / "artifacts", "/oracle-build", True),
+        (build_dir / "artifacts", "/oracle-build", True),
         (rundir, "/run-case", False), (evidence, "/evidence", False),
     ], "/run-case", ["bash", "-euc", '''
 python3 "$1" check-runtime-profile --oracle-manifest "$2" > /evidence/runtime_profile.json
@@ -561,14 +593,36 @@ exec /oracle-build/FLEXPART
 ''', "--", script_in_container, manifest_in_container], runtime_settings)
     with (evidence / "fortran.log").open("wb") as stream:
         result = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT)
-    result.check_returncode()
     log = (evidence / "fortran.log").read_text(encoding="utf-8", errors="replace")
+    runtime = json.loads((evidence / "runtime_profile.json").read_bytes())
+    if runtime != validate_runtime_profile(selection.manifest_path, profile["runtime_environment"]):
+        raise ValueError("recorded runtime profile differs from the required profile")
+    if mode == "reject":
+        if (result.returncode == 0 or "FLEXPART_VALIDATION_SEED" not in log
+                or "ERROR STOP" not in log or seedable.INITIAL_STATE_MARKER in log):
+            raise ValueError("invalid seed did not fail before initialization")
+        if not release.valid_release(metadata.parent, identity):
+            raise ValueError("pristine build changed")
+        seedable.validate_instrument(build_dir, instrument["identity"], build)
+        rejection = {"requested": args.seed, "exit_code": result.returncode,
+                     "fortran_log_sha256": digest(evidence / "fortran.log"),
+                     "runtime": runtime, "inputs_sha256": inputs,
+                     "build_sha256": digest(build_dir / "build.json"),
+                     "source_before": source_before,
+                     "source_after": release.verify_release(selection, checkout)}
+        if rejection["source_before"] != rejection["source_after"]:
+            raise ValueError("pristine source changed during rejection control")
+        atomic_json(evidence / "rejection.json", rejection)
+        print(f"ORACLE_INVALID_IDENTITY_REJECTED: {evidence / 'rejection.json'}")
+        return
+    result.check_returncode()
+    if instrument:
+        applied = seedable.verify_applied(log, args.seed)
+    elif seedable.INITIAL_STATE_MARKER in log:
+        raise ValueError("patched program cannot be reported as pristine")
     if ("CONGRATULATIONS" not in log or selection.pinned_commit not in log
             or (qualification_case and "turbulence switched off" not in log)):
         raise ValueError(f"{case} lacks the expected execution markers: {evidence / 'fortran.log'}")
-    runtime = json.loads((evidence / "runtime_profile.json").read_bytes())
-    if runtime != validate_runtime_profile(selection.manifest_path, runtime_settings):
-        raise ValueError("recorded runtime profile differs from the required profile")
     for path in (rundir / "output").iterdir():
         if path.is_file():
             shutil.copyfile(path, evidence / "raw" / path.name)
@@ -580,32 +634,48 @@ exec /oracle-build/FLEXPART
                     "--output", str(evidence / "oracle_summary.json")], check=True)
     source_after = release.verify_release(selection, checkout)
     if (source_before != source_after or not release.valid_release(metadata.parent, identity)
-            or inputs != qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs,
-                                          selection, metadata)):
+            or {k: v for k, v in inputs.items() if not k.startswith(f"{case}/instrument/")} !=
+                qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)):
         raise ValueError("oracle source, build or inputs changed during execution")
+    strategy = None
+    kind = provenance.ORACLE_PRISTINE
+    if instrument:
+        seedable.validate_instrument(build_dir, instrument["identity"], build)
+        kind = provenance.ORACLE_SEEDABLE
+        strategy = {"id": "flexpart-11.2-validation-seed-offset", "version": 1,
+                    "contract_sha256": inputs[f"{case}/instrument/contract.json"],
+                    "patch_sha256": instrument["identity"]["patch_sha256"],
+                    "build_sha256": digest(build_dir / "build.json"),
+                    "pristine_executable_sha256": build["oracle_executable_sha256"],
+                    "applied_state": applied, "requested_env_value": args.seed}
+        atomic_json(evidence / "stochastic_identity.json", strategy)
     outputs = {f"{case}/{name}": sha for name, sha in tree_hashes(evidence).items()}
     case_path = f"fixtures/corpus/cases/{case}.json"
     case_identity = provenance.case_manifest_identity(str(project / case_path))
     case_identity["manifest_path"] = case_path
-    base = f"target/corpus/oracle-releases/{selection.version}"
-    executable = build["oracle_executable_sha256"]
+    base = f"target/corpus/oracle-releases/{selection.version}" + ("-seedable" if instrument else "")
+    executable = (instrument or build)["oracle_executable_sha256"]
     cpu_runtime = status["docker_image_id"]
     oracle_profile = runtime["execution_profile"]
     execution = provenance.build_execution_record(
-        role="oracle", case=case_identity, realization={}, oracle_kind=provenance.ORACLE_PRISTINE,
+        role="oracle", case=case_identity,
+        realization={"requested_identity": applied["requested_identity"], "mode": mode} if instrument else {},
+        oracle_kind=kind, oracle_strategy=strategy,
         oracle_revision=selection.pinned_commit, oracle_executable_sha256=executable,
         oracle_profile=oracle_profile, cpu_runtime=cpu_runtime,
         inputs_sha256=inputs, outputs_sha256=outputs)
     report = provenance.create_run_manifest(
         cases=[case_identity], candidate={},
-        oracle={"kind": provenance.ORACLE_PRISTINE, "pinned_commit": selection.pinned_commit,
+        oracle={"kind": kind, "pinned_commit": selection.pinned_commit,
                 "executable_sha256": executable, "execution_profile": oracle_profile,
-                "worktree_dirty": False, "strategy": None},
+                "worktree_dirty": False, "strategy": strategy},
         runtime={"cpu_runtime": cpu_runtime}, executions=[execution],
         base=base, run_dir=f"{base}/{rundir.parent.parent.name}/oracle/{case}",
         notes=["Oracle-only execution infrastructure qualification."],
     )
     receipt_status = "ORACLE_EXECUTION_QUALIFIED" if qualification_case else "ORACLE_EXECUTION_COMPLETED"
+    if instrument:
+        receipt_status = "SEEDABLE_ORACLE_EXECUTION_COMPLETED"
     report["execution_receipt"] = {
         "status": receipt_status,
         "reference_manifest_sha256": selection.manifest_sha256,
@@ -614,6 +684,7 @@ exec /oracle-build/FLEXPART
         "source_before": source_before, "source_after": source_after,
         "exit_code": result.returncode, "executable": "/oracle-build/FLEXPART",
         "runtime": runtime,
+        "instrument_build_sha256": digest(build_dir / "build.json") if instrument else None,
     }
     require_run_reference(selection, report)
     provenance.verify_manifest_integrity(report)
@@ -631,6 +702,8 @@ def main():
         parser.add_argument("--run-directory", type=Path, required=True)
         parser.add_argument("--evidence", type=Path, required=True)
         parser.add_argument("--oracle-checkout", type=Path)
+        parser.add_argument("--seedable-mode", choices=["default", "identity", "reject"])
+        parser.add_argument("--seed")
         qualified_corpus(parser.parse_args())
         return
     if sys.argv[1:2] == ["check-runtime-profile"]:

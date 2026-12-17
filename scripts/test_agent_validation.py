@@ -15,6 +15,12 @@ import oracle_build_cache
 # Discover the reference-selection regression in the existing technical gate.
 from test_oracle_reference import OracleReferenceTest  # noqa: F401
 
+# Discover the #319 reference-inventory lock and its negative controls.
+from test_reference_inventory import (  # noqa: F401
+    ReferenceInventoryControlsTest,
+    ReferenceInventoryRepositoryTest,
+)
+
 
 class OracleBuildCacheTest(unittest.TestCase):
     def create_inputs(self, root: Path) -> tuple[Path, Path]:

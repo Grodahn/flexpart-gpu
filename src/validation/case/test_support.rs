@@ -457,6 +457,7 @@ pub(super) fn parse_json_value(
 
 pub(super) const ALL_CHECKED_IN_CASES: &[&str] = &[
     "ADV-ANA-001",
+    "ADV-ANA-001-FP112",
     "WIND-UNI-002",
     "WIND-SHEAR-003",
     "PBL-STABLE-004",

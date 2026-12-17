@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 515,
-    "tracked_scope_sha256": "d62d96312e3015ed3b0fff0f493b2b3fcfb43b576af6a33d6122f3abf5079c07"
+    "tracked_scope_files": 581,
+    "tracked_scope_sha256": "b7e0aafcb73439542a73bb0746202b1b633bcc579acf1e56c6f0890c4a713feb"
   },
   "reference_selection": "reference/flexpart-selection.json",
   "classification_definitions": {
@@ -3338,7 +3338,9 @@
       "rationale": "Oracle output is produced by the pristine 11.1 executable at run time; inputs are normalized fixtures.",
       "artifacts": [
         "fixtures/corpus/cases/ADV-ANA-001.json",
-        "fixtures/corpus/fortran/ADV-ANA-001/"
+        "fixtures/corpus/fortran/ADV-ANA-001/",
+        "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+        "fixtures/corpus/proofs/corpus-11.2-v1/"
       ],
       "producers": [
         "scripts/corpus/generate_fortran_fixtures.py",
@@ -3441,7 +3443,15 @@
           "role": "active"
         },
         {
+          "path": "scripts/test_check_corpus_reference_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/test_ci_gate_report.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
           "role": "active"
         },
         {
@@ -3494,7 +3504,8 @@
       "blockers": [],
       "match_tokens": [
         "ADV-ANA-001"
-      ]
+      ],
+      "successor_note": "Versioned successors and their original execution receipts are enumerated in docs/corpus-reference-11.2-v1.json. Historical evidence retains its original identity."
     },
     {
       "id": "CORPUS-WIND-002-003",
@@ -3592,6 +3603,10 @@
         },
         {
           "path": "scripts/test_agent_validation.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
           "role": "active"
         },
         {
@@ -3904,7 +3919,8 @@
       "classification": "REGENERATE",
       "rationale": "Legacy vs corrected init partoutput from the pristine 11.1 executable proves the kg release semantics.",
       "artifacts": [
-        "fixtures/corpus/proofs/forward-mass-v1/"
+        "fixtures/corpus/proofs/forward-mass-v1/",
+        "fixtures/corpus/proofs/forward-mass-v2/"
       ],
       "producers": [
         "scripts/corpus/prove_forward_release_mass.py"
@@ -3937,7 +3953,8 @@
       "depends_on": [
         "CORPUS-ADV-001"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "Versioned successors and their original execution receipts are enumerated in docs/corpus-reference-11.2-v1.json. Historical evidence retains its original identity."
     },
     {
       "id": "CORPUS-SPECIES",
@@ -3966,6 +3983,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "role": "active"
+        },
+        {
           "path": "src/validation/case/release.rs",
           "role": "active"
         }
@@ -3981,7 +4002,8 @@
         "species-024-inert-v1",
         "species-040-dry-constant-v1",
         "species-040-wet-aerosol-v1"
-      ]
+      ],
+      "successor_note": "The 11.2 upstream source identity audit is reference/species-physics/flexpart-11.2-sources-v2.json; old physical contracts remain intact."
     },
     {
       "id": "CORPUS-SYNTH-GRIB",
@@ -4251,7 +4273,9 @@
       "rationale": "The active v2 workload times the 11.1 executable; a separately versioned 11.2 workload/receipt is required.",
       "artifacts": [
         "fixtures/benchmarks/early-11.1-v2.json",
-        "docs/benchmarks/early-11.1.md"
+        "docs/benchmarks/early-11.1.md",
+        "fixtures/benchmarks/early-11.2-oracle-v1.json",
+        "fixtures/benchmarks/early-11.2-oracle-v1-receipts/"
       ],
       "producers": [
         "scripts/benchmark_early.py"
@@ -4285,7 +4309,8 @@
       "blockers": [],
       "match_tokens": [
         "early-11.1-v2.json"
-      ]
+      ],
+      "successor_note": "Versioned successors and their original execution receipts are enumerated in docs/corpus-reference-11.2-v1.json. Historical evidence retains its original identity."
     },
     {
       "id": "BENCH-EARLY-HIST",

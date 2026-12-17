@@ -1,0 +1,20 @@
+&RELEASES_CTRL
+ NSPEC=1          ,
+ SPECNUM_REL=24         ,
+ /
+&RELEASE
+ IDATE1=20240101   ,
+ ITIME1=0          ,
+ IDATE2=20240101   ,
+ ITIME2=0          ,
+ LON1=  10.0000000    ,
+ LON2=  10.0000000    ,
+ LAT1=  50.0000000    ,
+ LAT2=  50.0000000    ,
+ Z1=  100.000000    ,
+ Z2=  100.000000    ,
+ ZKIND=1     ,
+ MASS=  1024.00000    ,
+ PARTS=1024       ,
+ COMMENT="ADV-ANA-001                             ",
+ /

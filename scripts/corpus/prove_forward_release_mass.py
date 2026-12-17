@@ -18,6 +18,9 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from oracle_build_cache import require_pristine, sha256
+import oracle_release_build as release
+from oracle_reference import resolve_reference, require_run_reference
+from write_oracle_run_manifest import provenance
 
 CASE = "ADV-ANA-001"
 
@@ -52,7 +55,8 @@ def observe(path, expected_total, particle_count):
         }
 
 
-def replay(folder, base_options, meteo, checkout, image, env, mass_kg, particle_count):
+def replay(folder, base_options, meteo, checkout, image, env, mass_kg, particle_count,
+           executable_directory=None):
     options = folder / "options"
     shutil.copytree(base_options, options)
     for file, key, value in (
@@ -70,13 +74,15 @@ def replay(folder, base_options, meteo, checkout, image, env, mass_kg, particle_
     pathnames.write_bytes(b"./options/\n./output/\n/meteo/\n/meteo/AVAILABLE\n")
     inputs = hashes(options)
     log = folder / "fortran.log"
+    artifact_mount = executable_directory or checkout
+    executable = "/oracle/FLEXPART" if executable_directory else "/oracle/src/FLEXPART"
     with log.open("wb") as stream:
-        subprocess.run([
+        result = subprocess.run([
             "docker", "run", "--rm", *env,
             "--mount", f"type=bind,source={folder},target=/case",
             "--mount", f"type=bind,source={meteo},target=/meteo,readonly",
-            "--mount", f"type=bind,source={checkout},target=/oracle,readonly",
-            "--workdir", "/case", image, "/oracle/src/FLEXPART",
+            "--mount", f"type=bind,source={artifact_mount},target=/oracle,readonly",
+            "--workdir", "/case", image, executable,
         ], stdout=stream, stderr=subprocess.STDOUT, check=True)
     if b"CONGRATULATIONS" not in log.read_bytes() or inputs != hashes(options):
         raise ValueError(f"incomplete run or changed options: {folder}")
@@ -92,16 +98,101 @@ def replay(folder, base_options, meteo, checkout, image, env, mass_kg, particle_
         "input_sha256": {"options": inputs, "pathnames": sha256(pathnames)},
         "output_sha256": hashes(output),
         "log_sha256": sha256(log),
+        **({"exit_code": result.returncode} if executable_directory else {}),
     }
+
+
+
+def replay_qualified(run_root, output, checkout):
+    """Reuse the verified deterministic corpus run and pristine release build."""
+    selection = resolve_reference("target", root=REPO)
+    checkout = release.selected_checkout(REPO, selection, checkout)
+    source = release.verify_release(selection, checkout)
+    pin = json.loads(selection.manifest_path.read_bytes())
+    status = json.loads((run_root / "build-status.json").read_bytes())
+    metadata_path = Path(status["metadata"])
+    metadata = json.loads(metadata_path.read_bytes())
+    identity = metadata["identity"]
+    case_id = CASE + "-FP112"
+    case_path = REPO / f"fixtures/corpus/cases/{case_id}.json"
+    manifest_path = run_root / "oracle" / case_id / "run_manifest.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    require_run_reference(selection, manifest)
+    provenance.verify_manifest_integrity(manifest)
+    execution = manifest["executions"][0]
+    inputs = execution["inputs_sha256"]
+    if (execution["case_id"] != case_id or execution["case_manifest_sha256"] != sha256(case_path)
+            or manifest["execution_receipt"]["exit_code"] != 0
+            or identity["source"] != source
+            or identity["cache_key"] != status["cache_key"]
+            or identity["docker_image_id"] != status["docker_image_id"]
+            or inputs[f"{case_id}/build.json"] != sha256(metadata_path)
+            or not release.valid_release(metadata_path.parent, identity)):
+        raise ValueError("unverified corpus or build for the release-mass controls")
+    binary = metadata_path.parent / "artifacts/FLEXPART"
+    if sha256(binary) != execution["oracle_executable_sha256"]:
+        raise ValueError("corpus executable mismatch")
+    base_options = run_root / "fortran_run" / case_id / "options"
+    options = hashes(base_options)
+    expected_options = {name.split("/options/", 1)[1]: sha for name, sha in inputs.items()
+                        if name.startswith(f"{case_id}/options/")}
+    if options != expected_options:
+        raise ValueError("corpus options changed")
+    expected_weather = {name.split("/meteo/", 1)[1]: sha for name, sha in inputs.items()
+                        if name.startswith(f"{case_id}/meteo/")}
+    meteo = next((path.parent for path in (release.shared_cache(REPO) / "meteo").glob("*/meteo.json")
+                  if sha256(path) == expected_weather["meteo.json"]), None)
+    if meteo is None or hashes(meteo) != expected_weather:
+        raise ValueError("corpus meteorology is missing or changed")
+    case = json.loads(case_path.read_bytes())
+    parts = case["release"]["particle_count"]
+    mass_kg = case["release"]["inventory"]["quantity_kg"]
+    command = (base_options / "COMMAND").read_text(encoding="utf-8")
+    releases = (base_options / "RELEASES").read_text(encoding="utf-8")
+    if (int(namelist_value(command, "LDIRECT")) != 1 or int(namelist_value(command, "IND_SOURCE")) != 1
+            or int(namelist_value(releases, "PARTS")) != parts
+            or float(namelist_value(releases, "MASS")) != mass_kg):
+        raise ValueError("unexpected admitted forward release mass prerequisites")
+    runtime = pin["execution_profile"]["runtime_environment"]
+    env = [item for key, value in runtime.items() for item in ("-e", f"{key}={value}")]
+    output.mkdir(parents=True, exist_ok=False)
+    observations = {
+        variant: replay(output / variant, base_options, meteo, checkout, status["docker_image_id"],
+                        env, mass_kg * multiplier, parts, binary.parent)
+        for variant, multiplier in (("corrected", 1), ("legacy", 1000))
+    }
+    if (source != release.verify_release(selection, checkout)
+            or not release.valid_release(metadata_path.parent, identity)
+            or hashes(meteo) != expected_weather or hashes(base_options) != expected_options):
+        raise ValueError("release-mass control inputs changed")
+    report = {
+        "schema": "flexpart-gpu.forward-release-mass-proof.v2",
+        "case_id": case_id, "case_sha256": sha256(case_path),
+        "corpus_run_manifest_sha256": sha256(manifest_path),
+        "oracle": manifest["oracle"], "build_receipt_sha256": sha256(metadata_path),
+        "reference_manifest_sha256": selection.manifest_sha256,
+        "mode": {"LDIRECT": 1, "IND_SOURCE": 1},
+        "native_mass_unit": "kg", "inventory_kg": mass_kg,
+        "meteorology_sha256": expected_weather, "runtime": runtime,
+        "runs": observations,
+    }
+    (output / "report.json").write_text(json.dumps(report, indent=2) + "\n",
+                                        encoding="utf-8", newline="\n")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--oracle-checkout", required=True, type=Path)
+    parser.add_argument("--oracle-checkout", type=Path)
+    parser.add_argument("--qualified-run", type=Path)
     parser.add_argument("--output-dir", required=True, type=Path)
     args = parser.parse_args()
-    checkout = args.oracle_checkout.resolve()
     output = args.output_dir.resolve()
+    if args.qualified_run:
+        replay_qualified(args.qualified_run.resolve(), output, args.oracle_checkout)
+        return
+    if args.oracle_checkout is None:
+        parser.error("--oracle-checkout is required for historical replay")
+    checkout = args.oracle_checkout.resolve()
     reference = REPO / "reference" / "flexpart-11.1.json"
     manifest = json.loads(reference.read_bytes())
     require_pristine(checkout, REPO)

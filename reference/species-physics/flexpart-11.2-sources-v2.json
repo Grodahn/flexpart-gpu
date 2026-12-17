@@ -1,0 +1,43 @@
+{
+  "schema": "flexpart-gpu.species-reference-migration.v2",
+  "reference": "reference/flexpart-11.2.json",
+  "reference_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+  "species": [
+    {
+      "id": "species-024-inert-11.2-v2",
+      "predecessor": "reference/species-physics/species-024-inert-v1.json",
+      "predecessor_sha256": "6ad6539568a053ebdad2fe561b0c5bff5f5650f581f6411b21b5e9b3153bfb87",
+      "upstream_path": "examples/Tracer/SPECIES/SPECIES_024",
+      "upstream_11_1_sha256": "aabf59fdd1f51192a4843272b1b5b5d67a9d15cef05663d5fb4fca94a904f723",
+      "upstream_11_2_sha256": "f87d92163c8f7724daf4c65129529ed4e543f99fb4b90cd00002919fd8d88f87",
+      "historical_fixture": "fixtures/corpus/fortran/WIND-UNI-002/SPECIES/SPECIES_024",
+      "historical_fixture_sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+      "admission": "RETAINED_INPUT_ONLY",
+      "note": "Original inactive input retained for deterministic migration; 11.2 resolved SPECIES namelist and execution log record GAS and deposition OFF."
+    },
+    {
+      "id": "species-040-dry-constant-11.2-v2",
+      "predecessor": "reference/species-physics/species-040-dry-constant-v1.json",
+      "predecessor_sha256": "4b0559c489200f40fb86af0bba7d4a2c215d4d3176ed4d3a769c7755c2966b8c",
+      "upstream_path": "examples/Tracer/SPECIES/SPECIES_024",
+      "upstream_11_1_sha256": "aabf59fdd1f51192a4843272b1b5b5d67a9d15cef05663d5fb4fca94a904f723",
+      "upstream_11_2_sha256": "f87d92163c8f7724daf4c65129529ed4e543f99fb4b90cd00002919fd8d88f87",
+      "historical_fixture": "fixtures/corpus/fortran/DRY-007/SPECIES/SPECIES_040",
+      "historical_fixture_sha256": "df364c8f22b849d1c202e04c694d7308fe42f6a9b05c5c87e7d6fca677435393",
+      "admission": "BLOCKED",
+      "note": "Changed 11.2 source bytes; deposition cases require #323 and review of resolved species semantics, including aerosol shape lengths in metres."
+    },
+    {
+      "id": "species-040-wet-aerosol-11.2-v2",
+      "predecessor": "reference/species-physics/species-040-wet-aerosol-v1.json",
+      "predecessor_sha256": "4427391a1f874fe1e241da63c374055b824861c93a0d53e8533727188660560c",
+      "upstream_path": "examples/Aerosol/SPECIES/SPECIES_040",
+      "upstream_11_1_sha256": "b242a896429a1e1768e250d03e52e50d4dc235b328e452976aa6f9b41c3b6985",
+      "upstream_11_2_sha256": "2304368e8b8fdde89951408f1a231a736fa98a23d9ff3dbc4fa2568b7211a0fe",
+      "historical_fixture": "fixtures/corpus/fortran/WET-008/SPECIES/SPECIES_040",
+      "historical_fixture_sha256": "ababb900be7bceae73fc769cef66cee7299ad9548295cfc440ce4e92afbada5a",
+      "admission": "BLOCKED",
+      "note": "Changed 11.2 source bytes; deposition cases require #323 and review of resolved species semantics, including aerosol shape lengths in metres."
+    }
+  ]
+}

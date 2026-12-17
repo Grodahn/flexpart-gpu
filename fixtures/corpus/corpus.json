@@ -259,5 +259,14 @@
       "thresholds": "fixtures/etex/mini/input-equivalence-thresholds.json are technical decoding tolerances only, not parity gates",
       "artifacts": "target/etex/mini/ (paired report, run_manifest.json, input_equivalence_report.json)"
     }
+  ],
+  "reference_successors": [
+    {
+      "id": "ADV-ANA-001-FP112",
+      "predecessor": "ADV-ANA-001",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+      "fixture": "fixtures/corpus/fortran/ADV-ANA-001"
+    }
   ]
 }

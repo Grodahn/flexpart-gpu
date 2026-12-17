@@ -1,0 +1,159 @@
+{
+  "schema": "flexpart-gpu.corpus-reference-handoff.v1",
+  "issue": 324,
+  "consumer_issue": 326,
+  "reference": "11.2",
+  "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+  "inventory": "docs/reference-inventory-v1.json",
+  "families": [
+    {
+      "id": "CORPUS-ADV-001",
+      "status": "GENERATED",
+      "predecessor": "ADV-ANA-001",
+      "successor": "ADV-ANA-001-FP112",
+      "case_manifest": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+      "run_manifest": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+      "build_receipt": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+      "shared_directory": "Target/corpus/oracle-releases/11.2/run.CRsq3RzD",
+      "physical_identity": "Exact predecessor options and synthetic GRIB; different original release/profile only."
+    },
+    {
+      "id": "CORPUS-MASS-PROOF",
+      "status": "GENERATED",
+      "report": "fixtures/corpus/proofs/forward-mass-v2/report.json",
+      "physical_identity": "Existing #259 corrected and legacy 1,000x mass controls."
+    },
+    {
+      "id": "CORPUS-SPECIES",
+      "status": "GENERATED",
+      "report": "reference/species-physics/flexpart-11.2-sources-v2.json",
+      "physical_identity": "New upstream source hashes; exact historical inert input retained. Depositing species admission blocked."
+    },
+    {
+      "id": "CORPUS-SYNTH-GRIB",
+      "status": "UNCHANGED",
+      "manifest": "reference/oracle-meteorology/synthetic-grib-v1.json",
+      "physical_identity": "Existing analytical forcing accepted by the pristine 11.2 original."
+    },
+    {
+      "id": "CORPUS-ETEX-MINI-013",
+      "status": "BLOCKED",
+      "cases": [
+        "ETEX-MINI-013"
+      ],
+      "blocker": "#323 has no qualified 11.2 stochastic contract for the ETEX fresh run with a timed, vertically extended release; scripts/run-etex.sh fortran is also fixed to 11.1. Existing input-equivalence blocker remains.",
+      "physical_input_sha256": {
+        "fixtures/corpus/cases/ETEX-MINI-013.json": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+      }
+    },
+    {
+      "id": "ETEX-OBS",
+      "status": "UNCHANGED",
+      "manifest": "fixtures/etex/PROVENANCE.md",
+      "physical_identity": "Independent observations; preserve all bytes.",
+      "sha256": {
+        "fixtures/etex/data/meas-t1.txt": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b",
+        "fixtures/etex/data/readme.txt": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30",
+        "fixtures/etex/data/stations.txt": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc",
+        "fixtures/etex/PROVENANCE.md": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+      }
+    },
+    {
+      "id": "CORPUS-RESTART-010",
+      "status": "BLOCKED",
+      "cases": [
+        "RESTART-010"
+      ],
+      "blocker": "#6/#324: no admitted candidate restart state serialization/continuation API or equivalent run.",
+      "physical_input_sha256": {
+        "fixtures/corpus/fortran/RESTART-010/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "fixtures/corpus/fortran/RESTART-010/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f",
+        "fixtures/corpus/fortran/RESTART-010/METEO.txt": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515",
+        "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13",
+        "fixtures/corpus/fortran/RESTART-010/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "fixtures/corpus/fortran/RESTART-010/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "fixtures/corpus/fortran/RESTART-010/RELEASES": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3",
+        "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70",
+        "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      }
+    },
+    {
+      "id": "BENCH-EARLY-V2",
+      "status": "GENERATED",
+      "workload": "fixtures/benchmarks/early-11.2-oracle-v1.json",
+      "report": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/report.json",
+      "receipts": "fixtures/benchmarks/early-11.2-oracle-v1-receipts",
+      "shared_directory": "Target/benchmarks/early-11.2-oracle-v1/issue-324",
+      "physical_identity": "Existing two particle counts, five fresh processes each. Exact historical options except PARTS/MASS; qualified pristine 11.2 and shared weather. Timing diagnostic; system also ran validation tasks."
+    },
+    {
+      "id": "CORPUS-WIND-002-003",
+      "status": "BLOCKED",
+      "cases": [
+        "WIND-UNI-002",
+        "WIND-SHEAR-003"
+      ],
+      "blocker": "#323 stochastic identity is not yet qualified/merged for these runs; #335 owns the blocked batch.",
+      "physical_input_sha256": {
+        "fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+        "fixtures/corpus/cases/WIND-SHEAR-003.json": "b65ea4431c0f21a78a3a141b81f7d3b686d02b8ac483d6416e14437c46d0f278"
+      }
+    },
+    {
+      "id": "CORPUS-PBL-004-006",
+      "status": "BLOCKED",
+      "cases": [
+        "PBL-STABLE-004",
+        "PBL-NEUTRAL-005",
+        "PBL-UNSTABLE-006"
+      ],
+      "blocker": "#323 stochastic identity is not yet qualified/merged for these runs; #335 owns the blocked batch.",
+      "physical_input_sha256": {
+        "fixtures/corpus/cases/PBL-STABLE-004.json": "15bae1271a38f6812dd8bdd0bcddae31a20445113e0dd88a25a652f4670d4273",
+        "fixtures/corpus/cases/PBL-NEUTRAL-005.json": "3fa3c4f8d7fbf2d09ab4e19cfab31a88ff6ae5be71ac786d689a7cee28a4f228",
+        "fixtures/corpus/cases/PBL-UNSTABLE-006.json": "fc9637ba9cf07f545fd8c2c4a04a3177f2f8207b7d3d577e413d7c43d7eb4eda"
+      }
+    },
+    {
+      "id": "CORPUS-DEPO-007-008",
+      "status": "BLOCKED",
+      "cases": [
+        "DRY-007",
+        "WET-008"
+      ],
+      "blocker": "#323 stochastic identity is not yet qualified/merged for these runs; #335 owns the blocked batch.",
+      "physical_input_sha256": {
+        "fixtures/corpus/cases/DRY-007.json": "68b1184b2a5e39556a3baa752c4e50fe346bd4d38075eee66e2e902b183d8b87",
+        "fixtures/corpus/cases/WET-008.json": "79bbd8c9c8abbf2b6b74ce704aae2d96e98e3b29c9cda555f0ffcce3d0e5d463"
+      }
+    }
+  ],
+  "outside_scope": [
+    {
+      "case": "REPEAT-009",
+      "owner": 323,
+      "reason": "No admitted full-executable counterpart; stochastic identity issue."
+    },
+    {
+      "case": "M1-ERA5-DET-277",
+      "owner": 320,
+      "reason": "Separate original reference generation."
+    },
+    {
+      "case": "DECAY-011",
+      "owner": 6,
+      "reason": "Not an admitted original full-executable case."
+    },
+    {
+      "case": "CONV-012",
+      "owner": 6,
+      "reason": "Not an admitted original full-executable case."
+    },
+    {
+      "workload": "#116 large legacy workloads",
+      "owner": 116,
+      "reason": "Not in active #199/#225 early series."
+    }
+  ]
+}

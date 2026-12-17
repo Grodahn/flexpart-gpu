@@ -30,6 +30,9 @@ sys.path.insert(0, str(REPO / "scripts/corpus"))
 import generate_fortran_fixtures as fixtures
 import input_equivalence as equivalence
 import oracle_build_cache as oracle
+import oracle_release_build as release
+from oracle_reference import resolve_reference, require_run_reference
+from write_oracle_run_manifest import qualified_meteo, release_container, provenance
 
 MANIFEST = REPO / "fixtures/benchmarks/early-11.1-v2.json"
 SCHEMA = "flexpart-gpu.early-benchmark.v2"
@@ -671,15 +674,15 @@ def reference_timers(text):
             "scope":"overlapping; particle file timer excludes other concentration serialization; not transport-only"}
 
 
-def worker(run):
+def worker(run, reference="reference/flexpart-11.1.json", executable="/workspace/flexpart/src/FLEXPART"):
     """Time the genuine full executable inside the frozen runtime environment."""
     import resource
     profile = subprocess.run([sys.executable, str(REPO / "scripts/write_oracle_run_manifest.py"),
-        "check-runtime-profile", "--oracle-manifest", str(REPO / "reference/flexpart-11.1.json")],
+        "check-runtime-profile", "--oracle-manifest", str(REPO / reference)],
         check=True, capture_output=True)
     (run / "runtime-profile.json").write_bytes(profile.stdout)
     start = time.perf_counter()
-    result = subprocess.run(["/workspace/flexpart/src/FLEXPART"], cwd=run, check=False)
+    result = subprocess.run([executable], cwd=run, check=False)
     elapsed = time.perf_counter() - start
     usage = resource.getrusage(resource.RUSAGE_CHILDREN)
     write(run / "timing.json", {"model_wall_seconds":elapsed, "returncode":result.returncode,
@@ -689,6 +692,129 @@ def worker(run):
         "transport_only_seconds":None, "decode_seconds":None})
     return result.returncode
 
+
+
+def target_oracle_series(output, checkout=None):
+    """Run only the inventoried deterministic original workloads on the #318 build."""
+    historical_series_intact()
+    series_identity_intact(MANIFEST)
+    selection = resolve_reference("target", root=REPO)
+    manifest_path = REPO / "fixtures/benchmarks/early-11.2-oracle-v1.json"
+    manifest = json.loads(manifest_path.read_bytes())
+    legacy = json.loads(MANIFEST.read_bytes())
+    if (manifest["predecessor"] != {"manifest": MANIFEST.relative_to(REPO).as_posix(), "sha256": sha(MANIFEST)}
+            or manifest["particle_counts"] != legacy["particle_counts"]
+            or manifest["repetitions"] != legacy["repetitions"]
+            or manifest["overrides"] != legacy["fortran"]["overrides"]
+            or manifest["reference_manifest"] != selection.manifest_path.relative_to(REPO).as_posix()):
+        raise ValueError("11.2 workload differs from the inventoried oracle series")
+    checkout = release.selected_checkout(REPO, selection, checkout)
+    source = release.verify_release(selection, checkout)
+    profile = json.loads(selection.manifest_path.read_bytes())["execution_profile"]
+    output.mkdir(parents=True, exist_ok=False)
+    status_path = output / "build-status.json"
+    release.prepare_release(REPO, selection, checkout, status_path)
+    status = json.loads(status_path.read_bytes())
+    metadata_path = Path(status["metadata"])
+    build = json.loads(metadata_path.read_bytes())
+    identity = build["identity"]
+    shutil.copyfile(metadata_path, output / "build.json")
+    fixture = REPO / "fixtures/corpus/fortran/ADV-ANA-001"
+    base_case_path = REPO / manifest["case"]
+    base_case = json.loads(base_case_path.read_bytes())
+    if base_case["physics_switches"] != {key: False for key in base_case["physics_switches"]}:
+        raise ValueError("benchmark must use the admitted deterministic case")
+    meteo, meteo_inputs = qualified_meteo(REPO, fixture, status["docker_image_id"])
+    weather = tree_hashes(meteo)
+    records = []
+    for count in manifest["particle_counts"]:
+        case = json.loads(base_case_path.read_bytes())
+        case["case_id"] += f"-BENCH-{count}"
+        case["release"]["particle_count"] = count
+        case["release"]["inventory"]["quantity_kg"] = count
+        case_path = output / f"case-{count}.json"
+        write(case_path, case)
+        case_binding = provenance.case_manifest_identity(case_path)
+        case_binding["manifest_path"] = case_path.name
+        for repetition in range(1, manifest["repetitions"] + 1):
+            folder = output / f"n{count}-rep{repetition}"
+            folder.mkdir()
+            options = folder / "options"
+            shutil.copytree(fixture, options)
+            for name in ("METEO_ARGS.txt", "METEO.txt", "INPUT_DERIVATION.json"):
+                (options / name).unlink()
+            releases = options / "RELEASES"
+            text, _ = fixtures.set_namelist_key(releases.read_text(), "PARTS", str(count))
+            text, _ = fixtures.set_namelist_key(text, "MASS", f"{count:.4E}")
+            releases.write_text(text, encoding="utf-8", newline="\n")
+            for name in ("IGBP_int1.dat", "sfcdata.t", "sfcdepo.t", "PARTOPTIONS"):
+                shutil.copyfile(checkout / "options" / name, options / name)
+            (folder / "output").mkdir()
+            (folder / "pathnames").write_bytes(b"./options/\n./output/\n/meteo/\n/meteo/AVAILABLE\n")
+            options_hashes = tree_hashes(options)
+            inputs = {"case.json": sha(case_path), "workload.json": sha(manifest_path),
+                      "build.json": sha(metadata_path), "reference.json": selection.manifest_sha256,
+                      "pathnames": sha(folder / "pathnames"),
+                      **{f"options/{name}": value for name, value in options_hashes.items()},
+                      **{f"meteo/{name}": value for name, value in weather.items()},
+                      **{f"repository/{name}": value for name, value in meteo_inputs.items()},
+                      "repository/scripts/benchmark_early.py": sha(Path(__file__)),
+                      "repository/scripts/corpus/decode_oracle_output.py": sha(REPO / "scripts/corpus/decode_oracle_output.py")}
+            argv = release_container(status["docker_image_id"], [
+                (REPO, "/workspace/flexpart-gpu", True), (meteo, "/meteo", True),
+                (metadata_path.parent / "artifacts", "/oracle-build", True),
+                (folder, "/run", False)], "/run",
+                ["python3", "/workspace/flexpart-gpu/scripts/benchmark_early.py",
+                 "--fortran-worker", "/run", "--target-worker"], profile["runtime_environment"])
+            process = checked(command(argv, folder / "fortran.log"))
+            text = (folder / "fortran.log").read_text(errors="replace")
+            if "CONGRATULATIONS" not in text or selection.pinned_commit not in text:
+                raise ValueError("target benchmark lacks original completion/revision")
+            counts = fortran_counts(text, count, case["integration"]["total_s"])
+            decode = checked(command([sys.executable, REPO / "scripts/corpus/decode_oracle_output.py",
+                                      "--raw-dir", folder / "output", "--releases", releases,
+                                      "--output", folder / "oracle-summary.json"], folder / "decode.log"))
+            timing = json.loads((folder / "timing.json").read_bytes())
+            distribution([timing["model_wall_seconds"]])
+            if (source != release.verify_release(selection, checkout)
+                    or not release.valid_release(metadata_path.parent, identity)
+                    or tree_hashes(options) != options_hashes or tree_hashes(meteo) != weather
+                    or sha(case_path) != inputs["case.json"] or sha(manifest_path) != inputs["workload.json"]
+                    or sha(folder / "pathnames") != inputs["pathnames"]
+                    or sha(metadata_path) != inputs["build.json"]):
+                raise ValueError("target benchmark inputs changed")
+            outputs = {name: value for name, value in tree_hashes(folder).items()
+                       if not name.startswith("options/") and name != "pathnames"}
+            binding = {"id": profile["id"], "version": profile["version"]}
+            execution = provenance.build_execution_record(
+                role="oracle", case=case_binding, realization={}, oracle_kind=provenance.ORACLE_PRISTINE,
+                oracle_revision=selection.pinned_commit,
+                oracle_executable_sha256=build["oracle_executable_sha256"], oracle_profile=binding,
+                cpu_runtime=status["docker_image_id"], inputs_sha256=inputs, outputs_sha256=outputs)
+            receipt = provenance.create_run_manifest(
+                cases=[case_binding], candidate={}, oracle={"kind": provenance.ORACLE_PRISTINE,
+                    "pinned_commit": selection.pinned_commit, "executable_sha256": build["oracle_executable_sha256"],
+                    "execution_profile": binding, "worktree_dirty": False, "strategy": None},
+                runtime={"cpu_runtime": status["docker_image_id"]}, executions=[execution],
+                base="target/benchmarks/early-11.2-oracle-v1",
+                run_dir=f"target/benchmarks/early-11.2-oracle-v1/{output.name}/{folder.name}",
+                notes=["Original-only benchmark workload; no paired or performance comparison verdict."])
+            receipt["execution_receipt"] = {"exit_code": process["returncode"], "decode_exit_code": decode["returncode"],
+                "source_before": source, "source_after": source, "reference_manifest_sha256": selection.manifest_sha256,
+                "build_receipt_sha256": sha(metadata_path), "runtime": json.loads((folder / "runtime-profile.json").read_bytes())}
+            require_run_reference(selection, receipt)
+            provenance.verify_manifest_integrity(receipt)
+            write(folder / "run_manifest.json", receipt)
+            record = {"particles": count, "repetition": repetition, "timing": timing,
+                      "counts": counts, "reference_reported_timers": reference_timers(text),
+                      "receipt": f"{folder.name}/run_manifest.json", "receipt_sha256": sha(folder / "run_manifest.json")}
+            records.append(record)
+            print(json.dumps({"particles": count, "repetition": repetition, "state": "PASS",
+                              "seconds": timing["model_wall_seconds"]}), flush=True)
+            write(output / "report.json", {"series": manifest["series"], "workload_sha256": sha(manifest_path),
+                  "reference": selection.version, "build_sha256": sha(metadata_path),
+                  "scientific_verdict": "ORACLE_ONLY", "speedup": None, "records": records,
+                  "complete": len(records) == len(manifest["particle_counts"]) * manifest["repetitions"]})
 
 def aggregate(records, counts):
     result = []
@@ -751,9 +877,18 @@ def main():
     parser.add_argument("--checkout", type=Path, default=REPO / "target/flexpart-reference")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--fortran-worker", type=Path, help=argparse.SUPPRESS)
+    parser.add_argument("--target-worker", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--oracle-only-target", action="store_true")
     args = parser.parse_args()
     if args.fortran_worker:
+        if args.target_worker:
+            return worker(args.fortran_worker, "reference/flexpart-11.2.json", "/oracle-build/FLEXPART")
         return worker(args.fortran_worker)
+    if args.oracle_only_target:
+        if args.output is None:
+            parser.error("--oracle-only-target requires a new --output directory")
+        target_oracle_series(args.output.resolve())
+        return
     output = output_directory(args.output)
     historical_series_intact()
     series_identity_intact(args.manifest)

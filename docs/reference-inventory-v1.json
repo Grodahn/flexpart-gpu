@@ -3489,6 +3489,10 @@
         {
           "path": "tests/config_contract/release_spec.rs",
           "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics.",
@@ -4297,6 +4301,10 @@
         },
         {
           "path": "src/bin/bench-canonical.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
           "role": "active"
         }
       ],

@@ -342,11 +342,25 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         .filter(|path| !path.is_empty())
         .map(|path| std::str::from_utf8(path).expect("tracked fixture path must be UTF-8"))
         .collect();
+    // Captured original output and execution receipts retain their actual bytes
+    // (including platform line endings) because the run manifests hash them.
+    let exact_original_evidence = |path: &str| {
+        path.starts_with("fixtures/corpus/proofs/corpus-11.2-v1/")
+            || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
+            || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")
+    };
+    let original_paths: Vec<&str> = paths
+        .iter()
+        .copied()
+        .filter(|path| exact_original_evidence(path))
+        .collect();
+    assert!(!original_paths.is_empty());
     let text_paths: Vec<&str> = paths
         .iter()
         .copied()
         .filter(|path| {
-            !path.ends_with(".grib")
+            !exact_original_evidence(path)
+                && !path.ends_with(".grib")
                 && !path.ends_with(".grib2")
                 && !path.ends_with(".npz")
                 && !path.ends_with(".zip")
@@ -370,6 +384,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
             "--",
         ])
         .args(&text_paths)
+        .args(&original_paths)
         .current_dir(repository);
     let attributes = command
         .output()
@@ -380,6 +395,16 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         String::from_utf8_lossy(&attributes.stderr)
     );
     let attributes = String::from_utf8(attributes.stdout).expect("attribute output must be UTF-8");
+    for path in original_paths {
+        assert!(
+            attributes.contains(&format!("{path}: text: unset")),
+            "original evidence requires exact bytes: {path}"
+        );
+        assert!(
+            attributes.contains(&format!("{path}: eol: unspecified")),
+            "original evidence must not have a line-ending conversion: {path}"
+        );
+    }
     for path in text_paths {
         assert!(
             attributes.contains(&format!("{path}: text: set")),

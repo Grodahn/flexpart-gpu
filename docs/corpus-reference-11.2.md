@@ -40,7 +40,7 @@ The shared directory names are relative to FLEXPART_DATA_ROOT in the
 handoff. The benchmark native and decoded products remain under that shared
 root, with compact source-bound receipts tracked in Git. Deterministic
 native and decoded products and mass-control native output are also tracked.
-The upstream source tree and meteorology cache are reused rather than copied.
+The upstream source tree and meteorology cache are reused rather than copied. The exact captured output and execution-receipt directories have a byte-preserving Git policy; normalized case and workload definitions retain the canonical LF policy.
 
 ## Blocked references
 

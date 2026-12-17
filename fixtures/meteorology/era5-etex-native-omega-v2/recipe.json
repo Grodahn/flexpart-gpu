@@ -1,0 +1,30 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "evidence_level": "original-routine dispatch plus source crosswalk",
+  "family": "MET-ERA5-OMEGA-257-V2",
+  "inputs": {
+    "scripts/meteorology/omega-dispatch-input-v1.txt": "59d0b3b5f8ab9d421308d4b402eb918b8254f6d1"
+  },
+  "invocation": "grib2-param-dispatch-oracle dispatch-input.txt dispatch-output.txt",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged v1 case set"
+  ],
+  "probe_id": "MET-ERA5-OMEGA-257-V2",
+  "producer": "scripts/interpolation/regenerate_met_a_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "ab9d64b14778a021725c218aed7e5618aefa97cc",
+  "routines": [
+    "windfields_mod::grib2_to_grib1_param"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/interpolation/regenerate_met_a_11_2.sh": "1841e4713369c66afe8fd44eb08f65a00f8e5109",
+    "scripts/meteorology/grib2_param_dispatch_oracle.f90": "c6957f6077b7075ce3f645fa8d4566b86bde3be8"
+  }
+}

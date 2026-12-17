@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 586,
-    "tracked_scope_sha256": "f1d14204d6371d308eee2e44777c6d391764207f86fec51e84a015357dafa091"
+    "tracked_scope_files": 644,
+    "tracked_scope_sha256": "dafebb269b7919cc5b16ae49f5e78095b61451c241c15fcfa5a3feb0a4025744"
   },
   "reference_selection": "reference/flexpart-selection.json",
   "classification_definitions": {
@@ -42,7 +42,8 @@
     "INDEPENDENT_REFERENCE_UNCHANGED": "flex_extract, provider or observational evidence with its own pin; valid only while its listed FLEXPART consumer families keep their semantics.",
     "HISTORICAL_ONLY": "Immutable 11.1 research/timing record with no active consumer and no migration owner; never promoted by relabelling.",
     "REQUIRES_CONTRACT": "Cannot be regenerated mechanically: a source-dependent contract must be re-decided for 11.2 first.",
-    "BLOCKED": "A named prerequisite is missing; consumers stay fail-closed."
+    "BLOCKED": "A named prerequisite is missing; consumers stay fail-closed.",
+    "REGENERATED": "Versioned 11.2 successor of a REGENERATE or REQUIRES_CONTRACT family with a verified #53 receipt. Its planned_consumers list hands every active consumer of the predecessor to consumer adoption (#326/#327); the predecessor stays immutable and active until then."
   },
   "migration_tickets": {
     "320": "M1 ERA5 original-only reference",
@@ -256,6 +257,14 @@
         },
         {
           "path": "tests/era5_etex_decoder.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/freeze_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         }
       ],
@@ -1344,6 +1353,10 @@
         {
           "path": "tests/vertical_gpu.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Per-case absolute/relative tolerances inside contract-v1.json and the temporal scenario.",
@@ -1359,6 +1372,166 @@
         "oracle-temporal-bilinear",
         "direct_oracle_driver",
         "oracle_column.f90"
+      ],
+      "successor_note": "11.2 successor MET-INTERP-071-V2 (#332); planned consumer rebinding is #326/#327."
+    },
+    {
+      "id": "MET-INTERP-071-V2",
+      "title": "FLEXPART 11.2 direct interpolation and vertical-column routine oracle (contract-v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        332,
+        71,
+        72,
+        74,
+        29,
+        30
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged #71 drivers and #30 vertical routine oracle were relinked against the qualified 11.2 objects and rerun on the unchanged case inputs. All eight #71 goldens and both #30 routine outputs equal 11.1; the 11.2 interpolation deltas (index/distance clamps, equal-memtime guard, nest test) are not reached by these cases.",
+      "artifacts": [
+        "fixtures/interpolation/contract-v2.json",
+        "fixtures/interpolation/contract-v2.provenance.json",
+        "fixtures/interpolation/contract-v2/",
+        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json",
+        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "scripts/interpolation/freeze_met_a_11_2.py",
+        "scripts/interpolation/derive_met_a_11_2.py",
+        "scripts/interpolation/direct_oracle.sh",
+        "scripts/interpolation/prepare_interpolation_fixtures.py",
+        "scripts/vertical/build_direct_oracle.sh",
+        "scripts/vertical/write_direct_oracle_provenance.py",
+        "scripts/vertical/prepare_oracle_column.py",
+        "scripts/vertical/extract_real_etex_column.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/interpolation/contract-v2/run_manifest.json"
+      },
+      "original_execution": "scripts/oracle_routine_probe.py view/run with regenerate_met_a_11_2.sh: direct_interpolation_oracle and the #30 vertical routine oracle linked against the #318 objects; frozen by freeze_met_a_11_2.py with one #53 manifest per executable (contract-v2/ and contract-v2/vertical-column/). The temporal scenario is derived from the temporal-bilinear golden by derive_met_a_11_2.py.",
+      "inputs": [
+        "fixtures/vertical/synthetic-column-v1.json",
+        "fixtures/vertical/synthetic-omega-interface-v1.json",
+        "fixtures/meteorology/era5-etex-native-v1.json",
+        "fixtures/temporal/oracle-temporal-bilinear/"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Unchanged per-case tolerances inside contract-v2.json and the v2 temporal scenario; integrity by check_met_a_11_2.py (goldens equal raw outputs, manifests verify).",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to the v2 artifacts and the 11.2 revision constants; no tolerance change."
+      ],
+      "depends_on": [
+        "MET-INTERP-071"
+      ],
+      "blockers": [],
+      "successor_of": "MET-INTERP-071",
+      "planned_consumers": [
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/audit_build_cache.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/etex/build_eta_w_geometry_oracle.sh",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/precipitation/member_mapping_oracle.sh",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/precipitation/temporal_oracle.py",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/provider/icon_eu_precipitation_time.py",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "src/gpu/accumulation.rs",
+          "action": "rebind_revision_constant"
+        },
+        {
+          "path": "src/gpu/horizontal.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/temporal.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/vertical/provenance.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/meteorology/vertical_sampling.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/accumulation_contract.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/horizontal_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/horizontal_interpolation.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/integration/vertical_sampling.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/interpolation_contract.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_composition.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_resident.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/temporal_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/temporal_interpolation.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/vertical_gpu.rs",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -1395,6 +1568,10 @@
         {
           "path": "tests/precipitation_member_mapping.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "tolerance_relative inside the fixture.",
@@ -1405,7 +1582,68 @@
       "depends_on": [
         "MET-INTERP-071"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-ACC-075-V2 (#332)."
+    },
+    {
+      "id": "MET-ACC-075-V2",
+      "title": "FLEXPART 11.2 accumulation contract golden sample (contract-v2)",
+      "kind": "generated_fixture",
+      "origin_issues": [
+        332,
+        75,
+        90
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Re-derived from the 11.2 rain-layer-fields golden of contract-v2; the rate golden is unchanged and the analytical interval/reset cases are copied. The only difference from v1 is oracle_source.fixture, recorded in the provenance sidecar.",
+      "artifacts": [
+        "fixtures/accumulation/contract-v2.json",
+        "fixtures/accumulation/contract-v2.provenance.json"
+      ],
+      "producers": [
+        "scripts/interpolation/derive_met_a_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/interpolation/contract-v2/run_manifest.json"
+      },
+      "original_execution": "Derived by derive_met_a_11_2.py from the MET-INTERP-071-V2 rain-layer-fields golden; the receipt is that family's #53 manifest.",
+      "inputs": [
+        "fixtures/interpolation/contract-v2.json",
+        "fixtures/accumulation/contract-v1.json"
+      ],
+      "external_prerequisites": [],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/freeze_met_a_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "tolerance_relative inside the fixture (unchanged).",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to contract-v2.json."
+      ],
+      "depends_on": [
+        "MET-INTERP-071-V2"
+      ],
+      "blockers": [],
+      "successor_of": "MET-ACC-075",
+      "planned_consumers": [
+        {
+          "path": "tests/accumulation_contract.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/accumulation_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-WPROD-080",
@@ -1471,6 +1709,10 @@
         {
           "path": "tests/w_production_oracle.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Tolerances inside the fixture (maximum absolute difference in m/s).",
@@ -1479,7 +1721,97 @@
         "Regenerate the synthetic and real-data obligations with 11.2 objects; version w-production-oracle-v2."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-WPROD-080-V2 (#332)."
+    },
+    {
+      "id": "MET-WPROD-080-V2",
+      "title": "FLEXPART 11.2 production W sampling oracle (w-production-oracle-v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        332,
+        80
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged w_production_oracle driver was relinked against the 11.2 objects and rerun on the unchanged synthetic input; the synthetic values and the not_equivalent verdict equal 11.1. The 11.2 drhodz(nz) reordering does not enter this path.",
+      "artifacts": [
+        "fixtures/interpolation/w-production-oracle-v2.json",
+        "fixtures/interpolation/w-production-oracle-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "scripts/interpolation/freeze_met_a_11_2.py",
+        "scripts/interpolation/w_production_oracle.sh",
+        "scripts/interpolation/prepare_w_production_oracle.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/interpolation/w-production-oracle-v2/run_manifest.json"
+      },
+      "original_execution": "verttransform_ecmwf_heights -> verttransform_ecmwf_windfields -> interpol_wind (eta=no) -> interpol_wind_meter from 11.2 objects via scripts/oracle_routine_probe.py.",
+      "inputs": [
+        "fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json",
+        "fixtures/meteorology/era5-etex-native-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Unchanged tolerances inside the fixture (maximum absolute difference in m/s).",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to w-production-oracle-v2.json; no tolerance change."
+      ],
+      "depends_on": [
+        "MET-WPROD-080"
+      ],
+      "blockers": [],
+      "successor_of": "MET-WPROD-080",
+      "planned_consumers": [
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/audit_build_cache.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/vertical/provenance.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/meteorology/vertical_sampling.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/integration/vertical_sampling.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_composition.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/vertical_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/w_production_oracle.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-ERA5-OMEGA-257",
@@ -1512,6 +1844,10 @@
         {
           "path": "tests/era5_etex_decoder.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact source-line crosswalk; no numerical policy.",
@@ -1520,7 +1856,74 @@
         "Re-verify every cited reader path/blob/line range against the 11.2 source; issue a v2 decision only if lines or semantics differ."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-ERA5-OMEGA-257-V2 (#332)."
+    },
+    {
+      "id": "MET-ERA5-OMEGA-257-V2",
+      "title": "FLEXPART 11.2 ERA5 native omega reader crosswalk decision (v2)",
+      "kind": "source_decision",
+      "origin_issues": [
+        332,
+        257,
+        237,
+        253
+      ],
+      "classification": "REGENERATED",
+      "rationale": "11.2 consolidates GRIB2 dispatch in grib2_to_grib1_param, so every cited line moved. Executing that routine from the 11.2 objects maps ERA5 omega (0/2/8, paramId 135) to no slot and etadot (0/2/32, 0/128/77) to 135: REQUIRES_PREPROCESSING is unchanged. New nwz=nuvz+1 top-level semantics are recorded for #320.",
+      "artifacts": [
+        "fixtures/meteorology/era5-etex-native-omega-v2.decision.json",
+        "fixtures/meteorology/era5-etex-native-omega-v2/",
+        "scripts/meteorology/grib2_param_dispatch_oracle.f90",
+        "scripts/meteorology/omega-dispatch-input-v1.txt"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "scripts/interpolation/freeze_met_a_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/meteorology/era5-etex-native-omega-v2/run_manifest.json"
+      },
+      "original_execution": "Source crosswalk of the 11.2 windfields_mod/verttransform_mod anchors plus grib2_param_dispatch_oracle linked against the 11.2 objects.",
+      "inputs": [
+        "scripts/meteorology/omega-dispatch-input-v1.txt"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_a_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact source-line crosswalk and exact dispatch slot; no numerical policy.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to the v2 decision; no decoder change."
+      ],
+      "depends_on": [
+        "MET-ERA5-OMEGA-257"
+      ],
+      "blockers": [],
+      "successor_of": "MET-ERA5-OMEGA-257",
+      "planned_consumers": [
+        {
+          "path": "src/io/era5_etex/native.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/era5_etex_decoder.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-ERA5-NATIVE-237",
@@ -1589,6 +1992,14 @@
         },
         {
           "path": "tests/w_production_oracle.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/freeze_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         }
       ],
@@ -2792,6 +3203,14 @@
         },
         {
           "path": "tests/w_production_oracle.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/freeze_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         }
       ],
@@ -4519,6 +4938,15 @@
       "owner_issue": 323,
       "revision_bound": true,
       "reason": "The qualified 11.2 original stochastic identity mechanism, distinct validation instrument and full repeatability/seed execution receipts. Successor case and ensemble adoption remains #324/#57; the evidence does not establish statistical independence or scientific parity."
+    },
+    {
+      "id": "MET-11-2-DELTA",
+      "paths": [
+        "docs/research/flexpart-11.2-meteorology-321.md"
+      ],
+      "owner_issue": 321,
+      "revision_bound": false,
+      "reason": "#321 research record: 11.1->11.2 meteorology source delta crosswalk and the per-package regeneration results. Not a reference family; every executed result it cites is owned by a REGENERATED family."
     }
   ],
   "work_packages": [
@@ -4597,7 +5025,11 @@
         "MET-WPROD-080",
         "MET-ERA5-OMEGA-257",
         "MET-ERA5-NATIVE-237",
-        "VERT-CALC-ETADOT"
+        "VERT-CALC-ETADOT",
+        "MET-INTERP-071-V2",
+        "MET-ACC-075-V2",
+        "MET-WPROD-080-V2",
+        "MET-ERA5-OMEGA-257-V2"
       ],
       "proof": "Versioned contract-v2/w-production-v2 fixtures from 11.2 objects with raw/decoded outputs and hashes; reader crosswalk re-verified; independent decodes unchanged.",
       "child_issue": 332

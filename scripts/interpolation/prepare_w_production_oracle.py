@@ -329,7 +329,8 @@ def build_report(args: argparse.Namespace) -> dict:
             if verdict == "not_equivalent"
             else
             "Direct interpolation on the #30 W/interface runtime geometry is equivalent "
-            "to the supported pristine FLEXPART 11.1 two-stage production path within tolerance."
+            f"to the supported pristine FLEXPART {manifest['version']} two-stage production path "
+            "within tolerance."
         ),
         "oracle_path": [
             "pressure velocity / interface W",

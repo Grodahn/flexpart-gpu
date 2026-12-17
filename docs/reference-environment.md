@@ -149,6 +149,22 @@ MSYS_NO_PATHCONV=1 docker run --rm --network none \
   '
 ```
 
+Existing routine-oracle launchers expect an oracle checkout whose `src/`
+holds the compiled objects. [`scripts/oracle_routine_probe.py`](../scripts/oracle_routine_probe.py)
+builds that view from the same cache without modifying it (#321). `view`
+verifies the build status against the committed receipt and clones the pin.
+It copies the verified objects and records an LF-normalised repository
+snapshot. `run` executes a launcher in the receipt's image under the 11.2
+OpenMP profile. `verify` re-checks a frozen family directory, including its
+`recipe.json`, `view.json` and oracle-only #53 `run_manifest.json`, against the
+committed receipt. [The #321 research note](research/flexpart-11.2-meteorology-321.md#321-a-results-332)
+lists the regeneration commands per package.
+
+```bash
+python scripts/oracle_routine_probe.py view --build-status "$status" --output target/oracle-11.2/<new-run>/view
+python scripts/oracle_routine_probe.py verify fixtures/interpolation/contract-v2
+```
+
 The qualification run retains the exact normalized `ADV-ANA-001` Fortran
 fixtures, generated GRIB, consumed upstream ancillary options, native
 output, decoder summary and process log. The historical case declaration

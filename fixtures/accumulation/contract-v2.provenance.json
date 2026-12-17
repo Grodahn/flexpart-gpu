@@ -1,0 +1,26 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.derived-oracle-fixture",
+    "version": 1
+  },
+  "fixture": "fixtures/accumulation/contract-v2.json",
+  "reference": {
+    "flexpart": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "derived_from": {
+    "fixture": "fixtures/interpolation/contract-v2.json",
+    "fixture_sha256": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
+    "run_manifest": "fixtures/interpolation/contract-v2/run_manifest.json",
+    "run_manifest_sha256": "4ddc3f529e11b72a3f5c86eabaf270a6e66079e150b37669a022ea5cc7b63092"
+  },
+  "template": {
+    "fixture": "fixtures/accumulation/contract-v1.json",
+    "sha256": "4bf7d901be71210dea9a072069d8551318455b4fe9bace8bcb45b04729517ef1"
+  },
+  "producer": "scripts/interpolation/derive_met_a_11_2.py",
+  "differences_from_template": [
+    "/oracle_source/fixture"
+  ],
+  "fixture_sha256": "aa6ed15abcd1c1d35a2a7f30289bdbb9f31823852e4e91f063462e0dbdfacc8d"
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "flexpart-gpu.vertical-direct-oracle-provenance.v1",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "checkout_clean": true,
+  "source_path": "src/verttransform_mod.f90",
+  "source_sha256": "07f66604241d50cb32d836112e70a97bb1db021f20b63155e9e3acac5157c44e",
+  "routine": "verttransform_ecmwf_heights",
+  "oracle": {
+    "name": "FLEXPART",
+    "version": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "checkout_clean": true
+  },
+  "driver": {
+    "source_path": "/workspace/flexpart-gpu/scripts/vertical/direct_oracle_driver.f90",
+    "source_sha256": "5b5b726166497ecf9850b37d7d72c3d5914cada5fa7d0c67145db355f41d2b58",
+    "binary_path": "/workspace/target/probe/vertical-column/oracle-build/flexpart-vertical-routine-oracle",
+    "binary_sha256": "b683a121c477d8cac73114f589e16214b82b8690d890337c1e9190bb11e8ecc5"
+  },
+  "linked_flexpart": {
+    "entrypoint": "verttransform_mod::verttransform_ecmwf_heights",
+    "entrypoint_symbol": "__verttransform_mod_MOD_verttransform_ecmwf_heights",
+    "symbol_present_in_binary": true,
+    "verttransform_source_sha256": "07f66604241d50cb32d836112e70a97bb1db021f20b63155e9e3acac5157c44e",
+    "windfields_source_sha256": "2723ffe81f45637bba383c0f967660a75acbd5f38b84ea6ad7aea9c9942ca504",
+    "verttransform_object_sha256": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7",
+    "windfields_object_sha256": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a"
+  },
+  "scope": "The driver initializes the windfields_mod vertical-coordinate state from the canonical column fixture, then calls the compiled pristine FLEXPART 11.2 verttransform_ecmwf_heights routine directly."
+}

@@ -60,7 +60,7 @@ SELF_PATHS = frozenset({
 })
 
 CLASSIFICATIONS = (
-    "REGENERATE", "ANALYTICAL_UNCHANGED", "INDEPENDENT_REFERENCE_UNCHANGED",
+    "REGENERATE", "REGENERATED", "ANALYTICAL_UNCHANGED", "INDEPENDENT_REFERENCE_UNCHANGED",
     "HISTORICAL_ONLY", "REQUIRES_CONTRACT", "BLOCKED",
 )
 KINDS = (
@@ -81,7 +81,7 @@ FAMILY_FIELDS = {
 }
 FAMILY_OPTIONAL = {
     "match_tokens", "flexpart_consumer_families", "no_active_consumer_reason",
-    "successor_note",
+    "successor_note", "supersedes",
 }
 UNIQUE_TOKEN_MIN_LENGTH = 10
 FAMILY_ID = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)+")
@@ -270,7 +270,7 @@ def _validate_family_shape(family):
                 f"{fid}: blocker must start with an issue reference")
 
 
-def _validate_classification(family, version, independent, families_by_id):
+def _validate_classification(family, version, independent, families_by_id, legacy):
     fid, classification = family["id"], family["classification"]
     owner = family["migration_owner"]
     active = [c for c in family["consumers"] if c["role"] == "active"]
@@ -285,6 +285,26 @@ def _validate_classification(family, version, independent, families_by_id):
             f"{fid}: active family without an active consumer")
     if classification == "REGENERATE":
         require(version != "none", f"{fid}: REGENERATE requires the FLEXPART reference it replaces")
+    if classification == "REGENERATED":
+        # A published successor: its own target receipt is enforced by
+        # _validate_reference. It must name the active 11.1 family it replaces,
+        # which keeps its consumers until adoption and names the successor.
+        superseded = family.get("supersedes")
+        require(isinstance(superseded, list) and superseded and len(set(superseded)) == len(superseded),
+                f"{fid}: REGENERATED must list the families it supersedes")
+        for name in superseded:
+            predecessor = families_by_id.get(name)
+            require(predecessor is not None and name != fid, f"{fid}: unknown superseded family {name!r}")
+            require(version != "none" and version not in legacy
+                    and predecessor["reference"].get("flexpart") in legacy,
+                    f"{fid}: REGENERATED must carry the target reference and replace the legacy {name}")
+            require(predecessor["classification"] in ("REGENERATE", "REQUIRES_CONTRACT")
+                    and predecessor["migration_owner"] == owner,
+                    f"{fid}: predecessor {name} is not an active family of the same owner")
+            require(fid in predecessor.get("successor_note", ""),
+                    f"{fid}: predecessor {name} must name its successor in successor_note")
+    else:
+        require("supersedes" not in family, f"{fid}: only REGENERATED families supersede another family")
     if classification == "ANALYTICAL_UNCHANGED":
         require(family["kind"] == "analytical" and version == "none",
                 f"{fid}: analytical families carry no FLEXPART reference")
@@ -450,7 +470,7 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
                     f"{family['id']}: unknown dependency {dependency}")
     for family in families:
         version, independent = version_map[family["id"]]
-        _validate_classification(family, version, independent, families_by_id)
+        _validate_classification(family, version, independent, families_by_id, legacy)
     _validate_work_packages(document, families_by_id)
 
     # Hard-coded legacy revisions in code are consumers that must be rebound.

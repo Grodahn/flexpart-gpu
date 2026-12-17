@@ -32,12 +32,20 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 586,
-    "tracked_scope_sha256": "f1d14204d6371d308eee2e44777c6d391764207f86fec51e84a015357dafa091"
+    "tracked_scope_files": 611,
+    "tracked_scope_sha256": "25ccb225da13a4e13fb777189e759bc0fc52e7248974825128f408151fe36b25",
+    "amendments": [
+      {
+        "issue": 322,
+        "base_commit": "c8d63d9e4217f7cf23a50e5a87bb3a58bbabb219",
+        "change": "Added the REGENERATED successor families PHYS-SETTLING-035-V2, PHYS-TOP-V3, PHYS-STOP-203-V2, PHYS-LEDGER-038-V2 and PHYS-DEPO-INV-114-V2 and infrastructure ORACLE-11-2-PHYSICS-REGENERATION; refreshed the scope receipt for exactly those added files."
+      }
+    ]
   },
   "reference_selection": "reference/flexpart-selection.json",
   "classification_definitions": {
     "REGENERATE": "An existing FLEXPART-derived artifact or active gate needs a versioned 11.2 successor produced by the owner; the 11.1 artifact stays immutable.",
+    "REGENERATED": "A versioned 11.2 successor published by the owner from the qualified original release and bound by a target receipt; it supersedes an active 11.1 family, whose consumers keep their binding until adoption (#326/#327).",
     "ANALYTICAL_UNCHANGED": "Analytical or synthetic expectation without FLEXPART output; kept and reported separately.",
     "INDEPENDENT_REFERENCE_UNCHANGED": "flex_extract, provider or observational evidence with its own pin; valid only while its listed FLEXPART consumer families keep their semantics.",
     "HISTORICAL_ONLY": "Immutable 11.1 research/timing record with no active consumer and no migration owner; never promoted by relabelling.",
@@ -1710,7 +1718,15 @@
           "role": "active"
         },
         {
+          "path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/transport/top_boundary_oracle.sh",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/top_boundary_oracle_11_2.sh",
           "role": "active"
         },
         {
@@ -2844,8 +2860,24 @@
           "role": "active"
         },
         {
+          "path": ".github/workflows/validation-gate.yml",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/generate_settling_oracle_v2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/oracle_physics_index.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/test_generate_settling_oracle.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/test_generate_settling_oracle_v2.py",
+          "role": "historical"
         },
         {
           "path": "src/gpu/settling.rs",
@@ -2866,7 +2898,8 @@
       "blockers": [],
       "match_tokens": [
         "settling_oracle"
-      ]
+      ],
+      "successor_note": "11.2 successor PHYS-SETTLING-035-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
     },
     {
       "id": "PHYS-TOP-180",
@@ -2906,6 +2939,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/transport/top_boundary_oracle_11_2.sh",
+          "role": "historical"
+        },
+        {
           "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
           "role": "active"
         },
@@ -2922,7 +2963,8 @@
       "depends_on": [
         "MET-SHH-118"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor PHYS-TOP-V3 published by #322; consumers keep this 11.1 binding until adoption by #326."
     },
     {
       "id": "PHYS-TOP-213",
@@ -2966,6 +3008,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/transport/top_boundary_oracle_11_2.sh",
+          "role": "historical"
+        },
+        {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
           "role": "active"
         }
@@ -2979,7 +3029,8 @@
         "PHYS-TOP-180",
         "PHYS-STOP-203"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor PHYS-TOP-V3 published by #322; consumers keep this 11.1 binding until adoption by #326."
     },
     {
       "id": "PHYS-STOP-203",
@@ -3005,6 +3056,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/oracle_source_retrace.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/transport/check_settling_stop_contract.py",
           "role": "active"
         }
@@ -3015,7 +3070,8 @@
         "Re-trace the cited lifecycle lines in 11.2; version the matrix only if semantics differ."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor PHYS-STOP-203-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
     },
     {
       "id": "PHYS-PREC-204",
@@ -3047,9 +3103,11 @@
         "PHYS-TOP-180"
       ],
       "blockers": [
-        "#322 re-decision after regenerated transport evidence"
+        "#320 M1-TRAJ-280 11.2 successor required before the Scenario 8 re-decision",
+        "#326 candidate rerun of the Scenario 8 placement comparison"
       ],
-      "no_active_consumer_reason": "Decision record consumed by the #204 contract docs only."
+      "no_active_consumer_reason": "Decision record consumed by the #204 contract docs only.",
+      "successor_note": "#322 regenerated PHYS-TOP-180 as PHYS-TOP-V3: the Scenario 8 original raw rows are byte-identical on 11.2 and advance_mod.f90 is unchanged. The re-decision under the same rule waits for M1-TRAJ-280 (#320) and the #326 rerun; no new thresholds."
     },
     {
       "id": "PHYS-LEDGER-038",
@@ -3076,6 +3134,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/oracle_source_retrace.py",
+          "role": "historical"
+        },
+        {
           "path": "src/gpu/meteorology/advection_production_tests.rs",
           "role": "active",
           "via": "revision_constant"
@@ -3087,7 +3149,8 @@
         "Re-verify each reference anchor (path, blob, lines) against 11.2; publish reference-v2 if any anchor moves; keep tolerances."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor PHYS-LEDGER-038-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
     },
     {
       "id": "PHYS-LEDGER-ANALYTICAL",
@@ -3156,6 +3219,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/oracle_source_retrace.py",
+          "role": "historical"
+        },
+        {
           "path": "tests/deposition_meteorology_inventory.rs",
           "role": "active"
         }
@@ -3166,7 +3233,8 @@
         "Re-trace every row against 11.2 sources; numpf=3 rows stay BLOCKED on #212."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor PHYS-DEPO-INV-114-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
     },
     {
       "id": "STOCH-IDENTITY-050",
@@ -4413,6 +4481,263 @@
       "obligations": [],
       "depends_on": [],
       "blockers": []
+    },
+    {
+      "id": "PHYS-SETTLING-035-V2",
+      "title": "Spherical settling velocity routine oracle on FLEXPART 11.2",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        10,
+        35,
+        322
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Same canonical vectors executed by 11.2 get_settling/part0 linked from the qualified #318 cache; raw output byte-identical to v1. A focused probe observes the 11.2 nearest-column, memind(1) air-state sampling.",
+      "artifacts": [
+        "fixtures/settling/canonical-vectors-v2.json",
+        "fixtures/settling/oracle-v2.json",
+        "fixtures/settling/oracle-output-v2.txt",
+        "fixtures/settling/sampling-probe-v2.txt",
+        "fixtures/settling/sampling-semantics-v2.json",
+        "fixtures/settling/oracle-v2-run-manifest.json",
+        "fixtures/settling/oracle-v2-reproducibility.json",
+        "oracle/settling_routine_11_2.f90",
+        "oracle/settling_sampling_probe.f90"
+      ],
+      "producers": [
+        "scripts/generate_settling_oracle_v2.py",
+        "scripts/oracle_release_probe.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/settling/oracle-v2-run-manifest.json"
+      },
+      "original_execution": "Direct drivers around 11.2 get_settling (settling_routine_11_2.f90, settling_sampling_probe.f90) linked to the qualified cache objects; repeated byte-identically on an independent fresh build.",
+      "inputs": [],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/oracle_physics_index.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_generate_settling_oracle_v2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_release_probe.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Relative/absolute bounds unchanged from the v1 consumer contract; exact raw bytes for regeneration.",
+      "migration_owner": 322,
+      "obligations": [
+        "Hand off to #326: rebind tests/settling_gpu.rs, the software-wgpu settling gate and SETTLING_ORACLE_REVISION to the v2 fixture at adoption; no tolerance change."
+      ],
+      "depends_on": [],
+      "blockers": [],
+      "supersedes": [
+        "PHYS-SETTLING-035"
+      ]
+    },
+    {
+      "id": "PHYS-TOP-V3",
+      "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        180,
+        213,
+        214,
+        322
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Unchanged #180/#213 drivers, observers and link recipes on 11.2 objects from the qualified cache; raw and decoded observations byte-identical to v1/v2, observer transparency re-proved, independent fresh build reproduces them.",
+      "artifacts": [
+        "fixtures/transport/top-boundary-v3/",
+        "scripts/transport/top_boundary_oracle_11_2.sh"
+      ],
+      "producers": [
+        "scripts/transport/regenerate_top_boundary_11_2.py",
+        "scripts/oracle_release_probe.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/transport/top-boundary-v3/run_manifest.json"
+      },
+      "original_execution": "Genuine public advance/pushpartdown and wrapped/unwrapped flagged links on the #118 profiles against 11.2 objects; cache and independent fresh build.",
+      "inputs": [
+        "fixtures/interpolation/shared-height-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/transport/check_settling_stop_contract.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/test_regenerate_top_boundary_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/oracle_physics_index.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
+      "migration_owner": 322,
+      "obligations": [
+        "Hand off to #326: rebind transport_top_tests.rs, check_transport_top.py and the transport-top-oracle workflow to top-boundary-v3 at adoption."
+      ],
+      "depends_on": [
+        "PHYS-STOP-203-V2"
+      ],
+      "blockers": [],
+      "supersedes": [
+        "PHYS-TOP-180",
+        "PHYS-TOP-213"
+      ]
+    },
+    {
+      "id": "PHYS-STOP-203-V2",
+      "title": "Settling flag and sticky-stop contract matrix re-traced to FLEXPART 11.2",
+      "kind": "source_decision",
+      "origin_issues": [
+        203,
+        322
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Lifecycle anchors re-traced in 11.2: four moved, settling.inputs changed (nint column, memind(1) slot) and re-described; cases, classifications and owners unchanged; rows reference top-boundary-v3.",
+      "artifacts": [
+        "docs/research/settling-stop-203-matrix-v2.json"
+      ],
+      "producers": [
+        "scripts/oracle_source_retrace.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/corpus/proofs/flexpart-11.2-execution-v1/run_manifest.json"
+      },
+      "original_execution": "Source trace of the pinned 11.2 release qualified by the #318 receipt; flagged/direct rows from PHYS-TOP-V3.",
+      "inputs": [],
+      "external_prerequisites": [
+        "Pristine 11.2 source checkout from #318"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/oracle_source_retrace.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/check_settling_stop_contract.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Contract matrix; no numerical tolerance.",
+      "migration_owner": 322,
+      "obligations": [
+        "Hand off to #326: switch the transport-top-oracle workflow checker invocation to matrix v2 at adoption."
+      ],
+      "depends_on": [],
+      "blockers": [],
+      "supersedes": [
+        "PHYS-STOP-203"
+      ]
+    },
+    {
+      "id": "PHYS-LEDGER-038-V2",
+      "title": "Forward mass-ledger source crosswalk re-traced to FLEXPART 11.2",
+      "kind": "source_decision",
+      "origin_issues": [
+        38,
+        322
+      ],
+      "classification": "REGENERATED",
+      "rationale": "All 27 anchors re-traced: 24 unchanged, 3 moved with identical statements; tolerances unchanged.",
+      "artifacts": [
+        "fixtures/mass-ledger/reference-v2.json"
+      ],
+      "producers": [
+        "scripts/oracle_source_retrace.py",
+        "scripts/check_mass_ledger_reference.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/corpus/proofs/flexpart-11.2-execution-v1/run_manifest.json"
+      },
+      "original_execution": "Source crosswalk against the pinned 11.2 release qualified by the #318 receipt.",
+      "inputs": [],
+      "external_prerequisites": [
+        "Pristine 11.2 source checkout from #318"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/check_mass_ledger_reference.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/oracle_source_retrace.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "absolute_tolerance_kg/relative_tolerance unchanged from v1.",
+      "migration_owner": 322,
+      "obligations": [
+        "Hand off to #326: rebind the advection_production_tests.rs ledger revision constant at adoption."
+      ],
+      "depends_on": [],
+      "blockers": [],
+      "supersedes": [
+        "PHYS-LEDGER-038"
+      ]
+    },
+    {
+      "id": "PHYS-DEPO-INV-114-V2",
+      "title": "Deposition meteorology consumer inventory re-traced to FLEXPART 11.2",
+      "kind": "source_decision",
+      "origin_issues": [
+        114,
+        322
+      ],
+      "classification": "REGENERATED",
+      "rationale": "23 citations re-traced: 16 unchanged, 5 moved, 2 textual changes decided as semantics-preserving; statuses and blockers unchanged.",
+      "artifacts": [
+        "fixtures/deposition/meteorology-consumer-inventory-v2.json"
+      ],
+      "producers": [
+        "scripts/oracle_source_retrace.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/corpus/proofs/flexpart-11.2-execution-v1/run_manifest.json",
+        "independent": [
+          "reference/flex-extract.json"
+        ]
+      },
+      "original_execution": "Source trace of wetdepo/drydepo/getvdep/interpol inputs in the pinned 11.2 release qualified by the #318 receipt.",
+      "inputs": [],
+      "external_prerequisites": [
+        "Pristine 11.2 source checkout from #318"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/oracle_source_retrace.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Inventory statuses; no numerical tolerance.",
+      "migration_owner": 322,
+      "obligations": [
+        "Hand off to #326: rebind tests/deposition_meteorology_inventory.rs at adoption; numpf=3 rows stay BLOCKED on #212."
+      ],
+      "depends_on": [],
+      "blockers": [],
+      "supersedes": [
+        "PHYS-DEPO-INV-114"
+      ]
     }
   ],
   "infrastructure": [
@@ -4519,6 +4844,16 @@
       "owner_issue": 323,
       "revision_bound": true,
       "reason": "The qualified 11.2 original stochastic identity mechanism, distinct validation instrument and full repeatability/seed execution receipts. Successor case and ensemble adoption remains #324/#57; the evidence does not establish statistical independence or scientific parity."
+    },
+    {
+      "id": "ORACLE-11-2-PHYSICS-REGENERATION",
+      "paths": [
+        "docs/research/flexpart-11.2-physics-322.md",
+        "fixtures/oracle-11.2/"
+      ],
+      "owner_issue": 322,
+      "revision_bound": false,
+      "reason": "#322 regeneration record, versioned physics index and shared 11.1-to-11.2 source re-trace. Diagnostic and handoff records, not a reference value; the successor families own their artifacts."
     }
   ],
   "work_packages": [
@@ -4659,7 +4994,9 @@
         "PHYS-TOP-180",
         "PHYS-TOP-213",
         "PHYS-STOP-203",
-        "PHYS-PREC-204"
+        "PHYS-PREC-204",
+        "PHYS-TOP-V3",
+        "PHYS-STOP-203-V2"
       ],
       "proof": "Versioned top-boundary observations from 11.2 with observer transparency; re-traced lifecycle matrix; #204 re-decision recorded."
     },
@@ -4669,7 +5006,8 @@
       "split": "ticket",
       "title": "Settling routine oracle",
       "families": [
-        "PHYS-SETTLING-035"
+        "PHYS-SETTLING-035",
+        "PHYS-SETTLING-035-V2"
       ],
       "proof": "oracle-v2 from 11.2 get_settling with raw output and harness/executable hashes."
     },
@@ -4680,7 +5018,9 @@
       "title": "Mass-ledger and deposition source crosswalks",
       "families": [
         "PHYS-LEDGER-038",
-        "PHYS-DEPO-INV-114"
+        "PHYS-DEPO-INV-114",
+        "PHYS-LEDGER-038-V2",
+        "PHYS-DEPO-INV-114-V2"
       ],
       "proof": "Every anchor/row re-verified against 11.2 sources; v2 only where moved."
     },

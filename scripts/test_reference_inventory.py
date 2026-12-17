@@ -251,6 +251,63 @@ class ReferenceInventoryControlsTest(unittest.TestCase):
             reference={"flexpart": "none", "independent": ["reference/flexpart-selection.json"]}))
         self.assert_fails("flexpart_consumer_families required")
 
+    # -- published 11.2 successors (#322) ---------------------------------------
+    def add_successor(self, **overrides):
+        manifest = {"schema": {"id": "flexpart-gpu.run-manifest", "version": 1},
+                    "oracle": {"pinned_commit": TARGET},
+                    "executions": [{"role": "oracle", "oracle_revision": TARGET}]}
+        self.write("runs/manifest.json", json.dumps(manifest))
+        self.write("fixtures/a/oracle-v2.json", '{"value": 1}\n')
+        self.write("scripts/consume_v2.py", 'PATH = "fixtures/a/oracle-v2.json"\n')
+        successor = family("FAM-ORACLE-V2", "REGENERATED", ["fixtures/a/oracle-v2.json"],
+                           [("scripts/consume_v2.py", "active")], flexpart="11.2",
+                           supersedes=["FAM-ORACLE"])
+        successor["reference"]["receipt"] = "runs/manifest.json"
+        successor.update(overrides)
+
+        def change(document):
+            document["families"].append(successor)
+            self.fam(document, "FAM-ORACLE")["successor_note"] = "Superseded by FAM-ORACLE-V2."
+            document["work_packages"][0]["families"].append("FAM-ORACLE-V2")
+        self.mutate(change)
+
+    def test_regenerated_successor_passes(self):
+        self.add_successor()
+        self.assertEqual(self.check()["status"], "PASS")
+
+    def test_regenerated_successor_must_list_predecessors(self):
+        for supersedes in (None, [], ["FAM-ORACLE", "FAM-ORACLE"]):
+            with self.subTest(supersedes=supersedes):
+                self.setUp()
+                self.add_successor(supersedes=supersedes)
+                self.assert_fails("REGENERATED must list the families it supersedes")
+
+    def test_regenerated_successor_must_carry_the_target_reference(self):
+        self.add_successor(reference={"flexpart": "11.1"})
+        self.assert_fails("REGENERATED must carry the target reference")
+
+    def test_regenerated_successor_needs_a_target_receipt(self):
+        self.add_successor(reference={"flexpart": "11.2"})
+        self.assert_fails("target reference 11.2 requires a #53 run-manifest receipt")
+
+    def test_superseded_family_must_be_an_active_family_of_the_same_owner(self):
+        self.add_successor(supersedes=["FAM-HISTORY"])
+        self.mutate(lambda d: self.fam(d, "FAM-HISTORY").update(successor_note="FAM-ORACLE-V2"))
+        self.assert_fails("predecessor FAM-HISTORY is not an active family of the same owner")
+
+    def test_predecessor_must_name_its_successor(self):
+        self.add_successor()
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE").pop("successor_note"))
+        self.assert_fails("predecessor FAM-ORACLE must name its successor")
+
+    def test_unknown_superseded_family_fails(self):
+        self.add_successor(supersedes=["FAM-MISSING"])
+        self.assert_fails("unknown superseded family 'FAM-MISSING'")
+
+    def test_only_regenerated_families_supersede(self):
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE").update(supersedes=["FAM-ANALYTIC"]))
+        self.assert_fails("only REGENERATED families supersede another family")
+
     # -- historical evidence cannot be promoted ---------------------------------------
     def test_historical_family_with_active_consumer_fails(self):
         self.write("scripts/replay.py", 'REPORT = "docs/research/old-report.md"\n')

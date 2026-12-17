@@ -1,5 +1,7 @@
 # FLEXPART 11.1 RNG/Seed Source Crosswalk (Issue #50)
 
+For the requalified 11.2 contract and evidence, see [issue #323](oracle-stochastic-identity-11.2.md).
+
 This document traces the complete RNG initialization and consumption chain in the
 pinned FLEXPART 11.1 sources (commit `c70586c2b7f5258850705325881c61f557ea9bd8`),
 answering the mandatory questions from RISK-03.3G-01V-b issue #50.

@@ -818,7 +818,9 @@ step_candidate() {
 }
 
 step_oracle_case() {
-  local case="$1" run_root="${2:-}" build_status="${3:-}" fixture_case="${4:-$1}"
+  local case="$1" run_root="${2:-}" build_status="${3:-}" fixture_case="$1"
+  local -a seed_arguments=("${@:4}")
+  if [ "${case}" = "ADV-ANA-001-FP112" ]; then fixture_case="ADV-ANA-001"; fi
   local fixture="${PROJECT_ROOT}/fixtures/corpus/fortran/${fixture_case}"
   local rundir="${PROJECT_ROOT}/target/corpus/fortran_run/${case}"
   local meteodir="${PROJECT_ROOT}/target/corpus/meteo/${case}"
@@ -861,7 +863,7 @@ step_oracle_case() {
 PATHEOF
     "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/write_oracle_run_manifest.py" qualified-corpus \
       --case "${case}" --fixture-case "${fixture_case}" --run-directory "${rundir}" --evidence "${oracledir}" \
-      --build-status "${build_status}" --oracle-checkout "${FLEXPART_DIR}"
+      --build-status "${build_status}" --oracle-checkout "${FLEXPART_DIR}" "${seed_arguments[@]}"
     return
   fi
   # Synthetic meteorology from the single generator path. Flags come from the
@@ -942,16 +944,23 @@ step_oracle_selected() {
     step_oracle "${case}"
     return
   fi
-  if [ "$#" -ne 2 ] || [ "$1" != "--reference" ] || [ "$2" != "target" ]; then
+  if [ "$#" -lt 2 ] || [ "$1" != "--reference" ] || [ "$2" != "target" ]; then
     log_error "Usage: $0 oracle CASE [--reference target | --reference historical --version 11.1]"
     return 2
   fi
-  local fixture_case="${case}"
-  if [ "${case}" = "ADV-ANA-001-FP112" ]; then
-    fixture_case="ADV-ANA-001"
-  else
-    require_synthetic_case "${case}"
+  shift 2
+  local -a seed_arguments=()
+  if [ "$#" -gt 0 ]; then
+    if [ "$#" -eq 2 ] && [ "$1" = "--seedable-mode" ] && [ "$2" = "default" ]; then
+      seed_arguments=("$@")
+    elif [ "$#" -eq 3 ] && [ "$1" = "--seedable-mode" ] && { [ "$2" = "identity" ] || [ "$2" = "reject" ]; }; then
+      seed_arguments=("$1" "$2" "--seed=$3")
+    else
+      log_error "Invalid explicit seedable mode/identity"
+      return 2
+    fi
   fi
+  if [ "${case}" != "ADV-ANA-001-FP112" ]; then require_synthetic_case "${case}"; fi
   if [ "${case}" = "REPEAT-009" ]; then
     log_error "REPEAT-009 has no pinned oracle counterpart"
     return 1
@@ -968,13 +977,14 @@ step_oracle_selected() {
   if [ -n "${FLEXPART_DATA_ROOT:-}" ]; then
     corpus_root="$("${HOST_PYTHON}" -c 'from pathlib import Path; import sys; print((Path(sys.argv[1]) / "Target/corpus").as_posix())' "${FLEXPART_DATA_ROOT}")"
   fi
+  if [ "${#seed_arguments[@]}" -gt 0 ]; then version="${version}-seedable"; fi
   mkdir -p "${corpus_root}/oracle-releases/${version}"
   run_root="$(mktemp -d "${corpus_root}/oracle-releases/${version}/run.XXXXXXXX")"
   log_info "Oracle execution evidence: ${run_root}"
   local status="${run_root}/build-status.json"
   "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" prepare --reference target \
     --oracle-checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
-  step_oracle_case "${case}" "${run_root}" "${status}" "${fixture_case}"
+  step_oracle_case "${case}" "${run_root}" "${status}" "${seed_arguments[@]}"
 }
 
 step_oracle() {

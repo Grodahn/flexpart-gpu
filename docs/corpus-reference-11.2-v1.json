@@ -94,11 +94,34 @@
         "WIND-UNI-002",
         "WIND-SHEAR-003"
       ],
-      "blocker": "#323 stochastic identity is not yet qualified/merged for these runs; #335 owns the blocked batch.",
+      "blocker": "WIND-SHEAR-003 requires explicit case admission under #323. WIND-UNI-002 is qualified; #335 owns versioned successor registration and adoption of the existing receipts.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
         "fixtures/corpus/cases/WIND-SHEAR-003.json": "b65ea4431c0f21a78a3a141b81f7d3b686d02b8ac483d6416e14437c46d0f278"
-      }
+      },
+      "qualified_cases": [
+        {
+          "case": "WIND-UNI-002",
+          "status": "READY_FOR_SUCCESSOR",
+          "owner": 335,
+          "contract": "reference/oracle-stochastic-identity-11.2-v1.json",
+          "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+          "qualification_report": "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/report.json",
+          "qualification_report_sha256": "abdeea2be2014ca2bafe86680316d46ed2865db8f4b2a3f89fe35a8c10dd31b7",
+          "prescribed_identities": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10
+          ]
+        }
+      ]
     },
     {
       "id": "CORPUS-PBL-004-006",
@@ -108,7 +131,7 @@
         "PBL-NEUTRAL-005",
         "PBL-UNSTABLE-006"
       ],
-      "blocker": "#323 stochastic identity is not yet qualified/merged for these runs; #335 owns the blocked batch.",
+      "blocker": "#323 is merged but explicitly qualifies only WIND-UNI-002; these cases require separate case eligibility and seedable execution admission under #335.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/PBL-STABLE-004.json": "15bae1271a38f6812dd8bdd0bcddae31a20445113e0dd88a25a652f4670d4273",
         "fixtures/corpus/cases/PBL-NEUTRAL-005.json": "3fa3c4f8d7fbf2d09ab4e19cfab31a88ff6ae5be71ac786d689a7cee28a4f228",
@@ -122,7 +145,7 @@
         "DRY-007",
         "WET-008"
       ],
-      "blocker": "#323 stochastic identity is not yet qualified/merged for these runs; #335 owns the blocked batch.",
+      "blocker": "#323 is merged but explicitly qualifies only WIND-UNI-002; these cases require separate case eligibility and seedable execution admission under #335.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/DRY-007.json": "68b1184b2a5e39556a3baa752c4e50fe346bd4d38075eee66e2e902b183d8b87",
         "fixtures/corpus/cases/WET-008.json": "79bbd8c9c8abbf2b6b74ce704aae2d96e98e3b29c9cda555f0ffcce3d0e5d463"

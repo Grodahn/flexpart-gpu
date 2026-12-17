@@ -8,6 +8,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+# The existing technical gate invokes this module directly. Include the
+# 11.2 original-receipt regressions without modifying its frozen workflow.
+from test_oracle_seedable_release import StochasticReleaseTests
+
 from write_oracle_run_manifest import (
     adapter_line,
     artifacts,

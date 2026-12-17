@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 from oracle_reference import resolve_reference, require_run_reference
+from audit_oracle_stochastic_11_2 import run_receipt as stochastic_receipt
 from write_oracle_run_manifest import provenance, digest, tree_hashes, require_successor_case, validate_runtime_profile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'corpus'))
@@ -143,6 +144,35 @@ def audit(root, shared_root=None):
             for name, sha in family["physical_input_sha256"].items():
                 if digest(root / name) != sha:
                     raise ValueError(f"blocked case predecessor changed: {name}")
+    ready = []
+    for family in families:
+        for qualified in family.get("qualified_cases", []):
+            contract_path = root / qualified["contract"]
+            report_path = root / qualified["qualification_report"]
+            contract = json.loads(contract_path.read_bytes())
+            report = json.loads(report_path.read_bytes())
+            if (digest(contract_path) != qualified["contract_sha256"]
+                    or digest(report_path) != qualified["qualification_report_sha256"]
+                    or report["contract_sha256"] != qualified["contract_sha256"]
+                    or qualified["case"] not in family["cases"]
+                    or qualified["prescribed_identities"] != contract["prescribed_identities"]):
+                raise ValueError("stochastic qualification handoff mismatch")
+            runs = [record for record in report["runs"]
+                    if record["case"] == qualified["case"] and record["seed"] is not None]
+            identities = {int(record["seed"]) for record in runs}
+            if identities != set(qualified["prescribed_identities"]):
+                raise ValueError("qualified identities missing or unexpected")
+            if shared_root is not None:
+                run_root = shared_root / "Target/corpus/oracle-releases"
+                for record in runs:
+                    observed = stochastic_receipt(root, selection, run_root, record["case"],
+                                                  run_root / record["path"], "seedable-validation-oracle",
+                                                  record["seed"])
+                    if (observed["manifest_sha256"] != record["manifest_sha256"]
+                            or observed["summary_sha256"] != record["summary_sha256"]
+                            or observed["raw"] != record["raw"]):
+                        raise ValueError("retained stochastic qualification receipt changed")
+            ready.append(qualified["case"])
     observations = next(entry for entry in families if entry["id"] == "ETEX-OBS")
     for name, sha in observations["sha256"].items():
         if digest(root / name) != sha:
@@ -212,7 +242,7 @@ def audit(root, shared_root=None):
             audit_shared_inputs(benchmark_run, options, shared_root / "Target/oracle-cache/meteo")
     return {"state": "PASS", "families": len(families),
             "blocked": [entry["id"] for entry in families if entry["status"] == "BLOCKED"],
-            "scope": "reference integrity only"}
+            "ready_for_successor": ready, "scope": "reference integrity only"}
 
 
 if __name__ == "__main__":

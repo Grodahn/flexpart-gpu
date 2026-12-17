@@ -45,9 +45,13 @@ The upstream source tree and meteorology cache are reused rather than copied. Th
 ## Blocked references
 
 The handoff enumerates each blocked case and its historical input hashes.
-The seven Wind/PBL/deposition cases are the #335 batch and depend on a
-qualified #323 stochastic identity applicable to each case. ETEX-MINI-013
-also consumes randomness, including a timed, vertically extended release.
+The #323 contract is merged and qualifies WIND-UNI-002 for the seedable
+original instrument. Its qualification receipts already contain the ten
+requested identities; these are linked in the handoff and can be adopted
+by #335 after versioned successor registration. The other six Wind/PBL/
+deposition cases remain blocked on explicit eligibility for their physical
+inputs and process configurations. ETEX-MINI-013 also consumes randomness,
+including a timed, vertically extended release.
 Its original execution profile requires a qualified #323 identity and a
 version-aware oracle-only ETEX runner. The existing #52 input-equivalence
 blocker remains. RESTART-010 has no admitted equivalent run.

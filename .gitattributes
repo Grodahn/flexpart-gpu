@@ -44,3 +44,11 @@ fixtures/corpus/proofs/forward-mass-v2/** -text !eol whitespace=cr-at-eol
 fixtures/corpus/proofs/forward-mass-v2/**/output/** -diff
 fixtures/corpus/proofs/forward-mass-v2/**/fortran.log -diff
 fixtures/benchmarks/early-11.2-oracle-v1-receipts/** -text !eol whitespace=cr-at-eol
+
+# Issue #323 binds the exact seed patch and stochastic contract bytes.
+reference/flexpart-11.2-seedable.patch text eol=lf whitespace=-blank-at-eol
+reference/oracle-stochastic-identity-11.2-v1.json text eol=lf
+scripts/oracle_seedable_release.py text eol=lf
+scripts/write_oracle_run_manifest.py text eol=lf
+scripts/audit_oracle_stochastic_11_2.py text eol=lf
+scripts/corpus/inspect_oracle_netcdf.py text eol=lf

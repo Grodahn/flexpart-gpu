@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 581,
-    "tracked_scope_sha256": "b7e0aafcb73439542a73bb0746202b1b633bcc579acf1e56c6f0890c4a713feb"
+    "tracked_scope_files": 586,
+    "tracked_scope_sha256": "f1d14204d6371d308eee2e44777c6d391764207f86fec51e84a015357dafa091"
   },
   "reference_selection": "reference/flexpart-selection.json",
   "classification_definitions": {
@@ -3177,7 +3177,7 @@
         50
       ],
       "classification": "REQUIRES_CONTRACT",
-      "rationale": "The identity contract and seedable patch are specific to 11.1 random_mod.f90; applying them to 11.2 unchecked is forbidden.",
+      "rationale": "The identity contract and seedable patch are specific to 11.1 random_mod.f90; applying them to 11.2 unchecked is forbidden. The versioned 11.2 successor and original execution evidence are tracked by ORACLE-11-2-STOCHASTIC-RECEIPTS; the 11.1 artifacts stay immutable.",
       "artifacts": [
         "reference/oracle-stochastic-identity.json",
         "reference/flexpart-11.1-seedable.patch"
@@ -3206,6 +3206,10 @@
         },
         {
           "path": "scripts/corpus/test_oracle_stochastic_identity.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/oracle_seedable_release.py",
           "role": "active"
         },
         {
@@ -3542,6 +3546,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/audit_oracle_stochastic_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/ci-gate-report.py",
           "role": "active"
         },
@@ -3602,6 +3610,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/oracle_seedable_release.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/run-corpus.sh",
           "role": "active"
         },
@@ -3611,6 +3623,14 @@
         },
         {
           "path": "scripts/test_oracle_run_manifest.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_seedable_release.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
           "role": "active"
         },
         {
@@ -4488,6 +4508,17 @@
         "scripts/corpus/test_write_corpus_manifest_v1.py",
         "scripts/evaluate/test_distributional.py"
       ]
+    },
+    {
+      "id": "ORACLE-11-2-STOCHASTIC-RECEIPTS",
+      "paths": [
+        "reference/flexpart-11.2-seedable.patch",
+        "reference/oracle-stochastic-identity-11.2-v1.json",
+        "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/"
+      ],
+      "owner_issue": 323,
+      "revision_bound": true,
+      "reason": "The qualified 11.2 original stochastic identity mechanism, distinct validation instrument and full repeatability/seed execution receipts. Successor case and ensemble adoption remains #324/#57; the evidence does not establish statistical independence or scientific parity."
     }
   ],
   "work_packages": [

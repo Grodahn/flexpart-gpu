@@ -1,0 +1,126 @@
+# FLEXPART 11.2 meteorology and interpolation references (#321)
+
+Status of the #321 sub-epic: the inventoried #319 meteorology families are
+regenerated from, or re-decided against, the unmodified FLEXPART 11.2 release.
+This note holds the shared 11.1 → 11.2 source delta and the per-package
+results. Evidence level: original-routine fixtures and original-source
+analysis. **No GPU execution, no candidate comparison and no parity claim.**
+Historical 11.1 artifacts stay byte-identical.
+
+| Reference | Pin | Role |
+| --- | --- | --- |
+| FLEXPART 11.2 ([manifest](../../reference/flexpart-11.2.json)) | `d511c8cf8877a7fd1e57c48308706d0930687a62` | Normative migration target |
+| FLEXPART 11.1 ([manifest](../../reference/flexpart-11.1.json)) | `c70586c2b7f5258850705325881c61f557ea9bd8` | Immutable historical reference |
+| #318 build receipt ([receipt](../../fixtures/corpus/proofs/flexpart-11.2-execution-v1/build.json)) | cache key `922efdd4…b1d24e5` | Objects linked by every probe |
+
+## How the references are produced
+
+[`scripts/oracle_routine_probe.py`](../../scripts/oracle_routine_probe.py)
+runs the existing routine launchers against the #318 objects:
+
+1. `view` checks the explicit target selection, the pristine release
+   checkout, the build receipt identity and the SHA-256 of every cached
+   object and module. It clones the pinned commit byte-exactly into a new
+   scratch directory and copies the verified objects into its `src/`. The
+   upstream `.gitignore` ignores `*.o`/`*.mod`, so the view is a clean
+   checkout at the pin. It also exports the repository as git would commit
+   it (temporary index, no end-of-line conversion) and records the tree id,
+   so in-container source hashes equal the committed blob bytes on any host.
+2. `run` executes a launcher in the receipt's locked image with the view at
+   `/workspace/flexpart`, the snapshot at `/workspace/flexpart-gpu` (both
+   read-only) and the 11.2 single-thread OpenMP profile.
+3. `freeze_family` copies selected raw outputs into a **new** versioned
+   fixture directory (it refuses to overwrite) and writes `recipe.json`
+   (routines, invocation, source and input blob ids, repository tree, build
+   receipt hash) and a #53 `run_manifest.json`. The manifest's case identity
+   is the recipe. Each manifest binds one probe executable. Its attribution
+   is `PARTIAL` by construction: it records an oracle execution without a
+   candidate, like the #318 qualification run.
+
+The existing launchers and packers are reused byte-for-byte: historical
+evidence binds their SHA-256 (for example `contract-v1.provenance.json` and
+the #186/#118 research reports). Where a packer writes 11.1-specific labels,
+a separate step rewrites only those labels for the successor.
+[`relabel_met_a_11_2.py`](../../scripts/interpolation/relabel_met_a_11_2.py)
+does this for the #71 contract: fixture and reference-manifest paths, the
+retained real-column evidence paths and the release named in the scope prose.
+It replaces a label only if it holds its exact historical value. The #30
+provenance writer, which no evidence binds, names the release from the
+reference manifest.
+
+## 11.1 → 11.2 source delta relevant to the ECMWF `eta=no` path
+
+Every hunk of `interpol_mod`, `verttransform_mod`, `windfields_mod`,
+`getfields_mod`, `coord_ecmwf_mod`, `timemanager_mod` and `par_mod` was
+mapped to its routine. GFS-only changes in `verttransform_gfs`/`readwind_gfs`
+and the `eta=yes` routine `z_to_zeta` are outside the supported path.
+
+| 11.2 location | Change | Exercised by existing #321 case inputs | Owner of the consequence |
+| --- | --- | --- | --- |
+| `interpol_mod.f90:134-176` (`find_grid_indices`, `find_grid_distances`) | Indices clamped to `[0, nx-1]`/`[0, ny-1]`, `ixp`/`jyp` clamped, `ddx`/`ddy` clamped to `[0, 1]` | No: all #71 cases sample interior or periodic points; goldens are identical | Out-of-domain sampling semantics: follow-up (#326 routing) |
+| `interpol_mod.f90:191-201` (`find_time_vars`) | `memtime(1) = memtime(2)` gives `dt1 = 0`, `dt2 = 1`, `dtt = 1` instead of a division by zero | No: the temporal case has distinct memory times | Last-field temporal semantics: follow-up |
+| `interpol_mod.f90:452-478` (`find_ngrid_*`) | Nest interior test divides the nest spacing by the mother spacing | No: no nested case exists | Nests are unsupported candidate input |
+| `verttransform_mod.f90:663-670` (`verttransform_ecmwf_windfields`) | `drhodz` at the top level is copied after, not before, the interior gradients | #333 shared-height outputs, if they include `drhodz` | 321-B |
+| `verttransform_mod.f90` (`verttransform_ecmwf_polar`) | `cc2gll` uses `southpolemap` for the south pole | No: regional, non-polar cases only | Polar handling is unsupported candidate input |
+| `windfields_mod.f90:690-693` (`gridcheck_ecmwf`) | `nwz = nuvz + 1` always; 11.1 used `nwz = iwmax` unless the column was complete (upstream #83) | No: v1 inputs are full columns | Top-clipped ERA5 M1 input: #320 |
+| `windfields_mod.f90:2296-2301` (`readwind_ecmwf`) | Top half-level W set to zero when `iwmax = nwz - 1` | Full columns behave as in 11.1 | #320 for top-clipped input |
+| `windfields_mod.f90:4302-4401` (`grib2_to_grib1_param`) | GRIB2 identification shared by all ECMWF readers. LSP/CP matched by `paramId` 142/143 or WMO 0/1/9 and 0/1/10. SD matched by `paramId` 141 only | ERA5 omega: executed (321-A). CP: 321-C | 321-A, 321-C |
+| `windfields_mod.f90:1877, 2107, 2170` (`readwind_ecmwf`) | `conversion_factor` removed: GRIB2 CP and SD are no longer divided by 1000 | Re-decided by 321-C | 321-C (#211) |
+| `windfields_mod.f90:4213-4300` (`mark_precip_field`, `check_precip_fields`) | Precipitation `stepRange` must be 0 for `numpf = 1`. Both LSP and CP at step 0 are required, otherwise the reader stops. `lprecint = (numpf > 1)` | 321-C | 321-C (#212) |
+| `getfields_mod.f90:1451` (`calcpar_nest`) | `karman` replaced by `vonkarman`; both 0.4 | Value-identical | None |
+| `timemanager_mod.f90:598-599` | Mass-fraction check skipped only for domain filling | Not meteorology | #324 |
+
+## 321-A results (#332)
+
+Producer: [`regenerate_met_a_11_2.sh`](../../scripts/interpolation/regenerate_met_a_11_2.sh),
+then [`freeze_met_a_11_2.py`](../../scripts/interpolation/freeze_met_a_11_2.py) and
+[`derive_met_a_11_2.py`](../../scripts/interpolation/derive_met_a_11_2.py).
+Integrity check: [`check_met_a_11_2.py`](../../scripts/interpolation/check_met_a_11_2.py);
+negative controls: [`test_met_a_11_2.py`](../../scripts/interpolation/test_met_a_11_2.py).
+
+```bash
+build_status=target/oracle-11.2/build-status.json   # from oracle_release_build.py prepare
+bash scripts/interpolation/regenerate_met_a_11_2.sh "$build_status" target/oracle-11.2/met-a-run-N
+python scripts/interpolation/freeze_met_a_11_2.py target/oracle-11.2/met-a-run-N   # new fixtures only
+python scripts/interpolation/derive_met_a_11_2.py
+python scripts/interpolation/check_met_a_11_2.py && python scripts/interpolation/test_met_a_11_2.py
+```
+
+Freezing and deriving refuse existing destinations, so a rerun into the
+committed fixtures fails instead of overwriting them.
+
+| Family | 11.2 successor | Result |
+| --- | --- | --- |
+| `MET-INTERP-071` | [`contract-v2.json`](../../fixtures/interpolation/contract-v2.json) + [provenance](../../fixtures/interpolation/contract-v2.provenance.json), raw outputs and inputs in [`contract-v2/`](../../fixtures/interpolation/contract-v2/), #30 routine evidence in [`contract-v2/vertical-column/`](../../fixtures/interpolation/contract-v2/vertical-column/) | All eight case inputs and all goldens identical to v1. The #30 `verttransform_ecmwf_heights` outputs for the synthetic and the real ERA5/ETEX column are byte-identical to the v1 outputs, matched by their recorded SHA-256 |
+| `MET-INTERP-071` temporal scenario | [`oracle-temporal-bilinear-v2-scenario.json`](../../fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json) + [provenance](../../fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json) | Derived from the 11.2 `temporal-bilinear` VALUEs and dts. No difference from the v1 scenario. The snapshot inputs are the unchanged v1 snapshots |
+| `MET-ACC-075` | [`accumulation/contract-v2.json`](../../fixtures/accumulation/contract-v2.json) + [provenance](../../fixtures/accumulation/contract-v2.provenance.json) | Rate golden derived from the 11.2 `rain-layer-fields` golden, unchanged (LSP 159.75, CP 3.0 mm/h). The analytical interval/reset cases are copied. The only difference from v1 is `/oracle_source/fixture`, recorded in the sidecar |
+| `MET-WPROD-080` | [`w-production-oracle-v2.json`](../../fixtures/interpolation/w-production-oracle-v2.json) + [run](../../fixtures/interpolation/w-production-oracle-v2/) | Pristine values, comparisons, verdict `not_equivalent` and maximum difference 0.057038949297 m/s are unchanged. The real-data obligation is still unavailable: the canonical fixture has no vertical motion |
+| `MET-ERA5-OMEGA-257` | [`era5-etex-native-omega-v2.decision.json`](../../fixtures/meteorology/era5-etex-native-omega-v2.decision.json) + [dispatch run](../../fixtures/meteorology/era5-etex-native-omega-v2/) | Status unchanged: `REQUIRES_PREPROCESSING`. Executed `grib2_to_grib1_param`: ERA5 native omega 0/2/8 (`paramId` 135) → `is6 = -1` (ignored); etadot 0/2/32 and 0/128/77 → 135. Every cited line range is re-anchored to 11.2. The top-clipped half-level change is recorded as not exercised |
+| `MET-ERA5-NATIVE-237`, `VERT-CALC-ETADOT` | unchanged (independent) | Valid: 11.2 still ignores native omega and consumes etadot through the unchanged dispatch and `kz1` staggering |
+
+The derived-family conclusion depends on the case set. Neither v1 nor v2
+exercises the new boundary clamps or the equal-memory-time guard. Their
+consequences are recorded above for routing and are not inferred from these
+fixtures.
+
+Each successor is a `REGENERATED` family in [the inventory](../reference-inventory-v1.json)
+with its own #53 receipt (`MET-INTERP-071-V2`, `MET-ACC-075-V2`,
+`MET-WPROD-080-V2`, `MET-ERA5-OMEGA-257-V2`). Consumers keep their v1
+bindings until the #326 campaign and the #327 cutover rebind them. The
+handoff for #326 is the successor's `planned_consumers` list. The lock
+requires the successors of one predecessor to plan each of its active
+consumers exactly once:
+
+- `rebind_artifact`: the consumer reads a regenerated output.
+- `rebind_revision_constant`: the consumer hard-codes the 11.1 commit.
+- `rebuild_on_target`: the consumer only builds a shared, unchanged driver
+  source, such as the #202/#235 precipitation launchers or the M1 eta-W
+  geometry build. Its own family regenerates its outputs. The lock rejects
+  this action for a consumer that names a regenerated output.
+
+| Successor | Planned consumers |
+| --- | --- |
+| `MET-INTERP-071-V2` | 23: 18 `rebind_artifact`, 1 `rebind_revision_constant` (`src/gpu/accumulation.rs`), 4 `rebuild_on_target` |
+| `MET-ACC-075-V2` | 3 `rebind_artifact` (accumulation and member-mapping tests) |
+| `MET-WPROD-080-V2` | 9 `rebind_artifact` |
+| `MET-ERA5-OMEGA-257-V2` | 2 `rebind_artifact` (`src/io/era5_etex/native.rs`, `tests/era5_etex_decoder.rs`) |

@@ -1,0 +1,122 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/contract-v2/vertical-column/recipe.json": "0e61844b3fb6ff222a4486de3211843cd226ddb6893f868692e44b989fc1941b",
+      "fixtures/interpolation/contract-v2/vertical-column/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
+    },
+    "outputs": {
+      "fixtures/interpolation/contract-v2/vertical-column/build/verttransform_mod.o.sha256": "1def18f18885c7a383eaabcf4c1cda458d375290ee5ccfe842276568385ce9fa",
+      "fixtures/interpolation/contract-v2/vertical-column/build/windfields_mod.o.sha256": "0ff42e12635c3aaf82b33d3f6ef8b9bd57e69d564cab9749dcf40f1a0c0c93b4",
+      "fixtures/interpolation/contract-v2/vertical-column/oracle-input.txt": "e5fd10dacc94146f18d1a847e9a8dc785b1ee5e9f47ccd78992260cbb22e9a27",
+      "fixtures/interpolation/contract-v2/vertical-column/real-column-fixture-provenance.json": "7e0b092128a37d95690b8ae82607c1fe87018a38336722cb998d0d81ed252ee6",
+      "fixtures/interpolation/contract-v2/vertical-column/real-column-snapshot.json": "b6c224ec6a0fc39b6638b171ffd31a63c95b46575a29b03f36e07ec1ba51b027",
+      "fixtures/interpolation/contract-v2/vertical-column/real-oracle-input.txt": "57e2ee4fd3f106fcbb5640b5b666f0c6289219bc3d8a5a77e68e7cf7dc322ec0",
+      "fixtures/interpolation/contract-v2/vertical-column/real-routine-oracle-output.txt": "7fe3f5fa17d0067464258c93efbe1bbf9cf2403b4d442191b08b6deb29e026a4",
+      "fixtures/interpolation/contract-v2/vertical-column/routine-oracle-output.txt": "5015ea3a9a9e42b1a2b88c60c2867b74a632bffd1b9cfefdc186b005c752b197",
+      "fixtures/interpolation/contract-v2/vertical-column/routine-oracle-provenance.json": "036583abb77a13aa39018a9a73ec3b44cfbcb74156219470a739d3f4113f58f9"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-INTERP-071-V2/vertical-column",
+      "case_manifest_sha256": "0e61844b3fb6ff222a4486de3211843cd226ddb6893f868692e44b989fc1941b",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/contract-v2/vertical-column/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-17T12:42:22Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-INTERP-071-V2/vertical-column",
+      "case_manifest_sha256": "0e61844b3fb6ff222a4486de3211843cd226ddb6893f868692e44b989fc1941b",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "c8e41a20b0eb69da80825c6f7169fdf3a6ac8b15f3a2fc30835a23fa4174ff9b",
+      "inputs_sha256": {
+        "fixtures/interpolation/contract-v2/vertical-column/recipe.json": "0e61844b3fb6ff222a4486de3211843cd226ddb6893f868692e44b989fc1941b",
+        "fixtures/interpolation/contract-v2/vertical-column/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
+      },
+      "oracle_executable_sha256": "b683a121c477d8cac73114f589e16214b82b8690d890337c1e9190bb11e8ecc5",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/contract-v2/vertical-column/build/verttransform_mod.o.sha256": "1def18f18885c7a383eaabcf4c1cda458d375290ee5ccfe842276568385ce9fa",
+        "fixtures/interpolation/contract-v2/vertical-column/build/windfields_mod.o.sha256": "0ff42e12635c3aaf82b33d3f6ef8b9bd57e69d564cab9749dcf40f1a0c0c93b4",
+        "fixtures/interpolation/contract-v2/vertical-column/oracle-input.txt": "e5fd10dacc94146f18d1a847e9a8dc785b1ee5e9f47ccd78992260cbb22e9a27",
+        "fixtures/interpolation/contract-v2/vertical-column/real-column-fixture-provenance.json": "7e0b092128a37d95690b8ae82607c1fe87018a38336722cb998d0d81ed252ee6",
+        "fixtures/interpolation/contract-v2/vertical-column/real-column-snapshot.json": "b6c224ec6a0fc39b6638b171ffd31a63c95b46575a29b03f36e07ec1ba51b027",
+        "fixtures/interpolation/contract-v2/vertical-column/real-oracle-input.txt": "57e2ee4fd3f106fcbb5640b5b666f0c6289219bc3d8a5a77e68e7cf7dc322ec0",
+        "fixtures/interpolation/contract-v2/vertical-column/real-routine-oracle-output.txt": "7fe3f5fa17d0067464258c93efbe1bbf9cf2403b4d442191b08b6deb29e026a4",
+        "fixtures/interpolation/contract-v2/vertical-column/routine-oracle-output.txt": "5015ea3a9a9e42b1a2b88c60c2867b74a632bffd1b9cfefdc186b005c752b197",
+        "fixtures/interpolation/contract-v2/vertical-column/routine-oracle-provenance.json": "036583abb77a13aa39018a9a73ec3b44cfbcb74156219470a739d3f4113f58f9"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/contract-v2/vertical-column",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "b683a121c477d8cac73114f589e16214b82b8690d890337c1e9190bb11e8ecc5",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/contract-v2/vertical-column/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "3fd40e01fd27ac8e94a0d638affb9af084b547e70d4391e6ac1f681ea11746e1",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

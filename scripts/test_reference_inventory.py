@@ -292,6 +292,77 @@ class ReferenceInventoryControlsTest(unittest.TestCase):
         self.mutate(lambda d: d["scan"].update(base_commit="main"))
         self.assert_fails("scan base_commit must be a full commit id")
 
+    # -- REGENERATED successors and the #326 handoff ----------------------------
+    def add_successor(self, planned=(("scripts/consume.py", "rebind_artifact"),), **extra):
+        manifest = {"schema": {"id": "flexpart-gpu.run-manifest", "version": 1},
+                    "oracle": {"pinned_commit": TARGET},
+                    "executions": [{"role": "oracle", "oracle_revision": TARGET}]}
+        self.write("runs/manifest.json", json.dumps(manifest))
+        self.write("fixtures/a/oracle-v2.json", '{"value": 1}\n')
+        successor = family(
+            "FAM-ORACLE-V2", "REGENERATED", ["fixtures/a/oracle-v2.json"], [], flexpart="11.2",
+            no_active_consumer_reason="adoption pending", successor_of="FAM-ORACLE",
+            planned_consumers=[{"path": path, "action": action} for path, action in planned])
+        successor["reference"]["receipt"] = "runs/manifest.json"
+        successor.update(extra)
+        self.document["families"].append(successor)
+        self.document["work_packages"][0]["families"].append("FAM-ORACLE-V2")
+        self.save()
+
+    def test_successor_with_complete_handoff_passes(self):
+        self.add_successor()
+        self.assertEqual(self.check()["classifications"]["REGENERATED"], 1)
+
+    def test_successor_leaving_a_consumer_unplanned_fails(self):
+        self.add_successor(planned=())
+        self.assert_fails("successors leave consumers unplanned: ['scripts/consume.py']")
+
+    def test_successor_planning_a_non_consumer_fails(self):
+        self.add_successor(planned=(("scripts/consume.py", "rebind_artifact"),
+                                    ("tests/analytic.rs", "rebind_artifact")))
+        self.assert_fails("tests/analytic.rs is not an active consumer of FAM-ORACLE")
+
+    def test_successor_without_target_receipt_fails(self):
+        self.add_successor()
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE-V2")["reference"].pop("receipt"))
+        self.assert_fails("target reference 11.2 requires a #53 run-manifest receipt")
+
+    def test_successor_keeping_the_legacy_reference_fails(self):
+        self.add_successor()
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE-V2").update(reference={"flexpart": "11.1"}))
+        self.assert_fails("successor must change the FLEXPART reference of FAM-ORACLE")
+
+    def test_successor_of_historical_evidence_fails(self):
+        self.add_successor(planned=(), successor_of="FAM-HISTORY")
+        self.assert_fails("predecessor FAM-HISTORY is HISTORICAL_ONLY")
+
+    def test_handoff_fields_outside_regenerated_fail(self):
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE").update(successor_of="FAM-ANALYTIC"))
+        self.assert_fails("only REGENERATED families name a predecessor or planned consumers")
+
+    def test_rebuild_plan_for_an_output_reader_fails(self):
+        self.add_successor(planned=(("scripts/consume.py", "rebuild_on_target"),))
+        self.assert_fails("scripts/consume.py reads regenerated outputs of FAM-ORACLE")
+
+    def test_rebuild_plan_for_a_driver_only_consumer_passes(self):
+        self.write("scripts/drivers/oracle_driver.f90", "program p\nend program p\n")
+        self.write("scripts/build.sh", "gfortran scripts/drivers/oracle_driver.f90\n")
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE").update(
+            artifacts=["fixtures/a/oracle-v1.json", "scripts/drivers/oracle_driver.f90"],
+            consumers=[{"path": "scripts/consume.py", "role": "active"},
+                       {"path": "scripts/build.sh", "role": "active"}]))
+        self.add_successor(planned=(("scripts/consume.py", "rebind_artifact"),
+                                    ("scripts/build.sh", "rebuild_on_target")))
+        self.assertEqual(self.check()["status"], "PASS")
+
+    def test_revision_constant_must_be_planned_as_rebinding_it(self):
+        self.write("src/pin.rs", f'const PIN: &str = "{LEGACY}";\n')
+        self.mutate(lambda d: self.fam(d, "FAM-ORACLE")["consumers"].append(
+            {"path": "src/pin.rs", "role": "active", "via": "revision_constant"}))
+        self.add_successor(planned=(("scripts/consume.py", "rebind_artifact"),
+                                    ("src/pin.rs", "rebind_artifact")))
+        self.assert_fails("src/pin.rs binds by revision_constant")
+
     def test_stale_generated_overview_fails(self):
         self.save()
         self.write(ri.OVERVIEW, "# Overview\n")

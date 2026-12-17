@@ -1,0 +1,5 @@
+4
+era5_native_omega 0 2 8 105 135
+etadot_wmo_0_2_32 0 2 32 105 77
+etadot_local_128_77 0 128 77 105 77
+era5_native_omega_param_only 0 2 8 105 0

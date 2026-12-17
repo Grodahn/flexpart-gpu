@@ -1,0 +1,35 @@
+{
+  "schema": "flexpart-gpu.vertical-real-column-fixture.v1",
+  "output_sha256": "b6c224ec6a0fc39b6638b171ffd31a63c95b46575a29b03f36e07ec1ba51b027",
+  "canonical_source": {
+    "path": "/workspace/flexpart-gpu/fixtures/meteorology/era5-etex-native-v1.json",
+    "sha256": "a88723556201302298e17ab01eba2bedd830bc29f99548f50f52d27805f28b13"
+  },
+  "canonical_provenance": {
+    "path": "/workspace/flexpart-gpu/fixtures/meteorology/era5-etex-native-v1.provenance.json",
+    "sha256": "79e7948fba5bbea16d83d354dd93acb14b285aff9e6d313b70766f3a7e16c174"
+  },
+  "surface_archive": {
+    "path": "/workspace/flexpart-gpu/fixtures/etex/native-mini/era5-surface-19941023-24.npz",
+    "sha256": "88cd4dcb5e8ff89aeae6c065e3f2c2f75ad09c125f5d15290bfe7a56b059668d"
+  },
+  "selection": {
+    "canonical_x": 0,
+    "canonical_y": 0,
+    "source_lat_desc_index": 20,
+    "source_lon_index": 24,
+    "longitude_deg": -2,
+    "latitude_deg": 48,
+    "timestamp": "1994-10-23T15:00:00Z",
+    "native_levels": 137
+  },
+  "surface_boundary": {
+    "surface_pressure_pa": 98883.7188,
+    "temperature_2m_k": 287.5027770996094,
+    "dewpoint_2m_k": 281.7589111328125,
+    "surface_geopotential_m2_s2": 719.173828125,
+    "orography_asl_m": 73.31027809633026,
+    "orography_conversion": "geopotential_at_surface / 9.81 m/s^2"
+  },
+  "scope": "Validation-only #30 column assembled from already checked-in inputs; not a production provider decoder."
+}

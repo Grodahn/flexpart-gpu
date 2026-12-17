@@ -1027,8 +1027,8 @@ fn bench_cpu_concentration_gridding(c: &mut Criterion, runtime: BenchRuntimeConf
 ///
 /// Uses the transitional `LegacyReleaseConfig` source and
 /// `run_legacy_diagnostic_timestep` (`canonical: None`). It is not canonical
-/// production performance and carries no parity or speedup claim; use
-/// `docs/benchmarks/early-11.1.md` for canonical-production measurements.
+/// production performance and carries no parity or speedup claim; see the
+/// current-path warning in `docs/benchmarks.md` for canonical measurements.
 fn bench_forward_timeloop_e2e(c: &mut Criterion, runtime: BenchRuntimeConfig) {
     let mut group = c.benchmark_group("pipeline_end_to_end_timeloop");
     configure_group(&mut group, runtime);

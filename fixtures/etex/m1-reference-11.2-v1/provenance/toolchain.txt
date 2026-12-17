@@ -1,0 +1,7 @@
+GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+GNU gdb (Ubuntu 12.1-0ubuntu1~22.04.2) 12.1
+gdb	12.1-0ubuntu1~22.04.2
+libeccodes0:amd64	2.24.2-1
+libnetcdff7	4.5.4+ds-1
+python3-eccodes	2:1.4.0-1
+python3-numpy	1:1.21.5-1ubuntu22.04.1

@@ -1,0 +1,13 @@
+ERROR STOP precipitation fields missing in wind field file
+
+Error termination. Backtrace:
+#0  0x7a4672f05960 in ???
+#1  0x7a4672f064d9 in ???
+#2  0x571e4855ade8 in __windfields_mod_MOD_check_precip_fields
+#3  0x571e48579391 in __windfields_mod_MOD_gridcheck_ecmwf
+#4  0x571e483ed66d in MAIN__
+#5  0x571e483ef7e7 in main
+ grid dim:          65          41         138         138         137         138
+ *** ERROR in file missing-rain.grib
+ *** large-scale (142) and convective (143) precipitation
+ *** with stepRange 0 are both required, found: F F

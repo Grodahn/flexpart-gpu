@@ -20,10 +20,10 @@ release with zero spatial extent and one uncertainty class. COMMAND
 sets IPIN=0, MDOMAINFILL=0, CBLFLAG=0, LCONVECTION=0, LTURBULENCE=1,
 LDIRECT=1 and LSYNCTIME=300. No restart state, stochastic release
 position, CBL draw or convection draw is introduced. The #323 seed
-assignments and Gaussian precompute in FLEXPART.f90:154Ã¢â‚¬â€œ234 and
-random_mod.f90:9Ã¢â‚¬â€œ50 remain applicable. initialise_mod.f90:231Ã¢â‚¬â€œ270,
-707Ã¢â‚¬â€œ874 and advance_mod.f90:160 use the same release and nrand
-selection. turbulence_mod.f90:67Ã¢â‚¬â€œ150,206Ã¢â‚¬â€œ259 consumes the precomputed
+assignments and Gaussian precompute in FLEXPART.f90:154-234 and
+random_mod.f90:9-50 remain applicable. initialise_mod.f90:231-270,
+707-874 and advance_mod.f90:160 use the same release and nrand
+selection. turbulence_mod.f90:67-150,206-259 consumes the precomputed
 Gaussian table. No additional RNG call is introduced by the historical
 deposition options (drydepo_mod.f90 and wetdepo_mod.f90).
 
@@ -34,8 +34,8 @@ deposition options (drydepo_mod.f90 and wetdepo_mod.f90).
 | PBL-STABLE-004 | -20 W/m2 SSHF, 500 m BLH. Stable turbulence path |
 | PBL-NEUTRAL-005 | 0 W/m2 SSHF, 1500 m BLH, 500 particles. Neutral turbulence path |
 | PBL-UNSTABLE-006 | 150 W/m2 SSHF, 2000 m BLH. Historical unstable turbulence with CBLFLAG=0 |
-| DRY-007 | Original constant dry velocity PDRYVEL=2 cm/s (readoptions_mod.f90:2368Ã¢â‚¬â€œ2370 converts to 0.02 m/s and line 2402 enables dry deposition for positive dryvel). No wet scavenging. Zero precipitation. |
-| WET-008 | Original spherical aerosol, PDIA=50e-6 m, density 1000 kg/m3, Crain/Csnow=1, CCN=0.9 and IN=0.1. readoptions_mod.f90:2877Ã¢â‚¬â€œ2952 uses shape axes only for ishape>=1, so the historical axes are inert at PSHAPE=0. Lines 3031Ã¢â‚¬â€œ3069 resolve wet parameters and active aerosol dry deposition. The candidate wet-only species representation remains unequivalent. |
+| DRY-007 | Original constant dry velocity PDRYVEL=2 cm/s (readoptions_mod.f90:2368-2370 converts to 0.02 m/s and line 2402 enables dry deposition for positive dryvel). No wet scavenging. Zero precipitation. |
+| WET-008 | Original spherical aerosol, PDIA=50e-6 m, density 1000 kg/m3, Crain/Csnow=1, CCN=0.9 and IN=0.1. readoptions_mod.f90:2877-2952 uses shape axes only for ishape>=1, so the historical axes are inert at PSHAPE=0. Lines 3031-3069 resolve wet parameters and active aerosol dry deposition. The candidate wet-only species representation remains unequivalent. |
 
 For the last two cases the original resolved namelists, logs, native
 concentrations and deposition outputs are retained. The WET-008
@@ -55,7 +55,7 @@ historical source inputs while retaining those unresolved fields.
 The [reference handoff](corpus-reference-11.2-v1.json) links the seven
 versioned successors and the per-realization [campaign report](../fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json).
 For every case, the finite campaign includes one pristine control,
-one seedable default control, identities 1Ã¢â‚¬â€œ10 and five total
+one seedable default control, identities 1-10 and five total
 seed-1 processes, each in a fresh directory. Compare the default to
 pristine and same-identity repetitions logically using #323's
 NetCDF history-only exclusion. Distinct concentration-file hash sets

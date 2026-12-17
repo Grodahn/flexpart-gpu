@@ -47,7 +47,7 @@ Parallel work was checked without being edited (`scan.parallel_branches_reviewed
    fails.
 5. A `HISTORICAL_ONLY` family has an active consumer, an owner or a work
    package.
-6. An active family lacks an owner (#320ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“#326), obligations, an active
+6. An active family lacks an owner (#320â€“#326), obligations, an active
    consumer or a stated reason for having none. Each active family must sit in
    exactly one work package of its owning ticket. `INDEPENDENT_REFERENCE_UNCHANGED`
    families name their pin and the FLEXPART consumer families their validity
@@ -95,7 +95,7 @@ Known distinctions:
 
 - **#211 (CP units).** The flex_extract 7.1.2/ecCodes 2.24.2 encoding evidence
   stays pinned. The FLEXPART reader conversion (`windfields_mod` lines
-  2145ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“2147 in 11.1) must be re-decided for 11.2. Until then, GRIB2 CP
+  2145â€“2147 in 11.1) must be re-decided for 11.2. Until then, GRIB2 CP
   consumers fail closed.
 - **#212 (RRINT/numpf=3).** This stays BLOCKED. It must be re-scoped to 11.2,
   and `numpf=3` stays rejected.

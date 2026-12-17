@@ -640,20 +640,8 @@ def build_real_vertical_sampling_case(path: Path) -> dict:
     }
 
 
-def build_real_data_sample(
-    real_sampling_case: dict,
-    reference_version: str = "11.1",
-    oracle_evidence: str = "target/ci-gate/vertical-column/real-comparison-report.json",
-    fixture_provenance_evidence: str = (
-        "target/ci-gate/vertical-column/real-column-fixture-provenance.json"
-    ),
-) -> dict:
-    """Describe and verify the checked-in real #29/#30 ERA5/ETEX column source.
-
-    ``reference_version`` and the two evidence paths label the FLEXPART release
-    and the retained #30 evidence; the defaults reproduce the historical 11.1
-    contract-v1 bytes.
-    """
+def build_real_data_sample(real_sampling_case: dict) -> dict:
+    """Describe and verify the checked-in real #29/#30 ERA5/ETEX column source."""
     repo_root = Path(__file__).resolve().parents[2]
     canonical_path = repo_root / "fixtures/meteorology/era5-etex-native-v1.json"
     provenance_path = (
@@ -754,12 +742,16 @@ def build_real_data_sample(
             "extraction_path": extraction_path,
             "extraction_source_sha256": sha256(repo_root / extraction_path),
             "ci_gate_step": "2b",
-            "pinned_oracle_evidence": oracle_evidence,
-            "fixture_provenance_evidence": fixture_provenance_evidence,
+            "pinned_oracle_evidence": (
+                "target/ci-gate/vertical-column/real-comparison-report.json"
+            ),
+            "fixture_provenance_evidence": (
+                "target/ci-gate/vertical-column/real-column-fixture-provenance.json"
+            ),
         },
         "scope": (
             "Checked-in real ERA5/ETEX source column used by #29 and transformed/"
-            f"validated by #30 against the pinned FLEXPART {reference_version} direct routine oracle. "
+            "validated by #30 against the pinned FLEXPART 11.1 direct routine oracle. "
             "#71 samples the real temperature profile on #30's pinned FLEXPART AGL "
             "geometry through find_z_level_meters/find_vert_vars/vert_interpol. "
             "Provider decoding and vertical-transform ownership remain in #29/#30."
@@ -849,20 +841,6 @@ def main() -> None:
     )
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--emit-inputs-only", action="store_true")
-    parser.add_argument(
-        "--fixture-label", default="fixtures/interpolation/contract-v1.json",
-        help="repository path recorded for the packed fixture",
-    )
-    parser.add_argument(
-        "--real-oracle-evidence-label",
-        default="target/ci-gate/vertical-column/real-comparison-report.json",
-        help="retained #30 real-column oracle evidence named in the fixture",
-    )
-    parser.add_argument(
-        "--real-fixture-provenance-label",
-        default="target/ci-gate/vertical-column/real-column-fixture-provenance.json",
-        help="retained real-column extraction provenance named in the fixture",
-    )
     args = parser.parse_args()
 
     if args.vertical_routine_oracle_output is not None:
@@ -925,9 +903,7 @@ def main() -> None:
                 fixture_case[key] = case[key]
         cases_out.append(fixture_case)
 
-    real_data_samples = [build_real_data_sample(
-        real_sampling_case, manifest["version"], args.real_oracle_evidence_label,
-        args.real_fixture_provenance_label)]
+    real_data_samples = [build_real_data_sample(real_sampling_case)]
     fixture = {
         "schema": {"id": "flexpart-gpu.interpolation-contract", "version": 1},
         "pinned_flexpart": manifest,
@@ -979,7 +955,7 @@ def main() -> None:
                 "driver_compile_link": build_metadata["driver_compile_link"],
             },
             "fixture_artifact": {
-                "path": args.fixture_label,
+                "path": "fixtures/interpolation/contract-v1.json",
                 "hash_kind": "normalized_canonical_json_sha256",
                 "sha256": canonical_json_sha256(args.out_fixture),
             },
@@ -1000,7 +976,7 @@ def main() -> None:
                 "sha256": sha256(repo_root / "scripts/vertical/extract_real_etex_column.py"),
             },
             "reference_manifest": {
-                "path": f"reference/{args.reference_manifest.name}",
+                "path": "reference/flexpart-11.1.json",
                 "sha256": sha256(args.reference_manifest),
             },
             "linked_flexpart": {
@@ -1040,7 +1016,7 @@ def main() -> None:
             "real_vertical_source": real_sampling_case["source_oracle"],
             "real_data_samples": real_data_samples,
             "scope": (
-                f"The driver links the pristine pinned FLEXPART {manifest['version']} interpolation "
+                "The driver links the pristine pinned FLEXPART 11.1 interpolation "
                 "modules. The geographic case intentionally composes "
                 "point_mod::coordtrafo with the horizontal interpolation primitives "
                 "as an oracle exercise path. Production behavior is crosswalked as "
@@ -1057,7 +1033,7 @@ def main() -> None:
                 "as its vertical geometry/value source. The real #29 ERA5/ETEX "
                 "temperature column is paired with #30's pinned FLEXPART level-height "
                 "output and sampled by the same #71 vertical routines. Golden values "
-                f"in {Path(args.fixture_label).name} are direct interpolation-oracle outputs."
+                "in contract-v1.json are direct interpolation-oracle outputs."
             ),
         }
         args.out_provenance.parent.mkdir(parents=True, exist_ok=True)

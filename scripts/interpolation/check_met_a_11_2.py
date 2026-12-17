@@ -64,6 +64,10 @@ def check_contract(contract: dict, provenance: dict, raw: Path) -> None:
             "contract and provenance name different commits")
     require(provenance["fixture_artifact"]["path"] == "fixtures/interpolation/contract-v2.json",
             "provenance names another fixture")
+    packer = ROOT / provenance["generator_source"]["path"]
+    require(hashlib.sha256(packer.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            == provenance["generator_source"]["sha256"],
+            "contract-v2 was packed by another generator than the committed, hash-bound one")
     for case in contract["cases"]:
         name = case["id"]
         output = raw / "oracle-output" / f"{name}.out"
@@ -100,6 +104,10 @@ def check_w(report: dict, raw: Path) -> None:
     require(report["provenance"]["oracle"]["version"] == "11.2", "W report is not an 11.2 report")
     require(report["provenance"]["build"]["oracle_output_sha256"] == sha256(raw / "oracle-output.txt"),
             "W report was packed from another output")
+    packer = ROOT / "scripts/interpolation/prepare_w_production_oracle.py"
+    require(hashlib.sha256(packer.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            == report["provenance"]["build"]["packer_sha256"],
+            "W report was packed by another packer than the committed, hash-bound one")
     parsed = parse_oracle_output(raw / "oracle-output.txt")
     for key, value in parsed.items():
         require(report["synthetic_case"][key] == value, f"W report field {key} differs from the raw output")

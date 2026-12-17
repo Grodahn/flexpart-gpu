@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "interpolation"))
 
 import check_met_a_11_2 as check  # noqa: E402
+import relabel_met_a_11_2 as relabel  # noqa: E402
 import oracle_routine_probe as probe  # noqa: E402
 from oracle_reference import ReferenceSelectionError, require_run_reference, resolve_reference  # noqa: E402
 
@@ -112,6 +113,25 @@ class NegativeControls(unittest.TestCase):
         contract["pinned_flexpart"]["version"] = "11.1"
         with self.assertRaises(probe.ProbeError):
             check.derive.derive_scenario(contract, check.load(ROOT / check.derive.SCENARIO_V1))
+
+    def test_met_a_relabel_requires_the_historical_labels(self):
+        contract = copy.deepcopy(check.load(check.CONTRACT))
+        provenance = copy.deepcopy(check.load(check.CONTRACT_PROVENANCE))
+        with self.assertRaises(relabel.RelabelError):
+            relabel.relabel(contract, provenance, "11.2")
+        with self.assertRaises(relabel.RelabelError):
+            relabel.relabel(contract, provenance, "11.1")
+
+    def test_met_a_relabel_changes_only_labels(self):
+        contract = copy.deepcopy(check.load(check.INTERP / "contract-v1.json"))
+        provenance = copy.deepcopy(check.load(check.INTERP / "contract-v1.provenance.json"))
+        contract["pinned_flexpart"]["version"] = "11.2"
+        before = copy.deepcopy(contract)
+        relabel.relabel(contract, provenance, "11.2")
+        self.assertEqual([c["golden"] for c in before["cases"]], [c["golden"] for c in contract["cases"]])
+        self.assertEqual(provenance["fixture_artifact"]["path"], "fixtures/interpolation/contract-v2.json")
+        self.assertEqual(provenance["reference_manifest"]["path"], "reference/flexpart-11.2.json")
+        self.assertNotIn("FLEXPART 11.1", provenance["scope"] + contract["real_data_samples"][0]["scope"])
 
     def test_met_a_dispatch_admission_change_is_rejected(self):
         decision = copy.deepcopy(check.load(check.OMEGA))

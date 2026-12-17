@@ -1,8 +1,8 @@
 {
   "artifacts": {
     "inputs": {
-      "fixtures/meteorology/era5-etex-native-omega-v2/recipe.json": "32427cc9a38f39fe819b3df8b1ff98fac04ef008a04c2b61ed79592632875b18",
-      "fixtures/meteorology/era5-etex-native-omega-v2/view.json": "f619c0307197cd564505e828ea07bf17098e5bda0cb1b1929d9c37f9d1486e40"
+      "fixtures/meteorology/era5-etex-native-omega-v2/recipe.json": "87efca1ba4fe70cba97d6014a9158090c7c706c90113d97299edc199b6fe49cb",
+      "fixtures/meteorology/era5-etex-native-omega-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
     },
     "outputs": {
       "fixtures/meteorology/era5-etex-native-omega-v2.decision.json": "743fcf6a7e7f059c801ec79d714ac21681a40f9ff230818631dddf93e6a8308b",
@@ -41,12 +41,12 @@
   "cases": [
     {
       "case_id": "MET-ERA5-OMEGA-257-V2",
-      "case_manifest_sha256": "32427cc9a38f39fe819b3df8b1ff98fac04ef008a04c2b61ed79592632875b18",
+      "case_manifest_sha256": "87efca1ba4fe70cba97d6014a9158090c7c706c90113d97299edc199b6fe49cb",
       "case_schema_version": 1,
       "manifest_path": "fixtures/meteorology/era5-etex-native-omega-v2/recipe.json"
     }
   ],
-  "created_utc": "2026-12-17T07:13:22Z",
+  "created_utc": "2026-12-17T12:42:23Z",
   "executions": [
     {
       "attribution": "VERIFIED",
@@ -54,13 +54,13 @@
       "candidate_executable_sha256": null,
       "candidate_revision": null,
       "case_id": "MET-ERA5-OMEGA-257-V2",
-      "case_manifest_sha256": "32427cc9a38f39fe819b3df8b1ff98fac04ef008a04c2b61ed79592632875b18",
+      "case_manifest_sha256": "87efca1ba4fe70cba97d6014a9158090c7c706c90113d97299edc199b6fe49cb",
       "case_schema_version": 1,
       "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
-      "execution_id": "c620e871a72fc927c112c6777333898b2a08034be36bbf4b4608b0761bb1bfe4",
+      "execution_id": "1b2ac832eb903439dbc8d8791e7e2b22f2d4cd1e7aaefb001e20975210a13f70",
       "inputs_sha256": {
-        "fixtures/meteorology/era5-etex-native-omega-v2/recipe.json": "32427cc9a38f39fe819b3df8b1ff98fac04ef008a04c2b61ed79592632875b18",
-        "fixtures/meteorology/era5-etex-native-omega-v2/view.json": "f619c0307197cd564505e828ea07bf17098e5bda0cb1b1929d9c37f9d1486e40"
+        "fixtures/meteorology/era5-etex-native-omega-v2/recipe.json": "87efca1ba4fe70cba97d6014a9158090c7c706c90113d97299edc199b6fe49cb",
+        "fixtures/meteorology/era5-etex-native-omega-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
       },
       "oracle_executable_sha256": "ffb1e7a7522696e1bd72b7e0227511124f02ae736500d39ea3207eefbf599171",
       "oracle_kind": "pristine-oracle",
@@ -105,7 +105,7 @@
     "strategy": null,
     "worktree_dirty": false
   },
-  "run_id": "0a3a175d868b4c418c9eb123ece5e91b4ae4083b5ad180d902c4b9cb9aa32e4d",
+  "run_id": "8d07a25b91823152f62a65ac061150e8541b826174cf878f1f43c23d8249d6a2",
   "runtime": {
     "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
   },

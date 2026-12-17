@@ -33,7 +33,7 @@
       }
     ],
     "tracked_scope_files": 644,
-    "tracked_scope_sha256": "dafebb269b7919cc5b16ae49f5e78095b61451c241c15fcfa5a3feb0a4025744"
+    "tracked_scope_sha256": "0593993ed513b1e122bc62f1ba6cd13885cb0fa6b9688ebf699795094bb82a78"
   },
   "reference_selection": "reference/flexpart-selection.json",
   "classification_definitions": {
@@ -1278,6 +1278,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/interpolation/test_met_a_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/precipitation/member_mapping_oracle.sh",
           "role": "active"
         },
@@ -1353,10 +1361,6 @@
         {
           "path": "tests/vertical_gpu.rs",
           "role": "active"
-        },
-        {
-          "path": "scripts/interpolation/check_met_a_11_2.py",
-          "role": "historical"
         }
       ],
       "comparison_policy": "Per-case absolute/relative tolerances inside contract-v1.json and the temporal scenario.",
@@ -1403,6 +1407,7 @@
         "scripts/interpolation/derive_met_a_11_2.py",
         "scripts/interpolation/direct_oracle.sh",
         "scripts/interpolation/prepare_interpolation_fixtures.py",
+        "scripts/interpolation/relabel_met_a_11_2.py",
         "scripts/vertical/build_direct_oracle.sh",
         "scripts/vertical/write_direct_oracle_provenance.py",
         "scripts/vertical/prepare_oracle_column.py",
@@ -1426,6 +1431,10 @@
       "consumers": [
         {
           "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_a_11_2.py",
           "role": "active"
         }
       ],

@@ -12,7 +12,7 @@
     "fixture": "fixtures/interpolation/contract-v2.json",
     "fixture_sha256": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
     "run_manifest": "fixtures/interpolation/contract-v2/run_manifest.json",
-    "run_manifest_sha256": "4ddc3f529e11b72a3f5c86eabaf270a6e66079e150b37669a022ea5cc7b63092"
+    "run_manifest_sha256": "a47c36618f8cb07a16034ab7aae09330b7acd4c5340b1a24e0492e94b96cd158"
   },
   "template": {
     "fixture": "fixtures/temporal/oracle-temporal-bilinear-scenario.json",

@@ -62,7 +62,7 @@
   },
   "generator_source": {
     "path": "scripts/interpolation/prepare_interpolation_fixtures.py",
-    "sha256": "6623fd32b86b57bd21a444ea3a106750c080de255e07184560b85aaabc4da7d5"
+    "sha256": "207a16050deb19f652929f267f956c26971fd35eea238a8ad2210550859167fd"
   },
   "driver_source": {
     "path": "scripts/interpolation/direct_interpolation_oracle.f90",

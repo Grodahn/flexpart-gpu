@@ -66,7 +66,8 @@ def freeze_contract(view: Path, out: Path) -> None:
         {"probe_id": "MET-INTERP-071-V2/interpolation", "family": "MET-INTERP-071-V2",
          "producer": "scripts/interpolation/regenerate_met_a_11_2.sh",
          "invocation": "prepare_interpolation_fixtures.py --emit-inputs-only; direct_oracle.sh per "
-                       "case; prepare_interpolation_fixtures.py --offline repack",
+                       "case; prepare_interpolation_fixtures.py --offline repack; "
+                       "relabel_met_a_11_2.py",
          "routines": ["point_mod::coordtrafo", "interpol_mod::find_grid_indices",
                       "interpol_mod::find_grid_distances", "interpol_mod::find_time_vars",
                       "interpol_mod::find_z_level_meters", "interpol_mod::find_vert_vars",
@@ -76,6 +77,7 @@ def freeze_contract(view: Path, out: Path) -> None:
          "sources": ["scripts/interpolation/direct_interpolation_oracle.f90",
                      "scripts/interpolation/direct_oracle.sh",
                      "scripts/interpolation/prepare_interpolation_fixtures.py",
+                     "scripts/interpolation/relabel_met_a_11_2.py",
                      "scripts/interpolation/regenerate_met_a_11_2.sh"],
          "inputs": ["fixtures/vertical/synthetic-column-v1.json",
                     "fixtures/vertical/synthetic-omega-interface-v1.json",

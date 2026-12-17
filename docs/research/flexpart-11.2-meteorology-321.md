@@ -37,9 +37,16 @@ runs the existing routine launchers against the #318 objects:
    is `PARTIAL` by construction: it records an oracle execution without a
    candidate, like the #318 qualification run.
 
-The existing launchers and packers are reused unchanged in behaviour. They
-gained label parameters only (fixture path, evidence paths, reference
-version in prose) whose defaults reproduce the v1 bytes.
+The existing launchers and packers are reused byte-for-byte: historical
+evidence binds their SHA-256 (for example `contract-v1.provenance.json` and
+the #186/#118 research reports). Where a packer writes 11.1-specific labels,
+a separate step rewrites only those labels for the successor.
+[`relabel_met_a_11_2.py`](../../scripts/interpolation/relabel_met_a_11_2.py)
+does this for the #71 contract: fixture and reference-manifest paths, the
+retained real-column evidence paths and the release named in the scope prose.
+It replaces a label only if it holds its exact historical value. The #30
+provenance writer, which no evidence binds, names the release from the
+reference manifest.
 
 ## 11.1 → 11.2 source delta relevant to the ECMWF `eta=no` path
 

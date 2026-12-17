@@ -57,9 +57,6 @@ if [ "${1:-}" = "--in-container" ]; then
     --oracle-checkout "${CHECKOUT}" --reference-manifest "${MANIFEST}"
     --vertical-routine-oracle-output "${O}/vertical-column/routine-oracle-output.txt"
     --real-vertical-routine-oracle-output "${O}/vertical-column/real-routine-oracle-output.txt"
-    --fixture-label fixtures/interpolation/contract-v2.json
-    --real-oracle-evidence-label fixtures/interpolation/contract-v2/vertical-column/real-routine-oracle-output.txt
-    --real-fixture-provenance-label fixtures/interpolation/contract-v2/vertical-column/real-column-fixture-provenance.json
     --out-fixture "${O}/interpolation/contract-v2.json")
   python3 "${R}/scripts/interpolation/prepare_interpolation_fixtures.py" --emit-inputs-only "${interp[@]}"
   for name in horizontal-interior horizontal-geographic-interior horizontal-periodic-wrap \
@@ -70,6 +67,12 @@ if [ "${1:-}" = "--in-container" ]; then
   done > "${O}/interpolation/oracle-build-run.log" 2>&1
   python3 "${R}/scripts/interpolation/prepare_interpolation_fixtures.py" --offline "${interp[@]}" \
     --out-provenance "${O}/interpolation/contract-v2.provenance.json"
+  # The packer is hash-bound by 11.1 evidence and stays unchanged; relabel
+  # its historical contract-v1 labels for the 11.2 successor.
+  python3 "${R}/scripts/interpolation/relabel_met_a_11_2.py" \
+    --contract "${O}/interpolation/contract-v2.json" \
+    --provenance "${O}/interpolation/contract-v2.provenance.json" \
+    --reference-manifest "${MANIFEST}"
 
   # #80 production W oracle.
   w=(--snapshot "${R}/fixtures/vertical/synthetic-column-v1.json"

@@ -1,12 +1,12 @@
 {
   "artifacts": {
     "inputs": {
-      "fixtures/interpolation/contract-v2/recipe.json": "de54350ae127f3b5edbef64eeb7c81e7a4f4fffa5fef1aac6e11b75f50120dd7",
-      "fixtures/interpolation/contract-v2/view.json": "f619c0307197cd564505e828ea07bf17098e5bda0cb1b1929d9c37f9d1486e40"
+      "fixtures/interpolation/contract-v2/recipe.json": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
+      "fixtures/interpolation/contract-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
     },
     "outputs": {
       "fixtures/interpolation/contract-v2.json": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
-      "fixtures/interpolation/contract-v2.provenance.json": "72a037945e5b5bb36bb2e77c0cec312e9ceda25412015a2852f6a5700c31bbcc",
+      "fixtures/interpolation/contract-v2.provenance.json": "bb85180ebc53a23517637d84e7d25adff3a3c3bf1f6aaed6a9523fc2ef7cb652",
       "fixtures/interpolation/contract-v2/build/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
       "fixtures/interpolation/contract-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
       "fixtures/interpolation/contract-v2/oracle-input/horizontal-geographic-interior.txt": "054352237f4c42cd1797c4f48c8f385e4eae490e82c83227b6ad61adfe95b76c",
@@ -55,12 +55,12 @@
   "cases": [
     {
       "case_id": "MET-INTERP-071-V2/interpolation",
-      "case_manifest_sha256": "de54350ae127f3b5edbef64eeb7c81e7a4f4fffa5fef1aac6e11b75f50120dd7",
+      "case_manifest_sha256": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
       "case_schema_version": 1,
       "manifest_path": "fixtures/interpolation/contract-v2/recipe.json"
     }
   ],
-  "created_utc": "2026-12-17T07:13:16Z",
+  "created_utc": "2026-12-17T12:42:21Z",
   "executions": [
     {
       "attribution": "VERIFIED",
@@ -68,13 +68,13 @@
       "candidate_executable_sha256": null,
       "candidate_revision": null,
       "case_id": "MET-INTERP-071-V2/interpolation",
-      "case_manifest_sha256": "de54350ae127f3b5edbef64eeb7c81e7a4f4fffa5fef1aac6e11b75f50120dd7",
+      "case_manifest_sha256": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
       "case_schema_version": 1,
       "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
-      "execution_id": "5ec07ebc8a71386509256e08acc8e79e626a30371d37b4e13ac0bee0f7a7cba9",
+      "execution_id": "c04b6b4cf65030ae460864062bed664c861addbaa3e0cabce544b07ba5166731",
       "inputs_sha256": {
-        "fixtures/interpolation/contract-v2/recipe.json": "de54350ae127f3b5edbef64eeb7c81e7a4f4fffa5fef1aac6e11b75f50120dd7",
-        "fixtures/interpolation/contract-v2/view.json": "f619c0307197cd564505e828ea07bf17098e5bda0cb1b1929d9c37f9d1486e40"
+        "fixtures/interpolation/contract-v2/recipe.json": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
+        "fixtures/interpolation/contract-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
       },
       "oracle_executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
       "oracle_kind": "pristine-oracle",
@@ -86,7 +86,7 @@
       "oracle_strategy": null,
       "outputs_sha256": {
         "fixtures/interpolation/contract-v2.json": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
-        "fixtures/interpolation/contract-v2.provenance.json": "72a037945e5b5bb36bb2e77c0cec312e9ceda25412015a2852f6a5700c31bbcc",
+        "fixtures/interpolation/contract-v2.provenance.json": "bb85180ebc53a23517637d84e7d25adff3a3c3bf1f6aaed6a9523fc2ef7cb652",
         "fixtures/interpolation/contract-v2/build/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
         "fixtures/interpolation/contract-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
         "fixtures/interpolation/contract-v2/oracle-input/horizontal-geographic-interior.txt": "054352237f4c42cd1797c4f48c8f385e4eae490e82c83227b6ad61adfe95b76c",
@@ -133,7 +133,7 @@
     "strategy": null,
     "worktree_dirty": false
   },
-  "run_id": "b573a714afc7a2672a985b144ddf23b755e3a45f8f3616c8ee9dfeed4ef24840",
+  "run_id": "ea0e733bfc188d5ee73d560846aecf58c14517f63d64f6a67a7f19dfa3f4d450",
   "runtime": {
     "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
   },

@@ -1,11 +1,11 @@
 {
   "artifacts": {
     "inputs": {
-      "fixtures/interpolation/w-production-oracle-v2/recipe.json": "a2e0cf812cfc3f9e948591692650f5a5b94407d6b131bbb94801c6c102149b51",
-      "fixtures/interpolation/w-production-oracle-v2/view.json": "f619c0307197cd564505e828ea07bf17098e5bda0cb1b1929d9c37f9d1486e40"
+      "fixtures/interpolation/w-production-oracle-v2/recipe.json": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
+      "fixtures/interpolation/w-production-oracle-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
     },
     "outputs": {
-      "fixtures/interpolation/w-production-oracle-v2.json": "8f0ea297611ba8243b0957cfa5222cd1617bcd59002e4b2af0445acbfe97a154",
+      "fixtures/interpolation/w-production-oracle-v2.json": "07dcbf72c2efa29f7a8153e7eb921dfbf021577deab7c10f776704cc27b5eb36",
       "fixtures/interpolation/w-production-oracle-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
       "fixtures/interpolation/w-production-oracle-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
       "fixtures/interpolation/w-production-oracle-v2/oracle-input.txt": "6666b14c7cb5e5e38a0ab4b7f3a20162d37792b6d52fdc0c78b5e2da7bcb57ac",
@@ -40,12 +40,12 @@
   "cases": [
     {
       "case_id": "MET-WPROD-080-V2",
-      "case_manifest_sha256": "a2e0cf812cfc3f9e948591692650f5a5b94407d6b131bbb94801c6c102149b51",
+      "case_manifest_sha256": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
       "case_schema_version": 1,
       "manifest_path": "fixtures/interpolation/w-production-oracle-v2/recipe.json"
     }
   ],
-  "created_utc": "2026-12-17T07:13:20Z",
+  "created_utc": "2026-12-17T12:42:23Z",
   "executions": [
     {
       "attribution": "VERIFIED",
@@ -53,13 +53,13 @@
       "candidate_executable_sha256": null,
       "candidate_revision": null,
       "case_id": "MET-WPROD-080-V2",
-      "case_manifest_sha256": "a2e0cf812cfc3f9e948591692650f5a5b94407d6b131bbb94801c6c102149b51",
+      "case_manifest_sha256": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
       "case_schema_version": 1,
       "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
-      "execution_id": "3fea02f75eb29d2f323e12dc9759d7886c632b668aebc8c6caabfd2ff00176b9",
+      "execution_id": "081d5147f8eb1b395b33ce2d8ff4530468361685c6ce7394076c025320b67cc6",
       "inputs_sha256": {
-        "fixtures/interpolation/w-production-oracle-v2/recipe.json": "a2e0cf812cfc3f9e948591692650f5a5b94407d6b131bbb94801c6c102149b51",
-        "fixtures/interpolation/w-production-oracle-v2/view.json": "f619c0307197cd564505e828ea07bf17098e5bda0cb1b1929d9c37f9d1486e40"
+        "fixtures/interpolation/w-production-oracle-v2/recipe.json": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
+        "fixtures/interpolation/w-production-oracle-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
       },
       "oracle_executable_sha256": "27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c",
       "oracle_kind": "pristine-oracle",
@@ -70,7 +70,7 @@
       "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
       "oracle_strategy": null,
       "outputs_sha256": {
-        "fixtures/interpolation/w-production-oracle-v2.json": "8f0ea297611ba8243b0957cfa5222cd1617bcd59002e4b2af0445acbfe97a154",
+        "fixtures/interpolation/w-production-oracle-v2.json": "07dcbf72c2efa29f7a8153e7eb921dfbf021577deab7c10f776704cc27b5eb36",
         "fixtures/interpolation/w-production-oracle-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
         "fixtures/interpolation/w-production-oracle-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
         "fixtures/interpolation/w-production-oracle-v2/oracle-input.txt": "6666b14c7cb5e5e38a0ab4b7f3a20162d37792b6d52fdc0c78b5e2da7bcb57ac",
@@ -103,7 +103,7 @@
     "strategy": null,
     "worktree_dirty": false
   },
-  "run_id": "aa35f68ec46d9f95db092f3d1416769f5e9d154fe02c104a6fdb15c2de49be6f",
+  "run_id": "52f59f2860ff6c3651d4babc40ce718f099a286923bc71792563cd866795e2e7",
   "runtime": {
     "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
   },

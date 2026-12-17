@@ -241,7 +241,7 @@
       "harness_source": "scripts/interpolation/w_production_oracle.sh",
       "harness_sha256": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
       "packer_source": "scripts/interpolation/prepare_w_production_oracle.py",
-      "packer_sha256": "648cd89fba2962bc581981ade7d0360b4bd0cd1f6362785ebdf1c80dfdb19f2c",
+      "packer_sha256": "39ecf78eeb158a1a13e4f691f58b032709c0cba8593577e75ec9d1d31b29bb8e",
       "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
       "binary_sha256": "27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c",
       "oracle_output_sha256": "730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671"

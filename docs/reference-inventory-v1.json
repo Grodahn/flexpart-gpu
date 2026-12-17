@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 669,
-    "tracked_scope_sha256": "cf63fc68b84941c9d5e4905bcf3018fd8d44d140268bce00eef208333907fc3d",
+    "tracked_scope_files": 717,
+    "tracked_scope_sha256": "04352c04566c37a816f0a588afaabcbab2216e6b15b022461ae52b017c68ca90",
     "amendments": [
       {
         "issue": 322,
@@ -117,6 +117,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
           "role": "active"
         },
@@ -160,6 +164,131 @@
       "blockers": [],
       "match_tokens": [
         "M1-ERA5-DET-277"
+      ],
+      "successor_note": "REGENERATE 11.2 successor M1-CASE-277-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-CASE-277-V2",
+      "title": "FLEXPART 11.2 successor case M1-ERA5-DET-320, preflight, handoff and #53 receipt",
+      "kind": "input_definition",
+      "origin_issues": [
+        320,
+        277
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Successor of the frozen #277 case: canonical #51 v2 manifest M1-ERA5-DET-320 equal to #277 except case_id and the flexpart-11.2-single-thread profile (#324 successor rule); preflight from the pristine 11.2 namelist echoes; top-level handoff, negative controls and #53 run manifest.",
+      "artifacts": [
+        "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+        "fixtures/etex/m1-reference-11.2-v1/case.json",
+        "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json",
+        "fixtures/etex/m1-reference-11.2-v1/negative-controls.json",
+        "fixtures/etex/m1-reference-11.2-v1/run-manifest.json",
+        "fixtures/etex/m1-reference-11.2-v1/provenance/",
+        "docs/research/m1-reference-11.2-320.md"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Pristine #318 FLEXPART 11.2 executable on the regenerated #277 options; namelist echoes, sampled reader members and PBL branch checked fail-closed against the declaration.",
+      "inputs": [
+        "fixtures/corpus/cases/M1-ERA5-DET-277.json",
+        "fixtures/etex/m1-oracle-preflight-v1.json",
+        "fixtures/etex/native-mini/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-CASE-277"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-CASE-277",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/replay_m1_paired_production.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/report_m1_wind_decision.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/stage_m1_wind_decision.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_paired_production.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/output.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -207,6 +336,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/corpus/m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/etex/audit_eta_w_handoff.py",
           "role": "active"
         },
@@ -231,7 +364,15 @@
           "role": "active"
         },
         {
+          "path": "scripts/interpolation/freeze_met_a_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/prepare_interpolation_fixtures.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         },
         {
@@ -264,14 +405,6 @@
         },
         {
           "path": "tests/era5_etex_decoder.rs",
-          "role": "active"
-        },
-        {
-          "path": "scripts/interpolation/freeze_met_a_11_2.py",
-          "role": "active"
-        },
-        {
-          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         }
       ],
@@ -354,7 +487,87 @@
         "M1-SOURCE-ERA5",
         "VERT-CALC-ETADOT"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "REGENERATE 11.2 successor M1-ETAW-264-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-ETAW-264-V2",
+      "title": "FLEXPART 11.2 original direct eta/W geometry columns (#264 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        264
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Direct-column geometry outputs regenerated on 11.2.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/eta-w/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): verttransform_ecmwf geometry columns.",
+      "inputs": [
+        "fixtures/etex/eta-w-handoff-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-ETAW-264"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-ETAW-264",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_initializer.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "M1-READER-266",
@@ -428,7 +641,96 @@
       "depends_on": [
         "M1-SOURCE-ERA5"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "REGENERATE 11.2 successor M1-READER-266-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-READER-266-V2",
+      "title": "FLEXPART 11.2 original reader envelope (#266 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        266
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Reader envelope regenerated with the 11.2 missing-rain diagnostic.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/reader/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py",
+        "scripts/etex/check_reader_envelope.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): readwind_ecmwf/gridcheck_ecmwf complete and missing-rain controls for 21/00/03/06 UTC.",
+      "inputs": [
+        "fixtures/etex/reader-envelope-v1/vertical-inputs.json"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-READER-266"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-READER-266",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/etex/audit_eta_w_handoff.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/etex/retrieve_reader_precipitation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "M1-INIT-272",
@@ -474,7 +776,71 @@
       "depends_on": [
         "M1-ETAW-264"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "REGENERATE 11.2 successor M1-INIT-272-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-INIT-272-V2",
+      "title": "FLEXPART 11.2 original shared-height initializer column (#272 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        272
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Initializer column (44,0) with 138 heights regenerated on 11.2.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/initializer/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): verttransform_init.",
+      "inputs": [
+        "fixtures/etex/eta-w-handoff-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-INIT-272"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-INIT-272",
+      "planned_consumers": [
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "M1-GEOM-293-ORIG",
@@ -520,6 +886,70 @@
       "blockers": [],
       "match_tokens": [
         "m1_geometry_oracle"
+      ],
+      "successor_note": "REGENERATE 11.2 successor M1-GEOM-293-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-GEOM-293-ORIG-V2",
+      "title": "FLEXPART 11.2 original M1 geometry support and cells (#293 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        293
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Support derived only from the 128 original 11.2 trajectory queries and the 11.2 initializer column.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/geometry/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): verttransform_ecmwf_heights over the re-derived support.",
+      "inputs": [
+        "fixtures/etex/eta-w-handoff-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-GEOM-293-ORIG"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-GEOM-293-ORIG",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_native_geometry.py",
+          "action": "rebuild_on_target"
+        }
       ]
     },
     {
@@ -556,7 +986,66 @@
         "M1-GEOM-293-ORIG"
       ],
       "blockers": [],
-      "no_active_consumer_reason": "The probe is invoked by the documented #294 recipe; its outputs are archived inside M1-WIND-294-CMP."
+      "no_active_consumer_reason": "The probe is invoked by the documented #294 recipe; its outputs are archived inside M1-WIND-294-CMP.",
+      "successor_note": "REGENERATE 11.2 successor M1-WIND-294-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-WIND-294-ORIG-V2",
+      "title": "FLEXPART 11.2 original prepared wind columns (#294 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        294
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Prepared U/V/W columns regenerated on 11.2 with a byte-identical repeat.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/prepared-wind/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): verttransform_ecmwf_windfields.",
+      "inputs": [
+        "fixtures/etex/eta-w-handoff-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-WIND-294-ORIG"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-WIND-294-ORIG",
+      "planned_consumers": []
     },
     {
       "id": "M1-ATTR-311",
@@ -605,7 +1094,76 @@
       "depends_on": [
         "M1-INIT-272"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "REGENERATE 11.2 successor M1-ATTR-311-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-ATTR-311-V2",
+      "title": "FLEXPART 11.2 original shared-height attribution (#311 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        311
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Instrumented verttransform_mod copy output-identical to the pristine 11.2 object.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/attribution/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py",
+        "scripts/interpolation/instrument_shared_height_attribution.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): instrumented verttransform_mod copy compared byte-for-byte with pristine.",
+      "inputs": [
+        "fixtures/etex/eta-w-handoff-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-ATTR-311"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-ATTR-311",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "M1-PETT-270-ORIG",
@@ -658,7 +1216,82 @@
         "M1-ETAW-264",
         "M1-READER-266"
       ],
-      "blockers": []
+      "blockers": [],
+      "match_tokens": [
+        "petterssen-v1/oracle-outputs.sha256.txt"
+      ],
+      "successor_note": "REGENERATE 11.2 successor M1-PETT-270-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-PETT-270-ORIG-V2",
+      "title": "FLEXPART 11.2 original Petterssen probe outputs (#270 recipe)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        320,
+        270
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Petterssen probe outputs regenerated on 11.2.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/petterssen/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Unchanged repository probe linked against the cached #318 11.2 objects (relocation and symbol proof): interpol_wind(_short).",
+      "inputs": [
+        "fixtures/etex/eta-w-handoff-v1/"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-PETT-270-ORIG"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-PETT-270-ORIG",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "M1-TRAJ-280",
@@ -726,6 +1359,87 @@
       "blockers": [],
       "match_tokens": [
         "m1-wind-decision-v1"
+      ],
+      "successor_note": "REGENERATE 11.2 successor M1-TRAJ-280-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-TRAJ-280-V2",
+      "title": "FLEXPART 11.2 original M1 trajectory, stage traces and native export (#280 recipe)",
+      "kind": "full_executable",
+      "origin_issues": [
+        320,
+        280
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Pristine 11.2 run and repeat plus -O0 -g observation runs with native identity to pristine.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/trajectory/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py",
+        "scripts/corpus/trace_m1_wind_decision.gdb.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Full pristine #318 executable (run and repeat) and the same pinned source at -O0 -g observed by GDB (untraced, #280 trace, ground controls).",
+      "inputs": [
+        "fixtures/etex/m1-oracle-preflight-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-TRAJ-280"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-TRAJ-280",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/replay_m1_paired_production.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -781,7 +1495,81 @@
       ],
       "blockers": [],
       "match_tokens": [
-        "m1-petterssen-x-v1"
+        "m1-petterssen-x-v1",
+        "update-xy.txt"
+      ],
+      "successor_note": "REGENERATE 11.2 successor M1-PETX-284-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
+    },
+    {
+      "id": "M1-PETX-284-ORIG-V2",
+      "title": "FLEXPART 11.2 original Petterssen update-xy observation (#284 recipe)",
+      "kind": "full_executable",
+      "origin_issues": [
+        320,
+        284
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Update-xy observation regenerated on 11.2 with native identity to pristine.",
+      "artifacts": [
+        "fixtures/etex/m1-reference-11.2-v1/petterssen-x/"
+      ],
+      "producers": [
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/decode_m1_reference_11_2.py",
+        "scripts/corpus/trace_m1_petterssen_x.gdb.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Pinned 11.2 source at -O0 -g observed by GDB in the #284 update-xy run.",
+      "inputs": [
+        "fixtures/etex/m1-oracle-preflight-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 pristine 11.2 build cache entry 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 and the pristine v11.2 checkout",
+        "FLEXPART_DATA_ROOT/Target/issue-266 reader-review-4, vertical-replay and rain-review-4 inputs",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw original outputs (bound by handoff.json data_root_artifacts)"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
+      "migration_owner": 320,
+      "obligations": [
+        "Consumer adoption only (#325, #326/#327): rebind the planned consumers to this 11.2 artifact via the #320 handoff; the 11.1 predecessor stays immutable until then; no tolerance change."
+      ],
+      "depends_on": [
+        "M1-PETX-284-ORIG"
+      ],
+      "blockers": [],
+      "match_tokens": [
+        "m1-reference-11.2-v1"
+      ],
+      "successor_of": "M1-PETX-284-ORIG",
+      "planned_consumers": [
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -1121,6 +1909,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/corpus/m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/attribute_shared_height.py",
           "role": "active"
         },
@@ -1278,6 +2070,14 @@
         },
         {
           "path": "scripts/ci-gate.sh",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_reference_11_2_original.sh",
           "role": "active"
         },
         {
@@ -1467,6 +2267,14 @@
         {
           "path": "scripts/ci-gate.sh",
           "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/m1_reference_11_2.py",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/corpus/m1_reference_11_2_original.sh",
+          "action": "rebuild_on_target"
         },
         {
           "path": "scripts/etex/build_eta_w_geometry_oracle.sh",
@@ -3126,7 +3934,15 @@
           "role": "active"
         },
         {
+          "path": "scripts/corpus/m1_reference_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/etex/audit_eta_w_handoff.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/freeze_met_a_11_2.py",
           "role": "active"
         },
         {
@@ -3135,6 +3951,10 @@
         },
         {
           "path": "scripts/interpolation/prepare_w_production_oracle.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         },
         {
@@ -3227,14 +4047,6 @@
         },
         {
           "path": "tests/w_production_oracle.rs",
-          "role": "active"
-        },
-        {
-          "path": "scripts/interpolation/freeze_met_a_11_2.py",
-          "role": "active"
-        },
-        {
-          "path": "scripts/interpolation/regenerate_met_a_11_2.sh",
           "role": "active"
         }
       ],
@@ -5420,7 +6232,8 @@
       "title": "M1 successor case, preflight and source admission",
       "families": [
         "M1-CASE-277",
-        "M1-SOURCE-ERA5"
+        "M1-SOURCE-ERA5",
+        "M1-CASE-277-V2"
       ],
       "proof": "Versioned successor case and 11.2 preflight receipt; source hashes verified; COMMAND/branch differences recorded fail-closed."
     },
@@ -5436,7 +6249,14 @@
         "M1-GEOM-293-ORIG",
         "M1-WIND-294-ORIG",
         "M1-ATTR-311",
-        "M1-PETT-270-ORIG"
+        "M1-PETT-270-ORIG",
+        "M1-READER-266-V2",
+        "M1-ETAW-264-V2",
+        "M1-INIT-272-V2",
+        "M1-GEOM-293-ORIG-V2",
+        "M1-WIND-294-ORIG-V2",
+        "M1-ATTR-311-V2",
+        "M1-PETT-270-ORIG-V2"
       ],
       "proof": "Fresh original-only raw/decoded observations with 11.2 build/member hashes over independently derived support; no relabelled 11.1 bytes."
     },
@@ -5447,7 +6267,9 @@
       "title": "M1 full original trajectory and stage observations",
       "families": [
         "M1-TRAJ-280",
-        "M1-PETX-284-ORIG"
+        "M1-PETX-284-ORIG",
+        "M1-TRAJ-280-V2",
+        "M1-PETX-284-ORIG-V2"
       ],
       "proof": "Pristine 11.2 run plus repeat, probe-vs-pristine identity, stage traces, exports and termination/mass receipts."
     },

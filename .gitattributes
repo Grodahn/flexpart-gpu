@@ -58,3 +58,9 @@ scripts/corpus/inspect_oracle_netcdf.py text eol=lf
 fixtures/interpolation/contract-v2/**/*.out text eol=lf
 scripts/meteorology/*.txt text eol=lf
 fixtures/interpolation/contract-v2/vertical-column/build/*.sha256 text eol=lf
+
+# #320 binds every published byte of the 11.2 M1 reference in its handoff
+# and #53 run manifest; keep the exact original evidence bytes.
+fixtures/etex/m1-reference-11.2-v1/** -text !eol whitespace=cr-at-eol
+fixtures/etex/m1-reference-11.2-v1/**/*.f32 -diff
+fixtures/etex/m1-reference-11.2-v1/**/*.nc -diff

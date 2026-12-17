@@ -1,0 +1,29 @@
+{
+  "probe": "scripts/etex/m1_prepared_wind_oracle.f90",
+  "columns_xy": [
+    [
+      24,
+      20
+    ],
+    [
+      24,
+      21
+    ],
+    [
+      25,
+      20
+    ],
+    [
+      25,
+      21
+    ]
+  ],
+  "equals_support_bilinear_cells": true,
+  "original_sha256": {
+    "1994102321": "697c238d3d572c33aeeff2dc8df0e4600fea9feaa1f73b81030add1156cc59db",
+    "1994102400": "98b2df5bf503294c1777b4c07d8371ca7a03edefaec0eb2b9d08fbde37b13b4f",
+    "1994102403": "3e1347c7b6797bd29424106ed70be6be3308ffbba378b09769784d13e7bac7b8"
+  },
+  "repeat_identical": true,
+  "layout": "height(1:levels), then per column u, v, w and the zero/X/Y/full W controls as written by m1_prepared_wind_oracle.f90 (#294)"
+}

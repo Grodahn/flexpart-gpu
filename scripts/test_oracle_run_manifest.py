@@ -222,5 +222,9 @@ from test_oracle_source_retrace import MapRangeTests, SuccessorAuditTests  # noq
 from test_check_mass_ledger_reference import MassLedgerSuccessorTests  # noqa: E402
 from test_regenerate_top_boundary_11_2 import TopBoundaryV3Tests  # noqa: E402
 
+# Discover the #320 M1 11.2 handoff admission and negative controls the same way.
+sys.path.append(str(Path(__file__).resolve().parent / "corpus"))
+from test_m1_reference_11_2 import M1Reference112Tests  # noqa: E402
+
 if __name__ == "__main__":
     unittest.main()

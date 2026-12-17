@@ -1,0 +1,10 @@
+{
+  "pristine_output_sha256": "8e32b8b7a9b3b1898e069fb52ad4d73d6f651ede65445b3666c32e6d07c57cf9",
+  "instrumented_output_sha256": "8e32b8b7a9b3b1898e069fb52ad4d73d6f651ede65445b3666c32e6d07c57cf9",
+  "instrumented_object_sha256": "85109f0951d075ba912d4e329c082ace44f0f93b5d14262c9368d7d21795c646",
+  "instrumented_source_sha256": "3663f54d15293120d8298e06af8a3f2e7e209333713a86166ae9133a553a3225",
+  "pristine_source_sha256": "07f66604241d50cb32d836112e70a97bb1db021f20b63155e9e3acac5157c44e",
+  "instrumented_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+  "instrumentation": "scripts/interpolation/instrument_shared_height_attribution.py",
+  "outputs_identical": true
+}

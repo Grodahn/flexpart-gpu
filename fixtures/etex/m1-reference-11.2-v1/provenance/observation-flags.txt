@@ -1,0 +1,1 @@
+-O0 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -g -fopenmp

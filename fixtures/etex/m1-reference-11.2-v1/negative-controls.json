@@ -1,0 +1,42 @@
+{
+  "wrong_reference_selection_11_1": {
+    "state": "REJECTED",
+    "message": "wrong FLEXPART reference for the M1 handoff",
+    "resealed": true
+  },
+  "relabelled_11_1_run_manifest": {
+    "state": "REJECTED",
+    "message": "run manifest does not attest the 11.2 reference: run manifest has wrong or missing reference identity",
+    "resealed": true
+  },
+  "missing_member": {
+    "state": "REJECTED",
+    "message": "missing support member",
+    "resealed": true
+  },
+  "missing_level": {
+    "state": "REJECTED",
+    "message": "missing or inconsistent shared-target level",
+    "resealed": true
+  },
+  "missing_stencil_cell": {
+    "state": "REJECTED",
+    "message": "support stencil does not match the 11.2 trajectory queries",
+    "resealed": true
+  },
+  "mixed_v1_support_resealed": {
+    "state": "REJECTED",
+    "message": "support is not the versioned 11.2 support",
+    "resealed": true
+  },
+  "mixed_v1_eta_handoff_resealed": {
+    "state": "REJECTED",
+    "message": "run manifest does not bind the published original outputs (mixed artifacts)",
+    "resealed": true
+  },
+  "mixed_v1_reader_comparison_unsealed": {
+    "state": "REJECTED",
+    "message": "handoff artifact set or hashes differ (mixed artifacts)",
+    "resealed": false
+  }
+}

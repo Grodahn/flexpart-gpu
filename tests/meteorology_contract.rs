@@ -3,7 +3,11 @@ use flexpart_gpu::meteorology::{
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{fs, process::Command};
+use std::{
+    fs,
+    io::Write,
+    process::{Command, Stdio},
+};
 
 #[path = "meteorology_contract/terrain_following.rs"]
 mod terrain_following;
@@ -348,6 +352,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         path.starts_with("fixtures/corpus/proofs/corpus-11.2-v1/")
             || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
             || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")
+            || path.starts_with("fixtures/etex/m1-reference-11.2-v1/")
     };
     let original_paths: Vec<&str> = paths
         .iter()
@@ -371,23 +376,31 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         .collect();
     assert!(!text_paths.is_empty());
 
-    let mut command = Command::new("git");
-    command
+    // Paths go through stdin: the fixture list exceeds the Windows command-line limit.
+    let mut child = Command::new("git")
         .args([
             "-c",
             &safe_directory,
             "-c",
             "core.autocrlf=true",
             "check-attr",
+            "--stdin",
             "text",
             "eol",
-            "--",
         ])
-        .args(&text_paths)
-        .args(&original_paths)
-        .current_dir(repository);
-    let attributes = command
-        .output()
+        .current_dir(repository)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("git must be available to resolve fixture attributes");
+    let mut stdin = child.stdin.take().expect("git check-attr stdin");
+    for path in text_paths.iter().chain(&original_paths) {
+        writeln!(stdin, "{path}").expect("write fixture path to git check-attr");
+    }
+    drop(stdin);
+    let attributes = child
+        .wait_with_output()
         .expect("git must be available to resolve fixture attributes");
     assert!(
         attributes.status.success(),

@@ -1,0 +1,1181 @@
+{
+  "series": "early-11.2-oracle-v1",
+  "workload_sha256": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10",
+  "reference": "11.2",
+  "build_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "scientific_verdict": "ORACLE_ONLY",
+  "speedup": null,
+  "records": [
+    {
+      "particles": 100000,
+      "repetition": 1,
+      "timing": {
+        "model_wall_seconds": 8.747711183001229,
+        "returncode": 0,
+        "child_peak_rss_kib": 112568,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.08984375,
+          "Timemanager": 8.40234375,
+          "first timestep": 0.578125,
+          "Write particle files": 0.10546875,
+          "Total running time": 8.7265625
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n100000-rep1/run_manifest.json",
+      "receipt_sha256": "d09efb92bcd8c9237708a8cee1b356c0434b456b6c630fd0ec4bca47b604e27b"
+    },
+    {
+      "particles": 100000,
+      "repetition": 2,
+      "timing": {
+        "model_wall_seconds": 9.11275599700457,
+        "returncode": 0,
+        "child_peak_rss_kib": 112980,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.12109375,
+          "Timemanager": 8.703125,
+          "first timestep": 0.64453125,
+          "Write particle files": 0.08984375,
+          "Total running time": 9.09375
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n100000-rep2/run_manifest.json",
+      "receipt_sha256": "74926008a31263d813a40427d35daad989759672462ee853bea0a411ea2a74fa"
+    },
+    {
+      "particles": 100000,
+      "repetition": 3,
+      "timing": {
+        "model_wall_seconds": 7.879223283998726,
+        "returncode": 0,
+        "child_peak_rss_kib": 113016,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.0859375,
+          "Timemanager": 7.58203125,
+          "first timestep": 0.484375,
+          "Write particle files": 0.09765625,
+          "Total running time": 7.85546875
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n100000-rep3/run_manifest.json",
+      "receipt_sha256": "553a62cfec167cb51c86ed112aa8dce0ea0e71a82c18618adcdf253f3509ee93"
+    },
+    {
+      "particles": 100000,
+      "repetition": 4,
+      "timing": {
+        "model_wall_seconds": 7.293958428999758,
+        "returncode": 0,
+        "child_peak_rss_kib": 113400,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.07421875,
+          "Timemanager": 6.9921875,
+          "first timestep": 0.48828125,
+          "Write particle files": 0.08984375,
+          "Total running time": 7.27734375
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n100000-rep4/run_manifest.json",
+      "receipt_sha256": "7e80afef3c51d3d6b8a9c498ef3394d08b3b698211e1623b1835d4e8a6848e9f"
+    },
+    {
+      "particles": 100000,
+      "repetition": 5,
+      "timing": {
+        "model_wall_seconds": 6.353943361995334,
+        "returncode": 0,
+        "child_peak_rss_kib": 113488,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 100000,
+          "alive": 100000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.0703125,
+          "Timemanager": 6.09375,
+          "first timestep": 0.37890625,
+          "Write particle files": 0.09765625,
+          "Total running time": 6.33984375
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n100000-rep5/run_manifest.json",
+      "receipt_sha256": "b5e6ad792e832ffb4498320e8e6be9fee1419340eab65ee03b08085e44428b94"
+    },
+    {
+      "particles": 1000000,
+      "repetition": 1,
+      "timing": {
+        "model_wall_seconds": 74.96588946799602,
+        "returncode": 0,
+        "child_peak_rss_kib": 408788,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.0859375,
+          "Timemanager": 74.6640625,
+          "first timestep": 3.21484375,
+          "Write particle files": 0.5859375,
+          "Total running time": 74.9414062
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n1000000-rep1/run_manifest.json",
+      "receipt_sha256": "de3683e6e5c6e0405f584c63a83d8417cd745acacb2d7b63173e35b0de5ebccb"
+    },
+    {
+      "particles": 1000000,
+      "repetition": 2,
+      "timing": {
+        "model_wall_seconds": 81.28539006200299,
+        "returncode": 0,
+        "child_peak_rss_kib": 408728,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.125,
+          "Timemanager": 80.8828125,
+          "first timestep": 4.71484375,
+          "Write particle files": 0.64453125,
+          "Total running time": 81.2617188
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n1000000-rep2/run_manifest.json",
+      "receipt_sha256": "c9b82da5b13edec757867121d1bdb1e475f340c0d471fbfa791cc8b160f03a00"
+    },
+    {
+      "particles": 1000000,
+      "repetition": 3,
+      "timing": {
+        "model_wall_seconds": 103.84968507500162,
+        "returncode": 0,
+        "child_peak_rss_kib": 408304,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.125,
+          "Timemanager": 103.417969,
+          "first timestep": 3.69140625,
+          "Write particle files": 0.80859375,
+          "Total running time": 103.8125
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n1000000-rep3/run_manifest.json",
+      "receipt_sha256": "dfdf066bc51ad7b6b53329aee900444c2fa3a2509518b14cc4d3e76102466ad7"
+    },
+    {
+      "particles": 1000000,
+      "repetition": 4,
+      "timing": {
+        "model_wall_seconds": 179.05219800999475,
+        "returncode": 0,
+        "child_peak_rss_kib": 408108,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.27734375,
+          "Timemanager": 178.476562,
+          "first timestep": 10.0664062,
+          "Write particle files": 1.171875,
+          "Total running time": 179.011719
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n1000000-rep4/run_manifest.json",
+      "receipt_sha256": "98ac42631d6859dd47d1768dc0175674a85dfb17788421dcb8b3266b7f8778c2"
+    },
+    {
+      "particles": 1000000,
+      "repetition": 5,
+      "timing": {
+        "model_wall_seconds": 87.56026060699514,
+        "returncode": 0,
+        "child_peak_rss_kib": 408640,
+        "output_included": true,
+        "container_logical_cpus": 12,
+        "openmp_environment": {
+          "OMP_NUM_THREADS": "1",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_NESTED": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_SCHEDULE": "static",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        },
+        "transport_only_seconds": null,
+        "decode_seconds": null
+      },
+      "counts": [
+        {
+          "time_seconds": 0,
+          "spawned": 0,
+          "alive": 0,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 900,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1200,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1500,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 1800,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2100,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2400,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 2700,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3000,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3300,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        },
+        {
+          "time_seconds": 3600,
+          "spawned": 1000000,
+          "alive": 1000000,
+          "terminated": 0
+        }
+      ],
+      "reference_reported_timers": {
+        "seconds": {
+          "Read wind fields": 0.15234375,
+          "Timemanager": 87.0195312,
+          "first timestep": 6.82421875,
+          "Write particle files": 0.64453125,
+          "Total running time": 87.5234375
+        },
+        "basis": "pinned SYSTEM_CLOCK, default-real diagnostic precision",
+        "source": "FLEXPART.f90:112-142; timemanager_mod.f90:209-210,381-400,714-715",
+        "scope": "overlapping; particle file timer excludes other concentration serialization; not transport-only"
+      },
+      "receipt": "n1000000-rep5/run_manifest.json",
+      "receipt_sha256": "7c27bfe3e12a87520488492876acc49c90720809b72a435321f5e7a77d8c3c07"
+    }
+  ],
+  "complete": true
+}

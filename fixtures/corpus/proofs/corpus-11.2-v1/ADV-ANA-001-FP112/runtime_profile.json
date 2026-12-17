@@ -1,0 +1,18 @@
+{
+  "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+  "execution_profile": {
+    "id": "flexpart-11.2-single-thread",
+    "version": 1
+  },
+  "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+  "runtime_environment": {
+    "OMP_DYNAMIC": "FALSE",
+    "OMP_MAX_ACTIVE_LEVELS": "1",
+    "OMP_NESTED": "FALSE",
+    "OMP_NUM_THREADS": "1",
+    "OMP_PROC_BIND": "FALSE",
+    "OMP_SCHEDULE": "static",
+    "OMP_THREAD_LIMIT": "1",
+    "OMP_WAIT_POLICY": "PASSIVE"
+  }
+}

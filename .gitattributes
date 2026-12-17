@@ -35,6 +35,16 @@ fixtures/etex/m1-wind-decision-v1/*.nc binary
 # The qualified reference manifest is hashed in shared build and run evidence.
 reference/flexpart-11.2.json text eol=lf
 
+# #324 preserves native Oracle 11.2 output and exact process logs.
+fixtures/corpus/proofs/corpus-11.2-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/corpus-11.2-v1/**/raw/** -diff
+fixtures/corpus/proofs/corpus-11.2-v1/**/fortran.log -diff
+fixtures/corpus/proofs/corpus-11.2-v1/**/oracle_summary.json -diff
+fixtures/corpus/proofs/forward-mass-v2/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/forward-mass-v2/**/output/** -diff
+fixtures/corpus/proofs/forward-mass-v2/**/fortran.log -diff
+fixtures/benchmarks/early-11.2-oracle-v1-receipts/** -text !eol whitespace=cr-at-eol
+
 # Issue #323 binds the exact seed patch and stochastic contract bytes.
 reference/flexpart-11.2-seedable.patch text eol=lf whitespace=-blank-at-eol
 reference/oracle-stochastic-identity-11.2-v1.json text eol=lf

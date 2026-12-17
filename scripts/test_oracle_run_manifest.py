@@ -19,10 +19,26 @@ from write_oracle_run_manifest import (
     meteorology_contract_identity,
     meteorology_input_provenance,
     validate_runtime_profile,
+    require_successor_case,
+    resolve_reference,
 )
 
 
 class OracleRunManifestTest(unittest.TestCase):
+    def test_registered_reference_successor_preserves_physical_case(self):
+        project = Path(__file__).resolve().parents[1]
+        selection = resolve_reference("target", root=project)
+        require_successor_case(project, "ADV-ANA-001-FP112", "ADV-ANA-001", selection)
+
+    def test_reference_successor_rejects_wrong_predecessor_and_revision(self):
+        project = Path(__file__).resolve().parents[1]
+        selection = resolve_reference("target", root=project)
+        with self.assertRaises(ValueError):
+            require_successor_case(project, "ADV-ANA-001-FP112", "WIND-UNI-002", selection)
+        historical = resolve_reference("historical", version="11.1", root=project)
+        with self.assertRaises(ValueError):
+            require_successor_case(project, "ADV-ANA-001-FP112", "ADV-ANA-001", historical)
+
     def runtime_contract(self):
         path = Path(__file__).resolve().parents[1] / "reference/flexpart-11.1.json"
         profile = json.loads(path.read_text(encoding="utf-8"))["execution_profile"]
@@ -193,6 +209,9 @@ class OracleRunManifestTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unambiguous"):
                 adapter_line(path)
 
+
+# Discover #324 retained-reference controls through the existing CI invocation.
+from test_check_corpus_reference_11_2 import ReferenceIntegrityTests
 
 if __name__ == "__main__":
     unittest.main()

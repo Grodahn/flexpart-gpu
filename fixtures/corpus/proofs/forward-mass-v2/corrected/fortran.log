@@ -1,0 +1,99 @@
+ Welcome to FLEXPART Version 11.0 (2023-07-11)
+ Git: d511c8cf8877a7fd1e57c48308706d0930687a62
+ FLEXPART is free software released under the GNU General Public License.
+ FLEXPART is running with METER coordinates.
+ WARNING: SURF_ONLY in COMMAND will be deprecated and renamed SFC_ONLY
+ Continuing with SURF_ONLY...
+ WARNING: Executable compiled using NetCDF libraries, but BINARY output is requested. If this was unintended, please add 8 to IOUT or set LOUTNETCDF=1 in the COMMAND file.
+ WARNING: FILE COMMAND LRECOUTSTEP not provided,
+ value of LOUTSTEP will be used if RECEPTORS are
+ required.
+ WARNING: FILE COMMAND LRECOUTAVER not provided,
+ value of LOUTAVER will be used if RECEPTORS are
+ required.
+ WARNING: FILE COMMAND LRECOUTSTEP not provided,
+ value of LOUTSAMPLE will be used if RECEPTORS are
+ required.
+              ----------------               
+  INFORMATION: SUBGRIDSCALE TERRAIN EFFECT IS
+  NOT PARAMETERIZED DURING THIS SIMULATION.  
+              ----------------               
+ Switch for LCM output LCMOUTPUT =  F
+ ECMWF metdata detected
+ NXSHIFT is set to           0
+ grid dim:          33          32          13          13          12          13
+ Vertical levels in ECMWF data:      13     13
+
+ Mother domain:
+  Longitude range:    0.00000 to  360.00000   Grid distance:   11.25000
+  Latitude range :  -90.00000 to   90.00000   Grid distance:    5.80645
+
+ INFORMATION: Convection only calculated up to    75.0000000      hPa
+ FLEXPART WARNING read_satellite_info: no satellite file found
+  #### FLEXPART WARNING: File RECEPTORS cannot be opened #### 
+  #### in directory ./options/ #### 
+  #### continuing without RECEPTOR output #### 
+ Releasepoints :            1
+ reading SPECIES          24
+ Particle shape SPHERE for particle          24
+ readspecies: preactions =                                                   
+ Reaction rates for AIRTRACER :
+  
+ SPECIES:  24  AIRTRACER   (GAS) 
+   Wet removal for gases      is turned: OFF 
+   Dry deposition for gases   is turned: OFF 
+   Below-cloud scavenging: OFF
+   In-cloud scavenging: OFF
+ Particles released (numpartmax):         1024
+ Total mass released: 1.0240000E+03
+ Allocating fields for global output (x,y):           64          64
+ totals: species = AIRTRACER
+ Concentrations are calculated using kernel
+ WARNING: turbulence switched off.
+ Simulated     0.0 hours (            0 s),             0 particles
+ Time:            0 seconds. Total spawned:           0 alive:           0 terminated:           0
+ Write header, nspec,numpart,totpart:            1           0        1024
+ Allocating         1024  particles           0           0           0
+ Finished allocation
+ Time:          300 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:          600 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:          900 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         1200 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         1500 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         1800 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ longitude                      10.2518377    
+ longitude_average              10.1469049    
+ latitude                       50.0000000    
+ latitude_average               50.0000229    
+ height                         100.000000    
+ height_average                 100.000000    
+ potential_vorticity           -8.39207935    
+ potential_vorticity_average   -8.39207840    
+ specific_humidity              9.99999605E-03
+ mass                           1.00000000    
+ Alive:         1024 Total spawned:         1024 Terminated:            0
+         1800 Seconds simulated:          1024 Particles:    Uncertainty:   0.000  0.000  0.000
+ Time:         2100 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         2400 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         2700 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         3000 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         3300 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ Time:         3600 seconds. Total spawned:        1024 alive:        1024 terminated:           0
+ longitude                      10.5036745    
+ longitude_average              10.3987417    
+ latitude                       50.0000000    
+ latitude_average               50.0000191    
+ height                         100.000000    
+ height_average                 100.000000    
+ potential_vorticity           -8.39207840    
+ potential_vorticity_average   -8.39207840    
+ specific_humidity              9.99999698E-03
+ mass                           1.00000000    
+ Alive:         1024 Total spawned:         1024 Terminated:            0
+         3600 Seconds simulated:          1024 Particles:    Uncertainty:   0.000  0.000  0.000
+ Read wind fields:   0.125000000      seconds
+ Timemanager:   0.488281250      seconds,first timestep:   0.199218750     seconds
+ Write particle files:   0.152343750      seconds
+ Total running time:   0.832031250      seconds
+ tps,io,tot:    7.22656250E-02   5.54687493E-02  0.832031250    
+ CONGRATULATIONS: YOU HAVE SUCCESSFULLY COMPLETED A FLEXPART MODEL RUN!

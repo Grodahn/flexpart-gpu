@@ -1054,23 +1054,47 @@
       ]
     },
     "execution_profile": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "const": "flexpart-11.1-single-thread"
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "const": "flexpart-11.1-single-thread"
+            },
+            "version": {
+              "const": 1
+            },
+            "manifest_path": {
+              "const": "reference/flexpart-11.1.json"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "manifest_path"
+          ]
         },
-        "version": {
-          "const": 1
-        },
-        "manifest_path": {
-          "const": "reference/flexpart-11.1.json"
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "const": "flexpart-11.2-single-thread"
+            },
+            "version": {
+              "const": 1
+            },
+            "manifest_path": {
+              "const": "reference/flexpart-11.2.json"
+            }
+          },
+          "required": [
+            "id",
+            "version",
+            "manifest_path"
+          ]
         }
-      },
-      "required": [
-        "id",
-        "version",
-        "manifest_path"
       ]
     },
     "oracle_command_overrides": {

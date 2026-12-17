@@ -499,6 +499,30 @@ def qualified_meteo(project, fixture, image):
     return directory, inputs
 
 
+def require_successor_case(project, case, fixture_case, selection):
+    """Bind the versioned case to the existing, unchanged physical inputs."""
+    if case == fixture_case:
+        return
+    index = json.loads((project / "fixtures/corpus/corpus.json").read_bytes())
+    registered = [entry for entry in index["reference_successors"] if entry["id"] == case]
+    expected = {"id": case, "predecessor": fixture_case, "reference": selection.version,
+                "manifest": f"fixtures/corpus/cases/{case}.json",
+                "fixture": f"fixtures/corpus/fortran/{fixture_case}"}
+    if registered != [expected]:
+        raise ValueError("unregistered or ambiguous reference successor")
+    predecessor = json.loads((project / f"fixtures/corpus/cases/{fixture_case}.json").read_bytes())
+    successor = json.loads((project / expected["manifest"]).read_bytes())
+    profile = json.loads(selection.manifest_path.read_bytes())["execution_profile"]
+    predecessor["case_id"] = case
+    predecessor["execution_profile"] = {"id": profile["id"], "version": profile["version"],
+                                         "manifest_path": selection.manifest_path.relative_to(project).as_posix()}
+    if (successor != predecessor or any(successor["physics_switches"].values())
+            or successor["stochastic"]["oracle_seed"] is not None
+            or successor["release"]["geometry"]["kind"] != "point"
+            or successor["release"]["timing"]["kind"] != "instant"):
+        raise ValueError("successor physical input changed or stochastic identity is unqualified")
+
+
 def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata):
     options = tree_hashes(rundir / "options")
     fixture_options = tree_hashes(fixture)
@@ -511,6 +535,10 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
              Path(__file__), project / "scripts/run-corpus.sh",
              project / "scripts/corpus/decode_oracle_output.py",
              project / "scripts/provenance/run_provenance.py"]
+    if fixture.name != case:
+        paths += [project / "fixtures/corpus/corpus.json",
+                  project / f"fixtures/corpus/cases/{fixture.name}.json",
+                  project / "reference/species-physics/flexpart-11.2-sources-v2.json"]
     return {
         **{f"{case}/repository/{p.relative_to(project).as_posix()}": digest(p) for p in paths},
         **{f"{case}/repository/{name}": sha for name, sha in meteo_inputs.items()},
@@ -545,7 +573,9 @@ def qualified_corpus(args):
             pass
         else:
             raise ValueError("rejection control requires an invalid identity")
-    qualification_case = args.case == profile["qualified_corpus_case"]
+    fixture_case = args.fixture_case or args.case
+    require_successor_case(project, args.case, fixture_case, selection)
+    qualification_case = fixture_case == profile["qualified_corpus_case"]
     status = json.loads(args.build_status.read_bytes())
     metadata = Path(status["metadata"])
     build = json.loads(metadata.read_bytes())
@@ -571,7 +601,10 @@ def qualified_corpus(args):
             name.exists() for name in (evidence / "run_manifest.json", evidence / "fortran.log")):
         raise ValueError("refusing to overwrite prior execution evidence")
     case = args.case
-    fixture = project / f"fixtures/corpus/fortran/{case}"
+    fixture = project / f"fixtures/corpus/fortran/{fixture_case}"
+    if (any((rundir / "output").iterdir()) or any((evidence / "raw").iterdir())
+            or {path.name for path in evidence.iterdir()} != {"raw"}):
+        raise ValueError("qualified corpus execution requires fresh output directories")
     meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"])
     inputs = qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)
     manifest_in_container = "/workspace/flexpart-gpu/" + selection.manifest_path.relative_to(project).as_posix()
@@ -698,6 +731,7 @@ def main():
         parser = argparse.ArgumentParser()
         parser.add_argument("command")
         parser.add_argument("--case", required=True)
+        parser.add_argument("--fixture-case")
         parser.add_argument("--build-status", type=Path, required=True)
         parser.add_argument("--run-directory", type=Path, required=True)
         parser.add_argument("--evidence", type=Path, required=True)

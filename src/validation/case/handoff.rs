@@ -458,6 +458,22 @@ mod tests {
     }
 
     #[test]
+    fn execution_profile_accepts_explicit_11_2_and_rejects_mixed_versions() {
+        let schema = load_validation_case_schema();
+        let mut raw = minimal_manifest_json();
+        raw["execution_profile"]["id"] = serde_json::json!("flexpart-11.2-single-thread");
+        raw["execution_profile"]["manifest_path"] =
+            serde_json::json!("reference/flexpart-11.2.json");
+        validate_json_schema_subset(&schema, &schema, &raw, "$")
+            .expect("explicit target profile is registered");
+        parse_json_value(&raw).expect("explicit target profile is valid");
+        raw["execution_profile"]["manifest_path"] =
+            serde_json::json!("reference/flexpart-11.1.json");
+        assert!(validate_json_schema_subset(&schema, &schema, &raw, "$").is_err());
+        assert!(parse_json_value(&raw).is_err());
+    }
+
+    #[test]
     fn execution_profile_must_match_frozen_issue49_reference() {
         let schema = load_validation_case_schema();
         for (field, value) in [

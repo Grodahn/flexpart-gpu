@@ -445,17 +445,24 @@ impl ValidationCaseManifest {
         // Validate deposition forcing against deposition switches
         self.validate_deposition()?;
 
-        // Validate the frozen #49 execution profile reference exactly.
-        if self.execution_profile.id != ORACLE_EXECUTION_PROFILE_ID
-            || self.execution_profile.version != ORACLE_EXECUTION_PROFILE_VERSION
-            || self.execution_profile.manifest_path != ORACLE_EXECUTION_PROFILE_PATH
-        {
+        // Bind explicit target successors and historical execution to their own profiles.
+        let profile_pair = (
+            self.execution_profile.id.as_str(),
+            self.execution_profile.manifest_path.as_str(),
+        );
+        let known_profile = matches!(
+            profile_pair,
+            (ORACLE_EXECUTION_PROFILE_ID, ORACLE_EXECUTION_PROFILE_PATH)
+                | (
+                    "flexpart-11.2-single-thread",
+                    "reference/flexpart-11.2.json"
+                )
+        );
+        if self.execution_profile.version != ORACLE_EXECUTION_PROFILE_VERSION || !known_profile {
             return Err(ValidationCaseError::InvalidExecutionProfile {
                 message: format!(
-                    "execution_profile must reference {} v{} at {}, got {} v{} at {}",
-                    ORACLE_EXECUTION_PROFILE_ID,
+                    "execution_profile must reference a registered 11.1 or 11.2 v{} profile and its matching manifest, got {} v{} at {}",
                     ORACLE_EXECUTION_PROFILE_VERSION,
-                    ORACLE_EXECUTION_PROFILE_PATH,
                     self.execution_profile.id,
                     self.execution_profile.version,
                     self.execution_profile.manifest_path

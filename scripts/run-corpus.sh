@@ -818,9 +818,10 @@ step_candidate() {
 }
 
 step_oracle_case() {
-  local case="$1" run_root="${2:-}" build_status="${3:-}"
+  local case="$1" run_root="${2:-}" build_status="${3:-}" fixture_case="$1"
   local -a seed_arguments=("${@:4}")
-  local fixture="${PROJECT_ROOT}/fixtures/corpus/fortran/${case}"
+  if [ "${case}" = "ADV-ANA-001-FP112" ]; then fixture_case="ADV-ANA-001"; fi
+  local fixture="${PROJECT_ROOT}/fixtures/corpus/fortran/${fixture_case}"
   local rundir="${PROJECT_ROOT}/target/corpus/fortran_run/${case}"
   local meteodir="${PROJECT_ROOT}/target/corpus/meteo/${case}"
   local oracledir="${ORACLE_DIR}/${case}"
@@ -861,7 +862,7 @@ step_oracle_case() {
 ============================================
 PATHEOF
     "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/write_oracle_run_manifest.py" qualified-corpus \
-      --case "${case}" --run-directory "${rundir}" --evidence "${oracledir}" \
+      --case "${case}" --fixture-case "${fixture_case}" --run-directory "${rundir}" --evidence "${oracledir}" \
       --build-status "${build_status}" --oracle-checkout "${FLEXPART_DIR}" "${seed_arguments[@]}"
     return
   fi
@@ -959,7 +960,7 @@ step_oracle_selected() {
       return 2
     fi
   fi
-  require_synthetic_case "${case}"
+  if [ "${case}" != "ADV-ANA-001-FP112" ]; then require_synthetic_case "${case}"; fi
   if [ "${case}" = "REPEAT-009" ]; then
     log_error "REPEAT-009 has no pinned oracle counterpart"
     return 1

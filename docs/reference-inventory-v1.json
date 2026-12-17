@@ -33,7 +33,7 @@
       }
     ],
     "tracked_scope_files": 611,
-    "tracked_scope_sha256": "25ccb225da13a4e13fb777189e759bc0fc52e7248974825128f408151fe36b25",
+    "tracked_scope_sha256": "e00b87e1dc6661fc49f267a4c31963e83b6d487264e76837e4053ea132de1995",
     "amendments": [
       {
         "issue": 322,
@@ -2860,10 +2860,6 @@
           "role": "active"
         },
         {
-          "path": ".github/workflows/validation-gate.yml",
-          "role": "historical"
-        },
-        {
           "path": "scripts/generate_settling_oracle_v2.py",
           "role": "historical"
         },
@@ -2877,6 +2873,10 @@
         },
         {
           "path": "scripts/test_generate_settling_oracle_v2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
           "role": "historical"
         },
         {

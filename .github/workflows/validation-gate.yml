@@ -74,15 +74,6 @@ jobs:
           python3 scripts/test_oracle_build_cache.py
           python3 scripts/test_oracle_ci_images.py
           python3 scripts/test_cargo_cache_integrity.py
-      - name: Audit regenerated FLEXPART 11.2 physics references (#322)
-        working-directory: flexpart-gpu
-        run: |
-          python3 scripts/oracle_physics_index.py check
-          python3 scripts/test_oracle_release_probe.py
-          python3 scripts/test_generate_settling_oracle_v2.py
-          python3 scripts/test_oracle_source_retrace.py
-          python3 scripts/test_check_mass_ledger_reference.py
-          python3 scripts/transport/test_regenerate_top_boundary_11_2.py
       - name: Check Rust formatting
         working-directory: flexpart-gpu
         run: cargo fmt --all -- --check

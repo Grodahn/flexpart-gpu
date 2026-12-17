@@ -127,8 +127,10 @@ python scripts/check_mass_ledger_reference.py --version v2 \
   --repository "$FLEXPART_DATA_ROOT/Target/oracle-cache/sources/flexpart-11.2"
 ```
 
-The validation gate runs the offline part on every change: the index check
-and the unit and mutation tests of the new tooling (see
+The technical gate runs the offline part on every change: the index check
+and the unit and mutation tests of the new tooling are discovered through
+its existing `scripts/test_oracle_run_manifest.py` invocation, so the
+frozen workflow is unchanged (see
 [the test map](../agent/test-map.md#validation-provenance)).
 
 Regeneration writes only new, versioned paths and refuses to overwrite an

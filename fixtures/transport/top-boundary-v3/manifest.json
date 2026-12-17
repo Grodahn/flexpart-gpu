@@ -1,0 +1,27 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.top-boundary-fixture",
+    "version": 3
+  },
+  "reference_version": "11.2",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "families": [
+    "PHYS-TOP-180",
+    "PHYS-TOP-213"
+  ],
+  "files_sha256": {
+    "input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+    "direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
+    "direct-180/report.json": "ae137a45b4093b545e74557379b98855b8d50cac29eb946a1eb4c00495ef8d58",
+    "flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+    "flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
+    "flagged-213/report.json": "aeb1bae9216880393aaa1b12dd11283ec0ce9f5913488f75fef7d290e7afa89a",
+    "reproducibility.json": "b603ab92bfae68395a51b36ef58eec2bf5f826db7dd0937b2cb6851b6cb7ac6f",
+    "comparison-11.1.json": "9f18a0dd1b08bc58f815d0ad3ca2ce4032aa3ce43c7578a4fbb04361435418fe",
+    "run_manifest.json": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9"
+  },
+  "decoded_science_sha256": {
+    "direct-180": "cf6385775c996e72b355354f55584512896d0a3019d32bacebd975dbd7af8062",
+    "flagged-213": "fe58354beee26687feb671442404f4c44bd98f5689270e26f0feeb530b0732fa"
+  }
+}

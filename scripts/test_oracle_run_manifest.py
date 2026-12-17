@@ -213,5 +213,14 @@ class OracleRunManifestTest(unittest.TestCase):
 # Discover #324 retained-reference controls through the existing CI invocation.
 from test_check_corpus_reference_11_2 import ReferenceIntegrityTests
 
+# Discover the #322 physics-successor controls through the same invocation.
+sys.path.append(str(Path(__file__).resolve().parent / "transport"))
+from test_oracle_physics_index import PhysicsIndexTests  # noqa: E402
+from test_oracle_release_probe import ProbeRunnerTests  # noqa: E402
+from test_generate_settling_oracle_v2 import SettlingOracleV2Tests  # noqa: E402
+from test_oracle_source_retrace import MapRangeTests, SuccessorAuditTests  # noqa: E402
+from test_check_mass_ledger_reference import MassLedgerSuccessorTests  # noqa: E402
+from test_regenerate_top_boundary_11_2 import TopBoundaryV3Tests  # noqa: E402
+
 if __name__ == "__main__":
     unittest.main()

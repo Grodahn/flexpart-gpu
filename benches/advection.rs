@@ -3,7 +3,6 @@ use std::time::Duration;
 
 use criterion::measurement::WallTime;
 use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
-use flexpart_gpu::config::ReleaseConfig;
 use flexpart_gpu::coords::GridDomain;
 use flexpart_gpu::gpu::{
     accumulate_concentration_grid_gpu, advect_particles_gpu, apply_dry_deposition_step_gpu,
@@ -25,6 +24,7 @@ use flexpart_gpu::physics::{
     wet_scavenging_probability_step, LangevinStep, PhiloxRng, VelocityToGridScale,
     WetScavengingStep,
 };
+use flexpart_gpu::release::LegacyReleaseConfig;
 use flexpart_gpu::simulation::{
     ForwardStepForcing, ForwardTimeLoopConfig, ForwardTimeLoopDriver, MetTimeBracket,
     ParticleForcingField, TimeLoopError,
@@ -1023,6 +1023,12 @@ fn bench_cpu_concentration_gridding(c: &mut Criterion, runtime: BenchRuntimeConf
     group.finish();
 }
 
+/// Legacy-diagnostic forward time-loop timing (#199, #305).
+///
+/// Uses the transitional `LegacyReleaseConfig` source and
+/// `run_legacy_diagnostic_timestep` (`canonical: None`). It is not canonical
+/// production performance and carries no parity or speedup claim; see the
+/// current-path warning in `docs/benchmarks.md` for canonical measurements.
 fn bench_forward_timeloop_e2e(c: &mut Criterion, runtime: BenchRuntimeConfig) {
     let mut group = c.benchmark_group("pipeline_end_to_end_timeloop");
     configure_group(&mut group, runtime);
@@ -1039,7 +1045,7 @@ fn bench_forward_timeloop_e2e(c: &mut Criterion, runtime: BenchRuntimeConfig) {
         raw.insert("lon_max".to_string(), "30.0".to_string());
         raw.insert("lat_min".to_string(), "5.0".to_string());
         raw.insert("lat_max".to_string(), "25.0".to_string());
-        let releases = vec![ReleaseConfig {
+        let releases = vec![LegacyReleaseConfig {
             name: "benchmark_release".to_string(),
             start_time: "20240101000000".to_string(),
             end_time: "20240101000000".to_string(),
@@ -1071,7 +1077,7 @@ fn bench_forward_timeloop_e2e(c: &mut Criterion, runtime: BenchRuntimeConfig) {
             ..ForwardTimeLoopConfig::default()
         };
 
-        let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new(
+        let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
             config,
             &releases,
             release_grid,
@@ -1253,8 +1259,8 @@ fn bench_pipeline_suite(c: &mut Criterion) {
         Err(err) => panic!("GPU initialization failed for benchmark suite: {err}"),
     }
 
-    // Always expose a CPU reference baseline so GPU speedups can be quantified
-    // even on machines without a functional GPU runtime.
+    // Always expose the CPU diagnostic baselines, even without a functional GPU runtime.
+    // They are isolated diagnostic timings, not speedup or parity evidence (#199).
     bench_cpu_advection(c, runtime);
     bench_cpu_hanna(c, runtime);
     bench_cpu_langevin(c, runtime);

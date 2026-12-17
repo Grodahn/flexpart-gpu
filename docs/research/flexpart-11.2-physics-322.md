@@ -10,8 +10,10 @@ physics reference families (#319, packages 322-A to 322-C) against FLEXPART
 - **Machine-readable handoff:** [physics index v1](../../fixtures/oracle-11.2/physics-index-v1.json),
   checked by [the index checker](../../scripts/oracle_physics_index.py).
 - **Inventory:** each successor is a `REGENERATED` family in
-  [the inventory](../reference-inventory-v1.json). It supersedes its 11.1
-  family, which stays immutable and replayable.
+  [the inventory](../reference-inventory-v1.json). It names its 11.1
+  family in `successor_of` and plans every active consumer of that family
+  in `planned_consumers` (the #332 successor contract). The 11.1 family
+  stays immutable and replayable.
 
 ## Basis
 
@@ -38,7 +40,7 @@ no candidate.
 | --- | --- | --- | --- | --- |
 | 322-B | `PHYS-SETTLING-035-V2` | `fixtures/settling/*-v2.*` | `get_settling`/`part0` driver, 32 canonical vectors; cache and fresh build | Raw output byte-identical to `oracle-output-v1.txt` |
 | 322-B | (same) | `sampling-probe-v2.txt`, `sampling-semantics-v2.json` | Focused sampling probe, 8 observations | 11.2 samples the nearest column and slot `memind(1)` (see below) |
-| 322-A | `PHYS-TOP-V3` | `fixtures/transport/top-boundary-v3/` | #180 driver (24 PUSH, 72 ADVANCE rows) and #213 wrapped/unwrapped links (64 cases); cache and fresh build | Raw outputs and decoded observations byte-identical to v1/v2; observer transparency holds |
+| 322-A | `PHYS-TOP-180-V3`, `PHYS-TOP-213-V3` | `fixtures/transport/top-boundary-v3/` (`direct-180/` with the shared run evidence; `flagged-213/`) | #180 driver (24 PUSH, 72 ADVANCE rows) and #213 wrapped/unwrapped links (64 cases); cache and fresh build | Raw outputs and decoded observations byte-identical to v1/v2; observer transparency holds |
 | 322-A | `PHYS-STOP-203-V2` | `settling-stop-203-matrix-v2.json` | Source re-trace of 23 anchors | 18 unchanged, 4 moved, 1 changed (`settling.inputs`, re-described) |
 | 322-C | `PHYS-LEDGER-038-V2` | `fixtures/mass-ledger/reference-v2.json` | Source re-trace of 27 anchors | 24 unchanged, 3 moved, statements identical; tolerances unchanged |
 | 322-C | `PHYS-DEPO-INV-114-V2` | `fixtures/deposition/meteorology-consumer-inventory-v2.json` | Source re-trace of 23 citations | 16 unchanged, 5 moved, 2 textual changes decided as semantics-preserving |
@@ -98,7 +100,7 @@ that list equal to the inventory.
 | Successor | Consumers to rebind at adoption |
 | --- | --- |
 | `PHYS-SETTLING-035-V2` | `tests/settling_gpu.rs`, `src/gpu/settling.rs` (`SETTLING_ORACLE_REVISION`), the settling step of `.github/workflows/software-wgpu.yml`, `scripts/test_generate_settling_oracle.py` |
-| `PHYS-TOP-V3` | `src/gpu/meteorology/transport_top_tests.rs`, `scripts/transport/check_transport_top.py`, `scripts/transport/verify_flagged_top_boundary_oracle.py`, `.github/workflows/transport-top-oracle.yml` |
+| `PHYS-TOP-180-V3`, `PHYS-TOP-213-V3` | `src/gpu/meteorology/transport_top_tests.rs`, `scripts/transport/check_transport_top.py`, `scripts/transport/verify_flagged_top_boundary_oracle.py`, `.github/workflows/transport-top-oracle.yml` |
 | `PHYS-STOP-203-V2` | `scripts/transport/check_settling_stop_contract.py` (already supports `--matrix …-v2.json`) |
 | `PHYS-LEDGER-038-V2` | `src/gpu/meteorology/advection_production_tests.rs` (revision constant) |
 | `PHYS-DEPO-INV-114-V2` | `tests/deposition_meteorology_inventory.rs` |

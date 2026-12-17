@@ -52,6 +52,13 @@ Parallel work was checked without being edited (`scan.parallel_branches_reviewed
    exactly one work package of its owning ticket. `INDEPENDENT_REFERENCE_UNCHANGED`
    families name their pin and the FLEXPART consumer families their validity
    depends on. `REQUIRES_CONTRACT` and `BLOCKED` families name blockers.
+   A `REGENERATED` family names its `REGENERATE` or `REQUIRES_CONTRACT`
+   predecessor (same owner, different FLEXPART reference, #53 receipt). Its
+   `planned_consumers` repeat active consumers of the predecessor, with the
+   action their binding allows. Together, the successors of one predecessor
+   plan each of its active consumers exactly once. `rebuild_on_target` is
+   allowed only for a consumer that names a driver source of the predecessor
+   and none of its outputs.
 7. Code hard-codes a legacy pin commit without being declared.
 8. The scan receipt is stale, or the generated block below differs from the JSON.
 
@@ -81,6 +88,7 @@ handoff](oracle-stochastic-identity-11.2.md).
 | REQUIRES_CONTRACT | 4 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
+| REGENERATED | 4 | 11.2 successors with #53 receipts and a planned #326 consumer handoff: MET-INTERP-071-V2, MET-ACC-075-V2, MET-WPROD-080-V2, MET-ERA5-OMEGA-257-V2 (#332) |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
@@ -123,7 +131,8 @@ obligations, inputs, consumers and comparison policy are in the JSON.
 
 ## Child issues
 
-#321 holds 21 families, and #324-B is blocked on #323 independently of the
+#321 held 21 families at the #319 scan (its 11.2 successors are added as
+`REGENERATED` families of the same packages), and #324-B is blocked on #323 independently of the
 rest of #324. Both were split into separately verifiable child issues: #332
 (321-A), #333 (321-B), #334 (321-C) and #335 (324-B). The parent tickets track
 completion. #320, #322, #323 and #325 stay single tickets. Their packages are
@@ -163,9 +172,13 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | M1-WIND-294-CMP | paired_candidate_evidence | #294 | REGENERATE | #325 / 325-A |
 | M1-FLP-314 | paired_candidate_evidence | #314 | HISTORICAL_ONLY | historical |
 | MET-INTERP-071 | direct_routine_oracle | #71, #72, #74, #29, #30 | REGENERATE | #321 / 321-A |
+| MET-INTERP-071-V2 | direct_routine_oracle | #332, #71, #72, #74, #29, #30 | REGENERATED | #321 / 321-A |
 | MET-ACC-075 | generated_fixture | #75, #90 | REGENERATE | #321 / 321-A |
+| MET-ACC-075-V2 | generated_fixture | #332, #75, #90 | REGENERATED | #321 / 321-A |
 | MET-WPROD-080 | direct_routine_oracle | #80 | REGENERATE | #321 / 321-A |
+| MET-WPROD-080-V2 | direct_routine_oracle | #332, #80 | REGENERATED | #321 / 321-A |
 | MET-ERA5-OMEGA-257 | source_decision | #257, #237, #253 | REGENERATE | #321 / 321-A |
+| MET-ERA5-OMEGA-257-V2 | source_decision | #332, #257, #237, #253 | REGENERATED | #321 / 321-A |
 | MET-ERA5-NATIVE-237 | independent_provider | #237, #253 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-A |
 | VERT-CALC-ETADOT | independent_flex_extract | #30, #81 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-A |
 | MET-SHH-118 | direct_routine_oracle | #118 | REGENERATE | #321 / 321-B |
@@ -212,7 +225,8 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | BENCH-EARLY-HIST | benchmark | #199, #225 | HISTORICAL_ONLY | historical |
 | BENCH-LEGACY-HIST | benchmark | #46, #116 | HISTORICAL_ONLY | historical |
 | PHYS-SETTLING-035-V2 | direct_routine_oracle | #10, #35, #322 | REGENERATED | #322 / 322-B |
-| PHYS-TOP-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
+| PHYS-TOP-180-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
+| PHYS-TOP-213-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
 | PHYS-STOP-203-V2 | source_decision | #203, #322 | REGENERATED | #322 / 322-A |
 | PHYS-LEDGER-038-V2 | source_decision | #38, #322 | REGENERATED | #322 / 322-C |
 | PHYS-DEPO-INV-114-V2 | source_decision | #114, #322 | REGENERATED | #322 / 322-C |
@@ -227,14 +241,14 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #321
 
-- **321-A** (child #332): Direct interpolation, accumulation and W routine oracles. Families: MET-INTERP-071, MET-ACC-075, MET-WPROD-080, MET-ERA5-OMEGA-257, MET-ERA5-NATIVE-237, VERT-CALC-ETADOT.
+- **321-A** (child #332): Direct interpolation, accumulation and W routine oracles. Families: MET-INTERP-071, MET-ACC-075, MET-WPROD-080, MET-ERA5-OMEGA-257, MET-ERA5-NATIVE-237, VERT-CALC-ETADOT, MET-INTERP-071-V2, MET-ACC-075-V2, MET-WPROD-080-V2, MET-ERA5-OMEGA-257-V2.
 - **321-B** (child #333): Shared-height, interior-W and surface-flux time oracles. Families: MET-SHH-118, MET-INTW-186, MET-SFLUX-120.
 - **321-C** (child #334): Precipitation reader, member and time contracts. Families: MET-PRECIP-MAP-202, MET-DARAIN-207, MET-PRECIP-TIME-119, MET-CP-211, MET-RRINT-212, MET-GRIBPACK-216.
 - **321-D** (in ticket): Provider-only consumer-dependency review. Families: ICON-AUDIT-230, ICON-VERT-231, ICON-PRECIP-232, ICON-FLUX-233, ICON-W-234, ICON-PTIME-235, ICON-PIFC-242, ICON-FLUXPT-244, ICON-CDO-302, IFS-OPEN-238.
 
 #### #322
 
-- **322-A** (in ticket): Transport top boundary, settling-stop and precision contracts. Families: PHYS-TOP-180, PHYS-TOP-213, PHYS-STOP-203, PHYS-PREC-204, PHYS-TOP-V3, PHYS-STOP-203-V2.
+- **322-A** (in ticket): Transport top boundary, settling-stop and precision contracts. Families: PHYS-TOP-180, PHYS-TOP-213, PHYS-STOP-203, PHYS-PREC-204, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2.
 - **322-B** (in ticket): Settling routine oracle. Families: PHYS-SETTLING-035, PHYS-SETTLING-035-V2.
 - **322-C** (in ticket): Mass-ledger and deposition source crosswalks. Families: PHYS-LEDGER-038, PHYS-DEPO-INV-114, PHYS-LEDGER-038-V2, PHYS-DEPO-INV-114-V2.
 

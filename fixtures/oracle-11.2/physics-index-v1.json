@@ -15,9 +15,7 @@
   "successors": [
     {
       "family": "PHYS-SETTLING-035-V2",
-      "supersedes": [
-        "PHYS-SETTLING-035"
-      ],
+      "successor_of": "PHYS-SETTLING-035",
       "package": "322-B",
       "kind": "direct_routine_oracle",
       "reference": {
@@ -49,29 +47,30 @@
       "consumers_to_rebind": [
         {
           "path": ".github/workflows/software-wgpu.yml",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         },
         {
           "path": "scripts/test_generate_settling_oracle.py",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         },
         {
           "path": "src/gpu/settling.rs",
-          "binding": "revision_constant"
+          "binding": "revision_constant",
+          "action": "rebind_revision_constant"
         },
         {
           "path": "tests/settling_gpu.rs",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         }
       ],
       "adoption_owner": 326
     },
     {
-      "family": "PHYS-TOP-V3",
-      "supersedes": [
-        "PHYS-TOP-180",
-        "PHYS-TOP-213"
-      ],
+      "family": "PHYS-TOP-180-V3",
+      "successor_of": "PHYS-TOP-180",
       "package": "322-A",
       "kind": "direct_routine_oracle",
       "reference": {
@@ -81,63 +80,91 @@
         "receipt_sha256": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9"
       },
       "artifacts_sha256": {
-        "fixtures/transport/top-boundary-v3/comparison-11.1.json": "9f18a0dd1b08bc58f815d0ad3ca2ce4032aa3ce43c7578a4fbb04361435418fe",
         "fixtures/transport/top-boundary-v3/direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
         "fixtures/transport/top-boundary-v3/direct-180/report.json": "ae137a45b4093b545e74557379b98855b8d50cac29eb946a1eb4c00495ef8d58",
-        "fixtures/transport/top-boundary-v3/flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
-        "fixtures/transport/top-boundary-v3/flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
-        "fixtures/transport/top-boundary-v3/flagged-213/report.json": "aeb1bae9216880393aaa1b12dd11283ec0ce9f5913488f75fef7d290e7afa89a",
         "fixtures/transport/top-boundary-v3/input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
         "fixtures/transport/top-boundary-v3/manifest.json": "78646f9491455e8b9241a5558701a76d3c7c6e9196f2d8cb25d435d9717d9a87",
         "fixtures/transport/top-boundary-v3/reproducibility.json": "b603ab92bfae68395a51b36ef58eec2bf5f826db7dd0937b2cb6851b6cb7ac6f",
+        "fixtures/transport/top-boundary-v3/comparison-11.1.json": "9f18a0dd1b08bc58f815d0ad3ca2ce4032aa3ce43c7578a4fbb04361435418fe",
         "fixtures/transport/top-boundary-v3/run_manifest.json": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9",
         "scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab"
       },
       "audit": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
       "outcome": {
-        "direct-180": {
-          "legacy_fixture": "fixtures/transport/top-boundary-v1",
-          "legacy_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
-          "raw_bytes_identical": {
-            "output.txt": true
-          },
-          "decoded_science_identical": true
+        "legacy_fixture": "fixtures/transport/top-boundary-v1",
+        "legacy_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+        "raw_bytes_identical": {
+          "output.txt": true
         },
-        "flagged-213": {
-          "legacy_fixture": "fixtures/transport/top-boundary-v2",
-          "legacy_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
-          "raw_bytes_identical": {
-            "output.txt": true,
-            "output-unwrapped.txt": true
-          },
-          "decoded_science_identical": true
+        "decoded_science_identical": true
+      },
+      "consumers_to_rebind": [
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "binding": "path",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+          "binding": "path",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "binding": "path",
+          "action": "rebind_artifact"
         }
+      ],
+      "adoption_owner": 326
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "successor_of": "PHYS-TOP-213",
+      "package": "322-A",
+      "kind": "direct_routine_oracle",
+      "reference": {
+        "version": "11.2",
+        "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/transport/top-boundary-v3/run_manifest.json",
+        "receipt_sha256": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9"
+      },
+      "artifacts_sha256": {
+        "fixtures/transport/top-boundary-v3/flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
+        "fixtures/transport/top-boundary-v3/flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+        "fixtures/transport/top-boundary-v3/flagged-213/report.json": "aeb1bae9216880393aaa1b12dd11283ec0ce9f5913488f75fef7d290e7afa89a"
+      },
+      "audit": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
+      "outcome": {
+        "legacy_fixture": "fixtures/transport/top-boundary-v2",
+        "legacy_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+        "raw_bytes_identical": {
+          "output.txt": true,
+          "output-unwrapped.txt": true
+        },
+        "decoded_science_identical": true
       },
       "consumers_to_rebind": [
         {
           "path": ".github/workflows/transport-top-oracle.yml",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         },
         {
           "path": "scripts/transport/check_transport_top.py",
-          "binding": "path"
-        },
-        {
-          "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         },
         {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         }
       ],
       "adoption_owner": 326
     },
     {
       "family": "PHYS-STOP-203-V2",
-      "supersedes": [
-        "PHYS-STOP-203"
-      ],
+      "successor_of": "PHYS-STOP-203",
       "package": "322-A",
       "kind": "source_decision",
       "reference": {
@@ -160,16 +187,15 @@
       "consumers_to_rebind": [
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         }
       ],
       "adoption_owner": 326
     },
     {
       "family": "PHYS-LEDGER-038-V2",
-      "supersedes": [
-        "PHYS-LEDGER-038"
-      ],
+      "successor_of": "PHYS-LEDGER-038",
       "package": "322-C",
       "kind": "source_decision",
       "reference": {
@@ -192,16 +218,15 @@
       "consumers_to_rebind": [
         {
           "path": "src/gpu/meteorology/advection_production_tests.rs",
-          "binding": "revision_constant"
+          "binding": "revision_constant",
+          "action": "rebind_revision_constant"
         }
       ],
       "adoption_owner": 326
     },
     {
       "family": "PHYS-DEPO-INV-114-V2",
-      "supersedes": [
-        "PHYS-DEPO-INV-114"
-      ],
+      "successor_of": "PHYS-DEPO-INV-114",
       "package": "322-C",
       "kind": "source_decision",
       "reference": {
@@ -224,7 +249,8 @@
       "consumers_to_rebind": [
         {
           "path": "tests/deposition_meteorology_inventory.rs",
-          "binding": "path"
+          "binding": "path",
+          "action": "rebind_artifact"
         }
       ],
       "adoption_owner": 326
@@ -239,7 +265,7 @@
         "#320 M1-TRAJ-280 11.2 successor required before the Scenario 8 re-decision",
         "#326 candidate rerun of the Scenario 8 placement comparison"
       ],
-      "note": "#322 regenerated PHYS-TOP-180 as PHYS-TOP-V3: the Scenario 8 original raw rows are byte-identical on 11.2 and advance_mod.f90 is unchanged. The re-decision under the same rule waits for M1-TRAJ-280 (#320) and the #326 rerun; no new thresholds."
+      "note": "#322 regenerated PHYS-TOP-180 as PHYS-TOP-213-V3: the Scenario 8 original raw rows are byte-identical on 11.2 and advance_mod.f90 is unchanged. The re-decision under the same rule waits for M1-TRAJ-280 (#320) and the #326 rerun; no new thresholds."
     }
   ],
   "no_original_derived_fixture": [

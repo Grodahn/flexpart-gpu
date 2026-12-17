@@ -44,11 +44,13 @@ ISSUE = 322
 ADOPTION_OWNER = 326
 AUDITS = {
     "PHYS-SETTLING-035-V2": "python scripts/generate_settling_oracle_v2.py --audit",
-    "PHYS-TOP-V3": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
+    "PHYS-TOP-180-V3": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
+    "PHYS-TOP-213-V3": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
     "PHYS-STOP-203-V2": "python scripts/oracle_source_retrace.py audit",
     "PHYS-LEDGER-038-V2": "python scripts/oracle_source_retrace.py audit",
     "PHYS-DEPO-INV-114-V2": "python scripts/oracle_source_retrace.py audit",
 }
+TOP_EXPERIMENT = {"PHYS-TOP-180-V3": "direct-180", "PHYS-TOP-213-V3": "flagged-213"}
 RETRACE_FAMILY = {"PHYS-STOP-203-V2": "PHYS-STOP-203", "PHYS-LEDGER-038-V2": "PHYS-LEDGER-038",
                   "PHYS-DEPO-INV-114-V2": "PHYS-DEPO-INV-114"}
 require = probe.require
@@ -77,9 +79,9 @@ def outcome(family: dict) -> dict:
             (ROOT / "fixtures/settling/oracle-output-v2.txt").read_bytes()
         semantics = json.loads((ROOT / "fixtures/settling/sampling-semantics-v2.json").read_text())
         return {"raw_output_identical_to_11_1": identical, "sampling_semantics_11_2": semantics["conclusion"]}
-    if fid == "PHYS-TOP-V3":
+    if fid in TOP_EXPERIMENT:
         comparison = json.loads((ROOT / "fixtures/transport/top-boundary-v3/comparison-11.1.json").read_text())
-        return comparison["experiments"]
+        return comparison["experiments"][TOP_EXPERIMENT[fid]]
     report = json.loads(retrace.REPORT.read_text())
     return {"source_retrace_counts": report["families"][RETRACE_FAMILY[fid]]["counts"]}
 
@@ -91,17 +93,18 @@ def build_index() -> dict:
     target = resolve_reference("target", root=ROOT)
     successors = [f for f in inventory["families"]
                   if f["migration_owner"] == ISSUE and f["classification"] == "REGENERATED"]
-    superseded = {name for family in successors for name in family["supersedes"]}
+    superseded = {family["successor_of"] for family in successors}
     entries = []
     for family in successors:
-        predecessors = [families[name] for name in family["supersedes"]]
+        predecessor = families[family["successor_of"]]
         receipt = ROOT / family["reference"]["receipt"]
         require_run_reference(target, json.loads(receipt.read_text(encoding="utf-8")))
-        consumers = sorted({(c["path"], c.get("via", "path")) for p in predecessors
-                            for c in p["consumers"] if c["role"] == "active"})
+        binding = {c["path"]: c.get("via", "path") for c in predecessor["consumers"] if c["role"] == "active"}
+        consumers = [{"path": entry["path"], "binding": binding[entry["path"]], "action": entry["action"]}
+                     for entry in family["planned_consumers"]]
         entries.append({
             "family": family["id"],
-            "supersedes": family["supersedes"],
+            "successor_of": family["successor_of"],
             "package": packages[family["id"]],
             "kind": family["kind"],
             "reference": {"version": family["reference"]["flexpart"], "pinned_commit": target.pinned_commit,
@@ -109,7 +112,7 @@ def build_index() -> dict:
             "artifacts_sha256": artifact_files(family["artifacts"]),
             "audit": AUDITS[family["id"]],
             "outcome": outcome(family),
-            "consumers_to_rebind": [{"path": path, "binding": via} for path, via in consumers],
+            "consumers_to_rebind": consumers,
             "adoption_owner": ADOPTION_OWNER,
         })
     pending = [{"family": f["id"], "classification": f["classification"], "package": packages[f["id"]],

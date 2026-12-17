@@ -60,9 +60,17 @@ SELF_PATHS = frozenset({
 })
 
 CLASSIFICATIONS = (
-    "REGENERATE", "REGENERATED", "ANALYTICAL_UNCHANGED", "INDEPENDENT_REFERENCE_UNCHANGED",
-    "HISTORICAL_ONLY", "REQUIRES_CONTRACT", "BLOCKED",
+    "REGENERATE", "ANALYTICAL_UNCHANGED", "INDEPENDENT_REFERENCE_UNCHANGED",
+    "HISTORICAL_ONLY", "REQUIRES_CONTRACT", "BLOCKED", "REGENERATED",
 )
+SUCCEEDABLE = ("REGENERATE", "REQUIRES_CONTRACT")
+# #326/#327 handoff actions per binding: a path consumer either reads a
+# regenerated artifact (rebind_artifact) or only builds a shared, unchanged
+# driver source against the target objects (rebuild_on_target).
+PLANNED_ACTIONS = {
+    "path": ("rebind_artifact", "rebuild_on_target"),
+    "revision_constant": ("rebind_revision_constant",),
+}
 KINDS = (
     "direct_routine_oracle", "full_executable", "generated_fixture",
     "source_decision", "analytical", "independent_flex_extract",
@@ -81,7 +89,7 @@ FAMILY_FIELDS = {
 }
 FAMILY_OPTIONAL = {
     "match_tokens", "flexpart_consumer_families", "no_active_consumer_reason",
-    "successor_note", "supersedes",
+    "successor_note", "successor_of", "planned_consumers",
 }
 UNIQUE_TOKEN_MIN_LENGTH = 10
 FAMILY_ID = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)+")
@@ -270,7 +278,7 @@ def _validate_family_shape(family):
                 f"{fid}: blocker must start with an issue reference")
 
 
-def _validate_classification(family, version, independent, families_by_id, legacy):
+def _validate_classification(family, version, independent, families_by_id):
     fid, classification = family["id"], family["classification"]
     owner = family["migration_owner"]
     active = [c for c in family["consumers"] if c["role"] == "active"]
@@ -285,26 +293,6 @@ def _validate_classification(family, version, independent, families_by_id, legac
             f"{fid}: active family without an active consumer")
     if classification == "REGENERATE":
         require(version != "none", f"{fid}: REGENERATE requires the FLEXPART reference it replaces")
-    if classification == "REGENERATED":
-        # A published successor: its own target receipt is enforced by
-        # _validate_reference. It must name the active 11.1 family it replaces,
-        # which keeps its consumers until adoption and names the successor.
-        superseded = family.get("supersedes")
-        require(isinstance(superseded, list) and superseded and len(set(superseded)) == len(superseded),
-                f"{fid}: REGENERATED must list the families it supersedes")
-        for name in superseded:
-            predecessor = families_by_id.get(name)
-            require(predecessor is not None and name != fid, f"{fid}: unknown superseded family {name!r}")
-            require(version != "none" and version not in legacy
-                    and predecessor["reference"].get("flexpart") in legacy,
-                    f"{fid}: REGENERATED must carry the target reference and replace the legacy {name}")
-            require(predecessor["classification"] in ("REGENERATE", "REQUIRES_CONTRACT")
-                    and predecessor["migration_owner"] == owner,
-                    f"{fid}: predecessor {name} is not an active family of the same owner")
-            require(fid in predecessor.get("successor_note", ""),
-                    f"{fid}: predecessor {name} must name its successor in successor_note")
-    else:
-        require("supersedes" not in family, f"{fid}: only REGENERATED families supersede another family")
     if classification == "ANALYTICAL_UNCHANGED":
         require(family["kind"] == "analytical" and version == "none",
                 f"{fid}: analytical families carry no FLEXPART reference")
@@ -318,6 +306,73 @@ def _validate_classification(family, version, independent, families_by_id, legac
                     f"{fid}: unknown FLEXPART consumer family {other}")
     if classification in ("REQUIRES_CONTRACT", "BLOCKED"):
         require(family["blockers"], f"{fid}: {classification} requires named blockers")
+    if classification == "REGENERATED":
+        _validate_successor(family, version, families_by_id)
+    else:
+        require("successor_of" not in family and "planned_consumers" not in family,
+                f"{fid}: only REGENERATED families name a predecessor or planned consumers")
+
+
+def _validate_successor(family, version, families_by_id):
+    """A REGENERATED family is the target-reference successor of an active family.
+
+    Its #53 receipt is enforced by _validate_reference. The planned consumer
+    map is the #326/#327 handoff: every entry is an active consumer of the
+    predecessor, with the action implied by how that consumer binds today.
+    """
+    fid = family["id"]
+    predecessor = families_by_id.get(family.get("successor_of"))
+    require(predecessor is not None and predecessor["id"] != fid,
+            f"{fid}: successor_of must name another family")
+    require(predecessor["classification"] in SUCCEEDABLE,
+            f"{fid}: predecessor {predecessor['id']} is {predecessor['classification']}, not {SUCCEEDABLE}")
+    require(predecessor["migration_owner"] == family["migration_owner"],
+            f"{fid}: successor and predecessor have different owners")
+    require(predecessor["reference"]["flexpart"] != version,
+            f"{fid}: successor must change the FLEXPART reference of {predecessor['id']}")
+    planned = family.get("planned_consumers")
+    require(isinstance(planned, list), f"{fid}: planned_consumers required")
+    current = {c["path"]: c.get("via", "path") for c in predecessor["consumers"] if c["role"] == "active"}
+    seen = set()
+    for entry in planned:
+        require(isinstance(entry, dict) and set(entry) == {"path", "action"},
+                f"{fid}: invalid planned consumer {entry!r}")
+        path, action = entry["path"], entry["action"]
+        require(path in current, f"{fid}: planned consumer {path} is not an active consumer of "
+                                 f"{predecessor['id']}")
+        require(path not in seen, f"{fid}: planned consumer {path} listed twice")
+        seen.add(path)
+        allowed = PLANNED_ACTIONS[current[path]]
+        require(action in allowed, f"{fid}: {path} binds by {current[path]}; plan one of {allowed}")
+
+
+def _validate_successor_coverage(families_by_id, references):
+    """Successors of one predecessor jointly plan every active consumer exactly once.
+
+    ``references(path, artifacts)`` tells whether a consumer names any of the
+    given artifacts; it keeps ``rebuild_on_target`` honest: such a consumer
+    names a shared driver source of the predecessor and none of its outputs.
+    """
+    planned = {}
+    for family in families_by_id.values():
+        if family["classification"] != "REGENERATED":
+            continue
+        predecessor = families_by_id[family["successor_of"]]
+        sources = [a for a in predecessor["artifacts"] if a.endswith(CODE_SUFFIXES)]
+        outputs = [a for a in predecessor["artifacts"] if not a.endswith(CODE_SUFFIXES)]
+        for entry in family["planned_consumers"]:
+            if entry["action"] == "rebuild_on_target":
+                require(references(entry["path"], sources) and not references(entry["path"], outputs),
+                        f"{family['id']}: {entry['path']} reads regenerated outputs of "
+                        f"{predecessor['id']}; plan rebind_artifact")
+        bucket = planned.setdefault(family["successor_of"], [])
+        bucket.extend(entry["path"] for entry in family["planned_consumers"])
+    for predecessor, paths in planned.items():
+        active = {c["path"] for c in families_by_id[predecessor]["consumers"] if c["role"] == "active"}
+        require(len(paths) == len(set(paths)),
+                f"{predecessor}: a consumer is planned by more than one successor")
+        require(set(paths) == active,
+                f"{predecessor}: successors leave consumers unplanned: {sorted(active - set(paths))}")
 
 
 def _validate_work_packages(document, families_by_id):
@@ -432,6 +487,12 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
         return text_cache[path]
 
     legacy_commits = {selections[v].pinned_commit for v in legacy}
+    # A successor's producers necessarily read the predecessor's shared driver
+    # sources and templates; they are accounted for as producers, not consumers.
+    successor_producers = {}
+    for family in families:
+        if family.get("successor_of"):
+            successor_producers.setdefault(family["successor_of"], set()).update(family["producers"])
     declared_any = set()
     for family in families:
         fid = family["id"]
@@ -457,7 +518,8 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
                         f"{fid}: declared consumer {path} does not reference the family")
         declared_any |= set(declared) | set(family["producers"])
         own = {path for path, owner in owners.items() if owner == fid}
-        for path in sorted(code - own - set(family["producers"]) - set(declared)):
+        exempt = set(family["producers"]) | successor_producers.get(fid, set())
+        for path in sorted(code - own - exempt - set(declared)):
             if tokens and any(token in text(path) for token in tokens):
                 raise InventoryError(f"{fid}: undeclared consumer {path}")
 
@@ -470,7 +532,12 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
                     f"{family['id']}: unknown dependency {dependency}")
     for family in families:
         version, independent = version_map[family["id"]]
-        _validate_classification(family, version, independent, families_by_id, legacy)
+        _validate_classification(family, version, independent, families_by_id)
+    def references(path, artifacts):
+        return any(token in text(path) for artifact in artifacts
+                   for token in _default_tokens(artifact, leaves))
+
+    _validate_successor_coverage(families_by_id, references)
     _validate_work_packages(document, families_by_id)
 
     # Hard-coded legacy revisions in code are consumers that must be rebound.

@@ -9,6 +9,7 @@ artifacts.
 
 import copy
 import json
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,11 @@ from unittest import mock
 import m1_reference_11_2 as reference
 
 FIXTURE = reference.ROOT / "fixtures/etex/m1-reference-11.2-v1"
+
+
+def binary32(value):
+    """IEEE binary32 round-to-nearest without numpy, which the CI interpreter lacks."""
+    return struct.unpack("<f", struct.pack("<f", value))[0]
 
 
 class M1Reference112Tests(unittest.TestCase):
@@ -58,6 +64,7 @@ class M1Reference112Tests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reference.derive_support("\n".join(lines[:-1]), heights, geometry)
 
+    @mock.patch.object(reference, "numpy_float32", binary32)
     def test_m1_reference_preflight_rejects_changed_command_semantics(self):
         case = reference.load(reference.ROOT / "fixtures/corpus/cases/M1-ERA5-DET-277.json")
         namelists = {name: reference.parse_namelist(
@@ -91,6 +98,14 @@ class M1Reference112Tests(unittest.TestCase):
         self.assertNotIn("missing_contracts", case)
         self.assertEqual(case["canonical_manifest"], reference.canonical_successor_case())
         self.assertEqual(reference.load(reference.ROOT / reference.CANONICAL_CASE)["case_id"], case["case_id"])
+
+    def test_m1_reference_binary32_matches_numpy_float32(self):
+        try:
+            import numpy
+        except ImportError:
+            self.skipTest("numpy unavailable; the substitution is only exercised in CI")
+        for value in (10.0, 0.1, 1e-7, 3.4028235e38, 49.99999999, -12.345678901):
+            self.assertEqual(binary32(value), float(numpy.float32(value)))
 
     def test_m1_reference_canonical_successor_rejects_changed_physics(self):
         canonical = reference.load(reference.ROOT / reference.CANONICAL_CASE)

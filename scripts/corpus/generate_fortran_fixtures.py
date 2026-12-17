@@ -685,9 +685,14 @@ def _required_execution_profile(case_id: str, case: dict) -> dict:
         "version": ORACLE_EXECUTION_PROFILE_VERSION,
         "manifest_path": ORACLE_EXECUTION_PROFILE_PATH,
     }
-    if profile != expected:
+    target = {
+        "id": "flexpart-11.2-single-thread",
+        "version": ORACLE_EXECUTION_PROFILE_VERSION,
+        "manifest_path": "reference/flexpart-11.2.json",
+    }
+    if profile not in (expected, target):
         raise SystemExit(
-            f"{case_id}: execution_profile must reference frozen #49 profile "
+            f"{case_id}: execution_profile must reference registered #49/#318 profile "
             f"{expected!r}, got {profile!r}"
         )
     _normalized_repo_path(
@@ -967,6 +972,14 @@ def _validate_stochastic_contract(case_id: str, case: dict, physics: dict) -> No
                 "version": ORACLE_STOCHASTIC_STRATEGY_VERSION,
                 "contract_path": ORACLE_STOCHASTIC_CONTRACT_PATH,
             }
+            maximum_seed = 1_000_000_000
+            if case["execution_profile"]["id"] == "flexpart-11.2-single-thread":
+                expected = {
+                    "strategy": "flexpart-11.2-validation-seed-offset",
+                    "version": 1,
+                    "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json",
+                }
+                maximum_seed = 80
             if strategy != expected:
                 raise SystemExit(
                     f"{case_id}: seedable-validation-oracle requires the exact #50 strategy "
@@ -981,11 +994,11 @@ def _validate_stochastic_contract(case_id: str, case: dict, physics: dict) -> No
                 if (
                     isinstance(seed, bool)
                     or not isinstance(seed, int)
-                    or not 1 <= seed <= 1_000_000_000
+                    or not 1 <= seed <= maximum_seed
                 ):
                     raise SystemExit(
                         f"{case_id}: mode='requested_identity' requires "
-                        "stochastic.oracle_seed.seed in [1, 1000000000]"
+                        f"stochastic.oracle_seed.seed in [1, {maximum_seed}]"
                     )
             else:
                 raise SystemExit(

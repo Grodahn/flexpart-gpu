@@ -348,6 +348,36 @@ def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: b
                 check(f"{case_id} oracle {slice_key}.weighted has {res_key}", res_key in weighted)
 
 
+def audit_reference_successor(root, case_id):
+    """Audit the original-only successor with the exact historical fixture."""
+    sys.path.insert(0, str(root / "scripts"))
+    from oracle_reference import resolve_reference
+    from write_oracle_run_manifest import require_successor_case
+    selection = resolve_reference("target", root=root)
+    fixtures = root / "fixtures/corpus"
+    index = json.loads((fixtures / "corpus.json").read_bytes())
+    registered = [entry for entry in index["reference_successors"] if entry["id"] == case_id]
+    if len(registered) != 1:
+        raise ValueError(f"{case_id}: no unique registered successor")
+    predecessor = registered[0]["predecessor"]
+    require_successor_case(root, case_id, predecessor, selection)
+    case = json.loads((fixtures / "cases" / f"{case_id}.json").read_bytes())
+    validate_case_document(case, source=case_id)
+    GEN._required_execution_profile(case_id, case)
+    GEN._validate_stochastic_contract(case_id, case, case["physics_switches"])
+    historical = json.loads((fixtures / "cases" / f"{predecessor}.json").read_bytes())
+    report = INPUT_EQUIVALENCE.build_report(predecessor, historical, fixtures / "fortran" / predecessor)
+    if report["verdict"] not in (INPUT_EQUIVALENCE.VERDICT_EQUIVALENT,
+                                INPUT_EQUIVALENCE.VERDICT_NOT_DEMONSTRATED):
+        raise ValueError(f"{case_id}: historical physical inputs have mismatches")
+    return {"case": case_id, "predecessor": predecessor,
+            "state": "ORIGINAL_INPUTS_PRESERVED",
+            "paired_input_equivalence": report["verdict"],
+            "unresolved_fields": [field["field_id"] for field in report["fields"]
+                                  if field["status"] != "equivalent"]}
+
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--fixtures", default=str(REPO / "fixtures" / "corpus"))
@@ -359,7 +389,13 @@ def main() -> None:
         dest="case_id",
         help="Audit only this canonical case id (focused agent/review runs).",
     )
+    parser.add_argument("--reference-successor", help="Audit registered original-only successor")
     args = parser.parse_args()
+    if args.reference_successor:
+        if args.case_id or args.candidate_dir or args.oracle_dir or args.require_oracle:
+            parser.error("--reference-successor is an original-only audit")
+        print(json.dumps(audit_reference_successor(REPO, args.reference_successor), sort_keys=True))
+        return
 
     fixtures = Path(args.fixtures)
     corpus_index = json.loads((fixtures / "corpus.json").read_text(encoding="utf-8"))

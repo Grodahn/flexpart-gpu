@@ -464,6 +464,12 @@ mod tests {
         raw["execution_profile"]["id"] = serde_json::json!("flexpart-11.2-single-thread");
         raw["execution_profile"]["manifest_path"] =
             serde_json::json!("reference/flexpart-11.2.json");
+        assert!(parse_json_value(&raw).is_err());
+        raw["stochastic"]["oracle_seed"]["strategy"] = serde_json::json!({
+            "strategy": "flexpart-11.2-validation-seed-offset",
+            "version": 1,
+            "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json"
+        });
         validate_json_schema_subset(&schema, &schema, &raw, "$")
             .expect("explicit target profile is registered");
         parse_json_value(&raw).expect("explicit target profile is valid");

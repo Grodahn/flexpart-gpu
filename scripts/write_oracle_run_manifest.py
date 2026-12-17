@@ -499,6 +499,22 @@ def qualified_meteo(project, fixture, image):
     return directory, inputs
 
 
+def require_seedable_case(project, case, selection):
+    """Admit only input-locked cases under the unchanged #323 instrument."""
+    seedable.contract(project, selection)
+    if case == "WIND-UNI-002":
+        return
+    admission_path = project / "docs/corpus-stochastic-admissions-11.2-v1.json"
+    admissions = json.loads(admission_path.read_bytes())
+    entry = admissions["cases"].get(case)
+    if (admissions["schema"] != "flexpart-gpu.corpus-stochastic-admissions.v1"
+            or admissions["contract_sha256"] != digest(project / seedable.CONTRACT)
+            or not entry or not entry["decision"]
+            or entry["case_manifest_sha256"] != digest(project / f"fixtures/corpus/cases/{case}.json")
+            or entry["fixture_sha256"] != tree_hashes(project / f"fixtures/corpus/fortran/{case}")):
+        raise ValueError("seedable 11.2 instrument case is not qualified")
+
+
 def require_successor_case(project, case, fixture_case, selection):
     """Bind the versioned case to the existing, unchanged physical inputs."""
     if case == fixture_case:
@@ -516,8 +532,14 @@ def require_successor_case(project, case, fixture_case, selection):
     predecessor["case_id"] = case
     predecessor["execution_profile"] = {"id": profile["id"], "version": profile["version"],
                                          "manifest_path": selection.manifest_path.relative_to(project).as_posix()}
-    if (successor != predecessor or any(successor["physics_switches"].values())
-            or successor["stochastic"]["oracle_seed"] is not None
+    if predecessor["stochastic"]["oracle_seed"] is not None:
+        require_seedable_case(project, fixture_case, selection)
+        predecessor["stochastic"]["oracle_seed"]["strategy"] = {
+            "strategy": "flexpart-11.2-validation-seed-offset", "version": 1,
+            "contract_path": seedable.CONTRACT}
+    elif any(predecessor["physics_switches"].values()):
+        raise ValueError("unqualified deterministic successor")
+    if (successor != predecessor
             or successor["release"]["geometry"]["kind"] != "point"
             or successor["release"]["timing"]["kind"] != "instant"):
         raise ValueError("successor physical input changed or stochastic identity is unqualified")
@@ -556,8 +578,6 @@ def qualified_corpus(args):
     pin = json.loads(selection.manifest_path.read_bytes())
     profile = pin["execution_profile"]
     mode = args.seedable_mode
-    if mode and args.case != "WIND-UNI-002":
-        raise ValueError("seedable 11.2 instrument is qualified only for WIND-UNI-002")
     if mode in (None, "default") and args.seed is not None:
         raise ValueError("seed is permitted only with explicit identity/rejection mode")
     if mode == "identity" and args.seed is None:
@@ -575,6 +595,10 @@ def qualified_corpus(args):
             raise ValueError("rejection control requires an invalid identity")
     fixture_case = args.fixture_case or args.case
     require_successor_case(project, args.case, fixture_case, selection)
+    if mode:
+        require_seedable_case(project, fixture_case, selection)
+    if args.case != fixture_case and not mode and fixture_case != "ADV-ANA-001":
+        raise ValueError("stochastic successor requires explicit seedable mode")
     qualification_case = fixture_case == profile["qualified_corpus_case"]
     status = json.loads(args.build_status.read_bytes())
     metadata = Path(status["metadata"])
@@ -616,6 +640,9 @@ def qualified_corpus(args):
         inputs[f"{case}/instrument/build.json"] = digest(build_dir / "build.json")
         inputs[f"{case}/instrument/contract.json"] = digest(project / seedable.CONTRACT)
         inputs[f"{case}/instrument/patch"] = instrument["identity"]["patch_sha256"]
+        if fixture_case != "WIND-UNI-002":
+            inputs[f"{case}/instrument/admission.json"] = digest(
+                project / "docs/corpus-stochastic-admissions-11.2-v1.json")
     command = release_container(status["docker_image_id"], [
         (project, "/workspace/flexpart-gpu", True), (meteo, "/oracle-meteo", True),
         (build_dir / "artifacts", "/oracle-build", True),

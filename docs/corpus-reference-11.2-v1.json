@@ -89,67 +89,91 @@
     },
     {
       "id": "CORPUS-WIND-002-003",
-      "status": "BLOCKED",
+      "status": "GENERATED",
       "cases": [
         "WIND-UNI-002",
         "WIND-SHEAR-003"
       ],
-      "blocker": "WIND-SHEAR-003 requires explicit case admission under #323. WIND-UNI-002 is qualified; #335 owns versioned successor registration and adoption of the existing receipts.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
         "fixtures/corpus/cases/WIND-SHEAR-003.json": "b65ea4431c0f21a78a3a141b81f7d3b686d02b8ac483d6416e14437c46d0f278"
       },
-      "qualified_cases": [
+      "stochastic_report": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json",
+      "stochastic_report_sha256": "228c8fcc6d8967d8059f9cc7c8c0bd325282bcebe2505a1e2339967a755213d2",
+      "successors": [
         {
           "case": "WIND-UNI-002",
-          "status": "READY_FOR_SUCCESSOR",
-          "owner": 335,
-          "contract": "reference/oracle-stochastic-identity-11.2-v1.json",
-          "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
-          "qualification_report": "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/report.json",
-          "qualification_report_sha256": "abdeea2be2014ca2bafe86680316d46ed2865db8f4b2a3f89fe35a8c10dd31b7",
-          "prescribed_identities": [
-            1,
-            2,
-            3,
-            4,
-            5,
-            6,
-            7,
-            8,
-            9,
-            10
-          ]
+          "case_manifest": "fixtures/corpus/cases/WIND-UNI-002-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/1/run_manifest.json"
+        },
+        {
+          "case": "WIND-SHEAR-003",
+          "case_manifest": "fixtures/corpus/cases/WIND-SHEAR-003-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-SHEAR-003/1/run_manifest.json"
         }
-      ]
+      ],
+      "physical_identity": "Historical original physical inputs unchanged; #323 finite seed strategy, separate seedable instrument, original-only reference."
     },
     {
       "id": "CORPUS-PBL-004-006",
-      "status": "BLOCKED",
+      "status": "GENERATED",
       "cases": [
         "PBL-STABLE-004",
         "PBL-NEUTRAL-005",
         "PBL-UNSTABLE-006"
       ],
-      "blocker": "#323 is merged but explicitly qualifies only WIND-UNI-002; these cases require separate case eligibility and seedable execution admission under #335.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/PBL-STABLE-004.json": "15bae1271a38f6812dd8bdd0bcddae31a20445113e0dd88a25a652f4670d4273",
         "fixtures/corpus/cases/PBL-NEUTRAL-005.json": "3fa3c4f8d7fbf2d09ab4e19cfab31a88ff6ae5be71ac786d689a7cee28a4f228",
         "fixtures/corpus/cases/PBL-UNSTABLE-006.json": "fc9637ba9cf07f545fd8c2c4a04a3177f2f8207b7d3d577e413d7c43d7eb4eda"
-      }
+      },
+      "stochastic_report": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json",
+      "stochastic_report_sha256": "228c8fcc6d8967d8059f9cc7c8c0bd325282bcebe2505a1e2339967a755213d2",
+      "successors": [
+        {
+          "case": "PBL-STABLE-004",
+          "case_manifest": "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-STABLE-004/1/run_manifest.json"
+        },
+        {
+          "case": "PBL-NEUTRAL-005",
+          "case_manifest": "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-NEUTRAL-005/1/run_manifest.json"
+        },
+        {
+          "case": "PBL-UNSTABLE-006",
+          "case_manifest": "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-UNSTABLE-006/1/run_manifest.json"
+        }
+      ],
+      "physical_identity": "Historical original physical inputs unchanged; #323 finite seed strategy, separate seedable instrument, original-only reference."
     },
     {
       "id": "CORPUS-DEPO-007-008",
-      "status": "BLOCKED",
+      "status": "GENERATED",
       "cases": [
         "DRY-007",
         "WET-008"
       ],
-      "blocker": "#323 is merged but explicitly qualifies only WIND-UNI-002; these cases require separate case eligibility and seedable execution admission under #335.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/DRY-007.json": "68b1184b2a5e39556a3baa752c4e50fe346bd4d38075eee66e2e902b183d8b87",
         "fixtures/corpus/cases/WET-008.json": "79bbd8c9c8abbf2b6b74ce704aae2d96e98e3b29c9cda555f0ffcce3d0e5d463"
-      }
+      },
+      "stochastic_report": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json",
+      "stochastic_report_sha256": "228c8fcc6d8967d8059f9cc7c8c0bd325282bcebe2505a1e2339967a755213d2",
+      "successors": [
+        {
+          "case": "DRY-007",
+          "case_manifest": "fixtures/corpus/cases/DRY-007-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/DRY-007/1/run_manifest.json"
+        },
+        {
+          "case": "WET-008",
+          "case_manifest": "fixtures/corpus/cases/WET-008-FP112.json",
+          "seed_1_run_manifest": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WET-008/1/run_manifest.json"
+        }
+      ],
+      "physical_identity": "Historical original physical inputs unchanged; #323 finite seed strategy, separate seedable instrument, original-only reference."
     }
   ],
   "outside_scope": [

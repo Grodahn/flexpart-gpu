@@ -47,11 +47,18 @@ Parallel work was checked without being edited (`scan.parallel_branches_reviewed
    fails.
 5. A `HISTORICAL_ONLY` family has an active consumer, an owner or a work
    package.
-6. An active family lacks an owner (#320Ã¢â‚¬â€œ#326), obligations, an active
+6. An active family lacks an owner (#320ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“#326), obligations, an active
    consumer or a stated reason for having none. Each active family must sit in
    exactly one work package of its owning ticket. `INDEPENDENT_REFERENCE_UNCHANGED`
    families name their pin and the FLEXPART consumer families their validity
    depends on. `REQUIRES_CONTRACT` and `BLOCKED` families name blockers.
+   A `REGENERATED` family names its `REGENERATE` or `REQUIRES_CONTRACT`
+   predecessor (same owner, different FLEXPART reference, #53 receipt). Its
+   `planned_consumers` repeat active consumers of the predecessor, with the
+   action their binding allows. Together, the successors of one predecessor
+   plan each of its active consumers exactly once. `rebuild_on_target` is
+   allowed only for a consumer that names a driver source of the predecessor
+   and none of its outputs.
 7. Code hard-codes a legacy pin commit without being declared.
 8. The scan receipt is stale, or the generated block below differs from the JSON.
 
@@ -81,13 +88,14 @@ handoff](oracle-stochastic-identity-11.2.md).
 | REQUIRES_CONTRACT | 4 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
+| REGENERATED | 7 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #332 and #335 |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
 
 - **#211 (CP units).** The flex_extract 7.1.2/ecCodes 2.24.2 encoding evidence
   stays pinned. The FLEXPART reader conversion (`windfields_mod` lines
-  2145Ã¢â‚¬â€œ2147 in 11.1) must be re-decided for 11.2. Until then, GRIB2 CP
+  2145ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Å“2147 in 11.1) must be re-decided for 11.2. Until then, GRIB2 CP
   consumers fail closed.
 - **#212 (RRINT/numpf=3).** This stays BLOCKED. It must be re-scoped to 11.2,
   and `numpf=3` stays rejected.
@@ -123,7 +131,8 @@ obligations, inputs, consumers and comparison policy are in the JSON.
 
 ## Child issues
 
-#321 holds 21 families, and #324-B is blocked on #323 independently of the
+#321 held 21 families at the #319 scan (its 11.2 successors are added as
+`REGENERATED` families of the same packages), and #324-B completed original regeneration after #323 independently of the
 rest of #324. Both were split into separately verifiable child issues: #332
 (321-A), #333 (321-B), #334 (321-C) and #335 (324-B). The parent tickets track
 completion. #320, #322, #323 and #325 stay single tickets. Their packages are
@@ -163,9 +172,13 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | M1-WIND-294-CMP | paired_candidate_evidence | #294 | REGENERATE | #325 / 325-A |
 | M1-FLP-314 | paired_candidate_evidence | #314 | HISTORICAL_ONLY | historical |
 | MET-INTERP-071 | direct_routine_oracle | #71, #72, #74, #29, #30 | REGENERATE | #321 / 321-A |
+| MET-INTERP-071-V2 | direct_routine_oracle | #332, #71, #72, #74, #29, #30 | REGENERATED | #321 / 321-A |
 | MET-ACC-075 | generated_fixture | #75, #90 | REGENERATE | #321 / 321-A |
+| MET-ACC-075-V2 | generated_fixture | #332, #75, #90 | REGENERATED | #321 / 321-A |
 | MET-WPROD-080 | direct_routine_oracle | #80 | REGENERATE | #321 / 321-A |
+| MET-WPROD-080-V2 | direct_routine_oracle | #332, #80 | REGENERATED | #321 / 321-A |
 | MET-ERA5-OMEGA-257 | source_decision | #257, #237, #253 | REGENERATE | #321 / 321-A |
+| MET-ERA5-OMEGA-257-V2 | source_decision | #332, #257, #237, #253 | REGENERATED | #321 / 321-A |
 | MET-ERA5-NATIVE-237 | independent_provider | #237, #253 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-A |
 | VERT-CALC-ETADOT | independent_flex_extract | #30, #81 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-A |
 | MET-SHH-118 | direct_routine_oracle | #118 | REGENERATE | #321 / 321-B |
@@ -200,8 +213,11 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | CORPUS-REPEAT-009 | source_decision | #6, #49 | REQUIRES_CONTRACT | #323 / 323-A |
 | CORPUS-ADV-001 | full_executable | #6, #49, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-WIND-002-003 | full_executable | #6 | REGENERATE | #324 / 324-B |
+| CORPUS-WIND-002-003-V2 | full_executable | #335, #6 | REGENERATED | #324 / 324-B |
 | CORPUS-PBL-004-006 | full_executable | #6, #151 | REGENERATE | #324 / 324-B |
+| CORPUS-PBL-004-006-V2 | full_executable | #335, #6, #151 | REGENERATED | #324 / 324-B |
 | CORPUS-DEPO-007-008 | full_executable | #6, #33, #36 | REGENERATE | #324 / 324-B |
+| CORPUS-DEPO-007-008-V2 | full_executable | #335, #6, #33, #36 | REGENERATED | #324 / 324-B |
 | CORPUS-RESTART-010 | full_executable | #6 | BLOCKED | #324 / 324-D |
 | CORPUS-MASS-PROOF | full_executable | #6, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-SPECIES | input_definition | #51 | REGENERATE | #324 / 324-A |
@@ -222,7 +238,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #321
 
-- **321-A** (child #332): Direct interpolation, accumulation and W routine oracles. Families: MET-INTERP-071, MET-ACC-075, MET-WPROD-080, MET-ERA5-OMEGA-257, MET-ERA5-NATIVE-237, VERT-CALC-ETADOT.
+- **321-A** (child #332): Direct interpolation, accumulation and W routine oracles. Families: MET-INTERP-071, MET-ACC-075, MET-WPROD-080, MET-ERA5-OMEGA-257, MET-ERA5-NATIVE-237, VERT-CALC-ETADOT, MET-INTERP-071-V2, MET-ACC-075-V2, MET-WPROD-080-V2, MET-ERA5-OMEGA-257-V2.
 - **321-B** (child #333): Shared-height, interior-W and surface-flux time oracles. Families: MET-SHH-118, MET-INTW-186, MET-SFLUX-120.
 - **321-C** (child #334): Precipitation reader, member and time contracts. Families: MET-PRECIP-MAP-202, MET-DARAIN-207, MET-PRECIP-TIME-119, MET-CP-211, MET-RRINT-212, MET-GRIBPACK-216.
 - **321-D** (in ticket): Provider-only consumer-dependency review. Families: ICON-AUDIT-230, ICON-VERT-231, ICON-PRECIP-232, ICON-FLUX-233, ICON-W-234, ICON-PTIME-235, ICON-PIFC-242, ICON-FLUXPT-244, ICON-CDO-302, IFS-OPEN-238.
@@ -240,7 +256,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 #### #324
 
 - **324-A** (in ticket): Deterministic corpus inputs and executable proofs. Families: CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, CORPUS-SYNTH-GRIB.
-- **324-B** (child #335): Stochastic corpus cases after #323. Families: CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008.
+- **324-B** (child #335): Stochastic corpus cases after #323. Families: CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008, CORPUS-WIND-002-003-V2, CORPUS-PBL-004-006-V2, CORPUS-DEPO-007-008-V2.
 - **324-C** (in ticket): ETEX real-weather case and observations. Families: CORPUS-ETEX-MINI-013, ETEX-OBS.
 - **324-D** (in ticket): Benchmark workload and blocked restart. Families: BENCH-EARLY-V2, CORPUS-RESTART-010.
 

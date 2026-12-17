@@ -1,0 +1,114 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/w-production-oracle-v2/recipe.json": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
+      "fixtures/interpolation/w-production-oracle-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
+    },
+    "outputs": {
+      "fixtures/interpolation/w-production-oracle-v2.json": "07dcbf72c2efa29f7a8153e7eb921dfbf021577deab7c10f776704cc27b5eb36",
+      "fixtures/interpolation/w-production-oracle-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/interpolation/w-production-oracle-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/interpolation/w-production-oracle-v2/oracle-input.txt": "6666b14c7cb5e5e38a0ab4b7f3a20162d37792b6d52fdc0c78b5e2da7bcb57ac",
+      "fixtures/interpolation/w-production-oracle-v2/oracle-output.txt": "730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-WPROD-080-V2",
+      "case_manifest_sha256": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/w-production-oracle-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-17T12:42:23Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-WPROD-080-V2",
+      "case_manifest_sha256": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "081d5147f8eb1b395b33ce2d8ff4530468361685c6ce7394076c025320b67cc6",
+      "inputs_sha256": {
+        "fixtures/interpolation/w-production-oracle-v2/recipe.json": "7299fe9de0b60a8e2b6ca8d59ac0b5f789769a9f28892a46200bb1a85fa04b27",
+        "fixtures/interpolation/w-production-oracle-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
+      },
+      "oracle_executable_sha256": "27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/w-production-oracle-v2.json": "07dcbf72c2efa29f7a8153e7eb921dfbf021577deab7c10f776704cc27b5eb36",
+        "fixtures/interpolation/w-production-oracle-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/interpolation/w-production-oracle-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/interpolation/w-production-oracle-v2/oracle-input.txt": "6666b14c7cb5e5e38a0ab4b7f3a20162d37792b6d52fdc0c78b5e2da7bcb57ac",
+        "fixtures/interpolation/w-production-oracle-v2/oracle-output.txt": "730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/w-production-oracle-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/w-production-oracle-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "52f59f2860ff6c3651d4babc40ce718f099a286923bc71792563cd866795e2e7",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

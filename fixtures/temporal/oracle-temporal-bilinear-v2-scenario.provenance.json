@@ -1,0 +1,24 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.derived-oracle-fixture",
+    "version": 1
+  },
+  "fixture": "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json",
+  "reference": {
+    "flexpart": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "derived_from": {
+    "fixture": "fixtures/interpolation/contract-v2.json",
+    "fixture_sha256": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
+    "run_manifest": "fixtures/interpolation/contract-v2/run_manifest.json",
+    "run_manifest_sha256": "a47c36618f8cb07a16034ab7aae09330b7acd4c5340b1a24e0492e94b96cd158"
+  },
+  "template": {
+    "fixture": "fixtures/temporal/oracle-temporal-bilinear-scenario.json",
+    "sha256": "b45f95677dc6bae4227932dc0a61a53dc4a9ba27e9582af5205a69ecb604c66c"
+  },
+  "producer": "scripts/interpolation/derive_met_a_11_2.py",
+  "differences_from_template": [],
+  "fixture_sha256": "4468217364420d9b41b7d71d646654cd81a6f2b6eb4ac0c06722173e7e6c8778"
+}

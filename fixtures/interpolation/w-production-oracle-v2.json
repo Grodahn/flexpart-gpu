@@ -1,0 +1,363 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.w-production-oracle",
+    "version": 1
+  },
+  "issue": 80,
+  "conclusion": "not_equivalent",
+  "conclusion_statement": "Direct interpolation on the #30 W/interface runtime geometry differs from pristine FLEXPART's verttransform_ecmwf_windfields -> height[] -> interpol_wind_meter result.",
+  "oracle_path": [
+    "pressure velocity / interface W",
+    "verttransform_mod::verttransform_ecmwf_heights",
+    "verttransform_mod::verttransform_ecmwf_windfields",
+    "windfields_mod::ww on height[]",
+    "interpol_mod::interpol_wind (eta=no)",
+    "interpol_mod::interpol_wind_meter",
+    "final sampled W"
+  ],
+  "tolerances": {
+    "formula": "abs(pristine-direct) <= absolute_m_s + relative*max(abs(pristine),abs(direct))",
+    "absolute_m_s": 1e-06,
+    "relative": 1e-05
+  },
+  "maximum_absolute_difference_m_s": 0.057038949297001734,
+  "synthetic_case": {
+    "profile": "deliberately_non_linear_interface_omega",
+    "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+    "source_motion": "fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json",
+    "input_sha256": "6666b14c7cb5e5e38a0ab4b7f3a20162d37792b6d52fdc0c78b5e2da7bcb57ac",
+    "snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+    "motion_sha256": "30a6a0e7201286b73eddba7d792b133ab3a49460a3d0d213ab88fc5e8c1594b8",
+    "native_levels": 3,
+    "model_grid": [
+      {
+        "index_bottom_to_top": 1,
+        "height_m_agl": 0.0,
+        "w_m_s": 0.03608842194080353
+      },
+      {
+        "index_bottom_to_top": 2,
+        "height_m_agl": 902.2105712890625,
+        "w_m_s": 0.08883307874202728
+      },
+      {
+        "index_bottom_to_top": 3,
+        "height_m_agl": 3007.3740234375,
+        "w_m_s": 0.09782634675502777
+      },
+      {
+        "index_bottom_to_top": 4,
+        "height_m_agl": 5720.36328125,
+        "w_m_s": -0.0
+      }
+    ],
+    "interface_grid": [
+      {
+        "index_bottom_to_top": 1,
+        "height_m_agl": 0.0,
+        "w_m_s": 0.03608842194080353,
+        "omega_pa_s": -0.4000000059604645
+      },
+      {
+        "index_bottom_to_top": 2,
+        "height_m_agl": 1954.792236328125,
+        "w_m_s": 0.15036866068840027,
+        "omega_pa_s": -1.5
+      },
+      {
+        "index_bottom_to_top": 3,
+        "height_m_agl": 4363.86865234375,
+        "w_m_s": 0.030113454908132553,
+        "omega_pa_s": -0.25
+      },
+      {
+        "index_bottom_to_top": 4,
+        "height_m_agl": 7076.8583984375,
+        "w_m_s": -0.0,
+        "omega_pa_s": 0.0
+      }
+    ],
+    "queries": [
+      {
+        "query": 1,
+        "kind": 0,
+        "classification": "lower_boundary",
+        "model_bracket_bottom_to_top": 1,
+        "fraction": 0.0,
+        "particle_height_m_agl": 0.0,
+        "pristine_w_m_s": 0.03608842194080353
+      },
+      {
+        "query": 2,
+        "kind": 1,
+        "classification": "strict_interior",
+        "model_bracket_bottom_to_top": 1,
+        "fraction": 0.25,
+        "particle_height_m_agl": 225.55264282226562,
+        "pristine_w_m_s": 0.04927458614110947
+      },
+      {
+        "query": 3,
+        "kind": 1,
+        "classification": "strict_interior",
+        "model_bracket_bottom_to_top": 2,
+        "fraction": 0.5,
+        "particle_height_m_agl": 1954.7923583984375,
+        "pristine_w_m_s": 0.09332970529794693
+      },
+      {
+        "query": 4,
+        "kind": 1,
+        "classification": "strict_interior",
+        "model_bracket_bottom_to_top": 3,
+        "fraction": 0.75,
+        "particle_height_m_agl": 5042.1162109375,
+        "pristine_w_m_s": 0.024456575512886047
+      },
+      {
+        "query": 5,
+        "kind": 2,
+        "classification": "upper_flexpart_height_boundary",
+        "model_bracket_bottom_to_top": 3,
+        "fraction": 1.0,
+        "particle_height_m_agl": 5720.36328125,
+        "pristine_w_m_s": 0.0
+      }
+    ],
+    "comparisons": [
+      {
+        "query": 1,
+        "kind": 0,
+        "classification": "lower_boundary",
+        "model_bracket_bottom_to_top": 1,
+        "fraction": 0.0,
+        "particle_height_m_agl": 0.0,
+        "pristine_w_m_s": 0.03608842194080353,
+        "direct_interface_w_m_s": 0.03608842194080353,
+        "pristine_minus_direct_m_s": 0.0,
+        "tolerance_m_s": 1.3608842194080353e-06,
+        "equivalent": true
+      },
+      {
+        "query": 2,
+        "kind": 1,
+        "classification": "strict_interior",
+        "model_bracket_bottom_to_top": 1,
+        "fraction": 0.25,
+        "particle_height_m_agl": 225.55264282226562,
+        "pristine_w_m_s": 0.04927458614110947,
+        "direct_interface_w_m_s": 0.04927458535646036,
+        "pristine_minus_direct_m_s": 7.846491095753194e-10,
+        "tolerance_m_s": 1.4927458614110947e-06,
+        "equivalent": true
+      },
+      {
+        "query": 3,
+        "kind": 1,
+        "classification": "strict_interior",
+        "model_bracket_bottom_to_top": 2,
+        "fraction": 0.5,
+        "particle_height_m_agl": 1954.7923583984375,
+        "pristine_w_m_s": 0.09332970529794693,
+        "direct_interface_w_m_s": 0.15036865459494866,
+        "pristine_minus_direct_m_s": -0.057038949297001734,
+        "tolerance_m_s": 2.5036865459494867e-06,
+        "equivalent": false
+      },
+      {
+        "query": 4,
+        "kind": 1,
+        "classification": "strict_interior",
+        "model_bracket_bottom_to_top": 3,
+        "fraction": 0.75,
+        "particle_height_m_agl": 5042.1162109375,
+        "pristine_w_m_s": 0.024456575512886047,
+        "direct_interface_w_m_s": 0.02258508982615185,
+        "pristine_minus_direct_m_s": 0.0018714856867341964,
+        "tolerance_m_s": 1.2445657551288605e-06,
+        "equivalent": false
+      },
+      {
+        "query": 5,
+        "kind": 2,
+        "classification": "upper_flexpart_height_boundary",
+        "model_bracket_bottom_to_top": 3,
+        "fraction": 1.0,
+        "particle_height_m_agl": 5720.36328125,
+        "pristine_w_m_s": 0.0,
+        "direct_interface_w_m_s": 0.015056730163961408,
+        "pristine_minus_direct_m_s": -0.015056730163961408,
+        "tolerance_m_s": 1.150567301639614e-06,
+        "equivalent": false
+      }
+    ]
+  },
+  "real_data_obligation": {
+    "canonical_fixture": "fixtures/meteorology/era5-etex-native-v1.json",
+    "fixture_sha256": "a88723556201302298e17ab01eba2bedd830bc29f99548f50f52d27805f28b13",
+    "vertical_motion_fields_present": [],
+    "status": "not_available_in_checked_in_canonical_fixture",
+    "scope_result": "The checked-in #29/#30 canonical ERA5/ETEX fixture contains thermodynamic fields but no vertical-motion field; #80 therefore retains synthetic direct-oracle proof and does not add provider decoding or eta-dot preprocessing."
+  },
+  "provenance": {
+    "oracle": {
+      "name": "FLEXPART",
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "checkout_clean": true
+    },
+    "build": {
+      "compiler_identity": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+      "oracle_build_profile": {
+        "makefile": "src/makefile",
+        "make_arguments": [
+          "FC=gfortran",
+          "eta=no",
+          "arch=x86-64",
+          "ncf=yes",
+          "serial=no",
+          "debug=no",
+          "shared=no",
+          "O_LEV=3",
+          "V=1",
+          "-j4"
+        ],
+        "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+        "fortran_compiler": "gfortran 11.4.0",
+        "netcdf_fortran": "4.5.4",
+        "eccodes": "2.24.2"
+      },
+      "driver_compile": {
+        "compile_flags": [
+          "-O0",
+          "-fopenmp",
+          "-mcmodel=large"
+        ],
+        "link_strategy": "all pristine src/*.o except FLEXPART.o",
+        "coordinate_mode": "eta=no"
+      },
+      "driver_source": "scripts/interpolation/w_production_oracle.f90",
+      "driver_sha256": "c325c1da654d2bc433fe217445742f226c7f1a63c9dff339d017c9e67442223b",
+      "harness_source": "scripts/interpolation/w_production_oracle.sh",
+      "harness_sha256": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+      "packer_source": "scripts/interpolation/prepare_w_production_oracle.py",
+      "packer_sha256": "39ecf78eeb158a1a13e4f691f58b032709c0cba8593577e75ec9d1d31b29bb8e",
+      "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "binary_sha256": "27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c",
+      "oracle_output_sha256": "730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671"
+    },
+    "linked_flexpart": {
+      "strategy": "all pristine src/*.o except FLEXPART.o",
+      "objects": [
+        "advance_mod.o",
+        "binary_output_mod.o",
+        "cbl_mod.o",
+        "chemistry_mod.o",
+        "class_gribfile_mod.o",
+        "cmapf_mod.o",
+        "com_mod.o",
+        "conv_mod.o",
+        "date_mod.o",
+        "drydepo_mod.o",
+        "emissions_mod.o",
+        "erf_mod.o",
+        "flux_mod.o",
+        "getfields_mod.o",
+        "initdomain_mod.o",
+        "initialise_mod.o",
+        "interpol_mod.o",
+        "mean_mod.o",
+        "netcdf_output_mod.o",
+        "outgrid_mod.o",
+        "output_mod.o",
+        "par_mod.o",
+        "particle_mod.o",
+        "pbl_profile_mod.o",
+        "plume_mod.o",
+        "point_mod.o",
+        "qvsat_mod.o",
+        "random_mod.o",
+        "readoptions_mod.o",
+        "receptor_mod.o",
+        "receptor_netcdf_mod.o",
+        "restart_mod.o",
+        "settling_mod.o",
+        "sort_mod.o",
+        "timemanager_mod.o",
+        "totals_mod.o",
+        "turbulence_mod.o",
+        "txt_output_mod.o",
+        "unc_mod.o",
+        "verttransform_mod.o",
+        "wetdepo_mod.o",
+        "windfields_mod.o",
+        "xmass_mod.o"
+      ],
+      "object_list_sha256": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "direct_routine_objects": [
+        {
+          "path": "src/verttransform_mod.f90",
+          "source_sha256": "07f66604241d50cb32d836112e70a97bb1db021f20b63155e9e3acac5157c44e",
+          "object": "verttransform_mod.o",
+          "object_sha256": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7"
+        },
+        {
+          "path": "src/interpol_mod.f90",
+          "source_sha256": "405eb632706a32be4f9da824f7c9ef3d9fda461cb3139ae0ec01099968bc20e7",
+          "object": "interpol_mod.o",
+          "object_sha256": "fe3f1e0e737c77d3b6384ebf7daa1a1a4a97d4d814bb9a7c763e6788dc11fbb7"
+        },
+        {
+          "path": "src/windfields_mod.f90",
+          "source_sha256": "2723ffe81f45637bba383c0f967660a75acbd5f38b84ea6ad7aea9c9942ca504",
+          "object": "windfields_mod.o",
+          "object_sha256": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a"
+        }
+      ],
+      "required_symbols": {
+        "verttransform_ecmwf_heights": "__verttransform_mod_MOD_verttransform_ecmwf_heights",
+        "verttransform_ecmwf_windfields": "__verttransform_mod_MOD_verttransform_ecmwf_windfields",
+        "interpol_wind": "__interpol_mod_MOD_interpol_wind",
+        "interpol_wind_meter": "__interpol_mod_MOD_interpol_wind_meter"
+      },
+      "verified_call_edges": [
+        {
+          "caller": "MAIN__",
+          "callee": "__verttransform_mod_MOD_verttransform_ecmwf_heights",
+          "caller_address": "0xa6ef",
+          "callee_address": "0x15fbc0",
+          "verified_in_linked_executable": true
+        },
+        {
+          "caller": "MAIN__",
+          "callee": "__verttransform_mod_MOD_verttransform_ecmwf_windfields",
+          "caller_address": "0xa6ef",
+          "callee_address": "0x160ab0",
+          "verified_in_linked_executable": true
+        },
+        {
+          "caller": "MAIN__",
+          "callee": "__interpol_mod_MOD_interpol_wind",
+          "caller_address": "0xa6ef",
+          "callee_address": "0xa1610",
+          "verified_in_linked_executable": true
+        },
+        {
+          "caller": "__interpol_mod_MOD_interpol_wind",
+          "callee": "__interpol_mod_MOD_interpol_wind_meter",
+          "caller_address": "0xa1610",
+          "callee_address": "0x9f160",
+          "verified_in_linked_executable": true
+        }
+      ],
+      "nm_sha256": "7a8e6edd11ec36322320a220d09ea140ba9c713b85b8904004912dedb1d57607",
+      "call_sites_sha256": "641adb7171d8a98dcef9dcf84cfad88f7ffcae6e560803a9449de516458793ae",
+      "link_map_sha256": "ecbf07564a392bcbd1a2c42b41660e9225093d301babfd4fb3904723ada983dd"
+    }
+  },
+  "handoff_to_issue_73": {
+    "status": "oracle_frozen_direct_sampling_not_equivalent",
+    "required_behavior": "Reproduce the frozen pristine two-stage production result or document an intentional canonical divergence with separate candidate/oracle expectations.",
+    "interface_vertical_motion_block_removed": false
+  }
+}

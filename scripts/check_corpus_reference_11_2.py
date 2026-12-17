@@ -125,7 +125,7 @@ def audit(root, shared_root=None):
     handoff = json.loads((root / HANDOFF).read_bytes())
     inventory = json.loads((root / "docs/reference-inventory-v1.json").read_bytes())
     inventory_families = {family["id"]: family for family in inventory["families"]
-                          if family["migration_owner"] == 324}
+                          if family["migration_owner"] == 324 and "successor_of" not in family}
     expected = set(inventory_families)
     families = handoff["families"]
     if {entry["id"] for entry in families} != expected or len(families) != len(expected):
@@ -175,7 +175,7 @@ def audit(root, shared_root=None):
             ready.append(qualified["case"])
     stochastic_families = [family for family in families if "stochastic_report" in family]
     stochastic_package = next(package for package in inventory["work_packages"] if package["id"] == "324-B")
-    if {family["id"] for family in stochastic_families} != set(stochastic_package["families"]):
+    if {family["id"] for family in stochastic_families} != set(stochastic_package["families"]).intersection(inventory_families):
         raise ValueError("missing stochastic case family handoff")
     if stochastic_families:
         from check_corpus_stochastic_11_2 import verify_handoff

@@ -3,6 +3,14 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 stochastic validation instrument (#323)
+
+The separate seedable validation executable selects and reports the initial
+RNG state on the qualified fresh point-release path. Default mode reproduces
+the pristine logical outputs. The original source and RNG algorithms remain
+unchanged outside the versioned initialization-only patch. See the
+[stochastic identity contract and execution evidence](oracle-stochastic-identity-11.2.md).
+
 ## ECMWF binary32 full-level pressure (#314)
 
 Canonical hybrid geometry averages adjacent A and B coefficients before

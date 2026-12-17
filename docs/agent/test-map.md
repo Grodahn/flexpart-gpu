@@ -250,6 +250,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 Choose the artifact contract being changed.
 
 - Reference selection (#317): `python scripts/test_oracle_reference.py` (explicit target/active/historical selection, wrong version/commit, missing pin and stale run-reference controls; identity only).
+- Original stochastic identity (#323): `python scripts/test_oracle_seedable_release.py` and the [35-invocation qualification experiment](../oracle-stochastic-identity-11.2.md#reproduction-and-handoff). Original execution identity only.
 - Reference inventory (#319): `python scripts/reference_inventory.py` (lock: coverage, consumers, reference identity, ownership and scan receipt) and `python scripts/test_reference_inventory.py` (missing artifact/consumer, duplicate ownership, invalid identity, historical relabel and stale receipt controls). Refresh with `render`/`receipt` only after updating the owning family.
 - Focused wrapper: `python scripts/test_agent_validation.py`.
 - Input equivalence: `python scripts/corpus/test_audit_corpus_inputs.py`.

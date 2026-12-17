@@ -1,0 +1,16 @@
+{
+  "issue": 323,
+  "control": "wrong pristine checkout revision",
+  "command": [
+    "python",
+    "scripts/oracle_release_build.py",
+    "verify-release",
+    "--oracle-checkout",
+    "C:/dev/flexpart"
+  ],
+  "actual_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+  "expected_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "exit_code": 1,
+  "error": "oracle checkout is at the wrong revision",
+  "log_sha256": "a3d845c4796fd8fb6e5c5ce8932c9b8bbc8d1d00598243b92742ee07e14635a2"
+}

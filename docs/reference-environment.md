@@ -161,8 +161,7 @@ The overall #53 attribution is `PARTIAL` because the run contains only
 the oracle. The qualification applies to building and executing the
 original model. Downstream issues can select their own existing synthetic
 case using the same command. Successful execution of another case records
-`ORACLE_EXECUTION_COMPLETED`. Issue #323 owns stochastic and seed
-qualification.
+`ORACLE_EXECUTION_COMPLETED`. Issue #323 provides the separate [11.2 stochastic identity qualification](oracle-stochastic-identity-11.2.md) and validation-only instrument.
 
 Historical replay uses the original 11.1 checkout and output layout.
 Point `FLEXPART_DIR` at that checkout when it is outside the sibling path.

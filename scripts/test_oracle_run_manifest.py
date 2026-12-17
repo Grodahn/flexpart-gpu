@@ -206,5 +206,8 @@ class OracleRunManifestTest(unittest.TestCase):
                 adapter_line(path)
 
 
+# Discover #324 retained-reference controls through the existing CI invocation.
+from test_check_corpus_reference_11_2 import ReferenceIntegrityTests
+
 if __name__ == "__main__":
     unittest.main()

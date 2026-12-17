@@ -119,7 +119,6 @@ jobs:
           test -s target/ci-gate/vertical-sampling/vertical-interface-w-production-oracle.json
           cargo test --test meteorology_contract
           python3 scripts/test_oracle_run_manifest.py
-          python3 scripts/test_check_corpus_reference_11_2.py
 
       - name: Clone pinned FLEXPART 11.1 oracle
         run: |

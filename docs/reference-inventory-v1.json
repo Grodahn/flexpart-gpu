@@ -4130,6 +4130,10 @@
         {
           "path": "scripts/software_wgpu_evidence.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/test_software_wgpu_evidence.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Relative/absolute bounds inside oracle-v1.json.",
@@ -6222,6 +6226,10 @@
         },
         {
           "path": "scripts/software_wgpu_evidence.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_software_wgpu_evidence.py",
           "role": "active"
         }
       ],

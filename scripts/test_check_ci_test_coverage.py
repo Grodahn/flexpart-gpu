@@ -49,8 +49,14 @@ class CoverageTests(unittest.TestCase):
         allocation = sum(text.count('cargo test --test release_allocation')
                          for text in self.workflows().values())
         self.assertEqual(allocation, 1)
+        # #344 retains the historical settling gate and adds one independent
+        # target-reference execution. The original reduction still applies
+        # to exactly its original selection.
+        settling = sum(text.count('cargo test --test settling_gpu')
+                       for text in self.workflows().values())
+        self.assertEqual(settling, 2)
         self.assertLess(result['after_invocations'] - 1 - temporal - deposition - resident
-                        - allocation, result['baseline_invocations'])
+                        - allocation - (settling - 1), result['baseline_invocations'])
 
     def test_missing_secondary_validation_cell_fails(self):
         texts = self.workflows()

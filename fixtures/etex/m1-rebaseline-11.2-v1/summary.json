@@ -1,0 +1,245 @@
+{
+  "case_id": "M1-ERA5-DET-320",
+  "input_equivalence": {
+    "fields": {
+      "conversions.units_sign_coordinates": "equivalent",
+      "domain_grid": "equivalent",
+      "integration.timestep": "equivalent",
+      "integration.window": "equivalent",
+      "meteorology.candidate_transformation": "mismatch",
+      "meteorology.coverage": "equivalent",
+      "meteorology.identity": "equivalent",
+      "meteorology.oracle_transformation": "mismatch",
+      "output.windows": "equivalent",
+      "output_grid": "equivalent",
+      "physics.formulation": "equivalent",
+      "physics_switches": "equivalent",
+      "release.geometry": "equivalent",
+      "release.particle_count": "equivalent",
+      "release.species_inventory": "equivalent",
+      "release.timing": "equivalent",
+      "release.vertical_ref": "equivalent",
+      "representation_differences": "not_demonstrated",
+      "simulation_direction": "equivalent",
+      "species_physics_contract": "equivalent",
+      "vertical_coordinate": "equivalent"
+    },
+    "verdict": "INPUT_MISMATCH"
+  },
+  "issue": 325,
+  "reference_pin": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
+  "reference_version": "11.2",
+  "schema": "flexpart-gpu.m1-rebaseline-11.2-summary.v1",
+  "scientific_m1_verdict": "NOT_ACCEPTED",
+  "surfaces": {
+    "forward": {
+      "count": 18,
+      "first_outside_policy": null,
+      "max_abs_error": 1.5070399967953563e-06,
+      "outside_policy": 0,
+      "state": "PASS",
+      "surface": "#270 ordinary forward production replay (Petterssen predictor/corrector steps)"
+    },
+    "initializer": {
+      "count": 138,
+      "first_outside_policy": null,
+      "max_abs_error": 0.0001220703125,
+      "outside_policy": 0,
+      "state": "PASS",
+      "surface": "#272 shared-height initializer (138-slot shared AGL target, column [44, 0])"
+    },
+    "native_geometry": {
+      "first_outside_policy": null,
+      "quantities": {
+        "center_agl": {
+          "count": 5069,
+          "max_abs_error": 0.00390625,
+          "outside_policy": 0
+        },
+        "center_asl": {
+          "count": 5069,
+          "max_abs_error": 0.00390625,
+          "outside_policy": 0
+        },
+        "center_pressure": {
+          "count": 5069,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "interface_agl": {
+          "count": 5106,
+          "max_abs_error": 0.0078125,
+          "outside_policy": 0
+        },
+        "interface_asl": {
+          "count": 5106,
+          "max_abs_error": 0.0078125,
+          "outside_policy": 0
+        },
+        "interface_pressure": {
+          "count": 5106,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "surface_pressure": {
+          "count": 37,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "terrain": {
+          "count": 37,
+          "max_abs_error": 7.62939453125e-06,
+          "outside_policy": 0
+        }
+      },
+      "state": "PASS"
+    },
+    "petterssen_x": {
+      "count": 8,
+      "first_outside_policy": null,
+      "max_abs_error": 2.6542693376541138e-08,
+      "outside_policy": 0,
+      "state": "PASS",
+      "surface": "#284/#286 stage-local regional X increments (8 predictor/corrector stages)"
+    },
+    "prepared_wind": {
+      "first_outside_policy": {
+        "absolute_error": 1.2889504432678223e-06,
+        "candidate": 0.025370663031935692,
+        "limit": 1.253706630319357e-06,
+        "member": "1994102321",
+        "original": 0.025369374081492424,
+        "original_fortran_slot": 40,
+        "quantity": "shared_w",
+        "signed_error": 1.2889504432678223e-06,
+        "slot": 39,
+        "within_policy": false,
+        "x": 24,
+        "y": 20
+      },
+      "quantities": {
+        "geometric_w": {
+          "count": 1656,
+          "max_abs_error": 8.195638656616211e-08,
+          "outside_policy": 0
+        },
+        "native_u": {
+          "count": 1644,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "native_v": {
+          "count": 1644,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "omega": {
+          "count": 1656,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "shared_u": {
+          "count": 1656,
+          "max_abs_error": 2.288818359375e-05,
+          "outside_policy": 0
+        },
+        "shared_v": {
+          "count": 1656,
+          "max_abs_error": 2.6226043701171875e-05,
+          "outside_policy": 2
+        },
+        "shared_w": {
+          "count": 1656,
+          "max_abs_error": 7.264316082000732e-06,
+          "outside_policy": 100
+        },
+        "u10": {
+          "count": 12,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "v10": {
+          "count": 12,
+          "max_abs_error": 0.0,
+          "outside_policy": 0
+        },
+        "x_slope_w": {
+          "count": 1632,
+          "max_abs_error": 7.264316082000732e-06,
+          "outside_policy": 90
+        },
+        "y_slope_w": {
+          "count": 1632,
+          "max_abs_error": 1.816311851143837e-06,
+          "outside_policy": 54
+        },
+        "zero_slope_w": {
+          "count": 1656,
+          "max_abs_error": 3.725290298461914e-07,
+          "outside_policy": 0
+        }
+      },
+      "state": "FAIL"
+    },
+    "same_point": {
+      "count": 24,
+      "first_outside_policy": null,
+      "max_abs_error": 1.430511474609375e-06,
+      "outside_policy": 0,
+      "state": "PASS",
+      "surface": "#281 same-point canonical wind sampling (8 frozen queries, 24 components)"
+    },
+    "trajectory": {
+      "first_observed_difference": {
+        "lane": 0,
+        "matches_frozen_281_control": true,
+        "operation": "current_pbl_wind_sample",
+        "same_f32_query": true,
+        "step": 1,
+        "wind_delta_m_s": [
+          4.76837158203125e-07,
+          2.9802322387695312e-08,
+          -3.637978807091713e-12
+        ]
+      },
+      "max_horizontal_m_by_step": [
+        0.00037487559716661763,
+        0.000687138083698959,
+        0.001645837444844743,
+        0.0006411777191578462
+      ],
+      "policy": "DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE",
+      "scoring_owner": "#292",
+      "statistics_all_particle_steps": {
+        "east_m": {
+          "max": 0.0016360438437090265,
+          "mean_abs": 0.0007739625448268177
+        },
+        "horizontal_m": {
+          "max": 0.001645837444844743,
+          "mean_abs": 0.0008372572112170415
+        },
+        "north_m": {
+          "max": 0.0005029001581276401,
+          "mean_abs": 0.000204183886030809
+        },
+        "position_m": {
+          "max": 0.0016458376949507493,
+          "mean_abs": 0.0008372579708530856
+        },
+        "vertical_m": {
+          "max": 1.7620623111724854e-06,
+          "mean_abs": 8.805072866380215e-07
+        }
+      },
+      "verdicts": {
+        "boundary_and_termination": "PASS",
+        "hardware_gpu_execution": "PASS",
+        "mass_conservation": "PASS",
+        "meteorological_sampling": "PASS",
+        "reproducibility": "PASS"
+      }
+    }
+  }
+}

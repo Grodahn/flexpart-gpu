@@ -1,0 +1,75 @@
+{
+  "rows": [
+    {
+      "comparison": "bytes",
+      "harness_lock": "fixtures/etex/m1-wind-decision-v1/frozen-trace.txt",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/trajectory/frozen-trace.txt",
+      "role": "original stage trace (#281 queries, #288 stage positions and winds)"
+    },
+    {
+      "comparison": "bytes",
+      "harness_lock": "fixtures/etex/m1-wind-decision-v1/native-particles.json",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/trajectory/native-particles.json",
+      "role": "original native particle export (#288)"
+    },
+    {
+      "comparison": "bytes",
+      "harness_lock": "fixtures/etex/m1-petterssen-x-v1/update-xy.txt",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/petterssen-x/update-xy.txt",
+      "role": "original #284 update-xy increments (#286)"
+    },
+    {
+      "comparison": "bytes",
+      "harness_lock": "fixtures/interpolation/shared-height-initializer-v1/oracle-output.sha256.txt",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/initializer/oracle-output.sha256.txt",
+      "role": "initializer output lock (#272 default selection)"
+    },
+    {
+      "comparison": "output hashes ['1994102321.uv.f32', '1994102400.uv.f32', '1994102403.uv.f32', '1994102406.uv.f32', 'oracle.txt']; the 11.2 probe executable differs by design",
+      "harness_lock": "fixtures/etex/petterssen-v1/oracle-outputs.sha256.txt",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/petterssen/oracle-outputs.sha256.txt",
+      "role": "reference heights and native U/V read by admit_sources (#281/#286/#288/#293/#294)"
+    },
+    {
+      "comparison": "cases and pressure_representation",
+      "harness_lock": "fixtures/etex/eta-w-handoff-v1/handoff-manifest.json",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/eta-w/handoff-manifest.json",
+      "role": "#264 typed snapshot/motion admission (candidate input)"
+    },
+    {
+      "comparison": "per-member ('fort.15', 'surface.grib', 'complete.grib', 'complete.float32') and flux digests; 11.2 reader state PASS",
+      "harness_lock": "fixtures/etex/reader-envelope-v1/comparison.json",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/reader/comparison.json",
+      "role": "#266 reader source lineage (candidate input admission)"
+    },
+    {
+      "comparison": "staged_options_sha256",
+      "harness_lock": "fixtures/etex/m1-oracle-preflight-v1.json",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/preflight-11.2.json",
+      "role": "staged physical options (SPECIES_024 consumed by #288)"
+    },
+    {
+      "comparison": "per-member ['bilinear_cells', 'slope_neighbors_only', 'initializer_columns', 'geometry_cells', 'valid_time_epoch_seconds'] and ['native_centers_top_down', 'native_interfaces_top_down', 'shared_target_slots_bottom_up', 'grid']",
+      "harness_lock": "fixtures/etex/m1-native-geometry-v1/support.json",
+      "identical": true,
+      "reference_11_2": "m1-reference-11.2-v1/geometry/support.json",
+      "role": "#293/#294 observation cells read by the candidate harnesses"
+    },
+    {
+      "comparison": "#324 successor rule: equal except case_id and execution_profile",
+      "harness_lock": "fixtures/corpus/cases/M1-ERA5-DET-277.json",
+      "identical": true,
+      "reference_11_2": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+      "role": "physical case declaration (release, window, physics, domain)"
+    }
+  ],
+  "schema": "flexpart-gpu.m1-rebaseline-lock-identity.v1"
+}

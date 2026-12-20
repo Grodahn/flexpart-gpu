@@ -1,0 +1,47 @@
+{
+  "artifacts": {
+    "candidate/execution.json": "b1ef39faf602e27acd67029a392df5717c0b188a5fbad2b4a1fb297d77f66aba",
+    "candidate/forward-270.json": "67b79e610f30b67e106eb1de8ea42bcd022dd5494302c495657a7d47c1868a08",
+    "candidate/geometry-293.json": "2a9460a413c0cfddcf4089912bfe183d37372e4c582dcdd74bddddfabe121fc8",
+    "candidate/initializer-272-observation.json": "2c8c7859928aa6168a4df7f6abafd52758f7c456b589d9e5d512b2b2ea0d5205",
+    "candidate/initializer-272.json": "625f9332b689e12a5ea8ae518d9cb730d37452936098657fe06100502dd3f8bf",
+    "candidate/petterssen-x-286.json": "9acaa8c4307c2fd4fad114c9dda4887ee0c96d8c195c9b31be1809d62ebf34a2",
+    "candidate/same-point-281.json": "e02ba224bdcf348da08d615b7e6668697487619b3a9fe250725596636266124f",
+    "candidate/trajectory-288-repeat.json": "c93013b982f199c481adcd41a31012beb391f7d38bf44ad67026fc25770a772d",
+    "candidate/trajectory-288.json": "e66e9ec61dcbf90a4ce7e5a86d1c634c1a491763a56a8bcdd2130c7eed47a613",
+    "candidate/wind-294-candidate.json": "9153c59ab822247c1b486dad26947f90748c7f4eb60ccde0928824ebdc863dd2",
+    "candidate/wind-294-repeat-candidate.json": "513485a6807a52aff53bf79c94481aee346545de5b730e30a86659155cd5965c",
+    "comparison/forward.json": "ed66ba62218dedc78ee6da9bebecad8382f6315d3d59c127db84d25653f686e9",
+    "comparison/gpu-evidence.json": "37a05c1280150faf9f8a8c9b0bfdaffa75c7315e679f6178ea296d238947d06e",
+    "comparison/impact-314.json": "ad9fbbf59247a036d43b8c45cef30703895db883bbeaf1043e56e8cdfc9902a6",
+    "comparison/initializer.json": "bab1264e3129f921f30282738cbfacc633dd7b622ec8e51d9d36a44fca4e4a73",
+    "comparison/lock-identity.json": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb",
+    "comparison/native-geometry/comparison.json": "af08a5c8b985100697bf166c7af9fc5c9f095f12a5d1d58cee81330ab1f84c90",
+    "comparison/native-geometry/points.zip": "cf1f276687d0679c8b2496b92d7c94efad677a991d273be4a8068321e127a3dd",
+    "comparison/petterssen-x.json": "47dadc81d4509dbff8c431027c41adfd9de366b9076e0c77c3b27694d1cb1adc",
+    "comparison/prepared-wind/comparison.json": "011e793900630788b38c86796cf9f7d202e0a6b188861b0e717ef81dac7636b8",
+    "comparison/prepared-wind/exceedances.csv": "7b40fcd6237afc5afe093d1133b92cbd439124348fde952f472cfb3743d8583b",
+    "comparison/prepared-wind/observations.zip": "2471c455940e17e7f4eb936021e87882891fe190f49b9af38aeba7a68bcffe2a",
+    "comparison/same-point.json": "255c938a42383a3bb59429da0e492638dd13ea42ad9572d699f250ce5dd1a22e",
+    "comparison/trajectory.json": "0a3b24706f50a5eb1d9463500e149003998ae21e57f865fac888d0a125a8314e",
+    "input-equivalence.json": "5b4e4b6a035b50b833c9aeaa8f79944931861aed6733d82e6bd2e22ea64916f0",
+    "run-manifest.json": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f",
+    "summary.json": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
+  },
+  "case_id": "M1-ERA5-DET-320",
+  "evidence_level": "paired FLEXPART-11.2 oracle field checks and production-path diagnostic trajectory on real hardware",
+  "input_equivalence_verdict": "INPUT_MISMATCH",
+  "issue": 325,
+  "reference": {
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
+  "schema": "flexpart-gpu.m1-rebaseline-11.2-handoff.v1",
+  "scientific_m1_verdict": "NOT_ACCEPTED"
+}

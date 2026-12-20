@@ -1,0 +1,132 @@
+{
+  "count": 8,
+  "exact": 2,
+  "first_outside_policy": null,
+  "harness_state": "PASS",
+  "historical_11_1": {
+    "max_absolute_error_grid_intervals": {
+      "corrector": 2.6542693376541138e-08,
+      "predictor": 1.4901161193847656e-08
+    },
+    "scope": "pre-#314 11.1 receipt, context only"
+  },
+  "max_abs_error": 2.6542693376541138e-08,
+  "max_error_in_limit_units": 0.008847564458847046,
+  "outside_policy": 0,
+  "policy": {
+    "absolute_grid_intervals": 3e-06,
+    "owner": "#284/#286"
+  },
+  "rows": [
+    {
+      "gpu_dx": 0.20882417261600494,
+      "ipart": 1,
+      "itime": 0,
+      "limit": 3e-06,
+      "original_dx": 0.20882417261600494,
+      "remaining_signed_error": 0.0,
+      "scale_only_signed_error": 0.0,
+      "signed_error_grid_intervals": 0.0,
+      "stage": "predictor",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": -0.0011321455240249634,
+      "ipart": 1,
+      "itime": 0,
+      "limit": 3e-06,
+      "original_dx": -0.0011321494821459055,
+      "remaining_signed_error": 3.8815985564655264e-09,
+      "scale_only_signed_error": 7.652238565025726e-11,
+      "signed_error_grid_intervals": 3.958120942115784e-09,
+      "stage": "corrector",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": 0.20658975839614868,
+      "ipart": 1,
+      "itime": 900,
+      "limit": 3e-06,
+      "original_dx": 0.20658977329730988,
+      "remaining_signed_error": 1.3025786671505557e-08,
+      "scale_only_signed_error": -2.7926947865353213e-08,
+      "signed_error_grid_intervals": -1.4901161193847656e-08,
+      "stage": "predictor",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": -0.0009585022926330566,
+      "ipart": 1,
+      "itime": 900,
+      "limit": 3e-06,
+      "original_dx": -0.0009585086372680962,
+      "remaining_signed_error": 6.344635039567947e-09,
+      "scale_only_signed_error": -0.0,
+      "signed_error_grid_intervals": 6.344635039567947e-09,
+      "stage": "corrector",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": 0.2046905755996704,
+      "ipart": 1,
+      "itime": 1800,
+      "limit": 3e-06,
+      "original_dx": 0.2046905755996704,
+      "remaining_signed_error": -1.383438963387107e-08,
+      "scale_only_signed_error": 1.383438963387107e-08,
+      "signed_error_grid_intervals": 0.0,
+      "stage": "predictor",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": -0.004026055335998535,
+      "ipart": 1,
+      "itime": 1800,
+      "limit": 3e-06,
+      "original_dx": -0.004026028793305159,
+      "remaining_signed_error": -2.6270600861355575e-08,
+      "scale_only_signed_error": -2.7209251518556243e-10,
+      "signed_error_grid_intervals": -2.6542693376541138e-08,
+      "stage": "corrector",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": 0.19660544395446777,
+      "ipart": 1,
+      "itime": 2700,
+      "limit": 3e-06,
+      "original_dx": 0.19660545885562897,
+      "remaining_signed_error": 1.1673124689082215e-08,
+      "scale_only_signed_error": -2.657428588292987e-08,
+      "signed_error_grid_intervals": -1.4901161193847656e-08,
+      "stage": "predictor",
+      "within_policy": true
+    },
+    {
+      "gpu_dx": -0.004054069519042969,
+      "ipart": 1,
+      "itime": 2700,
+      "limit": 3e-06,
+      "original_dx": -0.004054090473800898,
+      "remaining_signed_error": 2.0680789969418356e-08,
+      "scale_only_signed_error": 2.739679594299105e-10,
+      "signed_error_grid_intervals": 2.0954757928848267e-08,
+      "stage": "corrector",
+      "within_policy": true
+    }
+  ],
+  "surface": "#284/#286 stage-local regional X increments (8 predictor/corrector stages)",
+  "worst": {
+    "gpu_dx": -0.004026055335998535,
+    "ipart": 1,
+    "itime": 1800,
+    "limit": 3e-06,
+    "original_dx": -0.004026028793305159,
+    "remaining_signed_error": -2.6270600861355575e-08,
+    "scale_only_signed_error": -2.7209251518556243e-10,
+    "signed_error_grid_intervals": -2.6542693376541138e-08,
+    "stage": "corrector",
+    "within_policy": true
+  },
+  "x_scaling": "stage_local_latitude"
+}

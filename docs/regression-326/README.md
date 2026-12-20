@@ -48,7 +48,10 @@ reports are retained and audited by the existing software-WGSL aggregator.
 The original flagged verifier is itself hashed by the #322 receipts;
 the v3 successor auditor is the effective current binding and the original
 source verifier remains available for historical replay. The 11.1 transport
-CI original-run steps remain available. Target source checks use matrix v2.
+CI original-run steps remain available. The protected fresh-original technical
+gate explicitly sets the historical transport reference for that step; its
+pre-existing commands and evidence assertions are preserved. Target source
+checks use matrix v2.
 
 To replay settling explicitly use `FLEXPART_GPU_SETTLING_REFERENCE=11.1`
 (or `11.2`, the settling test's default). For transport production replay

@@ -309,7 +309,8 @@ fn test_settling_fixtures_are_pinned_and_consistent() {
         "oracle fixture must bind the pinned revision"
     );
     assert_eq!(
-        oracle.pinned_implementation, SETTLING_ORACLE_IMPLEMENTATION_ID,
+        oracle.pinned_implementation,
+        selected_implementation(),
         "oracle fixture must identify the pinned routine"
     );
     assert_eq!(

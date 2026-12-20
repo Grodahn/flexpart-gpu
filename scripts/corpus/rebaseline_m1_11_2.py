@@ -260,6 +260,11 @@ def harness_environment(output, staged, name):
     return env | specific
 
 
+def passed_tests(text):
+    """Count passed tests from libtest summaries; test names interleave with --nocapture output."""
+    return sum(int(count) for count in re.findall(r"^test result: ok\. (\d+) passed;", text, re.MULTILINE))
+
+
 def execute(args):
     output = args.output.resolve()
     staged = load(output / "stage.json")
@@ -270,7 +275,7 @@ def execute(args):
     logs.mkdir(parents=True, exist_ok=args.resume)
     records = load(candidate / "execution.json")["harnesses"] if args.resume else {}
     for name, selector, ignored in HARNESSES:
-        if name in records and records[name]["exit_code"] == 0:
+        if name in records and records[name]["exit_code"] == 0 and records[name]["passed_tests"] == 1:
             continue
         command = ["cargo", "test", *selector[:-1], selector[-1], "--", "--exact", "--nocapture",
                    "--test-threads=1", *(["--ignored"] if ignored else [])]
@@ -285,7 +290,7 @@ def execute(args):
         text = log.read_text(encoding="utf-8", errors="replace")
         executables = [Path(match.group("path")) for match in EXECUTABLE.finditer(text)]
         records[name] = {"command": command, "exit_code": exit_code, "log": log.relative_to(output).as_posix(),
-                         "log_sha256": digest(log), "passed_tests": len(re.findall(r"\.\.\. ok\b", text)),
+                         "log_sha256": digest(log), "passed_tests": passed_tests(text),
                          "executable": str(executables[-1]) if executables else None,
                          "executable_sha256": digest(ROOT / executables[-1]) if executables else None,
                          "environment": {key: env[key] for key in sorted(env)

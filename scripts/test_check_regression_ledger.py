@@ -27,13 +27,18 @@ class RegressionLedgerTests(unittest.TestCase):
         self.plan = {"schema": ledger.PLAN_SCHEMA, "campaign": 326, "issue": 344,
                      "obligations": [self.obligation]}
         self.write(self.directory / "plan-344.json", self.plan)
-        self.row = {**self.obligation, "candidate_revision": "a" * 40, "verdict": "PASS",
+        self.summary = self.directory / "run-summary.json"
+        self.write(self.summary, {"campaign": 326, "issue": 344, "schema_version": 1,
+                                  "runs": {"test": {"command": "cargo test", "exit_code": 0, "candidate_revision": "a"*40}}})
+        self.row = {**self.obligation, "candidate_revision": "a" * 40, "verdict": "PASS", "run_ids": ["test"],
                     "original": {"version": "none", "revision": None, "receipt": None,
                                  "artifacts": [self.artifact]},
                     "metrics": {"residual": 0}, "evidence": [self.artifact],
                     "reproduce": "cargo test", "triage": None}
         self.result = {"schema": ledger.SCHEMA, "campaign": 326, "issue": 344,
-                       "plan_sha256": ledger.digest(self.directory / "plan-344.json"), "candidate_revision": "a" * 40,
+                       "plan_sha256": ledger.digest(self.directory / "plan-344.json"), "candidate_revisions": ["a" * 40],
+                       "run_summary": {"path": self.summary.relative_to(self.root).as_posix(),
+                                       "sha256": ledger.digest(self.summary)},
                        "rows": [self.row]}
         self.store_result()
 
@@ -55,7 +60,28 @@ class RegressionLedgerTests(unittest.TestCase):
 
     def test_mixed_candidate_rejected(self):
         self.row['candidate_revision'] = 'b' * 40
-        self.fails('mixes candidate')
+        self.fails('mixes undeclared candidate')
+
+    def test_failed_execution_cannot_pass(self):
+        self.write(self.summary, {"campaign": 326, "issue": 344, "schema_version": 1,
+                                  "runs": {"test": {"command": "cargo test", "exit_code": 1, "candidate_revision": "a"*40}}})
+        self.result["run_summary"]["sha256"] = ledger.digest(self.summary)
+        self.fails("refers to failed execution")
+
+    def test_committed_physics_package(self):
+        self.assertEqual(ledger.check(package=344)["coverage"], "PASS")
+
+    def test_committed_target_cannot_use_historical_or_wrong_revision(self):
+        actual = ledger.read(ledger.ROOT / "docs/regression-326/result-344.json")
+        inventory = ledger.read(ledger.ROOT / "docs/reference-inventory-v1.json")
+        row = next(r for r in actual["rows"] if r["family"] == "PHYS-SETTLING-035-V2")
+        family = next(f for f in inventory["families"] if f["id"] == row["family"])
+        for patch, reason in (({"version": "11.1"}, "wrong original version"),
+                              ({"revision": "0"*40}, "wrong original revision")):
+            original = {**row["original"], **patch}
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, reason):
+                ledger.validate_reference(ledger.ROOT, family, original, "PASS")
+
 
     def test_missing_result_rejected(self):
         self.result["rows"] = []

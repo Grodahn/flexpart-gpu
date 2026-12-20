@@ -226,6 +226,50 @@
       "level": "production_path",
       "policy": "Injection/exit/corrector-exit analytical budgets through current production route",
       "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "serial-library-suite",
+      "level": "test_infrastructure",
+      "policy": "Serial broad Cargo test must exit successfully; isolated production matrices retain their own verdicts."
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-hardware-1-0",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-hardware-0-1",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-software-0-0",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets"
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-software-1-0",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets"
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-software-0-1",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets"
     }
   ]
 }

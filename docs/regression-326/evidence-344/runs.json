@@ -1,0 +1,916 @@
+{
+  "campaign": 326,
+  "issue": 344,
+  "schema_version": 1,
+  "candidate_revisions": [
+    "45dbadea2da927efc282e4c84ae3f35fae27359d",
+    "5c850b1d993bc4bae29a80127c61b3ecc27d6f53"
+  ],
+  "candidate_revision_note": "45dbade is the tested adoption code. 5c850b1 only repairs the historical fixture assertion; production, shaders, input and comparison logic are unchanged.",
+  "technical_notes": {
+    "#305": "closed; all-target Clippy exited 0 (existing warnings retained)",
+    "#306": "Known hardware precipitation temporal arithmetic discrepancy outside the admitted physics families; broad test aborted before this test.",
+    "#307": "serial test threads used; no concurrency claim",
+    "top_negative_retry": "Initial test subprocess inherited an incomplete GIT_CONFIG_VALUE_0 environment. The explicit tested source revision resolves that technical issue; 24 negative controls passed.",
+    "historical_settling_retry": "Initial historical fixture assertion was hardcoded to 11.2; corrected and 8/8 hardware replay tests passed on 5c850b1.",
+    "#347": "Serial broad library access violation at transport-top after earlier tests; follow-up owns attribution and supported test policy.",
+    "#348": "All three isolated requested-WARP deposition configurations exited 0xc0000005, including unchanged baseline 0/0. Three hardware configurations pass."
+  },
+  "runs": {
+    "settling-hardware": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "FLEXPART_GPU_REQUIRE_SETTLING=1 WGPU_BACKEND=vulkan FLEXPART_GPU_SETTLING_REFERENCE=11.2 cargo test --test settling_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/settling-hardware.log",
+        "sha256": "e1c733d6b85f55dd3fd179f6e6d1c806f3ec3fc659147bf980fc1587c8d596bd",
+        "bytes": 1608
+      },
+      "output_tail": [
+        "test test_settling_fixtures_are_pinned_and_consistent ... ok",
+        "test test_settling_gpu_matches_pinned_oracle ... ok",
+        "test test_settling_invalid_inputs_fail_closed ... ok",
+        "test test_settling_unwritten_output_fails_closed ... ok",
+        "test test_settling_velocity_alone_does_not_remove_mass ... ok",
+        "",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/settling-hardware.json",
+        "sha256": "5f4fd4b28538becf5facd8c10e72865a5969fe5b350e82847e3e44f94603612b"
+      }
+    },
+    "settling-historical": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "FLEXPART_GPU_REQUIRE_SETTLING=1 WGPU_BACKEND=vulkan FLEXPART_GPU_SETTLING_REFERENCE=11.1 cargo test --test settling_gpu -- --nocapture --test-threads=1",
+      "exit_code": 101,
+      "log": {
+        "retained_path": "target/issue-344/settling-historical.log",
+        "sha256": "4b53eb4f1f0819a18d9b1ad73cd09d1bc5e40e871e8ec2d8fd63dde7609ff08a",
+        "bytes": 2047
+      },
+      "output_tail": [
+        "failures:",
+        "",
+        "failures:",
+        "    test_settling_fixtures_are_pinned_and_consistent",
+        "",
+        "test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.45s",
+        "",
+        "error: test failed, to rerun pass `--test settling_gpu`"
+      ]
+    },
+    "settling-software": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "FLEXPART_GPU_REQUIRE_SETTLING=1 FLEXPART_GPU_SOFTWARE=1 WGPU_BACKEND=dx12 FLEXPART_GPU_SETTLING_REFERENCE=11.2 cargo test --test settling_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/settling-software.log",
+        "sha256": "9216f04ff63ae97cd6a4155ccca2617ab9914d9884760e5f6b70e7bdc0c81e71",
+        "bytes": 1508
+      },
+      "output_tail": [
+        "test test_settling_fixtures_are_pinned_and_consistent ... ok",
+        "test test_settling_gpu_matches_pinned_oracle ... ok",
+        "test test_settling_invalid_inputs_fail_closed ... ok",
+        "test test_settling_unwritten_output_fails_closed ... ok",
+        "test test_settling_velocity_alone_does_not_remove_mass ... ok",
+        "",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.38s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/settling-software.json",
+        "sha256": "8b69a091a2db18e28e089ed43719bda61bfb01d73696b5ed146956a15c307d09"
+      }
+    },
+    "mass-analytical": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "cargo test --test mass_ledger -- --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/mass-analytical.log",
+        "sha256": "f5f7843c6f75b2be4ae41600aad618a19f9c213f5ea87d55e26f3765a1967c50",
+        "bytes": 1516
+      },
+      "output_tail": [
+        "test test_mass_ledger_analytical_transitions_close_per_species_and_total ... ok",
+        "test test_mass_ledger_malformed_or_incomplete_run_is_rejected ... ok",
+        "test test_mass_ledger_small_local_errors_cannot_cancel_between_species ... ok",
+        "test test_mass_ledger_small_unobserved_transfers_fail_despite_large_stock ... ok",
+        "test test_mass_ledger_wrong_phase_and_losses_fail_at_first_observation ... ok",
+        "",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        ""
+      ]
+    },
+    "deposition-inventory": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "cargo test --test deposition_meteorology_inventory -- --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/deposition-inventory.log",
+        "sha256": "0ee56df9ee84069929dbeeec146f810d5464bebb213a65bc2efdcac9dce37295",
+        "bytes": 1507
+      },
+      "output_tail": [
+        "test test_deposition_forcing_surface_is_inventoried ... ok",
+        "test test_deposition_inventory_binding_parser_rejects_hidden_resources ... ok",
+        "test test_deposition_inventory_canonical_fields_exist ... ok",
+        "test test_deposition_inventory_matches_kernel_bindings ... ok",
+        "test test_deposition_inventory_rows_have_status_and_linked_blockers ... ok",
+        "",
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        ""
+      ]
+    },
+    "mass-production": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::meteorology::advection_production_tests::test_forward_mass_ledger_production -- --exact --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/mass-production.log",
+        "sha256": "aff825b64bf7b39bbd8a09b35b9fe42acea6a8b09b59acb31bb0c10d0405cc9f",
+        "bytes": 2146
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "Forward ledger relative errors by species and total: [6.020670841447993e-8, 1.6255813620811256e-8, 3.2898667367101226e-8]",
+        "test gpu::meteorology::advection_production_tests::test_forward_mass_ledger_production ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 11.07s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/mass-production.json",
+        "sha256": "10b75b5c7a43ebdd481c6f8dcdad90cf1a8d3f983a1b2f42c632eca3c71bc0aa"
+      },
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/raw/forward-mass-ledger/report.json",
+        "sha256": "10b75b5c7a43ebdd481c6f8dcdad90cf1a8d3f983a1b2f42c632eca3c71bc0aa",
+        "bytes": 47317
+      }
+    },
+    "deposition-production": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/deposition-production.log",
+        "sha256": "3d5a0e9a0e90cdf4aae6aee0c6489f60172d2f10eb138097109d99acc1173968",
+        "bytes": 2073
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "DEPOSITION-METEOROLOGY-114: canonical production deposition boundary and atomic failure passed on hardware_gpu",
+        "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 2.53s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/deposition-production.json",
+        "sha256": "3bd27d9b5d5bf6591b330f42804809900dbfb5c7d5f112e2912cc6c21c45926c"
+      },
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/raw/deposition-meteorology/report-hardware_gpu.json",
+        "sha256": "3bd27d9b5d5bf6591b330f42804809900dbfb5c7d5f112e2912cc6c21c45926c",
+        "bytes": 5242
+      }
+    },
+    "top-0-0": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix -- --exact --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-0-0.log",
+        "sha256": "6e8ea22789bee5231e5f2f62202caae7854b5b821117a225a249d3dee0cc1d73",
+        "bytes": 2089
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "TRANSPORT-TOP-198: both real drivers, 56 exact projections, 8 trajectory diagnostics (#204), 8 settling requests rejected (#203)",
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 96.21s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
+        "sha256": "fc71eccb076fe21fdb2eac0345b5fc8647060b61e8bdecbdb26549d1229e1c3b"
+      }
+    },
+    "top-audit-0-0": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --hardware",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-audit-0-0.log",
+        "sha256": "cd2b6f3a09f379c7ec8fed2c5fd4b331ef7c2ebd5bc66e085f9bb198323be3f1",
+        "bytes": 808
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"validation_level\": \"real_driver_advection_stage\", \"candidate_revision\": \"45dbadea2da927efc282e4c84ae3f35fae27359d\", \"reference_revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\", \"flagged_advance_rows\": 64, \"lifecycle\": {\"success\": \"PASS\", \"fatal_atomicity\": \"PASS\", \"two_step\": \"PASS\", \"inactive_tail\": \"PASS\"}, \"ordinary_advance_rows\": 64, \"exact_projection_rows\": 56, \"trajectory_diagnostic_rows\": 8, \"rejected_settling_rows\": 8, \"f64_only_push_probes\": \"EXCLUDED_UNREPRESENTABLE\", \"comparison\": \"boundary/action and exact f32 projection for scenarios 1-7; scenario 8 has no trajectory verdict (#204)\", \"scientific_verdict\": \"BOUNDARY_ACTION_VERIFIED_TRAJECTORY_PARITY_NOT_ESTABLISHED\", \"candidate_report_sha256\": \"9f4163263f90b1e26f61bc30e47fc7ae5cd1d799e824fac9138dd5f15bacf7ce\"}"
+      ],
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/raw/transport-top/validation-0-compaction-0/report.json",
+        "sha256": "9f4163263f90b1e26f61bc30e47fc7ae5cd1d799e824fac9138dd5f15bacf7ce",
+        "bytes": 4022308
+      },
+      "comparison": {
+        "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
+        "sha256": "fc71eccb076fe21fdb2eac0345b5fc8647060b61e8bdecbdb26549d1229e1c3b"
+      },
+      "raw_input_and_device_artifacts": {
+        "directory": "target/issue-344/raw/transport-top/validation-0-compaction-0",
+        "count": 266,
+        "binding": "Each row's input_file/input_sha256 and device_file/device_sha256 in raw candidate report; verified by existing auditor.",
+        "candidate_executable_sha256": "56dede03f8632aba88676c6d0f066a9251d30ad177d6e2c0697925ffc44b436c"
+      }
+    },
+    "top-1-0": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=1 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix -- --exact --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-1-0.log",
+        "sha256": "bedbf492e1f3cdbfe575ece0101b501bd89df1b8151fcede4d2cd1be88bc903e",
+        "bytes": 2089
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "TRANSPORT-TOP-198: both real drivers, 56 exact projections, 8 trajectory diagnostics (#204), 8 settling requests rejected (#203)",
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 93.50s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/top-1-0-comparison.json",
+        "sha256": "0ef368a016fd38c3201250b1eb66ed3b3d4b86006e2d7d76a3821e9588f55e8c"
+      }
+    },
+    "top-audit-1-0": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-1-compaction-0/report.json --hardware",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-audit-1-0.log",
+        "sha256": "fe0bf1087cf6850bd0e935e9a7f9f03e93b6ea494f79a61c8c04b678b0bc338a",
+        "bytes": 808
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"validation_level\": \"real_driver_advection_stage\", \"candidate_revision\": \"45dbadea2da927efc282e4c84ae3f35fae27359d\", \"reference_revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\", \"flagged_advance_rows\": 64, \"lifecycle\": {\"success\": \"PASS\", \"fatal_atomicity\": \"PASS\", \"two_step\": \"PASS\", \"inactive_tail\": \"PASS\"}, \"ordinary_advance_rows\": 64, \"exact_projection_rows\": 56, \"trajectory_diagnostic_rows\": 8, \"rejected_settling_rows\": 8, \"f64_only_push_probes\": \"EXCLUDED_UNREPRESENTABLE\", \"comparison\": \"boundary/action and exact f32 projection for scenarios 1-7; scenario 8 has no trajectory verdict (#204)\", \"scientific_verdict\": \"BOUNDARY_ACTION_VERIFIED_TRAJECTORY_PARITY_NOT_ESTABLISHED\", \"candidate_report_sha256\": \"31d50564599cc5005815656336de9a4972125acba117b85ad395e2a7eff6f90b\"}"
+      ],
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/raw/transport-top/validation-1-compaction-0/report.json",
+        "sha256": "31d50564599cc5005815656336de9a4972125acba117b85ad395e2a7eff6f90b",
+        "bytes": 4022308
+      },
+      "comparison": {
+        "path": "docs/regression-326/evidence-344/top-1-0-comparison.json",
+        "sha256": "0ef368a016fd38c3201250b1eb66ed3b3d4b86006e2d7d76a3821e9588f55e8c"
+      },
+      "raw_input_and_device_artifacts": {
+        "directory": "target/issue-344/raw/transport-top/validation-1-compaction-0",
+        "count": 266,
+        "binding": "Each row's input_file/input_sha256 and device_file/device_sha256 in raw candidate report; verified by existing auditor.",
+        "candidate_executable_sha256": "56dede03f8632aba88676c6d0f066a9251d30ad177d6e2c0697925ffc44b436c"
+      }
+    },
+    "top-0-1": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=1 cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix -- --exact --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-0-1.log",
+        "sha256": "e13e4c5142a3ef0ec2cbc7ea0c085e306db9c24a0edf911fe3219e7e94ecabe9",
+        "bytes": 2090
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "TRANSPORT-TOP-198: both real drivers, 56 exact projections, 8 trajectory diagnostics (#204), 8 settling requests rejected (#203)",
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 102.35s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/top-0-1-comparison.json",
+        "sha256": "b3ae3435352ed5e8068654238f953732100018d06d0e432a6475f60ff6ad4e7a"
+      }
+    },
+    "top-audit-0-1": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-1/report.json --hardware",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-audit-0-1.log",
+        "sha256": "2d1e40e6b810d5c2e921c4616d6b197da13569dd3e37069edfb2971e373a039d",
+        "bytes": 808
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"validation_level\": \"real_driver_advection_stage\", \"candidate_revision\": \"45dbadea2da927efc282e4c84ae3f35fae27359d\", \"reference_revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\", \"flagged_advance_rows\": 64, \"lifecycle\": {\"success\": \"PASS\", \"fatal_atomicity\": \"PASS\", \"two_step\": \"PASS\", \"inactive_tail\": \"PASS\"}, \"ordinary_advance_rows\": 64, \"exact_projection_rows\": 56, \"trajectory_diagnostic_rows\": 8, \"rejected_settling_rows\": 8, \"f64_only_push_probes\": \"EXCLUDED_UNREPRESENTABLE\", \"comparison\": \"boundary/action and exact f32 projection for scenarios 1-7; scenario 8 has no trajectory verdict (#204)\", \"scientific_verdict\": \"BOUNDARY_ACTION_VERIFIED_TRAJECTORY_PARITY_NOT_ESTABLISHED\", \"candidate_report_sha256\": \"87651cc2871242cad4aa48ec2d84844dd812245859ec11ee05e41d10507d3d93\"}"
+      ],
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/raw/transport-top/validation-0-compaction-1/report.json",
+        "sha256": "87651cc2871242cad4aa48ec2d84844dd812245859ec11ee05e41d10507d3d93",
+        "bytes": 4022308
+      },
+      "comparison": {
+        "path": "docs/regression-326/evidence-344/top-0-1-comparison.json",
+        "sha256": "b3ae3435352ed5e8068654238f953732100018d06d0e432a6475f60ff6ad4e7a"
+      },
+      "raw_input_and_device_artifacts": {
+        "directory": "target/issue-344/raw/transport-top/validation-0-compaction-1",
+        "count": 266,
+        "binding": "Each row's input_file/input_sha256 and device_file/device_sha256 in raw candidate report; verified by existing auditor.",
+        "candidate_executable_sha256": "56dede03f8632aba88676c6d0f066a9251d30ad177d6e2c0697925ffc44b436c"
+      }
+    },
+    "top-negative": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/test_check_transport_top.py",
+      "exit_code": 1,
+      "log": {
+        "retained_path": "target/issue-344/top-negative.log",
+        "sha256": "a73c55572743007e38c27a75bf335ecac05fdd36c926f8be72456b227068ba4d",
+        "bytes": 35659
+      },
+      "output_tail": [
+        "  File \"C:\\Users\\Andre\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\subprocess.py\", line 571, in run",
+        "    raise CalledProcessError(retcode, process.args,",
+        "subprocess.CalledProcessError: Command '['git', 'rev-parse', 'HEAD']' returned non-zero exit status 128.",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 24 tests in 22.849s",
+        "",
+        "FAILED (errors=20)"
+      ]
+    },
+    "fmt": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "cargo fmt --all -- --check",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/fmt.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "output_tail": []
+    },
+    "clippy": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "cargo clippy --all-targets",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/clippy.log",
+        "sha256": "baccb995e99f66965212155731d76c342041085833c7089030718864179847ba",
+        "bytes": 351874
+      },
+      "output_tail": [
+        "818 |                 &vec![0.0; 11],",
+        "    |                 ^^^^^^^^^^^^^^ help: you can use a slice directly: `&[0.0; 11]`",
+        "    |",
+        "    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.98.0/index.html#useless_vec",
+        "    = note: `#[warn(clippy::useless_vec)]` implied by `#[warn(clippy::all)]`",
+        "",
+        "warning: `flexpart-gpu` (lib test) generated 699 warnings (370 duplicates) (run `cargo clippy --fix --lib -p flexpart-gpu --tests -- ` to apply 29 suggestions)",
+        "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 31.12s"
+      ]
+    },
+    "cargo-test-serial": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=vulkan cargo test -- --test-threads=1",
+      "exit_code": -1073741819,
+      "log": {
+        "retained_path": "target/issue-344/cargo-test-serial.log",
+        "sha256": "c4299f62c30090884d4463104d0150b639d1b833753e34b12521ea27afba72ad",
+        "bytes": 12970
+      },
+      "output_tail": [
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::petterssen_x_tests::test_m1_x_frozen_input_controls ... ok",
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::test_m1_deterministic_ground_control ... ok",
+        "error: test failed, to rerun pass `--lib`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)",
+        "note: test exited abnormally; to see the full output pass --no-capture to the harness.",
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix ... "
+      ],
+      "triage": {
+        "first_stage": "serial libtest process entering transport-top matrix",
+        "classification": "technical_test",
+        "owner_issue": 347,
+        "reason": "STATUS_ACCESS_VIOLATION, isolated matrix and all paired auditors pass; cause unresolved."
+      }
+    },
+    "physics-index": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/oracle_physics_index.py check",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/physics-index.log",
+        "sha256": "00926263ad74ea75e1f158dbe9fd32e5ec632ce0095952919a0e0e742985cbf6",
+        "bytes": 285
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"successors\": [\"PHYS-SETTLING-035-V2\", \"PHYS-TOP-180-V3\", \"PHYS-TOP-213-V3\", \"PHYS-STOP-203-V2\", \"PHYS-LEDGER-038-V2\", \"PHYS-DEPO-INV-114-V2\"], \"not_regenerated\": [\"PHYS-PREC-204\"], \"index_sha256\": \"6215a3d90ded884bbfb030e003b3705cc84867d4768adf23bd899c0d57b7aaa6\"}"
+      ]
+    },
+    "inventory": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/reference_inventory.py check",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/inventory.log",
+        "sha256": "225e4dd117114ec5836cc11f3c785443a7cfa9ae11c11b28b6782707aaadbd0d",
+        "bytes": 240
+      },
+      "output_tail": [
+        "{\"classifications\": {\"ANALYTICAL_UNCHANGED\": 3, \"BLOCKED\": 2, \"HISTORICAL_ONLY\": 3, \"INDEPENDENT_REFERENCE_UNCHANGED\": 16, \"REGENERATE\": 41, \"REGENERATED\": 23, \"REQUIRES_CONTRACT\": 4}, \"families\": 92, \"scope_files\": 844, \"status\": \"PASS\"}"
+      ]
+    },
+    "settling-audit-v2": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/generate_settling_oracle_v2.py --audit",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/settling-audit-v2.log",
+        "sha256": "639dc1c3fb0223dc196b8b6be702c5cb96d6734a10650eaeb9d2d6973a050607",
+        "bytes": 66
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"audit\": \"settling oracle v2 (FLEXPART 11.2)\"}"
+      ]
+    },
+    "settling-audit-v1": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/generate_settling_oracle.py --audit",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/settling-audit-v1.log",
+        "sha256": "17540e58807b7e853018f6b9d79837a537d16e058b3ad53ceaae3074c2966c76",
+        "bytes": 31
+      },
+      "output_tail": [
+        "settling fixture audit passed"
+      ]
+    },
+    "settling-controls": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python -m unittest discover -s scripts -p 'test_generate_settling_oracle*.py'",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/settling-controls.log",
+        "sha256": "e45c6f298bbe51d992978adaa4b6470c9f84e6f411684a00eca4b24f7388a9f5",
+        "bytes": 321
+      },
+      "output_tail": [
+        "...............",
+        "----------------------------------------------------------------------",
+        "Ran 15 tests in 0.387s",
+        "",
+        "OK",
+        "settling replay matched 32 rows byte-for-byte, sha256=1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48; C:\\Users\\Andre\\AppData\\Local\\Temp\\tmp3ghxv3ww\\target\\settling-oracle\\replay.json"
+      ]
+    },
+    "top-original": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-original.log",
+        "sha256": "887878e5263c99e63947a214b91b74f1c48085e7af5e48a66cd0996861885eb3",
+        "bytes": 718
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"fixture\": \"fixtures/transport/top-boundary-v3\", \"push_cases\": 24, \"direct_advance_cases\": 72, \"flagged_advance_cases\": 64, \"original_builds\": 2, \"legacy_comparison\": {\"direct-180\": {\"legacy_fixture\": \"fixtures/transport/top-boundary-v1\", \"legacy_revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\", \"raw_bytes_identical\": {\"output.txt\": true}, \"decoded_science_identical\": true}, \"flagged-213\": {\"legacy_fixture\": \"fixtures/transport/top-boundary-v2\", \"legacy_revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\", \"raw_bytes_identical\": {\"output.txt\": true, \"output-unwrapped.txt\": true}, \"decoded_science_identical\": true}}, \"scientific_verdict\": \"GENUINE_ORIGINAL_ROUTINE_ONLY_NO_GPU_PARITY\"}"
+      ]
+    },
+    "historical-flagged": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/verify_flagged_top_boundary_oracle.py --fixture fixtures/transport/top-boundary-v2",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/historical-flagged.log",
+        "sha256": "75333c3910c7acd84ceb12fb7d3fc17690592d638b829063c9221047a25ff326",
+        "bytes": 335
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"advance_cases\": 64, \"original_builds\": 2, \"v1_unchanged\": true, \"raw_output_sha256\": \"427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b\", \"decoded_report_sha256\": \"36c84838cc45b7c040231cbea3e0f783ff6596f6a55e5414cf7e5447acd4c33c\", \"scientific_verdict\": \"GENUINE_ORIGINAL_ROUTINE_ONLY_NO_GPU_PARITY\"}"
+      ]
+    },
+    "stop-contract": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/check_settling_stop_contract.py --matrix docs/research/settling-stop-203-matrix-v2.json --checkout <qualified-11.2-checkout>",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/stop-contract.log",
+        "sha256": "c995721f55687b1fff952330efb621b57f892d4d33c89bff96307b1b4b952c3e",
+        "bytes": 221
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"schema_version\": 2, \"cases\": 25, \"required_cases\": 19, \"referenced_oracle_rows\": 310, \"owners\": 22, \"source_anchors_checked\": 23, \"scientific_verdict\": \"CONTRACT_ONLY_NO_SETTLING_OR_TRANSPORT_PARITY\"}"
+      ]
+    },
+    "stop-controls": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/transport/test_check_settling_stop_contract.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/stop-controls.log",
+        "sha256": "6bf743d256bb096cb53f35ebfb0b638e73eee296257c7910f433e5fdebab1396",
+        "bytes": 435
+      },
+      "output_tail": [
+        "                                       [--checkout CHECKOUT]",
+        "                                       [--allow-missing-checkout]",
+        "check_settling_stop_contract.py: error: --checkout is required unless --allow-missing-checkout is given",
+        ".................................",
+        "----------------------------------------------------------------------",
+        "Ran 34 tests in 3.655s",
+        "",
+        "OK"
+      ]
+    },
+    "ledger-crosswalk": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/check_mass_ledger_reference.py --version v2 --repository <qualified-11.2-checkout>",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ledger-crosswalk.log",
+        "sha256": "e5fb8b90faf88b9c4fbc42a04965b23c604f9439a5c5e4f49d153bc9866385a6",
+        "bytes": 129
+      },
+      "output_tail": [
+        "{\"status\": \"source_crosswalk_verified\", \"version\": \"v2\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\", \"anchors\": 27}"
+      ]
+    },
+    "source-retrace": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/oracle_source_retrace.py audit",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/source-retrace.log",
+        "sha256": "8f824073d189fe06b8d4c201d25dd2d32b01fdb64d256929a91be11b93a7207b",
+        "bytes": 288
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"report\": \"fixtures/oracle-11.2/physics-source-retrace-v1.json\", \"counts\": {\"PHYS-LEDGER-038\": {\"UNCHANGED\": 24, \"MOVED\": 3, \"CHANGED\": 0}, \"PHYS-STOP-203\": {\"UNCHANGED\": 18, \"MOVED\": 4, \"CHANGED\": 1}, \"PHYS-DEPO-INV-114\": {\"UNCHANGED\": 16, \"MOVED\": 5, \"CHANGED\": 2}}}"
+      ]
+    },
+    "inventory-controls": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python -m unittest discover -s scripts -p test_reference_inventory.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/inventory-controls.log",
+        "sha256": "37cec3cd8ad63340daefce4a20d2142728cd9e53a4684ea7631bd09e17caa090",
+        "bytes": 151
+      },
+      "output_tail": [
+        "..............................................",
+        "----------------------------------------------------------------------",
+        "Ran 46 tests in 52.541s",
+        "",
+        "OK"
+      ]
+    },
+    "ledger-controls": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python -m unittest discover -s scripts -p test_check_regression_ledger.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ledger-controls.log",
+        "sha256": "2a1c2e564ae5b11c2f1198171698bc35c70f789dabd11f74668329ae0ef5ed41",
+        "bytes": 114
+      },
+      "output_tail": [
+        "..........",
+        "----------------------------------------------------------------------",
+        "Ran 10 tests in 0.172s",
+        "",
+        "OK"
+      ]
+    },
+    "ci-coverage": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/check_ci_test_coverage.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ci-coverage.log",
+        "sha256": "8cd7c79f2809889e5dad091f3b9ac1aecdbc498fee7fe59b34b72de24ac1ac70",
+        "bytes": 208
+      },
+      "output_tail": [
+        "{\"after_invocations\": 50, \"baseline_invocations\": 40, \"driver_configuration_cells\": 31, \"forward_invocations\": [12, 4], \"full_forward_targets\": [6, 2], \"state\": \"PASS\", \"total_with_retained_gate\": [45, 55]}"
+      ]
+    },
+    "ci-audit": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/software_wgpu_evidence.py audit",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ci-audit.log",
+        "sha256": "ccdae90b0324c77fd49833acf150e7f625bb222ea3b0a625e3d38dd11f0b1113",
+        "bytes": 76
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"domains\": [\"gpu-meteorology\", \"gpu-transport-physics\"]}"
+      ]
+    },
+    "ci-controls": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python -m unittest discover -s scripts -p test_software_wgpu_evidence.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ci-controls.log",
+        "sha256": "e143ebe9f3d4c775d3c9c00744ff528193a816f00d077429dc09867a72207aee",
+        "bytes": 130
+      },
+      "output_tail": [
+        "..........................",
+        "----------------------------------------------------------------------",
+        "Ran 26 tests in 1.430s",
+        "",
+        "OK"
+      ]
+    },
+    "provenance-controls": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "python scripts/test_oracle_run_manifest.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/provenance-controls.log",
+        "sha256": "e331dcadbc6fe1c19180725ece3c1d31e2aaae637776ddd881b06fab47d68abe",
+        "bytes": 188
+      },
+      "output_tail": [
+        "....................................................................................",
+        "----------------------------------------------------------------------",
+        "Ran 84 tests in 7.807s",
+        "",
+        "OK"
+      ]
+    },
+    "top-negative-retry": {
+      "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "command": "FLEXPART_GPU_CANDIDATE_REVISION=45dbadea2da927efc282e4c84ae3f35fae27359d FLEXPART_GPU_TRANSPORT_TOP_EVIDENCE=target/issue-344/raw/transport-top/validation-0-compaction-0 python scripts/transport/test_check_transport_top.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-negative-retry.log",
+        "sha256": "1067521157a148f97e1e652bd45eb364963854dc642312bf7cd880bfdeb2edee",
+        "bytes": 130
+      },
+      "output_tail": [
+        "........................",
+        "----------------------------------------------------------------------",
+        "Ran 24 tests in 133.128s",
+        "",
+        "OK"
+      ]
+    },
+    "settling-historical-retry": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "FLEXPART_GPU_REQUIRE_SETTLING=1 WGPU_BACKEND=vulkan FLEXPART_GPU_SETTLING_REFERENCE=11.1 cargo test --test settling_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/settling-historical-retry.log",
+        "sha256": "3680ed9cc9f8e595d313bb995e1e821c4b5e8278daa7cc3456dc3bab594ff2c8",
+        "bytes": 1564
+      },
+      "output_tail": [
+        "test test_settling_fixtures_are_pinned_and_consistent ... ok",
+        "test test_settling_gpu_matches_pinned_oracle ... ok",
+        "test test_settling_invalid_inputs_fail_closed ... ok",
+        "test test_settling_unwritten_output_fails_closed ... ok",
+        "test test_settling_velocity_alone_does_not_remove_mass ... ok",
+        "",
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.04s",
+        ""
+      ],
+      "report": {
+        "path": "docs/regression-326/evidence-344/settling-historical-retry.json",
+        "sha256": "41a4a47f16e66181955e8c7e5f8a22a9c62777324511245aeb529a103a0fc6d9"
+      }
+    },
+    "deposition-hardware-1-0": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=1 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/deposition-hardware-1-0.log",
+        "sha256": "7e6320730b3b2cfc773f5c11de2288f0c87ab1f66da491eddf018526b3ae8d59",
+        "bytes": 2073
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "DEPOSITION-METEOROLOGY-114: canonical production deposition boundary and atomic failure passed on hardware_gpu",
+        "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 5.01s",
+        ""
+      ],
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/deposition-hardware-1-0.json",
+        "sha256": "5e7454caccd37e8636bc8f2a06b39037a1d112e64253ab569da1aab2978554bc",
+        "bytes": 5242
+      },
+      "report": {
+        "path": "docs/regression-326/evidence-344/deposition-hardware-1-0.json",
+        "sha256": "5e7454caccd37e8636bc8f2a06b39037a1d112e64253ab569da1aab2978554bc"
+      }
+    },
+    "deposition-hardware-0-1": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=1 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/deposition-hardware-0-1.log",
+        "sha256": "fce5072c35e28253240061c1fbb8addf02cd185d2c8c09af3564750c1d469368",
+        "bytes": 2073
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "DEPOSITION-METEOROLOGY-114: canonical production deposition boundary and atomic failure passed on hardware_gpu",
+        "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 5.47s",
+        ""
+      ],
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/deposition-hardware-0-1.json",
+        "sha256": "64fdc467374f8b6c2b8c5391f4a696cd08270b0be2e2e4cec9c9bc78e2ad7ea6",
+        "bytes": 5242
+      },
+      "report": {
+        "path": "docs/regression-326/evidence-344/deposition-hardware-0-1.json",
+        "sha256": "64fdc467374f8b6c2b8c5391f4a696cd08270b0be2e2e4cec9c9bc78e2ad7ea6"
+      }
+    },
+    "deposition-software-0-0": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=dx12 FLEXPART_GPU_SOFTWARE=1 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+      "exit_code": -1073741819,
+      "log": {
+        "retained_path": "target/issue-344/deposition-software-0-0.log",
+        "sha256": "24fa89a89fc3e75427e8d3f2319ad32e5ce3e5d42f724c5b1fe452f240459160",
+        "bytes": 2150
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "error: test failed, to rerun pass `--lib`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe gpu::meteorology::deposition_production_tests --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)",
+        "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... "
+      ]
+    },
+    "deposition-software-1-0": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=dx12 FLEXPART_GPU_SOFTWARE=1 FLEXPART_GPU_VALIDATION=1 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+      "exit_code": -1073741819,
+      "log": {
+        "retained_path": "target/issue-344/deposition-software-1-0.log",
+        "sha256": "38df6e7caa036a7111087fe2a8544e1f1f6f404010d4130cd72a05c6d184c333",
+        "bytes": 2150
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "error: test failed, to rerun pass `--lib`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe gpu::meteorology::deposition_production_tests --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)",
+        "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... "
+      ]
+    },
+    "deposition-software-0-1": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=dx12 FLEXPART_GPU_SOFTWARE=1 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=1 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+      "exit_code": -1073741819,
+      "log": {
+        "retained_path": "target/issue-344/deposition-software-0-1.log",
+        "sha256": "9d348c37da906f88f49e26036975d904647114bc63469dfe266c39b1032f3841",
+        "bytes": 2150
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "error: test failed, to rerun pass `--lib`",
+        "",
+        "Caused by:",
+        "  process didn't exit successfully: `C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe gpu::meteorology::deposition_production_tests --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)",
+        "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... "
+      ]
+    },
+    "top-historical": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.1 FLEXPART_GPU_TRANSPORT_TOP_EVIDENCE=target/issue-344/raw/transport-top-historical cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix -- --exact --nocapture --test-threads=1",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-historical.log",
+        "sha256": "27722e77b315289211220bf5b9ae98b87ed207e2799b0a272d2746535eba9606",
+        "bytes": 2090
+      },
+      "output_tail": [
+        "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+        "",
+        "running 1 test",
+        "TRANSPORT-TOP-198: both real drivers, 56 exact projections, 8 trajectory diagnostics (#204), 8 settling requests rejected (#203)",
+        "test gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix ... ok",
+        "",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 542 filtered out; finished in 143.42s",
+        ""
+      ]
+    },
+    "top-historical-audit": {
+      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "command": "python scripts/transport/check_transport_top.py --reference 11.1 --report target/issue-344/raw/transport-top-historical/report.json --hardware",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/top-historical-audit.log",
+        "sha256": "dc5a05bf81646d4ff2e519be72cb9063983f9b30ff46e6a231a3efe3035e88d1",
+        "bytes": 808
+      },
+      "output_tail": [
+        "{\"state\": \"PASS\", \"validation_level\": \"real_driver_advection_stage\", \"candidate_revision\": \"5c850b1d993bc4bae29a80127c61b3ecc27d6f53\", \"reference_revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\", \"flagged_advance_rows\": 64, \"lifecycle\": {\"success\": \"PASS\", \"fatal_atomicity\": \"PASS\", \"two_step\": \"PASS\", \"inactive_tail\": \"PASS\"}, \"ordinary_advance_rows\": 64, \"exact_projection_rows\": 56, \"trajectory_diagnostic_rows\": 8, \"rejected_settling_rows\": 8, \"f64_only_push_probes\": \"EXCLUDED_UNREPRESENTABLE\", \"comparison\": \"boundary/action and exact f32 projection for scenarios 1-7; scenario 8 has no trajectory verdict (#204)\", \"scientific_verdict\": \"BOUNDARY_ACTION_VERIFIED_TRAJECTORY_PARITY_NOT_ESTABLISHED\", \"candidate_report_sha256\": \"263a4bc376e1cf8a4e9bbc3184c4edc7ffc7cb484430403bd2aa1c301e5ffc09\"}"
+      ],
+      "comparison": {
+        "path": "docs/regression-326/evidence-344/top-historical-comparison.json",
+        "sha256": "236f94fdb8af6f7608a0168c41ce4be971b9ca87e681d1d67fc4fcccf51174cd"
+      },
+      "raw_candidate_report": {
+        "retained_path": "target/issue-344/raw/transport-top-historical/report.json",
+        "sha256": "263a4bc376e1cf8a4e9bbc3184c4edc7ffc7cb484430403bd2aa1c301e5ffc09",
+        "bytes": 4022308
+      }
+    }
+  },
+  "baseline": {
+    "candidate_revision": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
+    "command": "WGPU_BACKEND=vulkan cargo test --lib -- --test-threads=1",
+    "exit_code": -1073741819,
+    "first_observed_failure": "gpu::meteorology::advection_production_tests::test_production_forward_backward_resident_petterssen_atomicity",
+    "log": {
+      "retained_path": "target/issue-344-baseline-lib.log",
+      "sha256": "a2997a5d47b9a691eea6ca16c284aedf48d316c57dd571c085d2feb5b290e04e",
+      "bytes": 11162
+    },
+    "output_tail": [
+      "test gpu::meteorology::advection_production_tests::test_forward_interior_time_deferred_failure_and_top_boundary ... ok",
+      "test gpu::meteorology::advection_production_tests::test_forward_mass_ledger_production ... ok",
+      "error: test failed, to rerun pass `--lib`",
+      "",
+      "Caused by:",
+      "  process didn't exit successfully: `C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)",
+      "note: test exited abnormally; to see the full output pass --no-capture to the harness.",
+      "test gpu::meteorology::advection_production_tests::test_production_forward_backward_resident_petterssen_atomicity ... "
+    ],
+    "owner_issue": 347,
+    "conclusion": "Unchanged main also reproduces a serial library process access violation, at an earlier GPU production test. A common cause is not established.",
+    "checkout": "issue-344-baseline/flexpart-gpu (detached main)"
+  },
+  "baseline_deposition_warp": {
+    "candidate_revision": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
+    "command": "WGPU_BACKEND=dx12 FLEXPART_GPU_SOFTWARE=1 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+    "exit_code": -1073741819,
+    "owner_issue": 348,
+    "checkout": "issue-344-baseline/flexpart-gpu (detached main)",
+    "log": {
+      "retained_path": "target/issue-344-baseline-deposition-warp.log",
+      "sha256": "dfd77af5a1d47a1e799fb95fbeec8ff4552236b384b1438aae8e2c21e049b3a7",
+      "bytes": 2150
+    },
+    "output_tail": [
+      "     Running unittests src\\lib.rs (C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe)",
+      "",
+      "running 1 test",
+      "error: test failed, to rerun pass `--lib`",
+      "",
+      "Caused by:",
+      "  process didn't exit successfully: `C:/dev/flexpart-gpu/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe gpu::meteorology::deposition_production_tests --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)",
+      "test gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction ... "
+    ]
+  }
+}

@@ -106,7 +106,7 @@ def validate_reference(root, family, original, verdict):
         artifact(root, record)
 
 
-def validate_row(root, row, check, family):
+def validate_row(root, row, check, family, runs):
     require(row["level"] == check["level"] and row["level"] in LEVELS, "wrong validation level")
     require(row["policy"] == check["policy"] and row["policy"], "wrong comparison policy")
     verdict = row["verdict"]
@@ -115,6 +115,14 @@ def validate_row(root, row, check, family):
     validate_reference(root, family, row["original"], verdict)
     require(isinstance(row["metrics"], dict), "metrics must be machine-readable")
     require(row["reproduce"] and isinstance(row["reproduce"], str), "missing reproduction command")
+    run_ids = row["run_ids"]
+    require(isinstance(run_ids, list) and run_ids and len(run_ids) == len(set(run_ids))
+            and all(run_id in runs for run_id in run_ids), "missing or duplicate run identity")
+    require(row["candidate_revision"] in {runs[run_id]["candidate_revision"] for run_id in run_ids},
+            "result candidate revision has no matching execution record")
+    if verdict == "PASS":
+        require(all(runs[run_id]["exit_code"] == 0 for run_id in run_ids),
+                "passing result refers to failed execution")
     evidence = row["evidence"]
     require(isinstance(evidence, list) and evidence, "missing evidence")
     for record in evidence:
@@ -182,12 +190,27 @@ def check(root=ROOT, package=None, require_pass=False):
         require(result["schema"] == SCHEMA and result["campaign"] == 326
                 and result["issue"] == issue and result["plan_sha256"] == digest(plan_path),
                 f"wrong result identity or stale plan {issue}")
+        artifact(root, result["run_summary"])
+        summary = read(root / result["run_summary"]["path"])
+        require(summary["campaign"] == 326 and summary["issue"] == issue
+                and summary["schema_version"] == 1, "wrong execution summary identity")
+        runs = summary["runs"]
+        require(isinstance(runs, dict) and runs, "missing execution reports")
+        for run in runs.values():
+            require(type(run["exit_code"]) is int and run["command"]
+                    and re.fullmatch(r"[0-9a-f]{40}", run["candidate_revision"]),
+                    "incomplete execution result")
+        revisions = result["candidate_revisions"]
+        require(isinstance(revisions, list) and revisions
+                and len(revisions) == len(set(revisions))
+                and all(re.fullmatch(r"[0-9a-f]{40}", revision) for revision in revisions),
+                "invalid candidate revision inventory")
         for row in result["rows"]:
-            require(row["candidate_revision"] == result["candidate_revision"],
-                    "result mixes candidate revisions")
+            require(row["candidate_revision"] in revisions,
+                    "result mixes undeclared candidate revisions")
             key = obligation_key(row)
             require(key in checks and key not in results, f"unexpected or duplicate result {key}")
-            validate_row(root, row, checks[key], families[key[0]])
+            validate_row(root, row, checks[key], families[key[0]], runs)
             results[key] = row
             counts[row["verdict"]] += 1
         require(set(checks) <= set(results), f"missing results {set(checks) - set(results)}")

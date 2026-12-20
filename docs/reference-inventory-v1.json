@@ -32,13 +32,18 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 844,
-    "tracked_scope_sha256": "0722df62d86f0ec92fbcbe42ffd53aa85cbcc62efed3475b62136fd773cba5d4",
+    "tracked_scope_files": 885,
+    "tracked_scope_sha256": "0a19465b0508f121e680ebf769325c51087664a1ccefa5023eebaa7e638936b4",
     "amendments": [
       {
         "issue": 322,
         "base_commit": "00d0e9e97be30532bf689fc183d401ceeec9c806",
         "change": "Added the REGENERATED successor families PHYS-SETTLING-035-V2, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2, PHYS-LEDGER-038-V2 and PHYS-DEPO-INV-114-V2 and infrastructure ORACLE-11-2-PHYSICS-REGENERATION; refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 333,
+        "base_commit": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
+        "change": "Added the REGENERATED successor families MET-SHH-118-V2, MET-INTW-186-V2 and MET-SFLUX-120-V2; refreshed the scope receipt for exactly those added files."
       }
     ]
   },
@@ -2921,12 +2926,20 @@
       ],
       "consumers": [
         {
+          "path": "scripts/interpolation/check_met_b_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/check_shared_height_gpu.py",
           "role": "active"
         },
         {
           "path": "scripts/interpolation/check_shared_height_query.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/test_shared_height_oracle.py",
@@ -2979,7 +2992,116 @@
         "Regenerate input/output/report as shared-height-v2 with 11.2 objects; consumers in transport-top (PHYS-TOP-180/213) must rebind explicitly."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-SHH-118-V2 (#333); planned consumer rebinding is #326/#327."
+    },
+    {
+      "id": "MET-SHH-118-V2",
+      "title": "FLEXPART 11.2 shared metric-height U/V and boundary-W oracle (shared-height-v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        333,
+        118
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged #118 driver was linked by the unchanged #80 harness against the qualified 11.2 objects and rerun on the unchanged v1 input; the raw output is byte-identical to 11.1 and every decoded record and the verdict equal v1. Reached 11.2 deltas are recorded per routine in report.json: the verttransform_ecmwf_windfields drhodz(nz) reorder is executed but not observed; the find_grid_* clamps, find_time_vars equal-memtime guard and nest test are inactive for this case.",
+      "artifacts": [
+        "fixtures/interpolation/shared-height-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_b_11_2.sh",
+        "scripts/interpolation/freeze_met_b_11_2.py",
+        "scripts/interpolation/w_production_oracle.sh",
+        "scripts/interpolation/prepare_w_production_oracle.py",
+        "scripts/interpolation/prepare_shared_height_oracle.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/interpolation/shared-height-v2/run_manifest.json"
+      },
+      "original_execution": "verttransform_init, verttransform_ecmwf_heights, verttransform_ecmwf_windfields and interpol_wind -> interpol_wind_meter (eta=no) from the #318 objects via scripts/oracle_routine_probe.py run with regenerate_met_b_11_2.sh; report packed with the unchanged v1 decoders and frozen by freeze_met_b_11_2.py with an oracle-only #53 manifest.",
+      "inputs": [
+        "fixtures/interpolation/shared-height-v1/input.txt"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_b_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Unchanged #80 velocity policy inside report.json; integrity by check_met_b_11_2.py (report re-derived from the raw output, manifest and recipe current, v1 immutable).",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to shared-height-v2; the transport-top drivers read its input.txt, which is byte-identical to v1. No tolerance change."
+      ],
+      "depends_on": [
+        "MET-SHH-118"
+      ],
+      "blockers": [],
+      "successor_of": "MET-SHH-118",
+      "planned_consumers": [
+        {
+          "path": "scripts/interpolation/check_shared_height_gpu.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_query.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/test_shared_height_oracle.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/provider/icon_eu_vertical_231.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/flagged_top_boundary_oracle.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/top_boundary_oracle.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/top_boundary_oracle_11_2.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/verify_top_boundary_oracle.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/icon_eu_vertical_geometry.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/support/shared_height.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-INTW-186",
@@ -3009,8 +3131,16 @@
       ],
       "consumers": [
         {
+          "path": "scripts/interpolation/check_met_b_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/shared_height_oracle.sh",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "historical"
         },
         {
           "path": "scripts/transport/shared_advection_evidence.py",
@@ -3035,7 +3165,85 @@
         "Regenerate interior-w-v2 (input/output/report/reproducibility) with 11.2 objects and two independent builds."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); planned consumer rebinding is #326/#327."
+    },
+    {
+      "id": "MET-INTW-186-V2",
+      "title": "FLEXPART 11.2 interior-column W slope oracle (interior-w-v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        333,
+        186
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged #186 four-control driver was linked against the qualified 11.2 objects and against two independent scratch compiles of the pinned source (objects byte-identical to the #318 receipt); all three runs give a raw output byte-identical to 11.1 and the unchanged verdict. Reached 11.2 deltas are recorded per routine in report.json: the verttransform_ecmwf_windfields drhodz(nz) reorder is executed but not observed; the find_grid_* clamps, find_time_vars equal-memtime guard and nest test are inactive for this case.",
+      "artifacts": [
+        "fixtures/interpolation/interior-w-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_b_11_2.sh",
+        "scripts/interpolation/freeze_met_b_11_2.py",
+        "scripts/interpolation/w_production_oracle.sh",
+        "scripts/interpolation/prepare_w_production_oracle.py",
+        "scripts/interpolation/prepare_interior_w_oracle.py",
+        "scripts/interpolation/prepare_shared_height_oracle.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/interpolation/interior-w-v2/run_manifest.json"
+      },
+      "original_execution": "verttransform_ecmwf_windfields interior slope controls and interpol_wind (eta=no) from the #318 objects (interior-w-v2/) and from two independent qualified-profile compiles (interior-w-v2/fresh-build-1/, fresh-build-2/), each with its own #53 manifest; reproducibility.json binds the three runs.",
+      "inputs": [
+        "fixtures/interpolation/interior-w-v1/input.txt"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_b_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Unchanged #80 velocity policy inside report.json plus the exact-byte reproducibility receipt; integrity by check_met_b_11_2.py.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to interior-w-v2 and its reproducibility receipt; shared_advection_evidence.py only adapts the unchanged driver source and rebuilds it on 11.2. No tolerance change."
+      ],
+      "depends_on": [
+        "MET-INTW-186"
+      ],
+      "blockers": [],
+      "successor_of": "MET-INTW-186",
+      "planned_consumers": [
+        {
+          "path": "scripts/interpolation/shared_height_oracle.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/transport/shared_advection_evidence.py",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/transport/test_shared_advection_evidence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/shared_height_w_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/support/interior_w.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-SFLUX-120",
@@ -3068,6 +3276,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/interpolation/check_met_b_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
           "role": "active"
         },
@@ -3090,7 +3302,81 @@
         "Regenerate surface-flux-temporal-v2 with 11.2 objects; keep flex_extract inputs."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-SFLUX-120-V2 (#333); planned consumer rebinding is #326/#327."
+    },
+    {
+      "id": "MET-SFLUX-120-V2",
+      "title": "FLEXPART 11.2 surface-flux time eligibility oracle (surface-flux-temporal-v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        333,
+        120
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged #120 driver was linked with the #120 link line against the qualified 11.2 objects and rerun on the unchanged flex_extract-convention declaration; the raw output is byte-identical to 11.1 and all 308 memory-slot records equal v1. The 11.2 find_grid_indices neighbour clamp acts on 36 of 77 queries (last grid line) with zero weight; the source trace is re-anchored to 11.2 with text-identical blocks.",
+      "artifacts": [
+        "fixtures/interpolation/surface-flux-temporal-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_b_11_2.sh",
+        "scripts/interpolation/freeze_met_b_11_2.py",
+        "scripts/interpolation/prepare_surface_flux_temporal_oracle.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json"
+      },
+      "original_execution": "find_grid_indices, find_grid_distances, find_time_vars, hor_interpol_4d and temporal_interpolation on windfields_mod memory slots from the #318 objects via scripts/oracle_routine_probe.py run with regenerate_met_b_11_2.sh; frozen by freeze_met_b_11_2.py with an oracle-only #53 manifest.",
+      "inputs": [
+        "fixtures/interpolation/surface-flux-temporal-v1/input.txt"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_b_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Unchanged #74/#89 temporal policy inside report.json; integrity by check_met_b_11_2.py.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326/#327): rebind the planned consumers to surface-flux-temporal-v2; flex_extract inputs and semantics unchanged. No tolerance change."
+      ],
+      "depends_on": [
+        "MET-SFLUX-120"
+      ],
+      "blockers": [],
+      "successor_of": "MET-SFLUX-120",
+      "planned_consumers": [
+        {
+          "path": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/surface_flux_temporal_gpu.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-PRECIP-MAP-202",
@@ -6768,7 +7054,10 @@
       "families": [
         "MET-SHH-118",
         "MET-INTW-186",
-        "MET-SFLUX-120"
+        "MET-SFLUX-120",
+        "MET-SHH-118-V2",
+        "MET-INTW-186-V2",
+        "MET-SFLUX-120-V2"
       ],
       "proof": "Versioned v2 fixtures with reproducibility receipts from two independent 11.2 builds.",
       "child_issue": 333

@@ -1,0 +1,114 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/surface-flux-temporal-v2/recipe.json": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5",
+      "fixtures/interpolation/surface-flux-temporal-v2/view.json": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+    },
+    "outputs": {
+      "fixtures/interpolation/surface-flux-temporal-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/interpolation/surface-flux-temporal-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/interpolation/surface-flux-temporal-v2/input.txt": "28f0cfaa4340a3889463f358fca88cc3a78f07552744cabfefd7519216953fad",
+      "fixtures/interpolation/surface-flux-temporal-v2/output.txt": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6",
+      "fixtures/interpolation/surface-flux-temporal-v2/report.json": "05e258798f1807e228a85efc8bbed210f71117513572efad093fad286aeff60c"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-SFLUX-120-V2",
+      "case_manifest_sha256": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/surface-flux-temporal-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-20T21:36:15Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-SFLUX-120-V2",
+      "case_manifest_sha256": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "93d1c9e780ca590b5ebadc6f8fabcea774f125d035839793a9c99244c48ddaf3",
+      "inputs_sha256": {
+        "fixtures/interpolation/surface-flux-temporal-v2/recipe.json": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5",
+        "fixtures/interpolation/surface-flux-temporal-v2/view.json": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+      },
+      "oracle_executable_sha256": "e014e436a35f41fb6263f8bb7e2b57d2613e45dfee542c55d9ad4375569d7bca",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/surface-flux-temporal-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/interpolation/surface-flux-temporal-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/interpolation/surface-flux-temporal-v2/input.txt": "28f0cfaa4340a3889463f358fca88cc3a78f07552744cabfefd7519216953fad",
+        "fixtures/interpolation/surface-flux-temporal-v2/output.txt": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6",
+        "fixtures/interpolation/surface-flux-temporal-v2/report.json": "05e258798f1807e228a85efc8bbed210f71117513572efad093fad286aeff60c"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/surface-flux-temporal-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "e014e436a35f41fb6263f8bb7e2b57d2613e45dfee542c55d9ad4375569d7bca",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/surface-flux-temporal-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "f05103198062f040509666f40d548127f0068bfcb9e079c5bd0d06695bcaa167",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

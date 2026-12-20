@@ -226,5 +226,9 @@ from test_regenerate_top_boundary_11_2 import TopBoundaryV3Tests  # noqa: E402
 sys.path.append(str(Path(__file__).resolve().parent / "corpus"))
 from test_m1_reference_11_2 import M1Reference112Tests  # noqa: E402
 
+# Discover the #333 (321-B) 11.2 reference integrity and negative controls the same way.
+sys.path.append(str(Path(__file__).resolve().parent / "interpolation"))
+from test_met_b_11_2 import MetB112NegativeControls, MetB112References  # noqa: E402
+
 if __name__ == "__main__":
     unittest.main()

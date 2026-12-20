@@ -1,0 +1,114 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/shared-height-v2/recipe.json": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3",
+      "fixtures/interpolation/shared-height-v2/view.json": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+    },
+    "outputs": {
+      "fixtures/interpolation/shared-height-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/interpolation/shared-height-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/interpolation/shared-height-v2/input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+      "fixtures/interpolation/shared-height-v2/output.txt": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2",
+      "fixtures/interpolation/shared-height-v2/report.json": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-SHH-118-V2",
+      "case_manifest_sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/shared-height-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-20T21:36:13Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-SHH-118-V2",
+      "case_manifest_sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "afde4817518a310f782f073b018863663700121ec6642841837477c1b4d9154c",
+      "inputs_sha256": {
+        "fixtures/interpolation/shared-height-v2/recipe.json": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3",
+        "fixtures/interpolation/shared-height-v2/view.json": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+      },
+      "oracle_executable_sha256": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/shared-height-v2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/interpolation/shared-height-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/interpolation/shared-height-v2/input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+        "fixtures/interpolation/shared-height-v2/output.txt": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2",
+        "fixtures/interpolation/shared-height-v2/report.json": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/shared-height-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/shared-height-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "527cabbf75c751a401c0272c69e990fd0c98b26851ddd05e7dddad0ca7958ace",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

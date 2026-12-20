@@ -1,0 +1,49 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "evidence_level": "original-routine",
+  "family": "MET-SHH-118-V2",
+  "inputs": {
+    "fixtures/interpolation/shared-height-v1/input.txt": "1ac750aa927d59cdc02e03dbdea589079f6d2c34"
+  },
+  "invocation": "w_production_oracle.sh with DRIVER=scripts/interpolation/shared_height_oracle.f90 and ORACLE_SRC=<view>/src on the unchanged v1 input",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged v1 case set"
+  ],
+  "probe_id": "MET-SHH-118-V2",
+  "producer": "scripts/interpolation/regenerate_met_b_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "211e0618114db139d6ff476f01df55938117c7f2",
+  "routines": [
+    "windfields_mod::alloc_fixedfields",
+    "windfields_mod::alloc_windfields",
+    "verttransform_mod::verttransform_init",
+    "verttransform_mod::verttransform_ecmwf_heights",
+    "verttransform_mod::verttransform_ecmwf_windfields",
+    "interpol_mod::interpol_wind",
+    "interpol_mod::find_ngrid_sp",
+    "interpol_mod::find_grid_indices",
+    "interpol_mod::find_grid_distances",
+    "interpol_mod::find_time_vars",
+    "interpol_mod::find_z_level_meters",
+    "interpol_mod::interpol_wind_meter",
+    "interpol_mod::find_vert_vars",
+    "interpol_mod::hor_interpol_4d",
+    "interpol_mod::vert_interpol",
+    "interpol_mod::temporal_interpolation"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/interpolation/prepare_shared_height_oracle.py": "4c5b2309a0f3708ab0237809ae386842a1d0052c",
+    "scripts/interpolation/prepare_w_production_oracle.py": "0d127becc64af9992375f58902684c839dbe7192",
+    "scripts/interpolation/regenerate_met_b_11_2.sh": "c6c096c8a0547beaac275c2ba50df71c3f6c0203",
+    "scripts/interpolation/shared_height_oracle.f90": "9d0f141456044fb9a208e257cccf27529378978b",
+    "scripts/interpolation/w_production_oracle.sh": "b7980152230d34305290072a1b648f49163d2b0e",
+    "scripts/oracle_build_cache.py": "ea552165ad11696d0dde878a28da526848f8bbea"
+  }
+}

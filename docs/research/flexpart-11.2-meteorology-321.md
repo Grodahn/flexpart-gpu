@@ -57,10 +57,10 @@ and the `eta=yes` routine `z_to_zeta` are outside the supported path.
 
 | 11.2 location | Change | Exercised by existing #321 case inputs | Owner of the consequence |
 | --- | --- | --- | --- |
-| `interpol_mod.f90:134-176` (`find_grid_indices`, `find_grid_distances`) | Indices clamped to `[0, nx-1]`/`[0, ny-1]`, `ixp`/`jyp` clamped, `ddx`/`ddy` clamped to `[0, 1]` | No: all #71 cases sample interior or periodic points; goldens are identical | Out-of-domain sampling semantics: follow-up (#326 routing) |
+| `interpol_mod.f90:134-176` (`find_grid_indices`, `find_grid_distances`) | Indices clamped to `[0, nx-1]`/`[0, ny-1]`, `ixp`/`jyp` clamped, `ddx`/`ddy` clamped to `[0, 1]` | No: all #71 cases sample interior or periodic points; goldens are identical. 321-B: the `ixp`/`jyp` clamp acts on 36 of 77 #120 surface-flux queries (last grid line, zero neighbour weight); raw output byte-identical | Out-of-domain sampling semantics: follow-up (#326 routing) |
 | `interpol_mod.f90:191-201` (`find_time_vars`) | `memtime(1) = memtime(2)` gives `dt1 = 0`, `dt2 = 1`, `dtt = 1` instead of a division by zero | No: the temporal case has distinct memory times | Last-field temporal semantics: follow-up |
 | `interpol_mod.f90:452-478` (`find_ngrid_*`) | Nest interior test divides the nest spacing by the mother spacing | No: no nested case exists | Nests are unsupported candidate input |
-| `verttransform_mod.f90:663-670` (`verttransform_ecmwf_windfields`) | `drhodz` at the top level is copied after, not before, the interior gradients | #333 shared-height outputs, if they include `drhodz` | 321-B |
+| `verttransform_mod.f90:663-670` (`verttransform_ecmwf_windfields`) | `drhodz` at the top level is copied after, not before, the interior gradients | Executed by the #118/#186 probes (321-B) but not observed: their records hold heights, U/V and W only; raw outputs byte-identical | #326: `drhodz` consumers (`src/wind/mod.rs`, `scripts/etex/prepare_gpu_meteo.py`; M1 production path #325) |
 | `verttransform_mod.f90` (`verttransform_ecmwf_polar`) | `cc2gll` uses `southpolemap` for the south pole | No: regional, non-polar cases only | Polar handling is unsupported candidate input |
 | `windfields_mod.f90:690-693` (`gridcheck_ecmwf`) | `nwz = nuvz + 1` always; 11.1 used `nwz = iwmax` unless the column was complete (upstream #83) | No: v1 inputs are full columns | Top-clipped ERA5 M1 input: #320 |
 | `windfields_mod.f90:2296-2301` (`readwind_ecmwf`) | Top half-level W set to zero when `iwmax = nwz - 1` | Full columns behave as in 11.1 | #320 for top-clipped input |
@@ -124,3 +124,78 @@ consumers exactly once:
 | `MET-ACC-075-V2` | 3 `rebind_artifact` (accumulation and member-mapping tests) |
 | `MET-WPROD-080-V2` | 9 `rebind_artifact` |
 | `MET-ERA5-OMEGA-257-V2` | 2 `rebind_artifact` (`src/io/era5_etex/native.rs`, `tests/era5_etex_decoder.rs`) |
+
+## 321-B results (#333)
+
+Producer: [`regenerate_met_b_11_2.sh`](../../scripts/interpolation/regenerate_met_b_11_2.sh),
+then [`freeze_met_b_11_2.py`](../../scripts/interpolation/freeze_met_b_11_2.py).
+Integrity check: [`check_met_b_11_2.py`](../../scripts/interpolation/check_met_b_11_2.py);
+negative controls: [`test_met_b_11_2.py`](../../scripts/interpolation/test_met_b_11_2.py),
+also discovered by the existing `scripts/test_oracle_run_manifest.py` CI entry.
+
+```bash
+build_status=target/oracle-11.2/build-status.json   # from oracle_release_build.py prepare
+bash scripts/interpolation/regenerate_met_b_11_2.sh "$build_status" target/oracle-11.2/met-b-run-N
+python scripts/interpolation/freeze_met_b_11_2.py target/oracle-11.2/met-b-run-N \
+  --legacy-checkout ../flexpart --flex-extract ../flex_extract   # new fixtures only
+python scripts/interpolation/check_met_b_11_2.py && python scripts/interpolation/test_met_b_11_2.py
+```
+
+The original probes `shared_height_oracle.f90`, `interior_w_oracle.f90` and
+`surface_flux_temporal_oracle.f90`, the #80 linking harness
+`w_production_oracle.sh` and the v1 packers are unchanged; v1 evidence binds
+their hashes. The 11.1 launchers rebuild FLEXPART with `makefile_gfortran`,
+which 11.2 no longer ships. `regenerate_met_b_11_2.sh` replaces only that
+step: it links the drivers against the receipt-verified #318 objects of a
+`oracle_routine_probe.py` view. For interior W it also compiles the pristine
+pinned source twice from scratch with the qualified profile (`src/makefile`,
+the receipt's make arguments and effective flags), each in its own container
+and scratch tree, and links the same driver against those objects. The
+freeze re-decodes every raw output with the unchanged v1 decoders and audits
+(`decode`, `investigate`, `audit`), compares every linked routine with the
+pristine 11.1 source, and writes one oracle-only #53 manifest per probe
+executable. A recipe whose driver, launcher, packer or input blob differs
+from the committed file is rejected as stale.
+
+| Family | 11.2 successor | Result |
+| --- | --- | --- |
+| `MET-SHH-118` | [`shared-height-v2/`](../../fixtures/interpolation/shared-height-v2/report.json) | Input and raw output byte-identical to v1; target heights, native/shared rows, all 9 query comparisons and the verdict `shared_grid_remapping_required_for_supported_route` unchanged |
+| `MET-INTW-186` | [`interior-w-v2/`](../../fixtures/interpolation/interior-w-v2/report.json) + [reproducibility](../../fixtures/interpolation/interior-w-v2/reproducibility.json) | Input and raw output byte-identical to v1; all 15 queries per control and the verdict `independent_x_y_interior_correction_verified` unchanged. Both independent builds compile all 87 objects/modules byte-identical to the #318 receipt, link a byte-identical probe executable and reproduce the raw output exactly |
+| `MET-SFLUX-120` | [`surface-flux-temporal-v2/`](../../fixtures/interpolation/surface-flux-temporal-v2/report.json) | Declared input equal to v1; raw output byte-identical; all 308 memory-slot records unchanged. Every cited 11.1 source block is text-identical in 11.2 and re-anchored (reader `windfields_mod.f90:2174-2209`, `sfcstress` 2371-2407, fallback 2411-2437, GRIB2 flux keys in `grib2_to_grib1_param` 4379-4386; `interpol_mod.f90` surface chain 702-742, hmix 1124-1163). The flex_extract pin and source hashes are unchanged |
+
+Reached 11.2 routine changes, recorded per routine in each report
+(`routine_crosswalk`, `semantic_changes`). No changed semantic alters a
+321-B output:
+
+| Routine | Probes | Active for the case | Consequence |
+| --- | --- | --- | --- |
+| `verttransform_ecmwf_windfields` (`drhodz(nz)` after the interior gradients) | #118, #186 | Executed, not observed (no `drhodz` output) | #326 routes it to the `drhodz` consumers |
+| `find_grid_indices` (`ixp`/`jyp` clamp) | all | #120 only: 36 of 77 queries on the last grid line, zero neighbour weight | #326 (boundary/out-of-domain sampling) |
+| `find_grid_distances` (`ddx`/`ddy` clamp) | all | No: every query lies inside the grid | #326 |
+| `find_time_vars` (equal-memtime guard) | all | No: memory times always differ | #326 (last-field semantics) |
+| `find_ngrid_sp` (nest test) | #118, #186 | No: `numbnests = 0` | Nests unsupported |
+
+Each successor is a `REGENERATED` family (`MET-SHH-118-V2`,
+`MET-INTW-186-V2`, `MET-SFLUX-120-V2`). Consumers keep their v1 bindings
+until #326/#327 rebind them:
+
+| Successor | Planned consumers |
+| --- | --- |
+| `MET-SHH-118-V2` | 13 `rebind_artifact`: the #185/#184 GPU checks (`check_shared_height_gpu.py`, `check_shared_height_query.py`, `tests/support/shared_height.rs`), `test_shared_height_oracle.py`, ICON-EU vertical (`scripts/provider/icon_eu_vertical_231.py`, `tests/icon_eu_vertical_geometry.rs`) and seven transport-top consumers (`scripts/transport/check_transport_top.py`, `top_boundary_oracle.sh`, `flagged_top_boundary_oracle.sh`, `verify_top_boundary_oracle.py`, `verify_flagged_top_boundary_oracle.py` and the #322 11.2 drivers `top_boundary_oracle_11_2.sh`, `regenerate_top_boundary_11_2.py`) |
+| `MET-INTW-186-V2` | 4 `rebind_artifact` (`shared_height_oracle.sh`, `test_shared_advection_evidence.py`, `tests/shared_height_w_gpu.rs`, `tests/support/interior_w.rs`), 1 `rebuild_on_target` (`shared_advection_evidence.py` adapts the unchanged driver source) |
+| `MET-SFLUX-120-V2` | 4 `rebind_artifact` (`check_surface_flux_temporal_gpu.py`, its test, `test_surface_flux_temporal_oracle.py`, `tests/surface_flux_temporal_gpu.rs`) |
+
+Handoff details for #326:
+
+- The transport-top consumers, including the #322 11.2 drivers, read only
+  `shared-height-v1/input.txt`. `shared-height-v2/input.txt` has the same
+  bytes, so rebinding changes the path, not the hashed input.
+- The v2 reports keep every v1 scientific key unchanged (`native_rows`,
+  `shared_rows`, `comparisons`, `scientific`, `records`, ...). The
+  `provenance` block keeps `pinned_commit`, `checkout_clean`, `compiler` and
+  `artifacts_sha256["input.txt"|"output.txt"]`. The probe executable hash
+  moves from `artifacts_sha256["build/<executable>"]` to
+  `provenance.executable_sha256` (equal to the run manifest's
+  `oracle.executable_sha256`), because only committed files are listed.
+- The 11.2 pin of a consumer comes from `reference/flexpart-11.2.json`; the
+  reports carry `reference_version` and `pinned_commit`.

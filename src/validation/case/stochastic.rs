@@ -237,16 +237,28 @@ impl ValidationCaseManifest {
                             message: "seedable-validation-oracle requires the explicit #50 strategy reference".to_string(),
                         }
                     })?;
-                    if strategy.strategy != ORACLE_STOCHASTIC_STRATEGY_ID
+                    let (strategy_id, contract_path, maximum_seed) =
+                        if self.execution_profile.id == "flexpart-11.2-single-thread" {
+                            (
+                                "flexpart-11.2-validation-seed-offset",
+                                "reference/oracle-stochastic-identity-11.2-v1.json",
+                                80,
+                            )
+                        } else {
+                            (
+                                ORACLE_STOCHASTIC_STRATEGY_ID,
+                                ORACLE_STOCHASTIC_CONTRACT_PATH,
+                                1_000_000_000,
+                            )
+                        };
+                    if strategy.strategy != strategy_id
                         || strategy.version != ORACLE_STOCHASTIC_STRATEGY_VERSION
-                        || strategy.contract_path != ORACLE_STOCHASTIC_CONTRACT_PATH
+                        || strategy.contract_path != contract_path
                     {
                         return Err(ValidationCaseError::InvalidStochasticIdentity {
                             message: format!(
-                                "unsupported oracle strategy reference: expected {} v{} at {}, got {} v{} at {}",
-                                ORACLE_STOCHASTIC_STRATEGY_ID,
+                                "unsupported oracle strategy reference: expected {strategy_id} v{} at {contract_path}, got {} v{} at {}",
                                 ORACLE_STOCHASTIC_STRATEGY_VERSION,
-                                ORACLE_STOCHASTIC_CONTRACT_PATH,
                                 strategy.strategy,
                                 strategy.version,
                                 strategy.contract_path
@@ -269,10 +281,10 @@ impl ValidationCaseManifest {
                                     message: "seedable-validation-oracle mode=requested_identity requires an explicit seed".to_string(),
                                 }
                             })?;
-                            if seed == 0 || seed > 1_000_000_000 {
+                            if seed == 0 || seed > maximum_seed {
                                 return Err(ValidationCaseError::InvalidStochasticIdentity {
                                     message: format!(
-                                        "oracle_seed.seed must be in [1, 1000000000], got {seed}"
+                                        "oracle_seed.seed must be in [1, {maximum_seed}], got {seed}"
                                     ),
                                 });
                             }
@@ -480,6 +492,25 @@ mod tests {
         manifest
             .validate()
             .expect("seedable default-equivalent mode validates");
+    }
+
+    #[test]
+    fn target_strategy_is_bound_to_profile_and_finite_identity_range() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/corpus/cases/WIND-UNI-002-FP112.json");
+        let mut manifest = ValidationCaseManifest::load_from_file(&path).expect("target successor");
+        manifest.stochastic.oracle_seed.as_mut().unwrap().seed = Some(80);
+        manifest.validate().expect("last qualified identity");
+        manifest.stochastic.oracle_seed.as_mut().unwrap().seed = Some(81);
+        assert!(manifest.validate().is_err());
+        let oracle = manifest.stochastic.oracle_seed.as_mut().unwrap();
+        oracle.seed = Some(1);
+        oracle.strategy = Some(OracleStrategyRef {
+            strategy: ORACLE_STOCHASTIC_STRATEGY_ID.to_string(),
+            version: ORACLE_STOCHASTIC_STRATEGY_VERSION,
+            contract_path: ORACLE_STOCHASTIC_CONTRACT_PATH.to_string(),
+        });
+        assert!(manifest.validate().is_err());
     }
 
     #[test]

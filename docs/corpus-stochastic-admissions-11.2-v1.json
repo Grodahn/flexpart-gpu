@@ -1,0 +1,98 @@
+{
+  "schema": "flexpart-gpu.corpus-stochastic-admissions.v1",
+  "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+  "cases": {
+    "WIND-SHEAR-003": {
+      "case_manifest_sha256": "b65ea4431c0f21a78a3a141b81f7d3b686d02b8ac483d6416e14437c46d0f278",
+      "fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "d0cdbfb48b483324e3cca02498e628f32da68d30a87376f71f4fe848a0956643",
+        "METEO.txt": "e86365987704d8bdf471bd569ff4f0cfa3a300068f16216a05119f2ae7fd235e",
+        "METEO_ARGS.txt": "804e04d5092678ab8d23a77fe02acfb78dd726978aa1ebe588dd0d76db8f7a48",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "7d9e213ab99b891b95ba562d7994c08ec703cc2ac07998ae7aba08d5c85a3e7b",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "decision": "Sheared U=2+0.004*z level-proxy, SSHF 40, BLH 1500; same fresh point release, inert species and turbulence-only RNG consumers."
+    },
+    "PBL-STABLE-004": {
+      "case_manifest_sha256": "15bae1271a38f6812dd8bdd0bcddae31a20445113e0dd88a25a652f4670d4273",
+      "fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "81f09fd6115f8b5a87df28c85b10559f7e68a4647aa26fa4fc227c21d6276a5a",
+        "METEO.txt": "8c717fa976bfac7b67eadb572906224930f96c030a10add0b3b6264d93329070",
+        "METEO_ARGS.txt": "1b9f37131ccea0776c9a5edc43e4a82b377e4a7fdb6fb4686d68af33bcacf879",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "e21f48c78915ed8a2c0636172c86a300980cef90eb909af0579488af8ff9a9f4",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "decision": "SSHF -20, BLH 500, inert species; stable Hanna path and existing ran3/Gaussian table."
+    },
+    "PBL-NEUTRAL-005": {
+      "case_manifest_sha256": "3fa3c4f8d7fbf2d09ab4e19cfab31a88ff6ae5be71ac786d689a7cee28a4f228",
+      "fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f",
+        "METEO.txt": "3852d5bccc4c36e6688c517d4cd23904e83885124a13d9858b1c46a465b0a0c3",
+        "METEO_ARGS.txt": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "0d908a1df47423985d3a699c153c0a53708db16690c9506c31ef6e7ba7c8fb02",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "decision": "SSHF 0, BLH 1500, inert species, 500 particles; neutral Hanna path and existing ran3/Gaussian table."
+    },
+    "PBL-UNSTABLE-006": {
+      "case_manifest_sha256": "fc9637ba9cf07f545fd8c2c4a04a3177f2f8207b7d3d577e413d7c43d7eb4eda",
+      "fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "f6f27fb7936097fd195f8ecf4db0167b73211bf3653aa02488ef927c86cd5182",
+        "METEO.txt": "c097a119904aa8a4787d600b1f5a37f7cfec5232ffbd840e0e82a3ee63b874f1",
+        "METEO_ARGS.txt": "cb7a384b42ba3b145da4ac00d93b5066caafd990a542724ba965b18a3968a00c",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "d2f6c166530a3ffd004bf498d3d02777e5a147536348199bb8eb61409595dbec",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "decision": "SSHF 150, BLH 2000, inert species; unstable Hanna path, CBLFLAG=0, no skewed CBL or convection RNG."
+    },
+    "DRY-007": {
+      "case_manifest_sha256": "68b1184b2a5e39556a3baa752c4e50fe346bd4d38075eee66e2e902b183d8b87",
+      "fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "369367ed40498d5ba2cd377f7128ee0b7709261127b86b96c3569a27143a3f7f",
+        "METEO.txt": "be4615dc50e53bc16729c1c7c1d14cf94a6c86ed66051e38d48c4c2fe2fa9b10",
+        "METEO_ARGS.txt": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "a5e0ca74c73f986ead0fc2102297f9917e13f9639e69d6da34c4e3754ce94786",
+        "SPECIES/SPECIES_040": "df364c8f22b849d1c202e04c694d7308fe42f6a9b05c5c87e7d6fca677435393",
+        "SPECIES/SPECIES_040.PROVENANCE.txt": "735906e53866b31b010b09442bee76c31890bc33c81923a16d32721b6012c0f8"
+      },
+      "decision": "Constant PDRYVEL=2 cm/s; dry removal, inactive scavenging and zero precipitation; no deposition RNG calls."
+    },
+    "WET-008": {
+      "case_manifest_sha256": "79bbd8c9c8abbf2b6b74ce704aae2d96e98e3b29c9cda555f0ffcce3d0e5d463",
+      "fixture_sha256": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "INPUT_DERIVATION.json": "938b045ca45cd1094fcfd9230d730bf3b58e7b9be7ab71106924aaf839675141",
+        "METEO.txt": "bbe3febe6765b97b343d80c00b9a92aa250bc3266ec696724858c230c0165d58",
+        "METEO_ARGS.txt": "905cae4c597061ffdbfb9019d10755387b8a07b1dff5fef46f88860f8b241494",
+        "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "50980bccf202edec13e6b4f22588c89499091eec03e4c0d3ddcc697790621b49",
+        "SPECIES/SPECIES_040": "ababb900be7bceae73fc769cef66cee7299ad9548295cfc440ce4e92afbada5a",
+        "SPECIES/SPECIES_040.PROVENANCE.txt": "2bf70684ac739813958e3cb4ef9d68e36c19f2499b324572dc8a852a19b898dd"
+      },
+      "decision": "Historical spherical aerosol PDIA=50e-6 m, density 1000, scavenging and dry deposition enabled by original species; PSHAPE=0 bypasses shape axes, no deposition RNG calls. Original configuration is retained, candidate wet-only equivalence remains unresolved."
+    }
+  }
+}

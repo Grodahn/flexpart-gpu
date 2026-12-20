@@ -1,0 +1,31 @@
+ Welcome to FLEXPART Version 11.0 (2023-07-11)
+ Git: d511c8cf8877a7fd1e57c48308706d0930687a62
+ FLEXPART is free software released under the GNU General Public License.
+ FLEXPART is running with METER coordinates.
+ WARNING: SURF_ONLY in COMMAND will be deprecated and renamed SFC_ONLY
+ Continuing with SURF_ONLY...
+ WARNING: Executable compiled using NetCDF libraries, but BINARY output is requested. If this was unintended, please add 8 to IOUT or set LOUTNETCDF=1 in the COMMAND file.
+ WARNING: FILE COMMAND LRECOUTSTEP not provided,
+ value of LOUTSTEP will be used if RECEPTORS are
+ required.
+ WARNING: FILE COMMAND LRECOUTAVER not provided,
+ value of LOUTAVER will be used if RECEPTORS are
+ required.
+ WARNING: FILE COMMAND LRECOUTSTEP not provided,
+ value of LOUTSAMPLE will be used if RECEPTORS are
+ required.
+              ----------------               
+  INFORMATION: SUBGRIDSCALE TERRAIN EFFECT IS
+  NOT PARAMETERIZED DURING THIS SIMULATION.  
+              ----------------               
+ Switch for LCM output LCMOUTPUT =  F
+ERROR STOP FLEXPART_VALIDATION_SEED out of supported range
+
+Error termination. Backtrace:
+#0  0x7cbf6711a960 in ???
+#1  0x7cbf6711b4d9 in ???
+#2  0x58e623e8f642 in __random_mod_MOD_validation_seed_offset
+#3  0x58e623e8fc0b in __random_mod_MOD_alloc_random
+#4  0x58e623f243a6 in read_options_and_initialise_flexpart_
+#5  0x58e623f25454 in MAIN__
+#6  0x58e623dfaebd in main

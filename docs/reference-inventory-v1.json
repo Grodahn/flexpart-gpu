@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 717,
-    "tracked_scope_sha256": "04352c04566c37a816f0a588afaabcbab2216e6b15b022461ae52b017c68ca90",
+    "tracked_scope_files": 844,
+    "tracked_scope_sha256": "0722df62d86f0ec92fbcbe42ffd53aa85cbcc62efed3475b62136fd773cba5d4",
     "amendments": [
       {
         "issue": 322,
@@ -4534,6 +4534,14 @@
         {
           "path": "src/validation/case/stochastic.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/validation/case/handoff.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact seed identity; repeatability receipts.",
@@ -4618,6 +4626,10 @@
         },
         {
           "path": "src/validation/case/test_support.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
           "role": "active"
         }
       ],
@@ -4804,6 +4816,10 @@
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics.",
@@ -4971,6 +4987,14 @@
         {
           "path": "src/validation/case/test_support.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_stochastic_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -4984,12 +5008,195 @@
         "CORPUS-SPECIES",
         "CORPUS-SYNTH-GRIB"
       ],
-      "blockers": [
-        "#323"
-      ],
+      "blockers": [],
       "match_tokens": [
         "WIND-UNI-002",
         "WIND-SHEAR-003"
+      ],
+      "successor_note": "11.2 successor CORPUS-WIND-002-003-V2 (#335); paired input equivalence remains unresolved and consumer adoption belongs to #326."
+    },
+    {
+      "id": "CORPUS-WIND-002-003-V2",
+      "title": "Uniform and sheared wind turbulent corpus cases (FLEXPART 11.2)",
+      "kind": "full_executable",
+      "origin_issues": [
+        335,
+        6
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Historical stochastic corpus preserved. Its 11.2 successors have original-only executions under the case-qualified #323 instrument.",
+      "artifacts": [
+        "fixtures/corpus/cases/WIND-UNI-002-FP112.json",
+        "fixtures/corpus/cases/WIND-SHEAR-003-FP112.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-SHEAR-003/"
+      ],
+      "producers": [
+        "scripts/run-corpus.sh",
+        "scripts/write_oracle_run_manifest.py",
+        "scripts/check_corpus_stochastic_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/1/run_manifest.json"
+      },
+      "original_execution": "Original pristine control, seedable default and ten identities, with five total seed-1 runs per case under #323. Per-case raw and decoded hashes and shared directories in docs/corpus-reference-11.2-v1.json.",
+      "inputs": [
+        "fixtures/corpus/cases/WIND-UNI-002.json",
+        "fixtures/corpus/cases/WIND-SHEAR-003.json",
+        "fixtures/corpus/fortran/WIND-UNI-002/",
+        "fixtures/corpus/fortran/WIND-SHEAR-003/",
+        "reference/oracle-stochastic-identity-11.2-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine build and #323 qualified seedable instrument; FLEXPART_DATA_ROOT native outputs and meteorology"
+      ],
+      "consumers": [
+        {
+          "path": "src/validation/case/test_support.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 rebind the planned active predecessor consumers to the 11.2 successor with their qualified inputs and original-only receipts. Resolve paired input-equivalence blockers and obtain candidate/device evidence separately."
+      ],
+      "depends_on": [
+        "CORPUS-WIND-002-003",
+        "STOCH-IDENTITY-050"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-WIND-002-003",
+      "planned_consumers": [
+        {
+          "path": "scripts/audit_oracle_stochastic_11_2.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/ci-gate-report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/compare_corpus.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/compare_oracle_repeatability.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/compare_oracle_seed_identities.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/decode_oracle_output.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_compare_oracle_repeatability.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_compare_oracle_seed_identities.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_oracle_stochastic_identity.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/evaluate_case.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/test_evaluate.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/test_invariants.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/oracle_seedable_release.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_agent_validation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_oracle_seedable_release.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/document.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/meteorology.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/oracle.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/output.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/release.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "match_tokens": [
+        "WIND-UNI-002-FP112",
+        "WIND-SHEAR-003-FP112"
       ]
     },
     {
@@ -5056,6 +5263,10 @@
         {
           "path": "src/validation/case/test_support.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_stochastic_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -5069,13 +5280,110 @@
         "CORPUS-SPECIES",
         "CORPUS-SYNTH-GRIB"
       ],
-      "blockers": [
-        "#323"
-      ],
+      "blockers": [],
       "match_tokens": [
         "PBL-STABLE-004",
         "PBL-NEUTRAL-005",
         "PBL-UNSTABLE-006"
+      ],
+      "successor_note": "11.2 successor CORPUS-PBL-004-006-V2 (#335); paired input equivalence remains unresolved and consumer adoption belongs to #326."
+    },
+    {
+      "id": "CORPUS-PBL-004-006-V2",
+      "title": "Stable/neutral/unstable PBL corpus cases (FLEXPART 11.2)",
+      "kind": "full_executable",
+      "origin_issues": [
+        335,
+        6,
+        151
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Historical stochastic corpus preserved. Its 11.2 successors have original-only executions under the case-qualified #323 instrument.",
+      "artifacts": [
+        "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
+        "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
+        "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-STABLE-004/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-NEUTRAL-005/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-UNSTABLE-006/"
+      ],
+      "producers": [
+        "scripts/run-corpus.sh",
+        "scripts/write_oracle_run_manifest.py",
+        "scripts/check_corpus_stochastic_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-STABLE-004/1/run_manifest.json"
+      },
+      "original_execution": "Original pristine control, seedable default and ten identities, with five total seed-1 runs per case under #323. Per-case raw and decoded hashes and shared directories in docs/corpus-reference-11.2-v1.json.",
+      "inputs": [
+        "fixtures/corpus/cases/PBL-STABLE-004.json",
+        "fixtures/corpus/cases/PBL-NEUTRAL-005.json",
+        "fixtures/corpus/cases/PBL-UNSTABLE-006.json",
+        "fixtures/corpus/fortran/PBL-STABLE-004/",
+        "fixtures/corpus/fortran/PBL-NEUTRAL-005/",
+        "fixtures/corpus/fortran/PBL-UNSTABLE-006/",
+        "reference/oracle-stochastic-identity-11.2-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine build and #323 qualified seedable instrument; FLEXPART_DATA_ROOT native outputs and meteorology"
+      ],
+      "consumers": [
+        {
+          "path": "src/validation/case/test_support.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 rebind the planned active predecessor consumers to the 11.2 successor with their qualified inputs and original-only receipts. Resolve paired input-equivalence blockers and obtain candidate/device evidence separately."
+      ],
+      "depends_on": [
+        "CORPUS-PBL-004-006",
+        "STOCH-IDENTITY-050"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-PBL-004-006",
+      "planned_consumers": [
+        {
+          "path": "scripts/ci-gate-report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_ci_gate_report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/document.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "match_tokens": [
+        "PBL-STABLE-004-FP112",
+        "PBL-NEUTRAL-005-FP112",
+        "PBL-UNSTABLE-006-FP112"
       ]
     },
     {
@@ -5161,6 +5469,10 @@
         {
           "path": "tests/integration/corpus.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_stochastic_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -5174,12 +5486,125 @@
         "CORPUS-SPECIES",
         "CORPUS-SYNTH-GRIB"
       ],
-      "blockers": [
-        "#323"
-      ],
+      "blockers": [],
       "match_tokens": [
         "DRY-007",
         "WET-008"
+      ],
+      "successor_note": "11.2 successor CORPUS-DEPO-007-008-V2 (#335); paired input equivalence remains unresolved and consumer adoption belongs to #326."
+    },
+    {
+      "id": "CORPUS-DEPO-007-008-V2",
+      "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
+      "kind": "full_executable",
+      "origin_issues": [
+        335,
+        6,
+        33,
+        36
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Historical stochastic corpus preserved. Its 11.2 successors have original-only executions under the case-qualified #323 instrument.",
+      "artifacts": [
+        "fixtures/corpus/cases/DRY-007-FP112.json",
+        "fixtures/corpus/cases/WET-008-FP112.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/DRY-007/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WET-008/"
+      ],
+      "producers": [
+        "scripts/run-corpus.sh",
+        "scripts/write_oracle_run_manifest.py",
+        "scripts/check_corpus_stochastic_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/DRY-007/1/run_manifest.json"
+      },
+      "original_execution": "Original pristine control, seedable default and ten identities, with five total seed-1 runs per case under #323. Per-case raw and decoded hashes and shared directories in docs/corpus-reference-11.2-v1.json.",
+      "inputs": [
+        "fixtures/corpus/cases/DRY-007.json",
+        "fixtures/corpus/cases/WET-008.json",
+        "fixtures/corpus/fortran/DRY-007/",
+        "fixtures/corpus/fortran/WET-008/",
+        "reference/oracle-stochastic-identity-11.2-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine build and #323 qualified seedable instrument; FLEXPART_DATA_ROOT native outputs and meteorology"
+      ],
+      "consumers": [
+        {
+          "path": "src/validation/case/test_support.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 rebind the planned active predecessor consumers to the 11.2 successor with their qualified inputs and original-only receipts. Resolve paired input-equivalence blockers and obtain candidate/device evidence separately."
+      ],
+      "depends_on": [
+        "CORPUS-DEPO-007-008",
+        "STOCH-IDENTITY-050"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-DEPO-007-008",
+      "planned_consumers": [
+        {
+          "path": "scripts/agent_validation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/ci-gate-report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/test_invariants.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_agent_validation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/document.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/integration/corpus.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "match_tokens": [
+        "DRY-007-FP112",
+        "WET-008-FP112"
       ]
     },
     {
@@ -5380,6 +5805,10 @@
         },
         {
           "path": "src/validation/case/meteorology.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_stochastic_11_2.py",
           "role": "active"
         }
       ],
@@ -6222,6 +6651,18 @@
       "owner_issue": 322,
       "revision_bound": false,
       "reason": "#322 regeneration record, versioned physics index and shared 11.1-to-11.2 source re-trace. Diagnostic and handoff records, not a reference value; the successor families own their artifacts."
+    },
+    {
+      "id": "ORACLE-11-2-CORPUS-STOCHASTIC-BUILD-RECEIPTS",
+      "paths": [
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/pristine-build.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/instrument-build.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/controls/"
+      ],
+      "owner_issue": 335,
+      "revision_bound": true,
+      "reason": "Shared pristine and instrument build receipts, finite #335 original-only campaign index and captured negative controls."
     }
   ],
   "work_packages": [
@@ -6439,7 +6880,10 @@
       "families": [
         "CORPUS-WIND-002-003",
         "CORPUS-PBL-004-006",
-        "CORPUS-DEPO-007-008"
+        "CORPUS-DEPO-007-008",
+        "CORPUS-WIND-002-003-V2",
+        "CORPUS-PBL-004-006-V2",
+        "CORPUS-DEPO-007-008-V2"
       ],
       "proof": "Oracle realizations only under the qualified 11.2 stochastic identity; otherwise BLOCKED.",
       "child_issue": 335

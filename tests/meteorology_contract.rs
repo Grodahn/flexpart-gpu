@@ -5,8 +5,8 @@ use serde::Deserialize;
 use sha2::{Digest, Sha256};
 use std::{
     fs,
-    io::Write,
-    process::{Command, Stdio},
+    io::{Seek, Write},
+    process::Command,
 };
 
 #[path = "meteorology_contract/terrain_following.rs"]
@@ -350,6 +350,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
     // (including platform line endings) because the run manifests hash them.
     let exact_original_evidence = |path: &str| {
         path.starts_with("fixtures/corpus/proofs/corpus-11.2-v1/")
+            || path.starts_with("fixtures/corpus/proofs/corpus-stochastic-11.2-v1/")
             || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
             || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")
             || path.starts_with("fixtures/etex/m1-reference-11.2-v1/")
@@ -376,8 +377,14 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         .collect();
     assert!(!text_paths.is_empty());
 
-    // Paths go through stdin: the fixture list exceeds the Windows command-line limit.
-    let mut child = Command::new("git")
+    // The full reference inventory exceeds the Windows command-line limit.
+    // Feed the tracked paths through a file so Git can inspect every fixture.
+    let mut input = tempfile::tempfile().expect("create fixture path input");
+    for path in text_paths.iter().chain(&original_paths) {
+        writeln!(input, "{path}").expect("write fixture path input");
+    }
+    input.rewind().expect("rewind fixture path input");
+    let attributes = Command::new("git")
         .args([
             "-c",
             &safe_directory,
@@ -388,19 +395,9 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
             "text",
             "eol",
         ])
+        .stdin(input)
         .current_dir(repository)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .expect("git must be available to resolve fixture attributes");
-    let mut stdin = child.stdin.take().expect("git check-attr stdin");
-    for path in text_paths.iter().chain(&original_paths) {
-        writeln!(stdin, "{path}").expect("write fixture path to git check-attr");
-    }
-    drop(stdin);
-    let attributes = child
-        .wait_with_output()
+        .output()
         .expect("git must be available to resolve fixture attributes");
     assert!(
         attributes.status.success(),

@@ -35,6 +35,7 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "provenance"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import run_provenance as provenance  # noqa: E402
@@ -307,6 +308,284 @@ def execute(args):
     return 0
 
 
+# ------------------------------------------------------------------- compare
+
+CANDIDATE_REPORTS = (
+    "initializer-272.json", "initializer-272-observation.json", "geometry-293.json",
+    "wind-294/candidate.json", "wind-294-repeat/candidate.json", "same-point-281.json",
+    "petterssen-x-286.json", "forward-270.json", "trajectory-288.json", "trajectory-288-repeat.json",
+)
+HARNESS_OUTPUTS = {
+    "initializer-272": ("initializer-272.json", "initializer-272-observation.json"),
+    "geometry-293": ("geometry-293.json",),
+    "wind-294": ("wind-294/candidate.json", *(f"wind-294/{m}.candidate.f32" for m in MEMBERS)),
+    "wind-294-repeat": ("wind-294-repeat/candidate.json", *(f"wind-294-repeat/{m}.candidate.f32" for m in MEMBERS)),
+    "same-point-281": ("same-point-281.json",),
+    "petterssen-x-286": ("petterssen-x-286.json",),
+    "forward-270": ("forward-270.json",),
+    "trajectory-288": ("trajectory-288.json",),
+    "trajectory-288-repeat": ("trajectory-288-repeat.json",),
+}
+ADAPTER = "NVIDIA GeForce MX150/Vulkan"
+
+
+def portable(value, output):
+    """Replace machine-local roots in recorded environment paths by stable placeholders."""
+    text = str(value)
+    for prefix, name in ((str(output), "$RUN"), (str(data_root()), "$FLEXPART_DATA_ROOT"), (str(ROOT), "$REPO")):
+        if text.lower().startswith(prefix.lower()):
+            return name + text[len(prefix):].replace("\\", "/")
+    return text.replace("\\", "/")
+
+
+def comparison_paths(output, staged):
+    """The data locations the reused #291/#293/#294 functions read, all 11.2 or candidate inputs."""
+    root = data_root()
+    run = root / RUN_320
+    views = output / "views"
+    # #291 coverage reads `<original_run>/{frozen,trace}/AVAILABLE`; both 11.2 trajectory
+    # executions (pristine and trace) consumed the single staged `trajectory/AVAILABLE`.
+    available = run / "inputs/trajectory/AVAILABLE"
+    trace_record = [row for row in load(REFERENCE_FIXTURE / "run-manifest.json")["executions"]
+                    if row["realization"].get("mode") in ("trajectory/pristine", "trajectory/trace")]
+    require(len(trace_record) == 2 and all(row["inputs_sha256"]["trajectory/AVAILABLE"] == digest(available)
+                                           for row in trace_record), "11.2 trajectory AVAILABLE identity")
+    for mode in ("frozen", "trace"):
+        target = views / "original-run" / mode / "AVAILABLE"
+        if not target.exists():
+            link(available, target)
+    candidate = output / "candidate"
+    issue_266 = root / "Target/issue-266"
+    return argparse.Namespace(
+        run=run, original_run=views / "original-run", members=Path(staged["inputs"]["members"]),
+        handoff=Path(staged["inputs"]["handoff"]), reader=Path(staged["inputs"]["reader"]),
+        reader_probe=views / "petterssen", vertical_replay=issue_266 / "vertical-replay",
+        rain=issue_266 / "rain-review-4", oracle_dir=run / "original/fields/geometry",
+        original=run / "original/fields/wind", original_repeat=run / "original/fields/wind-repeat",
+        candidate=candidate / "wind-294", candidate_repeat=candidate / "wind-294-repeat")
+
+
+def execution_records(output, staged, executions, device, case):
+    """#53 candidate records for the hardware harness runs, bound to case 320 and 11.2 inputs."""
+    candidate = output / "candidate"
+    revision = executions["candidate_source"]["revision"]
+    common = {case["manifest_path"]: case["case_manifest_sha256"],
+              "source/members.json": device["input"]["staged_manifest_sha256"],
+              "source/handoff-manifest.json": device["input"]["handoff_sha256"],
+              "source/reader-comparison.json": device["input"]["reader_comparison_sha256"],
+              "reference/m1-reference-11.2-v1/handoff.json": digest(REFERENCE_FIXTURE / "handoff.json"),
+              "reference/m1-reference-11.2-v1/run-manifest.json": digest(REFERENCE_FIXTURE / "run-manifest.json")}
+    for name, value in zip(MEMBERS, device["input"]["complete_envelope_sha256"], strict=True):
+        common[f"meteo/{name}/complete.grib"] = value
+    common.update({f"src/shaders/{name}.wgsl": value for name, value in device["shader_sha256"].items()})
+    library = {row["executable_sha256"] for name, row in executions["harnesses"].items() if name != "initializer-272"}
+    require(len(library) == 1, "library harnesses ran different executables")
+    library, = library
+    build = provenance.candidate_build_identity(revision, library)
+    records = []
+    for name, row in executions["harnesses"].items():
+        require(row["exit_code"] == 0 and row["passed_tests"] == 1, f"harness {name} did not pass")
+        separate = name == "initializer-272"
+        records.append(provenance.build_execution_record(
+            role="validation" if separate else "candidate", case=case, candidate_revision=revision,
+            candidate_build=provenance.candidate_build_identity(revision, row["executable_sha256"]) if separate else build,
+            candidate_executable_sha256=row["executable_sha256"], runtime_adapter=ADAPTER,
+            realization={"harness": name, "mode": "production" if name.startswith("trajectory") else "observation",
+                         "repeated": name.endswith("repeat")},
+            inputs_sha256=common | {f"log/{name}": row["log_sha256"]},
+            outputs_sha256={f"candidate/{path}": digest(candidate / path) for path in HARNESS_OUTPUTS[name]}))
+    return records, build, library
+
+
+def compare(args):
+    import m1_rebaseline_11_2_compare as rebase
+
+    output = args.output.resolve()
+    fixture = args.fixture.resolve()
+    require(not fixture.exists(), f"refusing to overwrite {fixture}")
+    staged = load(output / "stage.json")
+    executions = load(output / "candidate/execution.json")
+    require(set(executions["harnesses"]) == {name for name, _, _ in HARNESSES}
+            and not executions["candidate_source"]["dirty"], "incomplete or dirty harness execution")
+    verdict, _ = admitted_reference(data_root())
+    paths = comparison_paths(output, staged)
+    candidate = output / "candidate"
+    case = provenance.case_manifest_identity(rebase.CASE_PATH)
+    case["manifest_path"] = rebase.CASE_PATH.relative_to(ROOT).as_posix()
+    basis = {"basis": "m1-rebaseline-11.2:v1", "case_id": CASE_ID, "candidate_revision":
+             executions["candidate_source"]["revision"],
+             "reference_handoff_sha256": digest(REFERENCE_FIXTURE / "handoff.json"),
+             "reference_run_manifest_sha256": digest(REFERENCE_FIXTURE / "run-manifest.json"),
+             "device_sha256": digest(candidate / "trajectory-288.json"),
+             "device_repeat_sha256": digest(candidate / "trajectory-288-repeat.json")}
+
+    fixture.mkdir(parents=True)
+    try:
+        return publish(output, fixture, staged, executions, verdict, paths, case, basis, rebase)
+    except BaseException:
+        # Fail closed: a partial fixture must never look like published evidence.
+        import shutil
+        shutil.rmtree(fixture)
+        raise
+
+
+def publish(output, fixture, staged, executions, verdict, paths, case, basis, rebase):
+    import replay_m1_paired_production as replay  # noqa: F401
+    candidate = output / "candidate"
+    views = output / "views"
+    locks = rebase.harness_locks()
+    trace, particles = rebase.reference_trace(), rebase.reference_native()
+    device = load(candidate / "trajectory-288.json")
+    comparisons = fixture / "comparison"
+    comparisons.mkdir()
+    results, evidence = {}, {}
+    results["initializer"], evidence["initializer"] = rebase.compare_initializer(candidate, views / "initializer")
+    results["same_point"], same_point, evidence["same_point"] = rebase.compare_same_point(candidate, trace)
+    results["petterssen_x"], evidence["petterssen_x"] = rebase.compare_petterssen_x(candidate)
+    results["forward"], evidence["forward"] = rebase.compare_forward(candidate, views / "petterssen")
+    results["native_geometry"], evidence["native_geometry"] = rebase.compare_geometry(
+        paths, candidate, device, comparisons / "native-geometry", basis)
+    results["prepared_wind"], evidence["prepared_wind"] = rebase.compare_prepared_wind(
+        paths, candidate, device, same_point, comparisons / "native-geometry", comparisons / "prepared-wind", basis)
+    results["trajectory"], _ = rebase.compare_trajectory(candidate, trace, particles, same_point)
+    results["impact_314"] = rebase.impact_of_314(results)
+
+    for name in ("initializer", "same_point", "petterssen_x", "forward", "trajectory", "impact_314"):
+        write_json(comparisons / f"{name.replace('_', '-')}.json", results[name])
+    write_json(comparisons / "lock-identity.json", {"schema": "flexpart-gpu.m1-rebaseline-lock-identity.v1",
+                                                    "rows": locks})
+    write_json(comparisons / "gpu-evidence.json", evidence)
+    reports = fixture / "candidate"
+    for name in CANDIDATE_REPORTS:
+        target = reports / name.replace("/candidate.json", "-candidate.json")
+        target.parent.mkdir(exist_ok=True)
+        target.write_bytes((candidate / name).read_bytes())
+    write_json(reports / "execution.json", {
+        "schema": executions["schema"], "candidate_source": executions["candidate_source"],
+        "harnesses": {name: row | {"log": f"candidate/{row['log']}" if not row["log"].startswith("candidate") else row["log"],
+                                   "executable": portable(row["executable"], output),
+                                   "environment": {key: portable(value, output) for key, value in row["environment"].items()}}
+                      for name, row in executions["harnesses"].items()}})
+
+    produced = sorted(path for path in comparisons.rglob("*") if path.is_file())
+    results["artifacts"] = {path.relative_to(fixture).as_posix(): digest(path) for path in produced}
+    records, build, library = execution_records(output, staged, executions, device, case)
+    compare_record = provenance.build_execution_record(
+        role="validation", case=case, candidate_revision=executions["candidate_source"]["revision"],
+        realization={"mode": "rebaseline/compare", "issue": ISSUE},
+        inputs_sha256={**{f"candidate/{name}": digest(candidate / name) for name in CANDIDATE_REPORTS},
+                       "recipe/scripts/corpus/rebaseline_m1_11_2.py": digest(Path(__file__)),
+                       "recipe/scripts/corpus/m1_rebaseline_11_2_compare.py":
+                           digest(Path(rebase.__file__))},
+        outputs_sha256={f"fixture/{name}": value for name, value in results["artifacts"].items()})
+    reference_manifest = load(REFERENCE_FIXTURE / "run-manifest.json")
+    manifest = provenance.create_run_manifest(
+        cases=[case], executions=[*records, compare_record, *reference_manifest["executions"]],
+        candidate={"revision": executions["candidate_source"]["revision"], "worktree_dirty": False,
+                   "executable_sha256": library, "build": build},
+        oracle=reference_manifest["oracle"], runtime={"adapter": ADAPTER},
+        base="FLEXPART_DATA_ROOT", run_dir=portable(output, output).replace("$RUN", "Target/issue-325/run-1"),
+        notes=["#325 rebaseline of the production GPU M1 route against FLEXPART 11.2 (#320).",
+               "Candidate records are the hardware harness executions; #272 runs a separate test binary and is "
+               "recorded as a validation execution with its own build identity.",
+               "Oracle and validation records are the unchanged #320 11.2 executions that produced the compared "
+               "original bytes.",
+               "The harnesses admitted original inputs through their #277/#280 compile-time locks; "
+               "comparison/lock-identity.json proves each locked byte string equals its #320 artifact."])
+    provenance.verify_manifest_integrity(manifest)
+    import oracle_reference
+    oracle_reference.require_run_reference(oracle_reference.resolve_reference("target"), manifest)
+    provenance.write_run_manifest(manifest, fixture / "run-manifest.json")
+
+    candidate_record = next(row for row in records if row["realization"]["harness"] == "trajectory-288")
+    equivalence = rebase.input_equivalence(paths, device, trace, candidate_record, results, basis | {
+        "run_manifest_sha256": digest(fixture / "run-manifest.json")})
+    write_json(fixture / "input-equivalence.json", equivalence)
+    summary = summarize(results, equivalence, verdict)
+    write_json(fixture / "summary.json", summary)
+    artifacts = {path.relative_to(fixture).as_posix(): digest(path)
+                 for path in sorted(fixture.rglob("*")) if path.is_file()}
+    write_json(fixture / "handoff.json", {
+        "schema": "flexpart-gpu.m1-rebaseline-11.2-handoff.v1", "issue": ISSUE, "case_id": CASE_ID,
+        "reference": staged["reference"], "reference_verdict": verdict,
+        "scientific_m1_verdict": "NOT_ACCEPTED", "evidence_level": "paired FLEXPART-11.2 oracle field checks "
+        "and production-path diagnostic trajectory on real hardware",
+        "input_equivalence_verdict": equivalence["verdict"], "artifacts": artifacts})
+    print(json.dumps({"state": "COMPARED", "input_equivalence": equivalence["verdict"],
+                      "fixture": str(fixture)}))
+    return 0
+
+
+def summarize(results, equivalence, verdict):
+    """The machine-readable answer table: one row per comparison surface."""
+    rows = {}
+    for name in ("initializer", "same_point", "petterssen_x", "forward"):
+        result = results[name]
+        rows[name] = {"surface": result["surface"], "count": result["count"],
+                      "outside_policy": result["outside_policy"], "max_abs_error": result["max_abs_error"],
+                      "first_outside_policy": result["first_outside_policy"],
+                      "state": "PASS" if result["outside_policy"] == 0 else "FAIL"}
+    for name in ("native_geometry", "prepared_wind"):
+        result = results[name]
+        rows[name] = {"state": "PASS" if result["state"] == "EQUIVALENT" else "FAIL",
+                      "quantities": {quantity: {"count": stats["count"], "outside_policy": stats["outside"],
+                                                "max_abs_error": stats["largest"]["absolute_error"]}
+                                     for quantity, stats in result["statistics"].items()
+                                     if "/" not in quantity},
+                      "first_outside_policy": result.get("first_failure")}
+    trajectory = results["trajectory"]
+    rows["trajectory"] = {"policy": trajectory["trajectory_policy"], "scoring_owner": "#292",
+                          "statistics_all_particle_steps": trajectory["statistics_all_particle_steps"],
+                          "max_horizontal_m_by_step": [s["horizontal_m"]["max"] for s in trajectory["statistics_by_step"]],
+                          "first_observed_difference": trajectory["first_observed_difference"],
+                          "verdicts": trajectory["verdicts"]}
+    return {"schema": "flexpart-gpu.m1-rebaseline-11.2-summary.v1", "issue": ISSUE, "case_id": CASE_ID,
+            "reference_version": "11.2", "reference_pin": PIN_11_2, "reference_verdict": verdict,
+            "surfaces": rows, "input_equivalence": {
+                "verdict": equivalence["verdict"],
+                "fields": {field["field_id"]: field["status"] for field in equivalence["fields"]}},
+            "scientific_m1_verdict": "NOT_ACCEPTED"}
+
+
+# -------------------------------------------------------------------- verify
+
+
+def verify(args):
+    """Offline integrity check of the committed fixture (no data root needed)."""
+    import input_equivalence as audit
+    import oracle_reference
+
+    fixture = args.fixture.resolve()
+    handoff = load(fixture / "handoff.json")
+    actual = {path.relative_to(fixture).as_posix(): digest(path)
+              for path in sorted(fixture.rglob("*")) if path.is_file() and path.name != "handoff.json"}
+    require(actual == handoff["artifacts"], "fixture artifacts differ from handoff.json")
+    manifest = provenance.load_manifest(fixture / "run-manifest.json")
+    provenance.verify_manifest_integrity(manifest)
+    oracle_reference.require_run_reference(oracle_reference.resolve_reference("target"), manifest)
+    require(manifest["attribution"]["state"] == "VERIFIED" and manifest["cases"][0]["case_id"] == CASE_ID,
+            "run manifest attribution or case")
+    reference = load(REFERENCE_FIXTURE / "run-manifest.json")
+    require(manifest["executions"][-len(reference["executions"]):] == reference["executions"]
+            and manifest["oracle"] == reference["oracle"], "11.2 oracle records differ from #320")
+    outputs = manifest["artifacts"]["outputs"]
+    for name, value in handoff["artifacts"].items():
+        if name.startswith("comparison/"):
+            require(outputs[f"fixture/{name}"] == value, f"{name} is not a recorded rebaseline output")
+    report = audit._validate_report(load(fixture / "input-equivalence.json"), expected_case_id=CASE_ID)
+    summary = load(fixture / "summary.json")
+    require(report["verdict"] == handoff["input_equivalence_verdict"] == summary["input_equivalence"]["verdict"]
+            and summary["scientific_m1_verdict"] == handoff["scientific_m1_verdict"] == "NOT_ACCEPTED",
+            "summary, handoff and input-equivalence verdicts disagree")
+    require(report["verdict"] != audit.VERDICT_EQUIVALENT or all(
+        row["state"] == "PASS" for name, row in summary["surfaces"].items() if name != "trajectory"),
+        "INPUT_EQUIVALENT despite a failing field surface")
+    locks = load(fixture / "comparison/lock-identity.json")["rows"]
+    require(locks and all(row["identical"] for row in locks), "lock identity table")
+    print(json.dumps({"state": "VERIFIED", "input_equivalence": report["verdict"]}))
+    return 0
+
+
 # -------------------------------------------------------------------- driver
 
 
@@ -321,10 +600,15 @@ def main(argv=None):
     running = commands.add_parser("execute")
     running.add_argument("--output", type=Path, required=True)
     running.add_argument("--resume", action="store_true", help="skip harnesses that already passed")
+    comparing = commands.add_parser("compare")
+    comparing.add_argument("--output", type=Path, required=True)
+    comparing.add_argument("--fixture", type=Path, default=FIXTURE)
+    checking = commands.add_parser("verify")
+    checking.add_argument("--fixture", type=Path, default=FIXTURE)
     args = parser.parse_args(argv)
     try:
-        return {"stage": stage, "execute": execute}[args.command](args)
-    except (RebaselineError, OSError, KeyError, subprocess.CalledProcessError) as error:
+        return {"stage": stage, "execute": execute, "compare": compare, "verify": verify}[args.command](args)
+    except (ValueError, OSError, KeyError, IndexError, TypeError, subprocess.CalledProcessError) as error:
         print(json.dumps({"state": "BLOCKED", "reason": str(error)}), file=sys.stderr)
         return 2
 

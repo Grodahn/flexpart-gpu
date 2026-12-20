@@ -4,9 +4,10 @@
   "schema_version": 1,
   "candidate_revisions": [
     "45dbadea2da927efc282e4c84ae3f35fae27359d",
-    "5c850b1d993bc4bae29a80127c61b3ecc27d6f53"
+    "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+    "06335187bb7c009953106ec2b12f7744b914c73c"
   ],
-  "candidate_revision_note": "45dbade is the tested adoption code. 5c850b1 only repairs the historical fixture assertion; production, shaders, input and comparison logic are unchanged.",
+  "candidate_revision_note": "45dbade is the tested adoption code. 5c850b1 only repairs the historical fixture assertion; production, shaders, input and comparison logic are unchanged. 0633518 only repairs CI mutation tests and records their new inventoried consumer; existing device evidence is unaffected.",
   "technical_notes": {
     "#305": "closed; all-target Clippy exited 0 (existing warnings retained)",
     "#306": "Known hardware precipitation temporal arithmetic discrepancy outside the admitted physics families; broad test aborted before this test.",
@@ -14,7 +15,8 @@
     "top_negative_retry": "Initial test subprocess inherited an incomplete GIT_CONFIG_VALUE_0 environment. The explicit tested source revision resolves that technical issue; 24 negative controls passed.",
     "historical_settling_retry": "Initial historical fixture assertion was hardcoded to 11.2; corrected and 8/8 hardware replay tests passed on 5c850b1.",
     "#347": "Serial broad library access violation at transport-top after earlier tests; follow-up owns attribution and supported test policy.",
-    "#348": "All three isolated requested-WARP deposition configurations exited 0xc0000005, including unchanged baseline 0/0. Three hardware configurations pass."
+    "#348": "All three isolated requested-WARP deposition configurations exited 0xc0000005, including unchanged baseline 0/0. Three hardware configurations pass.",
+    "CI coverage repair": "First remote software-WGSL CI run 50685362321 exposed the original invocation-reduction assertion counting the extra required target gate. Reproduced locally, preserved the original assertion and explicitly accounted for one new gate. 17 coverage and 27 aggregate tests passed on 0633518, including required target stage and artifact tampering controls."
   },
   "runs": {
     "settling-hardware": {
@@ -865,6 +867,60 @@
         "sha256": "263a4bc376e1cf8a4e9bbc3184c4edc7ffc7cb484430403bd2aa1c301e5ffc09",
         "bytes": 4022308
       }
+    },
+    "ci-coverage-controls-before": {
+      "candidate_revision": "38df2435e4cd67811619500c2932729020bb88ee",
+      "command": "python -m unittest discover -s scripts -p test_check_ci_test_coverage.py",
+      "exit_code": 1,
+      "log": {
+        "retained_path": "target/issue-344/ci-coverage-controls-before.log",
+        "sha256": "9b45d5267d950b5992e4abddc99e005f98d323f82a4f2466d7c37adb514394ed",
+        "bytes": 753
+      },
+      "output_tail": [
+        "  File \"C:\\Users\\Andre\\.codex\\worktrees\\issue-326-physics\\flexpart-gpu\\scripts\\test_check_ci_test_coverage.py\", line 52, in test_baseline_maps_and_invocations_decrease",
+        "    self.assertLess(result['after_invocations'] - 1 - temporal - deposition - resident",
+        "AssertionError: 40 not less than 40",
+        "",
+        "----------------------------------------------------------------------",
+        "Ran 17 tests in 1.458s",
+        "",
+        "FAILED (failures=1)"
+      ]
+    },
+    "ci-coverage-controls-final": {
+      "candidate_revision": "06335187bb7c009953106ec2b12f7744b914c73c",
+      "command": "python -m unittest discover -s scripts -p test_check_ci_test_coverage.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ci-coverage-controls-final.log",
+        "sha256": "671f373b8f4ef8eca3d0a8c3a47e89d2c1994b50909ac3ecdf57b2898fd2fd76",
+        "bytes": 121
+      },
+      "output_tail": [
+        ".................",
+        "----------------------------------------------------------------------",
+        "Ran 17 tests in 1.424s",
+        "",
+        "OK"
+      ]
+    },
+    "ci-controls-final": {
+      "candidate_revision": "06335187bb7c009953106ec2b12f7744b914c73c",
+      "command": "python -m unittest discover -s scripts -p test_software_wgpu_evidence.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-344/ci-controls-final.log",
+        "sha256": "5857812043a3b5a6a411cfcd01c04ec9d73b817b276c70647507487c9a53ffe8",
+        "bytes": 131
+      },
+      "output_tail": [
+        "...........................",
+        "----------------------------------------------------------------------",
+        "Ran 27 tests in 0.926s",
+        "",
+        "OK"
+      ]
     }
   },
   "baseline": {

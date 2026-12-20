@@ -7,7 +7,8 @@
   "issue": 344,
   "candidate_revisions": [
     "45dbadea2da927efc282e4c84ae3f35fae27359d",
-    "5c850b1d993bc4bae29a80127c61b3ecc27d6f53"
+    "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+    "06335187bb7c009953106ec2b12f7744b914c73c"
   ],
   "plan_sha256": "9fe806ceb49c366cff9e52d052370dd4fe7c797c6ffe112e474d93a57732f264",
   "rows": [
@@ -77,7 +78,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/settling-hardware.json",
@@ -163,7 +164,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": {
@@ -239,7 +240,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/settling-hardware.json",
@@ -315,7 +316,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": null,
@@ -391,7 +392,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/settling-software.json",
@@ -422,7 +423,7 @@
       "check": "protected-replay-and-target-gate",
       "level": "test_infrastructure",
       "policy": "Frozen historical gate and additional required target evidence; both retained and rechecked",
-      "candidate_revision": "5c850b1d993bc4bae29a80127c61b3ecc27d6f53",
+      "candidate_revision": "06335187bb7c009953106ec2b12f7744b914c73c",
       "original": {
         "version": "11.2",
         "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -474,12 +475,14 @@
         "historical_replay_tests_passed": 8,
         "target_hardware_tests_passed": 8,
         "target_software_tests_passed": 8,
-        "frozen_ci_contract_audit": true
+        "frozen_ci_contract_audit": true,
+        "ci_coverage_controls_passed": 17,
+        "ci_aggregate_controls_passed": 27
       },
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/settling-historical-retry.json",
@@ -496,9 +499,11 @@
         "ci-audit",
         "ci-controls",
         "settling-historical-retry",
-        "settling-software"
+        "settling-software",
+        "ci-coverage-controls-final",
+        "ci-controls-final"
       ],
-      "reproduce": "python scripts/check_ci_test_coverage.py && python scripts/software_wgpu_evidence.py audit && python -m unittest discover -s scripts -p test_software_wgpu_evidence.py && FLEXPART_GPU_REQUIRE_SETTLING=1 WGPU_BACKEND=vulkan FLEXPART_GPU_SETTLING_REFERENCE=11.1 cargo test --test settling_gpu -- --nocapture --test-threads=1 && FLEXPART_GPU_REQUIRE_SETTLING=1 FLEXPART_GPU_SOFTWARE=1 WGPU_BACKEND=dx12 FLEXPART_GPU_SETTLING_REFERENCE=11.2 cargo test --test settling_gpu -- --nocapture --test-threads=1"
+      "reproduce": "python scripts/check_ci_test_coverage.py && python scripts/software_wgpu_evidence.py audit && python -m unittest discover -s scripts -p test_software_wgpu_evidence.py && FLEXPART_GPU_REQUIRE_SETTLING=1 WGPU_BACKEND=vulkan FLEXPART_GPU_SETTLING_REFERENCE=11.1 cargo test --test settling_gpu -- --nocapture --test-threads=1 && FLEXPART_GPU_REQUIRE_SETTLING=1 FLEXPART_GPU_SOFTWARE=1 WGPU_BACKEND=dx12 FLEXPART_GPU_SETTLING_REFERENCE=11.2 cargo test --test settling_gpu -- --nocapture --test-threads=1 && python -m unittest discover -s scripts -p test_check_ci_test_coverage.py && python -m unittest discover -s scripts -p test_software_wgpu_evidence.py"
     },
     {
       "family": "PHYS-TOP-180-V3",
@@ -568,7 +573,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
@@ -662,7 +667,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-1-0-comparison.json",
@@ -756,7 +761,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-1-comparison.json",
@@ -841,7 +846,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
@@ -923,7 +928,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
@@ -995,7 +1000,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-1-0-comparison.json",
@@ -1067,7 +1072,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-1-comparison.json",
@@ -1132,7 +1137,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
@@ -1228,7 +1233,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": null,
@@ -1296,7 +1301,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
@@ -1357,7 +1362,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-historical-comparison.json",
@@ -1405,7 +1410,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": null,
@@ -1445,7 +1450,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/top-0-0-comparison.json",
@@ -1496,7 +1501,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": null,
@@ -1538,7 +1543,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/mass-production.json",
@@ -1590,7 +1595,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/mass-production.json",
@@ -1646,7 +1651,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": null,
@@ -1690,7 +1695,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/deposition-production.json",
@@ -1744,7 +1749,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": {
@@ -1786,7 +1791,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/deposition-production.json",
@@ -1832,7 +1837,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": {
@@ -1889,7 +1894,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": null,
@@ -1943,7 +1948,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/mass-production.json",
@@ -2027,7 +2032,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "triage": {
@@ -2073,7 +2078,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/deposition-hardware-1-0.json",
@@ -2131,7 +2136,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         },
         {
           "path": "docs/regression-326/evidence-344/deposition-hardware-0-1.json",
@@ -2187,7 +2192,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "run_ids": [
@@ -2232,7 +2237,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "run_ids": [
@@ -2277,7 +2282,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-344/runs.json",
-          "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+          "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
         }
       ],
       "run_ids": [
@@ -2295,6 +2300,6 @@
   ],
   "run_summary": {
     "path": "docs/regression-326/evidence-344/runs.json",
-    "sha256": "a4efb465216cae46cac7b54857d352930bc17b03fcbe56cac26e4162c73aee6d"
+    "sha256": "5686d34f8bf5a0e14798da5e9ece0c549d0a8487fcf25cda027f1de0fe95473d"
   }
 }

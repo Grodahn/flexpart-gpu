@@ -128,6 +128,26 @@ def contract():
     result['artifacts']['gpu-transport-physics'].extend([
         'target/ci-gate/deposition-inventory.log', 'target/ci-gate/deposition-meteorology-*.log',
         'target/ci-gate/deposition-meteorology/*-report.json'])
+    settling = next(step for step in result['steps']
+                    if step['name'] == 'Prove settling against the pinned FLEXPART routines')
+    target = settling['block'].replace(settling['name'], 'Prove settling against qualified FLEXPART 11.2 routines (#344)')
+    target = target.replace('        env:\n', '        id: settling-11-2\n        env:\n')
+    target = target.replace('          FLEXPART_GPU_REQUIRE_SETTLING: "1"\n',
+                            '          FLEXPART_GPU_REQUIRE_SETTLING: "1"\n'
+                            '          FLEXPART_GPU_SETTLING_REFERENCE: "11.2"\n'
+                            '          FLEXPART_GPU_SETTLING_EVIDENCE: target/ci-gate/settling-gpu-11-2.json\n')
+    for old, new in (('generate_settling_oracle.py --audit', 'generate_settling_oracle_v2.py --audit'),
+                     ('canonical-vectors-v1.json', 'canonical-vectors-v2.json'),
+                     ('oracle-v1.json', 'oracle-v2.json'),
+                     ('target/settling-gpu-evidence.json', 'target/ci-gate/settling-gpu-11-2.json'),
+                     ('target/ci-gate/settling-gpu.log', 'target/ci-gate/settling-gpu-11-2.log')):
+        target = target.replace(old, new)
+    result['steps'].append({'name': 'Prove settling against qualified FLEXPART 11.2 routines (#344)',
+                            'block': target, 'owners': settling['owners'],
+                            'sha256': hashlib.sha256(coverage.normalized(target).encode()).hexdigest()})
+    for domain in settling['owners']:
+        result['artifacts'][domain].extend(['target/ci-gate/settling-gpu-11-2.json',
+                                            'target/ci-gate/settling-gpu-11-2.log'])
     return result
 
 

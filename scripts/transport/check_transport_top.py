@@ -13,7 +13,10 @@ from compare_top_boundary_builds import retained
 from verify_top_boundary_oracle import require
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / 'fixtures/transport/top-boundary-v1/report.json'
+FIXTURE = ROOT / 'fixtures/transport/top-boundary-v3/direct-180/report.json'
+FLAGGED_FIXTURE = ROOT / 'fixtures/transport/top-boundary-v3/flagged-213/report.json'
+LEGACY_FIXTURE = ROOT / 'fixtures/transport/top-boundary-v1/report.json'
+LEGACY_FLAGGED_FIXTURE = ROOT / 'fixtures/transport/top-boundary-v2/report.json'
 SOURCE_FILES = {
     'src/simulation/timeloop/settling.rs', 'src/simulation/timeloop/config.rs',
     'src/gpu/advection_resident.rs', 'src/gpu/meteorology/transport_boundary.rs',
@@ -83,22 +86,32 @@ def source_inputs(inputs, geometry, direction):
     return snapshots
 
 
-def check(path, software=False, hardware=False, oracle_run=None):
+def check(path, software=False, hardware=False, oracle_run=None, reference='11.2'):
+    require(reference in ('11.1', '11.2'), 'unsupported reference selection')
+    if reference == '11.1':
+        from verify_flagged_top_boundary_oracle import audit_fixture
+        audit_fixture()
+        fixture, flagged_fixture, direct_prefix, flagged_prefix = LEGACY_FIXTURE, LEGACY_FLAGGED_FIXTURE, '', ''
+    else:
+        from regenerate_top_boundary_11_2 import audit
+        audit()
+        fixture, flagged_fixture, direct_prefix, flagged_prefix = FIXTURE, FLAGGED_FIXTURE, 'direct-180/', 'flagged-213/'
     report = json.loads(path.read_text())
     require(report['schema'] == 'flexpart-gpu.transport-top.v1' and report['execution'] == 'wgsl_device', 'device schema/execution')
     revision = os.environ.get('FLEXPART_GPU_CANDIDATE_REVISION') or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(report['candidate_revision'] == revision, 'stale candidate revision')
-    require(report['oracle_fixture_sha256'] == digest(FIXTURE.read_bytes()), 'changed oracle fixture')
+    require(report['oracle_fixture_sha256'] == digest(fixture.read_bytes()), 'changed oracle fixture')
     require(set(report['source_hashes']) == SOURCE_FILES and set(report['shader_hashes']) == SHADERS, 'incomplete source/shader inventory')
     for file, expected in report['source_hashes'].items():
         require(digest((ROOT / file).read_bytes()) == expected, 'source hash ' + file)
     for shader, expected in report['shader_hashes'].items():
         require(digest((ROOT / 'src/shaders' / (shader + '.wgsl')).read_bytes()) == expected, 'shader hash ' + shader)
     require(len(report['candidate_executable_sha256']) == 64, 'candidate executable identity')
-    oracle = json.loads(FIXTURE.read_text())
+    oracle = json.loads(fixture.read_text())
     provenance = None
     if oracle_run is not None:
         fresh, _ = retained(oracle_run)
+        require(fresh['provenance']['pinned_commit'] == oracle['provenance']['pinned_commit'], 'fresh reference revision differs')
         require(fresh['science'] == oracle['science'], 'fresh scientific outputs differ')
         provenance = fresh['provenance']
     original = {r[0]: r for r in oracle['science']['rows']['ADVANCE']}
@@ -199,7 +212,7 @@ def check(path, software=False, hardware=False, oracle_run=None):
         verdicts.append({'oracle_id':ref[0], 'verdict':'NO_TRAJECTORY_POLICY_204' if scenario == 8 else 'EXACT_F32_PROJECTION', 'device_z_f32':z, 'exact_projection_equal':z == f32(final_z), 'original_z_f64':final_z,
                          'original_z_f32':f32(final_z), 'ordinary_nstop':False})
     require(len(placements) == 5200 and all(a == adapters[0] for a in adapters), 'placement/adapter coverage')
-    flagged = check_flagged(path, report, software, hardware)
+    flagged = check_flagged(path, report, software, hardware, flagged_fixture)
     lifecycle = check_lifecycle(report, software, hardware)
     p = provenance or oracle['provenance']
     gpu_evidence = {
@@ -209,20 +222,20 @@ def check(path, software=False, hardware=False, oracle_run=None):
                      'revision':revision,'shader_sha256':digest(json.dumps(report['shader_hashes'],sort_keys=True).encode()),
                      'input_sha256':digest(json.dumps([r['input_sha256'] for r in report['rows']]).encode())},
         'execution':{'status':'passed','calculation_path':'wgsl_device','adapter':adapters[0], 'failure':None,'skip_reason':None},
-        'oracle':{'implementation_id':'FLEXPART-11.1::advance/pushpartdown (exact ordinary placement only)',
-                  'revision':p['pinned_commit'],'executable_sha256':p['artifacts_sha256']['build/w-production-oracle'],
-                  'output_sha256':p['artifacts_sha256']['output.txt']},
+        'oracle':{'implementation_id':f'FLEXPART-{reference}::advance/pushpartdown (exact ordinary placement only)',
+                  'revision':p['pinned_commit'],'executable_sha256':p['artifacts_sha256'][direct_prefix + 'build/w-production-oracle'],
+                  'output_sha256':p['artifacts_sha256'][direct_prefix + 'output.txt']},
         'comparison':{'verdict':'passed','policy':{'absolute_tolerance':0.0,'relative_tolerance':0.0},
                       'oracle_value_count':5200,'candidate_value_count':5200,'compared_value_count':5200,
                       'max_absolute_error':0.0,'max_relative_error':0.0,'first_failure':None},
     }
     flagged_evidence=json.loads(json.dumps(gpu_evidence))
-    flagged_p=json.loads((ROOT/'fixtures/transport/top-boundary-v2/report.json').read_text())['provenance']
+    flagged_p=json.loads(flagged_fixture.read_text())['provenance']
     flagged_evidence['case_id']='ADV-GPU-TOP-214-ORIGINAL-STAGE-FATE'
     flagged_evidence['candidate']['implementation_id']='real_forward_backward_resident_zero_by_carrier_stage_fate'
     flagged_evidence['candidate']['input_sha256']=digest(json.dumps([r['input_sha256'] for r in report['flagged_rows']]).encode())
-    flagged_evidence['oracle'].update(implementation_id='FLEXPART-11.1::advance flagged zero-velocity stage fate only',
-        executable_sha256=flagged_p['artifacts_sha256']['build/w-production-oracle'],output_sha256=flagged_p['artifacts_sha256']['output.txt'])
+    flagged_evidence['oracle'].update(implementation_id=f'FLEXPART-{reference}::advance flagged zero-velocity stage fate only',
+        executable_sha256=flagged_p['artifacts_sha256'][flagged_prefix + 'build/w-production-oracle'],output_sha256=flagged_p['artifacts_sha256'][flagged_prefix + 'output.txt'])
     flagged_evidence['comparison'].update(oracle_value_count=8320,candidate_value_count=8320,compared_value_count=8320)
     return {'state':'PASS','flagged_gpu_evidence':flagged_evidence,'validation_level' :'real_driver_advection_stage', 'candidate_revision':revision,
             'reference_revision':oracle['provenance']['pinned_commit'], 'fresh_oracle_provenance':provenance,
@@ -236,15 +249,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--oracle-run',type=Path)
+    parser.add_argument('--reference',choices=('11.1','11.2'),default='11.2')
     parser.add_argument('--hardware-report',type=Path,help='require both this software report and genuine hardware production evidence')
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--software',action='store_true')
     group.add_argument('--hardware',action='store_true')
     args = parser.parse_args()
-    result = check(args.report,args.software,args.hardware,args.oracle_run)
+    result = check(args.report,args.software,args.hardware,args.oracle_run,args.reference)
     if args.hardware_report is not None:
-        check(args.report,software=True,oracle_run=args.oracle_run)
-        hardware=check(args.hardware_report,hardware=True,oracle_run=args.oracle_run)
+        check(args.report,software=True,oracle_run=args.oracle_run,reference=args.reference)
+        hardware=check(args.hardware_report,hardware=True,oracle_run=args.oracle_run,reference=args.reference)
         result['required_software_and_hardware']='PASS'
         result['hardware_report_sha256']=hardware['candidate_report_sha256']
     output = args.report.with_name('fresh-comparison.json' if args.oracle_run else 'fixture-comparison.json')
@@ -267,11 +281,8 @@ def particle_field(data, lane, offset, fmt):
     return struct.unpack_from('<'+fmt, data, lane*96+offset)[0]
 
 
-def check_flagged(path, report, software, hardware):
+def check_flagged(path, report, software, hardware, fixture):
     """Audit genuine #213 rows without adding a trajectory comparison tolerance."""
-    from verify_flagged_top_boundary_oracle import audit_fixture
-    audit_fixture()
-    fixture = ROOT / 'fixtures/transport/top-boundary-v2/report.json'
     require(report['flagged_oracle_fixture_sha256'] == digest(fixture.read_bytes()), 'flagged oracle hash')
     original = {c['id']:c for c in json.loads(fixture.read_text())['science']['cases']}
     rows=report['flagged_rows']

@@ -1,0 +1,283 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  },
+  "run_id": "f3c5d06999db7d05138ce78eda599fd08d9796d9e4cf74c3612a1579894904fa",
+  "created_utc": "2026-12-17T12:40:54Z",
+  "cases": [
+    {
+      "case_id": "DRY-007-FP112",
+      "case_manifest_sha256": "c480c0283c1d119db18df72cedd3262214a0107e6c16d8fb2384fd95903dade1",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/DRY-007-FP112.json"
+    }
+  ],
+  "candidate": {},
+  "oracle": {
+    "kind": "seedable-validation-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": "962f8693e00c6c43bc21d5fbb36c92f7a7b18aa4a417175f0ccff9ec28dc901a",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "worktree_dirty": false,
+    "strategy": {
+      "id": "flexpart-11.2-validation-seed-offset",
+      "version": 1,
+      "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+      "patch_sha256": "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73",
+      "build_sha256": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88",
+      "pristine_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "applied_state": {
+        "requested_identity": 1,
+        "offset": 1,
+        "iseed1": [
+          -8
+        ],
+        "iseed2": [
+          -89
+        ],
+        "rannumb_table_idummy": -321
+      },
+      "requested_env_value": "1"
+    }
+  },
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "executions": [
+    {
+      "execution_id": "ba89896a029281dd79ec97c43e6e0421a44c7641c5a35fca7cdbe73c04e9a9fe",
+      "role": "oracle",
+      "case_id": "DRY-007-FP112",
+      "case_manifest_sha256": "c480c0283c1d119db18df72cedd3262214a0107e6c16d8fb2384fd95903dade1",
+      "case_schema_version": 2,
+      "realization": {
+        "requested_identity": 1,
+        "mode": "identity"
+      },
+      "candidate_revision": null,
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "oracle_kind": "seedable-validation-oracle",
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_executable_sha256": "962f8693e00c6c43bc21d5fbb36c92f7a7b18aa4a417175f0ccff9ec28dc901a",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_strategy": {
+        "id": "flexpart-11.2-validation-seed-offset",
+        "version": 1,
+        "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+        "patch_sha256": "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73",
+        "build_sha256": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88",
+        "pristine_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+        "applied_state": {
+          "requested_identity": 1,
+          "offset": 1,
+          "iseed1": [
+            -8
+          ],
+          "iseed2": [
+            -89
+          ],
+          "rannumb_table_idummy": -321
+        },
+        "requested_env_value": "1"
+      },
+      "runtime_adapter": null,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "inputs_sha256": {
+        "DRY-007-FP112/repository/reference/flexpart-11.2.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+        "DRY-007-FP112/repository/fixtures/corpus/cases/DRY-007-FP112.json": "c480c0283c1d119db18df72cedd3262214a0107e6c16d8fb2384fd95903dade1",
+        "DRY-007-FP112/repository/fixtures/corpus/fortran/DRY-007/INPUT_DERIVATION.json": "369367ed40498d5ba2cd377f7128ee0b7709261127b86b96c3569a27143a3f7f",
+        "DRY-007-FP112/repository/fixtures/corpus/fortran/DRY-007/METEO.txt": "be4615dc50e53bc16729c1c7c1d14cf94a6c86ed66051e38d48c4c2fe2fa9b10",
+        "DRY-007-FP112/repository/scripts/write_oracle_run_manifest.py": "d7260a62cdbcee3289b58b6b310441d12b7f9a3b29681699c46384dada8daf1f",
+        "DRY-007-FP112/repository/scripts/run-corpus.sh": "580e384d6b346a0dc5878c4d89dd698933a358786b5d874911eb25d8929da78a",
+        "DRY-007-FP112/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
+        "DRY-007-FP112/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
+        "DRY-007-FP112/repository/fixtures/corpus/corpus.json": "72955ad1863ad4d2dc50e27f19cbf8d542170634a00399a78607a3013977aed3",
+        "DRY-007-FP112/repository/fixtures/corpus/cases/DRY-007.json": "68b1184b2a5e39556a3baa752c4e50fe346bd4d38075eee66e2e902b183d8b87",
+        "DRY-007-FP112/repository/reference/species-physics/flexpart-11.2-sources-v2.json": "922e04f2fabc567e51a053cd134403031cfa17597ad874709022101dd03a245d",
+        "DRY-007-FP112/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+        "DRY-007-FP112/repository/fixtures/corpus/fortran/DRY-007/METEO_ARGS.txt": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13",
+        "DRY-007-FP112/repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+        "DRY-007-FP112/options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "DRY-007-FP112/options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "DRY-007-FP112/options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "DRY-007-FP112/options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "DRY-007-FP112/options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "DRY-007-FP112/options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "DRY-007-FP112/options/RELEASES": "a5e0ca74c73f986ead0fc2102297f9917e13f9639e69d6da34c4e3754ce94786",
+        "DRY-007-FP112/options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "DRY-007-FP112/options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "DRY-007-FP112/options/SPECIES/SPECIES_040": "df364c8f22b849d1c202e04c694d7308fe42f6a9b05c5c87e7d6fca677435393",
+        "DRY-007-FP112/options/SPECIES/SPECIES_040.PROVENANCE.txt": "735906e53866b31b010b09442bee76c31890bc33c81923a16d32721b6012c0f8",
+        "DRY-007-FP112/meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "DRY-007-FP112/meteo/EN2024010100": "6d81fc5b932f7d4cf1684b5a3907a97f2012b848462ec6e70358fa805eb2d49f",
+        "DRY-007-FP112/meteo/EN2024010103": "2673e9a24f54acefefb6b4f194df60437018776023396f9903817b284af0ae30",
+        "DRY-007-FP112/meteo/meteo.json": "001783fed05e738464431a8b40737cc33df99898943446ec5a74c6c00fcd4b8d",
+        "DRY-007-FP112/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+        "DRY-007-FP112/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+        "DRY-007-FP112/instrument/build.json": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88",
+        "DRY-007-FP112/instrument/contract.json": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+        "DRY-007-FP112/instrument/patch": "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73",
+        "DRY-007-FP112/instrument/admission.json": "087b7d2d0c2bbdd22c85fd1123dd3ee2b2c4c70b075f8a609882ac44667be934"
+      },
+      "outputs_sha256": {
+        "DRY-007-FP112/fortran.log": "35b0429ffb246f06475789e1f18d91e81531f1d966e710ed36ffb597e56d311b",
+        "DRY-007-FP112/oracle_summary.json": "6d329b9b5cedbddb84b794e997d533748a81017b5af65d2b3c3e5e78daea45a9",
+        "DRY-007-FP112/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
+        "DRY-007-FP112/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "DRY-007-FP112/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
+        "DRY-007-FP112/raw/grid_conc_20240101003000_001": "bd459f99aeecaddfab9b37839402a685e720ce7cebb7eff3163c521f83b8c49c",
+        "DRY-007-FP112/raw/grid_conc_20240101010000_001": "f752066c52aae9ffa273e8b1a3581f24585a0b0a00fe1be26aaed5d526b83684",
+        "DRY-007-FP112/raw/header": "f8f6e226ab234ffa853a8bba3ed57940fbcd03ee64404454b96d77aed6f6d25c",
+        "DRY-007-FP112/raw/header_txt": "82c5bbf83c8b9376fc808edc2c56f673b1789e3a6824b93b5ac464953c266f7d",
+        "DRY-007-FP112/raw/header_txt_releases": "850c042a9f7561296068a4415753a8bc7b7fd8d943ffae65c44faaf02e64a59d",
+        "DRY-007-FP112/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
+        "DRY-007-FP112/raw/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "DRY-007-FP112/raw/partoutput_20240101000000_init.nc": "012cec8205a58efdf3dffbfaa628cad4c79baf34f980e3f2038425b2b7556f07",
+        "DRY-007-FP112/raw/RELEASES.namelist": "386d9a31f933dff7912ad4b4341f5a8b7b5a4adf26bfa2615ff9a9fec887cbab",
+        "DRY-007-FP112/raw/SPECIES_040.namelist": "f265bee93a7b37e8facf70e2a372fcf3788662e1e986c6b986437c8c2212d423",
+        "DRY-007-FP112/raw/totals.nc": "a3a985d0fe5bb8c66ebb7013e750d30575ac39cdb71f07913b141da31457ddae",
+        "DRY-007-FP112/runtime_profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121",
+        "DRY-007-FP112/stochastic_identity.json": "03c982cfe1f25829078396e600cb933f2a44ce0633b34f25a065b5b0cdc099fc"
+      },
+      "attribution": "VERIFIED"
+    }
+  ],
+  "artifacts": {
+    "inputs": {
+      "DRY-007-FP112/repository/reference/flexpart-11.2.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "DRY-007-FP112/repository/fixtures/corpus/cases/DRY-007-FP112.json": "c480c0283c1d119db18df72cedd3262214a0107e6c16d8fb2384fd95903dade1",
+      "DRY-007-FP112/repository/fixtures/corpus/fortran/DRY-007/INPUT_DERIVATION.json": "369367ed40498d5ba2cd377f7128ee0b7709261127b86b96c3569a27143a3f7f",
+      "DRY-007-FP112/repository/fixtures/corpus/fortran/DRY-007/METEO.txt": "be4615dc50e53bc16729c1c7c1d14cf94a6c86ed66051e38d48c4c2fe2fa9b10",
+      "DRY-007-FP112/repository/scripts/write_oracle_run_manifest.py": "d7260a62cdbcee3289b58b6b310441d12b7f9a3b29681699c46384dada8daf1f",
+      "DRY-007-FP112/repository/scripts/run-corpus.sh": "580e384d6b346a0dc5878c4d89dd698933a358786b5d874911eb25d8929da78a",
+      "DRY-007-FP112/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
+      "DRY-007-FP112/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
+      "DRY-007-FP112/repository/fixtures/corpus/corpus.json": "72955ad1863ad4d2dc50e27f19cbf8d542170634a00399a78607a3013977aed3",
+      "DRY-007-FP112/repository/fixtures/corpus/cases/DRY-007.json": "68b1184b2a5e39556a3baa752c4e50fe346bd4d38075eee66e2e902b183d8b87",
+      "DRY-007-FP112/repository/reference/species-physics/flexpart-11.2-sources-v2.json": "922e04f2fabc567e51a053cd134403031cfa17597ad874709022101dd03a245d",
+      "DRY-007-FP112/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+      "DRY-007-FP112/repository/fixtures/corpus/fortran/DRY-007/METEO_ARGS.txt": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13",
+      "DRY-007-FP112/repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+      "DRY-007-FP112/options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+      "DRY-007-FP112/options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+      "DRY-007-FP112/options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+      "DRY-007-FP112/options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+      "DRY-007-FP112/options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+      "DRY-007-FP112/options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+      "DRY-007-FP112/options/RELEASES": "a5e0ca74c73f986ead0fc2102297f9917e13f9639e69d6da34c4e3754ce94786",
+      "DRY-007-FP112/options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+      "DRY-007-FP112/options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+      "DRY-007-FP112/options/SPECIES/SPECIES_040": "df364c8f22b849d1c202e04c694d7308fe42f6a9b05c5c87e7d6fca677435393",
+      "DRY-007-FP112/options/SPECIES/SPECIES_040.PROVENANCE.txt": "735906e53866b31b010b09442bee76c31890bc33c81923a16d32721b6012c0f8",
+      "DRY-007-FP112/meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+      "DRY-007-FP112/meteo/EN2024010100": "6d81fc5b932f7d4cf1684b5a3907a97f2012b848462ec6e70358fa805eb2d49f",
+      "DRY-007-FP112/meteo/EN2024010103": "2673e9a24f54acefefb6b4f194df60437018776023396f9903817b284af0ae30",
+      "DRY-007-FP112/meteo/meteo.json": "001783fed05e738464431a8b40737cc33df99898943446ec5a74c6c00fcd4b8d",
+      "DRY-007-FP112/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "DRY-007-FP112/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "DRY-007-FP112/instrument/build.json": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88",
+      "DRY-007-FP112/instrument/contract.json": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+      "DRY-007-FP112/instrument/patch": "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73",
+      "DRY-007-FP112/instrument/admission.json": "087b7d2d0c2bbdd22c85fd1123dd3ee2b2c4c70b075f8a609882ac44667be934"
+    },
+    "outputs": {
+      "DRY-007-FP112/fortran.log": "35b0429ffb246f06475789e1f18d91e81531f1d966e710ed36ffb597e56d311b",
+      "DRY-007-FP112/oracle_summary.json": "6d329b9b5cedbddb84b794e997d533748a81017b5af65d2b3c3e5e78daea45a9",
+      "DRY-007-FP112/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
+      "DRY-007-FP112/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+      "DRY-007-FP112/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
+      "DRY-007-FP112/raw/grid_conc_20240101003000_001": "bd459f99aeecaddfab9b37839402a685e720ce7cebb7eff3163c521f83b8c49c",
+      "DRY-007-FP112/raw/grid_conc_20240101010000_001": "f752066c52aae9ffa273e8b1a3581f24585a0b0a00fe1be26aaed5d526b83684",
+      "DRY-007-FP112/raw/header": "f8f6e226ab234ffa853a8bba3ed57940fbcd03ee64404454b96d77aed6f6d25c",
+      "DRY-007-FP112/raw/header_txt": "82c5bbf83c8b9376fc808edc2c56f673b1789e3a6824b93b5ac464953c266f7d",
+      "DRY-007-FP112/raw/header_txt_releases": "850c042a9f7561296068a4415753a8bc7b7fd8d943ffae65c44faaf02e64a59d",
+      "DRY-007-FP112/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
+      "DRY-007-FP112/raw/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+      "DRY-007-FP112/raw/partoutput_20240101000000_init.nc": "012cec8205a58efdf3dffbfaa628cad4c79baf34f980e3f2038425b2b7556f07",
+      "DRY-007-FP112/raw/RELEASES.namelist": "386d9a31f933dff7912ad4b4341f5a8b7b5a4adf26bfa2615ff9a9fec887cbab",
+      "DRY-007-FP112/raw/SPECIES_040.namelist": "f265bee93a7b37e8facf70e2a372fcf3788662e1e986c6b986437c8c2212d423",
+      "DRY-007-FP112/raw/totals.nc": "a3a985d0fe5bb8c66ebb7013e750d30575ac39cdb71f07913b141da31457ddae",
+      "DRY-007-FP112/runtime_profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121",
+      "DRY-007-FP112/stochastic_identity.json": "03c982cfe1f25829078396e600cb933f2a44ce0633b34f25a065b5b0cdc099fc"
+    }
+  },
+  "attribution": {
+    "state": "PARTIAL",
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Oracle-only execution infrastructure qualification."
+    ]
+  },
+  "layout": {
+    "version": 1,
+    "base": "target/corpus/oracle-releases/11.2-seedable",
+    "run_dir": "target/corpus/oracle-releases/11.2-seedable/run.4NIXXPuy/oracle/DRY-007-FP112",
+    "non_overwriting": true
+  },
+  "execution_receipt": {
+    "status": "SEEDABLE_ORACLE_EXECUTION_COMPLETED",
+    "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "source_before": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "source_after": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "exit_code": 0,
+    "executable": "/oracle-build/FLEXPART",
+    "runtime": {
+      "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "runtime_environment": {
+        "OMP_DYNAMIC": "FALSE",
+        "OMP_MAX_ACTIVE_LEVELS": "1",
+        "OMP_NESTED": "FALSE",
+        "OMP_NUM_THREADS": "1",
+        "OMP_PROC_BIND": "FALSE",
+        "OMP_SCHEDULE": "static",
+        "OMP_THREAD_LIMIT": "1",
+        "OMP_WAIT_POLICY": "PASSIVE"
+      }
+    },
+    "instrument_build_sha256": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88"
+  }
+}

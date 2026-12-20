@@ -88,7 +88,7 @@ handoff](oracle-stochastic-identity-11.2.md).
 | REQUIRES_CONTRACT | 4 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
-| REGENERATED | 4 | 11.2 successors with #53 receipts and a planned #326 consumer handoff: MET-INTERP-071-V2, MET-ACC-075-V2, MET-WPROD-080-V2, MET-ERA5-OMEGA-257-V2 (#332) |
+| REGENERATED | 13 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #322, #332 and #335 |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
@@ -132,7 +132,7 @@ obligations, inputs, consumers and comparison policy are in the JSON.
 ## Child issues
 
 #321 held 21 families at the #319 scan (its 11.2 successors are added as
-`REGENERATED` families of the same packages), and #324-B is blocked on #323 independently of the
+`REGENERATED` families of the same packages), and #324-B completed original regeneration after #323 independently of the
 rest of #324. Both were split into separately verifiable child issues: #332
 (321-A), #333 (321-B), #334 (321-C) and #335 (324-B). The parent tickets track
 completion. #320, #322, #323 and #325 stay single tickets. Their packages are
@@ -141,7 +141,7 @@ in order inside the ticket.
 
 ## Original corpus handoff (#324)
 
-The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only execution handoff](corpus-reference-11.2.md) record the successor receipts and concrete blockers for the #324 families.
+The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only execution handoff](corpus-reference-11.2.md) record the successor receipts and concrete blockers for the #324 families. The [#335 stochastic case admissions and original campaign](corpus-stochastic-11.2.md) cover the seven #324-B successors.
 
 ## Generated overview
 
@@ -213,8 +213,11 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | CORPUS-REPEAT-009 | source_decision | #6, #49 | REQUIRES_CONTRACT | #323 / 323-A |
 | CORPUS-ADV-001 | full_executable | #6, #49, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-WIND-002-003 | full_executable | #6 | REGENERATE | #324 / 324-B |
+| CORPUS-WIND-002-003-V2 | full_executable | #335, #6 | REGENERATED | #324 / 324-B |
 | CORPUS-PBL-004-006 | full_executable | #6, #151 | REGENERATE | #324 / 324-B |
+| CORPUS-PBL-004-006-V2 | full_executable | #335, #6, #151 | REGENERATED | #324 / 324-B |
 | CORPUS-DEPO-007-008 | full_executable | #6, #33, #36 | REGENERATE | #324 / 324-B |
+| CORPUS-DEPO-007-008-V2 | full_executable | #335, #6, #33, #36 | REGENERATED | #324 / 324-B |
 | CORPUS-RESTART-010 | full_executable | #6 | BLOCKED | #324 / 324-D |
 | CORPUS-MASS-PROOF | full_executable | #6, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-SPECIES | input_definition | #51 | REGENERATE | #324 / 324-A |
@@ -259,7 +262,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 #### #324
 
 - **324-A** (in ticket): Deterministic corpus inputs and executable proofs. Families: CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, CORPUS-SYNTH-GRIB.
-- **324-B** (child #335): Stochastic corpus cases after #323. Families: CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008.
+- **324-B** (child #335): Stochastic corpus cases after #323. Families: CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008, CORPUS-WIND-002-003-V2, CORPUS-PBL-004-006-V2, CORPUS-DEPO-007-008-V2.
 - **324-C** (in ticket): ETEX real-weather case and observations. Families: CORPUS-ETEX-MINI-013, ETEX-OBS.
 - **324-D** (in ticket): Benchmark workload and blocked restart. Families: BENCH-EARLY-V2, CORPUS-RESTART-010.
 

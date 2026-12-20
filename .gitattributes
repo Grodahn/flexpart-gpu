@@ -53,6 +53,11 @@ scripts/write_oracle_run_manifest.py text eol=lf
 scripts/audit_oracle_stochastic_11_2.py text eol=lf
 scripts/corpus/inspect_oracle_netcdf.py text eol=lf
 
+# Issue #335 original stochastic execution receipts and rejection evidence.
+fixtures/corpus/proofs/corpus-stochastic-11.2-v1/** -text !eol whitespace=cr-at-eol
+docs/corpus-stochastic-admissions-11.2-v1.json text eol=lf
+fixtures/corpus/proofs/corpus-stochastic-11.2-v1/controls/rejection.log -diff
+
 # #332 raw FLEXPART 11.2 routine outputs and probe inputs are hashed in their
 # #53 run manifests and recipes.
 fixtures/interpolation/contract-v2/**/*.out text eol=lf

@@ -820,7 +820,7 @@ step_candidate() {
 step_oracle_case() {
   local case="$1" run_root="${2:-}" build_status="${3:-}" fixture_case="$1"
   local -a seed_arguments=("${@:4}")
-  if [ "${case}" = "ADV-ANA-001-FP112" ]; then fixture_case="ADV-ANA-001"; fi
+  if [[ "${case}" == *-FP112 ]]; then fixture_case="${case%-FP112}"; fi
   local fixture="${PROJECT_ROOT}/fixtures/corpus/fortran/${fixture_case}"
   local rundir="${PROJECT_ROOT}/target/corpus/fortran_run/${case}"
   local meteodir="${PROJECT_ROOT}/target/corpus/meteo/${case}"
@@ -960,7 +960,7 @@ step_oracle_selected() {
       return 2
     fi
   fi
-  if [ "${case}" != "ADV-ANA-001-FP112" ]; then require_synthetic_case "${case}"; fi
+  require_synthetic_case "${case%-FP112}"
   if [ "${case}" = "REPEAT-009" ]; then
     log_error "REPEAT-009 has no pinned oracle counterpart"
     return 1

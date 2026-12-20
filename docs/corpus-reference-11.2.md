@@ -42,15 +42,13 @@ root, with compact source-bound receipts tracked in Git. Deterministic
 native and decoded products and mass-control native output are also tracked.
 The upstream source tree and meteorology cache are reused rather than copied. The exact captured output and execution-receipt directories have a byte-preserving Git policy; normalized case and workload definitions retain the canonical LF policy.
 
-## Blocked references
+## Stochastic and blocked references
 
 The handoff enumerates each blocked case and its historical input hashes.
-The #323 contract is merged and qualifies WIND-UNI-002 for the seedable
-original instrument. Its qualification receipts already contain the ten
-requested identities; these are linked in the handoff and can be adopted
-by #335 after versioned successor registration. The other six Wind/PBL/
-deposition cases remain blocked on explicit eligibility for their physical
-inputs and process configurations. ETEX-MINI-013 also consumes randomness,
+#335 has registered and generated all seven Wind/PBL/deposition
+successors under the #323 instrument. See the [case admission, original
+run receipts and #326 handoff](corpus-stochastic-11.2.md).
+ETEX-MINI-013 also consumes randomness,
 including a timed, vertically extended release.
 Its original execution profile requires a qualified #323 identity and a
 version-aware oracle-only ETEX runner. The existing #52 input-equivalence

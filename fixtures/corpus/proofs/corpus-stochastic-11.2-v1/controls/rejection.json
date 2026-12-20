@@ -1,0 +1,73 @@
+{
+  "requested": "81",
+  "exit_code": 1,
+  "fortran_log_sha256": "f4bed730f5164b22f67d07d4636d0a84a2b39419c85695f6d143d67967d9522c",
+  "runtime": {
+    "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "runtime_environment": {
+      "OMP_DYNAMIC": "FALSE",
+      "OMP_MAX_ACTIVE_LEVELS": "1",
+      "OMP_NESTED": "FALSE",
+      "OMP_NUM_THREADS": "1",
+      "OMP_PROC_BIND": "FALSE",
+      "OMP_SCHEDULE": "static",
+      "OMP_THREAD_LIMIT": "1",
+      "OMP_WAIT_POLICY": "PASSIVE"
+    }
+  },
+  "inputs_sha256": {
+    "WIND-UNI-002-FP112/repository/reference/flexpart-11.2.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "WIND-UNI-002-FP112/repository/fixtures/corpus/cases/WIND-UNI-002-FP112.json": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+    "WIND-UNI-002-FP112/repository/fixtures/corpus/fortran/WIND-UNI-002/INPUT_DERIVATION.json": "ed78a13fc09fb8ea181050467147582fa972525126094313c0144ecaf2f440f1",
+    "WIND-UNI-002-FP112/repository/fixtures/corpus/fortran/WIND-UNI-002/METEO.txt": "b7c802223f6bd4f75c446689a7dcf0151bd72a67f075c102468d2201cbdce8f7",
+    "WIND-UNI-002-FP112/repository/scripts/write_oracle_run_manifest.py": "d7260a62cdbcee3289b58b6b310441d12b7f9a3b29681699c46384dada8daf1f",
+    "WIND-UNI-002-FP112/repository/scripts/run-corpus.sh": "580e384d6b346a0dc5878c4d89dd698933a358786b5d874911eb25d8929da78a",
+    "WIND-UNI-002-FP112/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
+    "WIND-UNI-002-FP112/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
+    "WIND-UNI-002-FP112/repository/fixtures/corpus/corpus.json": "72955ad1863ad4d2dc50e27f19cbf8d542170634a00399a78607a3013977aed3",
+    "WIND-UNI-002-FP112/repository/fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+    "WIND-UNI-002-FP112/repository/reference/species-physics/flexpart-11.2-sources-v2.json": "922e04f2fabc567e51a053cd134403031cfa17597ad874709022101dd03a245d",
+    "WIND-UNI-002-FP112/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+    "WIND-UNI-002-FP112/repository/fixtures/corpus/fortran/WIND-UNI-002/METEO_ARGS.txt": "c77a9bce8a035154968e370d209d647304755608e78b66454de476c91dfbb704",
+    "WIND-UNI-002-FP112/repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+    "WIND-UNI-002-FP112/options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+    "WIND-UNI-002-FP112/options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+    "WIND-UNI-002-FP112/options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+    "WIND-UNI-002-FP112/options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+    "WIND-UNI-002-FP112/options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+    "WIND-UNI-002-FP112/options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+    "WIND-UNI-002-FP112/options/RELEASES": "758ab0094c4fb8180365c29c8f24f39bc3a2cb074b89d4d1fd505ee750345fe6",
+    "WIND-UNI-002-FP112/options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+    "WIND-UNI-002-FP112/options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+    "WIND-UNI-002-FP112/options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+    "WIND-UNI-002-FP112/meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+    "WIND-UNI-002-FP112/meteo/EN2024010100": "3672dc777d2fec70039e66fe527d0936f4021cd75fb7ef53d82afb38afe76ec3",
+    "WIND-UNI-002-FP112/meteo/EN2024010103": "673d2d94e76b9127201daa2f9142017c70c96d270ef4fd07a90b31354f5c7e6b",
+    "WIND-UNI-002-FP112/meteo/meteo.json": "6b2681035543b45bb7f4bbd93c2db828f4facc1bed005bfdf277c13b392ed315",
+    "WIND-UNI-002-FP112/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+    "WIND-UNI-002-FP112/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "WIND-UNI-002-FP112/instrument/build.json": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88",
+    "WIND-UNI-002-FP112/instrument/contract.json": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+    "WIND-UNI-002-FP112/instrument/patch": "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73"
+  },
+  "build_sha256": "2bb38cd4eba4dda1a91ec67912824aec6fc386dbdda3d9254933d1f13cc18a88",
+  "source_before": {
+    "tag": "v11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "pristine": true,
+    "license": "GPL-3.0-or-later",
+    "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+  },
+  "source_after": {
+    "tag": "v11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "pristine": true,
+    "license": "GPL-3.0-or-later",
+    "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+  }
+}

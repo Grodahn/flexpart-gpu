@@ -125,7 +125,7 @@ def audit(root, shared_root=None):
     handoff = json.loads((root / HANDOFF).read_bytes())
     inventory = json.loads((root / "docs/reference-inventory-v1.json").read_bytes())
     inventory_families = {family["id"]: family for family in inventory["families"]
-                          if family["migration_owner"] == 324}
+                          if family["migration_owner"] == 324 and "successor_of" not in family}
     expected = set(inventory_families)
     families = handoff["families"]
     if {entry["id"] for entry in families} != expected or len(families) != len(expected):
@@ -173,6 +173,35 @@ def audit(root, shared_root=None):
                             or observed["raw"] != record["raw"]):
                         raise ValueError("retained stochastic qualification receipt changed")
             ready.append(qualified["case"])
+    stochastic_families = [family for family in families if "stochastic_report" in family]
+    stochastic_package = next(package for package in inventory["work_packages"] if package["id"] == "324-B")
+    if {family["id"] for family in stochastic_families} != set(stochastic_package["families"]).intersection(inventory_families):
+        raise ValueError("missing stochastic case family handoff")
+    if stochastic_families:
+        from check_corpus_stochastic_11_2 import verify_handoff
+        if shared_root is None:
+            raise ValueError("shared stochastic native outputs are mandatory; set FLEXPART_DATA_ROOT")
+        campaign = verify_handoff(root, shared_root)
+        covered = set()
+        for family in stochastic_families:
+            if (family["status"] != "GENERATED"
+                    or digest(root / family["stochastic_report"]) != family["stochastic_report_sha256"]):
+                raise ValueError("invalid stochastic corpus handoff")
+            expected_cases = existing_cases.intersection(inventory_families[family["id"]]["match_tokens"])
+            successors = family["successors"]
+            if set(family["cases"]) != expected_cases or {entry["case"] for entry in successors} != expected_cases:
+                raise ValueError("incomplete stochastic successor coverage")
+            for name, sha in family["physical_input_sha256"].items():
+                if digest(root / name) != sha:
+                    raise ValueError("historical stochastic case changed")
+            for entry in successors:
+                case = entry["case"]
+                if (entry["case_manifest"] != f"fixtures/corpus/cases/{campaign['cases'][case]['successor']}.json"
+                        or digest(root / entry["seed_1_run_manifest"]) != campaign["cases"][case]["runs"]["1"]["manifest_sha256"]):
+                    raise ValueError("stochastic successor receipt differs from campaign")
+                covered.add(case)
+        if covered != set(campaign["cases"]):
+            raise ValueError("stochastic report has incomplete handoff coverage")
     observations = next(entry for entry in families if entry["id"] == "ETEX-OBS")
     for name, sha in observations["sha256"].items():
         if digest(root / name) != sha:

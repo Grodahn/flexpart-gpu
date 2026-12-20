@@ -1,0 +1,224 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  },
+  "run_id": "02d1c80b4fbf82105430a69012bf3fb9dfec8cfd592891c422335206885ba8b0",
+  "created_utc": "2026-12-17T12:32:06Z",
+  "cases": [
+    {
+      "case_id": "WIND-UNI-002",
+      "case_manifest_sha256": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/WIND-UNI-002.json"
+    }
+  ],
+  "candidate": {},
+  "oracle": {
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "worktree_dirty": false,
+    "strategy": null
+  },
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "executions": [
+    {
+      "execution_id": "20b5d33958468ea2b7587de072cea7e2f7bc57b800d6f79e48799549e0a88b8d",
+      "role": "oracle",
+      "case_id": "WIND-UNI-002",
+      "case_manifest_sha256": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+      "case_schema_version": 2,
+      "realization": {},
+      "candidate_revision": null,
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "oracle_kind": "pristine-oracle",
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_strategy": null,
+      "runtime_adapter": null,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "inputs_sha256": {
+        "WIND-UNI-002/repository/reference/flexpart-11.2.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+        "WIND-UNI-002/repository/fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+        "WIND-UNI-002/repository/fixtures/corpus/fortran/WIND-UNI-002/INPUT_DERIVATION.json": "ed78a13fc09fb8ea181050467147582fa972525126094313c0144ecaf2f440f1",
+        "WIND-UNI-002/repository/fixtures/corpus/fortran/WIND-UNI-002/METEO.txt": "b7c802223f6bd4f75c446689a7dcf0151bd72a67f075c102468d2201cbdce8f7",
+        "WIND-UNI-002/repository/scripts/write_oracle_run_manifest.py": "d7260a62cdbcee3289b58b6b310441d12b7f9a3b29681699c46384dada8daf1f",
+        "WIND-UNI-002/repository/scripts/run-corpus.sh": "580e384d6b346a0dc5878c4d89dd698933a358786b5d874911eb25d8929da78a",
+        "WIND-UNI-002/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
+        "WIND-UNI-002/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
+        "WIND-UNI-002/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+        "WIND-UNI-002/repository/fixtures/corpus/fortran/WIND-UNI-002/METEO_ARGS.txt": "c77a9bce8a035154968e370d209d647304755608e78b66454de476c91dfbb704",
+        "WIND-UNI-002/repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+        "WIND-UNI-002/options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "WIND-UNI-002/options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+        "WIND-UNI-002/options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "WIND-UNI-002/options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+        "WIND-UNI-002/options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "WIND-UNI-002/options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "WIND-UNI-002/options/RELEASES": "758ab0094c4fb8180365c29c8f24f39bc3a2cb074b89d4d1fd505ee750345fe6",
+        "WIND-UNI-002/options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "WIND-UNI-002/options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "WIND-UNI-002/options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+        "WIND-UNI-002/meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "WIND-UNI-002/meteo/EN2024010100": "3672dc777d2fec70039e66fe527d0936f4021cd75fb7ef53d82afb38afe76ec3",
+        "WIND-UNI-002/meteo/EN2024010103": "673d2d94e76b9127201daa2f9142017c70c96d270ef4fd07a90b31354f5c7e6b",
+        "WIND-UNI-002/meteo/meteo.json": "6b2681035543b45bb7f4bbd93c2db828f4facc1bed005bfdf277c13b392ed315",
+        "WIND-UNI-002/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+        "WIND-UNI-002/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+      },
+      "outputs_sha256": {
+        "WIND-UNI-002/fortran.log": "f4caeba5365f9f1bd34eb034c42c2231ed4aad2fbad7f1b2c75e07d32f4bd437",
+        "WIND-UNI-002/oracle_summary.json": "8898bab0221e015a817caec460c569f975c6d85e30f6331f1148643f2fcdbaa7",
+        "WIND-UNI-002/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
+        "WIND-UNI-002/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "WIND-UNI-002/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
+        "WIND-UNI-002/raw/grid_conc_20240101003000_001": "edde80ed23822bc9869df4562279a02e1b887181455be2da2c89250a08506376",
+        "WIND-UNI-002/raw/grid_conc_20240101010000_001": "ec6bfdc15455e5473b5420c87f4ec78d391c98071bab660281457f8d3db0da03",
+        "WIND-UNI-002/raw/header": "bf5ee9a7632c58cfe531a9e29f114679905613678cd119a462b3d53738d0a8b1",
+        "WIND-UNI-002/raw/header_txt": "82c5bbf83c8b9376fc808edc2c56f673b1789e3a6824b93b5ac464953c266f7d",
+        "WIND-UNI-002/raw/header_txt_releases": "240d06628ab3fbf5029756ec2e6bb5c1b7b7ec07b397901a1fb91c612ae007a6",
+        "WIND-UNI-002/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
+        "WIND-UNI-002/raw/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "WIND-UNI-002/raw/partoutput_20240101000000_init.nc": "1468a2eb52fc53c9e43800c36836c5142b21f7f80824ed6f30e07d140decde06",
+        "WIND-UNI-002/raw/RELEASES.namelist": "1cd1633730df108efebf4d6223a6dc178e9feafd943605cfbac89f7897d46f1c",
+        "WIND-UNI-002/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "WIND-UNI-002/raw/totals.nc": "6f776bf71a913b9223e2d6cfdda59b0a2012094a0eca785a738189977c2c43a3",
+        "WIND-UNI-002/runtime_profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121"
+      },
+      "attribution": "VERIFIED"
+    }
+  ],
+  "artifacts": {
+    "inputs": {
+      "WIND-UNI-002/repository/reference/flexpart-11.2.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "WIND-UNI-002/repository/fixtures/corpus/cases/WIND-UNI-002.json": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+      "WIND-UNI-002/repository/fixtures/corpus/fortran/WIND-UNI-002/INPUT_DERIVATION.json": "ed78a13fc09fb8ea181050467147582fa972525126094313c0144ecaf2f440f1",
+      "WIND-UNI-002/repository/fixtures/corpus/fortran/WIND-UNI-002/METEO.txt": "b7c802223f6bd4f75c446689a7dcf0151bd72a67f075c102468d2201cbdce8f7",
+      "WIND-UNI-002/repository/scripts/write_oracle_run_manifest.py": "d7260a62cdbcee3289b58b6b310441d12b7f9a3b29681699c46384dada8daf1f",
+      "WIND-UNI-002/repository/scripts/run-corpus.sh": "580e384d6b346a0dc5878c4d89dd698933a358786b5d874911eb25d8929da78a",
+      "WIND-UNI-002/repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c",
+      "WIND-UNI-002/repository/scripts/provenance/run_provenance.py": "3343c4d8aea7be9a77e278bc5cd8c1041bacee7c028378abde99ac81f32abb8f",
+      "WIND-UNI-002/repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+      "WIND-UNI-002/repository/fixtures/corpus/fortran/WIND-UNI-002/METEO_ARGS.txt": "c77a9bce8a035154968e370d209d647304755608e78b66454de476c91dfbb704",
+      "WIND-UNI-002/repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+      "WIND-UNI-002/options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+      "WIND-UNI-002/options/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+      "WIND-UNI-002/options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+      "WIND-UNI-002/options/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+      "WIND-UNI-002/options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+      "WIND-UNI-002/options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+      "WIND-UNI-002/options/RELEASES": "758ab0094c4fb8180365c29c8f24f39bc3a2cb074b89d4d1fd505ee750345fe6",
+      "WIND-UNI-002/options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+      "WIND-UNI-002/options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+      "WIND-UNI-002/options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+      "WIND-UNI-002/meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+      "WIND-UNI-002/meteo/EN2024010100": "3672dc777d2fec70039e66fe527d0936f4021cd75fb7ef53d82afb38afe76ec3",
+      "WIND-UNI-002/meteo/EN2024010103": "673d2d94e76b9127201daa2f9142017c70c96d270ef4fd07a90b31354f5c7e6b",
+      "WIND-UNI-002/meteo/meteo.json": "6b2681035543b45bb7f4bbd93c2db828f4facc1bed005bfdf277c13b392ed315",
+      "WIND-UNI-002/pathnames": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "WIND-UNI-002/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+    },
+    "outputs": {
+      "WIND-UNI-002/fortran.log": "f4caeba5365f9f1bd34eb034c42c2231ed4aad2fbad7f1b2c75e07d32f4bd437",
+      "WIND-UNI-002/oracle_summary.json": "8898bab0221e015a817caec460c569f975c6d85e30f6331f1148643f2fcdbaa7",
+      "WIND-UNI-002/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
+      "WIND-UNI-002/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+      "WIND-UNI-002/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
+      "WIND-UNI-002/raw/grid_conc_20240101003000_001": "edde80ed23822bc9869df4562279a02e1b887181455be2da2c89250a08506376",
+      "WIND-UNI-002/raw/grid_conc_20240101010000_001": "ec6bfdc15455e5473b5420c87f4ec78d391c98071bab660281457f8d3db0da03",
+      "WIND-UNI-002/raw/header": "bf5ee9a7632c58cfe531a9e29f114679905613678cd119a462b3d53738d0a8b1",
+      "WIND-UNI-002/raw/header_txt": "82c5bbf83c8b9376fc808edc2c56f673b1789e3a6824b93b5ac464953c266f7d",
+      "WIND-UNI-002/raw/header_txt_releases": "240d06628ab3fbf5029756ec2e6bb5c1b7b7ec07b397901a1fb91c612ae007a6",
+      "WIND-UNI-002/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
+      "WIND-UNI-002/raw/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+      "WIND-UNI-002/raw/partoutput_20240101000000_init.nc": "1468a2eb52fc53c9e43800c36836c5142b21f7f80824ed6f30e07d140decde06",
+      "WIND-UNI-002/raw/RELEASES.namelist": "1cd1633730df108efebf4d6223a6dc178e9feafd943605cfbac89f7897d46f1c",
+      "WIND-UNI-002/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+      "WIND-UNI-002/raw/totals.nc": "6f776bf71a913b9223e2d6cfdda59b0a2012094a0eca785a738189977c2c43a3",
+      "WIND-UNI-002/runtime_profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121"
+    }
+  },
+  "attribution": {
+    "state": "PARTIAL",
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Oracle-only execution infrastructure qualification."
+    ]
+  },
+  "layout": {
+    "version": 1,
+    "base": "target/corpus/oracle-releases/11.2",
+    "run_dir": "target/corpus/oracle-releases/11.2/run.BiADNOqv/oracle/WIND-UNI-002",
+    "non_overwriting": true
+  },
+  "execution_receipt": {
+    "status": "ORACLE_EXECUTION_COMPLETED",
+    "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "source_before": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "source_after": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "exit_code": 0,
+    "executable": "/oracle-build/FLEXPART",
+    "runtime": {
+      "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "runtime_environment": {
+        "OMP_DYNAMIC": "FALSE",
+        "OMP_MAX_ACTIVE_LEVELS": "1",
+        "OMP_NESTED": "FALSE",
+        "OMP_NUM_THREADS": "1",
+        "OMP_PROC_BIND": "FALSE",
+        "OMP_SCHEDULE": "static",
+        "OMP_THREAD_LIMIT": "1",
+        "OMP_WAIT_POLICY": "PASSIVE"
+      }
+    },
+    "instrument_build_sha256": null
+  }
+}

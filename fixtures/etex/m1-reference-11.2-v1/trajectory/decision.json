@@ -1,0 +1,84 @@
+{
+  "checks": {
+    "original_pristine_execution": "PASS",
+    "original_pristine_repeat_identity": "PASS",
+    "probe_versus_pristine_native_identity": "PASS",
+    "original_pbl_branch_and_two_wind_stages": "PASS",
+    "original_frozen_no_ground_crossing": "PASS",
+    "original_controlled_ground_behaviors": "PASS",
+    "paired_trajectory": "NOT_IN_SCOPE_325",
+    "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+  },
+  "predictor_min_m_agl": 10.030729979276657,
+  "corrector_min_m_agl": 10.02645988482982,
+  "ground_columns": [
+    "w0_m_s",
+    "w1_m_s",
+    "predictor_raw_m",
+    "predictor_query_m",
+    "final_m"
+  ],
+  "ground_controls": [
+    [
+      0.0,
+      0.0,
+      10.0,
+      10.0,
+      10.0
+    ],
+    [
+      -0.03125,
+      -0.03125,
+      -18.125,
+      18.125,
+      18.125
+    ],
+    [
+      0.0,
+      -0.03125,
+      10.0,
+      10.0,
+      4.0625
+    ]
+  ],
+  "frozen_particle_steps": 64,
+  "termination": {
+    "pristine": {
+      "total_mass_released_kg": 16.0,
+      "alive_at_outputs": [
+        16,
+        16
+      ],
+      "spawned_at_outputs": [
+        16,
+        16
+      ],
+      "terminated_at_outputs": [
+        0,
+        0
+      ]
+    },
+    "pristine-repeat": {
+      "total_mass_released_kg": 16.0,
+      "alive_at_outputs": [
+        16,
+        16
+      ],
+      "spawned_at_outputs": [
+        16,
+        16
+      ],
+      "terminated_at_outputs": [
+        0,
+        0
+      ]
+    }
+  },
+  "native_identity_with_pristine": {
+    "pristine": true,
+    "pristine-repeat": true,
+    "observation": true,
+    "trace": true,
+    "update-xy": true
+  }
+}

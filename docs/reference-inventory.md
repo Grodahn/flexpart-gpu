@@ -152,16 +152,26 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | Family | Kind | Origin | Classification | Owner / package |
 | --- | --- | --- | --- | --- |
 | M1-CASE-277 | input_definition | #277 | REGENERATE | #320 / 320-A |
+| M1-CASE-277-V2 | input_definition | #320, #277 | REGENERATED | #320 / 320-A |
 | M1-SOURCE-ERA5 | independent_provider | #237, #253, #263 | INDEPENDENT_REFERENCE_UNCHANGED | #320 / 320-A |
 | M1-ETAW-264 | direct_routine_oracle | #264 | REGENERATE | #320 / 320-B |
+| M1-ETAW-264-V2 | direct_routine_oracle | #320, #264 | REGENERATED | #320 / 320-B |
 | M1-READER-266 | direct_routine_oracle | #266 | REGENERATE | #320 / 320-B |
+| M1-READER-266-V2 | direct_routine_oracle | #320, #266 | REGENERATED | #320 / 320-B |
 | M1-INIT-272 | direct_routine_oracle | #272 | REGENERATE | #320 / 320-B |
+| M1-INIT-272-V2 | direct_routine_oracle | #320, #272 | REGENERATED | #320 / 320-B |
 | M1-GEOM-293-ORIG | direct_routine_oracle | #293 | REGENERATE | #320 / 320-B |
+| M1-GEOM-293-ORIG-V2 | direct_routine_oracle | #320, #293 | REGENERATED | #320 / 320-B |
 | M1-WIND-294-ORIG | direct_routine_oracle | #294 | REGENERATE | #320 / 320-B |
+| M1-WIND-294-ORIG-V2 | direct_routine_oracle | #320, #294 | REGENERATED | #320 / 320-B |
 | M1-ATTR-311 | direct_routine_oracle | #311 | REGENERATE | #320 / 320-B |
+| M1-ATTR-311-V2 | direct_routine_oracle | #320, #311 | REGENERATED | #320 / 320-B |
 | M1-PETT-270-ORIG | direct_routine_oracle | #270 | REGENERATE | #320 / 320-B |
+| M1-PETT-270-ORIG-V2 | direct_routine_oracle | #320, #270 | REGENERATED | #320 / 320-B |
 | M1-TRAJ-280 | full_executable | #280 | REGENERATE | #320 / 320-C |
+| M1-TRAJ-280-V2 | full_executable | #320, #280 | REGENERATED | #320 / 320-C |
 | M1-PETX-284-ORIG | direct_routine_oracle | #284 | REGENERATE | #320 / 320-C |
+| M1-PETX-284-ORIG-V2 | full_executable | #320, #284 | REGENERATED | #320 / 320-C |
 | M1-DEV-270 | paired_candidate_evidence | #270 | REGENERATE | #325 / 325-A |
 | M1-DEV-272 | paired_candidate_evidence | #272 | REGENERATE | #325 / 325-A |
 | M1-DEV-281 | paired_candidate_evidence | #281 | REGENERATE | #325 / 325-A |
@@ -238,9 +248,9 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #320
 
-- **320-A** (in ticket): M1 successor case, preflight and source admission. Families: M1-CASE-277, M1-SOURCE-ERA5.
-- **320-B** (in ticket): M1 original reader, geometry and prepared-wind observations. Families: M1-ETAW-264, M1-READER-266, M1-INIT-272, M1-GEOM-293-ORIG, M1-WIND-294-ORIG, M1-ATTR-311, M1-PETT-270-ORIG.
-- **320-C** (in ticket): M1 full original trajectory and stage observations. Families: M1-TRAJ-280, M1-PETX-284-ORIG.
+- **320-A** (in ticket): M1 successor case, preflight and source admission. Families: M1-CASE-277, M1-SOURCE-ERA5, M1-CASE-277-V2.
+- **320-B** (in ticket): M1 original reader, geometry and prepared-wind observations. Families: M1-ETAW-264, M1-READER-266, M1-INIT-272, M1-GEOM-293-ORIG, M1-WIND-294-ORIG, M1-ATTR-311, M1-PETT-270-ORIG, M1-READER-266-V2, M1-ETAW-264-V2, M1-INIT-272-V2, M1-GEOM-293-ORIG-V2, M1-WIND-294-ORIG-V2, M1-ATTR-311-V2, M1-PETT-270-ORIG-V2.
+- **320-C** (in ticket): M1 full original trajectory and stage observations. Families: M1-TRAJ-280, M1-PETX-284-ORIG, M1-TRAJ-280-V2, M1-PETX-284-ORIG-V2.
 
 #### #321
 

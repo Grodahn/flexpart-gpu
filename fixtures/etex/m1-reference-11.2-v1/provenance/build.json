@@ -1,0 +1,165 @@
+{
+  "reference": {
+    "mode": "target",
+    "version": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "manifest_path": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\flexpart-m1-references-11-2-333417\\reference\\flexpart-11.2.json",
+    "manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "active_version": "11.1",
+    "target_version": "11.2",
+    "migration_pending": true,
+    "status": "REFERENCE_IDENTITY_ONLY"
+  },
+  "build": {
+    "cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "cache_dir": "D:\\dev\\FLEXPART-GPU\\Target\\oracle-cache\\flexpart-11.2\\922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+    "docker_image_reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+    "oracle_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "make_arguments": [
+      "FC=gfortran",
+      "eta=no",
+      "arch=x86-64",
+      "ncf=yes",
+      "serial=no",
+      "debug=no",
+      "shared=no",
+      "O_LEV=3",
+      "V=1",
+      "-j4"
+    ],
+    "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+    "toolchain_sha256": "756ff321d1b07db065bcb16a138d8758c2a74e368394eabd32aba1e1a6f2ca85",
+    "artifact_count": 87
+  },
+  "observation_build": {
+    "observation_executable_sha256": "70e4b49d30dc89a4476eb353cdbd9ca6b136fa09df68153ea3c5daada0a7dc6f",
+    "observation_fortran_flags": "-O0 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -g -fopenmp",
+    "observation_source_tree_sha256": "6f92b437c5d92d35658d5d1a0b58311bd01e870378e87629ca43254b70e0f7d1"
+  },
+  "probes": {
+    "reader": {
+      "driver": "scripts/etex/era5_reader_oracle.f90",
+      "driver_git_blob": "8f76f680041af7ea7192d78e3f43db227d54dbd4",
+      "driver_lf_sha256": "e3bd3708e4cd013fe55abd0d99237eba925ec3c73b5c5badfb58bd6ed25e7d8f",
+      "binary_sha256": "61e54b747b02e7b29b47036f6a90e3c117c0757fe98f1d8fe1a71af68bdc47d7",
+      "routines": [
+        "windfields_mod_MOD_gridcheck_ecmwf",
+        "windfields_mod_MOD_readwind_ecmwf"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    },
+    "columns": {
+      "driver": "scripts/vertical/direct_oracle_driver.f90",
+      "driver_git_blob": "7b995aa1fdc9a0aa7498a0c30476eb730ae4008d",
+      "driver_lf_sha256": "5b5b726166497ecf9850b37d7d72c3d5914cada5fa7d0c67145db355f41d2b58",
+      "binary_sha256": "da10ba6811dc5476497343d8a286d50acfff79a5f1ff2728d484cb911527c28c",
+      "routines": [
+        "verttransform_mod_MOD_verttransform_ecmwf_heights"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    },
+    "initializer": {
+      "driver": "scripts/interpolation/shared_height_initializer_oracle.f90",
+      "driver_git_blob": "0211b2273fa28591ea41862cf016ba4ec62e7dda",
+      "driver_lf_sha256": "7c385ab23ee4dd4d8f8fc2d22ca5c680e93d85d586c21c48f58058f4de78f8a4",
+      "binary_sha256": "57e59030b2082fa089c798ca8d42e40ee86b8df282a5fb1c8182587a6b9130a6",
+      "routines": [
+        "verttransform_mod_MOD_verttransform_init",
+        "verttransform_mod_MOD_verttransform_ecmwf_heights"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    },
+    "geometry": {
+      "driver": "scripts/etex/m1_geometry_oracle.f90",
+      "driver_git_blob": "fcb6a6daf2f832af940c78902f2103dd7feafd6f",
+      "driver_lf_sha256": "fbaa1b6a6f95a9d954f4cb541bb9aaf5bc9971de7fccc6109a1ead9d159549be",
+      "binary_sha256": "e3890c21f7a550c877d1e74cb85fa988d65ce6724589f90e707dbb9567320227",
+      "routines": [
+        "windfields_mod_MOD_readwind_ecmwf",
+        "verttransform_mod_MOD_verttransform_ecmwf_heights"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    },
+    "wind": {
+      "driver": "scripts/etex/m1_prepared_wind_oracle.f90",
+      "driver_git_blob": "98f4483fd6a1ea9bc29140a9f6d5620cdb608069",
+      "driver_lf_sha256": "440d78c666a265c52a80d6634391bedc2c7c26a01872b05f67a69d37b3a0e09f",
+      "binary_sha256": "810c9ee1e584dff6d89b438088492828fa6db6f8bceb5ce1f12a3110dccd5493",
+      "routines": [
+        "windfields_mod_MOD_readwind_ecmwf",
+        "verttransform_mod_MOD_verttransform_ecmwf",
+        "verttransform_mod_MOD_verttransform_ecmwf_heights",
+        "verttransform_mod_MOD_verttransform_ecmwf_windfields"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    },
+    "attribution": {
+      "driver": "scripts/interpolation/shared_height_attribution_oracle.f90",
+      "driver_git_blob": "eb76b7fbd40da4dbd087a593d9886feaca7fb5e2",
+      "driver_lf_sha256": "dbabb31fd934c7531b2bbd0c8349c8c36ddbc8224a360d47888124c300f95eaa",
+      "binary_sha256": "aed0c6e268efb63ee1a0db3be76802adb1251142abe1a1b6f5b036affd61a5b1",
+      "routines": [
+        "windfields_mod_MOD_readwind_ecmwf",
+        "verttransform_mod_MOD_verttransform_init",
+        "verttransform_mod_MOD_verttransform_ecmwf_heights"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    },
+    "petterssen": {
+      "driver": "scripts/interpolation/era5_petterssen_oracle.f90",
+      "driver_git_blob": "c767b87337b7ce9edfc66f3ff6bef0697dbcdfe1",
+      "driver_lf_sha256": "1d126341870f4f471c25cb73c7d53c9e47a510a811642942691b526f6207984b",
+      "binary_sha256": "aaac9208d17e27474c6b891f1b27206776cd4a1f69ceda16a70c1a5e4ef767cc",
+      "routines": [
+        "windfields_mod_MOD_readwind_ecmwf",
+        "verttransform_mod_MOD_verttransform_ecmwf",
+        "interpol_mod_MOD_interpol_wind",
+        "interpol_mod_MOD_interpol_wind_short"
+      ],
+      "linked_objects": "#318 cache 922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5 artifacts except FLEXPART.o"
+    }
+  },
+  "source": {
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "pristine": true
+  },
+  "repository_head_at_stage": "1ce7a29993b490ecae0f929d27ad596e43ab7751",
+  "recipe_source_blobs": {
+    "scripts/corpus/m1_reference_11_2.py": "30cc722f8be18c92868a8016910044c066cba99e",
+    "scripts/corpus/m1_reference_11_2_original.sh": "8ece33366044448f0ed2122c537686f2fe4dc6c7",
+    "scripts/corpus/m1_reference_11_2_run.sh": "3c80a25b886f535c1006dff1e9ceaab002aa4a45",
+    "scripts/corpus/m1_reference_11_2_observer.Dockerfile": "8b5db39cd20738a0558c30090b5f4f70bd9f75f2",
+    "scripts/corpus/stage_m1_wind_decision.py": "e53bb07fb5550bfb84b660e3b8112307c615bb26",
+    "scripts/corpus/trace_m1_wind_decision.gdb.py": "e476e59594cc34831acc39df4acb40f1056bb617",
+    "scripts/corpus/trace_m1_petterssen_x.gdb.py": "8a133172fc22775cce9512956af1f358267dcf44",
+    "scripts/etex/check_reader_envelope.py": "803b4f67a3cfc8778ec8ff2bcae2882f5ced8388",
+    "scripts/interpolation/stage_shared_height_initializer.py": "944b740a6dea152652b63971178e633afff41f51",
+    "scripts/interpolation/instrument_shared_height_attribution.py": "3c7bfee8bea5c33448d551fb54f9c1efcd0e5c08",
+    "scripts/vertical/prepare_oracle_column.py": "3ef84aec048cccd550cd573970fbd3da8b316795",
+    "scripts/vertical/compare_oracle_column.py": "2f3ab203aa98c9db144d565096f84697cf6e4d3a",
+    "scripts/etex/audit_eta_w_handoff.py": "32146ca8547d5bc9ebabde03aabde15ec1e4aa14",
+    "scripts/corpus/decode_m1_reference_11_2.py": "b5ea7256dbde0efac77dfb5a024cb804b09781e6",
+    "scripts/corpus/report_m1_wind_decision.py": "ba9e029c39262bff9b21c56923cfa34e0eb0cdb3",
+    "scripts/corpus/replay_m1_paired_production.py": "d2e4d5730984468e544f2bfefec2a5f6c06e636a"
+  },
+  "probe_source_blobs": {
+    "scripts/etex/era5_reader_oracle.f90": "8f76f680041af7ea7192d78e3f43db227d54dbd4",
+    "scripts/vertical/direct_oracle_driver.f90": "7b995aa1fdc9a0aa7498a0c30476eb730ae4008d",
+    "scripts/interpolation/shared_height_initializer_oracle.f90": "0211b2273fa28591ea41862cf016ba4ec62e7dda",
+    "scripts/etex/m1_geometry_oracle.f90": "fcb6a6daf2f832af940c78902f2103dd7feafd6f",
+    "scripts/etex/m1_prepared_wind_oracle.f90": "98f4483fd6a1ea9bc29140a9f6d5620cdb608069",
+    "scripts/interpolation/shared_height_attribution_oracle.f90": "eb76b7fbd40da4dbd087a593d9886feaca7fb5e2",
+    "scripts/interpolation/era5_petterssen_oracle.f90": "c767b87337b7ce9edfc66f3ff6bef0697dbcdfe1"
+  },
+  "provider_bytes_sha256": {
+    "fixtures/etex/native-mini/era5-19941023-151821-lnsp.grib": "5ed2501645d4bbc3adea25bb54d10462d87f6ada8fbc3a3c55e5dc2f9cb0d03d",
+    "fixtures/etex/native-mini/era5-19941024-000306-lnsp.grib": "78973555cb774d831925f70252de582d602cce1e12fa4e2a04205d176dfaee4a",
+    "fixtures/etex/native-mini/era5-19941024-000306-ml.grib": "893c39cbf0b70129895588aa5c8b43dc819abb129973604147e621c05d5a472b",
+    "fixtures/etex/native-mini/era5-19941023-151821-ml.grib": "0e059410504dc3d1b2ba13628372a0be81054ff30a75017cf5b06cf9144b5023",
+    "fixtures/etex/native-mini/era5-surface-19941023-24.npz": "88cd4dcb5e8ff89aeae6c065e3f2c2f75ad09c125f5d15290bfe7a56b059668d"
+  },
+  "observer_image": "sha256:82fa2cb6c9187c6658f42a42aa5d8176da6cf61a2eb7cb309b572f47bbb722fe",
+  "decoder_image": "sha256:1783b2f26fb58fbb63ab84e88ebc21f049d16ced44e9d128993125f84683eac5"
+}

@@ -182,7 +182,26 @@ def stage(args):
                                          "sha256": digest(initializer / "run.sha256")}
 
     # #270/#281/#288/#293/#294 read the original reference heights and native U/V here.
-    entries["petterssen"] = {"source": str(run / "original/fields/petterssen")}
+    petterssen = views / "petterssen"
+    probe_lock = dict(line.split("  ", 1)[::-1] for line in
+                      (REFERENCE_FIXTURE / "petterssen/oracle-outputs.sha256.txt").read_text().splitlines())
+    for name in ("oracle.txt", *(f"{member}.uv.f32" for member in (*MEMBERS, "1994102406"))):
+        entries[f"petterssen/{name}"] = link(run / "original/fields/petterssen" / name, petterssen / name)
+        require(entries[f"petterssen/{name}"]["sha256"] == probe_lock.get(name, probe_lock.get(f"./{name}")),
+                f"11.2 Petterssen output {name} differs from the #320 lock")
+    name = "era5-petterssen-oracle"
+    entries[f"petterssen/{name}"] = link(run / "original/probes/petterssen" / name, petterssen / name)
+    require(entries[f"petterssen/{name}"]["sha256"] == probe_lock[name],
+            "11.2 Petterssen probe executable differs from the #320 lock")
+    manifest = load(REFERENCE_FIXTURE / "run-manifest.json")
+    probe, = (row for row in manifest["executions"] if row["realization"]["mode"] == "probe/petterssen")
+    require(probe["oracle_executable_sha256"] == probe_lock[name], "#320 probe execution identity")
+    (petterssen / "inputs.sha256").write_text(
+        "".join(f"{value}  {key}\n" for key, value in sorted(probe["inputs_sha256"].items())),
+        encoding="utf-8", newline="\n")
+    entries["petterssen/inputs.sha256"] = {
+        "derived_from": f"#320 run-manifest probe/petterssen execution {probe['execution_id']} inputs_sha256",
+        "sha256": digest(petterssen / "inputs.sha256")}
     # #288 reads the staged physical options below `frozen/options`.
     entries["trajectory/frozen"] = junction(run / "inputs/trajectory", views / "trajectory" / "frozen")
 
@@ -206,14 +225,13 @@ EXECUTABLE = re.compile(r"Running .*?\((?P<path>[^)]+)\)")
 
 
 def harness_environment(output, staged, name):
-    run = data_root() / RUN_320
     candidate = output / "candidate"
     env = os.environ | {
         "FLEXPART_GPU_BACKEND": "vulkan", "WGPU_BACKEND": "vulkan", "FLEXPART_GPU_SOFTWARE": "0",
         "WGPU_FORCE_FALLBACK_ADAPTER": "0", "WGPU_ADAPTER_NAME": ADAPTER_NAME,
         "FLEXPART_GPU_VALIDATION": "0", "FLEXPART_GPU_COMPACTION": "0",
         "FLEXPART_270_HANDOFF": staged["inputs"]["handoff"], "FLEXPART_270_MEMBERS": staged["inputs"]["members"],
-        "FLEXPART_270_ORACLE": str(run / "original/fields/petterssen"),
+        "FLEXPART_270_ORACLE": str(output / "views/petterssen"),
         "FLEXPART_281_READER": staged["inputs"]["reader"],
     }
     specific = {
@@ -229,7 +247,8 @@ def harness_environment(output, staged, name):
         "wind-294-repeat": {"FLEXPART_294_CANDIDATE": str(candidate / "wind-294-repeat")},
         "same-point-281": {"FLEXPART_281_REPORT": str(candidate / "same-point-281.json")},
         "petterssen-x-286": {"FLEXPART_286_REPORT": str(candidate / "petterssen-x-286.json")},
-        "forward-270": {"FLEXPART_270_REPORT": str(candidate / "forward-270.json")},
+        "forward-270": {"FLEXPART_270_REFERENCE": "11.2",
+                        "FLEXPART_270_REPORT": str(candidate / "forward-270.json")},
         "trajectory-288": {"FLEXPART_288_ORIGINAL": str(output / "views/trajectory"),
                            "FLEXPART_288_REPORT": str(candidate / "trajectory-288.json")},
         "trajectory-288-repeat": {"FLEXPART_288_ORIGINAL": str(output / "views/trajectory"),

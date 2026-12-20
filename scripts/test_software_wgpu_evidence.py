@@ -76,7 +76,8 @@ class AggregateTests(unittest.TestCase):
         baseline = json.loads(evidence.CONTRACT.read_text())['independent_workflow_sha256'][path]
         text = (evidence.ROOT / path).read_text()
         evidence.audit_independent_workflow(path, text, baseline)
-        for changed in (text.replace(evidence.TRANSPORT_TOP_TECHNICAL_STEP, ''),
+        for changed in (text.replace(evidence.TRANSPORT_TOP_HISTORICAL_TECHNICAL_STEP, ''),
+                        text.replace('FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.1"', 'FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.2"'),
                         text.replace(evidence.RELEASE_ALLOCATION_TECHNICAL_STEP, ''),
                         text.replace('name: Technical validation gate', 'name: changed old gate'),
                         text.replace(evidence.ORACLE_CI_LOAD_STEP, ''),

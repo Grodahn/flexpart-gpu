@@ -86,7 +86,9 @@ def source_inputs(inputs, geometry, direction):
     return snapshots
 
 
-def check(path, software=False, hardware=False, oracle_run=None, reference='11.2'):
+def check(path, software=False, hardware=False, oracle_run=None, reference=None):
+    if reference is None:
+        reference = os.environ.get('FLEXPART_GPU_TRANSPORT_TOP_REFERENCE', '11.2')
     require(reference in ('11.1', '11.2'), 'unsupported reference selection')
     if reference == '11.1':
         from verify_flagged_top_boundary_oracle import audit_fixture
@@ -249,7 +251,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--report',type=Path,required=True)
     parser.add_argument('--oracle-run',type=Path)
-    parser.add_argument('--reference',choices=('11.1','11.2'),default='11.2')
+    parser.add_argument('--reference', choices=('11.1', '11.2'),
+                        help='explicit reference override; defaults to FLEXPART_GPU_TRANSPORT_TOP_REFERENCE or 11.2')
     parser.add_argument('--hardware-report',type=Path,help='require both this software report and genuine hardware production evidence')
     group = parser.add_mutually_exclusive_group()
     group.add_argument('--software',action='store_true')

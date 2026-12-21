@@ -1,0 +1,2591 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.regression-ledger",
+    "version": 1
+  },
+  "campaign": 326,
+  "issue": 376,
+  "candidate_revisions": [
+    "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d"
+  ],
+  "plan_sha256": "ef6f7df9d0b585c4d9b7d7be258b601cba655730b321d6182acd55b1e65469eb",
+  "run_summary": {
+    "path": "docs/regression-326/evidence-376/runs.json",
+    "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+  },
+  "rows": [
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/agent_tests.py",
+      "check": "paired-target-smoke",
+      "level": "paired_original",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "historical_suite_tests": 24
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_capability",
+        "first_stage": "candidate/evaluator successor identity",
+        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
+        "owner_issue": 379
+      },
+      "run_ids": [
+        "unittest-agent-tests"
+      ],
+      "reproduce": "python scripts/test_agent_tests.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/agent_validation.py",
+      "check": "paired-target-comparison",
+      "level": "paired_original",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+        "overlap_mean": 0.08333333333333334,
+        "field_correlation_mean": 0.15426648357166306,
+        "oracle_center_of_mass": {
+          "lon_deg": 10.37500006519258,
+          "lat_deg": 50.050000045448535,
+          "z_m": 175.0
+        },
+        "candidate_center_of_mass": {
+          "lon_deg": 10.503677435273902,
+          "lat_deg": 50.000000044703484,
+          "z_m": 100.0
+        },
+        "window_note": "Candidate end-state snapshot vs oracle time-averaged concentration window; diagnostic only, not a parity gate.",
+        "oracle_release_mass_kg": 1024.0
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/diagnostic-comparison-report.json",
+          "sha256": "2255e1af5d5d6f7f2af54db07a04df9805b5cd8743cb33170f653c7200838a46"
+        }
+      ],
+      "triage": {
+        "classification": "missing_capability",
+        "first_stage": "candidate/evaluator successor identity",
+        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
+        "owner_issue": 379
+      },
+      "run_ids": [
+        "unittest-agent-validation",
+        "diagnostic-comparison",
+        "successor-input-equivalence"
+      ],
+      "reproduce": "python scripts/test_agent_validation.py -v && python scripts/corpus/compare_corpus.py --candidate-dir target/issue-376/final/candidate --oracle-dir target/issue-376/final/oracle --output target/issue-376/final/comparison-report.json --case ADV-ANA-001 && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/benchmark_early.py",
+      "check": "workload-input-identity",
+      "level": "source_contract",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 24,
+        "reference_integrity": "PASS",
+        "workload": "early-11.2-oracle-v1"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-benchmark-early",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/test_benchmark_early.py -v && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/ci-gate-report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "bound_manifest": "reference/flexpart-11.1.json"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_prerequisite",
+        "first_stage": "CI/default reference selection",
+        "reason": "The consumer reports or gates the active 11.1 selection (reference/flexpart-11.1.json); activating 11.2 by default is not owned here.",
+        "owner_issue": 327
+      },
+      "run_ids": [
+        "unittest-ci-gate-report"
+      ],
+      "reproduce": "python scripts/test_ci_gate_report.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/compare_oracle_repeatability.py",
+      "check": "original-repeatability",
+      "level": "test_infrastructure",
+      "policy": "Existing #49 frozen single-thread original repeatability",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "retained_11_2_repetitions": 1
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_prerequisite",
+        "first_stage": "11.2 original repeat executions",
+        "reason": "No repeated ADV-ANA-001-FP112 original runs exist; the #49 repeatability comparison would need a new original campaign, excluded by this package.",
+        "owner_issue": 327
+      },
+      "run_ids": [
+        "unittest-compare-oracle-repeatability"
+      ],
+      "reproduce": "python scripts/corpus/test_compare_oracle_repeatability.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/decode_oracle_output.py",
+      "check": "retained-raw-redecode",
+      "level": "source_contract",
+      "policy": "Re-decoding the retained native 11.2 output reproduces the receipted decoded summary exactly",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "decoded_summary_identical": true,
+        "oracle_summary_sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e",
+        "raw_files": 2
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "redecode-retained-raw"
+      ],
+      "reproduce": "python scripts/corpus/decode_oracle_output.py --raw-dir fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/raw --releases fixtures/corpus/fortran/ADV-ANA-001/RELEASES --output target/issue-376/final/redecode/oracle_summary.json && python -c \"import json,sys; a=json.load(open('target/issue-376/final/redecode/oracle_summary.json')); b=json.load(open('fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json')); sys.exit(0 if a==b else 1)\" && echo DECODED_SUMMARY_IDENTICAL"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "successor-input-equivalence",
+      "level": "source_contract",
+      "policy": "Existing #52 verdict for the registered successor via physical identity with its predecessor; unregistered successor rejected",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "successor": "ADV-ANA-001-FP112",
+        "predecessor": "ADV-ANA-001",
+        "state": "ORIGINAL_INPUTS_PRESERVED",
+        "paired_input_equivalence": "INPUT_EQUIVALENT",
+        "unresolved_fields": [],
+        "unregistered_successor": "rejected"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "successor-input-equivalence",
+        "successor-input-equivalence-unregistered-negative",
+        "unittest-input-equivalence"
+      ],
+      "reproduce": "python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112 && ! python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP999 && python scripts/corpus/test_input_equivalence.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/prove_forward_release_mass.py",
+      "check": "qualified-successor-mass-proof",
+      "level": "source_contract",
+      "policy": "forward-mass-v2 binds the qualified FP112 run receipt; exact mass identity",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "corpus_run_manifest_sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636",
+        "receipt_sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/stage_m1_wind_decision.py",
+      "check": "m1-tracer-reuse",
+      "level": "source_contract",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "OUT_OF_SCOPE",
+      "metrics": {
+        "planned_action": "rebind_artifact"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "out_of_scope",
+        "first_stage": "M1 package",
+        "reason": "The consumer only reuses the inert ADV-ANA-001 tracer/case shape inside the M1 workflow, which belongs to the M1 regression packages.",
+        "owner_issue": 373
+      },
+      "run_ids": [
+        "inventory"
+      ],
+      "reproduce": "python scripts/reference_inventory.py"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "audit-suite-and-retained-original",
+      "level": "test_infrastructure",
+      "policy": "Existing input audit of candidate vs. retained 11.2 original output; suite passes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 22,
+        "retained_audit": "all checks passed"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-audit-corpus-inputs",
+        "retained-original-input-audit"
+      ],
+      "reproduce": "python scripts/corpus/test_audit_corpus_inputs.py -v && python scripts/corpus/audit_corpus_inputs.py --candidate-dir target/issue-376/final/candidate --oracle-dir target/issue-376/final/oracle --require-oracle --case ADV-ANA-001"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_compare_oracle_repeatability.py",
+      "check": "original-repeatability-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #49 frozen single-thread original repeatability",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "historical_suite_tests": 18
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_prerequisite",
+        "first_stage": "11.2 original repeat executions",
+        "reason": "No repeated ADV-ANA-001-FP112 original runs exist; the #49 repeatability comparison would need a new original campaign, excluded by this package.",
+        "owner_issue": 327
+      },
+      "run_ids": [
+        "unittest-compare-oracle-repeatability"
+      ],
+      "reproduce": "python scripts/corpus/test_compare_oracle_repeatability.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "FAIL",
+      "metrics": {
+        "tests": 110,
+        "failures": 10,
+        "errors": 2
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "technical_test",
+        "first_stage": "unittest suite",
+        "reason": "110 tests: 10 failures and 2 errors from stale pre-schema-v2 assertions; reproduced on unchanged main 73b78c8.",
+        "owner_issue": 380
+      },
+      "run_ids": [
+        "unittest-generate-fortran-fixtures"
+      ],
+      "reproduce": "python scripts/corpus/test_generate_fortran_fixtures.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_input_equivalence.py",
+      "check": "input-equivalence-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #52 contract tests pass; successor verdict INPUT_EQUIVALENT",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 26,
+        "successor": "ADV-ANA-001-FP112",
+        "predecessor": "ADV-ANA-001",
+        "state": "ORIGINAL_INPUTS_PRESERVED",
+        "paired_input_equivalence": "INPUT_EQUIVALENT",
+        "unresolved_fields": [],
+        "unregistered_successor": "rejected"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-input-equivalence",
+        "successor-input-equivalence"
+      ],
+      "reproduce": "python scripts/corpus/test_input_equivalence.py -v && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+      "check": "m1-preflight-suite",
+      "level": "test_infrastructure",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "OUT_OF_SCOPE",
+      "metrics": {
+        "suite_tests": 3
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "out_of_scope",
+        "first_stage": "M1 package",
+        "reason": "The consumer only reuses the inert ADV-ANA-001 tracer/case shape inside the M1 workflow, which belongs to the M1 regression packages.",
+        "owner_issue": 373
+      },
+      "run_ids": [
+        "unittest-m1-oracle-preflight"
+      ],
+      "reproduce": "python scripts/corpus/test_m1_oracle_preflight.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_write_corpus_manifest_v1.py",
+      "check": "legacy-v1-writer-suite",
+      "level": "test_infrastructure",
+      "policy": "Legacy v1 corpus manifest writer tests",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "OUT_OF_SCOPE",
+      "metrics": {
+        "tests": 8,
+        "skipped": 8
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "out_of_scope",
+        "first_stage": "historical v1 writer",
+        "reason": "The v1 writer is pinned to 11.1 for historical replay and all 8 tests skip without the sibling 11.1 checkout; 11.2 receipts are written by write_oracle_run_manifest.py. Its 11.2 classification belongs to reference activation.",
+        "owner_issue": 327
+      },
+      "run_ids": [
+        "unittest-write-corpus-manifest-v1"
+      ],
+      "reproduce": "python scripts/corpus/test_write_corpus_manifest_v1.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/evaluate/test_distributional.py",
+      "check": "metric-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #55 contract tests are reference-independent and pass; paired metrics are covered by the BLOCKED paired rows",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 55
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-distributional"
+      ],
+      "reproduce": "python scripts/evaluate/test_distributional.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/evaluate/test_invariants.py",
+      "check": "invariant-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #54 contract tests are reference-independent and pass; paired invariants are covered by the BLOCKED paired rows",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 60
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-invariants"
+      ],
+      "reproduce": "python scripts/evaluate/test_invariants.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "target-selection-runner",
+      "level": "source_contract",
+      "policy": "Explicit fail-closed 11.2 selection; unset/historical replays 11.1 unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "target_receipt": "ORACLE_EXECUTION_QUALIFIED",
+        "invalid_selections_rejected": 2,
+        "historical": "11.1 c70586c2b7f5258850705325881c61f557ea9bd8"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "runner-invalid-selection-negative",
+        "reference-integrity",
+        "historical-replay-selection"
+      ],
+      "reproduce": "! bash scripts/run-corpus.sh oracle ADV-ANA-001-FP112 --reference bogus && ! bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference historical --version 11.0 && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\" && python scripts/oracle_reference.py historical --version 11.1 && python scripts/oracle_reference.py target"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_agent_tests.py",
+      "check": "paired-target-smoke-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "historical_suite_tests": 24
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_capability",
+        "first_stage": "candidate/evaluator successor identity",
+        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
+        "owner_issue": 379
+      },
+      "run_ids": [
+        "unittest-agent-tests"
+      ],
+      "reproduce": "python scripts/test_agent_tests.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_agent_validation.py",
+      "check": "paired-target-comparison-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "historical_suite_tests": 67
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_capability",
+        "first_stage": "candidate/evaluator successor identity",
+        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
+        "owner_issue": 379
+      },
+      "run_ids": [
+        "unittest-agent-validation"
+      ],
+      "reproduce": "python scripts/test_agent_validation.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_benchmark_early.py",
+      "check": "workload-input-identity-suite",
+      "level": "test_infrastructure",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 24
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-benchmark-early"
+      ],
+      "reproduce": "python scripts/test_benchmark_early.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_check_corpus_reference_11_2.py",
+      "check": "reference-integrity-suite",
+      "level": "source_contract",
+      "policy": "Wrong revision, stale output and missing metadata rejected for the retained 11.2 set",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 13,
+        "reference_integrity": "PASS"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "reference-integrity-tests",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/test_check_corpus_reference_11_2.py && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_ci_gate_report.py",
+      "check": "ci-gate-reference-selection-suite",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "historical_suite_tests": 3
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "missing_prerequisite",
+        "first_stage": "CI/default reference selection",
+        "reason": "The consumer reports or gates the active 11.1 selection (reference/flexpart-11.1.json); activating 11.2 by default is not owned here.",
+        "owner_issue": 327
+      },
+      "run_ids": [
+        "unittest-ci-gate-report"
+      ],
+      "reproduce": "python scripts/test_ci_gate_report.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_oracle_run_manifest.py",
+      "check": "successor-receipt-suite",
+      "level": "source_contract",
+      "policy": "#53 receipt writer binds registered successors under the target selection; historical/mismatched successors rejected",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 152,
+        "skipped": 1
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-oracle-run-manifest"
+      ],
+      "reproduce": "python scripts/test_oracle_run_manifest.py -v"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "analytic-advection-hardware",
+      "level": "isolated_gpu",
+      "policy": "thresholds.json analytic_advection_* and mass_conservation_rel on the isolated production WGSL advection kernel",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "analytic_east_m": 35999.87,
+        "expected_east_m": 36000.0,
+        "threshold_east_m": 360.0,
+        "north_m": 0.0,
+        "threshold_north_m": 1.0,
+        "z_m": 100.0,
+        "expected_z_m": 100.0,
+        "threshold_vertical_m": 0.01,
+        "mass_conservation_rel_error": 0.0,
+        "threshold_mass_rel": 1e-05,
+        "particles": 1024,
+        "comparison_basis": "analytical expectation (thresholds.json analytic_*); not original output"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/candidate-hardware-ADV-ANA-001-seed_000.json",
+          "sha256": "a5bdd57ee044f7c30e78e136afa8b037ab6d5b72358aa1b3a98e632de75cf57f"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "candidate-hardware",
+        "analytic-advection-hardware",
+        "cargo-corpus-run-unit"
+      ],
+      "reproduce": "rm -rf target/issue-376/final/candidate && WGPU_BACKEND=vulkan cargo run --release --bin corpus-run -- --case ADV-ANA-001 --seeds 1 --out-dir target/issue-376/final/candidate && WGPU_BACKEND=vulkan cargo test --test integration corpus_analytic_advection -- --nocapture --test-threads=1 && cargo test --bin corpus-run -- --test-threads=1",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "name": "NVIDIA GeForce MX150",
+        "backend": "Vulkan",
+        "device_type": "DiscreteGpu",
+        "is_software_adapter": false
+      },
+      "execution": "wgsl_device"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "paired-successor-scoring",
+      "level": "paired_original",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "BLOCKED",
+      "metrics": {
+        "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+        "overlap_mean": 0.08333333333333334,
+        "field_correlation_mean": 0.15426648357166306,
+        "oracle_center_of_mass": {
+          "lon_deg": 10.37500006519258,
+          "lat_deg": 50.050000045448535,
+          "z_m": 175.0
+        },
+        "candidate_center_of_mass": {
+          "lon_deg": 10.503677435273902,
+          "lat_deg": 50.000000044703484,
+          "z_m": 100.0
+        },
+        "window_note": "Candidate end-state snapshot vs oracle time-averaged concentration window; diagnostic only, not a parity gate.",
+        "oracle_release_mass_kg": 1024.0,
+        "evaluator": "INTEGRITY_ERROR CASE_ID_MISMATCH",
+        "input_equivalence": "INPUT_EQUIVALENT"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-evaluator-successor-report.json",
+          "sha256": "e5f0149be26eabd70e134aaba4cc49eb43b0b8822f5f6e32b6cf72046695c20d"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/diagnostic-comparison-report.json",
+          "sha256": "2255e1af5d5d6f7f2af54db07a04df9805b5cd8743cb33170f653c7200838a46"
+        }
+      ],
+      "triage": {
+        "classification": "missing_capability",
+        "first_stage": "candidate/evaluator successor identity",
+        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
+        "owner_issue": 379
+      },
+      "run_ids": [
+        "candidate-hardware",
+        "paired-evaluator-successor",
+        "diagnostic-comparison",
+        "successor-input-equivalence"
+      ],
+      "reproduce": "rm -rf target/issue-376/final/candidate && WGPU_BACKEND=vulkan cargo run --release --bin corpus-run -- --case ADV-ANA-001 --seeds 1 --out-dir target/issue-376/final/candidate && python scripts/evaluate/evaluate_case.py --case corpus-seeds --case-def fixtures/corpus/cases/ADV-ANA-001-FP112.json --candidate-seeds \"target/issue-376/final/candidate/ADV-ANA-001/seed_*.json\" --fortran-output target/issue-376/final/oracle/ADV-ANA-001/raw --oracle-manifest reference/flexpart-11.2.json --run-manifest fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json --output target/issue-376/final/evaluate-fp112/report.json --summary target/issue-376/final/evaluate-fp112/summary.txt && python scripts/corpus/compare_corpus.py --candidate-dir target/issue-376/final/candidate --oracle-dir target/issue-376/final/oracle --output target/issue-376/final/comparison-report.json --case ADV-ANA-001 && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/manifest.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/meteorology.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/oracle.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/stochastic.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/test_support.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "tests/config_contract/release_spec.rs",
+      "check": "release-spec-contract",
+      "level": "source_contract",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "tests": 12
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-config-contract"
+      ],
+      "reproduce": "cargo test --test config_contract -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "tests/meteorology_contract.rs",
+      "check": "byte-preserving-receipts",
+      "level": "source_contract",
+      "policy": "Exact-byte Git policy for the retained 11.2 captured output and receipts",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "tests": 14
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-meteorology-contract"
+      ],
+      "reproduce": "cargo test --test meteorology_contract -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/write_oracle_run_manifest.py",
+      "check": "successor-receipt-binding",
+      "level": "source_contract",
+      "policy": "#53 receipt binds the successor, its unchanged physical inputs and the pinned 11.2 build",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+            "sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+            "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json",
+            "sha256": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e"
+          },
+          {
+            "path": "fixtures/corpus/proofs/corpus-11.2-v1/build.json",
+            "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 152,
+        "attribution": "VERIFIED (oracle-only)"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-oracle-run-manifest",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/test_oracle_run_manifest.py -v && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-MASS-PROOF-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "forward-mass-v2-audit",
+      "level": "source_contract",
+      "policy": "Exact mass identity; original-only reference integrity",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/proofs/forward-mass-v2/report.json",
+            "sha256": "97d0040f4d8ec41013373c3b7649ec31341907bf55c0ba559379f28c8ab270b6"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "corrected_native_mass_kg": 1024,
+        "legacy_native_mass_kg": 1024000,
+        "inventory_kg": 1024,
+        "native_mass_unit": "kg"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-audit-corpus-inputs",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/corpus/test_audit_corpus_inputs.py -v && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-MASS-PROOF-V2",
+      "consumer": "tests/meteorology_contract.rs",
+      "check": "forward-mass-v2-byte-policy",
+      "level": "source_contract",
+      "policy": "Exact-byte Git policy for the forward-mass-v2 captured output",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/corpus/proofs/forward-mass-v2/report.json",
+            "sha256": "97d0040f4d8ec41013373c3b7649ec31341907bf55c0ba559379f28c8ab270b6"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "corrected_native_mass_kg": 1024,
+        "legacy_native_mass_kg": 1024000,
+        "inventory_kg": 1024,
+        "native_mass_unit": "kg"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-meteorology-contract",
+        "reference-integrity"
+      ],
+      "reproduce": "cargo test --test meteorology_contract -- --test-threads=1 && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+      "check": "inert-species-input-identity",
+      "level": "source_contract",
+      "policy": "Exact byte identity of the consumed SPECIES_024 with the 11.2-accepted input",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "reference/species-physics/flexpart-11.2-sources-v2.json",
+            "sha256": "e66dd84ac39d2f8cb9679317a660b02f4c22ef481f4eda001873e67c38dfe0bd"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "species_physics_contract": "species_024_inert_v1",
+        "SPECIES_024_sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "successor-input-equivalence",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112 && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "scripts/write_oracle_run_manifest.py",
+      "check": "source-identity-binding",
+      "level": "source_contract",
+      "policy": "Exact byte identity; the target receipt records the 11.2 source identities",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "reference/species-physics/flexpart-11.2-sources-v2.json",
+            "sha256": "e66dd84ac39d2f8cb9679317a660b02f4c22ef481f4eda001873e67c38dfe0bd"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "bound": "reference/species-physics/flexpart-11.2-sources-v2.json"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-oracle-run-manifest",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/test_oracle_run_manifest.py -v && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "inert-species-contract",
+      "level": "source_contract",
+      "policy": "Exact byte identity; inert species contract unchanged",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "reference/species-physics/flexpart-11.2-sources-v2.json",
+            "sha256": "e66dd84ac39d2f8cb9679317a660b02f4c22ef481f4eda001873e67c38dfe0bd"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125,
+        "species_physics_contract": "species_024_inert_v1"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case",
+        "successor-input-equivalence"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1 && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "depositing-species-admission",
+      "level": "source_contract",
+      "policy": "Exact byte identity",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json",
+          "sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+        },
+        "artifacts": [
+          {
+            "path": "reference/species-physics/flexpart-11.2-sources-v2.json",
+            "sha256": "e66dd84ac39d2f8cb9679317a660b02f4c22ef481f4eda001873e67c38dfe0bd"
+          }
+        ]
+      },
+      "verdict": "OUT_OF_SCOPE",
+      "metrics": {
+        "newly_admitted_depositing_species": 0
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "out_of_scope",
+        "first_stage": "stochastic DRY/WET package",
+        "reason": "11.2 upstream SPECIES bytes changed; no depositing input is admitted on that basis. Its consumers (DRY-007/WET-008) belong to the stochastic package of #326.",
+        "owner_issue": 326
+      },
+      "run_ids": [
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "consumer": "scripts/test_benchmark_early.py",
+      "check": "original-only-workload-integrity",
+      "level": "test_infrastructure",
+      "policy": "Methodology in docs/benchmarks/early-11.1.md; timing never implies correctness",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/n100000-rep1/run_manifest.json",
+          "sha256": "d09efb92bcd8c9237708a8cee1b356c0434b456b6c630fd0ec4bca47b604e27b"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/benchmarks/early-11.2-oracle-v1.json",
+            "sha256": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10"
+          },
+          {
+            "path": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/report.json",
+            "sha256": "c1ddf44f631d28c8e6fea9a74137734600edfffa56a0da83ec509c84a73fd37e"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "series": "early-11.2-oracle-v1",
+        "scientific_verdict": "ORACLE_ONLY",
+        "speedup": null,
+        "complete": true,
+        "processes": 10,
+        "diagnostic_median_model_wall_seconds": {
+          "100000": 7.879,
+          "1000000": 87.56
+        },
+        "timing_classification": "diagnostic original-only timing; no correctness or speedup claim"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-benchmark-early",
+        "reference-integrity"
+      ],
+      "reproduce": "python scripts/test_benchmark_early.py -v && python scripts/check_corpus_reference_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "consumer": "src/bin/bench-canonical.rs",
+      "check": "paired-candidate-timing",
+      "level": "test_infrastructure",
+      "policy": "Methodology in docs/benchmarks/early-11.1.md; timing never implies correctness",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/n100000-rep1/run_manifest.json",
+          "sha256": "d09efb92bcd8c9237708a8cee1b356c0434b456b6c630fd0ec4bca47b604e27b"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/benchmarks/early-11.2-oracle-v1.json",
+            "sha256": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10"
+          },
+          {
+            "path": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/report.json",
+            "sha256": "c1ddf44f631d28c8e6fea9a74137734600edfffa56a0da83ec509c84a73fd37e"
+          }
+        ]
+      },
+      "verdict": "OUT_OF_SCOPE",
+      "metrics": {
+        "unit_tests": 4,
+        "paired_series": null
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "out_of_scope",
+        "first_stage": "paired benchmark series",
+        "reason": "A candidate timing series against the 11.2 workload is a separate benchmark campaign; this package makes no timing or optimisation claim.",
+        "owner_issue": 327
+      },
+      "run_ids": [
+        "cargo-bench-canonical-unit"
+      ],
+      "reproduce": "cargo test --bin bench-canonical -- --test-threads=1"
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "consumer": "tests/meteorology_contract.rs",
+      "check": "receipt-byte-policy",
+      "level": "source_contract",
+      "policy": "Exact-byte Git policy for the original-only receipts",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "11.2",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": {
+          "path": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/n100000-rep1/run_manifest.json",
+          "sha256": "d09efb92bcd8c9237708a8cee1b356c0434b456b6c630fd0ec4bca47b604e27b"
+        },
+        "artifacts": [
+          {
+            "path": "fixtures/benchmarks/early-11.2-oracle-v1.json",
+            "sha256": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10"
+          },
+          {
+            "path": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/report.json",
+            "sha256": "c1ddf44f631d28c8e6fea9a74137734600edfffa56a0da83ec509c84a73fd37e"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "tests": 14
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-meteorology-contract"
+      ],
+      "reproduce": "cargo test --test meteorology_contract -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/benchmark_early.py",
+      "check": "generator-identity",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "pinned_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+        "regenerated_equals_receipt": true,
+        "EN2024010100": "2869f1320e1688272a1befb9c1199dda8a61948edd137c5a71e95c92964c5fd5",
+        "EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
+        "AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "accepted_by_11_2_original": "ADV-ANA-001-FP112 exit 0"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "synthetic-grib-pinned-runtime",
+        "unittest-benchmark-early"
+      ],
+      "reproduce": "rm -rf target/issue-376/final/grib && MSYS_NO_PATHCONV=1 docker run --rm -v \"$(pwd -W):/workspace/flexpart-gpu\" -w /workspace/flexpart-gpu sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411 python3 scripts/generate_synthetic_grib.py --output-dir target/issue-376/final/grib $(cat fixtures/corpus/fortran/ADV-ANA-001/METEO_ARGS.txt) && sha256sum target/issue-376/final/grib/* && python scripts/test_benchmark_early.py -v"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+      "check": "generator-identity",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "pinned_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+        "regenerated_equals_receipt": true,
+        "EN2024010100": "2869f1320e1688272a1befb9c1199dda8a61948edd137c5a71e95c92964c5fd5",
+        "EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
+        "AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "accepted_by_11_2_original": "ADV-ANA-001-FP112 exit 0"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "synthetic-grib-pinned-runtime",
+        "successor-input-equivalence"
+      ],
+      "reproduce": "rm -rf target/issue-376/final/grib && MSYS_NO_PATHCONV=1 docker run --rm -v \"$(pwd -W):/workspace/flexpart-gpu\" -w /workspace/flexpart-gpu sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411 python3 scripts/generate_synthetic_grib.py --output-dir target/issue-376/final/grib $(cat fixtures/corpus/fortran/ADV-ANA-001/METEO_ARGS.txt) && sha256sum target/issue-376/final/grib/* && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "meteorology-identity",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "pinned_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+        "regenerated_equals_receipt": true,
+        "EN2024010100": "2869f1320e1688272a1befb9c1199dda8a61948edd137c5a71e95c92964c5fd5",
+        "EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
+        "AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "accepted_by_11_2_original": "ADV-ANA-001-FP112 exit 0",
+        "meteorology.identity": "equivalent"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "successor-input-equivalence",
+        "synthetic-grib-pinned-runtime"
+      ],
+      "reproduce": "python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112 && rm -rf target/issue-376/final/grib && MSYS_NO_PATHCONV=1 docker run --rm -v \"$(pwd -W):/workspace/flexpart-gpu\" -w /workspace/flexpart-gpu sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411 python3 scripts/generate_synthetic_grib.py --output-dir target/issue-376/final/grib $(cat fixtures/corpus/fortran/ADV-ANA-001/METEO_ARGS.txt) && sha256sum target/issue-376/final/grib/*"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "FAIL",
+      "metrics": {
+        "tests": 110,
+        "failures": 10,
+        "errors": 2
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": {
+        "classification": "technical_test",
+        "first_stage": "unittest suite",
+        "reason": "110 tests: 10 failures and 2 errors from stale pre-schema-v2 assertions; reproduced on unchanged main 73b78c8.",
+        "owner_issue": 380
+      },
+      "run_ids": [
+        "unittest-generate-fortran-fixtures"
+      ],
+      "reproduce": "python scripts/corpus/test_generate_fortran_fixtures.py -v"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/test_benchmark_early.py",
+      "check": "generator-profile-suite",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "suite_tests": 24
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "unittest-benchmark-early"
+      ],
+      "reproduce": "python scripts/test_benchmark_early.py -v"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "src/validation/case/meteorology.rs",
+      "check": "profile-contract",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "lib_tests": 125
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "cargo-validation-case"
+      ],
+      "reproduce": "cargo test --lib validation::case -- --test-threads=1"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/check_corpus_stochastic_11_2.py",
+      "check": "readonly-profile-binding",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes",
+      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "original": {
+        "version": "none",
+        "revision": null,
+        "artifacts": [
+          {
+            "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+            "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35"
+          }
+        ]
+      },
+      "verdict": "PASS",
+      "metrics": {
+        "state": "PASS",
+        "cases": 7,
+        "mode": "read-only integrity check; stochastic package files unchanged"
+      },
+      "evidence": [
+        {
+          "path": "docs/regression-326/evidence-376/runs.json",
+          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+        }
+      ],
+      "triage": null,
+      "run_ids": [
+        "stochastic-integrity-readonly"
+      ],
+      "reproduce": "python scripts/check_corpus_stochastic_11_2.py --shared-root \"$FLEXPART_DATA_ROOT\""
+    }
+  ]
+}

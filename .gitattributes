@@ -77,3 +77,7 @@ fixtures/accumulation/precipitation-member-mapping-v2/** text eol=lf
 fixtures/interpolation/precipitation-temporal-v2/** text eol=lf
 fixtures/accumulation/grib2-cp-units-v2/** text eol=lf
 fixtures/accumulation/grib2-cp-units-v2/prepared/** binary
+
+# #326 campaign ledger and compact evidence use exact checked-out bytes.
+docs/regression-326/** text eol=lf
+docs/regression-326/evidence-*/** -text !eol whitespace=cr-at-eol

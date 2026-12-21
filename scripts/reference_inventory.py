@@ -89,7 +89,7 @@ FAMILY_FIELDS = {
 }
 FAMILY_OPTIONAL = {
     "match_tokens", "flexpart_consumer_families", "no_active_consumer_reason",
-    "successor_note", "successor_of", "planned_consumers",
+    "successor_note", "successor_of", "planned_consumers", "adopted_consumers",
 }
 UNIQUE_TOKEN_MIN_LENGTH = 10
 FAMILY_ID = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)+")
@@ -309,7 +309,7 @@ def _validate_classification(family, version, independent, families_by_id):
     if classification == "REGENERATED":
         _validate_successor(family, version, families_by_id)
     else:
-        require("successor_of" not in family and "planned_consumers" not in family,
+        require("successor_of" not in family and "planned_consumers" not in family and "adopted_consumers" not in family,
                 f"{fid}: only REGENERATED families name a predecessor or planned consumers")
 
 
@@ -333,6 +333,20 @@ def _validate_successor(family, version, families_by_id):
     planned = family.get("planned_consumers")
     require(isinstance(planned, list), f"{fid}: planned_consumers required")
     current = {c["path"]: c.get("via", "path") for c in predecessor["consumers"] if c["role"] == "active"}
+    adopted = family.get("adopted_consumers", [])
+    require(isinstance(adopted, list), f"{fid}: invalid adopted_consumers")
+    active = {c["path"] for c in family["consumers"] if c["role"] == "active"} | set(family["producers"])
+    adopted_paths = set()
+    for entry in adopted:
+        require(isinstance(entry, dict) and set(entry) == {"path", "binding", "effective_path", "issue"},
+                f"{fid}: invalid adoption entry")
+        path = entry["path"]
+        require(path not in adopted_paths and entry["binding"] in PLANNED_ACTIONS
+                and entry["effective_path"] in active and type(entry["issue"]) is int,
+                f"{fid}: invalid adopted binding {path}")
+        require(path not in current, f"{fid}: adopted consumer still active on predecessor: {path}")
+        current[path] = entry["binding"]
+        adopted_paths.add(path)
     seen = set()
     for entry in planned:
         require(isinstance(entry, dict) and set(entry) == {"path", "action"},
@@ -344,6 +358,7 @@ def _validate_successor(family, version, families_by_id):
         seen.add(path)
         allowed = PLANNED_ACTIONS[current[path]]
         require(action in allowed, f"{fid}: {path} binds by {current[path]}; plan one of {allowed}")
+    require(adopted_paths <= seen, f"{fid}: adoption outside the planned handoff")
 
 
 def _validate_successor_coverage(families_by_id, references):
@@ -354,6 +369,7 @@ def _validate_successor_coverage(families_by_id, references):
     names a shared driver source of the predecessor and none of its outputs.
     """
     planned = {}
+    adopted = {}
     for family in families_by_id.values():
         if family["classification"] != "REGENERATED":
             continue
@@ -365,10 +381,12 @@ def _validate_successor_coverage(families_by_id, references):
                 require(references(entry["path"], sources) and not references(entry["path"], outputs),
                         f"{family['id']}: {entry['path']} reads regenerated outputs of "
                         f"{predecessor['id']}; plan rebind_artifact")
+        adopted.setdefault(family["successor_of"], set()).update(c["path"] for c in family.get("adopted_consumers", []))
         bucket = planned.setdefault(family["successor_of"], [])
         bucket.extend(entry["path"] for entry in family["planned_consumers"])
     for predecessor, paths in planned.items():
         active = {c["path"] for c in families_by_id[predecessor]["consumers"] if c["role"] == "active"}
+        active.update(adopted.get(predecessor, set()))
         require(len(paths) == len(set(paths)),
                 f"{predecessor}: a consumer is planned by more than one successor")
         require(set(paths) == active,
@@ -511,7 +529,9 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
             require(path not in declared, f"{fid}: consumer {path} declared twice")
             declared[path] = role
             if via == "revision_constant":
-                require(any(commit in text(path) for commit in legacy_commits),
+                require(any(commit in text(path) for commit in (
+                    {selections[family["reference"]["flexpart"]].pinned_commit}
+                    if family.get("adopted_consumers") else legacy_commits)),
                         f"{fid}: consumer {path} no longer binds a registered legacy revision")
             else:
                 require(not tokens or any(token in text(path) for token in tokens),

@@ -1,0 +1,88 @@
+# FLEXPART 11.2 regression and discrepancy ledger (#326)
+
+Each child issue owns `plan-<issue>.json` and `result-<issue>.json`. A plan
+lists the concrete checks and their existing comparison policies, keyed by
+family, inventoried consumer and check. Independent packages can add files
+without editing one another's results. The reference inventory retains the
+original planned consumer handoff and records effective adopted bindings and
+the child issue.
+
+The result locks its plan SHA-256 and declares the exact tested candidate
+revisions. Rows include original version, revision, receipt and artifact
+identities; validation level; existing comparison policy; measured metrics;
+verdict; evidence and reproduction command. FAIL, BLOCKED and OUT_OF_SCOPE
+require a first failing or unavailable stage, a finite classification and
+a concrete owning issue. A package coverage PASS indicates that its obligations
+are represented honestly. The scientific aggregate remains NONPASSING while
+any row is unresolved or outside the admitted scope. The global check fails
+until every active inventory consumer (or family without a consumer) is
+covered. No global selection change follows from a ledger result.
+
+Each package retains its own compact evidence in `evidence-<issue>/`. Existing
+GPU calculation/production reports preserve their original schemas. Raw
+candidate input, device and output artifact hashes and local retained report
+paths are linked from the package evidence; machine-readable receipts and
+qualified original fixtures retain their established provenance schemas.
+
+## Reproduction and checks
+
+```bash
+python scripts/check_regression_ledger.py --package 344
+python scripts/check_regression_ledger.py --package 344 --require-pass
+python scripts/check_regression_ledger.py
+python -m unittest discover -s scripts -p test_check_regression_ledger.py
+```
+
+The second command fails on any nonpassing row. The third command is the
+campaign closure coverage gate and fails while later packages are missing.
+Package plans must cover all consumers of each admitted family and every
+family assigned to that child in the inventory. The checker rejects malformed
+or missing evidence, mixed undeclared candidate revisions, stale plans,
+wrong reference versions, missing/duplicate results, absent owner assignments,
+and missing hardware adapter identity where required.
+
+#344 adopts six #322 successors and unchanged analytical ledger records.
+The immutable 11.1 settling gate remains in CI. The added required 11.2
+gate runs the same policy with explicitly selected v2 artifacts; both
+reports are retained and audited by the existing software-WGSL aggregator.
+The original flagged verifier is itself hashed by the #322 receipts;
+the v3 successor auditor is the effective current binding and the original
+source verifier remains available for historical replay. The 11.1 transport
+CI original-run steps remain available. The protected fresh-original technical
+gate explicitly sets the historical transport reference for that step; its
+pre-existing commands and evidence assertions are preserved. Target source
+checks use matrix v2.
+
+To replay settling explicitly use `FLEXPART_GPU_SETTLING_REFERENCE=11.1`
+(or `11.2`, the settling test's default). For transport production replay
+use `FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.1` and
+`check_transport_top.py --reference 11.1`; target mode is the default.
+Neither setting changes the repository's active FLEXPART selection.
+
+This package's source/test candidate revision is recorded at each check.
+The historical settling assertion repair is restricted to that test; prior
+device results remain valid for unchanged production callers and validators.
+
+## Physics package result
+
+The local #344 coverage check passes with 24 PASS, 6 BLOCKED, 4 FAIL and
+1 OUT_OF_SCOPE rows. The paired #35 kernel and #198/#214 production matrices
+pass on NVIDIA GeForce MX150 Vulkan (driver 582.42); #35 also passes on
+the explicit Windows software WGSL adapter. The #38 forward ledger and
+#114 hardware coefficient boundary pass. Both historical 11.1 device
+replays pass. The scientific aggregate remains NONPASSING.
+
+The six blocked capabilities route to #37 (sampling and nonzero-settling
+lifecycle), #345 (deposited slot reuse), #36 (dry-deposition resistance/table
+semantics), #33/#34 (wet rates and reservoirs) and #212 (numpf=3 timestamp
+contract). Scenario 8 remains outside the admitted package, pending #325.
+
+The broad serial Cargo suite exits with 0xc0000005; unchanged main also
+reproduces a serial crash at an earlier GPU production test (#347). All
+three isolated requested-WARP #114 configurations exit with 0xc0000005,
+and unchanged main reproduces the isolated 0/0 failure (#348). These four
+technical failures remain explicit; focused hardware results passed. The
+local format, all-target Clippy (warnings retained), reference inventory,
+physics index, source-anchor, CI-contract and coverage mutation checks pass.
+The required CI backend is Linux Lavapipe; CI evidence remains separate
+from Windows WARP diagnostics.

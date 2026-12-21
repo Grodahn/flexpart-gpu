@@ -1,0 +1,275 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.regression-plan",
+    "version": 1
+  },
+  "campaign": 326,
+  "issue": 344,
+  "obligations": [
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "consumer": "tests/settling_gpu.rs",
+      "check": "hardware-sphere",
+      "level": "isolated_gpu",
+      "policy": "#35 32 vectors; finite downward velocity; abs <= 1e-9 m/s OR rel <= 0.01; masses unchanged",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "consumer": "tests/settling_gpu.rs",
+      "check": "production-air-state",
+      "level": "production_path",
+      "policy": "#37 nearest column (nint), earlier field memind(1), linear vertical interpolation",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "consumer": "src/gpu/settling.rs",
+      "check": "revision-and-mixed-identity",
+      "level": "source_contract",
+      "policy": "Explicit reference revision and routine identity; reject mixed reports"
+    },
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "consumer": "scripts/test_generate_settling_oracle.py",
+      "check": "qualified-and-historical-audits",
+      "level": "source_contract",
+      "policy": "Exact artifacts, profile, receipt, raw decoding, negative mutation and historical replay"
+    },
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "consumer": ".github/workflows/software-wgpu.yml",
+      "check": "software-sphere",
+      "level": "isolated_gpu",
+      "policy": "#35 32 vectors; finite downward velocity; abs <= 1e-9 m/s OR rel <= 0.01; masses unchanged"
+    },
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "consumer": ".github/workflows/software-wgpu.yml",
+      "check": "protected-replay-and-target-gate",
+      "level": "test_infrastructure",
+      "policy": "Frozen historical gate and additional required target evidence; both retained and rechecked"
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "hardware-0-0",
+      "level": "production_path",
+      "policy": "#198 56 exact f32 projections; 5200 exact placements; sampled m/s abs 1e-6 + rel 1e-5; unsupported requests rejected",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "hardware-1-0",
+      "level": "production_path",
+      "policy": "#198 56 exact f32 projections; 5200 exact placements; sampled m/s abs 1e-6 + rel 1e-5; unsupported requests rejected",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "hardware-0-1",
+      "level": "production_path",
+      "policy": "#198 56 exact f32 projections; 5200 exact placements; sampled m/s abs 1e-6 + rel 1e-5; unsupported requests rejected",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "scripts/transport/check_transport_top.py",
+      "check": "paired-auditor",
+      "level": "production_path",
+      "policy": "#198 56 exact f32 projections; 5200 exact placements; sampled m/s abs 1e-6 + rel 1e-5; unsupported requests rejected",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "hardware-0-0",
+      "level": "production_path",
+      "policy": "#214 exact flag and stage fate; observer transparency; 8320 lanes; lifecycle atomicity",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "hardware-1-0",
+      "level": "production_path",
+      "policy": "#214 exact flag and stage fate; observer transparency; 8320 lanes; lifecycle atomicity",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "hardware-0-1",
+      "level": "production_path",
+      "policy": "#214 exact flag and stage fate; observer transparency; 8320 lanes; lifecycle atomicity",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "consumer": "scripts/transport/check_transport_top.py",
+      "check": "paired-auditor",
+      "level": "production_path",
+      "policy": "#214 exact flag and stage fate; observer transparency; 8320 lanes; lifecycle atomicity",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+      "check": "qualified-successor-audit",
+      "level": "source_contract",
+      "policy": "Immutable original verifier bytes; successor audit checks v3 input, original revision, outputs and two builds"
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "scenario-8",
+      "level": "production_path",
+      "policy": "#204 conditional placement rule depends on #325; no new trajectory tolerance"
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "consumer": ".github/workflows/transport-top-oracle.yml",
+      "check": "qualified-original-and-historical-gates",
+      "level": "source_contract",
+      "policy": "Preserve 11.1 replay; audit qualified v3 and target source matrix"
+    },
+    {
+      "family": "PHYS-STOP-203-V2",
+      "consumer": "scripts/transport/check_settling_stop_contract.py",
+      "check": "source-anchors-and-cases",
+      "level": "source_contract",
+      "policy": "#203 exact source anchors and classified matrix cases"
+    },
+    {
+      "family": "PHYS-STOP-203-V2",
+      "consumer": "scripts/transport/check_settling_stop_contract.py",
+      "check": "nonzero-settling-lifecycle",
+      "level": "production_path",
+      "policy": "#203 nonzero settling and sticky-stop semantics; actual production capability required",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-LEDGER-038-V2",
+      "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+      "check": "source-crosswalk",
+      "level": "source_contract",
+      "policy": "27 original source anchors; unchanged #38 crosswalk and thresholds"
+    },
+    {
+      "family": "PHYS-LEDGER-038-V2",
+      "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+      "check": "forward-mass-ledger",
+      "level": "production_path",
+      "policy": "#38 per-species and total; relative <= 1e-4; exact negative rejection and atomicity",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-LEDGER-038-V2",
+      "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+      "check": "deposited-slot-reuse",
+      "level": "production_path",
+      "policy": "11.2 particle_mod.f90:345-347 reset on reuse; existing reservoir contract",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "inventory-lock",
+      "level": "source_contract",
+      "policy": "#114 statuses, canonical IDs, bindings, blockers; 23 citations retraced"
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-production",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "dry-resistance",
+      "level": "production_path",
+      "policy": "11.2 dry-deposition table semantics and resistance/velocity",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "wet-rates",
+      "level": "production_path",
+      "policy": "Original precipitation/cloud/phase dependent coefficients",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "numpf3",
+      "level": "production_path",
+      "policy": "Original numpf=3 temporal member contract",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-LEDGER-ANALYTICAL",
+      "consumer": "tests/mass_ledger.rs",
+      "check": "analytical-fixture-regression",
+      "level": "analytical",
+      "policy": "Unchanged five analytical records; existing #38 tolerances and negative controls"
+    },
+    {
+      "family": "PHYS-LEDGER-ANALYTICAL",
+      "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+      "check": "analytical-driver-replay",
+      "level": "production_path",
+      "policy": "Injection/exit/corrector-exit analytical budgets through current production route",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+      "check": "serial-library-suite",
+      "level": "test_infrastructure",
+      "policy": "Serial broad Cargo test must exit successfully; isolated production matrices retain their own verdicts."
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-hardware-1-0",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-hardware-0-1",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets",
+      "hardware_required": true
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-software-0-0",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets"
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-software-1-0",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets"
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "consumer": "tests/deposition_meteorology_inventory.rs",
+      "check": "coefficient-software-0-1",
+      "level": "production_path",
+      "policy": "#114 explicit coefficient device route; existing dry/wet test budgets"
+    }
+  ]
+}

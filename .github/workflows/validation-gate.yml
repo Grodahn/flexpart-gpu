@@ -249,6 +249,7 @@ jobs:
         env:
           FLEXPART_GPU_VALIDATION: "0"
           FLEXPART_GPU_COMPACTION: "0"
+          FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.1"
         run: |
           set -euo pipefail
           python3 scripts/transport/run_top_boundary_oracle.py --checkout ../flexpart --output-dir target/ci-gate/top-production

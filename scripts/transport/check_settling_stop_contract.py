@@ -266,7 +266,7 @@ def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--matrix', type=Path, default=MATRIX,
+    parser.add_argument('--matrix', type=Path, default=MATRIX_V2,
                         help=f'contract matrix; {MATRIX_V2.relative_to(ROOT).as_posix()} is the 11.2 successor')
     parser.add_argument('--checkout', type=Path, help='pristine pinned FLEXPART checkout for source-anchor checks')
     parser.add_argument('--allow-missing-checkout', action='store_true',

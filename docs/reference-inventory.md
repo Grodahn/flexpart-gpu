@@ -83,12 +83,12 @@ handoff](oracle-stochastic-identity-11.2.md).
 
 | Classification | Families | Meaning |
 | --- | --- | --- |
-| REGENERATE | 41 | A versioned 11.2 successor is required; the 11.1 artifact stays immutable |
+| REGENERATE | 40 | A versioned 11.2 successor is required; the 11.1 artifact stays immutable |
 | INDEPENDENT_REFERENCE_UNCHANGED | 16 | flex_extract, provider or observation evidence; valid only while the listed FLEXPART consumer families keep their semantics |
-| REQUIRES_CONTRACT | 4 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause |
+| REQUIRES_CONTRACT | 5 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause, ETEX-MINI-013 seed admission (#362/#363) |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
-| REGENERATED | 13 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #322, #332 and #335 |
+| REGENERATED | 37 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #320, #322, #332–#335 |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
@@ -135,7 +135,12 @@ obligations, inputs, consumers and comparison policy are in the JSON.
 `REGENERATED` families of the same packages), and #324-B completed original regeneration after #323 independently of the
 rest of #324. Both were split into separately verifiable child issues: #332
 (321-A), #333 (321-B), #334 (321-C) and #335 (324-B). The parent tickets track
-completion. #320, #322, #323 and #325 stay single tickets. Their packages are
+completion. #321 package 321-D (provider-only consumer review) was done in the
+ticket. The [versioned #321 index](meteorology-reference-11.2-v1.json) and its
+[lock](../scripts/check_meteorology_reference_11_2.py) record the 11.2 status,
+remaining blockers (#212, #357), the #346 GRIB2 CP `REJECT` and the #326 handoff of all #321 families
+([summary](research/flexpart-11.2-meteorology-321.md#completion-status-and-handoff-to-326)).
+#320, #322, #323 and #325 stay single tickets. Their packages are
 either small or share one case identity or seed contract, so they are worked
 in order inside the ticket.
 

@@ -14,6 +14,7 @@
 //! Reproduction: scripts/precipitation/regenerate_met_c_11_2.sh (#334).
 
 use flexpart_gpu::meteorology::temporal::{DEFAULT_ABS_TOL, DEFAULT_REL_TOL};
+use flexpart_gpu::reference::met_c::MetCReference;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -57,6 +58,17 @@ const REQUIRED_REJECTIONS: [&str; 12] = [
     "backward_time",
     "duplicate_member_time",
 ];
+
+/// Decoded evidence of the explicitly selected MET-C release (#372).
+///
+/// The #202 decision stays the decision of both releases: under the 11.2
+/// selection it binds the 11.2 rows only through the #334 confirmation, whose
+/// locks below (`..._11_2_...`) fail closed unless the rows equal 11.1.
+fn selected_evidence_path() -> &'static str {
+    MetCReference::from_env()
+        .expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2")
+        .select(EVIDENCE_PATH, EVIDENCE_11_2_PATH)
+}
 
 fn read_canonical(path: &str) -> String {
     std::fs::read_to_string(path)
@@ -193,7 +205,7 @@ fn test_precipitation_mapping_pins_match_reference_manifests() {
 
 #[test]
 fn test_precipitation_mapping_tolerance_matches_71_policy() {
-    for path in [DECISION_PATH, EVIDENCE_PATH] {
+    for path in [DECISION_PATH, EVIDENCE_PATH, EVIDENCE_11_2_PATH] {
         let policy = &parse(path)["tolerance_policy"];
         assert!((number(policy, "absolute") - DEFAULT_ABS_TOL).abs() <= f64::EPSILON);
         assert!((number(policy, "relative") - DEFAULT_REL_TOL).abs() <= f64::EPSILON);
@@ -233,7 +245,7 @@ fn test_precipitation_mapping_audited_fixture_cases_exist() {
 
 #[test]
 fn test_precipitation_mapping_rrint_representations_match_reader() {
-    let evidence = parse(EVIDENCE_PATH);
+    let evidence = parse(selected_evidence_path());
     let counts = &evidence["precip_messages_per_flux_file"];
     // numpf=1 readwind_ecmwf accepts at most two precipitation fields per file.
     assert_eq!(counts["rrint0"], serde_json::json!([2]));
@@ -248,7 +260,7 @@ fn test_precipitation_mapping_rrint_representations_match_reader() {
 
 #[test]
 fn test_precipitation_mapping_members_are_not_interval_means() {
-    let evidence = parse(EVIDENCE_PATH);
+    let evidence = parse(selected_evidence_path());
     for param in ["142", "143"] {
         let distinct = evidence["member_vs_interval_means"][param]
             .as_array()
@@ -269,7 +281,7 @@ fn test_precipitation_mapping_members_are_not_interval_means() {
 
 #[test]
 fn test_precipitation_mapping_interpol_rain_rows_match_pinned_arithmetic() {
-    let evidence = parse(EVIDENCE_PATH);
+    let evidence = parse(selected_evidence_path());
     let cases = [
         "first_interior",
         "interior_left",
@@ -310,7 +322,7 @@ fn test_precipitation_mapping_interpol_rain_rows_match_pinned_arithmetic() {
 
 #[test]
 fn test_precipitation_mapping_coverage_endpoints_match_example() {
-    let evidence = parse(EVIDENCE_PATH);
+    let evidence = parse(selected_evidence_path());
     let first = &evidence["interpol_rain_cases"]["first_interior"]["memtime_s"];
     let last = &evidence["interpol_rain_cases"]["last_interior"]["memtime_s"];
     assert_eq!(first[0], EXAMPLE_FIRST_MEMBER_SECONDS);
@@ -328,7 +340,7 @@ fn test_precipitation_mapping_coverage_endpoints_match_example() {
 
 #[test]
 fn test_precipitation_mapping_exact_interior_boundary_is_continuous() {
-    let evidence = parse(EVIDENCE_PATH);
+    let evidence = parse(selected_evidence_path());
     let shared_member = evidence["interpol_rain_cases"]["interior"]["memtime_s"][0].clone();
     assert_eq!(
         evidence["interpol_rain_cases"]["interior_left"]["memtime_s"][1],

@@ -1,0 +1,38 @@
+{
+ "source_report": {
+  "retained_path": "target/issue-372/runs/members-gpu-hardware/genuine-production-replay-hardware_gpu.json",
+  "sha256": "b6f7fe3e4fb41a4284cfaacbc521be82a5ba4d2202b5a46c9474f21572dce14e",
+  "bytes": 207839
+ },
+ "schema": {
+  "id": "flexpart-gpu.genuine-production-replay-219",
+  "version": 1
+ },
+ "candidate": {
+  "revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+  "worktree_clean": true
+ },
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "verdict": "passed",
+ "shaders": {
+  "accumulated_interval": "5b361fdb8af2f7fe372a5958528d25b525758b5afd68f038ffe914b20c85576e",
+  "darain": "218435356540ed9c403144902d27f61f342d4381492e9b235199fdae9f1f8ba2"
+ },
+ "encoders": 1,
+ "submissions": 1,
+ "host_transfers_between_stages": 0,
+ "comparison_policy": {
+  "absolute_tolerance": 1e-06,
+  "relative_tolerance": 1e-05
+ }
+}

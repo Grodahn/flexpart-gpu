@@ -29,6 +29,9 @@ import struct
 import sys
 from fractions import Fraction
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import met_c_reference  # noqa: E402
+
 SCHEMA = "flexpart-gpu/grib-packing-decrease-decision/v1"
 GRIB_DIR = "fixtures/accumulation/precipitation-202-accumulated-grib"
 # Committed as "<#202 trace name>.grib" (repository binary-fixture policy); the
@@ -36,6 +39,8 @@ GRIB_DIR = "fixtures/accumulation/precipitation-202-accumulated-grib"
 GRIB_SUFFIX = ".grib"
 MAPPING_DECISION = "fixtures/accumulation/precipitation-member-mapping-v1.json"
 MAPPING_EVIDENCE = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json"
+# #372: the 11.2 binding of the consumed #202 decision (FLEXPART_GPU_MET_C_REFERENCE=11.2).
+MAPPING_CONFIRMATION_11_2 = "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json"
 DARAIN_ORACLE = "fixtures/accumulation/precipitation-darain-oracle-v1.json"
 ECCODES_KEYS_PATH = "fixtures/accumulation/grib-packing-eccodes-keys-v1.json"
 FLEX_EXTRACT_PIN = "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
@@ -475,6 +480,11 @@ def darain(xa, xb, xc, xd, clip):
 
 def build(args):
     repo = os.path.abspath(args.repo)
+    # #372: an explicit 11.2 selection only proves the #334 confirmation chain and
+    # the 11.2 reader-clip crosswalk; the frozen #216 decision is never rewritten.
+    if met_c_reference.verify_selected_member_mapping(
+            repo, confirmation_path=MAPPING_CONFIRMATION_11_2) == met_c_reference.TARGET:
+        met_c_reference.verify_reader_clip_11_2(repo)
     grib_dir = os.path.join(repo, GRIB_DIR)
     evidence = load_json(os.path.join(repo, MAPPING_EVIDENCE))
     oracle = load_json(os.path.join(repo, DARAIN_ORACLE))

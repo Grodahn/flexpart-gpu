@@ -3608,27 +3608,31 @@
         },
         {
           "path": "scripts/interpolation/check_shared_height_gpu.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/check_shared_height_query.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/test_met_b_11_2.py",
           "role": "historical"
         },
         {
+          "path": "scripts/interpolation/test_met_b_reference.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/test_shared_height_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/provider/icon_eu_vertical_231.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/check_transport_top.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/flagged_top_boundary_oracle.sh",
@@ -3636,7 +3640,7 @@
         },
         {
           "path": "scripts/transport/regenerate_top_boundary_11_2.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/top_boundary_oracle.sh",
@@ -3644,23 +3648,23 @@
         },
         {
           "path": "scripts/transport/top_boundary_oracle_11_2.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/verify_top_boundary_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/icon_eu_vertical_geometry.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/support/shared_height.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact/ulp report policy inside report.json.",
@@ -3670,7 +3674,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-SHH-118-V2 (#333); planned consumer rebinding is #326/#327."
+      "successor_note": "11.2 successor MET-SHH-118-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
     },
     {
       "id": "MET-SHH-118-V2",
@@ -3711,7 +3715,39 @@
           "role": "active"
         },
         {
+          "path": "scripts/interpolation/check_shared_height_gpu.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_query.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_reference.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_shared_height_oracle.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/provider/icon_eu_vertical_231.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/icon_eu_vertical_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/support/shared_height.rs",
           "role": "active"
         }
       ],
@@ -3778,6 +3814,74 @@
           "path": "tests/support/shared_height.rs",
           "action": "rebind_artifact"
         }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/interpolation/check_shared_height_gpu.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_shared_height_gpu.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_query.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_shared_height_query.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/interpolation/test_shared_height_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/test_shared_height_oracle.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/provider/icon_eu_vertical_231.py",
+          "binding": "path",
+          "effective_path": "scripts/provider/icon_eu_vertical_231.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/transport/top_boundary_oracle_11_2.sh",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/transport/verify_top_boundary_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 371
+        },
+        {
+          "path": "tests/icon_eu_vertical_geometry.rs",
+          "binding": "path",
+          "effective_path": "tests/icon_eu_vertical_geometry.rs",
+          "issue": 371
+        },
+        {
+          "path": "tests/support/shared_height.rs",
+          "binding": "path",
+          "effective_path": "tests/support/shared_height.rs",
+          "issue": 371
+        }
       ]
     },
     {
@@ -3820,20 +3924,24 @@
           "role": "historical"
         },
         {
+          "path": "scripts/interpolation/test_met_b_reference.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/transport/shared_advection_evidence.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/test_shared_advection_evidence.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/shared_height_w_gpu.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/support/interior_w.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact report policy plus reproducibility receipt.",
@@ -3843,7 +3951,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); planned consumer rebinding is #326/#327."
+      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
     },
     {
       "id": "MET-INTW-186-V2",
@@ -3887,6 +3995,26 @@
         {
           "path": "scripts/interpolation/test_met_b_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_reference.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/shared_advection_evidence.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/test_shared_advection_evidence.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_w_gpu.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/support/interior_w.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Unchanged #80 velocity policy inside report.json plus the exact-byte reproducibility receipt; integrity by check_met_b_11_2.py.",
@@ -3919,6 +4047,32 @@
         {
           "path": "tests/support/interior_w.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/transport/shared_advection_evidence.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/shared_advection_evidence.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/transport/test_shared_advection_evidence.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/test_shared_advection_evidence.py",
+          "issue": 371
+        },
+        {
+          "path": "tests/shared_height_w_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/shared_height_w_gpu.rs",
+          "issue": 371
+        },
+        {
+          "path": "tests/support/interior_w.rs",
+          "binding": "path",
+          "effective_path": "tests/support/interior_w.rs",
+          "issue": 371
         }
       ]
     },
@@ -3958,19 +4112,23 @@
         },
         {
           "path": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_reference.py",
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/surface_flux_temporal_gpu.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact eligibility outputs.",
@@ -3980,7 +4138,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-SFLUX-120-V2 (#333); planned consumer rebinding is #326/#327."
+      "successor_note": "11.2 successor MET-SFLUX-120-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here.",
+      "no_active_consumer_reason": "All active consumers adopted MET-SFLUX-120-V2 in #371 behind the explicit FLEXPART_GPU_MET_B_REFERENCE selection; surface-flux-temporal-v1 remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
     },
     {
       "id": "MET-SFLUX-120-V2",
@@ -4022,7 +4181,27 @@
           "role": "active"
         },
         {
+          "path": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/test_met_b_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_b_reference.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/surface_flux_temporal_gpu.rs",
           "role": "active"
         }
       ],
@@ -4052,6 +4231,32 @@
         {
           "path": "tests/surface_flux_temporal_gpu.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+          "issue": 371
+        },
+        {
+          "path": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+          "issue": 371
+        },
+        {
+          "path": "tests/surface_flux_temporal_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/surface_flux_temporal_gpu.rs",
+          "issue": 371
         }
       ]
     },

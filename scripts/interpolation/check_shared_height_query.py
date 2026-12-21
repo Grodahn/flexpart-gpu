@@ -10,6 +10,7 @@ import subprocess
 import struct
 
 from check_shared_height_gpu import check_oracle_inputs, require
+import met_b_reference
 
 ROOT = Path(__file__).resolve().parents[2]
 SHADERS = ('shared_height_uv', 'shared_height_query_status', 'resident_query_adapter',
@@ -32,8 +33,9 @@ def digest(path):
 def check(path, software=False, hardware=False):
     """Reject incomplete rows, stale identities, skipped execution and weakened comparisons."""
     report = json.loads(path.read_text())
-    oracle = json.loads(Path(os.environ.get('FLEXPART_GPU_SHARED_HEIGHT_ORACLE',
-                        ROOT / 'fixtures/interpolation/shared-height-v1/report.json')).read_text())
+    _, oracle = met_b_reference.load_report('fixtures/interpolation/shared-height-v1/report.json',
+                                            'fixtures/interpolation/shared-height-v2/report.json',
+                                            'MET-SHH-118-V2', os.environ.get('FLEXPART_GPU_SHARED_HEIGHT_ORACLE'))
     evidence = report['evidence']
     require(report['schema'] == {'id': 'flexpart-gpu.shared-height-query', 'version': 1}, 'schema')
     require(evidence['schema'] == {'id': 'flexpart-gpu.gpu-execution-evidence', 'version': 1}, 'execution schema')
@@ -63,11 +65,14 @@ def check(path, software=False, hardware=False):
     require(not software or adapter['adapter_class'] == 'software_wgsl', 'required software execution')
     require(not hardware or adapter['adapter_class'] == 'hardware_gpu', 'required hardware execution')
     provenance = oracle['provenance']
-    pin = json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['pinned_commit']
+    pin = met_b_reference.pinned_commit()
     require(provenance['checkout_clean'] is True and provenance['pinned_commit'] == pin, 'clean pinned oracle')
     require(report['oracle_provenance'] == provenance and evidence['oracle']['revision'] == pin, 'oracle identity')
-    for key, artifact in [('executable_sha256', 'build/w-production-oracle'), ('output_sha256', 'output.txt')]:
-        require(evidence['oracle'][key] == provenance['artifacts_sha256'][artifact], 'direct oracle artifact')
+    require(evidence['oracle']['implementation_id'] == met_b_reference.release_label() + ' genuine #118 QUERY',
+            'oracle release identity')
+    require(evidence['oracle']['executable_sha256'] ==
+            met_b_reference.executable_sha256(oracle, 'build/w-production-oracle'), 'direct oracle artifact')
+    require(evidence['oracle']['output_sha256'] == provenance['artifacts_sha256']['output.txt'], 'direct oracle artifact')
     expected_keys = {(api, query, component) for api in ('#76', '#171') for query in range(1, 10) for component in range(2)}
     rows = report['rows']
     require(len(rows) == 36 and {(r['api'], r['query'], r['component']) for r in rows} == expected_keys, 'complete unique U/V query rows')

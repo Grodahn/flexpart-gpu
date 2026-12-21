@@ -8,11 +8,20 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 
 from compare_top_boundary_builds import retained
 from verify_top_boundary_oracle import require
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts/interpolation'))
+import met_b_reference  # noqa: E402
+
+# #118 shared-height profile per release. The #322 receipt-hashed 11.2 tools
+# read the v1 input path; #333 froze byte-identical v2 bytes (#371).
+SHARED_HEIGHT = {'11.1': 'fixtures/interpolation/shared-height-v1',
+                 '11.2': 'fixtures/interpolation/shared-height-v2'}
+TARGET_INPUT = ROOT / 'fixtures/transport/top-boundary-v3/input.txt'
 FIXTURE = ROOT / 'fixtures/transport/top-boundary-v3/direct-180/report.json'
 FLAGGED_FIXTURE = ROOT / 'fixtures/transport/top-boundary-v3/flagged-213/report.json'
 LEGACY_FIXTURE = ROOT / 'fixtures/transport/top-boundary-v1/report.json'
@@ -53,9 +62,21 @@ def velocity(a, b):
     return math.isfinite(a) and math.isfinite(b) and abs(a-b) <= 1e-6 + 1e-5 * max(abs(a), abs(b))
 
 
-def source_inputs(inputs, geometry, direction):
+def shared_height_baseline(reference):
+    """Decoded #118 controls of the transport release; the target binds the #333 successor."""
+    _, report = met_b_reference.load_report(SHARED_HEIGHT['11.1'] + '/report.json',
+                                            SHARED_HEIGHT['11.2'] + '/report.json',
+                                            'MET-SHH-118-V2', reference=reference)
+    if reference == '11.2':
+        target = (ROOT / SHARED_HEIGHT['11.2'] / 'input.txt').read_bytes()
+        require(target == (ROOT / SHARED_HEIGHT['11.1'] / 'input.txt').read_bytes()
+                and target.replace(b'\r\n', b'\n') == TARGET_INPUT.read_bytes().replace(b'\r\n', b'\n'),
+                '11.2 transport input is not the #333 shared-height profile')
+    return report['decoded_inputs']
+
+
+def source_inputs(inputs, geometry, direction, baseline):
     """Bind thermodynamic source inputs independently to the unchanged #118/#180 controls."""
-    baseline = json.loads((ROOT / 'fixtures/interpolation/shared-height-v1/report.json').read_text())['decoded_inputs']
     columns = {(c['memory'], c['x']): c for c in baseline['columns_repeated_in_y']}
     snapshots = [json.loads(s) for s in inputs['snapshot_json']]
     for member, snapshot in enumerate(snapshots, 1):
@@ -98,6 +119,7 @@ def check(path, software=False, hardware=False, oracle_run=None, reference=None)
         from regenerate_top_boundary_11_2 import audit
         audit()
         fixture, flagged_fixture, direct_prefix, flagged_prefix = FIXTURE, FLAGGED_FIXTURE, 'direct-180/', 'flagged-213/'
+    baseline = shared_height_baseline(reference)
     report = json.loads(path.read_text())
     require(report['schema'] == 'flexpart-gpu.transport-top.v1' and report['execution'] == 'wgsl_device', 'device schema/execution')
     revision = os.environ.get('FLEXPART_GPU_CANDIDATE_REVISION') or subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
@@ -144,7 +166,7 @@ def check(path, software=False, hardware=False, oracle_run=None, reference=None)
         preimage['height_m_agl'] = target['height_m_agl']
         require(preimage == dict(target,identity_sha256=''), 'target identity preimage contents')
         require(inputs['initial_z'] == z0, 'initial state')
-        snapshots = source_inputs(inputs, geometry, direction)
+        snapshots = source_inputs(inputs, geometry, direction, baseline)
         require(len(snapshots) == len(inputs['runtimes']) == len(inputs['controlled_shared_winds']) == 2, 'source counts')
         ordered = [0, 1] if direction == 1 else [1, 0]
         for source, index in zip(inputs['controlled_shared_winds'], ordered):
@@ -214,7 +236,7 @@ def check(path, software=False, hardware=False, oracle_run=None, reference=None)
         verdicts.append({'oracle_id':ref[0], 'verdict':'NO_TRAJECTORY_POLICY_204' if scenario == 8 else 'EXACT_F32_PROJECTION', 'device_z_f32':z, 'exact_projection_equal':z == f32(final_z), 'original_z_f64':final_z,
                          'original_z_f32':f32(final_z), 'ordinary_nstop':False})
     require(len(placements) == 5200 and all(a == adapters[0] for a in adapters), 'placement/adapter coverage')
-    flagged = check_flagged(path, report, software, hardware, flagged_fixture)
+    flagged = check_flagged(path, report, software, hardware, flagged_fixture, baseline)
     lifecycle = check_lifecycle(report, software, hardware)
     p = provenance or oracle['provenance']
     gpu_evidence = {
@@ -284,7 +306,7 @@ def particle_field(data, lane, offset, fmt):
     return struct.unpack_from('<'+fmt, data, lane*96+offset)[0]
 
 
-def check_flagged(path, report, software, hardware, fixture):
+def check_flagged(path, report, software, hardware, fixture, baseline):
     """Audit genuine #213 rows without adding a trajectory comparison tolerance."""
     require(report['flagged_oracle_fixture_sha256'] == digest(fixture.read_bytes()), 'flagged oracle hash')
     original = {c['id']:c for c in json.loads(fixture.read_text())['science']['cases']}
@@ -296,7 +318,7 @@ def check_flagged(path, report, software, hardware, fixture):
         adapter_class(row['adapter'],software,hardware)
         require(not row['settling_rejected'], 'skipped flagged production case')
         inputs=artifact(path.parent,row,'input')
-        source_inputs(inputs,ref['geometry'],ref['direction'])
+        source_inputs(inputs,ref['geometry'],ref['direction'],baseline)
         target=inputs['target']
         require(inputs['device_target']==target['height_m_agl'] and inputs['device_target'][-1]==9521.84375 and inputs['target_status']==[2], 'flagged device target')
         require(digest(struct.pack('<4f',*inputs['device_target']))==target['height_sha256'], 'flagged target hash')

@@ -9,10 +9,13 @@ from pathlib import Path
 import struct
 import subprocess
 
+import met_b_reference
+
 ROOT = Path(__file__).resolve().parents[2]
 FIELDS = ['sensible_heat_flux', 'surface_solar_radiation',
           'surface_stress_eastward', 'surface_stress_northward']
 ABSOLUTE, RELATIVE = 1.0e-6, 1.0e-5
+FAMILY = 'MET-SFLUX-120-V2'
 
 
 def require(condition, message):
@@ -102,9 +105,9 @@ def check_field(field, oracle, record, software):
             candidate['input_sha256'] == record['input_sha256'], f'{name}: candidate identity')
     provenance = oracle['provenance']
     require(evidence['oracle'] == {
-        'implementation_id': 'FLEXPART-11.1 hor_interpol + temporal_interpolation on memory slots',
+        'implementation_id': met_b_reference.release_label() + ' hor_interpol + temporal_interpolation on memory slots',
         'revision': provenance['pinned_commit'],
-        'executable_sha256': provenance['artifacts_sha256']['build/surface-flux-temporal-oracle'],
+        'executable_sha256': met_b_reference.executable_sha256(oracle, 'build/surface-flux-temporal-oracle'),
         'output_sha256': provenance['artifacts_sha256']['output.txt']}, f'{name}: oracle identity')
     comparison = evidence['comparison']
     require(comparison['verdict'] == 'passed' and comparison['oracle_value_count'] == 77 and
@@ -142,16 +145,16 @@ def check_field(field, oracle, record, software):
 
 def check(path, oracle_path, software=False):
     record = json.loads(Path(path).read_text(encoding='utf-8'))
-    oracle = json.loads(Path(oracle_path).read_text(encoding='utf-8'))
+    oracle = met_b_reference.validate_report(json.loads(Path(oracle_path).read_text(encoding='utf-8')),
+                                             family=FAMILY)
     raw_inputs = (Path(path).parent / 'inputs.json').read_bytes()
     inputs = json.loads(raw_inputs)
     require(record['input_sha256'] == sha256(raw_inputs), 'retained input bytes')
     require(record['schema'] == {'id': 'flexpart-gpu.surface-flux-temporal-gpu-evidence', 'version': 1},
             'schema')
     require(record['issue'] == 120 and record['candidate_revision'] == candidate_revision(), 'revision')
-    pin = json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['pinned_commit']
-    require(oracle['provenance']['pinned_commit'] == pin and oracle['provenance']['checkout_clean'],
-            'oracle pin')
+    require(record['validation_level'] == 'paired direct pinned FLEXPART ' + met_b_reference.selected()
+            + ' routines on memory slots; not consumer parity', 'validation level')
     require(record['oracle_provenance'] == oracle['provenance'], 'oracle provenance')
     horizontal = sha256((ROOT / 'src/shaders/horizontal_interpolation.wgsl').read_bytes())
     temporal = sha256((ROOT / 'src/shaders/temporal_interpolation.wgsl').read_bytes())
@@ -177,8 +180,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('report', type=Path)
     parser.add_argument('--oracle', type=Path,
-                        default=Path(os.environ.get('FLEXPART_GPU_SURFACE_FLUX_ORACLE',
-                                                    ROOT / 'fixtures/interpolation/surface-flux-temporal-v1/report.json')))
+                        default=Path(os.environ.get('FLEXPART_GPU_SURFACE_FLUX_ORACLE') or ROOT / met_b_reference.choose(
+                            'fixtures/interpolation/surface-flux-temporal-v1/report.json',
+                            'fixtures/interpolation/surface-flux-temporal-v2/report.json')))
     parser.add_argument('--software', action='store_true')
     args = parser.parse_args()
     check(args.report, args.oracle, args.software)

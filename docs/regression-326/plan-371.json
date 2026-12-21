@@ -1,0 +1,172 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-plan",
+  "version": 1
+ },
+ "campaign": 326,
+ "issue": 371,
+ "obligations": [
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/interpolation/check_shared_height_gpu.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#184 U/V preparation device record audited against the selected #118 report and its release identity under the unchanged #80 velocity policy (abs 1e-6 + rel 1e-5)",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/interpolation/check_shared_height_query.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#185 U/V query device record audited against the selected #118 report and its release identity under the unchanged #80 velocity policy",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/interpolation/test_shared_height_oracle.py",
+   "check": "frozen-oracle-decode",
+   "level": "source_contract",
+   "policy": "Selected frozen #118 raw output decodes to the recorded comparisons; release identity and tamper negatives fail closed"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/provider/icon_eu_vertical_231.py",
+   "check": "no-artifact-read",
+   "level": "source_contract",
+   "policy": "Provider diagnostic replay reads no #118 artifact; the #231 lock test binds the selected routine output"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/check_transport_top.py",
+   "check": "target-production-audit",
+   "level": "production_path",
+   "policy": "#198/#214 transport-top production audit binds the #118 controls of its own transport-top release; existing #180/#213 policies unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/flagged_top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "level": "source_contract",
+   "policy": "11.1 pristine-checkout producer of a historical fixture; its 11.2 successor is produced by the #333/#322 11.2 tools, so it keeps the 11.1 pin"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/regenerate_top_boundary_11_2.py",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "level": "source_contract",
+   "policy": "11.1 pristine-checkout producer of a historical fixture; its 11.2 successor is produced by the #333/#322 11.2 tools, so it keeps the 11.1 pin"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/top_boundary_oracle_11_2.sh",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/verify_top_boundary_oracle.py",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "tests/icon_eu_vertical_geometry.rs",
+   "check": "pinned-height-replay",
+   "level": "source_contract",
+   "policy": "#231 FLEXPART height replay against the selected #118 raw output, digest-bound to its report; #30 height tolerance unchanged"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "tests/support/shared_height.rs",
+   "check": "target-device-fixture",
+   "level": "isolated_gpu",
+   "policy": "#184/#185 device tests read the selected #118 report and record its release identity; #80 policy unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/shared_height_oracle.sh",
+   "check": "historical-producer",
+   "level": "source_contract",
+   "policy": "11.1 pristine-checkout producer of a historical fixture; its 11.2 successor is produced by the #333/#322 11.2 tools, so it keeps the 11.1 pin"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/transport/shared_advection_evidence.py",
+   "check": "target-rebuild-replay",
+   "level": "paired_original",
+   "policy": "Unchanged #186 driver rebuilt against the receipt-verified #318 11.2 objects; the #197 production queries replayed under the unchanged #80 policy"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/transport/test_shared_advection_evidence.py",
+   "check": "control-input-negatives",
+   "level": "source_contract",
+   "policy": "#197 device-evidence and control-input negatives against the selected #186 input"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "tests/shared_height_w_gpu.rs",
+   "check": "hardware-four-control",
+   "level": "isolated_gpu",
+   "policy": "#188 four-control W preparation against the selected #186 report under the unchanged #80 policy",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "tests/support/interior_w.rs",
+   "check": "target-device-fixture",
+   "level": "isolated_gpu",
+   "policy": "#190 U/V/W query device test reads the selected #186 report and records its release identity; #80 policy unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#120 device record audited against the selected surface-flux report under the unchanged #74/#89 temporal policy (abs 1e-6 or rel 1e-5)",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+   "check": "evidence-negatives",
+   "level": "source_contract",
+   "policy": "Tampered #120 device records are rejected against the selected surface-flux report"
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+   "check": "frozen-oracle-decode",
+   "level": "source_contract",
+   "policy": "Selected frozen #120 raw output decodes to the recorded 308 records; tamper negatives fail closed"
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "tests/surface_flux_temporal_gpu.rs",
+   "check": "hardware-paired",
+   "level": "isolated_gpu",
+   "policy": "#89 blend and #76 #87->#89 composition on device against the selected #120 report under the unchanged #74/#89 policy",
+   "hardware_required": true
+  }
+ ]
+}

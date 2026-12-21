@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import struct
 
+import met_b_reference
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -90,10 +92,10 @@ def check_oracle_inputs(snapshot, oracle, memory):
 def check(path, software=False, hardware=False):
     """Audit every supported row against the selected frozen or fresh direct oracle."""
     record = json.loads(path.read_text())
-    oracle_path = Path(os.environ.get('FLEXPART_GPU_SHARED_HEIGHT_ORACLE',
-                                     ROOT / 'fixtures/interpolation/shared-height-v1/report.json'))
-    oracle = json.loads(oracle_path.read_text())
-    pin = json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['pinned_commit']
+    _, oracle = met_b_reference.load_report('fixtures/interpolation/shared-height-v1/report.json',
+                                            'fixtures/interpolation/shared-height-v2/report.json',
+                                            'MET-SHH-118-V2', os.environ.get('FLEXPART_GPU_SHARED_HEIGHT_ORACLE'))
+    pin = met_b_reference.pinned_commit()
     evidence = record['gpu_evidence']
     require(evidence['case_id'] == 'SHARED-HEIGHT-UV-184', 'wrong GPU case')
     require(evidence['schema'] == {'id': 'flexpart-gpu.gpu-execution-evidence', 'version': 1}, 'schema')
@@ -116,7 +118,10 @@ def check(path, software=False, hardware=False):
     require(provenance['pinned_commit'] == pin and provenance['checkout_clean'], 'wrong/dirty oracle')
     require(record['oracle_provenance'] == provenance, 'unbound oracle provenance')
     require(evidence['oracle']['revision'] == pin, 'oracle revision')
-    require(evidence['oracle']['executable_sha256'] == provenance['artifacts_sha256']['build/w-production-oracle'], 'oracle binary')
+    require(evidence['oracle']['executable_sha256'] ==
+            met_b_reference.executable_sha256(oracle, 'build/w-production-oracle'), 'oracle binary')
+    require(evidence['oracle']['implementation_id'] ==
+            met_b_reference.release_label() + ' direct #118 shared_rows', 'oracle release identity')
     require(evidence['oracle']['output_sha256'] == provenance['artifacts_sha256']['output.txt'], 'oracle output')
     candidate = evidence['candidate']
     require(candidate['implementation_id'] == 'shared_height_uv_preparation_only' and

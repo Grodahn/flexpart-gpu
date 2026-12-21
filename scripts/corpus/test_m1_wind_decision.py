@@ -1,13 +1,83 @@
 #!/usr/bin/env python3
 """Check the frozen #280 evidence and reject crossed provenance or missing stages."""
 
+import importlib.util
 import json
 import subprocess
+import sys
+import types
 import unittest
 
+if importlib.util.find_spec("netCDF4") is None:
+    # Only emit() decodes the raw NetCDF export, and no test here calls it: the
+    # tests read the committed JSON decode. Any decoding attempt must still fail.
+    def _unavailable(*_args, **_kwargs):
+        raise ImportError("netCDF4 is required to decode native particles")
+    sys.modules["netCDF4"] = types.SimpleNamespace(Dataset=_unavailable)
+
+import m1_selection
 import report_m1_wind_decision as report
 
 EVIDENCE = report.ROOT / "fixtures/etex/m1-wind-decision-v1"
+REFERENCE_11_2 = report.ROOT / "fixtures/etex/m1-reference-11.2-v1"
+
+
+def original_trajectory(reference=None):
+    """Run manifest, decision, stage rows, ground rows and native export of one release."""
+    if m1_selection.selected(reference) == m1_selection.TARGET:
+        manifest = m1_selection.admit_reference(REFERENCE_11_2)
+        directory = REFERENCE_11_2 / "trajectory"
+    else:
+        manifest = report.provenance.load_manifest(EVIDENCE / "run-manifest.json")
+        report.provenance.verify_manifest_integrity(manifest)
+        directory = EVIDENCE
+    stages = []
+    for name in ("frozen-trace.txt", "ground-trace.txt"):
+        rows = {}
+        for line in (directory / name).read_text(encoding="utf-8").splitlines():
+            row = json.loads(line)
+            key = row["itime"], row["ipart"], row["stage"]
+            if key in rows:
+                raise ValueError("duplicate original stage")
+            rows[key] = row
+        stages.append(rows)
+    decision, native = (json.loads((directory / name).read_bytes())
+                        for name in ("decision.json", "native-particles.json"))
+    return manifest, decision, *stages, native
+
+
+class SelectedReferenceTests(unittest.TestCase):
+    """The original stage and ground contract holds for one explicit release (#374)."""
+
+    def check(self, reference=None):
+        manifest, decision, rows, ground, native = original_trajectory(reference)
+        self.assertEqual(manifest["cases"][0]["case_id"], m1_selection.case_id(reference))
+        self.assertEqual(manifest["oracle"]["pinned_commit"], m1_selection.pinned_commit(reference))
+        report.check_trace(rows, report.TIMES, report.PARTICLES)
+        report.check_trace(ground, (0,), range(1, 4))
+        self.assertEqual(decision["predictor_min_m_agl"],
+                         min(r["position"]["z"] for r in rows.values() if r["stage"] == report.STAGES[1]))
+        self.assertEqual(decision["corrector_min_m_agl"],
+                         min(r["position"]["z"] for r in rows.values() if r["stage"] == report.STAGES[3]))
+        self.assertEqual(native["m001"], [[1, 1]] * 16)
+        self.assertEqual(decision["checks"]["input_equivalence"], report.stage.audit.VERDICT_NOT_DEMONSTRATED)
+        self.assertNotEqual(decision["checks"]["paired_trajectory"], "PASS")
+        return rows, native
+
+    def test_selected_reference_passes_the_stage_contract(self):
+        self.check()
+
+    def test_each_reference_passes_the_stage_contract(self):
+        historical, target = (self.check(reference) for reference in m1_selection.RELEASES)
+        self.assertEqual(historical, target, "recorded #320 byte identity no longer holds")
+
+    def test_11_2_missing_stage_and_invalid_selection_fail_closed(self):
+        rows = original_trajectory("11.2")[2]
+        rows.pop((900, 1, "endpoint"))
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            report.check_trace(rows, report.TIMES, report.PARTICLES)
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            original_trajectory("")
 
 
 class WindDecisionTests(unittest.TestCase):

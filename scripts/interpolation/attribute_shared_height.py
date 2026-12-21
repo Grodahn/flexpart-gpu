@@ -76,12 +76,17 @@ def original_observation(directory):
     for name in ("oracle", "original.f32", "trace.txt", "compiler.txt", "instrumented/oracle",
                  "instrumented/verttransform_mod.o", "instrumented/verttransform_mod.f90"):
         check_file(directory / name, receipts[name])
+    return decode_original(raw, (directory / "trace.txt").read_text())
+
+
+def decode_original(raw, trace_text):
+    """Decode the #311 probe words and trace operands, independent of the release that wrote them."""
     data = struct.unpack(f"<{7 + LEVELS * len(ORIGINAL_COLUMNS)}I", raw)
     surface = dict(zip(("pressure", "terrain", "t2m", "td2m", "ew", "r_air", "ga"), data[:7]))
     source = dict(zip(ORIGINAL_COLUMNS, zip(*[iter(data[7:])] * LEVELS)))
     require(source["target"] == source["agl"], "original target or datum differs from native AGL")
     trace = []
-    for line in (directory / "trace.txt").read_text().splitlines():
+    for line in trace_text.splitlines():
         prefix, slot, *operands = line.split()
         columns = TRACE_COLUMNS if trace else ("tv",)
         require(prefix == "TRACE311" and int(slot) == len(trace) + 1 and len(operands) == len(columns),
@@ -96,7 +101,8 @@ def original_observation(directory):
     return surface, source, trace
 
 
-def candidate_observation(candidate, baseline, historical, wind, *, refreshed=False):
+def candidate_observation(candidate, baseline, historical, wind, *, refreshed=False, pin=PIN):
+    """Gate a candidate profile; ``pin`` is the commit of the release the #272 baseline compared."""
     require(candidate["selected_xy_zero_based"] == COLUMN and candidate["device_status"] == [2, 44],
             "wrong candidate column or device status")
     require(candidate["datum"] == "agl" and candidate["ordering"] == "surface_to_top",
@@ -105,7 +111,7 @@ def candidate_observation(candidate, baseline, historical, wind, *, refreshed=Fa
     case = baseline["cases"]["era5"]
     require(baseline["gpu_evidence"]["execution"]["calculation_path"] == "wgsl_device"
             and baseline["gpu_evidence"]["execution"]["status"] == "passed"
-            and baseline["gpu_evidence"]["oracle"]["revision"] == PIN, "invalid GPU or oracle status")
+            and baseline["gpu_evidence"]["oracle"]["revision"] == pin, "invalid GPU or oracle status")
     require(baseline["gpu_evidence"]["execution"]["adapter"]
             == historical["gpu_evidence"]["execution"]["adapter"], "hardware differs from #272")
     expected_source = (wind["candidate"]["target"]["identity"]["initial_source"] if refreshed

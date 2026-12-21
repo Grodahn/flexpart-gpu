@@ -29,6 +29,22 @@ def load_audit():
 
 
 AUDIT = load_audit()
+import m1_selection  # noqa: E402  (needs the corpus path set above)
+
+
+def m1_resolved_evidence(reference=None):
+    """Case, candidate manifest and resolved #52 report of one M1 release."""
+    root = REPO / "fixtures/etex"
+    if m1_selection.selected(reference) == "11.2":
+        m1_selection.admit_rebaseline(root / "m1-rebaseline-11.2-v1", root / "m1-reference-11.2-v1")
+        manifest = REPO / "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+        report = REPO / "fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json"
+    else:
+        manifest = root / "m1-paired-production-v1/run-manifest.json"
+        report = root / "m1-resolved-input-equivalence-v1/report.json"
+    case_path = REPO / m1_selection.choose("fixtures/corpus/cases/M1-ERA5-DET-277.json",
+                                           "fixtures/corpus/cases/M1-ERA5-DET-320.json", reference)
+    return case_path, json.loads(manifest.read_text()), json.loads(report.read_text())
 
 
 def load_case(case_id: str) -> dict:
@@ -67,6 +83,50 @@ class ResolvedInputEquivalenceTest(unittest.TestCase):
         self.assertIn("resolved M1 inputs v1", report["provenance_dependency"]["note"])
         with self.assertRaises(audit.InputEquivalenceError):
             audit.require_input_equivalent(report)
+
+
+class SelectedM1ReferenceTest(unittest.TestCase):
+    """Explicit 11.1/11.2 selection of the resolved M1 input audit (#374)."""
+
+    def check(self, reference=None):
+        release = m1_selection.selected(reference)
+        case_path, manifest, report = m1_resolved_evidence(reference)
+        audit = AUDIT.INPUT_EQUIVALENCE
+        case = audit.load_case(case_path)
+        self.assertEqual(case["case_id"], m1_selection.case_id(release))
+        self.assertEqual(manifest["cases"][0]["case_id"], case["case_id"])
+        self.assertEqual(manifest["cases"][0]["case_manifest_sha256"], audit.GEN.sha256_file(case_path))
+        self.assertEqual(manifest["oracle"]["pinned_commit"], m1_selection.pinned_commit(release))
+        audit._validate_report(report, expected_case_id=case["case_id"])
+        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
+            audit.require_input_equivalent(report)
+        return report
+
+    def test_selected_reference_binds_one_release(self):
+        self.check()
+
+    def test_each_reference_keeps_its_recorded_verdict(self):
+        audit = AUDIT.INPUT_EQUIVALENCE
+        self.assertEqual(self.check("11.1")["verdict"], audit.VERDICT_NOT_DEMONSTRATED)
+        target = self.check("11.2")
+        self.assertEqual(target["verdict"], audit.VERDICT_MISMATCH)
+        self.assertEqual({row["field_id"]: row["status"] for row in target["fields"] if row["status"] != "equivalent"},
+                         {"meteorology.candidate_transformation": "mismatch",
+                          "meteorology.oracle_transformation": "mismatch",
+                          "representation_differences": "not_demonstrated"})
+
+    def test_mixed_case_and_invalid_selection_fail_closed(self):
+        audit = AUDIT.INPUT_EQUIVALENCE
+        for reference, other in (("11.1", "11.2"), ("11.2", "11.1")):
+            with self.subTest(reference=reference), self.assertRaises(audit.InputEquivalenceError):
+                audit._validate_report(m1_resolved_evidence(reference)[2],
+                                       expected_case_id=m1_selection.case_id(other))
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            m1_resolved_evidence("")
+
+    def test_target_case_is_the_277_declaration_under_the_11_2_profile(self):
+        old, new = (json.loads(m1_resolved_evidence(release)[0].read_text()) for release in ("11.1", "11.2"))
+        self.assertEqual({key for key in old | new if old.get(key) != new.get(key)}, {"case_id", "execution_profile"})
 
 
 class OracleReleaseInventoryTest(unittest.TestCase):

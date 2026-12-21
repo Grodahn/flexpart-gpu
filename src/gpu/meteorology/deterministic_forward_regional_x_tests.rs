@@ -11,6 +11,7 @@ use crate::gpu::advection_resident::{
 };
 use crate::gpu::meteorology::resident::ResidentQueryLane;
 use crate::meteorology::{HorizontalGrid, LongitudeDomain};
+use crate::reference::m1::M1Reference;
 use crate::simulation::ForwardXDisplacementScaling;
 
 /// Active lanes for the regional cases. The stratified release places lane 2 on a
@@ -419,9 +420,86 @@ fn test_deterministic_forward_regional_x_incompatible_selection_rejected() {
     });
 }
 
+/// Original update-xy rows of one release, admitted by that release's own receipt.
+///
+/// #284 binds the 11.1 observation through its provenance record; #320 regenerated
+/// it on 11.2 and binds it through the reference handoff.
+fn pinned_update_xy(
+    reference: M1Reference,
+    observations: &'static [u8],
+) -> Result<Vec<serde_json::Value>, String> {
+    let run = reference
+        .admit_run(
+            reference.select(
+                include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-277.json"),
+                include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-320.json"),
+            ),
+            reference.select(
+                include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/run-manifest.json"),
+                include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"),
+            ),
+            reference.select(
+                None,
+                Some(include_bytes!(
+                    "../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"
+                )),
+            ),
+        )
+        .map_err(|error| error.to_string())?;
+    match reference {
+        M1Reference::Historical11_1 => require_284_observation(observations)?,
+        M1Reference::Target11_2 => run
+            .require_output(
+                ("trace", "update-xy.txt"),
+                "petterssen-x/update-xy.txt",
+                observations,
+            )
+            .map_err(|error| error.to_string())?,
+    }
+    Ok(std::str::from_utf8(observations)
+        .expect("frozen observation is UTF-8")
+        .lines()
+        .map(|line| {
+            serde_json::from_str(line.strip_prefix("M1_X ").expect("update-xy row"))
+                .expect("update-xy row is JSON")
+        })
+        .collect())
+}
+
+/// Require the #284 provenance record to own exactly these 11.1 observation bytes.
+fn require_284_observation(observations: &[u8]) -> Result<(), String> {
+    let provenance: serde_json::Value = serde_json::from_slice(include_bytes!(
+        "../../../fixtures/etex/m1-petterssen-x-v1/observation-provenance.json"
+    ))
+    .map_err(|error| error.to_string())?;
+    let digest = crate::gpu::vertical::sha256_hex(observations);
+    (provenance["oracle_revision"] == M1Reference::Historical11_1.pinned_commit()
+        && provenance["observation_sha256"] == digest)
+        .then_some(())
+        .ok_or_else(|| "update-xy bytes are not the #284 observation".to_owned())
+}
+
+/// Every original row must reproduce the host grid constant and latitude operand bits.
+fn assert_original_operands(geometry: &RegionalXGeometry, rows: &[serde_json::Value]) {
+    assert_eq!(rows.len(), 8);
+    let number = |row: &serde_json::Value, key: &str| row[key].as_f64().expect("finite operand");
+    for row in rows {
+        assert_eq!(
+            geometry.dxconst.to_bits(),
+            (number(row, "dxconst") as f32).to_bits()
+        );
+        assert_eq!(
+            geometry
+                .latitude_operand(number(row, "y_before") as f32)
+                .to_bits(),
+            (number(row, "latitude_operand_radians") as f32).to_bits()
+        );
+    }
+}
+
 #[test]
 fn test_deterministic_forward_regional_x_geometry_admission() {
-    // The pinned #284 grid reproduces the original binary32 dxconst bits.
+    // The pinned grid reproduces the original binary32 dxconst bits of both releases.
     let etex = HorizontalGrid {
         nx: 65,
         ny: 41,
@@ -433,6 +511,22 @@ fn test_deterministic_forward_regional_x_geometry_admission() {
     };
     let geometry = RegionalXGeometry::from_grid(&etex).unwrap();
     assert_eq!(geometry.dxconst.to_bits(), 3.597_286_2e-5_f32.to_bits());
+    let historical =
+        include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/update-xy.txt").as_slice();
+    let target =
+        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/petterssen-x/update-xy.txt")
+            .as_slice();
+    let selected = M1Reference::from_env().unwrap();
+    for reference in [
+        selected,
+        M1Reference::Historical11_1,
+        M1Reference::Target11_2,
+    ] {
+        let observations = reference.select(historical, target);
+        let rows = pinned_update_xy(reference, observations).unwrap();
+        assert_original_operands(&geometry, &rows);
+        assert!(pinned_update_xy(reference, &observations[1..]).is_err());
+    }
     // update-xy.txt row 1: y_before 20.23199462890625 gives the operand 0.83877032995224.
     assert_eq!(
         geometry

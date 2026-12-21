@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
-"""Refresh the #272/#293/#294 evidence on the frozen M1 support for #314."""
+"""Refresh the #272/#293/#294 evidence on the frozen M1 support for #314.
+
+``FLEXPART_270_REFERENCE`` selects the release. 11.1 (unset) recomputes the #314
+report from fresh observations. 11.2 joins the retained #325 candidate
+observations with the #320 originals and recomputes the same coverage and
+decisions from their raw words; it runs no harness and no original. Both modes
+return 3 while the prepared winds are an ``INPUT_MISMATCH``.
+"""
 
 import argparse
+from collections import Counter
 from copy import deepcopy
 import csv
 import io
@@ -11,6 +19,7 @@ import zipfile
 
 import compare_m1_native_geometry as geometry
 import compare_m1_prepared_wind as wind
+import m1_selection
 import m1_resolved_inputs as resolved
 from m1_geometry_support import FIXTURE, frozen_support, replay, verify_handoff
 
@@ -22,6 +31,8 @@ load = replay.load
 digest = replay.provenance.digest
 ALGORITHM = "ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2"
 ATTRIBUTION = replay.ROOT / "fixtures/interpolation/shared-height-attribution-v1/report.json"
+REFERENCE_11_2 = replay.ETEX / "m1-reference-11.2-v1"
+REBASELINE_11_2 = replay.ETEX / "m1-rebaseline-11.2-v1"
 
 
 def stable_target(target):
@@ -221,7 +232,129 @@ def run(args):
     return 0 if report["state"] == "EQUIVALENT" else 3
 
 
+def target_initializer(reference_dir, rebaseline_dir, gpu):
+    """Recompute the #314 word comparison of the #325 initializer against the #320 probe words."""
+    hardware = load(rebaseline_dir / "candidate/initializer-272.json")
+    observed = load(rebaseline_dir / "candidate/initializer-272-observation.json")
+    recorded = load(rebaseline_dir / "comparison/initializer-325.json")
+    surface, original, _ = height.decode_original((reference_dir / "attribution/original.f32").read_bytes(),
+                                                  (reference_dir / "attribution/trace.txt").read_text())
+    rows, case = height.candidate_observation(observed, hardware, hardware, {"candidate": gpu}, refreshed=True,
+                                              pin=m1_selection.pinned_commit(m1_selection.TARGET))
+    evidence = hardware["gpu_evidence"]
+    require(hardware["state"] == "PASS" and hardware["oracle_reference_version"] == m1_selection.TARGET
+            and evidence["comparison"]["verdict"] == "passed"
+            and evidence["comparison"]["compared_value_count"] == height.LEVELS
+            and observed["surface_bits"][0] == surface["pressure"] == original["pressure"][0],
+            "incomplete 11.2 initializer execution or changed surface pressure")
+    words = []
+    for slot, (row, point) in enumerate(zip(rows, recorded["points"], strict=True)):
+        pressure_word = row["level"][3] if slot else surface["pressure"]
+        require(pressure_word == original["pressure"][slot], f"slot {slot}: full-level pressure word differs")
+        expected, actual = original["target"][slot], row["device_height_bits"]
+        require((point["slot"], point["original_word"], point["device_word"]) == (slot, expected, actual)
+                and point["signed_error_m"] == height.value(actual) - height.value(expected)
+                and point["within_policy"], f"slot {slot}: retained initializer comparison differs")
+        words.append((expected, actual))
+    require(words[0] == (0, 0), "positive zero AGL origin")
+    differing = sum(expected != actual for expected, actual in words)
+    require(differing == recorded["differing_height_words"], "retained initializer summary differs")
+    return {"matched_full_level_pressure_words": len(rows) - 1, "differing_height_words": differing,
+            "max_abs_height_error_m": max(abs(height.value(a) - height.value(e)) for e, a in words),
+            "target_sha256": case["target_height_sha256"]}
+
+
+def target_exceedances(directory, report):
+    """Recount every retained prepared-wind point against its recorded #294 limit."""
+    replay.check_hash(directory / "observations.zip", report["observations_sha256"])
+    counts, outside = Counter(), Counter()
+    with (zipfile.ZipFile(directory / "observations.zip") as archive, archive.open("points.csv") as entries,
+          io.TextIOWrapper(entries, encoding="utf-8", newline="") as stream):
+        exceedances = []
+        for row in csv.DictReader(stream):
+            error = float(row["candidate"]) - float(row["original"])
+            within = abs(error) <= float(row["limit"])
+            require(error == float(row["signed_error"]) and within == (row["within_policy"] == "True"),
+                    "retained prepared-wind point differs from its own words")
+            counts[row["quantity"]] += 1
+            outside[row["quantity"]] += not within
+            if not within:
+                exceedances.append(row)
+    require({name: (counts[name], outside[name]) for name in counts}
+            == {name: (row["count"], row["outside"]) for name, row in report["statistics"].items()},
+            "retained prepared-wind statistics differ from the points")
+    with (directory / "exceedances.csv").open(encoding="utf-8", newline="") as stream:
+        published = [{key: value for key, value in row.items() if key != "candidate_target_m_agl"}
+                     for row in csv.DictReader(stream)]
+    require(published == exceedances, "published exceedances differ from the points")
+    return {name: {"count": counts[name], "outside": outside[name]} for name in counts}
+
+
+def run_target(output, reference_dir=REFERENCE_11_2, rebaseline_dir=REBASELINE_11_2):
+    """Re-derive the 11.2 pressure-correction decision from the retained #320/#325 evidence."""
+    handoff = m1_selection.admit_rebaseline(rebaseline_dir, reference_dir)
+    artifacts = handoff["artifacts"]
+    names = ("candidate/geometry-293.json", "candidate/wind-294-candidate.json", "candidate/trajectory-288.json")
+    native, gpu, device = (load(rebaseline_dir / name) for name in names)
+    # The #325 harnesses read the #293 support; #325 proved its cells equal to the #320 support.
+    locks = {row["harness_lock"]: row for row in load(rebaseline_dir / "comparison/lock-identity-325.json")["rows"]}
+    support = locks["fixtures/etex/m1-native-geometry-v1/support.json"]
+    require(support["identical"] is True and support["reference_11_2"] == "m1-reference-11.2-v1/geometry/support.json",
+            "#325 support lock identity")
+    verify_candidate(native, gpu, device)
+    initializer = target_initializer(reference_dir, rebaseline_dir, gpu)
+    geometry_report = load(rebaseline_dir / "comparison/native-geometry/comparison.json")
+    report = load(rebaseline_dir / "comparison/prepared-wind/comparison.json")
+    reference_handoff = digest(reference_dir / "handoff.json")
+    for name, row in (("native geometry", geometry_report), ("prepared wind", report)):
+        require(row["case_id"] == handoff["case_id"] and row["paired"]["reference_handoff_sha256"] == reference_handoff,
+                f"{name}: case or #320 reference")
+    require(geometry_report["state"] == "EQUIVALENT"
+            and geometry_report["support_sha256"] == digest(reference_dir / "geometry/support.json"),
+            "native geometry exceeds its owning policy or uses another support")
+    require(report["candidate"]["sha256"] == artifacts["candidate/wind-294-candidate.json"]
+            and report["native_geometry_artifacts_sha256"] == {
+                name: artifacts[f"comparison/native-geometry/{name}"] for name in ("comparison.json", "points.zip")},
+            "prepared-wind comparison does not own these candidate and geometry artifacts")
+    statistics = target_exceedances(rebaseline_dir / "comparison/prepared-wind", report)
+    require((report["state"] == "EQUIVALENT") == (not any(row["outside"] for row in statistics.values())),
+            "prepared-wind state contradicts its points")
+    audit = resolved.audit._validate_report(load(rebaseline_dir / "input-equivalence.json"),
+                                            expected_case_id=handoff["case_id"])
+    require(audit["verdict"] == handoff["input_equivalence_verdict"], "input-equivalence verdict")
+    replay.write_json(output / "handoff.json", {
+        "schema": "flexpart-gpu.m1-full-level-pressure-handoff.v2", "case_id": handoff["case_id"],
+        "reference": handoff["reference"], "reference_handoff_sha256": reference_handoff,
+        "rebaseline_handoff_sha256": digest(rebaseline_dir / "handoff.json"),
+        "retained_artifacts_sha256": {name: artifacts[name] for name in (
+            *names, "candidate/initializer-272.json", "candidate/initializer-272-observation.json",
+            "comparison/initializer-325.json", "comparison/native-geometry/comparison.json",
+            "comparison/prepared-wind/comparison.json", "comparison/prepared-wind/observations.zip",
+            "input-equivalence.json")},
+        "initializer": initializer,
+        "native_geometry_state": geometry_report["state"], "prepared_wind": statistics,
+        "first_sampled_support_failure": report["first_sampled_support_failure"],
+        "prepared_wind_verdict": report["state"], "input_equivalence_verdict": audit["verdict"],
+        "scientific_m1_verdict": handoff["scientific_m1_verdict"],
+    })
+    return 0 if report["state"] == "EQUIVALENT" else 3
+
+
+def target_main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+    args.output.mkdir(parents=True, exist_ok=False)
+    try:
+        return run_target(args.output)
+    except resolved.EVIDENCE_ERRORS as error:
+        replay.write_json(args.output / "blocked.json", {"state": "BLOCKED", "reason": str(error)})
+        return 2
+
+
 def main():
+    if m1_selection.selected() == m1_selection.TARGET:
+        return target_main()
     parser = argparse.ArgumentParser(description=__doc__)
     resolved.add_arguments(parser)
     for name in ("oracle-dir", "geometry", "hardware", "observed", "attribution-oracle", "initializer-executable",

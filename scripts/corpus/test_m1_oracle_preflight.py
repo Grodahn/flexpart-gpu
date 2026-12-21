@@ -7,11 +7,16 @@ import struct
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import input_equivalence as audit
+import m1_selection
 
 ROOT = audit.REPO
 RECEIPT = ROOT / "fixtures/etex/m1-oracle-preflight-v1.json"
+REFERENCE_11_2 = ROOT / "fixtures/etex/m1-reference-11.2-v1"
+REBASELINE_11_2 = ROOT / "fixtures/etex/m1-rebaseline-11.2-v1"
+MEMBERS = ("1994102321", "1994102400", "1994102403")
 STAGED_OPTIONS = {
     "COMMAND": "COMMAND",
     "RELEASES": "RELEASES",
@@ -20,6 +25,74 @@ STAGED_OPTIONS = {
     "RECEPTORS": "RECEPTORS",
     "SPECIES/SPECIES_024": "SPECIES",
 }
+
+
+def reader_and_target(reference=None):
+    """Case, preflight, reader comparison and original shared target of one release."""
+    if m1_selection.selected(reference) == m1_selection.TARGET:
+        m1_selection.admit_reference(REFERENCE_11_2)
+        case_path = ROOT / "fixtures/corpus/cases/M1-ERA5-DET-320.json"
+        preflight = json.loads((REFERENCE_11_2 / "preflight-11.2.json").read_bytes())
+        reader = json.loads((REFERENCE_11_2 / "reader/comparison.json").read_bytes())
+        m1_selection.admit_rebaseline(REBASELINE_11_2, REFERENCE_11_2)
+        report = json.loads((REBASELINE_11_2 / "candidate/initializer-272.json").read_bytes())
+        heights = [row["oracle_m_agl"] for row in report["cases"]["era5"]["heights"]]
+        original = json.loads((REFERENCE_11_2 / "initializer/heights.json").read_bytes())["heights_agl_m"]
+        if report["oracle_reference_version"] != m1_selection.TARGET or heights != original:
+            raise ValueError("#325 initializer replay does not compare the #320 original target")
+        pin, case_id = preflight["reference"]["commit"], preflight["successor_case_id"]
+    else:
+        preflight = json.loads(RECEIPT.read_bytes())
+        case_path = ROOT / preflight["case_path"]
+        reader = json.loads((ROOT / "fixtures/etex/reader-envelope-v1/comparison.json").read_bytes())
+        report = json.loads(
+            (ROOT / "fixtures/interpolation/shared-height-initializer-v1/hardware-report.json").read_bytes())
+        heights = [row["oracle_m_agl"] for row in report["cases"]["era5"]["heights"]]
+        pin, case_id = preflight["pinned_reference"]["commit"], case_path.stem
+    case = audit.load_case(case_path)
+    if (pin, case_id, case["case_id"]) != (m1_selection.pinned_commit(reference),
+                                           *[m1_selection.case_id(reference)] * 2):
+        raise ValueError("M1 preflight, case and selected release disagree")
+    return case, preflight, reader, heights
+
+
+class SelectedReferenceTests(unittest.TestCase):
+    """The preflight consumes reader and shared-target evidence of one explicit release (#374)."""
+
+    def check(self, reference=None):
+        case, preflight, reader, heights = reader_and_target(reference)
+        self.assertEqual(reader["state"], "PASS")
+        for stamp in MEMBERS:
+            member = reader["cases"][stamp]
+            self.assertEqual((member["positive_exit_code"], member["negative_exit_code"]), (0, 1))
+            files = preflight["original_reader_members"][stamp]
+            self.assertLessEqual({"complete.grib", "complete.float32"}, set(files))
+            self.assertEqual(files, {name: member["sha256"][name] for name in files})
+        declared = case["domain"]["wind_heights_m"]
+        self.assertEqual(len(declared), len(heights))
+        self.assertEqual(struct.pack(f"<{len(declared)}f", *declared), struct.pack(f"<{len(heights)}f", *heights))
+
+    def test_selected_reference_binds_reader_and_shared_target(self):
+        self.check()
+
+    def test_each_reference_binds_reader_and_shared_target(self):
+        for reference in m1_selection.RELEASES:
+            with self.subTest(reference=reference):
+                self.check(reference)
+
+    def test_target_preflight_executed_the_same_staged_options(self):
+        old, new = (reader_and_target(reference)[1] for reference in m1_selection.RELEASES)
+        self.assertEqual(old["staged_options_sha256"], new["staged_options_sha256"])
+        self.assertEqual(new["state"], "ORIGINAL_EXECUTED")
+        self.assertEqual(new["input_equivalence_52"]["verdict"], audit.VERDICT_NOT_DEMONSTRATED)
+
+    def test_invalid_selection_and_foreign_pin_fail_closed(self):
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            reader_and_target("")
+        with mock.patch.object(m1_selection, "pinned_commit", return_value="0" * 40):
+            for reference in m1_selection.RELEASES:
+                with self.subTest(reference=reference), self.assertRaisesRegex(ValueError, "disagree|identity"):
+                    reader_and_target(reference)
 
 
 class OraclePreflightTests(unittest.TestCase):

@@ -11,8 +11,85 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import m1_resolved_inputs as resolved
+import m1_selection
 
 import replay_m1_paired_production as replay
+
+
+REFERENCE_11_2 = replay.ETEX / "m1-reference-11.2-v1"
+REBASELINE_11_2 = replay.ETEX / "m1-rebaseline-11.2-v1"
+
+
+def paired_evidence(reference=None):
+    """Device, repeat, original trace, native particles, comparison and #52 report of one release."""
+    if m1_selection.selected(reference) == m1_selection.TARGET:
+        m1_selection.admit_rebaseline(REBASELINE_11_2, REFERENCE_11_2)
+        original = REFERENCE_11_2 / "trajectory"
+        paths = [REBASELINE_11_2 / name for name in (
+            "candidate/trajectory-288.json", "candidate/trajectory-288-repeat.json",
+            "comparison/trajectory-325.json")]
+        paths.append(replay.ROOT / "fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json")
+    else:
+        original, paired = replay.ORIGINAL, replay.ETEX / "m1-paired-production-v1"
+        paths = [paired / name for name in ("device.json", "device-repeat.json", "comparison.json")]
+        paths.append(replay.ETEX / "m1-resolved-input-equivalence-v1/report.json")
+    with (original / "frozen-trace.txt").open(encoding="utf-8") as file:
+        trace = replay.index_trace(map(json.loads, file))
+    device, repeat, comparison, equivalence = map(replay.load, paths)
+    return SimpleNamespace(device=device, repeat=repeat, trace=trace, comparison=comparison, equivalence=equivalence,
+                           native=replay.load(original / "native-particles.json"))
+
+
+class SelectedReferenceTest(unittest.TestCase):
+    """Every retained lane is recomputed against the originals of one explicit release (#374)."""
+
+    def check(self, reference=None):
+        evidence = paired_evidence(reference)
+        self.assertTrue(replay.same_device_result(evidence.device, evidence.repeat))
+        self.assertEqual(evidence.device["adapter"]["adapter_class"], "hardware_gpu")
+        self.assertEqual(replay.compare(evidence.device, evidence.trace, evidence.native), evidence.comparison["steps"])
+        self.assertEqual(evidence.comparison["gpu_particle_steps"], 64)
+        self.assertEqual(evidence.comparison["trajectory_policy"], "DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE")
+        self.assertEqual(evidence.comparison["terminal_ledger"]["total"]["airborne_kg"], 16)
+        self.assertEqual(evidence.equivalence["case_id"], m1_selection.case_id(reference))
+        self.assertNotEqual(evidence.equivalence["verdict"], resolved.audit.VERDICT_EQUIVALENT)
+        resolved.representation_evidence(evidence.device, evidence.trace)
+        return evidence
+
+    def test_selected_reference_reconstructs_every_lane(self):
+        self.check()
+
+    def test_11_2_reconstructs_every_lane_and_keeps_the_input_mismatch(self):
+        evidence = self.check("11.2")
+        self.assertEqual(evidence.equivalence["verdict"], "INPUT_MISMATCH")
+        self.assertEqual(evidence.comparison["scoring_owner"], "#292")
+        fields = {row["field_id"]: row for row in evidence.equivalence["fields"]}
+        device = replay.provenance.digest(REBASELINE_11_2 / "candidate/trajectory-288.json")
+        for name in ("vertical_coordinate", "meteorology.candidate_transformation"):
+            self.assertEqual(fields[name]["candidate"]["device_sha256"], device)
+
+    def test_11_2_rejects_changed_device_and_original_evidence(self):
+        evidence = paired_evidence("11.2")
+        changed = deepcopy(evidence.device)
+        changed["steps"][0]["device_ledger"]["total"]["injected_kg"] = 16000
+        with self.assertRaisesRegex(ValueError, "device kg"):
+            replay.compare(changed, evidence.trace, evidence.native)
+        with self.assertRaisesRegex(ValueError, "stage inventory"):
+            replay.index_trace(list(evidence.trace.values())[1:])
+
+    def test_invalid_selection_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            paired_evidence("11.3")
+
+    def test_replay_source_is_bound_to_the_recorded_candidate_revision(self):
+        fixture = replay.ETEX / "m1-paired-production-v1"
+        candidate = replay.provenance.load_manifest(fixture / "run-manifest.json")["executions"][0]
+        recorded = replay.load(fixture / "device.json")["replay_source_sha256"]
+        resolved.check_replay_source(candidate["candidate_revision"], recorded)
+        with self.assertRaisesRegex(ValueError, "replay source checksum mismatch"):
+            resolved.check_replay_source(candidate["candidate_revision"], "0" * 64)
+        with self.assertRaisesRegex(ValueError, "unavailable"):
+            resolved.check_replay_source("0" * 40, recorded)
 
 
 class PairedProductionReceiptTest(unittest.TestCase):

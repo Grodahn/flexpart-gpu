@@ -7,6 +7,7 @@ use crate::{
     io::TimeBoundsBehavior,
     meteorology::temporal::{RequestedSampleTime, TemporalApplication},
     physics::VelocityToGridScale,
+    reference::m1::M1Reference,
     simulation::ForwardTimeLoopMode,
 };
 use serde_json::Value;
@@ -50,11 +51,9 @@ const PROBE_REFERENCE_11_2: ProbeReference = ProbeReference {
 
 /// Explicit `FLEXPART_270_REFERENCE` selection; the historical 11.1 replay is the default.
 fn probe_reference() -> &'static ProbeReference {
-    match std::env::var("FLEXPART_270_REFERENCE").as_deref() {
-        Err(std::env::VarError::NotPresent) | Ok("11.1") => &PROBE_REFERENCE_11_1,
-        Ok("11.2") => &PROBE_REFERENCE_11_2,
-        other => panic!("unsupported FLEXPART_270_REFERENCE {other:?}; use 11.1 or 11.2"),
-    }
+    M1Reference::from_env()
+        .unwrap_or_else(|error| panic!("{error}"))
+        .select(&PROBE_REFERENCE_11_1, &PROBE_REFERENCE_11_2)
 }
 
 fn replay_dir(name: &str) -> PathBuf {

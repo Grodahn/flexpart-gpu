@@ -15,8 +15,30 @@ import zipfile
 import numpy as np
 
 import compare_m1_native_geometry as geometry
-from m1_geometry_support import FIXTURE, frozen_support, verify_handoff
+import m1_selection
+from m1_geometry_support import FIXTURE, frozen_support, support as derive_support, verify_handoff
 from compare_m1_native_geometry import replay
+
+
+REFERENCE_11_2 = replay.ETEX / "m1-reference-11.2-v1"
+REBASELINE_11_2 = replay.ETEX / "m1-rebaseline-11.2-v1"
+
+
+def geometry_evidence(reference=None):
+    """Production device receipt, original trace, support and retained points of one release."""
+    if m1_selection.selected(reference) == m1_selection.TARGET:
+        m1_selection.admit_rebaseline(REBASELINE_11_2, REFERENCE_11_2)
+        points = REBASELINE_11_2 / "comparison/native-geometry"
+        device = REBASELINE_11_2 / "candidate/trajectory-288.json"
+        trace = REFERENCE_11_2 / "trajectory/frozen-trace.txt"
+        support = replay.load(REFERENCE_11_2 / "geometry/support.json")
+    else:
+        paired = replay.ETEX / "m1-paired-production-v1"
+        points, device, trace = FIXTURE, paired / "device.json", replay.ORIGINAL / "frozen-trace.txt"
+        support = frozen_support(paired)
+    with trace.open(encoding="utf-8") as file:
+        rows = replay.index_trace(map(json.loads, file))
+    return replay.load(device), rows, support, points
 
 
 class NativeGeometryTest(unittest.TestCase):
@@ -33,15 +55,18 @@ class NativeGeometryTest(unittest.TestCase):
     def test_native_geometry_handoff_and_all_recorded_point_policies(self):
         state, _ = verify_handoff(self.device, self.trace, self.basis)
         self.assertEqual(state, "EQUIVALENT")
+        self.check_recorded_points(self.support, FIXTURE)
+
+    def check_recorded_points(self, support, directory):
         expected_inventory = {
             (member, x, y, quantity, level)
-            for member, spec in self.support["members"].items()
+            for member, spec in support["members"].items()
             for x, y in spec["geometry_cells"]
             for quantity in geometry.QUANTITIES
             for level in (range(137) if quantity.startswith("center_") else
                           range(138) if quantity.startswith("interface_") else [None])
         }
-        with (zipfile.ZipFile(FIXTURE / "points.zip") as archive, archive.open("points.csv") as entry,
+        with (zipfile.ZipFile(directory / "points.zip") as archive, archive.open("points.csv") as entry,
               io.TextIOWrapper(entry, encoding="utf-8", newline="") as stream):
             for row in csv.DictReader(stream):
                 level = int(row["level_top_down"]) if row["level_top_down"] else None
@@ -53,6 +78,36 @@ class NativeGeometryTest(unittest.TestCase):
                 self.assertTrue(difference[3] and row["within_policy"] == "1")
                 self.assertEqual(row["original_fortran_slot"], "" if level is None else str(138 - level))
         self.assertEqual(expected_inventory, set())
+
+    def check_release(self, reference=None):
+        """The support cells follow from this release's own production queries and trace."""
+        device, trace, support, directory = geometry_evidence(reference)
+        report = replay.load(directory / "comparison.json")
+        self.assertEqual(support["case_id"], m1_selection.case_id(reference))
+        self.assertEqual(report["case_id"], support["case_id"])
+        self.assertEqual(report["original_probe"]["pin"], m1_selection.pinned_commit(reference))
+        self.assertEqual(report["state"], "EQUIVALENT")
+        replay.check_hash(directory / "points.zip", report["points_sha256"])
+        derived = json.loads(json.dumps(derive_support(device, trace)))
+        self.assertEqual(set(derived["members"]), set(support["members"]))
+        for member, row in derived["members"].items():
+            for key in ("bilinear_cells", "slope_neighbors_only", "geometry_cells"):
+                self.assertEqual(row[key], support["members"][member][key])
+        self.check_recorded_points(support, directory)
+
+    def test_native_geometry_selected_reference_covers_its_production_queries(self):
+        self.check_release()
+
+    def test_native_geometry_11_2_covers_the_325_production_queries(self):
+        self.check_release("11.2")
+
+    def test_native_geometry_rejects_invalid_selection_and_foreign_support(self):
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            geometry_evidence("11.3")
+        device, trace, *_ = geometry_evidence("11.2")
+        paired = replay.load(REBASELINE_11_2 / "comparison/native-geometry/comparison.json")["paired"]
+        with self.assertRaisesRegex(ValueError, "support does not cover"):
+            verify_handoff(device, trace, self.basis | {"device_sha256": paired["device_sha256"]})
 
     def test_native_geometry_rejects_rehashed_incomplete_support_and_mixed_identity(self):
         for mutation in ("corner", "interface", "source", "role"):

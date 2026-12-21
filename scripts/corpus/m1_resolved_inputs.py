@@ -5,6 +5,7 @@ import os
 from bisect import bisect_right
 from pathlib import Path
 import struct
+import subprocess
 import sys
 
 import input_equivalence as audit
@@ -21,7 +22,7 @@ HEIGHTS = ROOT / "fixtures/interpolation/shared-height-initializer-v1/hardware-r
 WIND = ETEX / "m1-frozen-wind-281-v1/hardware-report.json"
 X_SCALE = ETEX / "m1-petterssen-x-v2/hardware-report.json"
 PROBE_LOCK = ETEX / "petterssen-v1/oracle-outputs.sha256.txt"
-REPLAY_SOURCE = ROOT / "src/gpu/meteorology/m1_paired_production.rs"
+REPLAY_SOURCE = "src/gpu/meteorology/m1_paired_production.rs"
 PRESSURE = "same_fort15_parameter_134_pa"
 EVIDENCE_ERRORS = (OSError, ValueError, TypeError, KeyError, IndexError, RuntimeError,
                    ImportError, StopIteration, OverflowError, struct.error)
@@ -73,6 +74,23 @@ def offline_paths(parser, args):
     return args
 
 
+def check_replay_source(revision, expected):
+    """Bind a receipt to the harness source at its recorded candidate revision.
+
+    The harness keeps evolving (#374 added the explicit release selection), so
+    the working tree cannot attest an archived run. The digest covers the
+    checkout bytes, which carry CRLF line ends on the recording Windows host.
+    """
+    try:
+        blob = subprocess.run(["git", "show", f"{revision}:{REPLAY_SOURCE}"], cwd=ROOT,
+                              check=True, capture_output=True).stdout
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f"replay source at candidate revision {revision} is unavailable") from error
+    checkouts = (blob, blob.replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+    require(expected in map(provenance.hash_bytes, checkouts),
+            f"replay source checksum mismatch at candidate revision {revision}")
+
+
 def verified_pair(case_path, directory, paths):
     case, original, trace, _ = replay.reference(paths.original_run, paths.reader, paths.vertical_replay, paths.rain)
     check_hash(case_path, case["case_manifest_sha256"])
@@ -101,7 +119,7 @@ def verified_pair(case_path, directory, paths):
                 and receipt["candidate_executable_sha256"] == candidate["candidate_executable_sha256"]
                 and receipt["oracle_revision"] == original["oracle"]["pinned_commit"],
                 "device receipt does not belong to paired execution")
-    check_hash(REPLAY_SOURCE, device["replay_source_sha256"])
+    check_replay_source(candidate["candidate_revision"], device["replay_source_sha256"])
     require({name: digest for name, digest in candidate["inputs_sha256"].items()
              if name.startswith("src/shaders/")} ==
             {f"src/shaders/{name}.wgsl": digest for name, digest in device["shader_sha256"].items()},

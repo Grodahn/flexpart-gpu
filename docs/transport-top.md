@@ -92,7 +92,7 @@ sentinel and three capacity-tail lanes. Two actual backward calls prove permanen
 inactivation without manually toggling a stopped particle. An advanced W query
 fault beside a stopped lane proves fatal publication atomicity.
 
-The extended `check_transport_top.py` requires v2 fixture identity, route/source/
+The extended `check_transport_top.py` requires the qualified v3 fixture identity by default (#344), route/source/
 shader/input hashes, actual adapter classification, exact stop bits, unchanged
 mass/particle words, mixed and two-step evidence. Mutation tests reject missing
 rows, altered bits, partial publication and incomplete lifecycle records. Existing
@@ -113,13 +113,13 @@ python scripts/transport/check_transport_top.py --report target/ci-gate/transpor
 python scripts/transport/test_check_transport_top.py
 ```
 
-Fresh original executions use the unchanged #180 launcher and paired auditor:
+Qualified 11.2 original evidence is audited offline with `python scripts/transport/regenerate_top_boundary_11_2.py --audit`. Historical 11.1 original executions use the unchanged #180 launcher and paired auditor. Select the historical candidate fixture explicitly with `FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.1` when running the device matrix, use the historical pristine checkout, and pass `--reference 11.1` to the comparison:
 
 ```text
 python scripts/transport/run_top_boundary_oracle.py --checkout <pristine-pin> --output-dir target/top-first
 python scripts/transport/run_top_boundary_oracle.py --checkout <pristine-pin> --output-dir target/top-second
 python scripts/transport/compare_top_boundary_builds.py --first target/top-first --second target/top-second --output target/top-pair.json
-python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --oracle-run target/top-first --software
+python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --oracle-run target/top-first --software --reference 11.1
 ```
 
 Reports retain source snapshots/runtimes, exact prepared source/target and
@@ -161,7 +161,7 @@ Provenance marker: **GPT6.1 Sol**.
 For the complete #214 device acceptance, audit both adapter classes together:
 
 ```text
-python scripts/transport/check_transport_top.py --report <software-report> --software --hardware-report <hardware-report> --oracle-run <fresh-v1-run>
+python scripts/transport/check_transport_top.py --report <software-report> --software --hardware-report <hardware-report> --oracle-run <fresh-v1-run> --reference 11.1
 cargo run --example check_gpu_evidence -- <software-fixture-comparison.json>
 ```
 

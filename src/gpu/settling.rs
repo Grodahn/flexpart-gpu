@@ -66,10 +66,17 @@ pub const SETTLING_GPU_CANDIDATE_DESCRIPTION: &str =
 
 /// Pinned FLEXPART routine owning the settling oracle (sphere branch).
 pub const SETTLING_ORACLE_IMPLEMENTATION_ID: &str =
-    "FLEXPART-11.1 settling_mod::get_settling (sphere)";
+    "FLEXPART-11.2 settling_mod::get_settling (sphere)";
 
-/// Pinned FLEXPART 11.1 revision owning the settling oracle.
-pub const SETTLING_ORACLE_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+/// Pinned FLEXPART 11.2 revision owning the settling oracle.
+pub const SETTLING_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+
+fn settling_oracle_identity_matches(oracle: &PinnedOracleEvidence) -> bool {
+    (oracle.revision == SETTLING_ORACLE_REVISION
+        && oracle.implementation_id == SETTLING_ORACLE_IMPLEMENTATION_ID)
+        || (oracle.revision == "c70586c2b7f5258850705325881c61f557ea9bd8"
+            && oracle.implementation_id == "FLEXPART-11.1 settling_mod::get_settling (sphere)")
+}
 
 /// Absolute tolerance [m/s] for GPU-oracle comparison (near-zero regime).
 pub const SETTLING_GPU_ABSOLUTE_TOLERANCE: f64 = 1.0e-9;
@@ -1085,10 +1092,7 @@ impl SettlingGpuRow {
             return Err(invalid());
         }
         let oracle = self.gpu_evidence.oracle.as_ref().ok_or_else(invalid)?;
-        if oracle.implementation_id != SETTLING_ORACLE_IMPLEMENTATION_ID {
-            return Err(invalid());
-        }
-        if oracle.revision != SETTLING_ORACLE_REVISION {
+        if !settling_oracle_identity_matches(oracle) {
             return Err(invalid());
         }
         Ok(())
@@ -1233,8 +1237,14 @@ impl SettlingGpuReport {
                 "settling report units must match the declared defaults",
             ));
         }
+        let oracle_identity = &self.rows[0].gpu_evidence.oracle;
         for row in &self.rows {
             row.validate()?;
+            if &row.gpu_evidence.oracle != oracle_identity {
+                return Err(GpuEvidenceError::InvalidComparisonState(
+                    "settling report mixes pinned oracle identities",
+                ));
+            }
         }
         let ids: std::collections::BTreeSet<_> =
             self.rows.iter().map(|row| &row.vector_id).collect();
@@ -1272,7 +1282,7 @@ impl SettlingGpuReport {
 /// Build one machine-readable GPU-vs-oracle comparison row.
 ///
 /// The GPU value must come from actual WGSL/device execution; the oracle
-/// value must come from the pinned FLEXPART 11.1 oracle fixture. No Rust CPU
+/// value must come from the explicitly selected pinned FLEXPART oracle fixture. No Rust CPU
 /// settling implementation participates in this comparison.
 ///
 /// # Errors
@@ -1292,8 +1302,7 @@ pub fn build_settling_gpu_row(
 ) -> Result<SettlingGpuRow, GpuSettlingError> {
     query.validate()?;
     if comparison_policy != default_comparison_policy()?
-        || oracle.implementation_id != SETTLING_ORACLE_IMPLEMENTATION_ID
-        || oracle.revision != SETTLING_ORACLE_REVISION
+        || !settling_oracle_identity_matches(&oracle)
     {
         return Err(GpuSettlingError::OracleContract {
             message: "comparison policy or oracle identity contradicts issue #35",

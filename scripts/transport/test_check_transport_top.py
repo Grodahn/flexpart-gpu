@@ -56,6 +56,12 @@ class TransportTopEvidence(unittest.TestCase):
              patch('check_transport_top.subprocess.check_output', return_value='c'*40+'\n'):
             self.assertEqual(check(self.path)['state'], 'PASS')
 
+    def test_explicit_wrong_reference_rejected_before_scoring(self):
+        selected = os.environ.get('FLEXPART_GPU_TRANSPORT_TOP_REFERENCE', '11.2')
+        wrong = '11.1' if selected == '11.2' else '11.2'
+        with self.assertRaisesRegex(ValueError, 'changed oracle fixture'):
+            check(self.path, reference=wrong)
+
     def test_missing_case(self):
         self.mutate(lambda report: report['rows'].pop())
 

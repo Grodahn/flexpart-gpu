@@ -133,7 +133,9 @@ def audit_blocked_family(root, family, handoff_issue, existing_cases, inventory_
             or not all(type(owner) is int for owner in owners) or handoff_issue in owners):
         raise ValueError("blocked reference lacks a separate owner issue")
     inventory_owners = {int(blocker.split()[0].lstrip("#")) for blocker in inventory_family["blockers"]}
-    if inventory_family["classification"] != "BLOCKED" or inventory_owners != set(owners):
+    # REQUIRES_CONTRACT stays succeedable, so the owner can later register a REGENERATED successor.
+    if (inventory_family["classification"] not in {"BLOCKED", "REQUIRES_CONTRACT"}
+            or inventory_owners != set(owners)):
         raise ValueError("blocked reference owners differ from the inventory")
     if family["status"] != "BLOCKED":
         return

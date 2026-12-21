@@ -238,7 +238,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | CORPUS-MASS-PROOF | full_executable | #6, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-SPECIES | input_definition | #51 | REGENERATE | #324 / 324-A |
 | CORPUS-SYNTH-GRIB | analytical | #51 | ANALYTICAL_UNCHANGED | #324 / 324-A |
-| CORPUS-ETEX-MINI-013 | full_executable | #6, #52 | BLOCKED | #324 / 324-C |
+| CORPUS-ETEX-MINI-013 | full_executable | #6, #52 | REQUIRES_CONTRACT | #324 / 324-C |
 | ETEX-OBS | observational | #44 | INDEPENDENT_REFERENCE_UNCHANGED | #324 / 324-C |
 | BENCH-EARLY-V2 | benchmark | #199, #225 | REGENERATE | #324 / 324-D |
 | BENCH-EARLY-HIST | benchmark | #199, #225 | HISTORICAL_ONLY | historical |

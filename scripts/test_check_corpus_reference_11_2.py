@@ -79,7 +79,8 @@ class BlockedRoutingTests(unittest.TestCase):
     def test_retained_blocked_rows_are_routed(self):
         expected = {fid for fid, family in self.inventory.items()
                     if family["migration_owner"] == self.handoff["issue"]
-                    and family["classification"] == "BLOCKED"}
+                    and family["classification"] in {"BLOCKED", "REQUIRES_CONTRACT"}
+                    and family["blockers"]}
         self.assertTrue(expected)
         self.assertEqual({family["id"] for family in self.blocked()}, expected)
         for family in self.blocked():

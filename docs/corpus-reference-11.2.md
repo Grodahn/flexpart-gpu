@@ -65,8 +65,9 @@ or whose owners differ from the inventory blockers.
   has unqualified RNG. Also, `scripts/run-etex.sh` resolves only
   `reference/flexpart-11.1.json`. #362 owns the seed-instrument
   admission (qualify or reject). #363 owns the version-aware original-only
-  runner and the `ETEX-MINI-013-FP112` successor. The #52
-  input-equivalence blocker remains.
+  runner and the `ETEX-MINI-013-FP112` successor. The inventory
+  classifies the family as REQUIRES_CONTRACT, so #363 can register a
+  REGENERATED successor. The #52 input-equivalence blocker remains.
 - **CORPUS-RESTART-010 (not an admitted case).** `fixtures/corpus/corpus.json`
   lists RESTART-010 as blocked. No historical 11.1 original output, receipt
   or threshold exists, so there is nothing to regenerate. The retained

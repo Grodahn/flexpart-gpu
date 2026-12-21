@@ -1,0 +1,778 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-plan",
+  "version": 1
+ },
+ "campaign": 326,
+ "issue": 373,
+ "obligations": [
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/replay_m1_paired_production.py",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/report_m1_wind_decision.py",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/stage_m1_wind_decision.py",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/m1_native_geometry.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/m1_paired_production.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/validation/case/output.rs",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/validation/case/test_support.rs",
+   "check": "case-320-admission",
+   "level": "source_contract",
+   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "eta-w-handoff-binding",
+   "level": "source_contract",
+   "policy": "#264 typed handoff cases and pressure representation equal to the 11.2 eta-w handoff manifest (lock identity)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "consumer": "scripts/interpolation/stage_shared_height_initializer.py",
+   "check": "eta-w-handoff-binding",
+   "level": "source_contract",
+   "policy": "#264 typed handoff cases and pressure representation equal to the 11.2 eta-w handoff manifest (lock identity)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "consumer": "src/gpu/meteorology/era5_forward_tests.rs",
+   "check": "eta-w-handoff-binding",
+   "level": "source_contract",
+   "policy": "#264 typed handoff cases and pressure representation equal to the 11.2 eta-w handoff manifest (lock identity)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "consumer": "tests/shared_height_era5_gpu.rs",
+   "check": "eta-w-handoff-binding",
+   "level": "source_contract",
+   "policy": "#264 typed handoff cases and pressure representation equal to the 11.2 eta-w handoff manifest (lock identity)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "reader-envelope-binding",
+   "level": "source_contract",
+   "policy": "#266 per-member reader digests equal to the 11.2 reader comparison; 11.2 reader state PASS",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/etex/audit_eta_w_handoff.py",
+   "check": "reader-envelope-binding",
+   "level": "source_contract",
+   "policy": "#266 per-member reader digests equal to the 11.2 reader comparison; 11.2 reader state PASS",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "src/gpu/meteorology/era5_forward_tests.rs",
+   "check": "reader-envelope-binding",
+   "level": "source_contract",
+   "policy": "#266 per-member reader digests equal to the 11.2 reader comparison; 11.2 reader state PASS",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/interpolation/stage_shared_height_members.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/etex/retrieve_reader_precipitation.py",
+   "check": "provider-retrieval",
+   "level": "source_contract",
+   "policy": "Provider retrieval of the hourly ERA5 rain halo; FLEXPART-version independent",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-INIT-272-V2",
+   "consumer": "tests/shared_height_era5_gpu.rs",
+   "check": "initializer-11.2-replay",
+   "level": "production_path",
+   "policy": "#272 existing shared-height initializer policy on the 138-slot shared AGL target; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-GEOM-293-ORIG-V2",
+   "consumer": "scripts/corpus/compare_m1_native_geometry.py",
+   "check": "native-geometry-comparison",
+   "level": "paired_original",
+   "policy": "#293 native pressure/AGL/ASL geometry policy (8 quantities, 3 analyses)",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-WIND-294-ORIG-V2",
+   "consumer": null,
+   "check": "original-prepared-wind-reference",
+   "level": "source_contract",
+   "policy": "#320 original prepared-wind columns: original and repeat byte-identical; consumed only by the #325 comparison",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ATTR-311-V2",
+   "consumer": "scripts/corpus/compare_m1_pressure_correction.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-ATTR-311-V2",
+   "consumer": "scripts/interpolation/test_attribute_shared_height.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PETT-270-ORIG-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "probe-output-binding",
+   "level": "source_contract",
+   "policy": "#270 Petterssen probe outputs (heights, native U/V) equal to the 11.2 probe output lock",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PETT-270-ORIG-V2",
+   "consumer": "src/gpu/meteorology/era5_forward_tests.rs",
+   "check": "forward-270-11.2-replay",
+   "level": "production_path",
+   "policy": "#270 ordinary forward Petterssen production replay; existing per-quantity policy; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-PETT-270-ORIG-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "scripts/corpus/replay_m1_paired_production.py",
+   "check": "paired-trajectory-diagnostic",
+   "level": "paired_original",
+   "policy": "#288 uninterrupted 16-particle diagnostic; DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "scripts/corpus/replay_m1_paired_production.py",
+   "check": "mass-termination-repeat",
+   "level": "production_path",
+   "policy": "#288 existing mass rule (16 kg injected = airborne), status/termination words and bit-identical repeat; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "check": "same-point-281",
+   "level": "production_path",
+   "policy": "#281 same-point canonical wind sampling, existing error-in-limit-units policy; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "tests/meteorology_contract.rs",
+   "check": "exact-byte-fixture-policy",
+   "level": "test_infrastructure",
+   "policy": "Captured 11.2 original evidence keeps its exact bytes; all other text fixtures LF",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "scripts/corpus/test_m1_wind_decision.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "stage-local-x-286",
+   "level": "production_path",
+   "policy": "#284/#286 stage-local regional X increments, existing 3e-6 grid-interval bound; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-270-V2",
+   "consumer": null,
+   "check": "forward-270-11.2-replay",
+   "level": "production_path",
+   "policy": "#270 ordinary forward Petterssen production replay; existing per-quantity policy; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-DEV-272-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "initializer-evidence-binding",
+   "level": "source_contract",
+   "policy": "#272 initializer candidate report consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-272-V2",
+   "consumer": "scripts/interpolation/attribute_shared_height.py",
+   "check": "initializer-evidence-binding",
+   "level": "source_contract",
+   "policy": "#272 initializer candidate report consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-272-V2",
+   "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-281-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "same-point-281-evidence-binding",
+   "level": "source_contract",
+   "policy": "#281 candidate evidence consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-281-V2",
+   "consumer": "scripts/corpus/replay_m1_paired_production.py",
+   "check": "same-point-281-evidence-binding",
+   "level": "source_contract",
+   "policy": "#281 candidate evidence consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "check": "stage-local-x-286-evidence-binding",
+   "level": "source_contract",
+   "policy": "#286 candidate evidence consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "scripts/corpus/replay_m1_paired_production.py",
+   "check": "stage-local-x-286-evidence-binding",
+   "level": "source_contract",
+   "policy": "#286 candidate evidence consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "stage-local-x-286",
+   "level": "production_path",
+   "policy": "#284/#286 stage-local regional X increments, existing 3e-6 grid-interval bound; real hardware",
+   "hardware_required": true
+  },
+  {
+   "family": "M1-GEOM-293-CMP-V2",
+   "consumer": "scripts/corpus/m1_geometry_support.py",
+   "check": "support-binding",
+   "level": "source_contract",
+   "policy": "#293/#294 observation support cells equal to the 11.2 support derived from the 11.2 trajectory queries",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-GEOM-293-CMP-V2",
+   "consumer": "scripts/corpus/m1_reference_11_2.py",
+   "check": "support-binding",
+   "level": "source_contract",
+   "policy": "#293/#294 observation support cells equal to the 11.2 support derived from the 11.2 trajectory queries",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-GEOM-293-CMP-V2",
+   "consumer": "scripts/interpolation/attribute_shared_height.py",
+   "check": "support-binding",
+   "level": "source_contract",
+   "policy": "#293/#294 observation support cells equal to the 11.2 support derived from the 11.2 trajectory queries",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-GEOM-293-CMP-V2",
+   "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-WIND-294-CMP-V2",
+   "consumer": "scripts/corpus/compare_m1_pressure_correction.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-WIND-294-CMP-V2",
+   "consumer": "scripts/corpus/test_m1_prepared_wind.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-WIND-294-CMP-V2",
+   "consumer": "scripts/interpolation/attribute_shared_height.py",
+   "check": "prepared-wind-evidence-binding",
+   "level": "source_contract",
+   "policy": "#294 prepared-wind comparison consumed on the 11.2 comparison; existing policy",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
+   "check": "prepared-u-geometric-w",
+   "level": "paired_original",
+   "policy": "#294 existing combined absolute/relative prepared-wind policy on the frozen support; real hardware candidate",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
+   "check": "prepared-v",
+   "level": "paired_original",
+   "policy": "#294 existing combined absolute/relative prepared-wind policy on the frozen support; real hardware candidate",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
+   "check": "prepared-w-slope",
+   "level": "paired_original",
+   "policy": "#294 existing combined absolute/relative prepared-wind policy on the frozen support; real hardware candidate",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_native_geometry.py",
+   "check": "paired-provenance",
+   "level": "source_contract",
+   "policy": "#53 v1 rebaseline run manifest: attribution VERIFIED, require_run_reference passes for the 11.2 selection",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_pressure_correction.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/test_m1_native_geometry.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "check": "input-equivalence-verdict",
+   "level": "paired_original",
+   "policy": "#52 canonical fail-closed input-equivalence gate; verdict preserved from #325",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "check": "representation-differences",
+   "level": "paired_original",
+   "policy": "#52 canonical fail-closed input-equivalence gate; verdict preserved from #325",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "PHYS-PREC-204",
+   "consumer": null,
+   "check": "scenario8-redecision",
+   "level": "source_contract",
+   "policy": "Conditional placement comparison recorded in the #204 decision; same rule, no new thresholds",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": ".github/workflows/extended-validation.yml",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/corpus/m1_reference_11_2.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/etex/audit_eta_w_handoff.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/etex/replay_reader_w_inputs.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/etex/test_shared_data_root.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/etex/verify_native_model_levels.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/fixtures/check_era5_etex_native_values.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/fixtures/extract_era5_etex_native_v1.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/interpolation/freeze_met_a_11_2.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/interpolation/prepare_interpolation_fixtures.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/interpolation/regenerate_met_a_11_2.sh",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/run-etex.sh",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/vertical/flex_extract_etadot_oracle.sh",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/vertical/prepare_real_era5_etadot_oracle.py",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "src/io/era5_etex/native.rs",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "src/io/era5_etex/native/surface.rs",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "src/io/era5_etex/native/tests.rs",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "src/validation/case/meteorology.rs",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "tests/era5_etex_decoder.rs",
+   "check": "independent-source-bytes",
+   "level": "source_contract",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
+   "hardware_required": false
+  }
+ ]
+}

@@ -10,6 +10,11 @@
 //! revisions, build, adapter, seeds) is recorded by `scripts/run-corpus.sh`
 //! in `target/corpus/run_manifest.json`.
 //!
+//! A deterministic FLEXPART reference successor registered in
+//! `fixtures/corpus/corpus.json` (`reference_successors`) can be selected by its
+//! explicit case ID. It runs the unchanged predecessor physics and records the
+//! successor identity; any other ID outside the corpus is rejected.
+//!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
 //!   cargo run --release --bin corpus-run -- --all --seeds 2 --out-dir target/corpus/candidate
@@ -35,9 +40,12 @@ use flexpart_gpu::validation::case::{
 };
 use flexpart_gpu::wind::{SurfaceFields, WindField3D, WindFieldGrid};
 use ndarray::Array1;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 const R_EARTH_M: f64 = 6_371_000.0;
+
+/// Case executed by the isolated advection kernel instead of the driver.
+const ADVECTIVE_CASE: &str = "ADV-ANA-001";
 
 const DRIVER_CASES: &[&str] = &[
     "WIND-UNI-002",
@@ -148,7 +156,7 @@ fn parse_args() -> (Vec<String>, Option<usize>, PathBuf, PathBuf) {
     }
     if all {
         cases = DRIVER_CASES.iter().map(|s| s.to_string()).collect();
-        cases.push("ADV-ANA-001".to_string());
+        cases.push(ADVECTIVE_CASE.to_string());
     }
     if cases.is_empty() {
         panic!("specify --case <ID> (repeatable) or --all");
@@ -174,6 +182,116 @@ fn candidate_revision() -> String {
 fn load_case_manifest(fixture_path: &Path, text: &str) -> Result<ValidationCaseManifest, String> {
     ValidationCaseManifest::parse(text, fixture_path)
         .map_err(|e| format!("invalid case manifest {}: {e}", fixture_path.display()))
+}
+
+/// Corpus index fields that admit one reference successor.
+#[derive(Deserialize)]
+struct CorpusIndex {
+    reference_successors: Vec<ReferenceSuccessor>,
+}
+
+/// One registered FLEXPART-release successor of an unchanged physical case.
+#[derive(Deserialize)]
+struct ReferenceSuccessor {
+    id: String,
+    predecessor: String,
+    reference: String,
+    manifest: String,
+}
+
+fn is_corpus_case(case_id: &str) -> bool {
+    case_id == ADVECTIVE_CASE || DRIVER_CASES.contains(&case_id)
+}
+
+/// Find the unique registration of `case_id`, or fail closed.
+fn find_registered_successor(
+    case_id: &str,
+    corpus_index: &str,
+) -> Result<ReferenceSuccessor, String> {
+    let index: CorpusIndex = serde_json::from_str(corpus_index)
+        .map_err(|e| format!("case {case_id}: invalid corpus index: {e}"))?;
+    let mut registered = index
+        .reference_successors
+        .into_iter()
+        .filter(|entry| entry.id == case_id);
+    match (registered.next(), registered.next()) {
+        (Some(successor), None) => Ok(successor),
+        (None, _) => Err(format!(
+            "case {case_id}: neither a corpus case nor a registered reference successor"
+        )),
+        (Some(_), Some(_)) => Err(format!(
+            "case {case_id}: ambiguous reference successor registration"
+        )),
+    }
+}
+
+/// Admit a registered deterministic successor of `predecessor`.
+///
+/// Only the case identity and the FLEXPART execution profile may differ. This
+/// keeps the physics that produced the predecessor evidence, so the recorded
+/// successor identity never hides a changed input. Stochastic successors are
+/// rejected because their paired identity is not established here.
+fn validate_deterministic_successor(
+    registration: &ReferenceSuccessor,
+    successor: &ValidationCaseManifest,
+    predecessor: &ValidationCaseManifest,
+) -> Result<(), String> {
+    let case_id = &registration.id;
+    if !is_corpus_case(&registration.predecessor)
+        || predecessor.case_id != registration.predecessor
+        || successor.case_id != registration.id
+        || registration.manifest != format!("fixtures/corpus/cases/{case_id}.json")
+        || successor.execution_profile.manifest_path
+            != format!("reference/flexpart-{}.json", registration.reference)
+    {
+        return Err(format!(
+            "case {case_id}: successor registration contradicts its case manifests"
+        ));
+    }
+    if successor.physics_switches.turbulence
+        || successor.stochastic.candidate_philox.is_some()
+        || successor.stochastic.oracle_seed.is_some()
+    {
+        return Err(format!(
+            "case {case_id}: stochastic reference successors are not supported"
+        ));
+    }
+    let mut expected = predecessor.clone();
+    expected.case_id.clone_from(&successor.case_id);
+    expected
+        .execution_profile
+        .clone_from(&successor.execution_profile);
+    if *successor != expected {
+        return Err(format!(
+            "case {case_id}: successor physics differ from {}",
+            registration.predecessor
+        ));
+    }
+    Ok(())
+}
+
+fn read_text(path: &Path) -> Result<String, String> {
+    fs::read_to_string(path).map_err(|e| format!("read {}: {e}", path.display()))
+}
+
+/// Resolve the corpus case whose execution path `case_id` uses.
+///
+/// Corpus cases execute themselves; an admitted successor executes its
+/// predecessor. The registry is read from the corpus index next to `fixtures`.
+fn resolve_execution_case(
+    case_id: &str,
+    manifest: &ValidationCaseManifest,
+    fixtures: &Path,
+) -> Result<String, String> {
+    if is_corpus_case(case_id) {
+        return Ok(case_id.to_string());
+    }
+    let index_path = fixtures.join("..").join("corpus.json");
+    let registration = find_registered_successor(case_id, &read_text(&index_path)?)?;
+    let predecessor_path = fixtures.join(format!("{}.json", registration.predecessor));
+    let predecessor = load_case_manifest(&predecessor_path, &read_text(&predecessor_path)?)?;
+    validate_deterministic_successor(&registration, manifest, &predecessor)?;
+    Ok(registration.predecessor)
 }
 
 /// Resolve the candidate Philox key/counter for one seed.
@@ -1029,11 +1147,13 @@ fn main() {
                 manifest.case_id
             );
         }
+        let execution_case =
+            resolve_execution_case(case_id, &manifest, &fixtures).unwrap_or_else(|e| panic!("{e}"));
         let candidate_profile = CandidatePhysicsProfile::load(&manifest.candidate_physics_profile)
             .unwrap_or_else(|e| panic!("{}: {e}", manifest.case_id));
         // ADV-ANA-001 still uses the isolated advection kernel, but its inputs
         // now come exclusively from the same validated typed manifest.
-        if case_id == "ADV-ANA-001" {
+        if execution_case == ADVECTIVE_CASE {
             run_advective_case(case_id, &manifest, &out_dir, &revision)
                 .expect("advective case failed");
         } else {
@@ -1273,5 +1393,100 @@ mod tests {
         let err = resolve_candidate_seed("ADV-ANA-001", &manifest, 0)
             .expect_err("deterministic case must not resolve a seed");
         assert!(err.contains("no stochastic"), "unexpected: {err}");
+    }
+
+    const SUCCESSOR: &str = "ADV-ANA-001-FP112";
+
+    fn cases_dir() -> PathBuf {
+        fixture_path("ADV-ANA-001")
+            .parent()
+            .expect("cases directory")
+            .to_path_buf()
+    }
+
+    fn registration(case_id: &str) -> ReferenceSuccessor {
+        let index = read_text(&cases_dir().join("../corpus.json")).expect("corpus index");
+        find_registered_successor(case_id, &index).expect("registered successor")
+    }
+
+    #[test]
+    fn registered_successor_executes_its_unchanged_predecessor() {
+        let successor = load_manifest(SUCCESSOR);
+        assert_eq!(
+            resolve_execution_case(SUCCESSOR, &successor, &cases_dir()).expect("admitted"),
+            ADVECTIVE_CASE
+        );
+        // The recorded identity stays the successor, not the predecessor.
+        assert_eq!(successor.case_id, SUCCESSOR);
+        let historical = load_manifest(ADVECTIVE_CASE);
+        assert_eq!(
+            resolve_execution_case(ADVECTIVE_CASE, &historical, Path::new("no-registry"))
+                .expect("corpus case needs no registry"),
+            ADVECTIVE_CASE
+        );
+    }
+
+    #[test]
+    fn unregistered_or_ambiguous_successor_is_rejected() {
+        let mut manifest = load_manifest(SUCCESSOR);
+        manifest.case_id = "ADV-ANA-001-FP999".to_string();
+        let err = resolve_execution_case("ADV-ANA-001-FP999", &manifest, &cases_dir())
+            .expect_err("unregistered");
+        assert!(err.contains("registered reference successor"), "{err}");
+
+        let entry = r#"{"id":"X","predecessor":"ADV-ANA-001","reference":"11.2","manifest":"m"}"#;
+        let index = format!(r#"{{"reference_successors":[{entry},{entry}]}}"#);
+        let err = find_registered_successor("X", &index)
+            .err()
+            .expect("ambiguous");
+        assert!(err.contains("ambiguous"), "{err}");
+    }
+
+    #[test]
+    fn every_stochastic_successor_is_rejected() {
+        let index = read_text(&cases_dir().join("../corpus.json")).expect("corpus index");
+        let index: CorpusIndex = serde_json::from_str(&index).expect("corpus index");
+        let others = index
+            .reference_successors
+            .iter()
+            .filter(|entry| entry.id != SUCCESSOR);
+        assert!(
+            others.clone().count() > 0,
+            "no stochastic successor covered"
+        );
+        for entry in others {
+            let err = resolve_execution_case(&entry.id, &load_manifest(&entry.id), &cases_dir())
+                .expect_err("stochastic");
+            assert!(err.contains("stochastic"), "{err}");
+        }
+    }
+
+    #[test]
+    fn successor_with_changed_physics_or_reference_is_rejected() {
+        let predecessor = load_manifest(ADVECTIVE_CASE);
+        let mut changed = load_manifest(SUCCESSOR);
+        changed.integration.steps += 1;
+        let err =
+            validate_deterministic_successor(&registration(SUCCESSOR), &changed, &predecessor)
+                .expect_err("changed physics");
+        assert!(err.contains("physics differ"), "{err}");
+
+        let mut relabelled = load_manifest(SUCCESSOR);
+        relabelled
+            .execution_profile
+            .clone_from(&predecessor.execution_profile);
+        let err =
+            validate_deterministic_successor(&registration(SUCCESSOR), &relabelled, &predecessor)
+                .expect_err("historical profile under successor identity");
+        assert!(err.contains("contradicts"), "{err}");
+
+        let other = load_manifest("WIND-UNI-002");
+        let err = validate_deterministic_successor(
+            &registration(SUCCESSOR),
+            &load_manifest(SUCCESSOR),
+            &other,
+        )
+        .expect_err("wrong predecessor");
+        assert!(err.contains("contradicts"), "{err}");
     }
 }

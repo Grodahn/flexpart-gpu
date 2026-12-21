@@ -103,6 +103,22 @@
   },
   {
    "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/check_shared_height_vector.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#190 U/V/W query device record audited against the verified #186 report of the selected release; any foreign release identity is rejected; #80 policy unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/check_shared_height_w_gpu.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#188 four-control W device record audited against the verified #186 report of the selected release; any foreign release identity is rejected; #80 policy unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-INTW-186-V2",
    "consumer": "scripts/interpolation/shared_height_oracle.sh",
    "check": "historical-producer",
    "level": "source_contract",

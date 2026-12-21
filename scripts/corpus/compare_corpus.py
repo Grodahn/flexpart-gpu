@@ -330,6 +330,28 @@ def main():
     thresholds = json.loads((repo_root / "fixtures" / "corpus" / "thresholds.json").read_text(encoding="utf-8"))
     closure_tolerance = thresholds["thresholds"]["budget_closure_rel"]["value"]
     known_case_ids = {case["id"] for case in corpus_index["cases"]}
+    # A registered reference successor is compared only when named explicitly,
+    # against the hash-verified retained original of its own release.
+    selected_cases = corpus_index["cases"]
+    fixture_case = args.case_id
+    registered = [entry for entry in corpus_index.get("reference_successors", [])
+                  if entry["id"] == args.case_id]
+    if registered:
+        if len(registered) != 1 or args.oracle_calibration_case:
+            raise SystemExit(f"{args.case_id}: ambiguous or calibrated successor selection")
+        if args.require_input_equivalence is None or oracle_dir is None:
+            raise SystemExit(f"{args.case_id}: successor scoring requires --oracle-dir and "
+                             "--require-input-equivalence")
+        import retained_original
+
+        try:
+            retained_original.require_staged(repo_root, args.case_id, oracle_dir / args.case_id)
+        except (KeyError, OSError, ValueError) as exc:
+            raise SystemExit(f"{args.case_id}: retained original refused: {exc}") from None
+        fixture_case = registered[0]["predecessor"]
+        known_case_ids.add(args.case_id)
+        selected_cases = [dict(case, id=args.case_id) for case in corpus_index["cases"]
+                          if case["id"] == fixture_case]
     if args.case_id and args.case_id not in known_case_ids:
         raise SystemExit(f"unknown corpus case: {args.case_id}")
     if args.oracle_calibration_case and not args.case_id:
@@ -354,7 +376,8 @@ def main():
             if case_id in consumed_oracle_cases
         }
     for case_id, summary in oracle_summaries.items():
-        releases = repo_root / "fixtures" / "corpus" / "fortran" / case_id / "RELEASES"
+        fixture = fixture_case if case_id == args.case_id else case_id
+        releases = repo_root / "fixtures" / "corpus" / "fortran" / fixture / "RELEASES"
         try:
             verify_release_inventory(oracle_dir / case_id, releases, summary)
         except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
@@ -366,7 +389,7 @@ def main():
         raise SystemExit(
             f"missing oracle calibration output: {args.oracle_calibration_case}"
         )
-    for case in corpus_index["cases"]:
+    for case in selected_cases:
         case_id = case["id"]
         if args.case_id and case_id != args.case_id:
             continue
@@ -390,6 +413,9 @@ def main():
         if not seeds:
             report["cases"][case_id] = {"status": "missing_candidate_output"}
             continue
+        foreign = sorted({str(s.get("case_id")) for s in seeds} - {case_id})
+        if foreign:
+            raise SystemExit(f"{case_id}: candidate artifacts belong to {foreign}")
         described = [describe_seed(s) for s in seeds]
         entry = {
             "status": "implemented",

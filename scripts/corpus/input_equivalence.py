@@ -54,6 +54,8 @@ Usage:
         --oracle-dir fixtures/corpus/fortran/WIND-UNI-002 \\
         --output target/input-equivalence/WIND-UNI-002.json \\
         --summary target/input-equivalence/WIND-UNI-002.txt
+    python scripts/corpus/input_equivalence.py \\
+        --reference-successor ADV-ANA-001-FP112 --output report.json
 """
 
 import argparse
@@ -397,7 +399,7 @@ def _integrity_report(case_id, case_file, oracle_dir, detail, fields=None):
     }
 
 
-def build_report(case_id, case, oracle_dir):
+def build_report(case_id, case, oracle_dir, *, derived_from=None):
     """Build the canonical input-equivalence report for one resolved case.
 
     ``case`` is an already-parsed #51 v2 dict; ``oracle_dir`` holds the
@@ -406,6 +408,8 @@ def build_report(case_id, case, oracle_dir):
     Never raises for field mismatches: those become MISMATCH/NOT_DEMONSTRATED
     evidence. Raises InputEquivalenceError only for programming errors;
     manifest/artifact problems become INTEGRITY_ERROR evidence.
+    ``derived_from`` names the predecessor whose fixture a registered reference
+    successor reuses; only :func:`evaluate_reference_successor` supplies it.
     """
     oracle_dir = Path(oracle_dir)
     case_file = f"fixtures/corpus/cases/{case_id}.json"
@@ -602,7 +606,7 @@ def build_report(case_id, case, oracle_dir):
             release_z, _, _ = GEN.release_vertical(case_id, case)
             output_grid = GEN._required_output_grid(case_id, case)
             expected_derivation = {
-                "case_file": case_file,
+                "case_file": f"fixtures/corpus/cases/{derived_from or case_id}.json",
                 "release_lon_deg": release_lon,
                 "release_lat_deg": release_lat,
                 "release_z_m": release_z,
@@ -1365,6 +1369,35 @@ def evaluate_case_file(case_path, oracle_dir=None):
     return build_report(case_id, case, Path(oracle_dir))
 
 
+def evaluate_reference_successor(case_id, root=REPO):
+    """Evaluate a registered successor against its predecessor's oracle inputs.
+
+    The #324 successor rule (only the case identity and the execution profile
+    differ from the predecessor) is verified first, so the fixture derived from
+    the predecessor is exactly the input the successor's original consumed.
+    Unregistered, ambiguous or changed successors raise InputEquivalenceError.
+    """
+    root = Path(root)
+    if str(root / "scripts") not in sys.path:
+        sys.path.insert(0, str(root / "scripts"))
+    from oracle_reference import resolve_reference
+    from write_oracle_run_manifest import require_successor_case
+
+    fixtures = root / "fixtures" / "corpus"
+    index = json.loads((fixtures / "corpus.json").read_text(encoding="utf-8"))
+    registered = [e for e in index["reference_successors"] if e["id"] == case_id]
+    if len(registered) != 1:
+        raise InputEquivalenceError(f"{case_id}: no unique registered successor")
+    predecessor = registered[0]["predecessor"]
+    try:
+        require_successor_case(root, case_id, predecessor, resolve_reference("target", root=root))
+    except ValueError as exc:
+        raise InputEquivalenceError(f"{case_id}: {exc}") from exc
+    case = load_case(fixtures / "cases" / f"{case_id}.json")
+    return build_report(case_id, case, fixtures / "fortran" / predecessor,
+                        derived_from=predecessor)
+
+
 def evaluate_resolved_m1(case_path, paired_dir, paths):
     """Apply the canonical fields and verdict to verified frozen M1 observations."""
     import m1_resolved_inputs as m1
@@ -1483,6 +1516,9 @@ def main():
     parser.add_argument("--oracle-dir", default=None, help="Resolved oracle input directory (default: fixtures/corpus/fortran/<CASE> or fixtures/etex/mini/config for ETEX-MINI-013).")
     parser.add_argument("--output", default=None, help="Machine-readable report JSON path.")
     parser.add_argument("--summary", default=None, help="Human-readable summary path.")
+    parser.add_argument("--reference-successor", default=None,
+                        help="Evaluate a registered successor against its predecessor fixture; "
+                        "exits nonzero unless INPUT_EQUIVALENT.")
     import m1_resolved_inputs as m1
 
     m1.add_arguments(parser)
@@ -1491,6 +1527,16 @@ def main():
     args = parser.parse_args()
     if args.m1_native_geometry and args.m1_paired_dir is None:
         parser.error("--m1-native-geometry requires --m1-paired-dir")
+
+    if args.reference_successor is not None:
+        if args.case_id or args.case_file or args.oracle_dir or args.m1_paired_dir:
+            parser.error("--reference-successor selects its own case and oracle inputs")
+        case_id = args.reference_successor
+        try:
+            report = evaluate_reference_successor(case_id)
+        except InputEquivalenceError as exc:
+            raise SystemExit(f"input-equivalence successor refused: {exc}") from None
+        return _finish(args, case_id, report, gate=True)
 
     if args.case_file is not None:
         case_path = Path(args.case_file)
@@ -1508,6 +1554,12 @@ def main():
         report = evaluate_resolved_m1(case_path, args.m1_paired_dir, m1.offline_paths(parser, args))
     else:
         report = evaluate_case_file(case_path, oracle_dir)
+    # Preserve the declaration-only CLI contract. The resolved command is also a gate.
+    return _finish(args, case_id, report, gate=args.m1_paired_dir is not None)
+
+
+def _finish(args, case_id, report, *, gate):
+    """Print and persist one report; a gate maps its verdict to the exit status."""
     print(f"{case_id}: {report['verdict']}")
     for field in report["fields"]:
         if field["status"] != "equivalent":
@@ -1517,8 +1569,7 @@ def main():
         print(f"Report: {args.output}")
         if args.summary is not None:
             print(f"Summary: {args.summary}")
-    # Preserve the declaration-only CLI contract. The resolved command is also a gate.
-    if args.m1_paired_dir is not None:
+    if gate:
         return {VERDICT_EQUIVALENT: 0, VERDICT_NOT_DEMONSTRATED: 2,
                 VERDICT_MISMATCH: 3, VERDICT_INTEGRITY_ERROR: 4}[report["verdict"]]
     return None

@@ -167,6 +167,20 @@ def audit_completion(handoff):
         raise ValueError("invalid completion status")
 
 
+def audit_deterministic_reference(root, selection, handoff):
+    """Verify the retained deterministic successor; return its case, receipt, build and run."""
+    entry = next(family for family in handoff["families"] if family["id"] == "CORPUS-ADV-001")
+    if entry["status"] != "GENERATED":
+        raise ValueError("deterministic original is not generated")
+    case = root / entry["case_manifest"]
+    require_successor_case(root, case.stem, entry["predecessor"], selection)
+    receipt = root / entry["run_manifest"]
+    build = root / entry["build_receipt"]
+    run = audit_receipt(receipt, selection, receipt.parent, build, case, "raw",
+                        "oracle_summary.json", case.stem + "/")
+    return entry, case, receipt, build, run
+
+
 def audit(root, shared_root=None):
     selection = resolve_reference("target", root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
@@ -259,12 +273,7 @@ def audit(root, shared_root=None):
             upstream = shared_root / "Target/oracle-cache/sources/flexpart-11.2" / entry["upstream_path"]
             if digest(upstream) != entry["upstream_11_2_sha256"]:
                 raise ValueError("qualified upstream species source changed")
-    deterministic = next(entry for entry in families if entry["id"] == "CORPUS-ADV-001")
-    case = root / deterministic["case_manifest"]
-    require_successor_case(root, case.stem, deterministic["predecessor"], selection)
-    receipt = root / deterministic["run_manifest"]
-    build = root / deterministic["build_receipt"]
-    run = audit_receipt(receipt, selection, receipt.parent, build, case, "raw", "oracle_summary.json", case.stem + "/")
+    deterministic, case, receipt, build, run = audit_deterministic_reference(root, selection, handoff)
     if shared_root is not None:
         original = shared_root / deterministic["shared_directory"]
         if digest(original / "oracle" / case.stem / "run_manifest.json") != digest(receipt):

@@ -226,7 +226,8 @@ FLEXPART_270_REFERENCE=11.2 cargo test --locked --features era5-petterssen-repla
 ## MET-B package result (#371)
 
 #371 adopts the three #333 MET-B successors (`MET-SHH-118-V2`,
-`MET-INTW-186-V2`, `MET-SFLUX-120-V2`) in their 22 planned consumers.
+`MET-INTW-186-V2`, `MET-SFLUX-120-V2`) in their 22 planned consumers;
+#377 added the two #188/#190 device-evidence auditors.
 `FLEXPART_GPU_MET_B_REFERENCE=11.2` selects the `shared-height-v2`,
 `interior-w-v2` and `surface-flux-temporal-v2` reports and the 11.2 oracle
 identities. Unset or `11.1` replays the unchanged v1 evidence, and any other
@@ -239,8 +240,9 @@ selection: `check_transport_top.py` binds the #118 controls of
 all comparison policies, tolerances and protected CI steps are unchanged.
 
 `python scripts/check_regression_ledger.py --package 371` passes coverage with
-19 PASS and 3 OUT_OF_SCOPE rows. The scientific aggregate remains NONPASSING.
-The candidate is `f6124154a09b139dd1de6050f6f871b93a2b3810`. All device rows
+21 PASS and 3 OUT_OF_SCOPE rows. The scientific aggregate remains NONPASSING.
+The candidate is `f6124154a09b139dd1de6050f6f871b93a2b3810`, except for the two
+#377 auditor rows (`9c7c2643c97bd81781d04be2014e2d850f12fea5`). All device rows
 ran on NVIDIA GeForce MX150 Vulkan (driver 582.42) in both selections:
 #184/#185 shared-height U/V, #188 four-control W, #190 U/V/W query and
 #120 surface flux. All three #198/#214 transport-top driver modes ran in the
@@ -259,11 +261,15 @@ Deviations and owners:
 - The 11.1 pristine-checkout producers (`top_boundary_oracle.sh`,
   `flagged_top_boundary_oracle.sh` and `shared_height_oracle.sh`) keep their
   11.1 pin. They are OUT_OF_SCOPE and owned by #327.
-- The #188/#190 Python auditors `check_shared_height_w_gpu.py` and
-  `check_shared_height_vector.py` are not inventoried consumers. They bind
-  the frozen v1 report through the v1 producer `compare_interior_w_builds.py`
-  and reject target records. The Rust device comparisons pass, and the
-  historical audits pass. Follow-up #377.
+- #377 closed the #188/#190 auditor gap. `check_shared_height_w_gpu.py` and
+  `check_shared_height_vector.py` were not inventoried and rejected target
+  records at the #371 candidate. They are now `MET-INTW-186-V2` consumers and
+  bind the selected release: 11.1 through the unchanged
+  `compare_interior_w_builds.py`, 11.2 through the #333 family check with its
+  #53 manifests and two independent builds. Fresh hardware records pass in
+  both selections, and each selection rejects the other release's records.
+  Because this package owns the family, the rows and runs (`*-377`) are
+  recorded here; raw logs and reports are retained under `target/issue-377/`.
 - The local 11.1 shared-advection replay was not re-run. It stays the
   validation-gate CI step against its fresh 11.1 build.
 
@@ -287,9 +293,10 @@ is made, and the historical 11.1 artifacts, bindings and evidence are
 unchanged.
 
 `python scripts/check_regression_ledger.py --package 376` passes coverage
-with 36 PASS, 9 BLOCKED, 5 OUT_OF_SCOPE and 2 FAIL rows. The scientific
-aggregate remains NONPASSING. All rows were checked at one candidate
-revision. The evidence levels are kept apart:
+with 40 PASS, 5 BLOCKED, 5 OUT_OF_SCOPE and 2 FAIL rows. The scientific
+aggregate remains NONPASSING. The five paired rows were re-run at the #379
+revision; all other rows keep their original candidate revision. The
+evidence levels are kept apart:
 
 - **Reference integrity (source_contract).** These checks pass:
   `check_corpus_reference_11_2.py`, a re-decode of the retained native
@@ -307,13 +314,20 @@ revision. The evidence levels are kept apart:
   The synthetic GRIB regenerated in the pinned oracle runtime matches
   the bytes that the 11.2 original consumed. A host ecCodes 2.48 build
   produces different bytes, so only the pinned runtime is authoritative.
-- **Paired original (BLOCKED, #379).** The corpus comparison is
-  diagnostic only (`DIAGNOSTIC_NO_PARITY_VERDICT`, overlap 0.083,
-  correlation 0.154, end-state snapshot vs. a time-averaged window).
-  `thresholds.json` versions no oracle parity gate (#59). The evaluator
-  fails closed with CASE_ID_MISMATCH because `corpus-run` emits only
-  the predecessor identity. `agent_validation.py` and `agent_tests.py`
-  have no retained-original 11.2 mode.
+- **Paired original (bound by #379; acceptance BLOCKED, #59).**
+  `agent_validation.py --reference target` runs the candidate as
+  `ADV-ANA-001-FP112` on NVIDIA GeForce MX150 (Vulkan) against the
+  hash-verified retained original; FLEXPART is not run. Inputs are
+  INPUT_EQUIVALENT, one #53 manifest binds both executions, and the
+  evaluator reports paired scoring ELIGIBLE. The entry-point rows pass
+  under their diagnostic policy only. The comparison stays
+  `DIAGNOSTIC_NO_PARITY_VERDICT` with unchanged metrics (overlap 0.083,
+  correlation 0.154, end-state snapshot vs. a time-averaged window). The
+  `corpus-run` scoring row stays BLOCKED: `thresholds.json` versions no
+  oracle parity gate, the invariant contract admits the analytic bound
+  only for `ADV-ANA-001`, and FLEXPART output has no kilogram ledger.
+  Unregistered or stochastic successors and mixed 11.1/11.2 identities
+  are rejected. The default 11.1 replay passes unchanged.
 - **Benchmark.** The early-11.2 series is original-only: 10 processes,
   `ORACLE_ONLY`, no speedup. Its timing is diagnostic, so no correctness
   or performance claim follows. A paired candidate timing series is

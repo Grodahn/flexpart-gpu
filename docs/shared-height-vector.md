@@ -59,6 +59,11 @@ python scripts/interpolation/check_shared_height_vector.py target/ci-gate/shared
 python scripts/interpolation/test_check_shared_height_vector.py
 ```
 
+`FLEXPART_GPU_MET_B_REFERENCE=11.2` selects `interior-w-v2` for the device test
+and its audit; unset or `11.1` keeps `interior-w-v1`. The auditor rejects
+records with mixed release identities. See the
+[W preparation handoff](shared-height-w-preparation.md#reproduction).
+
 Repeat on a real software WGSL adapter with `FLEXPART_GPU_SOFTWARE=1` and
 `--software`. `FLEXPART_GPU_SHARED_VECTOR_EVIDENCE` selects a separate directory
 for each adapter. Required software CI executes the target and independently

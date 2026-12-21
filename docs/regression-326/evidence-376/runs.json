@@ -3,7 +3,8 @@
   "issue": 376,
   "schema_version": 1,
   "candidate_revisions": [
-    "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d"
+    "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
   ],
   "runs": {
     "reference-integrity": {
@@ -584,6 +585,229 @@
         "Ran 60 tests in 2.191s",
         "OK"
       ]
+    },
+    "paired-target-comparison": {
+      "command": "WGPU_BACKEND=vulkan python scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference target --output-dir target/issue-379/final/target",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/target-summary.json",
+        "sha256": "35a63717e9ffe97a9b9ba04fc3a0267868a823ecf85bb687c19e64f5b01623ef",
+        "bytes": 3400
+      },
+      "output_tail": [
+        "{\"schema\":\"flexpart-gpu.agent-validation-summary.v1\",\"state\":\"PASS\",\"check\":\"comparison\",\"case_id\":\"ADV-ANA-001-FP112\",\"candidate\":{\"revision\":\"7da0279f22d450258760fa343d3b1ca79f46659c\",\"worktree_dirty\":false},\"oracle\":{\"kind\":\"FLEXPART-11.2-pristine\",\"pinned_commit\":\"d511c8cf8877a7fd1e57c48308706d0930687a62\",\"build_cache\":null,\"executable_sha256\":\"3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd2602"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-379/final/target/comparison-report.json",
+          "sha256": "bdf2728edc4038abff7f9368b1a811036321bac7b26401049b8590a3e59fdea6",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-comparison-report.json"
+        },
+        {
+          "retained_path": "target/issue-379/final/target/evaluation.json",
+          "sha256": "d86286537fe085ea200e16186580fe5be5c84435f2790cf2d09ac85db2507f2b",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-evaluation.json"
+        },
+        {
+          "retained_path": "target/issue-379/final/target/run-manifest.json",
+          "sha256": "359aa3d99f80d4d6160907a48e75d8f8249063af367a765a16e8feb0b54d26fe",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-run-manifest.json"
+        },
+        {
+          "retained_path": "target/issue-379/final/target/input-equivalence.json",
+          "sha256": "f5ca481295bda58d320bb27dc6828f1336eb56df8a3a92b7ec98ef31321f131f",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-input-equivalence.json"
+        },
+        {
+          "retained_path": "target/issue-379/final/target/summary.json",
+          "sha256": "a985c8b269278ea215b6ad2f0793a8aa16ed013d15d8f4741a382e26145ddd41",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-summary.json"
+        },
+        {
+          "retained_path": "target/issue-379/final/target/candidate/ADV-ANA-001-FP112/seed_000.json",
+          "sha256": "515844cc9eb2e5c976a8ab48d17e0d122e0893d38aa9b4875d9e88293772089f",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-seed_000.json"
+        }
+      ],
+      "note": "Hardware candidate; the retained original was staged, not run."
+    },
+    "paired-target-smoke": {
+      "command": "FLEXPART_DIR=<pinned 11.1 checkout> python scripts/agent_tests.py --domain transport-advection --level domain",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/agent-tests.json",
+        "sha256": "f91052db5514f2a0f8a642991e89bdea9cf0c1652561690db3bb962effd40cdc",
+        "bytes": 4826
+      },
+      "output_tail": [
+        "{\"schema\":\"flexpart-gpu.agent-tests-summary.v1\",\"domain\":\"transport-advection\",\"profile\":\"domain\",\"state\":\"PASS\",\"exit_code\":0,\"revision\":\"7da0279f22d450258760fa343d3b1ca79f46659c\",\"scientific_verdict\":\"DIAGNOSTIC_NO_PARITY_VERDICT\",\"elapsed_seconds\":173.016,\"counts\":{\"executed\":1,\"failed\":0,\"skipped\":0},\"output_bytes\":9269,\"stages\":[{\"stage\":\"advection\",\"state\":\"PASS\",\"command\":[\"cargo\",\"test\",\"-"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/agent-tests/transport-advection/20261222T000935-ppr9azha/summary.json",
+          "sha256": "429152f1013fe248ffe8bad53c32ac037aa74cd055f2c21fc893c374edde3e36",
+          "tracked_copy": "docs/regression-326/evidence-376/paired-target-smoke-summary.json"
+        }
+      ],
+      "note": "Software WGSL adapter; also replays the historical 11.1 paired stage."
+    },
+    "paired-target-historical-replay": {
+      "command": "FLEXPART_DIR=<pinned 11.1 checkout> WGPU_BACKEND=vulkan python scripts/agent_validation.py --case ADV-ANA-001 --output-dir target/issue-379/final/historical",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/historical-summary.json",
+        "sha256": "c1ca48141fad6368df15ddbfc39673f08f656d0f0c1bbd510be7cf9093b48b33",
+        "bytes": 3221
+      },
+      "output_tail": [
+        "{\"schema\":\"flexpart-gpu.agent-validation-summary.v1\",\"state\":\"PASS\",\"check\":\"comparison\",\"case_id\":\"ADV-ANA-001\",\"candidate\":{\"revision\":\"7da0279f22d450258760fa343d3b1ca79f46659c\",\"worktree_dirty\":false},\"oracle\":{\"kind\":\"FLEXPART-11.1-pristine\",\"pinned_commit\":\"c70586c2b7f5258850705325881c61f557ea9bd8\",\"build_cache\":{\"schema\":\"flexpart-gpu.oracle-build-status.v1\",\"status\":\"REBUILT\",\"cache_key\":\"b"
+      ],
+      "note": "Default selection; fresh pinned 11.1 oracle build."
+    },
+    "paired-target-suite-agent-tests": {
+      "command": "python scripts/test_agent_tests.py -v",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-suite-agent-tests.log",
+        "sha256": "3e3571737b22ac6b7fab0d5e2bf875a3a7d8a83d43bc0a49ae0be97b3614caf6",
+        "bytes": 3514
+      },
+      "output_tail": [
+        "test_unwritable_run_directory_emits_compact_error_without_launch (__main__.RunnerTests.test_unwritable_run_directory_emits_compact_error_without_launch) ... ok",
+        "test_unwritable_stage_log_does_not_escape_error_summary (__main__.RunnerTests.test_unwritable_stage_log_does_not_escape_error_summary) ... ok",
+        "test_unwritable_summary_preserves_nonzero_subprocess_status (__main__.RunnerTests.test_unwritable_summary_preserves_nonzero_subprocess_status) ... ok",
+        "----------------------------------------------------------------------",
+        "Ran 26 tests in 3.916s",
+        "OK"
+      ]
+    },
+    "paired-target-suite-agent-validation": {
+      "command": "python scripts/test_agent_validation.py -v",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-suite-agent-validation.log",
+        "sha256": "fbc645b722f6871bd6211c8aec3577a0fcd022f91222ed8cef0fb18600a09e5a",
+        "bytes": 12021
+      },
+      "output_tail": [
+        "test_other_cases_have_no_retained_deterministic_original (corpus.test_retained_original.RetainedOriginalTest.test_other_cases_have_no_retained_deterministic_original) ... ok",
+        "test_stage_copies_the_verified_original_once (corpus.test_retained_original.RetainedOriginalTest.test_stage_copies_the_verified_original_once) ... ok",
+        "test_successor_input_equivalence_uses_the_predecessor_fixture (corpus.test_retained_original.RetainedOriginalTest.test_successor_input_equivalence_uses_the_predecessor_fixture) ... ok",
+        "----------------------------------------------------------------------",
+        "Ran 80 tests in 92.197s",
+        "OK"
+      ]
+    },
+    "paired-target-retained-original-suite": {
+      "command": "python scripts/corpus/test_retained_original.py -v",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-retained-original-suite.log",
+        "sha256": "9fae31d7dc6489d2725779a255d589f2cbe0017335788507cbe323d2f49fd52b",
+        "bytes": 1251
+      },
+      "output_tail": [
+        "test_other_cases_have_no_retained_deterministic_original (__main__.RetainedOriginalTest.test_other_cases_have_no_retained_deterministic_original) ... ok",
+        "test_stage_copies_the_verified_original_once (__main__.RetainedOriginalTest.test_stage_copies_the_verified_original_once) ... ok",
+        "test_successor_input_equivalence_uses_the_predecessor_fixture (__main__.RetainedOriginalTest.test_successor_input_equivalence_uses_the_predecessor_fixture) ... ok",
+        "----------------------------------------------------------------------",
+        "Ran 8 tests in 5.337s",
+        "OK"
+      ]
+    },
+    "paired-target-corpus-run-unit": {
+      "command": "cargo test --release --bin corpus-run -- --test-threads=1",
+      "exit_code": 0,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-corpus-run-unit.log",
+        "sha256": "bfc4bbc40a02ceec7d29cfdcb2b3862deeadaf655c4dbe2ffc99bc95c105d1fd",
+        "bytes": 2218
+      },
+      "output_tail": [
+        "test tests::successor_with_changed_physics_or_reference_is_rejected ... ok",
+        "test tests::unregistered_or_ambiguous_successor_is_rejected ... ok",
+        "test tests::velocity_scale_uses_declared_grid_spacing ... ok",
+        "test tests::wind_uni_002_seed_n_uses_wrapping_derivation ... ok",
+        "test tests::wind_uni_002_seed_zero_uses_declared_key ... ok",
+        "test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+      ]
+    },
+    "paired-target-unregistered-negative": {
+      "command": "target/release/corpus-run.exe --fixtures target/issue-379/final/unregistered/cases --case ADV-ANA-001-FP999 --seeds 1 --out-dir target/issue-379/final/negative-candidate",
+      "exit_code": 101,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-unregistered-negative.log",
+        "sha256": "14d6780cdf43a0cbc7c5964fbba19002a4a118e0937cc87d45de6e5410d0a825",
+        "bytes": 227
+      },
+      "output_tail": [
+        "thread 'main' (16452) panicked at src\\bin\\corpus-run.rs:1151:86:",
+        "case ADV-ANA-001-FP999: neither a corpus case nor a registered reference successor",
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      ],
+      "note": "Expected fail-closed rejection; not used by PASS rows."
+    },
+    "paired-target-stochastic-negative": {
+      "command": "target/release/corpus-run.exe --case WIND-UNI-002-FP112 --seeds 1 --out-dir target/issue-379/final/negative-candidate",
+      "exit_code": 101,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-stochastic-negative.log",
+        "sha256": "33c738e6d0af746f66b87cdbde347ac05cca4d3157f9977834ce8a0cd60de5c9",
+        "bytes": 219
+      },
+      "output_tail": [
+        "thread 'main' (10680) panicked at src\\bin\\corpus-run.rs:1151:86:",
+        "case WIND-UNI-002-FP112: stochastic reference successors are not supported",
+        "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      ],
+      "note": "Expected fail-closed rejection; not used by PASS rows."
+    },
+    "paired-target-mixed-oracle-negative": {
+      "command": "python scripts/evaluate/evaluate_case.py --case corpus-seeds --case-def fixtures/corpus/cases/ADV-ANA-001-FP112.json --candidate-seeds target/issue-379/final/target/candidate/ADV-ANA-001-FP112/seed_000.json --fortran-output target/issue-379/final/target/oracle/ADV-ANA-001-FP112/raw --oracle-manifest reference/flexpart-11.1.json --run-manifest target/issue-379/final/target/run-manifest.json --require-input-equivalence target/issue-379/final/target/input-equivalence.json --output target/issue-379/final/negative-oracle.json",
+      "exit_code": 2,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-mixed-oracle-negative.log",
+        "sha256": "c31246c45417d841815af2ed6669f961c30737f72c2a61b07fedc86e7df3c3b3",
+        "bytes": 1453
+      },
+      "output_tail": [
+        "Missing metrics:",
+        "  - evaluation: [EXECUTION_BINDING_MISMATCH] case ADV-ANA-001-FP112 declares execution profile flexpart-11.2-single-thread, but the selected oracle manifest is flexpart-11.1-single-thread",
+        "Threshold MASS_BUDGET_CLOSE: SKIP",
+        "Threshold MASS_POSITIVITY: SKIP",
+        "Threshold GRID_WINDOW_ALIGNMENT: SKIP",
+        "Report: target/issue-379/final/negative-oracle.json"
+      ],
+      "note": "Expected fail-closed rejection; not used by PASS rows."
+    },
+    "paired-target-mixed-case-negative": {
+      "command": "python scripts/evaluate/evaluate_case.py --case corpus-seeds --case-def fixtures/corpus/cases/ADV-ANA-001.json --candidate-seeds target/issue-379/final/target/candidate/ADV-ANA-001-FP112/seed_000.json --fortran-output target/issue-379/final/target/oracle/ADV-ANA-001-FP112/raw --oracle-manifest reference/flexpart-11.2.json --run-manifest target/issue-379/final/target/run-manifest.json --require-input-equivalence target/issue-379/final/target/input-equivalence.json --output target/issue-379/final/negative-case.json",
+      "exit_code": 2,
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+      "log": {
+        "retained_path": "target/issue-379/final/logs/paired-target-mixed-case-negative.log",
+        "sha256": "501aeee32c789c5cc4fe56d81874dd41e2067b91c1032159bff7343114f68dd0",
+        "bytes": 1427
+      },
+      "output_tail": [
+        "Missing metrics:",
+        "  - evaluation: [EXECUTION_BINDING_MISMATCH] case ADV-ANA-001 declares execution profile flexpart-11.1-single-thread, but the selected oracle manifest is flexpart-11.2-single-thread",
+        "Threshold MASS_BUDGET_CLOSE: SKIP",
+        "Threshold MASS_POSITIVITY: SKIP",
+        "Threshold GRID_WINDOW_ALIGNMENT: SKIP",
+        "Report: target/issue-379/final/negative-case.json"
+      ],
+      "note": "Expected fail-closed rejection; not used by PASS rows."
     }
   }
 }

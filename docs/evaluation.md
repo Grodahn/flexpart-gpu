@@ -49,6 +49,13 @@ python scripts/evaluate/evaluate_case.py --case corpus-seeds \
     --summary results/evaluation/WIND-UNI-002/summary.txt
 ```
 
+The case's `execution_profile` and the oracle revision in `--run-manifest` must
+belong to the release of `--oracle-manifest` (default: 11.1). A mixture of
+releases, or of a predecessor and its successor, is an
+`EXECUTION_BINDING_MISMATCH` integrity error (#379). For the registered 11.2
+successor use the [target comparison](agent-validation.md#start-here), which
+passes `--oracle-manifest reference/flexpart-11.2.json`.
+
 Unit tests for the formulas (analytical fields, no oracle needed):
 
 ```bash

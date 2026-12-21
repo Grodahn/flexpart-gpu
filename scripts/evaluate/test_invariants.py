@@ -17,6 +17,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
 
@@ -897,6 +898,45 @@ class OracleArtifactTest(unittest.TestCase):
         self.assertEqual(record(oracle_realization, "INV-CASE-IDENTITY")["verdict"], inv.PASS)
         self.assertEqual(oracle_realization["execution_identity"]["oracle_kind"], "pristine-oracle")
         self.assertEqual(built["overall_status"], "DIAGNOSTIC")
+
+
+class ReferenceIdentityTest(unittest.TestCase):
+    """A report may only name the FLEXPART release its case and run belong to (#379)."""
+
+    TARGET = json.loads((REPO / "reference/flexpart-11.2.json").read_text(encoding="utf-8"))
+    HISTORICAL = json.loads(
+        (REPO / "reference/flexpart-11.1.json").read_text(encoding="utf-8"))
+
+    def _check(self, case_id, oracle_manifest, recorded=None):
+        case = json.loads((REPO / f"fixtures/corpus/cases/{case_id}.json").read_text(
+            encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            manifest = None
+            if recorded is not None:
+                manifest = Path(directory) / "run_manifest.json"
+                manifest.write_text(json.dumps({"candidate": {}, "oracle": recorded}))
+            evaluate_case.require_reference_identity(
+                types.SimpleNamespace(run_manifest=manifest), case, oracle_manifest)
+
+    def test_matching_release_is_accepted(self):
+        for case_id, manifest in (("ADV-ANA-001-FP112", self.TARGET),
+                                  ("ADV-ANA-001", self.HISTORICAL)):
+            self._check(case_id, manifest)
+            self._check(case_id, manifest, {"pinned_commit": manifest["pinned_commit"]})
+            self._check(case_id, manifest, {"commit": manifest["pinned_commit"]})
+
+    def test_mixed_release_is_rejected(self):
+        target, historical = self.TARGET["pinned_commit"], self.HISTORICAL["pinned_commit"]
+        for case_id, manifest, recorded in (
+                ("ADV-ANA-001-FP112", self.HISTORICAL, None),
+                ("ADV-ANA-001", self.TARGET, None),
+                ("ADV-ANA-001-FP112", self.TARGET, {"pinned_commit": historical}),
+                ("ADV-ANA-001", self.HISTORICAL, {"pinned_commit": target}),
+                ("ADV-ANA-001-FP112", self.TARGET, {})):
+            with self.subTest(case_id=case_id, recorded=recorded), \
+                    self.assertRaises(inv.InvariantGateError) as ctx:
+                self._check(case_id, manifest, recorded)
+            self.assertEqual(ctx.exception.error_id, "EXECUTION_BINDING_MISMATCH")
 
 
 class ProvenanceIntegrationTest(unittest.TestCase):

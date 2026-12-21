@@ -1,5 +1,7 @@
 """Regression tests for the compact validation and oracle-cache interface."""
 
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -14,6 +16,9 @@ import oracle_build_cache
 
 # Discover the reference-selection regression in the existing technical gate.
 from test_oracle_reference import OracleReferenceTest  # noqa: F401
+
+# Discover the #379 retained-original staging and paired binding controls.
+from corpus.test_retained_original import RetainedOriginalTest  # noqa: F401
 
 # Discover the #319 reference-inventory lock and its negative controls.
 from test_reference_inventory import (  # noqa: F401
@@ -168,6 +173,64 @@ class AgentValidationTest(unittest.TestCase):
             ],
             "ADV-ANA-001",
         )
+
+    def test_historical_default_never_selects_the_target_reference(self):
+        for check in ("oracle", "comparison"):
+            text = json.dumps(agent_validation.commands_for(
+                check, "ADV-ANA-001", Path("comparison.json")))
+            self.assertNotIn("11.2", text)
+            self.assertNotIn("FP112", text)
+
+    def test_target_selects_only_the_registered_deterministic_successor(self):
+        self.assertEqual(agent_validation.target_successor("ADV-ANA-001"), "ADV-ANA-001-FP112")
+        for case_id in ("WIND-UNI-002", "ADV-ANA-001-FP112", "UNKNOWN"):
+            self.assertIsNone(agent_validation.target_successor(case_id), case_id)
+
+    def test_target_comparison_is_run_scoped_and_never_runs_the_original(self):
+        run = Path("run").resolve()
+        commands = agent_validation.target_commands_for(
+            "ADV-ANA-001-FP112", run / "comparison-report.json")
+        self.assertEqual([name for name, _ in commands], [
+            "retained-original", "input-equivalence", "candidate", "input-audit",
+            "comparison", "manifest", "evaluation"])
+        text = json.dumps(commands)
+        for forbidden in ("run-corpus.sh", "docker", "flexpart-11.1", "WIND-UNI"):
+            self.assertNotIn(forbidden, text)
+        by_name = dict(commands)
+        self.assertIn("--require-input-equivalence", by_name["comparison"])
+        self.assertIn("--require-input-equivalence", by_name["evaluation"])
+        for name, command in commands:
+            for flag in ("--oracle-dir", "--candidate-dir", "--out-dir", "--output"):
+                if flag in command:
+                    self.assertTrue(
+                        Path(command[command.index(flag) + 1]).is_relative_to(run), (name, flag))
+
+    def test_target_rejects_original_runs_and_unsupported_cases(self):
+        for arguments in (["--check", "oracle"], ["--clean"], ["--case", "WIND-UNI-002"]):
+            with self.subTest(arguments=arguments), \
+                    mock.patch.object(sys, "argv", ["x", "--reference", "target", *arguments]), \
+                    mock.patch.object(agent_validation.subprocess, "run") as launched, \
+                    contextlib.redirect_stderr(io.StringIO()), \
+                    self.assertRaises(SystemExit) as raised:
+                agent_validation.main()
+            self.assertEqual(raised.exception.code, 2)
+            launched.assert_not_called()
+
+    def test_target_evaluation_requires_an_eligible_bound_pair(self):
+        def report(case_id="ADV-ANA-001-FP112", status="ELIGIBLE"):
+            return {"case_id": case_id, "overall_status": "DIAGNOSTIC",
+                    "oracle": {"attribution": "run-manifest-v1"},
+                    "deterministic_invariants": {"verdict": "BLOCKED", "counts": {},
+                                                 "paired_scoring": {"status": status}}}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "evaluation.json"
+            path.write_text(json.dumps(report()))
+            result = agent_validation.target_evaluation(path.parent, "ADV-ANA-001-FP112")
+            self.assertEqual(result["paired_scoring"], "ELIGIBLE")
+            for changed in (report(case_id="ADV-ANA-001"), report(status="BLOCKED")):
+                path.write_text(json.dumps(changed))
+                with self.assertRaisesRegex(ValueError, "not eligible"):
+                    agent_validation.target_evaluation(path.parent, "ADV-ANA-001-FP112")
 
     def test_failure_tail_is_bounded(self):
         output = "\n".join(f"line {number}" for number in range(100))

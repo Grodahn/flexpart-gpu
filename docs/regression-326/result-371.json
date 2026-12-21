@@ -5,13 +5,14 @@
  },
  "campaign": 326,
  "issue": 371,
- "plan_sha256": "ca962c1a5617bc1d27888fac86d59e1776a9a2063dbc391be93ba225a14d0ef6",
+ "plan_sha256": "f11dc99b5ed7f2c684fa9670fd1a0a557301c7460da6876b7b4f7087c9d79aff",
  "run_summary": {
   "path": "docs/regression-326/evidence-371/runs.json",
-  "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+  "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
  },
  "candidate_revisions": [
-  "f6124154a09b139dd1de6050f6f871b93a2b3810"
+  "f6124154a09b139dd1de6050f6f871b93a2b3810",
+  "9c7c2643c97bd81781d04be2014e2d850f12fea5"
  ],
  "rows": [
   {
@@ -77,7 +78,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -165,7 +166,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -244,7 +245,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -310,7 +311,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -387,7 +388,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -468,7 +469,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": {
@@ -537,7 +538,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -599,7 +600,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": {
@@ -668,7 +669,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -735,7 +736,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -803,7 +804,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -868,7 +869,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -943,7 +944,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -956,6 +957,224 @@
     "selection-unit-tests"
    ],
    "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_gpu --test shared_height_query -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/check_shared_height_vector.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#190 U/V/W query device record audited against the verified #186 report of the selected release; any foreign release identity is rejected; #80 policy unchanged",
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "audited_values": 90,
+    "max_absolute_error_m_s": {
+     "11.2": 3.814697265625e-06,
+     "11.1": 3.814697265625e-06
+    },
+    "run_exit_codes": {
+     "shared-height-vector-target-hardware-377": 0,
+     "shared-height-vector-auditor-target-377": 0,
+     "shared-height-vector-auditor-target-rejects-historical-377": 0,
+     "shared-height-vector-auditor-negatives-target-377": 0,
+     "shared-height-vector-historical-hardware-377": 0,
+     "shared-height-vector-auditor-historical-377": 0,
+     "shared-height-vector-auditor-historical-rejects-target-377": 0,
+     "shared-height-vector-auditor-negatives-historical-377": 0,
+     "interior-w-reference-negatives-377": 0
+    },
+    "rejected_foreign_release_records": [
+     "shared-height-vector-auditor-target-rejects-historical-377",
+     "shared-height-vector-auditor-historical-rejects-target-377"
+    ],
+    "oracle_identities": [
+     {
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "implementation_id": "FLEXPART-11.2 genuine #186 full QUERY",
+      "output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-height-vector-target-hardware-377",
+    "shared-height-vector-auditor-target-377",
+    "shared-height-vector-auditor-target-rejects-historical-377",
+    "shared-height-vector-auditor-negatives-target-377",
+    "shared-height-vector-historical-hardware-377",
+    "shared-height-vector-auditor-historical-377",
+    "shared-height-vector-auditor-historical-rejects-target-377",
+    "shared-height-vector-auditor-negatives-historical-377",
+    "interior-w-reference-negatives-377"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_vector -- --nocapture --test-threads=1 && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_vector.py target/ci-gate/shared-height-vector/report.json --hardware && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/test_check_shared_height_vector.py",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/check_shared_height_w_gpu.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#188 four-control W device record audited against the verified #186 report of the selected release; any foreign release identity is rejected; #80 policy unchanged",
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "audited_values": 288,
+    "max_absolute_error_m_s": {
+     "11.2": 1.9371509552001953e-07,
+     "11.1": 1.9371509552001953e-07
+    },
+    "run_exit_codes": {
+     "interior-w-gpu-target-hardware-377": 0,
+     "interior-w-gpu-auditor-target-377": 0,
+     "interior-w-gpu-auditor-target-rejects-historical-377": 0,
+     "interior-w-gpu-auditor-negatives-target-377": 0,
+     "interior-w-gpu-historical-hardware-377": 0,
+     "interior-w-gpu-auditor-historical-377": 0,
+     "interior-w-gpu-auditor-historical-rejects-target-377": 0,
+     "interior-w-gpu-auditor-negatives-historical-377": 0,
+     "interior-w-reference-negatives-377": 0
+    },
+    "rejected_foreign_release_records": [
+     "interior-w-gpu-auditor-target-rejects-historical-377",
+     "interior-w-gpu-auditor-historical-rejects-target-377"
+    ],
+    "oracle_identities": [
+     {
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "implementation_id": "FLEXPART-11.2 genuine #186 four-control SHARED",
+      "output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "interior-w-gpu-target-hardware-377",
+    "interior-w-gpu-auditor-target-377",
+    "interior-w-gpu-auditor-target-rejects-historical-377",
+    "interior-w-gpu-auditor-negatives-target-377",
+    "interior-w-gpu-historical-hardware-377",
+    "interior-w-gpu-auditor-historical-377",
+    "interior-w-gpu-auditor-historical-rejects-target-377",
+    "interior-w-gpu-auditor-negatives-historical-377",
+    "interior-w-reference-negatives-377"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_w_gpu -- --nocapture --test-threads=1 && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_w_gpu.py target/ci-gate/interior-w-gpu/comparison.json --hardware && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/test_check_shared_height_w_gpu.py",
    "adapter": {
     "adapter_class": "hardware_gpu",
     "backend": "vulkan",
@@ -1024,7 +1243,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": {
@@ -1102,7 +1321,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1171,7 +1390,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1229,7 +1448,7 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "auditor_dependency": "check_shared_height_w_gpu.py binds the frozen v1 report through the v1 producer compare_interior_w_builds and rejects target records (run interior-w-gpu-auditor-target); it is not an inventoried MET-INTW-186-V2 consumer; follow-up #377. The historical audit passes (interior-w-gpu-auditor-historical).",
+    "auditor_dependency": "Resolved by #377: check_shared_height_w_gpu.py binds the selected release and has its own row (target-device-audit). At this row's candidate it still rejected target records (run interior-w-gpu-auditor-target); the historical audit passed (interior-w-gpu-auditor-historical).",
     "selected_reference": "11.2",
     "run_exit_codes": {
      "interior-w-gpu-target-hardware": 0,
@@ -1248,7 +1467,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1318,7 +1537,7 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "auditor_dependency": "check_shared_height_vector.py rejects target records for the same v1 binding (run shared-height-vector-auditor-target); follow-up #377.",
+    "auditor_dependency": "Resolved by #377: check_shared_height_vector.py binds the selected release and has its own row (target-device-audit). At this row's candidate it still rejected target records (run shared-height-vector-auditor-target); the historical audit passed (shared-height-vector-auditor-historical).",
     "selected_reference": "11.2",
     "run_exit_codes": {
      "shared-height-vector-target-hardware": 0,
@@ -1338,7 +1557,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1424,7 +1643,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1500,7 +1719,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1563,7 +1782,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,
@@ -1635,7 +1854,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-371/runs.json",
-     "sha256": "873d925e06463461d959929e57a3b153b6705c07401c1c548a520b94a361fe46"
+     "sha256": "730e53ea7d0133bc6fee448420909244bbfaf9a51e8e8f6ade49efb7c751bf31"
     }
    ],
    "triage": null,

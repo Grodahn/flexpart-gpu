@@ -4808,6 +4808,14 @@
           "role": "historical"
         },
         {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/shared_height_oracle.sh",
           "role": "active"
         },
@@ -4843,7 +4851,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
+      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371, and the #188/#190 device-evidence auditors in #377. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
     },
     {
       "id": "MET-INTW-186-V2",
@@ -4885,6 +4893,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/test_met_b_11_2.py",
           "role": "active"
         },
@@ -4921,6 +4937,14 @@
       "successor_of": "MET-INTW-186",
       "planned_consumers": [
         {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "action": "rebind_artifact"
+        },
+        {
           "path": "scripts/interpolation/shared_height_oracle.sh",
           "action": "rebind_artifact"
         },
@@ -4942,6 +4966,18 @@
         }
       ],
       "adopted_consumers": [
+        {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_shared_height_vector.py",
+          "issue": 377
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "issue": 377
+        },
         {
           "path": "scripts/transport/shared_advection_evidence.py",
           "binding": "path",
@@ -7396,11 +7432,11 @@
       "consumers": [
         {
           "path": "scripts/agent_tests.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/agent_validation.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/benchmark_early.py",
@@ -7420,7 +7456,7 @@
         },
         {
           "path": "scripts/corpus/input_equivalence.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/prove_forward_release_mass.py",
@@ -7451,6 +7487,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/corpus/test_retained_original.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/corpus/test_write_corpus_manifest_v1.py",
           "role": "active"
         },
@@ -7460,7 +7500,7 @@
         },
         {
           "path": "scripts/evaluate/test_invariants.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/run-corpus.sh",
@@ -7468,11 +7508,11 @@
         },
         {
           "path": "scripts/test_agent_tests.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_agent_validation.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_benchmark_early.py",
@@ -7491,8 +7531,12 @@
           "role": "historical"
         },
         {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "role": "historical"
+        },
+        {
           "path": "src/bin/corpus-run.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/validation/case/document.rs",
@@ -7525,10 +7569,6 @@
         {
           "path": "tests/config_contract/release_spec.rs",
           "role": "active"
-        },
-        {
-          "path": "scripts/write_oracle_run_manifest.py",
-          "role": "historical"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics.",
@@ -7584,11 +7624,43 @@
       ],
       "consumers": [
         {
+          "path": "scripts/agent_tests.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/agent_validation.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/input_equivalence.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_retained_original.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/evaluate/test_invariants.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_agent_tests.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_agent_validation.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/test_check_corpus_reference_11_2.py",
           "role": "active"
         },
         {
           "path": "scripts/test_oracle_run_manifest.py",
+          "role": "active"
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
           "role": "active"
         },
         {
@@ -7603,7 +7675,7 @@
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics; no oracle-vs-candidate parity gate is versioned (thresholds.json oracle_parity_note).",
       "migration_owner": 324,
       "obligations": [
-        "#326 (#376) rebind the planned predecessor consumers; paired candidate scoring of the successor identity is owned by #379."
+        "#326 (#376) rebind the planned predecessor consumers; #379 selects the successor in corpus-run, the evaluator and the focused paired comparison. Scientific acceptance gates stay with #59."
       ],
       "depends_on": [
         "CORPUS-ADV-001",
@@ -7755,10 +7827,46 @@
       ],
       "adopted_consumers": [
         {
+          "path": "scripts/agent_tests.py",
+          "binding": "path",
+          "effective_path": "scripts/agent_tests.py",
+          "issue": 379
+        },
+        {
+          "path": "scripts/agent_validation.py",
+          "binding": "path",
+          "effective_path": "scripts/agent_validation.py",
+          "issue": 379
+        },
+        {
+          "path": "scripts/corpus/input_equivalence.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/input_equivalence.py",
+          "issue": 379
+        },
+        {
+          "path": "scripts/evaluate/test_invariants.py",
+          "binding": "path",
+          "effective_path": "scripts/evaluate/test_invariants.py",
+          "issue": 379
+        },
+        {
           "path": "scripts/run-corpus.sh",
           "binding": "path",
           "effective_path": "scripts/run-corpus.sh",
           "issue": 376
+        },
+        {
+          "path": "scripts/test_agent_tests.py",
+          "binding": "path",
+          "effective_path": "scripts/test_agent_tests.py",
+          "issue": 379
+        },
+        {
+          "path": "scripts/test_agent_validation.py",
+          "binding": "path",
+          "effective_path": "scripts/test_agent_validation.py",
+          "issue": 379
         },
         {
           "path": "scripts/test_check_corpus_reference_11_2.py",
@@ -7777,6 +7885,12 @@
           "binding": "path",
           "effective_path": "scripts/write_oracle_run_manifest.py",
           "issue": 376
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
+          "binding": "path",
+          "effective_path": "src/bin/corpus-run.rs",
+          "issue": 379
         },
         {
           "path": "src/validation/case/test_support.rs",

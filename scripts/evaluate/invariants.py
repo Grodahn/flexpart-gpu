@@ -548,7 +548,7 @@ def check_mass_closure(ctx, evidence):
                        applicability_reason=reason, threshold=threshold)
     if evidence["kind"] != KIND_PARTICLES:
         return _record(ctx, invariant, BLOCKED, error_id="MASS_LEDGER_UNAVAILABLE",
-                       detail="FLEXPART 11.1 binary output carries no kilogram mass ledger; "
+                       detail="FLEXPART binary output carries no kilogram mass ledger; "
                               "mass-proportional grid sums need a calibration that is not a ledger",
                        applicability_reason=reason, threshold=threshold)
     released = _case_value(ctx, "release.inventory.quantity_kg")

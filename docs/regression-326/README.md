@@ -86,3 +86,29 @@ local format, all-target Clippy (warnings retained), reference inventory,
 physics index, source-anchor, CI-contract and coverage mutation checks pass.
 The required CI backend is Linux Lavapipe; CI evidence remains separate
 from Windows WARP diagnostics.
+
+## MET-A package result (#365)
+
+#365 adopts the four #332 MET-A successors (`MET-INTERP-071-V2`,
+`MET-ACC-075-V2`, `MET-WPROD-080-V2`, `MET-ERA5-OMEGA-257-V2`) in their
+existing consumers. `FLEXPART_GPU_MET_A_REFERENCE=11.2` selects the v2
+contracts, W report, omega decision and 11.2 oracle identities; unset or
+`11.1` replays the unchanged v1 evidence and any other value fails closed.
+The repository's active selection and all comparison policies and
+tolerances are unchanged. Contract v2 writes integral grid sizes, levels and
+indices as JSON floats (`1.0`); consumers accept only exactly integral values,
+so no golden value changes.
+
+`python scripts/check_regression_ledger.py --package 365` passes coverage with
+32 PASS, 9 BLOCKED and 3 OUT_OF_SCOPE rows; the scientific aggregate remains
+NONPASSING. Horizontal, temporal, vertical, accumulation, composition and
+resident device rows pass in both selections on NVIDIA GeForce MX150 Vulkan;
+the eccodes decoder rows pass in a Linux container. Invalid selections fail.
+
+The reproduced #80 `not_equivalent` W verdict (max |dW| 0.057 m/s) is
+OUT_OF_SCOPE as original semantics owned by #73, not a physical PASS. Real-data
+W and the native omega-to-W handoff remain BLOCKED by #32. The protected
+software-WGSL steps, cache audit and `ci-gate.sh` keep replaying 11.1 until a
+CI-executable 11.2 original exists (#327). The ICON-EU time oracle remains on
+11.1 for #321; the ETA-W geometry and member-mapping producers keep their
+historical 11.1 pins (#327).

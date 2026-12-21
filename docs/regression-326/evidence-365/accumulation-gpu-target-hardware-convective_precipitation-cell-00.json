@@ -1,0 +1,148 @@
+{
+  "schema_id": "flexpart-gpu.accumulation-gpu-evidence",
+  "schema_version": 1,
+  "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-00",
+  "field_identity": "convective_precipitation",
+  "oracle_fixture_sha256": "4bf7d901be71210dea9a072069d8551318455b4fe9bace8bcb45b04729517ef1",
+  "source_accumulated_unit": "kilogram_per_square_meter",
+  "derived_amount_unit": "kilogram_per_square_meter",
+  "derived_rate_si_unit": "kilogram_per_square_meter_per_second",
+  "derived_rate_handoff_unit": "millimeter_per_hour",
+  "absolute_tolerance": 1e-6,
+  "relative_tolerance": 1e-6,
+  "intervals": [
+    {
+      "source_index": 0,
+      "source_valid_time_epoch_seconds": 1800,
+      "source_reset_epoch_seconds": 0,
+      "source_accumulated_amount_kg_per_square_meter": 0.25,
+      "interval_start_epoch_seconds": 0,
+      "interval_end_epoch_seconds": 1800,
+      "detected_reset": false,
+      "reset_applied": true,
+      "derived_gpu_amount_kg_per_square_meter": 0.25,
+      "derived_gpu_rate_si": 0.00013888889225199819,
+      "derived_gpu_rate_millimeter_per_hour": 0.5,
+      "oracle_expected_amount_kg_per_square_meter": 0.25,
+      "oracle_expected_rate_millimeter_per_hour": 0.5,
+      "amount_matches_oracle": true,
+      "rate_matches_oracle": true
+    },
+    {
+      "source_index": 1,
+      "source_valid_time_epoch_seconds": 3600,
+      "source_reset_epoch_seconds": 0,
+      "source_accumulated_amount_kg_per_square_meter": 1.0,
+      "interval_start_epoch_seconds": 1800,
+      "interval_end_epoch_seconds": 3600,
+      "detected_reset": false,
+      "reset_applied": false,
+      "derived_gpu_amount_kg_per_square_meter": 0.75,
+      "derived_gpu_rate_si": 0.00041666667675599456,
+      "derived_gpu_rate_millimeter_per_hour": 1.5,
+      "oracle_expected_amount_kg_per_square_meter": 0.75,
+      "oracle_expected_rate_millimeter_per_hour": 1.5,
+      "amount_matches_oracle": true,
+      "rate_matches_oracle": true
+    }
+  ],
+  "amount_evidence": {
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    },
+    "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-00/amount",
+    "candidate": {
+      "implementation_id": "accumulation-interval-reset-gpu-90",
+      "revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "shader_sha256": "5b361fdb8af2f7fe372a5958528d25b525758b5afd68f038ffe914b20c85576e",
+      "input_sha256": "72f31a8250131f8c5de57ddbf3268b262bf85cb92362ccaa69f9f64a6c178740"
+    },
+    "execution": {
+      "status": "passed",
+      "calculation_path": "wgsl_device",
+      "adapter": {
+        "name": "NVIDIA GeForce MX150",
+        "backend": "vulkan",
+        "device_type": "discrete_gpu",
+        "vendor_id": 4318,
+        "device_id": 7312,
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "adapter_class": "hardware_gpu",
+        "software_fallback_requested": false
+      },
+      "failure": null,
+      "skip_reason": null
+    },
+    "oracle": {
+      "implementation_id": "FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "executable_sha256": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "output_sha256": "a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c"
+    },
+    "comparison": {
+      "verdict": "passed",
+      "policy": {
+        "absolute_tolerance": 1e-6,
+        "relative_tolerance": 1e-6
+      },
+      "oracle_value_count": 2,
+      "candidate_value_count": 2,
+      "compared_value_count": 2,
+      "max_absolute_error": 0.0,
+      "max_relative_error": 0.0,
+      "first_failure": null
+    }
+  },
+  "rate_evidence": {
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    },
+    "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-00/rate",
+    "candidate": {
+      "implementation_id": "accumulation-interval-reset-gpu-90",
+      "revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "shader_sha256": "5b361fdb8af2f7fe372a5958528d25b525758b5afd68f038ffe914b20c85576e",
+      "input_sha256": "72f31a8250131f8c5de57ddbf3268b262bf85cb92362ccaa69f9f64a6c178740"
+    },
+    "execution": {
+      "status": "passed",
+      "calculation_path": "wgsl_device",
+      "adapter": {
+        "name": "NVIDIA GeForce MX150",
+        "backend": "vulkan",
+        "device_type": "discrete_gpu",
+        "vendor_id": 4318,
+        "device_id": 7312,
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "adapter_class": "hardware_gpu",
+        "software_fallback_requested": false
+      },
+      "failure": null,
+      "skip_reason": null
+    },
+    "oracle": {
+      "implementation_id": "FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "executable_sha256": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "output_sha256": "ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113"
+    },
+    "comparison": {
+      "verdict": "passed",
+      "policy": {
+        "absolute_tolerance": 1e-6,
+        "relative_tolerance": 1e-6
+      },
+      "oracle_value_count": 2,
+      "candidate_value_count": 2,
+      "compared_value_count": 2,
+      "max_absolute_error": 0.0,
+      "max_relative_error": 0.0,
+      "first_failure": null
+    }
+  },
+  "verdict": "passed"
+}

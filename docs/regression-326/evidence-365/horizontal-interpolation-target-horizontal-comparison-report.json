@@ -1,0 +1,573 @@
+{
+  "contract": "fixtures/interpolation/contract-v2.json",
+  "candidate": "meteorology::horizontal::sample_horizontal[_geographic]",
+  "tolerance_rule": "ABS_TOL 1e-6 + REL_TOL 1e-5 * |oracle|",
+  "verdict": "pass",
+  "failed_rows": 0,
+  "rows": [
+    {
+      "field_identity": "horizontal-interior:arbitrary_scalar",
+      "case_id": "horizontal-interior",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 1.25,
+      "sample_lat_deg": 0.5,
+      "sample_xt": 1.25,
+      "sample_yt": 0.5,
+      "candidate_indices": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "oracle_indices": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "candidate_weights": [
+        0.375,
+        0.125,
+        0.375,
+        0.125
+      ],
+      "oracle_weights": [
+        0.375,
+        0.125,
+        0.375,
+        0.125
+      ],
+      "oracle_value": 230.0,
+      "candidate_value": 230.0,
+      "tolerance": 0.0023010000000000005,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "horizontal-interior:arbitrary_scalar",
+      "case_id": "horizontal-interior",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 2.9,
+      "sample_lat_deg": 2.0,
+      "sample_xt": 2.9,
+      "sample_yt": 2.0,
+      "candidate_indices": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "oracle_indices": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "candidate_weights": [
+        0.10000000000000009,
+        0.8999999999999999,
+        0.0,
+        0.0
+      ],
+      "oracle_weights": [
+        0.09999990463256836,
+        0.9000000953674316,
+        0.0,
+        0.0
+      ],
+      "oracle_value": 410.0,
+      "candidate_value": 410.0,
+      "tolerance": 0.0041010000000000005,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "horizontal-geographic-interior:arbitrary_scalar",
+      "case_id": "horizontal-geographic-interior",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": -2.0,
+        "ylat0_deg": 48.0,
+        "dx_deg": 0.25,
+        "dy_deg": 0.25,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": -1.6875,
+      "sample_lat_deg": 48.125,
+      "sample_xt": 1.25,
+      "sample_yt": 0.5,
+      "candidate_indices": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "oracle_indices": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "candidate_weights": [
+        0.375,
+        0.125,
+        0.375,
+        0.125
+      ],
+      "oracle_weights": [
+        0.375,
+        0.125,
+        0.375,
+        0.125
+      ],
+      "oracle_value": 230.0,
+      "candidate_value": 230.0,
+      "tolerance": 0.0023010000000000005,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "horizontal-geographic-interior:arbitrary_scalar",
+      "case_id": "horizontal-geographic-interior",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": -2.0,
+        "ylat0_deg": 48.0,
+        "dx_deg": 0.25,
+        "dy_deg": 0.25,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": -1.375,
+      "sample_lat_deg": 48.375,
+      "sample_xt": 2.5,
+      "sample_yt": 1.5,
+      "candidate_indices": [
+        2,
+        1,
+        3,
+        2
+      ],
+      "oracle_indices": [
+        2,
+        1,
+        3,
+        2
+      ],
+      "candidate_weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "oracle_weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "oracle_value": 365.0,
+      "candidate_value": 365.0,
+      "tolerance": 0.0036510000000000006,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "horizontal-periodic-wrap:arbitrary_scalar",
+      "case_id": "horizontal-periodic-wrap",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 90.0,
+        "dy_deg": 1.0,
+        "periodic_x": true,
+        "longitude_domain": "zero_to360",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 288.0,
+      "sample_lat_deg": 1.5,
+      "sample_xt": 3.2,
+      "sample_yt": 1.5,
+      "candidate_indices": [
+        3,
+        1,
+        4,
+        2
+      ],
+      "oracle_indices": [
+        3,
+        1,
+        4,
+        2
+      ],
+      "candidate_weights": [
+        0.3999999999999999,
+        0.10000000000000009,
+        0.3999999999999999,
+        0.10000000000000009
+      ],
+      "oracle_weights": [
+        0.3999999761581421,
+        0.10000002384185791,
+        0.3999999761581421,
+        0.10000002384185791
+      ],
+      "oracle_value": 354.9999694824219,
+      "candidate_value": 355.0,
+      "tolerance": 0.003550999694824219,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "horizontal-periodic-wrap:arbitrary_scalar",
+      "case_id": "horizontal-periodic-wrap",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 90.0,
+        "dy_deg": 1.0,
+        "periodic_x": true,
+        "longitude_domain": "zero_to360",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 351.0,
+      "sample_lat_deg": 0.5,
+      "sample_xt": 3.9,
+      "sample_yt": 0.5,
+      "candidate_indices": [
+        3,
+        0,
+        4,
+        1
+      ],
+      "oracle_indices": [
+        3,
+        0,
+        4,
+        1
+      ],
+      "candidate_weights": [
+        0.050000000000000044,
+        0.44999999999999996,
+        0.050000000000000044,
+        0.44999999999999996
+      ],
+      "oracle_weights": [
+        0.04999995231628418,
+        0.4500000476837158,
+        0.04999995231628418,
+        0.4500000476837158
+      ],
+      "oracle_value": 134.99996948242188,
+      "candidate_value": 135.0,
+      "tolerance": 0.0013509996948242189,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "horizontal-periodic-wrap:arbitrary_scalar",
+      "case_id": "horizontal-periodic-wrap",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 90.0,
+        "dy_deg": 1.0,
+        "periodic_x": true,
+        "longitude_domain": "zero_to360",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 36.0,
+      "sample_lat_deg": 2.0,
+      "sample_xt": 0.4,
+      "sample_yt": 2.0,
+      "candidate_indices": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "oracle_indices": [
+        0,
+        2,
+        1,
+        2
+      ],
+      "candidate_weights": [
+        0.6,
+        0.4,
+        0.0,
+        0.0
+      ],
+      "oracle_weights": [
+        0.6000000238418579,
+        0.4000000059604645,
+        0.0,
+        0.0
+      ],
+      "oracle_value": 160.0,
+      "candidate_value": 160.0,
+      "tolerance": 0.001601,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "synthetic-linear:f(x,y)=7+2x+3y",
+      "case_id": "synthetic-linear",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 0.0,
+      "sample_lat_deg": 0.0,
+      "sample_xt": 0.0,
+      "sample_yt": 0.0,
+      "candidate_indices": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "oracle_indices": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "candidate_weights": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "oracle_weights": [
+        1.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "oracle_value": 7.0,
+      "candidate_value": 7.0,
+      "tolerance": 0.000071,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "synthetic-linear:f(x,y)=7+2x+3y",
+      "case_id": "synthetic-linear",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 1.25,
+      "sample_lat_deg": 0.5,
+      "sample_xt": 1.25,
+      "sample_yt": 0.5,
+      "candidate_indices": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "oracle_indices": [
+        1,
+        0,
+        2,
+        1
+      ],
+      "candidate_weights": [
+        0.375,
+        0.125,
+        0.375,
+        0.125
+      ],
+      "oracle_weights": [
+        0.375,
+        0.125,
+        0.375,
+        0.125
+      ],
+      "oracle_value": 11.0,
+      "candidate_value": 11.0,
+      "tolerance": 0.000111,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "synthetic-linear:f(x,y)=7+2x+3y",
+      "case_id": "synthetic-linear",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 2.5,
+      "sample_lat_deg": 1.5,
+      "sample_xt": 2.5,
+      "sample_yt": 1.5,
+      "candidate_indices": [
+        2,
+        1,
+        3,
+        2
+      ],
+      "oracle_indices": [
+        2,
+        1,
+        3,
+        2
+      ],
+      "candidate_weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "oracle_weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "oracle_value": 16.5,
+      "candidate_value": 16.5,
+      "tolerance": 0.00016600000000000002,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "synthetic-linear:f(x,y)=7+2x+3y",
+      "case_id": "synthetic-linear",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 2.9,
+      "sample_lat_deg": 2.0,
+      "sample_xt": 2.9,
+      "sample_yt": 2.0,
+      "candidate_indices": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "oracle_indices": [
+        2,
+        2,
+        3,
+        2
+      ],
+      "candidate_weights": [
+        0.10000000000000009,
+        0.8999999999999999,
+        0.0,
+        0.0
+      ],
+      "oracle_weights": [
+        0.10000000000000009,
+        0.8999999999999999,
+        0.0,
+        0.0
+      ],
+      "oracle_value": 18.8,
+      "candidate_value": 18.799999237060547,
+      "tolerance": 0.000189,
+      "verdict": "pass"
+    },
+    {
+      "field_identity": "synthetic-linear:f(x,y)=7+2x+3y",
+      "case_id": "synthetic-linear",
+      "source_grid": {
+        "nx": 4,
+        "ny": 3,
+        "xlon0_deg": 0.0,
+        "ylat0_deg": 0.0,
+        "dx_deg": 1.0,
+        "dy_deg": 1.0,
+        "periodic_x": false,
+        "longitude_domain": "minus180_to180",
+        "staggering": "cell_center"
+      },
+      "sample_lon_deg": 0.4,
+      "sample_lat_deg": 1.0,
+      "sample_xt": 0.4,
+      "sample_yt": 1.0,
+      "candidate_indices": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "oracle_indices": [
+        0,
+        1,
+        1,
+        2
+      ],
+      "candidate_weights": [
+        0.6,
+        0.4,
+        0.0,
+        0.0
+      ],
+      "oracle_weights": [
+        0.6,
+        0.4,
+        0.0,
+        0.0
+      ],
+      "oracle_value": 10.8,
+      "candidate_value": 10.800000190734863,
+      "tolerance": 0.000109,
+      "verdict": "pass"
+    }
+  ]
+}

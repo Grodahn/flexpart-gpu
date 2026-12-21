@@ -294,7 +294,8 @@ The remaining rows have these owners:
 - The admission of depositing species belongs to the stochastic
   package of #326.
 - `test_generate_fortran_fixtures.py` fails with 10 failures and 2
-  errors, reproduced on unchanged main (#380).
+  errors, reproduced on unchanged main (#380,
+  [follow-up result](#fixture-generator-suite-follow-up-380)).
 
 `check_corpus_stochastic_11_2.py` ran read-only as a consumer of
 `CORPUS-SYNTH-GRIB`. No file of the stochastic, ETEX, restart, MET-B,
@@ -453,8 +454,28 @@ cause is not known; the failed run is kept as a FAIL row.
 | Ensemble statistics | #58 |
 | Canonical candidate path of `corpus-run` | #117 |
 | 11.1-bound CI gate report and paired agent runner | #327 |
-| Stale `test_generate_fortran_fixtures.py` assertions (10 failures, 2 errors) | #380 |
+| Stale `test_generate_fortran_fixtures.py` assertions (10 failures, 2 errors) | #380 ([result](#fixture-generator-suite-follow-up-380)) |
 | Access violation in the multi-case process | #347 |
 
 Compact evidence is in `evidence-385/`. Candidate states and full logs stay
 in the local `target/issue-385/` and are bound by hash.
+
+## Fixture-generator suite follow-up (#380)
+
+`python scripts/corpus/test_generate_fortran_fixtures.py` now exits 0 with 113
+tests, one of them an expected failure (#391). The change is confined to that
+test file. Generator, schema, fixtures and reference selection are unchanged.
+The FAIL rows of #376 and #385 stay as records of their candidate revisions.
+
+| Package | Families of the recorded rows | Result |
+| --- | --- | --- |
+| CORPUS-DET (#376) | ADV-ANA-001, CORPUS-SYNTH-GRIB | Suite passes; ADV-ANA-001 and its 11.2 successor reject invalid input before any write |
+| CORPUS-STOCH (#385) | WIND-002/003, PBL-004/006, DEPO-007/008, REPEAT-009 | Suite passes; the seven registered 11.2 successors reject invalid input before any write. REPEAT-009 has no successor manifest and is covered by the shared suite |
+
+No rejection was lost with schema v2. Eleven of the twelve results came from
+stale assertions or test setup. The twelfth is a validator defect that has
+existed since the test was added: a release exactly on the exclusive upper grid
+boundary is accepted for decimal spacings such as 0.1 degrees (#391). No
+checked-in case is affected. The repair also uncovered the undecided ETEX mini
+`MASS` value (340000 against 340 kg), owned by #392. This is test
+infrastructure evidence and makes no parity claim.

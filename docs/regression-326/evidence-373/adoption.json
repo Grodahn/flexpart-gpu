@@ -1,7 +1,7 @@
 {
  "schema": "flexpart-gpu.m1-adoption.v1",
  "issue": 373,
- "rule": "A consumer is adopted only where its own logic already consumed the #320/#325 11.2 artifacts: imported by an 11.2 driver that evaluated them, or a harness executed on the staged 11.2 outputs with byte-identical compile-time locks (lock-identity-325). Its 11.1 binding stays for explicit replay.",
+ "rule": "A consumer is adopted only where its own logic already consumed the #320/#325 11.2 artifacts: imported by an 11.2 driver that evaluated them, or a harness executed on the staged 11.2 outputs with byte-identical compile-time locks (lock-identity-325). Its 11.1 binding stays for explicit replay. Entries with issue 374 select 11.2 explicitly through FLEXPART_270_REFERENCE in their own code; unset replays 11.1 and any other value fails closed.",
  "adopted": [
   {
    "family": "M1-CASE-277-V2",
@@ -194,6 +194,223 @@
    "consumer": "scripts/corpus/compare_m1_native_geometry.py",
    "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
    "proof": "imported by scripts/corpus/m1_rebaseline_11_2_compare.py, which evaluated the 11.2 bytes in #325"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits the #320 trace, decision, preflight, eta-W, reader and probe-lock bytes through the handoff and reports the #325 input status"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/m1_native_geometry.rs",
+   "effective_path": "src/gpu/meteorology/m1_native_geometry.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits only the #320 support v2 of M1-ERA5-DET-320"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/m1_paired_production.rs",
+   "effective_path": "src/gpu/meteorology/m1_paired_production.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 runs case M1-ERA5-DET-320 with the 11.2 receipts through the production forward driver"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
+   "effective_path": "src/gpu/meteorology/m1_prepared_wind.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 requires the #325 native-geometry comparison to be EQUIVALENT against the #320 support"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 replays the #320 update_xy observations and compares the fixed-scale control with the #325 report"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "effective_path": "scripts/corpus/test_audit_corpus_inputs.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits case 320, the #325 run manifest and its unaccepted INPUT_MISMATCH report"
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "effective_path": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 binds the 11.2 trace, update_xy observations and provenance to one #320 run"
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits the #320 trace, decision, preflight, eta-W, reader and probe-lock bytes through the handoff and reports the #325 input status"
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits the #320 trace, decision, preflight, eta-W, reader and probe-lock bytes through the handoff and reports the #325 input status"
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+   "effective_path": "scripts/corpus/test_m1_oracle_preflight.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 binds the #320 preflight, reader members and shared target, and the #325 initializer replay"
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/interpolation/stage_shared_height_members.py",
+   "effective_path": "scripts/interpolation/stage_shared_height_members.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 stages the members under the #320 eta-W and reader receipts"
+  },
+  {
+   "family": "M1-ATTR-311-V2",
+   "consumer": "scripts/corpus/compare_m1_pressure_correction.py",
+   "effective_path": "scripts/corpus/compare_m1_pressure_correction.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 recomputes the initializer words and all 16512 prepared-wind points from the #320/#325 bytes"
+  },
+  {
+   "family": "M1-ATTR-311-V2",
+   "consumer": "scripts/interpolation/test_attribute_shared_height.py",
+   "effective_path": "scripts/interpolation/test_attribute_shared_height.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 decodes the 11.2 attribution probe and gates the #325 candidate profile"
+  },
+  {
+   "family": "M1-PETT-270-ORIG-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits the #320 trace, decision, preflight, eta-W, reader and probe-lock bytes through the handoff and reports the #325 input status"
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits the #320 trace, decision, preflight, eta-W, reader and probe-lock bytes through the handoff and reports the #325 input status"
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "scripts/corpus/test_m1_wind_decision.py",
+   "effective_path": "scripts/corpus/test_m1_wind_decision.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 applies the original stage and ground contract to the 11.2 traces"
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "effective_path": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 binds the 11.2 trace, update_xy observations and provenance to one #320 run"
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 replays the #320 update_xy observations and compares the fixed-scale control with the #325 report"
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+   "effective_path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 checks regional X geometry on the 11.2 update_xy operands"
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "effective_path": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 binds the 11.2 trace, update_xy observations and provenance to one #320 run"
+  },
+  {
+   "family": "M1-DEV-272-V2",
+   "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+   "effective_path": "scripts/corpus/test_m1_oracle_preflight.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 binds the #320 preflight, reader members and shared target, and the #325 initializer replay"
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 replays the #320 update_xy observations and compares the fixed-scale control with the #325 report"
+  },
+  {
+   "family": "M1-GEOM-293-CMP-V2",
+   "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
+   "effective_path": "src/gpu/meteorology/m1_prepared_wind.rs",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 requires the #325 native-geometry comparison to be EQUIVALENT against the #320 support"
+  },
+  {
+   "family": "M1-WIND-294-CMP-V2",
+   "consumer": "scripts/corpus/compare_m1_pressure_correction.py",
+   "effective_path": "scripts/corpus/compare_m1_pressure_correction.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 recomputes the initializer words and all 16512 prepared-wind points from the #320/#325 bytes"
+  },
+  {
+   "family": "M1-WIND-294-CMP-V2",
+   "consumer": "scripts/corpus/test_m1_prepared_wind.py",
+   "effective_path": "scripts/corpus/test_m1_prepared_wind.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 runs every #294 inventory and limit check on the #325 comparison"
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_pressure_correction.py",
+   "effective_path": "scripts/corpus/compare_m1_pressure_correction.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 recomputes the initializer words and all 16512 prepared-wind points from the #320/#325 bytes"
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "effective_path": "scripts/corpus/test_audit_corpus_inputs.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits case 320, the #325 run manifest and its unaccepted INPUT_MISMATCH report"
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/test_m1_native_geometry.py",
+   "effective_path": "scripts/corpus/test_m1_native_geometry.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 derives the support from the #325 production queries and rechecks all retained points"
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "effective_path": "scripts/corpus/test_m1_paired_production.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 reconstructs all 64 lanes of the #325 device receipt against the 11.2 originals"
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "effective_path": "scripts/corpus/test_audit_corpus_inputs.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 admits case 320, the #325 run manifest and its unaccepted INPUT_MISMATCH report"
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "effective_path": "scripts/corpus/test_m1_paired_production.py",
+   "issue": 374,
+   "proof": "FLEXPART_270_REFERENCE=11.2 reconstructs all 64 lanes of the #325 device receipt against the 11.2 originals"
   }
  ]
 }

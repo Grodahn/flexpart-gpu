@@ -17,6 +17,8 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+#[cfg(test)]
+pub(crate) mod m1;
 pub mod met_a;
 pub mod met_b;
 pub mod met_c;

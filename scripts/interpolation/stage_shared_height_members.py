@@ -1,15 +1,26 @@
-"""Bind #272 device test winds to the same original #264/#266 analyses."""
+"""Bind #272 device test winds to the same original #264/#266 analyses.
+
+``FLEXPART_270_REFERENCE`` selects the reader receipts: the 11.1 #264/#266
+fixtures (unset) or the #320 regeneration on FLEXPART 11.2 (``11.2``).
+"""
 
 import argparse
 from datetime import datetime
 import json
 from pathlib import Path
+import sys
 
 import numpy as np
 
 from stage_shared_height_initializer import CASE, HANDOFF, LEVELS, NX, NY, ROOT, digest
 
+sys.path.insert(0, str(ROOT / "scripts/corpus"))
+import m1_selection
+
 CASES = (CASE, "1994102400", "1994102403")
+READER_11_1 = ROOT / "fixtures/etex/reader-envelope-v1/run-manifest.json"
+REFERENCE_11_2 = ROOT / "fixtures/etex/m1-reference-11.2-v1"
+RECEIPT_KEYS = ("snapshot_sha256", "motion_sha256", "fort15_sha256", "reader_slots_sha256", "shape")
 
 
 def checked(path, expected):
@@ -19,16 +30,34 @@ def checked(path, expected):
     return data
 
 
-def prepare(handoff_path, replay, reader_dir, rain_dir, output, all_reader_confirmed=False):
-    # This is replay plumbing, using the existing #266 decoder and audit.
-    from check_reader_envelope import compare, decode_inputs
+def reader_receipts(reference=None, fixture=REFERENCE_11_2):
+    """Return the eta-W handoff and reader comparison of one release.
 
-    handoff = json.loads(HANDOFF.read_bytes())
-    reader_receipt = ROOT / "fixtures/etex/reader-envelope-v1/run-manifest.json"
-    checked(reader_receipt, handoff["original_reader_manifest_sha256"])
-    reader = json.loads(reader_receipt.with_name("comparison.json").read_bytes())
+    11.1 binds the reader comparison through the #266 run manifest, 11.2 through
+    the #320 handoff, which also proves the pin, the case and the run receipt.
+    """
+    if m1_selection.selected(reference) == m1_selection.TARGET:
+        m1_selection.admit_reference(fixture)
+        handoff = json.loads((fixture / "eta-w/handoff-manifest.json").read_bytes())
+        reader = json.loads(checked(fixture / "reader/comparison.json",
+                                    handoff["original_reader_comparison_sha256"]))
+        if reader["flexpart_reference"] != m1_selection.TARGET:
+            raise ValueError("reader comparison belongs to another release")
+    else:
+        handoff = json.loads(HANDOFF.read_bytes())
+        checked(READER_11_1, handoff["original_reader_manifest_sha256"])
+        reader = json.loads(READER_11_1.with_name("comparison.json").read_bytes())
     if reader["state"] != "PASS" or reader["cases"].keys() != handoff["cases"].keys():
         raise ValueError("unapproved reader scope")
+    return handoff, reader
+
+
+def prepare(handoff_path, replay, reader_dir, rain_dir, output, all_reader_confirmed=False, reference=None):
+    # This is replay plumbing, using the existing #266 decoder and audit.
+    sys.path.insert(0, str(ROOT / "scripts/etex"))
+    from check_reader_envelope import compare, decode_inputs
+
+    handoff, reader = reader_receipts(reference)
     output.mkdir(parents=True, exist_ok=False)
     members = {}
     cases = handoff["cases"] if all_reader_confirmed else CASES
@@ -74,7 +103,7 @@ def prepare(handoff_path, replay, reader_dir, rain_dir, output, all_reader_confi
                                             unit="meter_per_second", values=values.tolist()))
         encoded = json.dumps(snapshot, separators=(",", ":"), allow_nan=False).encode()
         (output / f"{case}.json").write_bytes(encoded)
-        members[case] = dict(receipt, candidate_snapshot_sha256=digest(encoded), sources_sha256=checksums)
+        members[case] = dict({key: receipt[key] for key in RECEIPT_KEYS}, candidate_snapshot_sha256=digest(encoded), sources_sha256=checksums)
     (output / "members.json").write_text(json.dumps(members, indent=2) + "\n", encoding="utf-8")
 
 

@@ -4,7 +4,8 @@
  "schema_version": 1,
  "candidate_revisions": [
   "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
-  "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4"
+  "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
+  "d4acf1445eb048623982f6f3642910106c79ec61"
  ],
  "runs": {
   "ref320-tests": {
@@ -447,6 +448,662 @@
     "path": "fixtures/etex/m1-rebaseline-11.2-v1/candidate/execution.json",
     "sha256": "b1ef39faf602e27acd67029a392df5717c0b188a5fbad2b4a1fb297d77f66aba"
    }
+  },
+  "374-hw-281-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_era5_frozen_original_winds_on_resident_gpu",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-281-11.2.log",
+    "sha256": "b12b4fd15ebfdc71b7e202d63fe01e04b0586d302c54849ed71f4433febb28a8",
+    "bytes": 1678
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::test_era5_frozen_original_winds_on_resident_gpu ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 83.52s"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-hw-281-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_era5_frozen_original_winds_on_resident_gpu",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-281-unset.log",
+    "sha256": "f1147b61dba135523b0c8ce001d829c258000c3508436aeb92a53b85f001164a",
+    "bytes": 1678
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::test_era5_frozen_original_winds_on_resident_gpu ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 82.50s"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-hw-286-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_frozen_petterssen_x_displacement",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-286-11.2.log",
+    "sha256": "7f7bab5adf6f44ec2c002189ee9a8e6650ac14561a5ce1f76a28093cf267af9a",
+    "bytes": 1678
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::transport_top_tests::petterssen_x_tests::hardware::test_m1_frozen_petterssen_x_displacement ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 12.78s"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-hw-286-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_frozen_petterssen_x_displacement",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-286-unset.log",
+    "sha256": "08e5f21e0f2c773837bed64594c886d4c4a458f974aecd9c212438e6962d36c3",
+    "bytes": 1678
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::transport_top_tests::petterssen_x_tests::hardware::test_m1_frozen_petterssen_x_displacement ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 12.00s"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-hw-288-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_paired_production_trajectory",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-288-11.2.log",
+    "sha256": "c1b80516cb00ed4004e999baab9e7d349686062eb4da606f652d1394f49c7ec1",
+    "bytes": 1690
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::m1_paired_production::test_m1_paired_production_trajectory ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 111.87s"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-hw-288-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_paired_production_trajectory",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-288-unset.log",
+    "sha256": "7a6409cc64d427e5e11d5a0c678390bde3219763f52fdb7262f842eb7640ef4e",
+    "bytes": 1689
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::m1_paired_production::test_m1_paired_production_trajectory ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 83.52s"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-hw-293-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_native_geometry_observation",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-293-11.2.log",
+    "sha256": "78337c3d1a257c4dc715631fbc74e21154d28d147b21187e4741f86cea718a27",
+    "bytes": 1686
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::m1_native_geometry::test_m1_native_geometry_observation ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 50.02s"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-hw-293-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_native_geometry_observation",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-293-unset.log",
+    "sha256": "75c7cbfdc745d68a2b9e22358aedc2aca6744299a37ae7ba5cdc63d810a6a83d",
+    "bytes": 1686
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::m1_native_geometry::test_m1_native_geometry_observation ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 50.10s"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-hw-294-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_prepared_wind_observation",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-294-11.2.log",
+    "sha256": "5242c63dc167c4a8e6d2ac2c645631d7abf96c08ebfc04970bbac100341be0ef",
+    "bytes": 1682
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::m1_prepared_wind::test_m1_prepared_wind_observation ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 50.20s"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-hw-294-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- --include-ignored --nocapture --test-threads=1 test_m1_prepared_wind_observation",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/hw-294-unset.log",
+    "sha256": "a938b98d3dd68d4a5a6d3bb0208177188eb86b597b338095fe35dce379dc71d6",
+    "bytes": 1682
+   },
+   "output_tail": [
+    "Running unittests src\\lib.rs (target\\debug\\deps\\flexpart_gpu-d6f057c5fffe9ddd.exe)",
+    "running 1 test",
+    "test gpu::meteorology::advection_production_tests::era5_forward_tests::era5_frozen_wind_tests::m1_prepared_wind::test_m1_prepared_wind_observation ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 570 filtered out; finished in 50.05s"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-invalid-selection": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_paired_production.py",
+   "exit_code": 1,
+   "selected_reference": null,
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/invalid-selection.log",
+    "sha256": "cb7a54d1feb92a5c39cde418a0fd035fce4692c606c831e103d0c744fca7e6b7",
+    "bytes": 1667
+   },
+   "output_tail": [
+    "ValueError: unsupported FLEXPART_270_REFERENCE selection ''; expected 11.1 or 11.2",
+    "----------------------------------------------------------------------",
+    "Ran 13 tests in 1.321s",
+    "FAILED (errors=1)"
+   ],
+   "note": "Expected failure: an empty selection is rejected instead of falling back to 11.1."
+  },
+  "374-pressure-correction-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/compare_m1_pressure_correction.py --output target/374/pc",
+   "exit_code": 3,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/pressure-correction-11.2.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+   },
+   "output_tail": [],
+   "note": "Exit 3 is the recorded INPUT_MISMATCH decision (#312/#313), not an execution failure."
+  },
+  "374-py-test_attribute_shared_height-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/interpolation/test_attribute_shared_height.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_attribute_shared_height-11.2.log",
+    "sha256": "c2d694eabfe566fe05e2e7eb47eb37f2fc56dee38024a34a8cbc802cfe08297e",
+    "bytes": 114
+   },
+   "output_tail": [
+    "..........",
+    "----------------------------------------------------------------------",
+    "Ran 10 tests in 1.569s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_attribute_shared_height-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/interpolation/test_attribute_shared_height.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_attribute_shared_height-unset.log",
+    "sha256": "1858c1a08d7e7d5896e2238b8e2c34bdc881cbf7422624cb9b35d437fe6318ab",
+    "bytes": 114
+   },
+   "output_tail": [
+    "..........",
+    "----------------------------------------------------------------------",
+    "Ran 10 tests in 1.115s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_audit_corpus_inputs-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_audit_corpus_inputs.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_audit_corpus_inputs-11.2.log",
+    "sha256": "5f00c45ec576916948af5288a0ce12587f9b5b953387af361567a110b431eee4",
+    "bytes": 14330
+   },
+   "output_tail": [
+    "PASS ARBITRARY-REPEAT-123/seed_002.json Philox derivation",
+    "PASS ARBITRARY-REPEAT-123/seed_002.json Philox counter",
+    "PASS ARBITRARY-REPEAT-123 seed indices cover declared ensemble",
+    "PASS ARBITRARY-REPEAT-123 reuse derivation shares one Philox identity"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_audit_corpus_inputs-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_audit_corpus_inputs.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_audit_corpus_inputs-unset.log",
+    "sha256": "9a3600a52df4e5752801ae3fd03717b51d8cf303da80606ef54be9b2b5d222cf",
+    "bytes": 14330
+   },
+   "output_tail": [
+    "PASS ARBITRARY-REPEAT-123/seed_002.json Philox derivation",
+    "PASS ARBITRARY-REPEAT-123/seed_002.json Philox counter",
+    "PASS ARBITRARY-REPEAT-123 seed indices cover declared ensemble",
+    "PASS ARBITRARY-REPEAT-123 reuse derivation shares one Philox identity"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_compare_m1_pressure_correction-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_compare_m1_pressure_correction.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_compare_m1_pressure_correction-11.2.log",
+    "sha256": "db84933bee78dc0caf6a03760367caa875fea3984dcebc81d8a2afc9347197fe",
+    "bytes": 107
+   },
+   "output_tail": [
+    "....",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 1.764s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_compare_m1_pressure_correction-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_compare_m1_pressure_correction.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_compare_m1_pressure_correction-unset.log",
+    "sha256": "00c85b3fde731467e79aeefaf51680ecfe851ed71eda06f4133617f6a1c03d90",
+    "bytes": 107
+   },
+   "output_tail": [
+    "....",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 1.324s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_m1_native_geometry-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_native_geometry.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_native_geometry-11.2.log",
+    "sha256": "2728539b30ec59714a309decfea287692103eca59d4e6a491722709c288072a9",
+    "bytes": 114
+   },
+   "output_tail": [
+    "..........",
+    "----------------------------------------------------------------------",
+    "Ran 10 tests in 2.850s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_m1_native_geometry-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_native_geometry.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_native_geometry-unset.log",
+    "sha256": "39b9b189fd1bc8132cbf7176de5b9d056d620b4fa570c755f812933d8267d580",
+    "bytes": 114
+   },
+   "output_tail": [
+    "..........",
+    "----------------------------------------------------------------------",
+    "Ran 10 tests in 2.184s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_m1_oracle_preflight-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_oracle_preflight.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_oracle_preflight-11.2.log",
+    "sha256": "50f5083b73aeb172132cadde39777ee7bbf62f91918df1161ac04f2a45b42b91",
+    "bytes": 110
+   },
+   "output_tail": [
+    ".......",
+    "----------------------------------------------------------------------",
+    "Ran 7 tests in 1.590s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_m1_oracle_preflight-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_oracle_preflight.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_oracle_preflight-unset.log",
+    "sha256": "ee7d296da1cf3e48540e5c588669d0a46d4264b46f6c04b51e6b955017f6257f",
+    "bytes": 110
+   },
+   "output_tail": [
+    ".......",
+    "----------------------------------------------------------------------",
+    "Ran 7 tests in 0.896s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_m1_paired_production-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_paired_production.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_paired_production-11.2.log",
+    "sha256": "5459007c8d1d795385b02c88e83f9d0e01b249eb6f7f2a42c8969e6654358eef",
+    "bytes": 117
+   },
+   "output_tail": [
+    ".............",
+    "----------------------------------------------------------------------",
+    "Ran 13 tests in 2.044s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_m1_paired_production-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_paired_production.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_paired_production-unset.log",
+    "sha256": "d6524cf131f23d44043443457da17781f938319ecaa0dd8916a9f7aa9328b35d",
+    "bytes": 117
+   },
+   "output_tail": [
+    ".............",
+    "----------------------------------------------------------------------",
+    "Ran 13 tests in 1.395s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_m1_prepared_wind-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_prepared_wind.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_prepared_wind-11.2.log",
+    "sha256": "ec31d89c5662879a9259b509a813e9d6582fbb1a3cad0335edcf3a804c5578bc",
+    "bytes": 117
+   },
+   "output_tail": [
+    ".............",
+    "----------------------------------------------------------------------",
+    "Ran 13 tests in 2.154s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_m1_prepared_wind-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_prepared_wind.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_prepared_wind-unset.log",
+    "sha256": "74d83b036810a5d5847ba836fbbe5d6c3f85907777f3e01b3df6daf3b885c3cb",
+    "bytes": 117
+   },
+   "output_tail": [
+    ".............",
+    "----------------------------------------------------------------------",
+    "Ran 13 tests in 1.655s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_m1_selection-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_selection.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_selection-11.2.log",
+    "sha256": "6e25f669ad83f650006911c56d5c1fa6462314bfffaa71e94a517e6bdc3d3ad1",
+    "bytes": 108
+   },
+   "output_tail": [
+    ".....",
+    "----------------------------------------------------------------------",
+    "Ran 5 tests in 3.250s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_m1_selection-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_selection.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_selection-unset.log",
+    "sha256": "c033e4a9d36573a972ac397ba8d4427632a959d1a475bdb3d1ce4b0f1df39f53",
+    "bytes": 108
+   },
+   "output_tail": [
+    ".....",
+    "----------------------------------------------------------------------",
+    "Ran 5 tests in 2.555s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_m1_wind_decision-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_wind_decision.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_wind_decision-11.2.log",
+    "sha256": "1e14e852b7a34f49801541c7e5eea99f915030e6eb918bace13893bcfb221110",
+    "bytes": 109
+   },
+   "output_tail": [
+    "......",
+    "----------------------------------------------------------------------",
+    "Ran 6 tests in 0.625s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_m1_wind_decision-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_wind_decision.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_m1_wind_decision-unset.log",
+    "sha256": "0ecba38904a38e83b7f9b65f1df41c421fc22efc53f31947e393cd31a90ce0cc",
+    "bytes": 109
+   },
+   "output_tail": [
+    "......",
+    "----------------------------------------------------------------------",
+    "Ran 6 tests in 0.389s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-py-test_stage_shared_height_members-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/interpolation/test_stage_shared_height_members.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_stage_shared_height_members-11.2.log",
+    "sha256": "c6da98fc95796b5405ddb6d50fb3207b2a797a48d54d221a0d988f48db85dad3",
+    "bytes": 107
+   },
+   "output_tail": [
+    "....",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 1.460s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-py-test_stage_shared_height_members-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/interpolation/test_stage_shared_height_members.py",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/py-test_stage_shared_height_members-unset.log",
+    "sha256": "4164d8958f333d0065b11a97b4c3ad4d092c6d90723b6c9c87636d1219115598",
+    "bytes": 107
+   },
+   "output_tail": [
+    "....",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 1.079s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-rebaseline-tests-374": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_rebaseline_m1_11_2.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/rebaseline-tests-374.log",
+    "sha256": "0118f9d85644e247fcd599ebe5625178434877358cb144ebf388b91125603d2b",
+    "bytes": 180
+   },
+   "output_tail": [
+    "----------------------------------------------------------------------",
+    "Ran 14 tests in 1.598s",
+    "OK",
+    "{\"state\": \"VERIFIED\", \"input_equivalence\": \"INPUT_MISMATCH\"}"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-ref320-tests-374": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/corpus/test_m1_reference_11_2.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/ref320-tests-374.log",
+    "sha256": "9096bbd7cd6946314027b969fc29a082d0467acbc5c9685e3d32e750b69b4b65",
+    "bytes": 112
+   },
+   "output_tail": [
+    ".........",
+    "----------------------------------------------------------------------",
+    "Ran 9 tests in 2.700s",
+    "OK"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-rust-offline-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- m1_ petterssen_x frozen_originals regional_x reference:: --skip test_m1_paired_production_trajectory --skip test_m1_frozen_petterssen_x_displacement",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/rust-offline-11.2.log",
+    "sha256": "2edee79fa30fb9ca2af3a6469a4558ab761b088a3d5cc58eb1964799c25f3aaa",
+    "bytes": 5870
+   },
+   "output_tail": [
+    "test gpu::meteorology::advection_production_tests::transport_top_tests::petterssen_x_tests::test_m1_x_rejects_mixed_or_changed_release_receipts ... ok",
+    "test gpu::meteorology::advection_production_tests::transport_top_tests::test_m1_deterministic_ground_control ... ok",
+    "test gpu::meteorology::advection_production_tests::deterministic_forward_tests::regional_x_tests::test_deterministic_forward_regional_x_stage_latitudes_per_lane ... ok",
+    "test result: ok. 36 passed; 0 failed; 2 ignored; 0 measured; 533 filtered out; finished in 5.24s"
+   ],
+   "note": "FLEXPART_270_REFERENCE=11.2."
+  },
+  "374-rust-offline-unset": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "cargo test --locked --features era5-petterssen-replay --lib -- m1_ petterssen_x frozen_originals regional_x reference:: --skip test_m1_paired_production_trajectory --skip test_m1_frozen_petterssen_x_displacement",
+   "exit_code": 0,
+   "selected_reference": "11.1",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/rust-offline-unset.log",
+    "sha256": "841c64e3f2bbe6d93109f7a1f00e406ef9e6b44bd47f0f7850e222103302e981",
+    "bytes": 5870
+   },
+   "output_tail": [
+    "test gpu::meteorology::advection_production_tests::transport_top_tests::petterssen_x_tests::test_m1_x_rejects_mixed_or_changed_release_receipts ... ok",
+    "test gpu::meteorology::advection_production_tests::transport_top_tests::test_m1_deterministic_ground_control ... ok",
+    "test gpu::meteorology::advection_production_tests::deterministic_forward_tests::regional_x_tests::test_deterministic_forward_regional_x_stage_latitudes_per_lane ... ok",
+    "test result: ok. 36 passed; 0 failed; 2 ignored; 0 measured; 533 filtered out; finished in 5.38s"
+   ],
+   "note": "FLEXPART_270_REFERENCE unset: historical 11.1 default."
+  },
+  "374-staging-11.2": {
+   "candidate_revision": "d4acf1445eb048623982f6f3642910106c79ec61",
+   "command": "python scripts/interpolation/stage_shared_height_members.py $FLEXPART_DATA_ROOT/Target/issue-374/handoff $FLEXPART_DATA_ROOT/Target/issue-266/vertical-replay $FLEXPART_DATA_ROOT/Target/issue-266/reader-review-4 $FLEXPART_DATA_ROOT/Target/issue-266/rain-review-4 $FLEXPART_DATA_ROOT/Target/issue-374/members-11.2 --all-reader-confirmed",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-374/runs/staging-11.2.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+   },
+   "output_tail": [],
+   "note": "Members staged from the local #264/#266 bytes under the #320 receipts; members.json equals the 11.1 staging (b0ddfe68…4240). No ERA5 retrieval."
   }
  }
 }

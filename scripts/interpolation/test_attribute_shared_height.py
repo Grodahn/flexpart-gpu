@@ -1,9 +1,87 @@
 #!/usr/bin/env python3
 """Exercise the #311 evidence gates against coherent and corrupted profiles."""
 import copy
+from pathlib import Path
+import struct
+import sys
 import unittest
 
 import attribute_shared_height as attribution
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "corpus"))
+import m1_selection
+
+REFERENCE_11_2 = attribution.FIXTURES / "etex/m1-reference-11.2-v1"
+REBASELINE_11_2 = attribution.FIXTURES / "etex/m1-rebaseline-11.2-v1"
+
+
+def original_words(reference=None):
+    """Target and full-level pressure words of the original attribution probe of one release."""
+    if m1_selection.selected(reference) == m1_selection.TARGET:
+        m1_selection.admit_reference(REFERENCE_11_2)
+        directory = REFERENCE_11_2 / "attribution"
+        raw = (directory / "original.f32").read_bytes()
+        identity = attribution.read(directory / "identity.json")
+        attribution.require(identity["outputs_identical"] is True
+                            and identity["pristine_output_sha256"] == identity["instrumented_output_sha256"]
+                            == attribution.digest(raw), "trace changes the 11.2 original output bits")
+        _, source, trace = attribution.decode_original(raw, (directory / "trace.txt").read_text())
+        return source["target"], source["pressure"], trace
+    report = attribution.read(attribution.FIXTURES / "interpolation/shared-height-attribution-v1/report.json")
+    attribution.require(report["original_revision"] == m1_selection.pinned_commit("11.1"), "#311 original pin")
+    rows = report["heights"]
+    return (tuple(r["original_native_bits"]["target"] for r in rows),
+            tuple(r["original_native_bits"]["pressure"] for r in rows), [r["original_operands_bits"] for r in rows])
+
+
+class SelectedReferenceTests(unittest.TestCase):
+    """The attribution gates run on the originals of one explicit release (#374)."""
+
+    def check(self, reference=None):
+        target, pressure, trace = original_words(reference)
+        self.assertEqual((len(target), len(pressure), len(trace)), (attribution.LEVELS,) * 3)
+        self.assertEqual(target[0], 0)
+        self.assertEqual([row["pressure"] for row in trace[1:]], list(pressure[1:]))
+        return target, pressure, trace
+
+    def target_candidate(self):
+        m1_selection.admit_rebaseline(REBASELINE_11_2, REFERENCE_11_2)
+        return [attribution.read(REBASELINE_11_2 / "candidate" / name) for name in (
+            "initializer-272-observation.json", "initializer-272.json", "wind-294-candidate.json")]
+
+    def test_selected_reference_has_a_complete_original_profile(self):
+        self.check()
+
+    def test_each_reference_has_the_same_original_words(self):
+        self.assertEqual(*(self.check(reference) for reference in m1_selection.RELEASES))
+
+    def test_11_2_candidate_passes_the_gates_with_the_314_pressure_words(self):
+        target, pressure, _ = self.check("11.2")
+        observation, baseline, wind = self.target_candidate()
+        rows, _ = attribution.candidate_observation(
+            observation, baseline, baseline, {"candidate": wind}, refreshed=True,
+            pin=m1_selection.pinned_commit("11.2"))
+        self.assertEqual([row["level"][3] for row in rows[1:]], list(pressure[1:]))
+        residuals = [attribution.value(row["device_height_bits"]) - attribution.value(word)
+                     for row, word in zip(rows, target, strict=True)]
+        recorded = attribution.read(REBASELINE_11_2 / "comparison/initializer-325.json")
+        self.assertEqual(sum(r != 0 for r in residuals), recorded["differing_height_words"])
+        self.assertEqual(max(map(abs, residuals)), recorded["max_abs_error"])
+
+    def test_mixed_release_and_changed_words_fail_closed(self):
+        observation, baseline, wind = self.target_candidate()
+        with self.assertRaisesRegex(ValueError, "invalid GPU or oracle status"):
+            attribution.candidate_observation(observation, baseline, baseline, {"candidate": wind}, refreshed=True)
+        raw = bytearray((REFERENCE_11_2 / "attribution/original.f32").read_bytes())
+        raw[-4:] = struct.pack("<f", 1.0)
+        trace = (REFERENCE_11_2 / "attribution/trace.txt").read_text()
+        with self.assertRaisesRegex(ValueError, "original target or datum"):
+            attribution.decode_original(bytes(raw), trace)
+        with self.assertRaisesRegex(ValueError, "incomplete original trace"):
+            attribution.decode_original(bytes((REFERENCE_11_2 / "attribution/original.f32").read_bytes()),
+                                        "\n".join(trace.splitlines()[:-1]))
+        with self.assertRaisesRegex(ValueError, "unsupported"):
+            original_words("11.0")
 
 
 class SharedHeightAttributionTests(unittest.TestCase):

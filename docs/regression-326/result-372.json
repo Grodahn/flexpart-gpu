@@ -1,0 +1,1533 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-ledger",
+  "version": 1
+ },
+ "campaign": 326,
+ "issue": 372,
+ "candidate_revisions": [
+  "75182d3d687e93a6a08b1d510dad15e5a1bae321"
+ ],
+ "plan_sha256": "9c59a0ead52795e4efc7cc89316fb7d66f767e13c764811833116067b94bbf86",
+ "run_summary": {
+  "path": "docs/regression-326/evidence-372/runs.json",
+  "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+ },
+ "rows": [
+  {
+   "family": "MET-PRECIP-MAP-202-V2",
+   "consumer": "scripts/precipitation/darain_member_oracle.py",
+   "check": "target-chain-before-write",
+   "level": "source_contract",
+   "policy": "11.2 selection proves the #334 confirmation keeps the consumed #202 decision and decoded rows in force before writing; the #207 oracle bytes are unchanged; invalid selection fails before any input is read",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+     "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+      "sha256": "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+      "sha256": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+      "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "target-chain-producers": 0,
+     "met-c-python-controls": 0,
+     "invalid-selection-darain-producer": 0
+    },
+    "written_bytes_changed": false,
+    "producer_reexecuted": false,
+    "note": "No regeneration (#372 stop rule): the producer was not re-executed; its 11.2 precondition and fail-closed selection were executed."
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "target-chain-producers",
+    "met-c-python-controls",
+    "invalid-selection-darain-producer"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 python scripts/precipitation/test_met_c_reference.py"
+  },
+  {
+   "family": "MET-PRECIP-MAP-202-V2",
+   "consumer": "scripts/precipitation/grib_packing_decision.py",
+   "check": "target-chain-before-write",
+   "level": "source_contract",
+   "policy": "11.2 selection proves the #334 confirmation chain and the 11.2 reader-clip crosswalk before building; the frozen #216 decision is never rewritten; invalid selection fails closed",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+     "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+      "sha256": "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+      "sha256": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+      "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "target-chain-producers": 0,
+     "met-c-python-controls": 0,
+     "invalid-selection-packing-producer": 0
+    },
+    "reader_clip_crosswalk_11_2": "src/windfields_mod.f90:2152-2173",
+    "windfields_mod_blob_11_2": "2bcb60895dabd2aa4cdc416927005f55504d212d",
+    "written_bytes_changed": false,
+    "producer_reexecuted": false
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "target-chain-producers",
+    "met-c-python-controls",
+    "invalid-selection-packing-producer"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 python scripts/precipitation/test_met_c_reference.py"
+  },
+  {
+   "family": "MET-PRECIP-MAP-202-V2",
+   "consumer": "tests/grib_packing_decision.rs",
+   "check": "offline-lock-both-selections",
+   "level": "source_contract",
+   "policy": "#216 lock re-derived from the committed GRIB1 bytes with exact dyadic arithmetic; under 11.2 the consumed #202 rows bind only through the #334 confirmation and must equal 11.1",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+     "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+      "sha256": "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+      "sha256": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+      "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib_packing_decision-target": 0,
+     "grib_packing_decision-historical": 0
+    },
+    "tests_per_selection": 11
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib_packing_decision-target",
+    "grib_packing_decision-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 cargo test --test grib_packing_decision -- --test-threads=1"
+  },
+  {
+   "family": "MET-PRECIP-MAP-202-V2",
+   "consumer": "tests/precipitation_member_mapping.rs",
+   "check": "offline-lock-both-selections",
+   "level": "source_contract",
+   "policy": "Exact #202 numpf=1 member mapping and decision vocabulary; 11.2 decoded rows equal 11.1; #71 policy |candidate - original| <= 1e-6 + 1e-5 * |original|",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+     "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+      "sha256": "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+      "sha256": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd"
+     },
+     {
+      "path": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+      "sha256": "dd3a614d140331fc0468f344c9e21c6b335361ac2bacd97bfd8b28eda130972f"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "precipitation_member_mapping-target": 0,
+     "precipitation_member_mapping-historical": 0
+    },
+    "tests_per_selection": 15
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "precipitation_member_mapping-target",
+    "precipitation_member_mapping-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 cargo test --test precipitation_member_mapping -- --test-threads=1"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "tests/precipitation_temporal_gpu.rs",
+   "check": "hardware-genuine-temporal",
+   "level": "production_path",
+   "policy": "Genuine #202 GRIB -> #90 -> #207 -> #87 -> #119 in one submission; 1176 LSP/CP rates against the selected interpol_rain original; #71 policy |candidate - original| <= 1e-6 + 1e-5 * |original|; fatal status 0",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "compared_value_count": 1176,
+    "max_absolute_error": 1.9073486328125e-06,
+    "max_relative_error": 0.0234375,
+    "first_failure": null,
+    "oracle": {
+     "executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+     "implementation_id": "FLEXPART-11.2 interpol_rain numpf=1",
+     "output_sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad",
+     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "status": 0,
+    "verdict": "passed",
+    "historical_replay": {
+     "selected_reference": "11.1",
+     "compared_value_count": 1176,
+     "max_absolute_error": 1.9073486328125e-06,
+     "max_relative_error": 0.0234375,
+     "first_failure": null,
+     "oracle": {
+      "executable_sha256": "bf3b403b3dbb22c2f718535922aee91a1f21a0750f3cbeb84c495f4d3e10036e",
+      "implementation_id": "FLEXPART-11.1 interpol_rain numpf=1",
+      "output_sha256": "8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488",
+      "revision": "c70586c2b7f5258850705325881c61f557ea9bd8"
+     },
+     "status": 0,
+     "verdict": "passed"
+    },
+    "run_exit_codes": {
+     "temporal-gpu-target-hardware": 0,
+     "temporal-audit-target-hardware": 0,
+     "temporal-gpu-historical-hardware": 0,
+     "temporal-audit-historical-hardware": 0,
+     "invalid-selection-temporal-gpu": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/temporal-gpu-target-hardware-summary.json",
+     "sha256": "c80c63aa5b8c597a5f1b779dfdd9a1b77ac8e7b2b6677642dddedb3911bb54a0"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/temporal-gpu-historical-hardware-summary.json",
+     "sha256": "7a4139330d45b7c0770d29e7e196f1a70d36b56401c9db53ea96c55c6428d022"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "temporal-gpu-target-hardware",
+    "temporal-audit-target-hardware",
+    "temporal-gpu-historical-hardware",
+    "temporal-audit-historical-hardware",
+    "invalid-selection-temporal-gpu"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test precipitation_temporal_gpu -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "tests/precipitation_temporal_gpu.rs",
+   "check": "issue-306-lib-regression",
+   "level": "isolated_gpu",
+   "policy": "#119 kernel lib regression test_precipitation_temporal_original_arithmetic_and_fatal_status: 10 golden lanes under the #119/#71 policy adopted by #370; fatal status and NaN publication exact",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "lib-306-hardware-repeat-1": 0,
+     "lib-306-hardware-repeat-2": 0,
+     "lib-306-hardware-repeat-3": 0,
+     "lib-306-software": 0,
+     "gpu-preflight-hardware": 0,
+     "gpu-preflight-software": 0
+    },
+    "hardware_repeats_passed": 3,
+    "software_wgsl_passed": 1,
+    "software_adapter": {
+     "name": "Microsoft Basic Render Driver",
+     "backend": "dx12",
+     "device_type": "cpu",
+     "vendor_id": 5140,
+     "device_id": 140,
+     "driver": "10.0.26100.10248",
+     "driver_info": "",
+     "adapter_class": "software_wgsl",
+     "software_fallback_requested": true
+    },
+    "executed_target": "cargo test --lib test_precipitation_temporal_original_arithmetic_and_fatal_status",
+    "policy_source": "#370 (merged a3e5f14): 10 golden lanes via member_matches_oracle (#71 policy)",
+    "note": "Kernel-level unit regression of the #119 kernel that this device gate composes; adapter identity from gpu-preflight in the same session."
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/gpu-preflight-hardware.json",
+     "sha256": "766ba6f7e619b05485e6f6d5b95cd2804cf482201d5264030cf548c771c9f8e2"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/gpu-preflight-software.json",
+     "sha256": "4b5b6f176ec4ddb3a439d73d1a84827617e455667232b67236c36dcbb0bf600b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "lib-306-hardware-repeat-1",
+    "lib-306-hardware-repeat-2",
+    "lib-306-hardware-repeat-3",
+    "lib-306-software",
+    "gpu-preflight-hardware",
+    "gpu-preflight-software"
+   ],
+   "reproduce": "WGPU_BACKEND=vulkan cargo test --lib test_precipitation_temporal_original_arithmetic_and_fatal_status -- --nocapture --test-threads=1",
+   "adapter": {
+    "name": "NVIDIA GeForce MX150",
+    "backend": "vulkan",
+    "device_type": "discrete_gpu",
+    "vendor_id": 4318,
+    "device_id": 7312,
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "adapter_class": "hardware_gpu",
+    "software_fallback_requested": false
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "tests/precipitation_temporal_gpu.rs",
+   "check": "issue-306-attribution",
+   "level": "isolated_gpu",
+   "policy": "#306 attribution: first differing device operation measured by one-factor probes; reproduction record with bits, ULP and repeats",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "OUT_OF_SCOPE",
+   "metrics": {
+    "satisfied_by_370": [
+     "Repair: #119/#71 policy adopted, hardware and software pass",
+     "Establish authority: #119 owns the kernel; #334 v2 rows equal v1, so the authority holds for 11.2"
+    ],
+    "open": [
+     "Reproduce: raw input/query/weight bits, signed residual, ULP and repeat observations of the original 1.4999999 vs 1.5 mismatch are not retained as a machine-readable record",
+     "Attribute: no on-device one-factor probe measured the first differing operation; the WGSL 2.5 ULP division bound is a hypothesis"
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": {
+    "classification": "numerical_contract",
+    "first_stage": "#306 attribution probe",
+    "reason": "The test repair (#370) passes, but the #306 reproduction record and the measured first differing device operation remain open; this package does not run attribution probes.",
+    "owner_issue": 306
+   },
+   "run_ids": [
+    "lib-306-hardware-repeat-1"
+   ],
+   "reproduce": "gh issue view 306"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "tests/precipitation_resident_gpu.rs",
+   "check": "hardware-resident",
+   "level": "production_path",
+   "policy": "Pair-shared resident #227 sampling of 49 steps x 12 lanes against the selected interpol_rain original; #71 policy |candidate - original| <= 1e-6 + 1e-5 * |original|; one encoder and one submission",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "compared_value_count": 1176,
+    "max_absolute_error": 1.9073486328125e-06,
+    "max_relative_error": 0.0234375,
+    "first_failure": null,
+    "oracle": {
+     "executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+     "implementation_id": "FLEXPART-11.2 interpol_rain numpf=1",
+     "output_sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad",
+     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "status": 0,
+    "verdict": "passed",
+    "historical_replay": {
+     "selected_reference": "11.1",
+     "compared_value_count": 1176,
+     "max_absolute_error": 1.9073486328125e-06,
+     "max_relative_error": 0.0234375,
+     "first_failure": null,
+     "oracle": {
+      "executable_sha256": "bf3b403b3dbb22c2f718535922aee91a1f21a0750f3cbeb84c495f4d3e10036e",
+      "implementation_id": "FLEXPART-11.1 interpol_rain numpf=1",
+      "output_sha256": "8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488",
+      "revision": "c70586c2b7f5258850705325881c61f557ea9bd8"
+     },
+     "status": 0,
+     "verdict": "passed"
+    },
+    "run_exit_codes": {
+     "resident-gpu-target-hardware": 0,
+     "resident-audit-target-hardware": 0,
+     "resident-gpu-historical-hardware": 0,
+     "resident-audit-historical-hardware": 0,
+     "invalid-selection-temporal-gpu": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/resident-gpu-target-hardware-summary.json",
+     "sha256": "6c9c27bbd59d19de3fea380daaee93258d64c8334794a802e8d81d43e85cbecb"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/resident-gpu-historical-hardware-summary.json",
+     "sha256": "8beb96aa00820e2fc71096c00e5ba109ce537a87ef081c96418b1bd072643a7d"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "resident-gpu-target-hardware",
+    "resident-audit-target-hardware",
+    "resident-gpu-historical-hardware",
+    "resident-audit-historical-hardware",
+    "invalid-selection-temporal-gpu"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test precipitation_resident_gpu -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "audit-target-reports",
+   "level": "paired_original",
+   "policy": "Offline audit recomputes every temporal and resident row from the selected original fixture, its pins and executable identity; #71 policy |candidate - original| <= 1e-6 + 1e-5 * |original|",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "temporal-audit-target-hardware": 0,
+     "resident-audit-target-hardware": 0,
+     "temporal-audit-historical-hardware": 0,
+     "resident-audit-historical-hardware": 0,
+     "invalid-selection-replay-audit": 0
+    },
+    "temporal_rows": 588,
+    "resident_steps": 49
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/temporal-gpu-target-hardware-summary.json",
+     "sha256": "c80c63aa5b8c597a5f1b779dfdd9a1b77ac8e7b2b6677642dddedb3911bb54a0"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/resident-gpu-target-hardware-summary.json",
+     "sha256": "6c9c27bbd59d19de3fea380daaee93258d64c8334794a802e8d81d43e85cbecb"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "temporal-audit-target-hardware",
+    "resident-audit-target-hardware",
+    "temporal-audit-historical-hardware",
+    "resident-audit-historical-hardware",
+    "invalid-selection-replay-audit"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 python scripts/precipitation/check_genuine_production_replay.py --temporal target/ci-gate/precipitation-temporal/hardware_gpu.json --hardware"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "fresh-matched-original",
+   "level": "paired_original",
+   "policy": "Fresh original execution with exactly matched post-submission member bits (--matched) on the selected release",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "selected_reference": "11.2"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "fresh matched-input original runner",
+    "reason": "temporal_oracle.py run executes the 11.1 Docker image only; no CI-executable pinned 11.2 interpol_rain runner exists for --matched, and adding one is not owned here.",
+    "owner_issue": 327
+   },
+   "run_ids": [
+    "temporal-audit-target-hardware"
+   ],
+   "reproduce": "git grep -n REFERENCE_11_1 -- scripts/precipitation/temporal_oracle.py"
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "ci-target-gate",
+   "level": "test_infrastructure",
+   "policy": "Protected software-WGSL #119/#227 CI steps replay the selected release",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+     "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2.json",
+      "sha256": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad"
+     },
+     {
+      "path": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+      "sha256": "caa3fcfc1eff22a8e71d130da584283d1c8b236e1a5919a9770df517809a68d2"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "selected_reference_in_ci": "11.1 (unset)"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "CI oracle gate selection",
+    "reason": "Protected software-WGSL #119/#227 steps run with the selection unset and replay 11.1; default activation is owned by #327.",
+    "owner_issue": 327
+   },
+   "run_ids": [
+    "temporal-audit-target-hardware"
+   ],
+   "reproduce": "git grep -n precipitation_temporal_gpu -- .github/workflows/software-wgpu.yml .github/workflows/validation-gate.yml"
+  },
+  {
+   "family": "MET-CP-211-V2",
+   "consumer": "tests/grib2_cp_units.rs",
+   "check": "admission-lock-both-selections",
+   "level": "source_contract",
+   "policy": "Exact unit decision; under 11.2 the #346 REJECT holds: only fe712-grib1 is admitted, unscaled, with no permitted conversion; 11.1 keeps the #211 handoff",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+     "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2.json",
+      "sha256": "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+      "sha256": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
+      "sha256": "a8d711c106c04d131b79697ee02b79ddb7e7bb54d0b14944d334b884c03d65e8"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+      "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib2_cp_units-target": 0,
+     "grib2_cp_units-historical": 0,
+     "invalid-selection-grib2-cp": 0
+    },
+    "accepted_11_2": [
+     "fe712-grib1"
+    ],
+    "permitted_conversions_11_2": [],
+    "decision_346": "REJECT"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib2_cp_units-target",
+    "grib2_cp_units-historical",
+    "invalid-selection-grib2-cp"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 cargo test --test grib2_cp_units -- --test-threads=1"
+  },
+  {
+   "family": "MET-CP-211-V2",
+   "consumer": "tests/grib2_cp_units.rs",
+   "check": "comparison-routing-326",
+   "level": "source_contract",
+   "policy": "#346 EXCLUDE routing over every #326 package plan: no obligation names an excluded class and no GRIB2 CP obligation is paired, GPU or production level",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+     "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2.json",
+      "sha256": "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+      "sha256": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
+      "sha256": "a8d711c106c04d131b79697ee02b79ddb7e7bb54d0b14944d334b884c03d65e8"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+      "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib2_cp_units-target": 0
+    },
+    "audited_plans": [
+     "plan-344.json",
+     "plan-365.json",
+     "plan-372.json"
+    ],
+    "plan_372_sha256": "9c59a0ead52795e4efc7cc89316fb7d66f767e13c764811833116067b94bbf86"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib2_cp_units-target"
+   ],
+   "reproduce": "cargo test --test grib2_cp_units test_grib2_cp_units_no_326_package_pairs_excluded_grib2_cp"
+  },
+  {
+   "family": "MET-CP-211-V2",
+   "consumer": "tests/grib2_cp_units.rs",
+   "check": "unresolved-classes",
+   "level": "source_contract",
+   "policy": "Every GRIB2 CP class other than the #346 class stays UNRESOLVED and rejected for 11.2 until a versioned decision backed by genuine execution",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+     "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2.json",
+      "sha256": "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+      "sha256": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
+      "sha256": "a8d711c106c04d131b79697ee02b79ddb7e7bb54d0b14944d334b884c03d65e8"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+      "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "unresolved_classes": 5
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "GRIB2 CP producer/reader matrix",
+    "reason": "The remaining GRIB2 CP classes stay UNRESOLVED and rejected for 11.2 until genuine re-execution of newer ecCodes configurations.",
+    "owner_issue": 357
+   },
+   "run_ids": [
+    "grib2_cp_units-target"
+   ],
+   "reproduce": "cargo test --test grib2_cp_units test_grib2_cp_units_admission_11_2_rejects_eccodes_2_24_2_class"
+  },
+  {
+   "family": "MET-CP-211-V2",
+   "consumer": "tests/grib2_cp_units.rs",
+   "check": "real-file-cp-decoding",
+   "level": "source_contract",
+   "policy": "Operational CP decoding (#32) applies the 11.2 admission fail-closed and records provider provenance",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+     "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2.json",
+      "sha256": "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+      "sha256": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
+      "sha256": "a8d711c106c04d131b79697ee02b79ddb7e7bb54d0b14944d334b884c03d65e8"
+     },
+     {
+      "path": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+      "sha256": "9c889f9356c6ed3a49e3052f0e54a18a5c7b8bafccc028b2f5a91ded06fc50f1"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "handoff": "handoff_32_11_2"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": {
+    "classification": "missing_capability",
+    "first_stage": "operational CP decoder",
+    "reason": "No operational decoder applies the 11.2 CP admission to real files yet; the handoff is recorded in the #346 decision.",
+    "owner_issue": 32
+   },
+   "run_ids": [
+    "grib2_cp_units-target"
+   ],
+   "reproduce": "gh issue view 32"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "audit-hardware-members",
+   "level": "paired_original",
+   "policy": "Offline audit of the genuine #202 -> #90 -> #207 hardware replay against the pinned darain oracle (all 234 members), the frozen #216 admissions and #71 policy |candidate - original| <= 1e-6 + 1e-5 * |original|",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "members-gpu-hardware": 0,
+     "members-audit-hardware": 0
+    },
+    "adapter": "NVIDIA GeForce MX150"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/members-gpu-hardware-summary.json",
+     "sha256": "386a6b4d58aa38b6180babd1efba3f966ec5fe6054ca318ee972bdff17e80ed3"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "members-gpu-hardware",
+    "members-audit-hardware"
+   ],
+   "reproduce": "WGPU_BACKEND=vulkan cargo test --test precipitation_members_gpu && python scripts/precipitation/check_genuine_production_replay.py target/ci-gate/precipitation-members/genuine-production-replay-hardware_gpu.json --hardware"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "scripts/precipitation/check_met_c_11_2.py",
+   "check": "integrity",
+   "level": "source_contract",
+   "policy": "#334 frozen probes complete, bound to the 11.2 pin and #318 objects, produced by committed bytes; #119 replay members are the pinned darain members; 11.1 artifacts byte-identical",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "met-c-integrity": 0,
+     "met-c-integrity-controls": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-c-integrity",
+    "met-c-integrity-controls"
+   ],
+   "reproduce": "python scripts/precipitation/check_met_c_11_2.py"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "scripts/precipitation/freeze_met_c_11_2.py",
+   "check": "producer-bytes-bound",
+   "level": "source_contract",
+   "policy": "No regeneration: the committed freeze producer bytes are those bound by the #334 receipts",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "met-c-integrity": 0
+    },
+    "producer_reexecuted": false
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-c-integrity"
+   ],
+   "reproduce": "python scripts/precipitation/check_met_c_11_2.py"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "scripts/precipitation/grib_packing_decision.py",
+   "check": "consumed-oracle-identity",
+   "level": "source_contract",
+   "policy": "The frozen #216 decision consumes the unchanged darain oracle by SHA-256",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib_packing_decision-target": 0,
+     "grib_packing_decision-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib_packing_decision-target",
+    "grib_packing_decision-historical"
+   ],
+   "reproduce": "cargo test --test grib_packing_decision test_grib_packing_decision_digest_and_inputs_are_pinned"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "scripts/precipitation/temporal_oracle.py",
+   "check": "darain-driver-inputs",
+   "level": "source_contract",
+   "policy": "The #119 original driver inputs of the selected replay are the darain oracle members, slots and memory times",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "met-c-integrity": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-c-integrity"
+   ],
+   "reproduce": "python scripts/precipitation/check_met_c_11_2.py"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "tests/grib_packing_decision.rs",
+   "check": "darain-clip-independent",
+   "level": "source_contract",
+   "policy": "flex_extract darain clip established independently of FLEXPART; oracle digest pinned",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib_packing_decision-target": 0,
+     "grib_packing_decision-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib_packing_decision-target",
+    "grib_packing_decision-historical"
+   ],
+   "reproduce": "cargo test --test grib_packing_decision test_grib_packing_darain_clip_is_independently_established"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "tests/precipitation_members_gpu.rs",
+   "check": "hardware-darain-members",
+   "level": "isolated_gpu",
+   "policy": "GPU #207 darain reconstruction of numpf=1 members against the pinned flex_extract oracle; tolerance_policy inside the fixture (#71)",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "members-gpu-hardware": 0,
+     "members-audit-hardware": 0
+    },
+    "status": null,
+    "verdict": "passed"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    },
+    {
+     "path": "docs/regression-326/evidence-372/members-gpu-hardware-summary.json",
+     "sha256": "386a6b4d58aa38b6180babd1efba3f966ec5fe6054ca318ee972bdff17e80ed3"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "members-gpu-hardware",
+    "members-audit-hardware"
+   ],
+   "reproduce": "WGPU_BACKEND=vulkan cargo test --test precipitation_members_gpu -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "consumer": "tests/support/grib202.rs",
+   "check": "genuine-snapshots",
+   "level": "source_contract",
+   "policy": "Genuine #202 snapshots match the darain oracle decoded values and the #216 source records",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/precipitation-darain-oracle-v1.json",
+      "sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "members-gpu-hardware": 0,
+     "temporal-gpu-target-hardware": 0,
+     "resident-gpu-target-hardware": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "members-gpu-hardware",
+    "temporal-gpu-target-hardware",
+    "resident-gpu-target-hardware"
+   ],
+   "reproduce": "WGPU_BACKEND=vulkan cargo test --test precipitation_members_gpu -- --test-threads=1"
+  },
+  {
+   "family": "MET-GRIBPACK-216",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "decision-216-identity",
+   "level": "source_contract",
+   "policy": "Device reports bind the frozen #216 decision and GRIB file hashes; admitted rows are exactly +0.0",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+      "sha256": "83059dcbce88544aa141ffcb9fb8e2ec96cc3ec2eca9ef76873e9b84bf3ddfa1"
+     },
+     {
+      "path": "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+      "sha256": "bf6b8d588fc0eade3472ffb9fba441ef44cd5bcf4bffe431bdf68f1350effb8a"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "temporal-audit-target-hardware": 0,
+     "resident-audit-target-hardware": 0,
+     "members-audit-hardware": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "temporal-audit-target-hardware",
+    "resident-audit-target-hardware",
+    "members-audit-hardware"
+   ],
+   "reproduce": "python scripts/precipitation/check_genuine_production_replay.py --temporal target/ci-gate/precipitation-temporal/hardware_gpu.json --hardware"
+  },
+  {
+   "family": "MET-GRIBPACK-216",
+   "consumer": "src/meteorology/accumulation/packing_decrease.rs",
+   "check": "bounded-admission-unit",
+   "level": "source_contract",
+   "policy": "Packing-derived ADMIT_BOUNDED bound of the #216 decision; no FLEXPART tolerance",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+      "sha256": "83059dcbce88544aa141ffcb9fb8e2ec96cc3ec2eca9ef76873e9b84bf3ddfa1"
+     },
+     {
+      "path": "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+      "sha256": "bf6b8d588fc0eade3472ffb9fba441ef44cd5bcf4bffe431bdf68f1350effb8a"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "lib-met-c-packing-target": 0,
+     "lib-met-c-packing-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "lib-met-c-packing-target",
+    "lib-met-c-packing-historical"
+   ],
+   "reproduce": "cargo test --lib -- packing_decrease --test-threads=1"
+  },
+  {
+   "family": "MET-GRIBPACK-216",
+   "consumer": "src/meteorology/quantization.rs",
+   "check": "quantization-unit",
+   "level": "source_contract",
+   "policy": "Source-quantization provenance keys of the #216 decision",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+      "sha256": "83059dcbce88544aa141ffcb9fb8e2ec96cc3ec2eca9ef76873e9b84bf3ddfa1"
+     },
+     {
+      "path": "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+      "sha256": "bf6b8d588fc0eade3472ffb9fba441ef44cd5bcf4bffe431bdf68f1350effb8a"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "lib-met-c-packing-target": 0,
+     "lib-met-c-packing-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "lib-met-c-packing-target",
+    "lib-met-c-packing-historical"
+   ],
+   "reproduce": "cargo test --lib -- quantization --test-threads=1"
+  },
+  {
+   "family": "MET-GRIBPACK-216",
+   "consumer": "tests/grib_packing_decision.rs",
+   "check": "decision-lock-crosswalk",
+   "level": "source_contract",
+   "policy": "#216 decision lock; frozen 11.1 FLEXPART pin and reader-clip anchor kept; under 11.2 the consumer crosswalk binds the unchanged clip in the recorded 11.2 windfields_mod blob",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+      "sha256": "83059dcbce88544aa141ffcb9fb8e2ec96cc3ec2eca9ef76873e9b84bf3ddfa1"
+     },
+     {
+      "path": "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+      "sha256": "bf6b8d588fc0eade3472ffb9fba441ef44cd5bcf4bffe431bdf68f1350effb8a"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib_packing_decision-target": 0,
+     "grib_packing_decision-historical": 0,
+     "source-reader-clip-11-2": 0
+    },
+    "historical_anchor": "src/windfields_mod.f90:2335-2348",
+    "target_anchor": "src/windfields_mod.f90:2152-2173",
+    "clip_lines_11_2": [
+     2160,
+     2171
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib_packing_decision-target",
+    "grib_packing_decision-historical",
+    "source-reader-clip-11-2"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_C_REFERENCE=11.2 cargo test --test grib_packing_decision test_grib_packing_pins_match_reference_manifests"
+  },
+  {
+   "family": "MET-GRIBPACK-216",
+   "consumer": "tests/support/grib202.rs",
+   "check": "source-quantization-provenance",
+   "level": "source_contract",
+   "policy": "Snapshot quantization keys read from the committed GRIB1 bytes equal the frozen #216 decoding records",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+      "sha256": "83059dcbce88544aa141ffcb9fb8e2ec96cc3ec2eca9ef76873e9b84bf3ddfa1"
+     },
+     {
+      "path": "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+      "sha256": "bf6b8d588fc0eade3472ffb9fba441ef44cd5bcf4bffe431bdf68f1350effb8a"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "run_exit_codes": {
+     "grib_packing_decision-target": 0,
+     "members-gpu-hardware": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "grib_packing_decision-target",
+    "members-gpu-hardware"
+   ],
+   "reproduce": "cargo test --test grib_packing_decision -- --test-threads=1"
+  },
+  {
+   "family": "MET-RRINT-212",
+   "consumer": null,
+   "check": "numpf3-fail-closed",
+   "level": "source_contract",
+   "policy": "numpf=3 / RRINT=1 consumers reject fail-closed; 11.2 interpol_rain numpf=3 branch qualification owned by #212",
+   "candidate_revision": "75182d3d687e93a6a08b1d510dad15e5a1bae321",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": []
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "run_exit_codes": {
+     "lib-met-c-packing-target": 0,
+     "source-numpf3-anchor": 0
+    },
+    "rejection_test": "test_precipitation_members_preparation_rejects_unsupported_settings",
+    "numpf3_branch_11_2": "interpol_mod.f90:1323-1345"
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-372/runs.json",
+     "sha256": "3251f74dc3f03b8a311a71a83c9a51584e2726d853e93fd63067397d9d188b32"
+    }
+   ],
+   "triage": {
+    "classification": "missing_capability",
+    "first_stage": "numpf=3 submember timestamp contract",
+    "reason": "numpf=3/RRINT=1 is rejected fail-closed; its 11.2 qualification remains with #212.",
+    "owner_issue": 212
+   },
+   "run_ids": [
+    "lib-met-c-packing-target",
+    "source-numpf3-anchor"
+   ],
+   "reproduce": "cargo test --lib test_precipitation_members_preparation_rejects_unsupported_settings"
+  }
+ ]
+}

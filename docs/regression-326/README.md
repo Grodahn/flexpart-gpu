@@ -112,3 +112,43 @@ software-WGSL steps, cache audit and `ci-gate.sh` keep replaying 11.1 until a
 CI-executable 11.2 original exists (#327). The ICON-EU time oracle remains on
 11.1 for #321; the ETA-W geometry and member-mapping producers keep their
 historical 11.1 pins (#327).
+
+## MET-C package result (#372)
+
+#372 adopts the three #334 MET-C successors (`MET-PRECIP-MAP-202-V2`,
+`MET-PRECIP-TIME-119-V2`, `MET-CP-211-V2`) in their planned consumers and
+records the active consumers of the unchanged independent references
+`MET-DARAIN-207` and `MET-GRIBPACK-216` and the consumer-less blocker
+`MET-RRINT-212`. `FLEXPART_GPU_MET_C_REFERENCE=11.2` selects
+`precipitation-temporal-v2`, the 11.2 `interpol_rain` identity, the v2 member
+evidence and the v2 GRIB2 CP decision with the #346 admission; unset or `11.1`
+replays the unchanged 11.1 artifacts and any other value fails closed. The
+repository's active selection and all comparison policies are unchanged.
+
+The #202 decision is the decision of both releases; under 11.2 it binds only
+through the #334 confirmation, whose decoded rows must equal 11.1. The
+#207/#216 producers verify that chain before writing and still produce
+byte-identical artifacts; nothing is regenerated. The frozen #216 decision
+keeps its 11.1 reader-clip anchor; the 11.2 consumer crosswalk binds the
+unchanged `lt.0 -> 0` clip at `windfields_mod.f90:2152-2173` of the recorded
+11.2 blob. Under 11.2 the #346 `REJECT` admits only `fe712-grib1` without any
+conversion, and `tests/grib2_cp_units.rs` now audits every `plan-*.json` so
+that no package pairs an excluded GRIB2 CP class at a paired, GPU or
+production level.
+
+`python scripts/check_regression_ledger.py --package 372` passes coverage with
+23 PASS, 5 BLOCKED and 1 OUT_OF_SCOPE rows; the scientific aggregate remains
+NONPASSING. The #119 temporal and #227 resident production compositions, the
+#207 members replay and their offline audits pass on NVIDIA GeForce MX150
+Vulkan (driver 582.42) in both selections. The #306 kernel regression passes
+three hardware repeats and the explicit Windows software WGSL adapter under the
+#119/#71 policy adopted by #370. Full device reports stay at the retained
+`target/issue-372/runs/` paths; `evidence-372/` keeps their #91 evidence
+excerpts and hashes.
+
+Open items: the fresh matched-input 11.2 original and the CI target gate
+(#327; `temporal_oracle.py` runs only the 11.1 image and the protected
+software-WGSL steps replay 11.1), the unresolved GRIB2 CP classes (#357),
+operational CP decoding (#32), the numpf=3 qualification (#212) and the
+remaining #306 reproduction record and measured attribution (#306,
+OUT_OF_SCOPE here).

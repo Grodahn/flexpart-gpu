@@ -1028,3 +1028,208 @@ fn test_grib2_cp_units_admission_11_2_handoff_negative_controls_fail_closed() {
         "#326 plan pairs excluded GRIB2 CP input",
     );
 }
+
+// #372 (#326 MET-C): consumer adoption of the selected GRIB2 CP reference.
+
+/// Admission of one GRIB2/GRIB1 CP class for a selected FLEXPART release.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CpAdmission {
+    /// Accepted unscaled.
+    Accept,
+    /// Accepted only with the #211 producer-inverse `/1000` (11.1-bound only).
+    AcceptWithProducerInverse,
+    /// Rejected fail-closed with the recorded rejection code or state.
+    Reject(String),
+}
+
+/// Effective CP admission table of the explicitly selected MET-C release.
+///
+/// 11.1 binds the #211 `handoff_32`; 11.2 binds the #334 v2 decision as
+/// resolved by the #346 `REJECT`, so its `BLOCKED` class is rejected.
+fn selected_cp_admissions(
+    reference: flexpart_gpu::reference::met_c::MetCReference,
+) -> Vec<(String, CpAdmission)> {
+    use flexpart_gpu::reference::met_c::MetCReference;
+    let decision = parse(reference.select(DECISION_PATH, DECISION_V2_PATH));
+    let classes = decision["input_classes"].as_array().expect("classes");
+    match reference {
+        MetCReference::Historical11_1 => {
+            let accepted = strings(&decision["handoff_32"]["accepted_provider_identities"]);
+            classes
+                .iter()
+                .map(|class| {
+                    let id = class["id"].as_str().expect("class id").to_owned();
+                    let admitted = accepted
+                        .iter()
+                        .any(|identity| identity.starts_with(&format!("{id} ")));
+                    let admission = match (admitted, id.starts_with("fe712-grib2")) {
+                        (true, false) => CpAdmission::Accept,
+                        (true, true) => CpAdmission::AcceptWithProducerInverse,
+                        (false, _) => CpAdmission::Reject("not_accepted_for_11_1".into()),
+                    };
+                    (id, admission)
+                })
+                .collect()
+        }
+        MetCReference::Target11_2 => {
+            let admission = parse(ADMISSION_11_2_PATH);
+            assert_eq!(admission["outcome"], ADMISSION_OUTCOME_11_2);
+            assert!(admission["handoff_32_11_2"]["permitted_conversions"]
+                .as_array()
+                .is_some_and(Vec::is_empty));
+            let rejected = &admission["handoff_32_11_2"]["rejected_provider_identities"];
+            classes
+                .iter()
+                .map(|class| {
+                    let id = class["id"].as_str().expect("class id").to_owned();
+                    let state = class["admission_11_2"].as_str().expect("admission");
+                    let resolved = match state {
+                        "ACCEPT" => CpAdmission::Accept,
+                        "BLOCKED" => CpAdmission::Reject(
+                            rejected[&id]
+                                .as_str()
+                                .expect("#346 resolves BLOCKED")
+                                .into(),
+                        ),
+                        other => CpAdmission::Reject(other.into()),
+                    };
+                    (id, resolved)
+                })
+                .collect()
+        }
+    }
+}
+
+#[test]
+fn test_grib2_cp_units_selected_reference_admits_only_declared_classes() {
+    use flexpart_gpu::reference::met_c::MetCReference;
+    let reference =
+        MetCReference::from_env().expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2");
+    let admissions = selected_cp_admissions(reference);
+    assert_eq!(admissions.len(), EXPECTED_CLASSES_11_2.len());
+    let accepted: Vec<&str> = admissions
+        .iter()
+        .filter(|(_, admission)| !matches!(admission, CpAdmission::Reject(_)))
+        .map(|(id, _)| id.as_str())
+        .collect();
+    match reference {
+        MetCReference::Historical11_1 => {
+            assert_eq!(accepted, [ACCEPTED_CLASS_11_2, ADMISSION_CLASS_11_2]);
+        }
+        MetCReference::Target11_2 => {
+            assert_eq!(accepted, [ACCEPTED_CLASS_11_2]);
+            let class = admissions
+                .iter()
+                .find(|(id, _)| id == ADMISSION_CLASS_11_2)
+                .expect("#346 class");
+            assert_eq!(class.1, CpAdmission::Reject(REJECTION_CODE_11_2.into()));
+        }
+    }
+}
+
+#[test]
+fn test_grib2_cp_units_releases_differ_only_where_346_decided() {
+    use flexpart_gpu::reference::met_c::MetCReference;
+    let historical = selected_cp_admissions(MetCReference::Historical11_1);
+    let target = selected_cp_admissions(MetCReference::Target11_2);
+    assert_eq!(
+        historical[1],
+        (
+            ADMISSION_CLASS_11_2.to_owned(),
+            CpAdmission::AcceptWithProducerInverse
+        )
+    );
+    assert_eq!(
+        target[1],
+        (
+            ADMISSION_CLASS_11_2.to_owned(),
+            CpAdmission::Reject(REJECTION_CODE_11_2.into())
+        )
+    );
+    assert_eq!(
+        historical[0],
+        (ACCEPTED_CLASS_11_2.into(), CpAdmission::Accept)
+    );
+    assert_eq!(target[0], historical[0]);
+    assert!(target[2..]
+        .iter()
+        .all(|(_, admission)| matches!(admission, CpAdmission::Reject(_))));
+}
+
+/// Validation levels that pair candidate or original CP values.
+const PAIRED_LEVELS: [&str; 3] = ["paired_original", "isolated_gpu", "production_path"];
+
+/// #346 comparison safety over every #326 package plan, not only the audited #344 plan:
+/// no obligation names an excluded class, and GRIB2 CP appears only in offline locks.
+fn validate_326_plans(plans: &[(String, Value)], excluded: &[&str]) -> Result<(), String> {
+    for (name, plan) in plans {
+        for obligation in plan["obligations"].as_array().expect("obligations") {
+            let rendered = obligation.to_string().to_ascii_lowercase();
+            for class in excluded {
+                require(
+                    !rendered.contains(class),
+                    &format!("{name}: obligation names excluded class {class}"),
+                )?;
+            }
+            let mentions_cp = rendered.contains("grib2-cp-units")
+                || rendered.contains("grib2_cp")
+                || obligation["family"] == "MET-CP-211-V2";
+            let level = obligation["level"].as_str().unwrap_or_default();
+            require(
+                !mentions_cp || !PAIRED_LEVELS.contains(&level),
+                &format!("{name}: GRIB2 CP obligation at paired level {level}"),
+            )?;
+        }
+    }
+    Ok(())
+}
+
+fn plans_326() -> Vec<(String, Value)> {
+    let mut plans: Vec<(String, Value)> = std::fs::read_dir("docs/regression-326")
+        .expect("ledger directory")
+        .map(|entry| entry.expect("entry").path())
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("plan-") && name.ends_with(".json"))
+        })
+        .map(|path| {
+            let name = path.to_string_lossy().replace('\\', "/");
+            let value = parse(&name);
+            (name, value)
+        })
+        .collect();
+    plans.sort_by(|a, b| a.0.cmp(&b.0));
+    plans
+}
+
+#[test]
+fn test_grib2_cp_units_no_326_package_pairs_excluded_grib2_cp() {
+    let admission = parse(ADMISSION_11_2_PATH);
+    let excluded = strings(&admission["handoff_326"]["excluded_classes"]);
+    let plans = plans_326();
+    assert!(plans.len() >= 2, "#326 package plans");
+    validate_326_plans(&plans, &excluded).expect("#346 routing over all #326 plans");
+
+    let mut paired = plans.clone();
+    paired[0].1["obligations"]
+        .as_array_mut()
+        .expect("obligations")
+        .push(
+            serde_json::json!({"family": "MET-CP-211-V2", "consumer": "tests/grib2_cp_units.rs",
+            "check": "paired", "level": "paired_original", "policy": "x"}),
+        );
+    let error = validate_326_plans(&paired, &excluded).expect_err("paired CP must fail closed");
+    assert!(error.contains("paired level"), "{error}");
+
+    let mut named = plans;
+    named[0].1["obligations"]
+        .as_array_mut()
+        .expect("obligations")
+        .push(
+            serde_json::json!({"family": "MET-PRECIP-TIME-119-V2", "consumer": "x",
+            "check": ADMISSION_CLASS_11_2, "level": "source_contract", "policy": "x"}),
+        );
+    let error = validate_326_plans(&named, &excluded).expect_err("excluded class must fail closed");
+    assert!(error.contains("excluded class"), "{error}");
+}

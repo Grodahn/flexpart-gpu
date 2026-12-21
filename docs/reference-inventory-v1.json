@@ -3906,19 +3906,23 @@
         },
         {
           "path": "scripts/precipitation/darain_member_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/precipitation/grib_packing_decision.py",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": "scripts/precipitation/met_c_reference.py",
+          "role": "historical"
         },
         {
           "path": "tests/grib_packing_decision.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/precipitation_member_mapping.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact member mapping; decision vocabulary.",
@@ -3928,7 +3932,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-PRECIP-MAP-202-V2 (#334): semantics confirmed unchanged."
+      "successor_note": "11.2 successor MET-PRECIP-MAP-202-V2 (#334): semantics confirmed unchanged; its consumers adopt it behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection in #372.",
+      "no_active_consumer_reason": "All active consumers adopted MET-PRECIP-MAP-202-V2 in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; under it the unchanged v1 decision binds only through the #334 confirmation. precipitation-member-mapping-evidence-v1.json remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
     },
     {
       "id": "MET-PRECIP-MAP-202-V2",
@@ -3971,7 +3976,23 @@
           "role": "active"
         },
         {
+          "path": "scripts/precipitation/darain_member_oracle.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/grib_packing_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/met_c_reference.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/grib_packing_decision.rs",
           "role": "active"
         },
         {
@@ -4006,6 +4027,32 @@
         {
           "path": "tests/precipitation_member_mapping.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/precipitation/darain_member_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/precipitation/darain_member_oracle.py",
+          "issue": 372
+        },
+        {
+          "path": "scripts/precipitation/grib_packing_decision.py",
+          "binding": "path",
+          "effective_path": "scripts/precipitation/grib_packing_decision.py",
+          "issue": 372
+        },
+        {
+          "path": "tests/grib_packing_decision.rs",
+          "binding": "path",
+          "effective_path": "tests/grib_packing_decision.rs",
+          "issue": 372
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "binding": "path",
+          "effective_path": "tests/precipitation_member_mapping.rs",
+          "issue": 372
         }
       ]
     },
@@ -4114,7 +4161,7 @@
       "consumers": [
         {
           "path": "scripts/precipitation/check_genuine_production_replay.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/precipitation/check_met_c_11_2.py",
@@ -4122,11 +4169,11 @@
         },
         {
           "path": "tests/precipitation_resident_gpu.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/precipitation_temporal_gpu.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Recorded per-quantity tolerances; adapter-dependent failure #306 stays separate.",
@@ -4138,7 +4185,8 @@
         "MET-DARAIN-207"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor MET-PRECIP-TIME-119-V2 (#334)."
+      "successor_note": "11.2 successor MET-PRECIP-TIME-119-V2 (#334); its consumers adopt it behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection in #372.",
+      "no_active_consumer_reason": "All active consumers adopted MET-PRECIP-TIME-119-V2 in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; precipitation-temporal-v1.json remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
     },
     {
       "id": "MET-PRECIP-TIME-119-V2",
@@ -4179,11 +4227,23 @@
       ],
       "consumers": [
         {
+          "path": "scripts/precipitation/check_genuine_production_replay.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/precipitation/check_met_c_11_2.py",
           "role": "active"
         },
         {
           "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/precipitation_resident_gpu.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/precipitation_temporal_gpu.rs",
           "role": "active"
         }
       ],
@@ -4210,6 +4270,26 @@
         {
           "path": "tests/precipitation_temporal_gpu.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/precipitation/check_genuine_production_replay.py",
+          "binding": "path",
+          "effective_path": "scripts/precipitation/check_genuine_production_replay.py",
+          "issue": 372
+        },
+        {
+          "path": "tests/precipitation_resident_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/precipitation_resident_gpu.rs",
+          "issue": 372
+        },
+        {
+          "path": "tests/precipitation_temporal_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/precipitation_temporal_gpu.rs",
+          "issue": 372
         }
       ]
     },
@@ -4256,7 +4336,7 @@
         },
         {
           "path": "tests/grib2_cp_units.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact unit decision; no tolerance.",
@@ -4269,7 +4349,8 @@
       "blockers": [
         "#357 admission of any other GRIB2 CP class under 11.2 (#346 decided REJECT for fe712-grib2-eccodes-2.24.2 in MET-CP-211-V2)"
       ],
-      "successor_note": "11.2 successor MET-CP-211-V2 (#334); the v1 decision stays valid for 11.1-bound evidence only."
+      "successor_note": "11.2 successor MET-CP-211-V2 (#334); the v1 decision stays valid for 11.1-bound evidence only; its consumers adopt it behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection in #372.",
+      "no_active_consumer_reason": "tests/grib2_cp_units.rs adopted MET-CP-211-V2 and the #346 REJECT in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; grib2-cp-units-v1.json remains the immutable 11.1 decision and the unset-selection default until #327."
     },
     {
       "id": "MET-CP-211-V2",
@@ -4341,6 +4422,14 @@
         {
           "path": "tests/grib2_cp_units.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "tests/grib2_cp_units.rs",
+          "binding": "path",
+          "effective_path": "tests/grib2_cp_units.rs",
+          "issue": 372
         }
       ]
     },
@@ -4426,7 +4515,7 @@
       "comparison_policy": "Packing-derived bound; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. #334 confirms unchanged 11.2 member mapping and time sampling (MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2); the FLEXPART_PIN consumer crosswalk stays an 11.1 binding until #326 rebinds it."
+        "No regeneration. #334 confirms unchanged 11.2 member mapping and time sampling (MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2); the frozen 11.1 FLEXPART_PIN and reader-clip anchor (windfields_mod.f90:2335-2348) stay the artifact's historical binding; #372 adds the 11.2 consumer crosswalk to the unchanged clip at windfields_mod.f90:2152-2173 (blob 2bcb6089) under the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection, without regeneration."
       ],
       "depends_on": [],
       "blockers": [],

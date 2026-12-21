@@ -22,6 +22,10 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import met_c_reference  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 DECISION = ROOT / 'fixtures/accumulation/grib-packing-decrease-decision-v1.json'
@@ -41,8 +45,16 @@ STAGES = [{'accumulated_transform': 'large_scale_precipitation'},
 BACKENDS = ('vulkan', 'dx12', 'metal', 'gl', 'browser_webgpu')
 REPORT_NAMES = {'hardware': 'genuine-production-replay-hardware_gpu.json',
                 'software': 'genuine-production-replay-software_wgsl.json'}
-TEMPORAL_FIXTURE = ROOT / 'fixtures/interpolation/precipitation-temporal-v1.json'
-TEMPORAL_FIXTURE_SHA256 = '8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488'
+# #119 original fixtures per FLEXPART release; the explicit MET-C selection (#372,
+# FLEXPART_GPU_MET_C_REFERENCE) picks one, unset is 11.1.
+TEMPORAL_FIXTURES = {
+    met_c_reference.HISTORICAL: ('fixtures/interpolation/precipitation-temporal-v1.json',
+                                 '8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488'),
+    met_c_reference.TARGET: ('fixtures/interpolation/precipitation-temporal-v2.json',
+                             '4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad'),
+}
+TEMPORAL_FIXTURE, TEMPORAL_FIXTURE_SHA256, TEMPORAL_FLEXPART_PIN = met_c_reference.temporal(
+    ROOT, met_c_reference.selected(), TEMPORAL_FIXTURES)
 
 
 def require(condition, message):
@@ -253,7 +265,7 @@ def check_temporal(path, software=False, hardware=False, matched=None):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(r['candidate'] == {'revision': revision, 'worktree_clean': True}, 'stale temporal candidate')
     require(r['fixture_sha256'] == digest(TEMPORAL_FIXTURE) == TEMPORAL_FIXTURE_SHA256, 'original fixture identity')
-    require(fixture['flexpart_revision'] == FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
+    require(fixture['flexpart_revision'] == TEMPORAL_FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
             'temporal original pins')
     require(fixture['darain_oracle_sha256'] == r['darain_oracle_sha256'] == digest(ORACLE), 'member oracle')
     require(r['decision_216_sha256'] == digest(DECISION), '#216 decision')
@@ -290,7 +302,7 @@ def check_temporal(path, software=False, hardware=False, matched=None):
     require(evidence['comparison']['verdict'] == 'passed' and evidence['comparison']['compared_value_count'] == 1176
             and evidence['comparison']['policy'] == {'absolute_tolerance': ABS_TOL, 'relative_tolerance': REL_TOL},
             '#91 temporal comparison')
-    require(evidence['oracle']['revision'] == FLEXPART_PIN
+    require(evidence['oracle']['revision'] == TEMPORAL_FLEXPART_PIN
             and evidence['oracle']['executable_sha256'] == fixture['executable_sha256']
             and evidence['oracle']['output_sha256'] == digest(TEMPORAL_FIXTURE), '#91 original identity')
     require(json.loads(r['input_manifest']) == r['metadata'] and
@@ -502,7 +514,7 @@ def check_resident(path, software=False, hardware=False, matched=None):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(r['candidate'] == {'revision': revision, 'worktree_clean': True}, 'stale resident candidate')
     require(r['fixture_sha256'] == digest(TEMPORAL_FIXTURE) == TEMPORAL_FIXTURE_SHA256, 'original fixture identity')
-    require(fixture['flexpart_revision'] == FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
+    require(fixture['flexpart_revision'] == TEMPORAL_FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
             'resident original pins')
     require(fixture['darain_oracle_sha256'] == r['darain_oracle_sha256'] == digest(ORACLE), 'member oracle')
     require(r['decision_216_sha256'] == digest(DECISION), '#216 decision')
@@ -538,7 +550,7 @@ def check_resident(path, software=False, hardware=False, matched=None):
     require(evidence['comparison']['verdict'] == 'passed' and evidence['comparison']['compared_value_count'] == 1176
             and evidence['comparison']['policy'] == {'absolute_tolerance': ABS_TOL, 'relative_tolerance': REL_TOL},
             '#91 resident comparison')
-    require(evidence['oracle']['revision'] == FLEXPART_PIN
+    require(evidence['oracle']['revision'] == TEMPORAL_FLEXPART_PIN
             and evidence['oracle']['executable_sha256'] == fixture['executable_sha256']
             and evidence['oracle']['output_sha256'] == digest(TEMPORAL_FIXTURE), '#91 original identity')
     manifest = json.loads(r['input_manifest'])

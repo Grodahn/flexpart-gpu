@@ -35,9 +35,41 @@ use flexpart_gpu::gpu::{
 };
 use flexpart_gpu::meteorology::{FieldId, Snapshot};
 use flexpart_gpu::particles::{Particle, ParticleInit};
+use flexpart_gpu::reference::met_c::MetCReference;
 use serde_json::{json, Value};
 
-const ORIGINAL: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v1.json");
+/// #119 original replay on FLEXPART 11.1 (unset or `11.1` selection).
+const ORIGINAL_V1: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v1.json");
+/// #334 original replay on FLEXPART 11.2 (`FLEXPART_GPU_MET_C_REFERENCE=11.2`, #372).
+const ORIGINAL_V2: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v2.json");
+/// Pinned SHA-256 of the canonical LF fixtures; update deliberately.
+const ORIGINAL_V1_SHA256: &str = "8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488";
+const ORIGINAL_V2_SHA256: &str = "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad";
+
+/// The explicitly selected MET-C original and its release; mixed identities fail closed.
+fn selected_original() -> (MetCReference, &'static str) {
+    let reference =
+        MetCReference::from_env().expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2");
+    let original = reference.select(ORIGINAL_V1, ORIGINAL_V2);
+    assert_eq!(
+        grib202::sha256_hex(original.as_bytes()),
+        reference.select(ORIGINAL_V1_SHA256, ORIGINAL_V2_SHA256),
+        "original fixture drifted"
+    );
+    let pin: serde_json::Value = serde_json::from_str(
+        &std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(reference.manifest_path()),
+        )
+        .expect("pin manifest"),
+    )
+    .expect("pin manifest JSON");
+    let fixture: serde_json::Value = serde_json::from_str(original).expect("original JSON");
+    assert_eq!(
+        fixture["flexpart_revision"], pin["pinned_commit"],
+        "original fixture is not bound to the selected FLEXPART release"
+    );
+    (reference, original)
+}
 const CAPACITY: u32 = 16;
 const ACTIVE: u32 = 14;
 /// Lanes holding the 12 original positions, in original position order.
@@ -236,12 +268,8 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
     let pending = report_path(requested_class);
     std::fs::create_dir_all(pending.parent().expect("parent")).expect("evidence directory");
     std::fs::write(&pending, "{\"verdict\":\"not_executed\"}\n").expect("invalidate before setup");
-    assert_eq!(
-        grib202::sha256_hex(ORIGINAL.as_bytes()),
-        "8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488",
-        "original fixture drifted"
-    );
-    let original = grib202::exact_json(ORIGINAL);
+    let (met_c_reference, original_text) = selected_original();
+    let original = grib202::exact_json(original_text);
     let steps = original_steps(&original);
     assert_eq!(steps.len(), 49);
     assert!(steps.iter().all(|s| s.rows.len() == POSITION_LANES.len()));
@@ -475,7 +503,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1 interpol_rain numpf=1".to_owned(),
+            implementation_id: met_c_reference.interpol_rain_implementation_id().to_owned(),
             revision: original["flexpart_revision"]
                 .as_str()
                 .expect("pin")
@@ -484,7 +512,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
                 .as_str()
                 .expect("executable")
                 .to_owned(),
-            output_sha256: grib202::sha256_hex(ORIGINAL.as_bytes()),
+            output_sha256: grib202::sha256_hex(original_text.as_bytes()),
         }),
         comparison: compare_finite_values(
             &expected,
@@ -498,7 +526,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
     let report = json!({"schema": "flexpart-gpu.precipitation-resident-device.v1",
         "candidate": {"revision": candidate_revision(), "worktree_clean": git(&["status", "--porcelain"]).is_empty()},
         "adapter": adapter, "status": members.status(), "metadata": producer.metadata(),
-        "fixture_sha256": grib202::sha256_hex(ORIGINAL.as_bytes()),
+        "fixture_sha256": grib202::sha256_hex(original_text.as_bytes()),
         "darain_oracle_sha256": grib202::ORACLE_SHA256, "decision_216_sha256": grib202::DECISION_SHA256,
         "grib_files_sha256": grib202::grib_file_hashes(&grib202::decision()),
         "shaders": {"accumulated_interval": accumulated_shader_sha256(), "darain": darain_shader_sha256(),

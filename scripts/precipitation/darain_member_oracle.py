@@ -30,11 +30,16 @@ import types
 
 import numpy as np
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import met_c_reference  # noqa: E402
+
 FLEX_EXTRACT_PIN = "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
 DISAGGREGATION_PATH = "Source/Python/Mods/disaggregation.py"
 DISAGGREGATION_BLOB = "12ec74a7ee4cc0d0fe4555406160fcd7b4b9945e"
 DECISION_PATH = "fixtures/accumulation/precipitation-member-mapping-v1.json"
 EVIDENCE_PATH = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json"
+# #372: the 11.2 binding of the consumed #202 decision (FLEXPART_GPU_MET_C_REFERENCE=11.2).
+MAPPING_CONFIRMATION_11_2 = "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json"
 ABSOLUTE_TOLERANCE = 1.0e-6
 RELATIVE_TOLERANCE = 1.0e-5
 PARAMS = {"lsp": 142, "cp": 143}
@@ -301,6 +306,9 @@ def main():
     parser.add_argument("--repo", required=True, help="flexpart-gpu checkout")
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
+    # #372: an explicit 11.2 selection only proves that #334 keeps the consumed
+    # #202 decision and rows in force; the written oracle stays byte-identical.
+    met_c_reference.verify_selected_member_mapping(args.repo, confirmation_path=MAPPING_CONFIRMATION_11_2)
 
     decision_path = os.path.join(args.repo, DECISION_PATH)
     evidence_path = os.path.join(args.repo, EVIDENCE_PATH)

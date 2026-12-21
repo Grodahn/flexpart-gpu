@@ -82,3 +82,6 @@ fixtures/accumulation/grib2-cp-units-v2/prepared/** binary
 # #326 campaign ledger and compact evidence use exact checked-out bytes.
 docs/regression-326/** text eol=lf
 docs/regression-326/evidence-*/** -text !eol whitespace=cr-at-eol
+# #333 binds the object lists of the independent interior-W 11.2 builds in
+# their #53 run manifests.
+fixtures/interpolation/interior-w-v2/**/*.sha256 text eol=lf

@@ -1,0 +1,37 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "evidence_level": "original-routine",
+  "family": "MET-SFLUX-120-V2",
+  "inputs": {
+    "fixtures/interpolation/surface-flux-temporal-v1/input.txt": "3d39cd7e4bd32504ac2e7b239a396ae470e9ca3f"
+  },
+  "invocation": "prepare_surface_flux_temporal_oracle.py --emit-input (equal to the v1 input); surface_flux_temporal_oracle.sh link line against <view>/src",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged v1 case set"
+  ],
+  "probe_id": "MET-SFLUX-120-V2",
+  "producer": "scripts/interpolation/regenerate_met_b_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "211e0618114db139d6ff476f01df55938117c7f2",
+  "routines": [
+    "windfields_mod::alloc_fixedfields",
+    "windfields_mod::alloc_windfields",
+    "interpol_mod::find_grid_indices",
+    "interpol_mod::find_grid_distances",
+    "interpol_mod::find_time_vars",
+    "interpol_mod::hor_interpol_4d",
+    "interpol_mod::temporal_interpolation"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/interpolation/prepare_surface_flux_temporal_oracle.py": "63d4172347a8e7740f15bcb8b2332bdb08010eac",
+    "scripts/interpolation/regenerate_met_b_11_2.sh": "c6c096c8a0547beaac275c2ba50df71c3f6c0203",
+    "scripts/interpolation/surface_flux_temporal_oracle.f90": "5bd695fc977297587696bef4ea7e4a0ec45b262c"
+  }
+}

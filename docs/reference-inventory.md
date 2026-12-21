@@ -220,7 +220,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | PHYS-STOP-203 | source_decision | #203 | REGENERATE | #322 / 322-A |
 | PHYS-PREC-204 | source_decision | #204 | REQUIRES_CONTRACT | #322 / 322-A |
 | PHYS-LEDGER-038 | source_decision | #38 | REGENERATE | #322 / 322-C |
-| PHYS-LEDGER-ANALYTICAL | analytical | #38 | ANALYTICAL_UNCHANGED | #326 / 326-A |
+| PHYS-LEDGER-ANALYTICAL | analytical | #38 | ANALYTICAL_UNCHANGED | #326 / 326-B |
 | PHYS-DEPO-INV-114 | source_decision | #114 | REGENERATE | #322 / 322-C |
 | STOCH-IDENTITY-050 | source_decision | #49, #50 | REQUIRES_CONTRACT | #323 / 323-A |
 | CORPUS-REPEAT-009 | source_decision | #6, #49 | REQUIRES_CONTRACT | #323 / 323-A |
@@ -286,6 +286,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #326
 
-- **326-A** (in ticket): Analytical families kept separate in the regression campaign. Families: MET-SYNTH-ANALYTICAL, PHYS-LEDGER-ANALYTICAL.
+- **326-A** (in ticket): Analytical families kept separate in the regression campaign. Families: MET-SYNTH-ANALYTICAL.
+- **326-B** (child #344): Physics regression and campaign ledger. Families: PHYS-LEDGER-ANALYTICAL.
 
 <!-- END GENERATED -->

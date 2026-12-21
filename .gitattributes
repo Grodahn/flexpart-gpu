@@ -70,6 +70,9 @@ fixtures/etex/m1-reference-11.2-v1/** -text !eol whitespace=cr-at-eol
 fixtures/etex/m1-reference-11.2-v1/**/*.f32 -diff
 fixtures/etex/m1-reference-11.2-v1/**/*.nc -diff
 
+# #326 campaign ledger and compact evidence use exact checked-out bytes.
+docs/regression-326/** text eol=lf
+docs/regression-326/evidence-*/** -text !eol whitespace=cr-at-eol
 # #333 binds the object lists of the independent interior-W 11.2 builds in
 # their #53 run manifests.
 fixtures/interpolation/interior-w-v2/**/*.sha256 text eol=lf

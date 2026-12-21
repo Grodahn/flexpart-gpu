@@ -12,6 +12,12 @@ import generate_settling_oracle as oracle
 
 
 class SettlingOracleTests(unittest.TestCase):
+    def test_qualified_successor_audit(self):
+        from generate_settling_oracle_v2 import audit
+        audit()
+        successor = oracle.PROJECT_ROOT / 'fixtures/settling/oracle-v2.json'
+        self.assertEqual(len(json.loads(successor.read_bytes())['values']), 32)
+
     def test_decoder_rejects_missing_duplicate_malformed_and_nonfinite_rows(self):
         vectors = [{"id": "A"}, {"id": "B"}]
         for raw in (

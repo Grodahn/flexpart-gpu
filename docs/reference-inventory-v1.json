@@ -4382,7 +4382,7 @@
       "consumers": [
         {
           "path": ".github/workflows/software-wgpu.yml",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/generate_settling_oracle_v2.py",
@@ -4394,7 +4394,7 @@
         },
         {
           "path": "scripts/test_generate_settling_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_generate_settling_oracle_v2.py",
@@ -4406,12 +4406,20 @@
         },
         {
           "path": "src/gpu/settling.rs",
-          "role": "active",
+          "role": "historical",
           "via": "revision_constant"
         },
         {
           "path": "tests/settling_gpu.rs",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": "scripts/software_wgpu_evidence.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_software_wgpu_evidence.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Relative/absolute bounds inside oracle-v1.json.",
@@ -4424,7 +4432,8 @@
       "match_tokens": [
         "settling_oracle"
       ],
-      "successor_note": "11.2 successor PHYS-SETTLING-035-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-SETTLING-035-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-TOP-180",
@@ -4461,7 +4470,7 @@
       "consumers": [
         {
           "path": "scripts/transport/check_transport_top.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/regenerate_top_boundary_11_2.py",
@@ -4473,11 +4482,11 @@
         },
         {
           "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observations plus reproducibility receipt.",
@@ -4489,7 +4498,8 @@
         "MET-SHH-118"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-TOP-180-V3 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-TOP-180-V3 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-TOP-213",
@@ -4526,11 +4536,11 @@
       "consumers": [
         {
           "path": ".github/workflows/transport-top-oracle.yml",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/check_transport_top.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/regenerate_top_boundary_11_2.py",
@@ -4542,7 +4552,7 @@
         },
         {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observations; probe-vs-pristine identity.",
@@ -4555,7 +4565,8 @@
         "PHYS-STOP-203"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-TOP-213-V3 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-TOP-213-V3 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-STOP-203",
@@ -4586,7 +4597,11 @@
         },
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Contract matrix; no numerical tolerance.",
@@ -4596,7 +4611,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-STOP-203-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-STOP-203-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-PREC-204",
@@ -4661,11 +4677,6 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "historical"
-        },
-        {
-          "path": "src/gpu/meteorology/advection_production_tests.rs",
-          "role": "active",
-          "via": "revision_constant"
         }
       ],
       "comparison_policy": "absolute_tolerance_kg/relative_tolerance in the fixture.",
@@ -4675,7 +4686,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-LEDGER-038-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-LEDGER-038-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-LEDGER-ANALYTICAL",
@@ -4746,10 +4758,6 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "historical"
-        },
-        {
-          "path": "tests/deposition_meteorology_inventory.rs",
-          "role": "active"
         }
       ],
       "comparison_policy": "Inventory statuses; no numerical tolerance.",
@@ -4759,7 +4767,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-DEPO-INV-114-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-DEPO-INV-114-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "STOCH-IDENTITY-050",
@@ -6483,6 +6492,31 @@
         {
           "path": "scripts/test_oracle_release_probe.py",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_generate_settling_oracle.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/settling.rs",
+          "role": "active",
+          "via": "revision_constant"
+        },
+        {
+          "path": "tests/settling_gpu.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/software_wgpu_evidence.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_software_wgpu_evidence.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Relative/absolute bounds unchanged from the v1 consumer contract; exact raw bytes for regeneration.",
@@ -6509,6 +6543,32 @@
         {
           "path": "tests/settling_gpu.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "binding": "path",
+          "effective_path": ".github/workflows/software-wgpu.yml",
+          "issue": 344
+        },
+        {
+          "path": "scripts/test_generate_settling_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/test_generate_settling_oracle.py",
+          "issue": 344
+        },
+        {
+          "path": "src/gpu/settling.rs",
+          "binding": "revision_constant",
+          "effective_path": "src/gpu/settling.rs",
+          "issue": 344
+        },
+        {
+          "path": "tests/settling_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/settling_gpu.rs",
+          "issue": 344
         }
       ]
     },
@@ -6560,6 +6620,18 @@
         {
           "path": "scripts/transport/test_regenerate_top_boundary_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
@@ -6588,6 +6660,26 @@
       ],
       "match_tokens": [
         "top-boundary-v3"
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 344
+        },
+        {
+          "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "issue": 344
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/transport_top_tests.rs",
+          "issue": 344
+        }
       ]
     },
     {
@@ -6633,6 +6725,18 @@
         {
           "path": "scripts/transport/test_regenerate_top_boundary_11_2.py",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
@@ -6661,6 +6765,26 @@
       ],
       "match_tokens": [
         "top-boundary-v3"
+      ],
+      "adopted_consumers": [
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "binding": "path",
+          "effective_path": ".github/workflows/transport-top-oracle.yml",
+          "issue": 344
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 344
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/transport_top_tests.rs",
+          "issue": 344
+        }
       ]
     },
     {
@@ -6696,6 +6820,10 @@
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
         }
       ],
       "comparison_policy": "Contract matrix; no numerical tolerance.",
@@ -6710,6 +6838,14 @@
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/transport/check_settling_stop_contract.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_settling_stop_contract.py",
+          "issue": 344
         }
       ]
     },
@@ -6747,6 +6883,10 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/advection_production_tests.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "absolute_tolerance_kg/relative_tolerance unchanged from v1.",
@@ -6761,6 +6901,14 @@
         {
           "path": "src/gpu/meteorology/advection_production_tests.rs",
           "action": "rebind_revision_constant"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "src/gpu/meteorology/advection_production_tests.rs",
+          "binding": "revision_constant",
+          "effective_path": "src/gpu/meteorology/advection_production_tests.rs",
+          "issue": 344
         }
       ]
     },
@@ -6796,6 +6944,10 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "active"
+        },
+        {
+          "path": "tests/deposition_meteorology_inventory.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Inventory statuses; no numerical tolerance.",
@@ -6810,6 +6962,14 @@
         {
           "path": "tests/deposition_meteorology_inventory.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "tests/deposition_meteorology_inventory.rs",
+          "binding": "path",
+          "effective_path": "tests/deposition_meteorology_inventory.rs",
+          "issue": 344
         }
       ]
     }
@@ -7205,10 +7365,20 @@
       "split": "ticket",
       "title": "Analytical families kept separate in the regression campaign",
       "families": [
-        "MET-SYNTH-ANALYTICAL",
-        "PHYS-LEDGER-ANALYTICAL"
+        "MET-SYNTH-ANALYTICAL"
       ],
       "proof": "Analytical tests reported separately and unchanged."
+    },
+    {
+      "id": "326-B",
+      "ticket": 326,
+      "split": "child_issue",
+      "child_issue": 344,
+      "title": "Physics regression and campaign ledger",
+      "families": [
+        "PHYS-LEDGER-ANALYTICAL"
+      ],
+      "proof": "Qualified #322 successors' adopted_consumer bindings and versioned regression ledger."
     }
   ]
 }

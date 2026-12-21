@@ -1808,8 +1808,24 @@ fn test_forward_mass_ledger_production() {
     .into_iter()
     .map(|(name, bytes)| (name, format!("{:x}", Sha256::digest(bytes))))
     .collect();
+    let reference_bytes = include_bytes!("../../../fixtures/mass-ledger/reference-v2.json");
+    let reference: serde_json::Value = serde_json::from_slice(reference_bytes).unwrap();
+    assert_eq!(
+        reference["revision"],
+        "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    );
+    assert_eq!(reference["absolute_tolerance_kg"], 0);
+    assert_eq!(reference["relative_tolerance"], 1e-4);
+    let revision = std::process::Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .output()
+        .unwrap();
+    assert!(revision.status.success());
     let report = json!({"schema": "flexpart-gpu.forward-mass-ledger-device-test.v1",
-        "reference_revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+        "candidate_revision": String::from_utf8(revision.stdout).unwrap().trim(),
+        "candidate_executable_sha256": format!("{:x}", Sha256::digest(std::fs::read(std::env::current_exe().unwrap()).unwrap())),
+        "reference_revision": reference["revision"],
+        "reference_sha256": format!("{:x}", Sha256::digest(reference_bytes)),
         "relative_tolerance": 1e-4, "shader_sha256": shaders, "cases": observations});
     std::fs::write(
         root.join("report.json"),

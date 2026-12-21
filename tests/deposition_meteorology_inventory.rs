@@ -11,7 +11,7 @@ use serde_json::Value;
 use std::collections::BTreeSet;
 
 const INVENTORY: &str =
-    include_str!("../fixtures/deposition/meteorology-consumer-inventory-v1.json");
+    include_str!("../fixtures/deposition/meteorology-consumer-inventory-v2.json");
 const STATUSES: [&str; 3] = ["MIGRATED", "NOT_APPLICABLE", "BLOCKED"];
 const ROW_KEYS: [&str; 14] = [
     "id",
@@ -92,7 +92,7 @@ fn test_deposition_inventory_rows_have_status_and_linked_blockers() {
     assert_eq!(inventory["issue"], 114);
     assert_eq!(
         inventory["flexpart_revision"],
-        "c70586c2b7f5258850705325881c61f557ea9bd8"
+        "d511c8cf8877a7fd1e57c48308706d0930687a62"
     );
     let rows = inventory["rows"].as_array().expect("rows");
     let mut ids = BTreeSet::new();

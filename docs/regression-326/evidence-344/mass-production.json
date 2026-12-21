@@ -1,0 +1,1511 @@
+{
+  "candidate_executable_sha256": "56dede03f8632aba88676c6d0f066a9251d30ad177d6e2c0697925ffc44b436c",
+  "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+  "cases": [
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "balance": {
+        "species": [
+          {
+            "airborne_kg": 16.0,
+            "decayed_kg": 0.0,
+            "dry_kg": 0.0,
+            "horizontal_exit_kg": 0.0,
+            "injected_kg": 16.0,
+            "maximum_age_exit_kg": 0.0,
+            "minimum_mass_and_maximum_age_exit_kg": 0.0,
+            "minimum_mass_exit_kg": 0.0,
+            "wet_kg": 0.0
+          }
+        ],
+        "total": {
+          "airborne_kg": 16.0,
+          "decayed_kg": 0.0,
+          "dry_kg": 0.0,
+          "horizontal_exit_kg": 0.0,
+          "injected_kg": 16.0,
+          "maximum_age_exit_kg": 0.0,
+          "minimum_mass_and_maximum_age_exit_kg": 0.0,
+          "minimum_mass_exit_kg": 0.0,
+          "wet_kg": 0.0
+        }
+      },
+      "case": "injection",
+      "input_sha256": "dd9e35e3c2402bfe15cd243cbb14e0066aec8d06eb001ad8ecb58aeb67f34abd",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 12.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "a31ae5f733381c384fb9ad444e79682ca84e1316143c2add0c3f706cda856df7"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "1-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 4.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067260,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "a31ae5f733381c384fb9ad444e79682ca84e1316143c2add0c3f706cda856df7"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "record": {
+        "end_seconds": 60,
+        "schema": "flexpart-gpu.mass-ledger.v1",
+        "species": [
+          {
+            "id": "A",
+            "requested_kg": 16.0
+          }
+        ],
+        "steps": [
+          {
+            "species": [
+              [
+                {
+                  "airborne_kg": 0.0,
+                  "phase": "wet",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "release",
+                  "transfer_kg": 12.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "sample",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "horizontal_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "dry",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "maximum_age_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "minimum_mass_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "minimum_mass_and_maximum_age_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "close",
+                  "transfer_kg": 0.0
+                }
+              ]
+            ],
+            "time_seconds": 0
+          },
+          {
+            "species": [
+              [
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "wet",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 16.0,
+                  "phase": "release",
+                  "transfer_kg": 4.0
+                },
+                {
+                  "airborne_kg": 16.0,
+                  "phase": "sample",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 16.0,
+                  "phase": "close",
+                  "transfer_kg": 0.0
+                }
+              ]
+            ],
+            "time_seconds": 60
+          }
+        ],
+        "sync_interval_seconds": 60
+      }
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "balance": {
+        "species": [
+          {
+            "airborne_kg": 9.0,
+            "decayed_kg": 0.0,
+            "dry_kg": 0.0,
+            "horizontal_exit_kg": 3.0,
+            "injected_kg": 12.0,
+            "maximum_age_exit_kg": 0.0,
+            "minimum_mass_and_maximum_age_exit_kg": 0.0,
+            "minimum_mass_exit_kg": 0.0,
+            "wet_kg": 0.0
+          }
+        ],
+        "total": {
+          "airborne_kg": 9.0,
+          "decayed_kg": 0.0,
+          "dry_kg": 0.0,
+          "horizontal_exit_kg": 3.0,
+          "injected_kg": 12.0,
+          "maximum_age_exit_kg": 0.0,
+          "minimum_mass_and_maximum_age_exit_kg": 0.0,
+          "minimum_mass_exit_kg": 0.0,
+          "wet_kg": 0.0
+        }
+      },
+      "case": "exit",
+      "input_sha256": "e4e41a77acca322a0b01a2c4e2d1a9656ddb7bec8d150c1279f67fdac131eb51",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 9.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.7
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-7.7",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 3.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "record": {
+        "end_seconds": 60,
+        "schema": "flexpart-gpu.mass-ledger.v1",
+        "species": [
+          {
+            "id": "A",
+            "requested_kg": 12.0
+          }
+        ],
+        "steps": [
+          {
+            "species": [
+              [
+                {
+                  "airborne_kg": 0.0,
+                  "phase": "wet",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "release",
+                  "transfer_kg": 12.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "sample",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "horizontal_exit",
+                  "transfer_kg": 3.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "dry",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "maximum_age_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "minimum_mass_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "minimum_mass_and_maximum_age_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "close",
+                  "transfer_kg": 0.0
+                }
+              ]
+            ],
+            "time_seconds": 0
+          },
+          {
+            "species": [
+              [
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "wet",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "release",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "sample",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "close",
+                  "transfer_kg": 0.0
+                }
+              ]
+            ],
+            "time_seconds": 60
+          }
+        ],
+        "sync_interval_seconds": 60
+      }
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "balance": {
+        "species": [
+          {
+            "airborne_kg": 9.0,
+            "decayed_kg": 0.0,
+            "dry_kg": 0.0,
+            "horizontal_exit_kg": 3.0,
+            "injected_kg": 12.0,
+            "maximum_age_exit_kg": 0.0,
+            "minimum_mass_and_maximum_age_exit_kg": 0.0,
+            "minimum_mass_exit_kg": 0.0,
+            "wet_kg": 0.0
+          }
+        ],
+        "total": {
+          "airborne_kg": 9.0,
+          "decayed_kg": 0.0,
+          "dry_kg": 0.0,
+          "horizontal_exit_kg": 3.0,
+          "injected_kg": 12.0,
+          "maximum_age_exit_kg": 0.0,
+          "minimum_mass_and_maximum_age_exit_kg": 0.0,
+          "minimum_mass_exit_kg": 0.0,
+          "wet_kg": 0.0
+        }
+      },
+      "case": "corrector_exit",
+      "input_sha256": "bcc81e043537728b423c567c2531d14a2621c7e751df2fc7c8a51b3e9594a8bc",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 9.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "2ccb39f7b3fea199e8ec9e5483e4aee247a339ea543ed037a0b11fd0552097d6"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.73
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-7.73",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 3.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "2ccb39f7b3fea199e8ec9e5483e4aee247a339ea543ed037a0b11fd0552097d6"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "11869f14da714bf3ee9ddfdbfa9f6ca65f91f83b40039e1a54b0e92f3117f3fa",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "record": {
+        "end_seconds": 60,
+        "schema": "flexpart-gpu.mass-ledger.v1",
+        "species": [
+          {
+            "id": "A",
+            "requested_kg": 12.0
+          }
+        ],
+        "steps": [
+          {
+            "species": [
+              [
+                {
+                  "airborne_kg": 0.0,
+                  "phase": "wet",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "release",
+                  "transfer_kg": 12.0
+                },
+                {
+                  "airborne_kg": 12.0,
+                  "phase": "sample",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "horizontal_exit",
+                  "transfer_kg": 3.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "dry",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "maximum_age_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "minimum_mass_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "minimum_mass_and_maximum_age_exit",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "close",
+                  "transfer_kg": 0.0
+                }
+              ]
+            ],
+            "time_seconds": 0
+          },
+          {
+            "species": [
+              [
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "wet",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "release",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "sample",
+                  "transfer_kg": 0.0
+                },
+                {
+                  "airborne_kg": 9.0,
+                  "phase": "close",
+                  "transfer_kg": 0.0
+                }
+              ]
+            ],
+            "time_seconds": 60
+          }
+        ],
+        "sync_interval_seconds": 60
+      }
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "balance": {
+        "species": [
+          {
+            "airborne_kg": 16.5,
+            "decayed_kg": 0.0,
+            "dry_kg": 0.0,
+            "horizontal_exit_kg": 3.299999952316284,
+            "injected_kg": 19.80000114440918,
+            "maximum_age_exit_kg": 0.0,
+            "minimum_mass_and_maximum_age_exit_kg": 0.0,
+            "minimum_mass_exit_kg": 0.0,
+            "wet_kg": 0.0
+          },
+          {
+            "airborne_kg": 10.299999237060547,
+            "decayed_kg": 0.0,
+            "dry_kg": 0.0,
+            "horizontal_exit_kg": 0.699999988079071,
+            "injected_kg": 10.999999046325684,
+            "maximum_age_exit_kg": 0.0,
+            "minimum_mass_and_maximum_age_exit_kg": 0.0,
+            "minimum_mass_exit_kg": 0.0,
+            "wet_kg": 0.0
+          }
+        ],
+        "total": {
+          "airborne_kg": 26.799999237060547,
+          "decayed_kg": 0.0,
+          "dry_kg": 0.0,
+          "horizontal_exit_kg": 3.9999999403953552,
+          "injected_kg": 30.800000190734863,
+          "maximum_age_exit_kg": 0.0,
+          "minimum_mass_and_maximum_age_exit_kg": 0.0,
+          "minimum_mass_exit_kg": 0.0,
+          "wet_kg": 0.0
+        }
+      },
+      "case": "combined",
+      "input_sha256": "662d79412b534fd18aacc2ea039174f4eed99c0b42c68c209976b2325380dc51",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 180,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 12.1,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                },
+                {
+                  "mass_slot": 1,
+                  "quantity": {
+                    "kg": 8.2,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-1"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "56712ce54a89e795a13a8343624433169b395480b101088d860313e1c1722161"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.7
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-7.7",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 3.3,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                },
+                {
+                  "mass_slot": 1,
+                  "quantity": {
+                    "kg": 0.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-1"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "56712ce54a89e795a13a8343624433169b395480b101088d860313e1c1722161"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "1-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 4.4,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                },
+                {
+                  "mass_slot": 1,
+                  "quantity": {
+                    "kg": 2.1,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-1"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067260,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 3,
+                "sha256": "56712ce54a89e795a13a8343624433169b395480b101088d860313e1c1722161"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.7
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "2-7.7",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 0.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                },
+                {
+                  "mass_slot": 1,
+                  "quantity": {
+                    "kg": 0.7,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-1"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067320,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 4,
+                "sha256": "56712ce54a89e795a13a8343624433169b395480b101088d860313e1c1722161"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "578e7cc16c47bd7372ac874b5407c7d9a8e8beaa4cc45e2cf2e8daa361263bd7"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "relative_errors": [
+        6.020670841447993e-8,
+        1.6255813620811256e-8,
+        3.2898667367101226e-8
+      ]
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "case": "missing_exit",
+      "input_sha256": "e4e41a77acca322a0b01a2c4e2d1a9656ddb7bec8d150c1279f67fdac131eb51",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 9.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.7
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-7.7",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 3.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "verdict": "forward mass ledger rejected step 0, code 2, lane 4"
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "case": "negative",
+      "input_sha256": "e4e41a77acca322a0b01a2c4e2d1a9656ddb7bec8d150c1279f67fdac131eb51",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 9.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.7
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-7.7",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 3.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "verdict": "forward mass ledger rejected step 0, code 2, lane 0"
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "case": "double_debit",
+      "input_sha256": "e4e41a77acca322a0b01a2c4e2d1a9656ddb7bec8d150c1279f67fdac131eb51",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 9.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 7.7
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-7.7",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 3.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "1e9e21aabb963570217ed8857497c401057a368f4da03ac83a61120e721f53f8"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "verdict": "forward mass ledger rejected step 0, code 2, lane 0"
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "case": "duplicate",
+      "input_sha256": "dd9e35e3c2402bfe15cd243cbb14e0066aec8d06eb001ad8ecb58aeb67f34abd",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 12.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "a31ae5f733381c384fb9ad444e79682ca84e1316143c2add0c3f706cda856df7"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "1-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 4.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067260,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "a31ae5f733381c384fb9ad444e79682ca84e1316143c2add0c3f706cda856df7"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "verdict": "forward mass ledger rejected step 1, code 2, lane 0"
+    },
+    {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "case": "unresolved_transfer",
+      "input_sha256": "33b9ce172b292e5954a2c85ca94b3b35009900d629614dd79540fd58e4396d2f",
+      "inputs": {
+        "candidate_implementation": "forward-mass-ledger-v1",
+        "end_seconds": 60,
+        "releases": [
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "0-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 100000000.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067200,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 1,
+                "sha256": "9883da79259f3e4ad047e3b4834b02ded3e0d838fa2576b94e46a6c5f8d15d3a"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          },
+          {
+            "release": {
+              "geometry": {
+                "kind": "point",
+                "lat_deg": 50.25,
+                "lon_deg": 6.25
+              },
+              "height": {
+                "height_m": 100.0,
+                "kind": "fixed",
+                "reference": "agl"
+              },
+              "horizontal_ref": "geographic_wgs84_degrees",
+              "id": "1-6.25",
+              "inventories": [
+                {
+                  "mass_slot": 0,
+                  "quantity": {
+                    "kg": 1.0,
+                    "kind": "mass"
+                  },
+                  "species_id": "original-gas-0"
+                }
+              ],
+              "particle_count": 1,
+              "profile": {
+                "at": 1704067260,
+                "kind": "instant"
+              },
+              "sampling_seed": null,
+              "source": {
+                "adapter": "project_releases_v1",
+                "path": "forward-mass-ledger/RELEASES",
+                "record": 2,
+                "sha256": "9883da79259f3e4ad047e3b4834b02ded3e0d838fa2576b94e46a6c5f8d15d3a"
+              }
+            },
+            "schema": "flexpart-gpu.release-spec",
+            "schema_version": 1
+          }
+        ],
+        "source_snapshot_sha256": [
+          "373b8bad347be5fd3fa116ce3cd5f54a84f9e263e33840dd5a3082aa06a058ea",
+          "f794279ba13e23a45e42da10ea2c9825a415e559c3ccb7e2b37eea963fa2d70a"
+        ],
+        "timestep_seconds": 60,
+        "x_grid_per_meter": 0.01,
+        "y_grid_per_meter": 0.0,
+        "z_grid_per_meter": 1.0
+      },
+      "verdict": "forward mass ledger rejected step 1, code 3, lane 0"
+    }
+  ],
+  "reference_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "reference_sha256": "108ba36b1431dd462b39688c278f7b7747f970cf090aec79f2c190e4d81f55c1",
+  "relative_tolerance": 0.0001,
+  "schema": "flexpart-gpu.forward-mass-ledger-device-test.v1",
+  "shader_sha256": {
+    "advection_corrector": "9da0c78023c4039a42be29d21e4349d5ae641d9ff7e8f103118e63f8a7c9723e",
+    "advection_predictor_query": "d0b9b31bb0077e35fddc81b528a34d87c018b8d768682e5ad48bcb7c2d78fcb6",
+    "advection_step_guard": "1df98bfc8b96a451e8b29a9470118a9b56ee2dcc382cf090b93fcbaee871ef75",
+    "forward_mass_commit": "60710db2255d615640549afbb99e520b93e135d70f24f7ccfc687ce3fe275efe",
+    "forward_mass_ledger": "82421fcafb16732e7a5dbc470ddde64bb7796557b3fa33d995cca97f3e045cfb"
+  }
+}

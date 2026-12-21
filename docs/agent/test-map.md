@@ -173,11 +173,11 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 ## Transport-advection
 
-- Original upper transport action and zero-carrier stop lifecycle (#198/#214): `cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1`, then `python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --oracle-run <fresh-top-run> --software` and `python scripts/transport/test_check_transport_top.py`. The same target requires all 64 #213 rows, mixed stops/fatal peers and two-step inactivation. Host route checks: `cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1`. Repeat real software/hardware adapters and validation/compaction configurations; [scope, raw evidence and precision exclusions](../transport-top.md).
+- Original upper transport action and zero-carrier stop lifecycle (#198/#214): `cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1`, then `python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --software` and `python scripts/transport/test_check_transport_top.py`. The same target requires all 64 #213 rows, mixed stops/fatal peers and two-step inactivation. Qualified 11.2 fixture audit: `python scripts/transport/regenerate_top_boundary_11_2.py --audit`; explicit historical device replay sets `FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.1` and passes `--reference 11.1` to the auditor. Host route checks: `cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1`. Repeat real software/hardware adapters and validation/compaction configurations; [scope, raw evidence and precision exclusions](../transport-top.md).
 
 - Shared-vector production adoption (#197): `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1`; repeat software/hardware and validation/compaction configurations. [Exact commands and supported envelope](../shared-advection.md); [device and genuine replay auditor](../../scripts/transport/shared_advection_evidence.py). Missing device, source or complete status is a failure. #198 adds the separately verified ordinary upper-boundary action.
 
-- Settling/sticky-stop contract (#203): `python scripts/transport/check_settling_stop_contract.py --checkout <pristine-pin>` and `python scripts/transport/test_check_settling_stop_contract.py`; [decision](../research/settling-stop-203.md). Contract consistency only, never settling or transport parity.
+- Settling/sticky-stop contract (#203): `python scripts/transport/check_settling_stop_contract.py --matrix docs/research/settling-stop-203-matrix-v2.json --checkout <pristine-pin>` and `python scripts/transport/test_check_settling_stop_contract.py`; [decision](../research/settling-stop-203.md). Contract consistency only, never settling or transport parity.
 
 - Flagged original evidence (#213): `python scripts/transport/test_top_boundary_oracle.py` includes the [v2 mutation regressions](../../scripts/transport/test_flagged_top_boundary_oracle.py). Run two fresh executions with [the flagged launcher](../../scripts/transport/run_flagged_top_boundary_oracle.py), the existing paired verifier, `python scripts/transport/verify_flagged_top_boundary_oracle.py --fixture fixtures/transport/top-boundary-v2`, and the #203 auditor with the pristine pin. [Exact commands and original-only scope](../research/flagged-top-213.md). Missing execution/coverage or nonzero velocity fails.
 
@@ -225,7 +225,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 - Fast resistance diagnostics: `cargo test --lib physics::deposition::tests`.
 - Device diagnostic: `cargo test --lib gpu::deposition::tests`; paired constant-deposition case: `python scripts/agent_validation.py --check comparison --case DRY-007`.
-- Settling gate: set `FLEXPART_GPU_REQUIRE_SETTLING=1` and run `cargo test --test settling_gpu`; frozen provenance: `python scripts/generate_settling_oracle.py --audit`; direct reference regeneration: `python scripts/generate_settling_oracle.py --oracle-checkout <pinned-clean-checkout> --check`.
+- Settling gate: set `FLEXPART_GPU_REQUIRE_SETTLING=1` and run `cargo test --test settling_gpu`; qualified provenance: `python scripts/generate_settling_oracle_v2.py --audit`; historical replay explicitly sets `FLEXPART_GPU_SETTLING_REFERENCE=11.1` and audits with `python scripts/generate_settling_oracle.py --audit`.
 - Evidence: deposition needs mapped species/velocity, actual GPU mass removal and paired budgets. #35 settling needs all 32 canonical rows, pinned raw-output/input/driver identities, downward velocities, unchanged device particle masses and actual WGSL adapter evidence; constant dry velocity does not prove settling physics.
 - Broader: owning deposition gate and required software-WGSL CI. The standalone #35 gate does not prove #37 timeloop composition, ground handling or deposition resistance.
 
@@ -246,6 +246,8 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Broader: owning output/corpus case and [technical gate](../ci-gates.md); NetCDF changes need the feature-enabled writer checks defined by their issue.
 
 ## Validation-provenance
+
+- #326 regression package: `python scripts/check_regression_ledger.py --package 344`; full campaign coverage: `python scripts/check_regression_ledger.py` (fails until all packages report); mutation controls: `python scripts/test_check_regression_ledger.py`. [Ledger structure and reproduction](../regression-326/README.md).
 
 Choose the artifact contract being changed.
 

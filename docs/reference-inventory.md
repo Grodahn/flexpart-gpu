@@ -195,9 +195,12 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | MET-INTW-186 | direct_routine_oracle | #186 | REGENERATE | #321 / 321-B |
 | MET-SFLUX-120 | direct_routine_oracle | #120 | REGENERATE | #321 / 321-B |
 | MET-PRECIP-MAP-202 | source_decision | #202 | REGENERATE | #321 / 321-C |
+| MET-PRECIP-MAP-202-V2 | source_decision | #334, #202 | REGENERATED | #321 / 321-C |
 | MET-DARAIN-207 | independent_flex_extract | #207 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-C |
 | MET-PRECIP-TIME-119 | direct_routine_oracle | #119, #219, #227 | REGENERATE | #321 / 321-C |
+| MET-PRECIP-TIME-119-V2 | direct_routine_oracle | #334, #119, #219, #227 | REGENERATED | #321 / 321-C |
 | MET-CP-211 | source_decision | #211 | REQUIRES_CONTRACT | #321 / 321-C |
+| MET-CP-211-V2 | source_decision | #334, #211 | REGENERATED | #321 / 321-C |
 | MET-RRINT-212 | source_decision | #212 | BLOCKED | #321 / 321-C |
 | MET-GRIBPACK-216 | independent_provider | #216, #219 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-C |
 | ICON-AUDIT-230 | independent_provider | #230 | INDEPENDENT_REFERENCE_UNCHANGED | #321 / 321-D |
@@ -256,7 +259,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 - **321-A** (child #332): Direct interpolation, accumulation and W routine oracles. Families: MET-INTERP-071, MET-ACC-075, MET-WPROD-080, MET-ERA5-OMEGA-257, MET-ERA5-NATIVE-237, VERT-CALC-ETADOT, MET-INTERP-071-V2, MET-ACC-075-V2, MET-WPROD-080-V2, MET-ERA5-OMEGA-257-V2.
 - **321-B** (child #333): Shared-height, interior-W and surface-flux time oracles. Families: MET-SHH-118, MET-INTW-186, MET-SFLUX-120.
-- **321-C** (child #334): Precipitation reader, member and time contracts. Families: MET-PRECIP-MAP-202, MET-DARAIN-207, MET-PRECIP-TIME-119, MET-CP-211, MET-RRINT-212, MET-GRIBPACK-216.
+- **321-C** (child #334): Precipitation reader, member and time contracts. Families: MET-PRECIP-MAP-202, MET-DARAIN-207, MET-PRECIP-TIME-119, MET-CP-211, MET-RRINT-212, MET-GRIBPACK-216, MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2, MET-CP-211-V2.
 - **321-D** (in ticket): Provider-only consumer-dependency review. Families: ICON-AUDIT-230, ICON-VERT-231, ICON-PRECIP-232, ICON-FLUX-233, ICON-W-234, ICON-PTIME-235, ICON-PIFC-242, ICON-FLUXPT-244, ICON-CDO-302, IFS-OPEN-238.
 
 #### #322

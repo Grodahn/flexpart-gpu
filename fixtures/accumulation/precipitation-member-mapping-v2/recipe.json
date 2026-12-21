@@ -1,0 +1,60 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "evidence_level": "original-routine execution",
+  "family": "MET-PRECIP-MAP-202-V2",
+  "input_identity": {
+    "producer_image": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+    "rain_input_sha256": {
+      "final_duplicate_time": "302eb0e58107b591ce0c1740113384d61343bd7e65241013538dfcd1bcf1c961",
+      "first_interior": "f05ba3a023ea750473f409e838e83cb49dab9743074e35fdca6a665ea3de89ab",
+      "interior": "4922e292091554a8e4972ae27f0c01cd29965c4c0d730fd8cb9d73cc9587bdb9",
+      "interior_left": "393f6bb85dd41bb661762d4f72b5649b0cc9b201a4f6667139588033df523ab5",
+      "last_interior": "d533e11338f8f0cb6ba15888c4c72e183d566fea9d98c33c97c2339b35063b77",
+      "leading_boundary": "036b6054b60c7c9777c2dd811afcc1bdedb08a00416751ff62873cfb12cba2ec"
+    },
+    "traces": {
+      "issue-202": {
+        "regenerated_trace_sha256": "94039738decab53ef9d4267358ece0f09a8f94a22b32cc4d280bc0eec77baeb7",
+        "relocated_trace_sha256": "d16ed0dd9085bbd446ae02e55d4de84749fd0ce0e2b63592f24f5fd12d69a621",
+        "relocation": {
+          "from": "/workspace/target/probe/inputs/issue-202",
+          "scope": "absolute paths in the flex_extract *.log files only",
+          "to": "/workspace/flexpart-gpu/target/issue-202/flex-extract"
+        },
+        "v1_trace_sha256": "d16ed0dd9085bbd446ae02e55d4de84749fd0ce0e2b63592f24f5fd12d69a621"
+      }
+    }
+  },
+  "inputs": {
+    "reference/flex-extract.json": "4e90b67fdc7ea9c41888a5703563fd24462706c8"
+  },
+  "inputs_origin": "rain-inputs/ are written by the unmodified flex_extract 7.1.2 run of flex_extract_member_trace.py in the locked flex_extract image and equal the #202 v1 inputs byte for byte",
+  "invocation": "direct_oracle.sh <build> rain-<case>.txt rain-<case>-output.txt per case (unchanged #71 driver, rain mode, numpf=1)",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged #202/#211/#119 controlled inputs"
+  ],
+  "probe_id": "MET-PRECIP-MAP-202-V2",
+  "producer": "scripts/precipitation/regenerate_met_c_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "e064c5668aabe0f94ea8257fe21f410cec485533",
+  "routines": [
+    "interpol_mod::find_grid_indices",
+    "interpol_mod::find_grid_distances",
+    "interpol_mod::find_time_vars",
+    "interpol_mod::interpol_rain"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/interpolation/direct_interpolation_oracle.f90": "1373013c643747bb1266e239fdf519789c231740",
+    "scripts/interpolation/direct_oracle.sh": "4f725928dd6360116409c38223cfb4ef73c61b5b",
+    "scripts/precipitation/decode_member_mapping_evidence.py": "bc8a9565cfcacb32036c290136586be66d07c2aa",
+    "scripts/precipitation/flex_extract_member_trace.py": "9abbc8f1ad4f9711af31f4abf9b2eb9e144e2417",
+    "scripts/precipitation/regenerate_met_c_11_2.sh": "2e776da03a6801eb34dd2e8c6d620cd48f9da369"
+  }
+}

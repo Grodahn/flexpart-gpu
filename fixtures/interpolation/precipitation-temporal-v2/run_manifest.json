@@ -1,0 +1,172 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/precipitation-temporal-v2/recipe.json": "d831fa800e334507a1f4626c209c6a92b046785ef88207e17d28a93a6024506e",
+      "fixtures/interpolation/precipitation-temporal-v2/view.json": "42aeb5397bf674217b512571469686d9603590bd440a6846949d67b2ea39bdba"
+    },
+    "outputs": {
+      "fixtures/interpolation/precipitation-temporal-v2.json": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad",
+      "fixtures/interpolation/precipitation-temporal-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/interpolation/precipitation-temporal-v2/checkout-after.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+      "fixtures/interpolation/precipitation-temporal-v2/checkout-before.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+      "fixtures/interpolation/precipitation-temporal-v2/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/interpolation/precipitation-temporal-v2/inputs.json": "a7382402d9f62dd0962ab894b79ab3370057a08d3b0045fabfec81eab21419a5",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-arithmetic-control.txt": "c0d635ab1f2974f718692f5b2dab04c724ab90e19757c233e8a04014fb7e60f4",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-00.txt": "cc0f1b2277d84cf26a20261be68e145aa384312ce8fc0c2b452d4c4f713119c8",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-01.txt": "6b1a8f7a18d690172567d2138480d2cca4e2ad6c3098d82497ddc0a4b46cde18",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-02.txt": "8f79b8a01d79129618e246f3cfab72aa409cc3b93717f8f187c6756ed12bdeab",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-03.txt": "02ef4df786af0d453519d524885351cd4666f757e868ecd8fba2d39dd9bdc52d",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-04.txt": "6f77a061544f36ce448a7ae389b9694cb22922101247e7e9475eb3e8703af381",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-05.txt": "e65bb9c5915c657a195bde52f08a16d0201f0c2b5d08dab36aa992105e9ee1ea",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-06.txt": "89fcb4342288672fd9d4a755d784128544390f95b62dc70abbb9248a094637e0",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-07.txt": "8bcba7757f423a4c6434d29e99ea696c0926b28aae191a4f3265cd7c4c049af7",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-08.txt": "3bf837995134962cc7249dd12f114cb92e414d1c927f24ce76a3c3fee1bb2e1e",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-09.txt": "c7c3f46d236786e11cbf32be4a9b43b9bc309a0464be038ddff192c64345d769",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-10.txt": "42a348ffdfbe1e01931514b3b057eb3d8a3a2c451bc76f42eb45573f5ddf35c8",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-11.txt": "0ee0ff5e23209c15c99ca11b7ef509b7cbde11bf1baee81761984133e9e10446",
+      "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-12.txt": "6329290326c422b8ffef178bec9ace6e14a120f898fb5cb44723b0727665bbe4",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-arithmetic-control-output.txt": "c862fef02a83f476aaf3c609086ad9600779d57867ae8880a61313c10c117ee6",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-00-output.txt": "a602d5213ebb3435701e6d08b3e44aa277fa954011b0e94700f3d1d22fb6bdf4",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-01-output.txt": "55bea4b1ead1e607295315c7cb1a8063d49965a97c0d0157a39bf75d511ba4b2",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-02-output.txt": "75521975cc22d94f4ef6103e0a66018a90203304f673b60b5c5c7d1f61a43ade",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-03-output.txt": "362ec21062e416c4d10faff26634edb2e9e08587a25d2197a22855e8e12ee3b1",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-04-output.txt": "0c130392dbc6b6a6e5ed34e59f3adf24b8e0aff443056f5d79666738708e394a",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-05-output.txt": "3fc150ccee4b9ed2d1c000ce8c0d8a5d208c7d221743a5addd6836555934657e",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-06-output.txt": "8b02849e1422dba5e112543e0253cf4e66129ddcc86028e1dbf91bfbe4a4e6a9",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-07-output.txt": "e4d6751b8a89bc8f13c664e510d54ed0e1ad9835f012b7e75ff921e54f6fd21e",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-08-output.txt": "58615220a4b6ff4dc4d696cfbeaa279ba1ec22408cc94afe96ab8c007ff8d88b",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-09-output.txt": "5cf780cc631486b8dc583d09c78d7fd726ef0c8f7f37e88f08a304df7ab5118f",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-10-output.txt": "ee9ad10430333a0a6d686561eab8088fc9c0095bb9a43f5c9e17b9111f348c67",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-11-output.txt": "7fe4bd8952ff8e8bbb1fd4ee972c31d66b6ba1ef697e71553d73182e309f0e96",
+      "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-12-output.txt": "1c4d1d8419c321d1279fb09fbbc3017534e21983ce9b2ed0992da4c04b2e1364"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-PRECIP-TIME-119-V2",
+      "case_manifest_sha256": "d831fa800e334507a1f4626c209c6a92b046785ef88207e17d28a93a6024506e",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/precipitation-temporal-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-20T21:44:39Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-PRECIP-TIME-119-V2",
+      "case_manifest_sha256": "d831fa800e334507a1f4626c209c6a92b046785ef88207e17d28a93a6024506e",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "60392a8d28cb53dd1d4b61196eae806c2581aae6684c2864aea1647eac678261",
+      "inputs_sha256": {
+        "fixtures/interpolation/precipitation-temporal-v2/recipe.json": "d831fa800e334507a1f4626c209c6a92b046785ef88207e17d28a93a6024506e",
+        "fixtures/interpolation/precipitation-temporal-v2/view.json": "42aeb5397bf674217b512571469686d9603590bd440a6846949d67b2ea39bdba"
+      },
+      "oracle_executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/precipitation-temporal-v2.json": "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad",
+        "fixtures/interpolation/precipitation-temporal-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/interpolation/precipitation-temporal-v2/checkout-after.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+        "fixtures/interpolation/precipitation-temporal-v2/checkout-before.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+        "fixtures/interpolation/precipitation-temporal-v2/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/interpolation/precipitation-temporal-v2/inputs.json": "a7382402d9f62dd0962ab894b79ab3370057a08d3b0045fabfec81eab21419a5",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-arithmetic-control.txt": "c0d635ab1f2974f718692f5b2dab04c724ab90e19757c233e8a04014fb7e60f4",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-00.txt": "cc0f1b2277d84cf26a20261be68e145aa384312ce8fc0c2b452d4c4f713119c8",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-01.txt": "6b1a8f7a18d690172567d2138480d2cca4e2ad6c3098d82497ddc0a4b46cde18",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-02.txt": "8f79b8a01d79129618e246f3cfab72aa409cc3b93717f8f187c6756ed12bdeab",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-03.txt": "02ef4df786af0d453519d524885351cd4666f757e868ecd8fba2d39dd9bdc52d",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-04.txt": "6f77a061544f36ce448a7ae389b9694cb22922101247e7e9475eb3e8703af381",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-05.txt": "e65bb9c5915c657a195bde52f08a16d0201f0c2b5d08dab36aa992105e9ee1ea",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-06.txt": "89fcb4342288672fd9d4a755d784128544390f95b62dc70abbb9248a094637e0",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-07.txt": "8bcba7757f423a4c6434d29e99ea696c0926b28aae191a4f3265cd7c4c049af7",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-08.txt": "3bf837995134962cc7249dd12f114cb92e414d1c927f24ce76a3c3fee1bb2e1e",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-09.txt": "c7c3f46d236786e11cbf32be4a9b43b9bc309a0464be038ddff192c64345d769",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-10.txt": "42a348ffdfbe1e01931514b3b057eb3d8a3a2c451bc76f42eb45573f5ddf35c8",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-11.txt": "0ee0ff5e23209c15c99ca11b7ef509b7cbde11bf1baee81761984133e9e10446",
+        "fixtures/interpolation/precipitation-temporal-v2/rain-inputs/rain-pair-12.txt": "6329290326c422b8ffef178bec9ace6e14a120f898fb5cb44723b0727665bbe4",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-arithmetic-control-output.txt": "c862fef02a83f476aaf3c609086ad9600779d57867ae8880a61313c10c117ee6",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-00-output.txt": "a602d5213ebb3435701e6d08b3e44aa277fa954011b0e94700f3d1d22fb6bdf4",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-01-output.txt": "55bea4b1ead1e607295315c7cb1a8063d49965a97c0d0157a39bf75d511ba4b2",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-02-output.txt": "75521975cc22d94f4ef6103e0a66018a90203304f673b60b5c5c7d1f61a43ade",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-03-output.txt": "362ec21062e416c4d10faff26634edb2e9e08587a25d2197a22855e8e12ee3b1",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-04-output.txt": "0c130392dbc6b6a6e5ed34e59f3adf24b8e0aff443056f5d79666738708e394a",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-05-output.txt": "3fc150ccee4b9ed2d1c000ce8c0d8a5d208c7d221743a5addd6836555934657e",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-06-output.txt": "8b02849e1422dba5e112543e0253cf4e66129ddcc86028e1dbf91bfbe4a4e6a9",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-07-output.txt": "e4d6751b8a89bc8f13c664e510d54ed0e1ad9835f012b7e75ff921e54f6fd21e",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-08-output.txt": "58615220a4b6ff4dc4d696cfbeaa279ba1ec22408cc94afe96ab8c007ff8d88b",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-09-output.txt": "5cf780cc631486b8dc583d09c78d7fd726ef0c8f7f37e88f08a304df7ab5118f",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-10-output.txt": "ee9ad10430333a0a6d686561eab8088fc9c0095bb9a43f5c9e17b9111f348c67",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-11-output.txt": "7fe4bd8952ff8e8bbb1fd4ee972c31d66b6ba1ef697e71553d73182e309f0e96",
+        "fixtures/interpolation/precipitation-temporal-v2/runs/rain-pair-12-output.txt": "1c4d1d8419c321d1279fb09fbbc3017534e21983ce9b2ed0992da4c04b2e1364"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/precipitation-temporal-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/precipitation-temporal-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "860220e3e6ae6add771a16ec1d1cca592033e854e62effd85c509475f266e410",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

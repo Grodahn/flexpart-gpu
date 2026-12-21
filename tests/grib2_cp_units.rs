@@ -7,6 +7,11 @@
 //! its decoded evidence, the pinned references or the #71 tolerance policy
 //! drift apart, and it re-checks the decoded producer/reader rows offline.
 //! Reproduction: docs/research/grib2-cp-units-211.md.
+//!
+//! The v2 decision (#334) re-executes the same producer files through the
+//! unmodified FLEXPART 11.2 reader. Its lock tests below keep the 11.2 verdicts
+//! derived from the v2 evidence and keep the historical 11.1 decision intact.
+//! Reproduction: docs/research/grib2-cp-units-11.2-334.md.
 
 use flexpart_gpu::meteorology::temporal::{DEFAULT_ABS_TOL, DEFAULT_REL_TOL};
 use serde_json::Value;
@@ -28,6 +33,61 @@ const ECCODES_CP_UNITS_FACTOR: f64 = 1000.0;
 const SERDE_PARSE_ULPS: f64 = 1.0;
 /// `gridcheck_ecmwf` stop when no precipitation message is recognised.
 const READER_STOP_LOCATION: &str = "windfields_mod.f90:760";
+
+const DECISION_V2_PATH: &str = "fixtures/accumulation/grib2-cp-units-v2.json";
+const EVIDENCE_V2_PATH: &str = "fixtures/accumulation/grib2-cp-units-evidence-v2.json";
+/// Pinned SHA-256 of the canonical LF 11.2 decision artifact; update deliberately.
+const DECISION_V2_SHA256: &str = "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea";
+/// Follow-up issue that owns the #32 admission of the blocked 11.2 GRIB2 class.
+const FOLLOW_UP_ISSUE_11_2: &str = "#346";
+/// 11.2 stop when a precipitation field is missing (`check_precip_fields`).
+const READER_STOP_MESSAGE_11_2: &str = "precipitation fields missing in wind field file";
+
+/// (class id, 11.1 verdict, 11.2 verdict, 11.2 admission) of the v2 decision.
+const EXPECTED_CLASSES_11_2: [(&str, &str, &str, &str); 7] = [
+    (
+        "fe712-grib1",
+        "CORRECT_AS_PREPARED",
+        "CORRECT_AS_PREPARED",
+        "ACCEPT",
+    ),
+    (
+        "fe712-grib2-eccodes-2.24.2",
+        "CORRECT_AS_PREPARED",
+        "INCORRECT_AS_PREPARED",
+        "BLOCKED",
+    ),
+    (
+        "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2",
+        "UNRESOLVED",
+        "UNRESOLVED",
+        "REJECT",
+    ),
+    (
+        "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31",
+        "UNRESOLVED",
+        "UNRESOLVED",
+        "REJECT",
+    ),
+    (
+        "fe712-grib2-eccodes-2.25-to-2.30",
+        "UNRESOLVED",
+        "UNRESOLVED",
+        "REJECT",
+    ),
+    (
+        "non-flex-extract-grib2",
+        "UNRESOLVED",
+        "UNRESOLVED",
+        "REJECT",
+    ),
+    (
+        "fe712-grib2-rrint1-numpf3",
+        "UNRESOLVED",
+        "UNRESOLVED",
+        "REJECT",
+    ),
+];
 
 const EXPECTED_CLASSES: [(&str, &str); 7] = [
     ("fe712-grib1", "CORRECT_AS_PREPARED"),
@@ -372,5 +432,176 @@ fn test_grib2_cp_units_newer_eccodes_is_rejected_by_reader() {
             assert_eq!(integer(metadata, "parameterNumber"), number_expected);
             assert_eq!(metadata["units"], "m");
         }
+    }
+}
+
+#[test]
+fn test_grib2_cp_units_11_2_decision_digest_is_pinned() {
+    assert_eq!(
+        sha256_hex(&read_canonical(DECISION_V2_PATH)),
+        DECISION_V2_SHA256,
+        "11.2 decision artifact changed; review and update DECISION_V2_SHA256 deliberately"
+    );
+}
+
+#[test]
+fn test_grib2_cp_units_11_2_decision_binds_evidence_and_history() {
+    let decision = parse(DECISION_V2_PATH);
+    assert_eq!(
+        decision["schema"],
+        "flexpart-gpu/grib2-cp-units-decision/v2"
+    );
+    assert_eq!(decision["issue"], 334);
+    assert_eq!(decision["evidence"], EVIDENCE_V2_PATH);
+    assert_eq!(
+        decision["evidence_sha256"]
+            .as_str()
+            .expect("evidence_sha256"),
+        sha256_hex(&read_canonical(EVIDENCE_V2_PATH))
+    );
+    assert_eq!(decision["historical_decision"]["path"], DECISION_PATH);
+    assert_eq!(
+        decision["historical_decision"]["sha256"], DECISION_SHA256,
+        "the 11.1 decision must stay unchanged"
+    );
+}
+
+#[test]
+fn test_grib2_cp_units_11_2_pins_match_reference_manifests() {
+    let decision = parse(DECISION_V2_PATH);
+    let evidence = parse(EVIDENCE_V2_PATH);
+    let flexpart = pinned_commit("reference/flexpart-11.2.json");
+    assert_ne!(flexpart, pinned_commit("reference/flexpart-11.1.json"));
+    assert_eq!(
+        decision["normative_references"]["flexpart"]["manifest"],
+        "reference/flexpart-11.2.json"
+    );
+    assert_eq!(
+        decision["normative_references"]["flexpart"]["pinned_commit"],
+        flexpart.as_str()
+    );
+    assert_eq!(
+        decision["normative_references"]["flex_extract"]["pinned_commit"],
+        pinned_commit("reference/flex-extract.json").as_str()
+    );
+    for checkout in evidence["reader_checkout"]
+        .as_array()
+        .expect("reader_checkout")
+    {
+        assert_eq!(
+            checkout[0],
+            flexpart.as_str(),
+            "reader checkout before/after"
+        );
+    }
+    assert_eq!(evidence["producer"]["runtime"]["eccodes"], "2.24.2");
+}
+
+#[test]
+fn test_grib2_cp_units_11_2_classes_and_admissions_are_enumerated() {
+    let decision = parse(DECISION_V2_PATH);
+    let classes = decision["input_classes"].as_array().expect("input_classes");
+    let found: Vec<(&str, &str, &str, &str)> = classes
+        .iter()
+        .map(|class| {
+            (
+                class["id"].as_str().expect("class id"),
+                class["verdict_11_1"].as_str().expect("11.1 verdict"),
+                class["verdict"].as_str().expect("11.2 verdict"),
+                class["admission_11_2"].as_str().expect("11.2 admission"),
+            )
+        })
+        .collect();
+    assert_eq!(found, EXPECTED_CLASSES_11_2);
+    let historical: Vec<(&str, &str)> = found.iter().map(|class| (class.0, class.1)).collect();
+    assert_eq!(
+        historical, EXPECTED_CLASSES,
+        "11.1 verdicts are carried over"
+    );
+    for class in classes {
+        if class["admission_11_2"] == "BLOCKED" {
+            assert_eq!(class["blocked_by"], FOLLOW_UP_ISSUE_11_2);
+        }
+    }
+    let handoff = &decision["handoff_32_11_2"];
+    let accepted = handoff["accepted_provider_identities"]
+        .as_array()
+        .expect("accepted identities");
+    assert_eq!(
+        accepted.len(),
+        1,
+        "only the GRIB1 class is admitted for 11.2"
+    );
+    assert!(accepted[0]
+        .as_str()
+        .expect("identity")
+        .starts_with("fe712-grib1 "));
+    assert_eq!(
+        handoff["blocked_provider_identities"]["fe712-grib2-eccodes-2.24.2"],
+        FOLLOW_UP_ISSUE_11_2
+    );
+    assert!(handoff["fail_closed_rejections"]
+        .as_array()
+        .expect("rejections")
+        .iter()
+        .any(|rejection| rejection == "grib2_cp_class_blocked_for_flexpart_11_2"));
+}
+
+#[test]
+fn test_grib2_cp_units_11_2_reader_stores_eccodes_scaled_cp() {
+    let evidence = parse(EVIDENCE_V2_PATH);
+    let cp = rows(&evidence, ACCEPTED_GRIB2_CONVERSION, "cp");
+    let mut zero = 0;
+    let mut scaled = 0;
+    for row in &cp {
+        let declared = number(row, "declared_mm_per_h");
+        let stored = number(row, "reader_grib2_mm_per_h");
+        if row["zero"].as_bool().expect("zero flag") {
+            zero += 1;
+            assert_exact(stored, 0.0, "zero CP stored");
+            continue;
+        }
+        assert!(
+            within_policy(stored, ECCODES_CP_UNITS_FACTOR * declared),
+            "11.2 stores GRIB2 CP at 1000 x mm/h"
+        );
+        assert!(
+            within_policy(number(row, "reader_grib1_mm_per_h"), declared),
+            "11.2 GRIB1 CP stays in mm/h"
+        );
+        assert!(
+            !within_policy(stored, declared),
+            "GRIB2 CP must not be mm/h"
+        );
+        if row.get("grib2_decoded_power_of_1000").is_some() {
+            scaled += 1;
+            assert_eq!(integer(row, "reader_grib2_power_of_1000"), 1);
+        }
+    }
+    assert!(
+        zero > 0 && scaled > 0,
+        "zero and factor-exposing CP rows required"
+    );
+    for row in rows(&evidence, ACCEPTED_GRIB2_CONVERSION, "lsp") {
+        assert_exact(
+            number(row, "reader_grib2_mm_per_h"),
+            number(row, "reader_grib1_mm_per_h"),
+            "11.2 LSP reader store",
+        );
+    }
+}
+
+#[test]
+fn test_grib2_cp_units_11_2_newer_eccodes_is_rejected_by_reader() {
+    let evidence = parse(EVIDENCE_V2_PATH);
+    let variant = conversion(&evidence, VARIANT_CONVERSION);
+    assert_eq!(variant["producer_eccodes"], "2.50.0");
+    assert_eq!(variant["reader_outcome"], "STOP");
+    assert!(variant["rows"].as_array().expect("rows").is_empty());
+    for case in cases(&evidence, VARIANT_CONVERSION) {
+        assert_eq!(integer(case, "reader_grib2_exit_status"), 1);
+        assert!(case["reader_grib2_log_diagnostics"]
+            .to_string()
+            .contains(READER_STOP_MESSAGE_11_2));
     }
 }

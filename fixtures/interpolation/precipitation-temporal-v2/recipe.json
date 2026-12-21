@@ -1,0 +1,60 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "comparison_to_v1": {
+    "cases": 14,
+    "changed_cases": [],
+    "rows": 593
+  },
+  "evidence_level": "original-routine execution",
+  "family": "MET-PRECIP-TIME-119-V2",
+  "input_identity": {
+    "darain_oracle_sha256": "54830e945c438e1f0eb5e8eabcf7aa9746891952d19cd9b8c44a1e4b16997f90",
+    "rain_input_sha256": {
+      "arithmetic-control": "c0d635ab1f2974f718692f5b2dab04c724ab90e19757c233e8a04014fb7e60f4",
+      "pair-00": "cc0f1b2277d84cf26a20261be68e145aa384312ce8fc0c2b452d4c4f713119c8",
+      "pair-01": "6b1a8f7a18d690172567d2138480d2cca4e2ad6c3098d82497ddc0a4b46cde18",
+      "pair-02": "8f79b8a01d79129618e246f3cfab72aa409cc3b93717f8f187c6756ed12bdeab",
+      "pair-03": "02ef4df786af0d453519d524885351cd4666f757e868ecd8fba2d39dd9bdc52d",
+      "pair-04": "6f77a061544f36ce448a7ae389b9694cb22922101247e7e9475eb3e8703af381",
+      "pair-05": "e65bb9c5915c657a195bde52f08a16d0201f0c2b5d08dab36aa992105e9ee1ea",
+      "pair-06": "89fcb4342288672fd9d4a755d784128544390f95b62dc70abbb9248a094637e0",
+      "pair-07": "8bcba7757f423a4c6434d29e99ea696c0926b28aae191a4f3265cd7c4c049af7",
+      "pair-08": "3bf837995134962cc7249dd12f114cb92e414d1c927f24ce76a3c3fee1bb2e1e",
+      "pair-09": "c7c3f46d236786e11cbf32be4a9b43b9bc309a0464be038ddff192c64345d769",
+      "pair-10": "42a348ffdfbe1e01931514b3b057eb3d8a3a2c451bc76f42eb45573f5ddf35c8",
+      "pair-11": "0ee0ff5e23209c15c99ca11b7ef509b7cbde11bf1baee81761984133e9e10446",
+      "pair-12": "6329290326c422b8ffef178bec9ace6e14a120f898fb5cb44723b0727665bbe4"
+    }
+  },
+  "inputs": {
+    "fixtures/accumulation/precipitation-darain-oracle-v1.json": "8f4e7da1fde8966798790c9276a2f427e2b91e36"
+  },
+  "inputs_origin": "temporal_oracle.py prepare on the pinned #207 darain oracle; inputs equal the #119 v1 inputs byte for byte",
+  "invocation": "direct_oracle.sh <build> rain-<case>.txt rain-<case>-output.txt per case (unchanged #71 driver, rain mode, numpf=1)",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged #202/#211/#119 controlled inputs"
+  ],
+  "probe_id": "MET-PRECIP-TIME-119-V2",
+  "producer": "scripts/precipitation/regenerate_met_c_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "e064c5668aabe0f94ea8257fe21f410cec485533",
+  "routines": [
+    "interpol_mod::find_grid_indices",
+    "interpol_mod::find_grid_distances",
+    "interpol_mod::find_time_vars",
+    "interpol_mod::interpol_rain"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/interpolation/direct_interpolation_oracle.f90": "1373013c643747bb1266e239fdf519789c231740",
+    "scripts/interpolation/direct_oracle.sh": "4f725928dd6360116409c38223cfb4ef73c61b5b",
+    "scripts/precipitation/regenerate_met_c_11_2.sh": "2e776da03a6801eb34dd2e8c6d620cd48f9da369",
+    "scripts/precipitation/temporal_oracle.py": "0efec5d90160e7dd41550b66912a588028a65cd3"
+  }
+}

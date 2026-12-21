@@ -1,0 +1,9 @@
+attrs==26.1.0
+cffi==2.1.1
+eccodes==2.50.0
+eccodeslib==2.50.0.33
+eckitlib==2.5.0.33
+findlibs==0.1.5
+numpy==1.26.4
+packaging==26.3
+pycparser==3.12

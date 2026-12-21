@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -10,6 +11,7 @@ import unittest
 from unittest import mock
 
 import agent_tests as runner
+from corpus import retained_original
 
 
 class RunnerTests(unittest.TestCase):
@@ -29,7 +31,7 @@ class RunnerTests(unittest.TestCase):
     def test_every_domain_profile_has_explicit_commands(self):
         expected = {
             "meteorology-resident": (["resident"], ["resident", "resident-corners"]),
-            "transport-advection": (["advection"], ["advection", "paired"]),
+            "transport-advection": (["advection"], ["advection", "paired-target", "paired"]),
             "simulation": (["preflight", "order"], ["preflight", "forward", "forward-validation", "backward"]),
             "validation-provenance": (["wrapper"], ["wrapper", "input-audit", "manifest", "provenance", "case", "case-facade"]),
         }
@@ -66,6 +68,7 @@ class RunnerTests(unittest.TestCase):
             "provenance": "PYTHON scripts/provenance/test_run_provenance.py",
             "case": "cargo test --lib validation::case:: -- --nocapture --test-threads=1",
             "case-facade": "cargo test --test validation_case_contract -- --nocapture --test-threads=1",
+            "paired-target": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference target --output-dir {run}/paired-target",
             "paired": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --output-dir {run}/paired",
         }
         for domain, profiles in runner.selections().items():
@@ -308,6 +311,65 @@ class RunnerTests(unittest.TestCase):
             result = self.execute(kind="paired")
             self.assertEqual(result["state"], "PASS")
             self.assertEqual(result["stages"][0]["evidence"]["provenance_state"], "PARTIAL")
+
+    def paired_target_fixture(self):
+        """Bind a synthetic candidate seed to the retained 11.2 original without a GPU."""
+        paired = self.run / "paired-target"
+        shutil.rmtree(paired, ignore_errors=True)
+        case_id, revision = "ADV-ANA-001-FP112", "a" * 40
+        retained_original.stage(runner.REPO, case_id, paired / "oracle")
+        seed = paired / "candidate" / case_id / "seed_000.json"
+        seed.parent.mkdir(parents=True)
+        seed.write_text(json.dumps({"case_id": case_id, "candidate_revision": revision, "seed_index": 0,
+            "adapter": "fixture-adapter", "philox_key": [0, 0], "philox_counter": [0, 0, 0, 0]}))
+        report = paired / "comparison-report.json"
+        report.write_text(json.dumps({"status": "DIAGNOSTIC_NO_PARITY_VERDICT", "cases": {case_id: {}}}))
+        equivalence = paired / "input-equivalence.json"
+        equivalence.write_text("{}")
+        (paired / "evaluation.json").write_text(json.dumps({"case_id": case_id, "overall_status": "DIAGNOSTIC",
+            "oracle": {"attribution": "run-manifest-v1"}, "deterministic_invariants": {
+                "verdict": "BLOCKED", "counts": {}, "paired_scoring": {"status": "ELIGIBLE"}}}))
+        with mock.patch.object(retained_original, "candidate_revision", return_value=(revision, False)):
+            manifest = retained_original.build_manifest(runner.REPO, case_id, paired / "oracle",
+                paired / "candidate", seed, [equivalence, report])
+        (paired / "run-manifest.json").write_text(json.dumps(manifest))
+        summary = {"schema": "flexpart-gpu.agent-validation-summary.v1", "state": "PASS", "check": "comparison",
+            "reference": "target", "predecessor_case_id": "ADV-ANA-001", "case_id": case_id,
+            "candidate": {"revision": revision}, "oracle": {"pinned_commit": manifest["oracle"]["pinned_commit"]},
+            "scientific_verdict": "DIAGNOSTIC_NO_PARITY_VERDICT",
+            "evaluation": runner.agent_validation.target_evaluation(paired, case_id),
+            "stages": [{"stage": name, "exit_code": 0} for name, _ in
+                runner.agent_validation.target_commands_for(case_id, report)],
+            "summary": str(paired / "summary.json"), "evidence": [str(report)]}
+        (paired / "summary.json").write_text(json.dumps(summary))
+        return paired, summary
+
+    def test_paired_target_accepts_only_the_bound_11_2_pair(self):
+        paired, summary = self.paired_target_fixture()
+        result = self.execute(kind="paired-target")
+        self.assertEqual(result["state"], "PASS", result["stages"][0])
+        self.assertEqual(result["stages"][0]["evidence"]["provenance_state"], "VERIFIED")
+        historical = json.loads((runner.REPO / "reference/flexpart-11.1.json").read_text())["pinned_commit"]
+        for field, value in (("reference", "historical"), ("case_id", "ADV-ANA-001"),
+                ("oracle", {"pinned_commit": historical}), ("scientific_verdict", "PARITY"),
+                ("stages", summary["stages"][:-1]), ("evaluation", {"paired_scoring": "ELIGIBLE"})):
+            with self.subTest(field=field):
+                (paired / "summary.json").write_text(json.dumps(dict(summary, **{field: value})))
+                self.assertEqual(self.execute(kind="paired-target")["state"], "ERROR")
+
+    def test_paired_target_rejects_substituted_artifacts(self):
+        case_id = "ADV-ANA-001-FP112"
+        for relative in (f"oracle/{case_id}/raw/header", f"candidate/{case_id}/seed_000.json",
+                "comparison-report.json", "input-equivalence.json", "run-manifest.json"):
+            with self.subTest(relative=relative):
+                paired, _summary = self.paired_target_fixture()
+                with (paired / relative).open("ab") as stream:
+                    stream.write(b" ")
+                if relative == "run-manifest.json":
+                    manifest = json.loads((paired / relative).read_bytes())
+                    manifest["oracle"]["pinned_commit"] = "b" * 40
+                    (paired / relative).write_text(json.dumps(manifest))
+                self.assertEqual(self.execute(kind="paired-target")["state"], "ERROR")
 
     def test_forward_profiles_override_inherited_validation_mode(self):
         stages = runner.selections()["simulation"]["domain"][1:3]

@@ -6,12 +6,13 @@
   "campaign": 326,
   "issue": 376,
   "candidate_revisions": [
-    "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d"
+    "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
   ],
   "plan_sha256": "ef6f7df9d0b585c4d9b7d7be258b601cba655730b321d6182acd55b1e65469eb",
   "run_summary": {
     "path": "docs/regression-326/evidence-376/runs.json",
-    "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+    "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
   },
   "rows": [
     {
@@ -20,7 +21,7 @@
       "check": "paired-target-smoke",
       "level": "paired_original",
       "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
-      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
       "original": {
         "version": "11.2",
         "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -47,26 +48,37 @@
           }
         ]
       },
-      "verdict": "BLOCKED",
+      "verdict": "PASS",
       "metrics": {
-        "historical_suite_tests": 24
+        "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+        "paired_scoring": "ELIGIBLE",
+        "input_equivalence": "INPUT_EQUIVALENT",
+        "invariant_verdict": "BLOCKED",
+        "invariant_counts": {
+          "PASS": 19,
+          "FAIL": 0,
+          "INTEGRITY_ERROR": 0,
+          "NOT_APPLICABLE": 3,
+          "BLOCKED": 6
+        },
+        "oracle_attribution": "run-manifest-v1",
+        "smoke_stages": 3
       },
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-smoke-summary.json",
+          "sha256": "429152f1013fe248ffe8bad53c32ac037aa74cd055f2c21fc893c374edde3e36"
         }
       ],
-      "triage": {
-        "classification": "missing_capability",
-        "first_stage": "candidate/evaluator successor identity",
-        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
-        "owner_issue": 379
-      },
+      "triage": null,
       "run_ids": [
-        "unittest-agent-tests"
+        "paired-target-smoke"
       ],
-      "reproduce": "python scripts/test_agent_tests.py -v"
+      "reproduce": "FLEXPART_DIR=<pinned 11.1 checkout> python scripts/agent_tests.py --domain transport-advection --level domain"
     },
     {
       "family": "CORPUS-ADV-001-V2",
@@ -74,7 +86,7 @@
       "check": "paired-target-comparison",
       "level": "paired_original",
       "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
-      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
       "original": {
         "version": "11.2",
         "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -101,9 +113,20 @@
           }
         ]
       },
-      "verdict": "BLOCKED",
+      "verdict": "PASS",
       "metrics": {
         "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+        "paired_scoring": "ELIGIBLE",
+        "input_equivalence": "INPUT_EQUIVALENT",
+        "invariant_verdict": "BLOCKED",
+        "invariant_counts": {
+          "PASS": 19,
+          "FAIL": 0,
+          "INTEGRITY_ERROR": 0,
+          "NOT_APPLICABLE": 3,
+          "BLOCKED": 6
+        },
+        "oracle_attribution": "run-manifest-v1",
         "overlap_mean": 0.08333333333333334,
         "field_correlation_mean": 0.15426648357166306,
         "oracle_center_of_mass": {
@@ -122,25 +145,38 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         },
         {
-          "path": "docs/regression-326/evidence-376/diagnostic-comparison-report.json",
-          "sha256": "2255e1af5d5d6f7f2af54db07a04df9805b5cd8743cb33170f653c7200838a46"
+          "path": "docs/regression-326/evidence-376/paired-target-comparison-report.json",
+          "sha256": "bdf2728edc4038abff7f9368b1a811036321bac7b26401049b8590a3e59fdea6"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-evaluation.json",
+          "sha256": "d86286537fe085ea200e16186580fe5be5c84435f2790cf2d09ac85db2507f2b"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-run-manifest.json",
+          "sha256": "359aa3d99f80d4d6160907a48e75d8f8249063af367a765a16e8feb0b54d26fe"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-input-equivalence.json",
+          "sha256": "f5ca481295bda58d320bb27dc6828f1336eb56df8a3a92b7ec98ef31321f131f"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-summary.json",
+          "sha256": "a985c8b269278ea215b6ad2f0793a8aa16ed013d15d8f4741a382e26145ddd41"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-seed_000.json",
+          "sha256": "515844cc9eb2e5c976a8ab48d17e0d122e0893d38aa9b4875d9e88293772089f"
         }
       ],
-      "triage": {
-        "classification": "missing_capability",
-        "first_stage": "candidate/evaluator successor identity",
-        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
-        "owner_issue": 379
-      },
+      "triage": null,
       "run_ids": [
-        "unittest-agent-validation",
-        "diagnostic-comparison",
-        "successor-input-equivalence"
+        "paired-target-comparison"
       ],
-      "reproduce": "python scripts/test_agent_validation.py -v && python scripts/corpus/compare_corpus.py --candidate-dir target/issue-376/final/candidate --oracle-dir target/issue-376/final/oracle --output target/issue-376/final/comparison-report.json --case ADV-ANA-001 && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+      "reproduce": "WGPU_BACKEND=vulkan python scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference target --output-dir target/issue-379/final/target"
     },
     {
       "family": "CORPUS-ADV-001-V2",
@@ -184,7 +220,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -234,7 +270,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -288,7 +324,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -344,7 +380,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -398,7 +434,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -450,7 +486,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -499,7 +535,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -554,7 +590,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -604,7 +640,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -660,7 +696,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -720,7 +756,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -770,7 +806,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -825,7 +861,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -879,7 +915,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -928,7 +964,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -979,7 +1015,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -996,7 +1032,7 @@
       "check": "paired-target-smoke-suite",
       "level": "test_infrastructure",
       "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
-      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
       "original": {
         "version": "11.2",
         "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -1023,24 +1059,19 @@
           }
         ]
       },
-      "verdict": "BLOCKED",
+      "verdict": "PASS",
       "metrics": {
-        "historical_suite_tests": 24
+        "suite_tests": 26
       },
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
-      "triage": {
-        "classification": "missing_capability",
-        "first_stage": "candidate/evaluator successor identity",
-        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
-        "owner_issue": 379
-      },
+      "triage": null,
       "run_ids": [
-        "unittest-agent-tests"
+        "paired-target-suite-agent-tests"
       ],
       "reproduce": "python scripts/test_agent_tests.py -v"
     },
@@ -1050,7 +1081,7 @@
       "check": "paired-target-comparison-suite",
       "level": "test_infrastructure",
       "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
-      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
       "original": {
         "version": "11.2",
         "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -1077,26 +1108,22 @@
           }
         ]
       },
-      "verdict": "BLOCKED",
+      "verdict": "PASS",
       "metrics": {
-        "historical_suite_tests": 67
+        "suite_tests": 80
       },
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
-      "triage": {
-        "classification": "missing_capability",
-        "first_stage": "candidate/evaluator successor identity",
-        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
-        "owner_issue": 379
-      },
+      "triage": null,
       "run_ids": [
-        "unittest-agent-validation"
+        "paired-target-suite-agent-validation",
+        "paired-target-retained-original-suite"
       ],
-      "reproduce": "python scripts/test_agent_validation.py -v"
+      "reproduce": "python scripts/test_agent_validation.py -v && python scripts/corpus/test_retained_original.py -v"
     },
     {
       "family": "CORPUS-ADV-001-V2",
@@ -1138,7 +1165,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1188,7 +1215,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1238,7 +1265,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -1293,7 +1320,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1353,7 +1380,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         },
         {
           "path": "docs/regression-326/evidence-376/candidate-hardware-ADV-ANA-001-seed_000.json",
@@ -1382,7 +1409,7 @@
       "check": "paired-successor-scoring",
       "level": "paired_original",
       "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate",
-      "candidate_revision": "fa8ff80b125b5bfb4e1a537dc9bdbc4cbeb7a63d",
+      "candidate_revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
       "original": {
         "version": "11.2",
         "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -1412,6 +1439,17 @@
       "verdict": "BLOCKED",
       "metrics": {
         "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+        "paired_scoring": "ELIGIBLE",
+        "input_equivalence": "INPUT_EQUIVALENT",
+        "invariant_verdict": "BLOCKED",
+        "invariant_counts": {
+          "PASS": 19,
+          "FAIL": 0,
+          "INTEGRITY_ERROR": 0,
+          "NOT_APPLICABLE": 3,
+          "BLOCKED": 6
+        },
+        "oracle_attribution": "run-manifest-v1",
         "overlap_mean": 0.08333333333333334,
         "field_correlation_mean": 0.15426648357166306,
         "oracle_center_of_mass": {
@@ -1425,37 +1463,53 @@
           "z_m": 100.0
         },
         "window_note": "Candidate end-state snapshot vs oracle time-averaged concentration window; diagnostic only, not a parity gate.",
-        "oracle_release_mass_kg": 1024.0,
-        "evaluator": "INTEGRITY_ERROR CASE_ID_MISMATCH",
-        "input_equivalence": "INPUT_EQUIVALENT"
+        "oracle_release_mass_kg": 1024.0
       },
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         },
         {
-          "path": "docs/regression-326/evidence-376/paired-evaluator-successor-report.json",
-          "sha256": "e5f0149be26eabd70e134aaba4cc49eb43b0b8822f5f6e32b6cf72046695c20d"
+          "path": "docs/regression-326/evidence-376/paired-target-comparison-report.json",
+          "sha256": "bdf2728edc4038abff7f9368b1a811036321bac7b26401049b8590a3e59fdea6"
         },
         {
-          "path": "docs/regression-326/evidence-376/diagnostic-comparison-report.json",
-          "sha256": "2255e1af5d5d6f7f2af54db07a04df9805b5cd8743cb33170f653c7200838a46"
+          "path": "docs/regression-326/evidence-376/paired-target-evaluation.json",
+          "sha256": "d86286537fe085ea200e16186580fe5be5c84435f2790cf2d09ac85db2507f2b"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-run-manifest.json",
+          "sha256": "359aa3d99f80d4d6160907a48e75d8f8249063af367a765a16e8feb0b54d26fe"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-input-equivalence.json",
+          "sha256": "f5ca481295bda58d320bb27dc6828f1336eb56df8a3a92b7ec98ef31321f131f"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-summary.json",
+          "sha256": "a985c8b269278ea215b6ad2f0793a8aa16ed013d15d8f4741a382e26145ddd41"
+        },
+        {
+          "path": "docs/regression-326/evidence-376/paired-target-seed_000.json",
+          "sha256": "515844cc9eb2e5c976a8ab48d17e0d122e0893d38aa9b4875d9e88293772089f"
         }
       ],
       "triage": {
-        "classification": "missing_capability",
-        "first_stage": "candidate/evaluator successor identity",
-        "reason": "The #52 gate passes for ADV-ANA-001-FP112, but corpus-run emits only the predecessor identity, evaluate_case.py fails closed with CASE_ID_MISMATCH and agent_validation.py has no retained-original 11.2 mode. thresholds.json versions no oracle parity gate for ADV-ANA-001 (#59).",
-        "owner_issue": 379
+        "classification": "numerical_contract",
+        "first_stage": "predeclared paired acceptance gate",
+        "reason": "corpus-run emits the registered successor identity and the evaluator binds both executions (paired scoring ELIGIBLE, input equivalent, oracle attribution verified). No oracle parity gate is versioned for this case, and the deterministic-invariant contract admits the analytic bound only for ADV-ANA-001 and has no FLEXPART kilogram ledger, so the invariant aggregate stays BLOCKED. #59 owns predeclared acceptance verdicts.",
+        "owner_issue": 59
       },
       "run_ids": [
-        "candidate-hardware",
-        "paired-evaluator-successor",
-        "diagnostic-comparison",
-        "successor-input-equivalence"
+        "paired-target-comparison",
+        "paired-target-corpus-run-unit",
+        "paired-target-unregistered-negative",
+        "paired-target-stochastic-negative",
+        "paired-target-mixed-oracle-negative",
+        "paired-target-mixed-case-negative"
       ],
-      "reproduce": "rm -rf target/issue-376/final/candidate && WGPU_BACKEND=vulkan cargo run --release --bin corpus-run -- --case ADV-ANA-001 --seeds 1 --out-dir target/issue-376/final/candidate && python scripts/evaluate/evaluate_case.py --case corpus-seeds --case-def fixtures/corpus/cases/ADV-ANA-001-FP112.json --candidate-seeds \"target/issue-376/final/candidate/ADV-ANA-001/seed_*.json\" --fortran-output target/issue-376/final/oracle/ADV-ANA-001/raw --oracle-manifest reference/flexpart-11.2.json --run-manifest fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json --output target/issue-376/final/evaluate-fp112/report.json --summary target/issue-376/final/evaluate-fp112/summary.txt && python scripts/corpus/compare_corpus.py --candidate-dir target/issue-376/final/candidate --oracle-dir target/issue-376/final/oracle --output target/issue-376/final/comparison-report.json --case ADV-ANA-001 && python scripts/corpus/audit_corpus_inputs.py --reference-successor ADV-ANA-001-FP112"
+      "reproduce": "WGPU_BACKEND=vulkan python scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference target --output-dir target/issue-379/final/target"
     },
     {
       "family": "CORPUS-ADV-001-V2",
@@ -1497,7 +1551,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1546,7 +1600,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1595,7 +1649,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1644,7 +1698,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1693,7 +1747,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1742,7 +1796,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1791,7 +1845,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1840,7 +1894,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1889,7 +1943,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1939,7 +1993,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -1980,7 +2034,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2021,7 +2075,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2060,7 +2114,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2098,7 +2152,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2137,7 +2191,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2175,7 +2229,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -2230,7 +2284,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2273,7 +2327,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -2319,7 +2373,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2357,7 +2411,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2396,7 +2450,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2436,7 +2490,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2472,7 +2526,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": {
@@ -2510,7 +2564,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2543,7 +2597,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,
@@ -2578,7 +2632,7 @@
       "evidence": [
         {
           "path": "docs/regression-326/evidence-376/runs.json",
-          "sha256": "41153c4f000ad1c0098c159daf318906474aac709430c7ad6efd15b0681fd6a8"
+          "sha256": "71808cce735bb492bef53c2778a94b043d24882805b4bc67ef7872eff33598f0"
         }
       ],
       "triage": null,

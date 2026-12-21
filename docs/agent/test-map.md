@@ -192,7 +192,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
   stale/missing evidence, nonfinite samples and loss of mixed-lane atomicity coverage.
 
 - Focused analytical device check: `cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact`; explicitly select the software adapter as in [CI](../../.github/workflows/software-wgpu.yml).
-- Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001`.
+- Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (historical 11.1 replay); add `--reference target` for the retained 11.2 original of `ADV-ANA-001-FP112`.
 - Evidence: analytical displacement/device marker; paired runner inputs, raw oracle/candidate outputs and manifest. Corpus scientific verdict remains diagnostic.
 - Broader: software workflow and owning production/oracle gate.
 
@@ -263,7 +263,7 @@ Choose the artifact contract being changed.
 - FLEXPART 11.2 M1 reference (#320): `python -m unittest discover -s scripts/corpus -p test_m1_reference_11_2.py` (handoff admission, support re-derivation from the 11.2 trace, preflight semantics and the wrong-reference, missing member/level/stencil and mixed-artifact controls). `python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_ROOT"` also rehashes the data-root outputs.
 - M1 #326 package (#373): `python scripts/check_regression_ledger.py --package 373`; source byte identity `python scripts/corpus/rehash_m1_source_11_2.py` (needs `FLEXPART_DATA_ROOT`) and its controls `python -m unittest discover -s scripts/corpus -p test_rehash_m1_source_11_2.py`. [Package result](../regression-326/README.md#m1-package-result-373).
 - M1 11.2 rebaseline (#325): `python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py` (libtest pass counting, harness-lock identity against #320, same-point and X exceedance/foreign-original/software-adapter controls, tampered-fixture rejection) and `python scripts/corpus/rebaseline_m1_11_2.py verify`. Hardware refresh: `stage`, `execute` (real adapter, clean checkout) and `compare` with `FLEXPART_DATA_ROOT`.
-- Focused wrapper: `python scripts/test_agent_validation.py`.
+- Focused wrapper: `python scripts/test_agent_validation.py`; retained 11.2 original and paired binding (#379): `python scripts/corpus/test_retained_original.py`.
 - Input equivalence: `python scripts/corpus/test_audit_corpus_inputs.py`.
 - Corpus manifest: `python scripts/corpus/test_write_corpus_manifest_v1.py`; shared provenance: `python scripts/provenance/test_run_provenance.py`.
 - Evaluation report and deterministic invariants (#54): `python scripts/evaluate/test_evaluate.py` and `python scripts/evaluate/test_invariants.py` (positive, adversarial, contract-mutation and CLI exit-code cases).

@@ -1,0 +1,99 @@
+{
+  "schema": "flexpart-gpu.agent-validation-summary.v1",
+  "state": "PASS",
+  "check": "comparison",
+  "case_id": "ADV-ANA-001-FP112",
+  "candidate": {
+    "revision": "7da0279f22d450258760fa343d3b1ca79f46659c",
+    "worktree_dirty": false
+  },
+  "oracle": {
+    "kind": "FLEXPART-11.2-pristine",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "build_cache": null,
+    "executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "receipt": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\oracle\\ADV-ANA-001-FP112\\run_manifest.json",
+    "receipt_sha256": "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
+  },
+  "reference": "target",
+  "predecessor_case_id": "ADV-ANA-001",
+  "evaluation": {
+    "overall_status": "DIAGNOSTIC",
+    "invariant_verdict": "BLOCKED",
+    "invariant_counts": {
+      "PASS": 19,
+      "FAIL": 0,
+      "INTEGRITY_ERROR": 0,
+      "NOT_APPLICABLE": 3,
+      "BLOCKED": 6
+    },
+    "paired_scoring": "ELIGIBLE",
+    "oracle_attribution": "run-manifest-v1"
+  },
+  "scientific_verdict": "DIAGNOSTIC_NO_PARITY_VERDICT",
+  "elapsed_seconds": 41.921,
+  "manual_commands": 1,
+  "terminal_output": {
+    "mode": "compact-json",
+    "bytes": 3399
+  },
+  "stages": [
+    {
+      "stage": "retained-original",
+      "exit_code": 0,
+      "elapsed_seconds": 0.484,
+      "log_bytes": 390,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\retained-original.log"
+    },
+    {
+      "stage": "input-equivalence",
+      "exit_code": 0,
+      "elapsed_seconds": 0.484,
+      "log_bytes": 164,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\input-equivalence.log"
+    },
+    {
+      "stage": "candidate",
+      "exit_code": 0,
+      "elapsed_seconds": 38.235,
+      "log_bytes": 1443,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\candidate.log"
+    },
+    {
+      "stage": "input-audit",
+      "exit_code": 0,
+      "elapsed_seconds": 0.468,
+      "log_bytes": 1308,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\input-audit.log"
+    },
+    {
+      "stage": "comparison",
+      "exit_code": 0,
+      "elapsed_seconds": 0.594,
+      "log_bytes": 146,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\comparison.log"
+    },
+    {
+      "stage": "manifest",
+      "exit_code": 0,
+      "elapsed_seconds": 0.656,
+      "log_bytes": 106,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\manifest.log"
+    },
+    {
+      "stage": "evaluation",
+      "exit_code": 0,
+      "elapsed_seconds": 0.844,
+      "log_bytes": 4852,
+      "log": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\evaluation.log"
+    }
+  ],
+  "evidence": [
+    "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\oracle\\ADV-ANA-001-FP112",
+    "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\candidate\\ADV-ANA-001-FP112",
+    "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\comparison-report.json",
+    "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\run-manifest.json",
+    "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\evaluation.json"
+  ],
+  "summary": "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\summary.json"
+}

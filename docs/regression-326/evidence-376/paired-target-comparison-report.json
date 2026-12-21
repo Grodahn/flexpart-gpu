@@ -1,0 +1,207 @@
+{
+  "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+  "input_audit": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED remains in force for ETEX mini; no green corpus metric overrides it.",
+  "cases": {
+    "ADV-ANA-001-FP112": {
+      "status": "implemented",
+      "seeds": [
+        {
+          "seed_index": 0,
+          "philox_key": [
+            0,
+            0
+          ],
+          "active_particles": 1024,
+          "total_mass_kg": 1024.0,
+          "mass_conservation_rel_error": 0.0,
+          "com_lon_deg": 10.503677435273902,
+          "com_lat_deg": 50.000000044703484,
+          "com_z_m": 100.0,
+          "cov_east_m2": 1.7101720817736232e-16,
+          "cov_north_m2": 0.0,
+          "cov_z_m2": 0.0,
+          "cov_east_north_m2": 0.0,
+          "cov_east_z_m2": 0.0,
+          "cov_north_z_m2": 0.0,
+          "horizontal_eigenvalues_m2": [
+            1.7101720817736232e-16,
+            0.0
+          ],
+          "z_min_m": 100.0,
+          "z_p10_m": 100.0,
+          "z_p50_m": 100.0,
+          "z_p90_m": 100.0,
+          "z_max_m": 100.0,
+          "z_mean_m": 100.0,
+          "z_std_m": 0.0
+        }
+      ],
+      "ensemble": {
+        "total_mass_kg": {
+          "mean": 1024.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "com_lon_deg": {
+          "mean": 10.503677435273902,
+          "std": 0.0,
+          "n": 1
+        },
+        "com_lat_deg": {
+          "mean": 50.000000044703484,
+          "std": 0.0,
+          "n": 1
+        },
+        "com_z_m": {
+          "mean": 100.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "cov_east_m2": {
+          "mean": 1.7101720817736232e-16,
+          "std": 0.0,
+          "n": 1
+        },
+        "cov_north_m2": {
+          "mean": 0.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "cov_z_m2": {
+          "mean": 0.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "z_p10_m": {
+          "mean": 100.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "z_p50_m": {
+          "mean": 100.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "z_p90_m": {
+          "mean": 100.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "z_mean_m": {
+          "mean": 100.0,
+          "std": 0.0,
+          "n": 1
+        },
+        "z_std_m": {
+          "mean": 0.0,
+          "std": 0.0,
+          "n": 1
+        }
+      },
+      "candidate_files": {
+        "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\candidate\\ADV-ANA-001-FP112\\seed_000.json": "515844cc9eb2e5c976a8ab48d17e0d122e0893d38aa9b4875d9e88293772089f"
+      },
+      "process_budget": {
+        "per_seed": [
+          {
+            "seed_index": 0,
+            "initial_mass_kg": 1024.0,
+            "airborne_kg": 1024.0,
+            "dry_deposited_kg": 0.0,
+            "wet_deposited_kg": 0.0,
+            "closure_rel_error": 0.0,
+            "status": "closed"
+          }
+        ],
+        "closure_tolerance_rel": 1e-05,
+        "closed_seeds": 1,
+        "total_seeds": 1,
+        "note": "Dry removal is charged before wet removal each step, matching driver dispatch order. Closure never implies cross-model parity."
+      },
+      "oracle_files": {
+        "C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-a-326-integration-611819\\target\\issue-379\\final\\target\\oracle\\ADV-ANA-001-FP112\\oracle_summary.json": "6637c0344324fea5293c2fb7d16bc89c4cfc1495000840fe4afaebc3e940f53e",
+        "<raw>/COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "<raw>/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "<raw>/factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "<raw>/grid_conc_20240101003000_001": "9fc3d9a24ed81635cc067dd7de9d7aab87d6597cce7db75c6a6fbc30b2e597e9",
+        "<raw>/grid_conc_20240101010000_001": "3c7c5632e05398c14dedf5e0e6d6f25d8dfedc35b5a842f8bc964f34966fe2c5",
+        "<raw>/header": "1a8a2052a3fa21eb78766d8b9e886cfc5748d99150e6b567cda139239f1a5a32",
+        "<raw>/header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "<raw>/header_txt_releases": "00afe8e0d6e5f2265d05122911359bb3698cdea60e5083862d46dfc5d1e8f0f2",
+        "<raw>/OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "<raw>/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "<raw>/partoutput_20240101000000_init.nc": "7e8f4eb85e349ac000f7b9a13c04f7c33356fff90273780b3f7caac57b0f6e1f",
+        "<raw>/RELEASES.namelist": "1403838536b3ad7197481faca76bd6adcd8a19e615deb2c6da6807d96d0daba1",
+        "<raw>/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "<raw>/totals.nc": "51398481d703f20750b90774cc72e09720f007ba67422543dd6561b6943db6ae"
+      },
+      "oracle_budget": {
+        "release_mass_kg": 1024.0,
+        "reservoirs_weighted": {
+          "airborne": 8282063.913418376,
+          "dry_deposited": 0.0,
+          "wet_deposited": 0.0
+        },
+        "calibration_from": "ADV-ANA-001-FP112",
+        "scale_weighted_per_kg": 8087.953132303473,
+        "calibration_self_consistency_rel_error": 2.27142361755729e-08,
+        "calibrated_closure_rel_error": 1.1357118216770582e-08,
+        "deposited_split_of_deposited": {
+          "dry": null,
+          "wet": null
+        },
+        "status": "closed",
+        "closure_tolerance_rel": 1e-05,
+        "note": "Oracle reservoirs are mass-proportional weighted sums (concentration by layer thickness and cos(latitude), deposition by cos(latitude)) sharing one run scale; candidate budgets close in kilograms. Deposited-split fractions are exact; absolute masses are not converted across models."
+      },
+      "oracle_comparison": {
+        "grid": {
+          "nx": 64,
+          "ny": 64,
+          "dx": 0.10000000149011612,
+          "dy": 0.10000000149011612,
+          "xlon0": 6.0,
+          "ylat0": 47.0,
+          "heights_m": [
+            100.0,
+            250.0,
+            500.0,
+            750.0,
+            1000.0,
+            1500.0,
+            2000.0,
+            2500.0,
+            3000.0,
+            5000.0
+          ]
+        },
+        "per_seed": [
+          {
+            "overlap": 0.08333333333333334,
+            "field_correlation": 0.15426648357166306
+          }
+        ],
+        "overlap_mean": 0.08333333333333334,
+        "field_correlation_mean": 0.15426648357166306,
+        "window_note": "Candidate end-state snapshot vs oracle time-averaged concentration window; diagnostic only, not a parity gate.",
+        "oracle_center_of_mass": {
+          "lon_deg": 10.37500006519258,
+          "lat_deg": 50.050000045448535,
+          "z_m": 175.0
+        },
+        "oracle_vertical_profile_native": [
+          0.0,
+          85986.8203125,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  }
+}

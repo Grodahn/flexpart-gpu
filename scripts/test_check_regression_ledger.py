@@ -144,6 +144,30 @@ class RegressionLedgerTests(unittest.TestCase):
                         "first_stage": "test", "reason": "error", "owner_issue": 0})
         self.fails("lacks attribution")
 
+    def test_committed_provider_package(self):
+        """#386: independent references never become 11.2 originals and frozen verdicts stay open."""
+        self.assertEqual(ledger.check(package=386)["coverage"], "PASS")
+        directory = ledger.ROOT / "docs/regression-326"
+        rows = ledger.read(directory / "result-386.json")["rows"]
+        inventory = ledger.read(ledger.ROOT / "docs/reference-inventory-v1.json")
+        families = {f["id"]: f for f in inventory["families"]}
+        self.assertEqual({row["original"]["version"] for row in rows}, {"none"})
+        routes = [row for row in rows if row["metrics"]["evidence_basis"] == "open_production_route"]
+        self.assertEqual({row["verdict"] for row in routes}, {"BLOCKED"})
+        self.assertEqual({row["family"] for row in routes},
+                         {row["family"] for row in rows} - {"VERT-CALC-ETADOT"})
+        historical = [row for row in rows if row["metrics"]["evidence_basis"] == "flexpart_11_1_historical"]
+        self.assertTrue(historical and all(row["verdict"] != "PASS" for row in historical))
+        relabelled = copy.deepcopy(rows[0]["original"])
+        relabelled["version"] = "11.2"
+        with self.assertRaisesRegex(ValueError, "wrong original version"):
+            ledger.validate_reference(ledger.ROOT, families[rows[0]["family"]], relabelled, "PASS")
+        preserved = ledger.read(directory / "evidence-386/preserved-decisions.json")["families"]
+        self.assertEqual(preserved["ICON-AUDIT-230"][0]["value"], "NO_GO")
+        self.assertEqual(preserved["IFS-OPEN-238"][0]["value"], "NO_GO")
+        for record in (record for records in preserved.values() for record in records):
+            ledger.artifact(ledger.ROOT, {"path": record["artifact"], "sha256": record["sha256"]})
+
     def test_other_package_is_required_for_campaign(self):
         second = copy.deepcopy(self.family)
         second["id"] = "OTHER"

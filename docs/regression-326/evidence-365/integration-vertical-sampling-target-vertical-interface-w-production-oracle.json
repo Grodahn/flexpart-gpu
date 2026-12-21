@@ -1,0 +1,337 @@
+{
+  "direct_interface_interpolation": "REJECTED_NOT_EQUIVALENT",
+  "issue": 73,
+  "oracle_artifact": "fixtures/interpolation/w-production-oracle-v2.json",
+  "oracle_issue": 80,
+  "production_path": "runtime interface omega*pinmconv -> shared model height grid -> particle-height sample",
+  "real_data_limitation": {
+    "canonical_fixture": "fixtures/meteorology/era5-etex-native-v1.json",
+    "fixture_sha256": "a88723556201302298e17ab01eba2bedd830bc29f99548f50f52d27805f28b13",
+    "scope_result": "The checked-in #29/#30 canonical ERA5/ETEX fixture contains thermodynamic fields but no vertical-motion field; #80 therefore retains synthetic direct-oracle proof and does not add provider decoding or eta-dot preprocessing.",
+    "status": "not_available_in_checked_in_canonical_fixture",
+    "vertical_motion_fields_present": []
+  },
+  "rows": [
+    {
+      "absolute_difference_m_s": 0.0,
+      "candidate_w_m_s": 0.03608842194080353,
+      "classification": "lower_boundary",
+      "direct_interface_w_m_s": 0.03608842194080353,
+      "f64_to_f32_rounding": "finite_range_checked_then_round_to_nearest_runtime_f32",
+      "pristine_w_m_s": 0.03608842194080353,
+      "query": 1,
+      "remapped_model_grid": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 902.2105712890625,
+          "index_bottom_to_top": 2,
+          "w_m_s": 0.08883307874202728
+        },
+        {
+          "height_m_agl": 3007.3740234375,
+          "index_bottom_to_top": 3,
+          "w_m_s": 0.09782634675502777
+        },
+        {
+          "height_m_agl": 5720.36328125,
+          "index_bottom_to_top": 4,
+          "w_m_s": -0.0
+        }
+      ],
+      "requested_height_agl_m_f32": 0.0,
+      "requested_height_agl_m_f64": 0.0,
+      "source_interface_heights_agl_m": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "omega_pa_s": -0.4000000059604645,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 1954.792236328125,
+          "index_bottom_to_top": 2,
+          "omega_pa_s": -1.5,
+          "w_m_s": 0.15036866068840027
+        },
+        {
+          "height_m_agl": 4363.86865234375,
+          "index_bottom_to_top": 3,
+          "omega_pa_s": -0.25,
+          "w_m_s": 0.030113454908132553
+        },
+        {
+          "height_m_agl": 7076.8583984375,
+          "index_bottom_to_top": 4,
+          "omega_pa_s": 0.0,
+          "w_m_s": -0.0
+        }
+      ],
+      "staggering": "level_interface",
+      "tolerance_m_s": 1.3608842194080353e-6,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "absolute_difference_m_s": 0.0,
+      "candidate_w_m_s": 0.04927458614110947,
+      "classification": "strict_interior",
+      "direct_interface_w_m_s": 0.04927458535646036,
+      "f64_to_f32_rounding": "finite_range_checked_then_round_to_nearest_runtime_f32",
+      "pristine_w_m_s": 0.04927458614110947,
+      "query": 2,
+      "remapped_model_grid": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 902.2105712890625,
+          "index_bottom_to_top": 2,
+          "w_m_s": 0.08883307874202728
+        },
+        {
+          "height_m_agl": 3007.3740234375,
+          "index_bottom_to_top": 3,
+          "w_m_s": 0.09782634675502777
+        },
+        {
+          "height_m_agl": 5720.36328125,
+          "index_bottom_to_top": 4,
+          "w_m_s": -0.0
+        }
+      ],
+      "requested_height_agl_m_f32": 225.55264282226562,
+      "requested_height_agl_m_f64": 225.55264282226562,
+      "source_interface_heights_agl_m": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "omega_pa_s": -0.4000000059604645,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 1954.792236328125,
+          "index_bottom_to_top": 2,
+          "omega_pa_s": -1.5,
+          "w_m_s": 0.15036866068840027
+        },
+        {
+          "height_m_agl": 4363.86865234375,
+          "index_bottom_to_top": 3,
+          "omega_pa_s": -0.25,
+          "w_m_s": 0.030113454908132553
+        },
+        {
+          "height_m_agl": 7076.8583984375,
+          "index_bottom_to_top": 4,
+          "omega_pa_s": 0.0,
+          "w_m_s": -0.0
+        }
+      ],
+      "staggering": "level_interface",
+      "tolerance_m_s": 1.4927458614110947e-6,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "absolute_difference_m_s": 7.450580596923828e-9,
+      "candidate_w_m_s": 0.09332971274852753,
+      "classification": "strict_interior",
+      "direct_interface_w_m_s": 0.15036865459494866,
+      "f64_to_f32_rounding": "finite_range_checked_then_round_to_nearest_runtime_f32",
+      "pristine_w_m_s": 0.09332970529794693,
+      "query": 3,
+      "remapped_model_grid": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 902.2105712890625,
+          "index_bottom_to_top": 2,
+          "w_m_s": 0.08883307874202728
+        },
+        {
+          "height_m_agl": 3007.3740234375,
+          "index_bottom_to_top": 3,
+          "w_m_s": 0.09782634675502777
+        },
+        {
+          "height_m_agl": 5720.36328125,
+          "index_bottom_to_top": 4,
+          "w_m_s": -0.0
+        }
+      ],
+      "requested_height_agl_m_f32": 1954.7923583984375,
+      "requested_height_agl_m_f64": 1954.7923583984375,
+      "source_interface_heights_agl_m": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "omega_pa_s": -0.4000000059604645,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 1954.792236328125,
+          "index_bottom_to_top": 2,
+          "omega_pa_s": -1.5,
+          "w_m_s": 0.15036866068840027
+        },
+        {
+          "height_m_agl": 4363.86865234375,
+          "index_bottom_to_top": 3,
+          "omega_pa_s": -0.25,
+          "w_m_s": 0.030113454908132553
+        },
+        {
+          "height_m_agl": 7076.8583984375,
+          "index_bottom_to_top": 4,
+          "omega_pa_s": 0.0,
+          "w_m_s": -0.0
+        }
+      ],
+      "staggering": "level_interface",
+      "tolerance_m_s": 1.9332971274852754e-6,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "absolute_difference_m_s": 1.862645149230957e-9,
+      "candidate_w_m_s": 0.024456577375531197,
+      "classification": "strict_interior",
+      "direct_interface_w_m_s": 0.02258508982615185,
+      "f64_to_f32_rounding": "finite_range_checked_then_round_to_nearest_runtime_f32",
+      "pristine_w_m_s": 0.024456575512886047,
+      "query": 4,
+      "remapped_model_grid": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 902.2105712890625,
+          "index_bottom_to_top": 2,
+          "w_m_s": 0.08883307874202728
+        },
+        {
+          "height_m_agl": 3007.3740234375,
+          "index_bottom_to_top": 3,
+          "w_m_s": 0.09782634675502777
+        },
+        {
+          "height_m_agl": 5720.36328125,
+          "index_bottom_to_top": 4,
+          "w_m_s": -0.0
+        }
+      ],
+      "requested_height_agl_m_f32": 5042.1162109375,
+      "requested_height_agl_m_f64": 5042.1162109375,
+      "source_interface_heights_agl_m": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "omega_pa_s": -0.4000000059604645,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 1954.792236328125,
+          "index_bottom_to_top": 2,
+          "omega_pa_s": -1.5,
+          "w_m_s": 0.15036866068840027
+        },
+        {
+          "height_m_agl": 4363.86865234375,
+          "index_bottom_to_top": 3,
+          "omega_pa_s": -0.25,
+          "w_m_s": 0.030113454908132553
+        },
+        {
+          "height_m_agl": 7076.8583984375,
+          "index_bottom_to_top": 4,
+          "omega_pa_s": 0.0,
+          "w_m_s": -0.0
+        }
+      ],
+      "staggering": "level_interface",
+      "tolerance_m_s": 1.244565773755312e-6,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "absolute_difference_m_s": 0.0,
+      "candidate_w_m_s": -0.0,
+      "classification": "upper_flexpart_height_boundary",
+      "direct_interface_w_m_s": 0.015056730163961408,
+      "f64_to_f32_rounding": "finite_range_checked_then_round_to_nearest_runtime_f32",
+      "pristine_w_m_s": 0.0,
+      "query": 5,
+      "remapped_model_grid": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 902.2105712890625,
+          "index_bottom_to_top": 2,
+          "w_m_s": 0.08883307874202728
+        },
+        {
+          "height_m_agl": 3007.3740234375,
+          "index_bottom_to_top": 3,
+          "w_m_s": 0.09782634675502777
+        },
+        {
+          "height_m_agl": 5720.36328125,
+          "index_bottom_to_top": 4,
+          "w_m_s": -0.0
+        }
+      ],
+      "requested_height_agl_m_f32": 5720.36328125,
+      "requested_height_agl_m_f64": 5720.36328125,
+      "source_interface_heights_agl_m": [
+        {
+          "height_m_agl": 0.0,
+          "index_bottom_to_top": 1,
+          "omega_pa_s": -0.4000000059604645,
+          "w_m_s": 0.03608842194080353
+        },
+        {
+          "height_m_agl": 1954.792236328125,
+          "index_bottom_to_top": 2,
+          "omega_pa_s": -1.5,
+          "w_m_s": 0.15036866068840027
+        },
+        {
+          "height_m_agl": 4363.86865234375,
+          "index_bottom_to_top": 3,
+          "omega_pa_s": -0.25,
+          "w_m_s": 0.030113454908132553
+        },
+        {
+          "height_m_agl": 7076.8583984375,
+          "index_bottom_to_top": 4,
+          "omega_pa_s": 0.0,
+          "w_m_s": -0.0
+        }
+      ],
+      "staggering": "level_interface",
+      "tolerance_m_s": 1e-6,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    }
+  ],
+  "runtime_boundary": "VerticalTransformResult::runtime_view()/VerticalRuntimeView (#30)",
+  "schema": {
+    "id": "flexpart-gpu.vertical-interface-sampling-report",
+    "version": 1
+  },
+  "verdict": "PASS"
+}

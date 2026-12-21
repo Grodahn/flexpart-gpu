@@ -1,0 +1,231 @@
+{
+  "case": "vertical-model-level-regression",
+  "implementation": "src/meteorology/vertical_sampling.rs::sample_vertical (#73)",
+  "interface_vertical_motion": "ISSUE_80_PRESSURE_OMEGA_TWO_STAGE_SUPPORTED",
+  "oracle_contract": "fixtures/interpolation/contract-v2.json",
+  "rows": [
+    {
+      "candidate_levels_physical_0based": [
+        0,
+        1
+      ],
+      "candidate_value": 17.533157348632812,
+      "candidate_weights_upper_lower": [
+        0.0,
+        1.0
+      ],
+      "field_identity": "temperature",
+      "level_count": 3,
+      "oracle_levels_1based": [
+        1,
+        2
+      ],
+      "oracle_value": 17.533157348632812,
+      "oracle_weights_dz1_dz2": [
+        0.0,
+        1.0
+      ],
+      "ordering": "Increasing",
+      "requested_height_agl_m": 892.2105712890625,
+      "source_heights_agl_m": [
+        5720.36328125,
+        3007.3740234375,
+        902.2105712890625
+      ],
+      "source_level_indices_canonical_0based": [
+        0,
+        1,
+        2
+      ],
+      "source_values": [
+        89.80545043945312,
+        49.11061096191406,
+        17.533157348632812
+      ],
+      "staggering": "level_center",
+      "tolerance_abs": 1e-6,
+      "tolerance_rel": 0.00001,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "candidate_levels_physical_0based": [
+        0,
+        1
+      ],
+      "candidate_value": 17.533157348632812,
+      "candidate_weights_upper_lower": [
+        0.0,
+        1.0
+      ],
+      "field_identity": "temperature",
+      "level_count": 3,
+      "oracle_levels_1based": [
+        1,
+        2
+      ],
+      "oracle_value": 17.533157348632812,
+      "oracle_weights_dz1_dz2": [
+        0.0,
+        1.0
+      ],
+      "ordering": "Increasing",
+      "requested_height_agl_m": 902.2105712890625,
+      "source_heights_agl_m": [
+        5720.36328125,
+        3007.3740234375,
+        902.2105712890625
+      ],
+      "source_level_indices_canonical_0based": [
+        0,
+        1,
+        2
+      ],
+      "source_values": [
+        89.80545043945312,
+        49.11061096191406,
+        17.533157348632812
+      ],
+      "staggering": "level_center",
+      "tolerance_abs": 1e-6,
+      "tolerance_rel": 0.00001,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "candidate_levels_physical_0based": [
+        0,
+        1
+      ],
+      "candidate_value": 33.32188034057617,
+      "candidate_weights_upper_lower": [
+        0.4999999403953552,
+        0.5
+      ],
+      "field_identity": "temperature",
+      "level_count": 3,
+      "oracle_levels_1based": [
+        1,
+        2
+      ],
+      "oracle_value": 33.32188034057617,
+      "oracle_weights_dz1_dz2": [
+        0.4999999403953552,
+        0.5
+      ],
+      "ordering": "Increasing",
+      "requested_height_agl_m": 1954.792236328125,
+      "source_heights_agl_m": [
+        5720.36328125,
+        3007.3740234375,
+        902.2105712890625
+      ],
+      "source_level_indices_canonical_0based": [
+        0,
+        1,
+        2
+      ],
+      "source_values": [
+        89.80545043945312,
+        49.11061096191406,
+        17.533157348632812
+      ],
+      "staggering": "level_center",
+      "tolerance_abs": 1e-6,
+      "tolerance_rel": 0.00001,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "candidate_levels_physical_0based": [
+        1,
+        2
+      ],
+      "candidate_value": 89.80545043945312,
+      "candidate_weights_upper_lower": [
+        1.0,
+        0.0
+      ],
+      "field_identity": "temperature",
+      "level_count": 3,
+      "oracle_levels_1based": [
+        2,
+        3
+      ],
+      "oracle_value": 89.80545043945312,
+      "oracle_weights_dz1_dz2": [
+        1.0,
+        0.0
+      ],
+      "ordering": "Increasing",
+      "requested_height_agl_m": 5720.36328125,
+      "source_heights_agl_m": [
+        5720.36328125,
+        3007.3740234375,
+        902.2105712890625
+      ],
+      "source_level_indices_canonical_0based": [
+        0,
+        1,
+        2
+      ],
+      "source_values": [
+        89.80545043945312,
+        49.11061096191406,
+        17.533157348632812
+      ],
+      "staggering": "level_center",
+      "tolerance_abs": 1e-6,
+      "tolerance_rel": 0.00001,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    },
+    {
+      "candidate_levels_physical_0based": [
+        1,
+        2
+      ],
+      "candidate_value": 89.80545043945312,
+      "candidate_weights_upper_lower": [
+        1.0,
+        0.0
+      ],
+      "field_identity": "temperature",
+      "level_count": 3,
+      "oracle_levels_1based": [
+        2,
+        3
+      ],
+      "oracle_value": 89.80545043945312,
+      "oracle_weights_dz1_dz2": [
+        1.0,
+        0.0
+      ],
+      "ordering": "Increasing",
+      "requested_height_agl_m": 5820.36328125,
+      "source_heights_agl_m": [
+        5720.36328125,
+        3007.3740234375,
+        902.2105712890625
+      ],
+      "source_level_indices_canonical_0based": [
+        0,
+        1,
+        2
+      ],
+      "source_values": [
+        89.80545043945312,
+        49.11061096191406,
+        17.533157348632812
+      ],
+      "staggering": "level_center",
+      "tolerance_abs": 1e-6,
+      "tolerance_rel": 0.00001,
+      "verdict": "PASS",
+      "vertical_reference": "above_ground_level"
+    }
+  ],
+  "runtime_boundary": "VerticalTransformResult::runtime_view()/VerticalRuntimeView (#30)",
+  "source_order": "canonical_storage_order_as_consumed_via_runtime_view",
+  "value_provenance": "model-level regression re-asserts the candidate (oracle_value == candidate_value); the independent oracle cross-check lives in the unit tests against the vertical-model-levels and real-era5 goldens."
+}

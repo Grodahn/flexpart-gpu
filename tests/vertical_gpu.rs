@@ -22,8 +22,10 @@ use flexpart_gpu::gpu::{
     PinnedOracleEvidence, VerticalGpuReport, VerticalModelOracleCase, VerticalSampleKernel,
     VerticalWRemapKernel, VerticalWSourceLanes, VERTICAL_GPU_CANDIDATE_DESCRIPTION,
     VERTICAL_GPU_REPORT_SCHEMA_ID, VERTICAL_MODEL_ORACLE_OUTPUT_SHA256_MODEL_LEVELS,
-    VERTICAL_MODEL_ORACLE_OUTPUT_SHA256_REAL_COLUMN, VERTICAL_ORACLE_REVISION,
-    VERTICAL_W_ORACLE_BINARY_SHA256, VERTICAL_W_ORACLE_OUTPUT_SHA256,
+    VERTICAL_MODEL_ORACLE_OUTPUT_SHA256_REAL_COLUMN, VERTICAL_ORACLE_EXECUTABLE_SHA256,
+    VERTICAL_ORACLE_REVISION, VERTICAL_TARGET_ORACLE_REVISION,
+    VERTICAL_TARGET_W_ORACLE_BINARY_SHA256, VERTICAL_W_ORACLE_BINARY_SHA256,
+    VERTICAL_W_ORACLE_OUTPUT_SHA256,
 };
 use flexpart_gpu::meteorology::{
     vertical::{
@@ -34,6 +36,7 @@ use flexpart_gpu::meteorology::{
     vertical_sampling::sample_vertical,
     FieldId, SchemaIdentity, VerticalReference, VerticalStaggering,
 };
+use flexpart_gpu::reference::met_a::MetAReference;
 use serde_json::Value;
 use std::process::Command;
 
@@ -82,11 +85,45 @@ fn checked_f64_to_f32(value: f64, what: &str) -> f32 {
     rounded
 }
 
+/// #365 negative control: a row bound to the other MET-A release must not validate.
+fn assert_other_reference_identity_rejected(row: &flexpart_gpu::gpu::VerticalGpuRow) {
+    let mut mixed = row.clone();
+    let oracle = mixed.gpu_evidence.oracle.as_mut().expect("oracle identity");
+    let (release, revision, w_binary) = match selected_reference() {
+        MetAReference::Historical11_1 => (
+            "FLEXPART-11.2",
+            VERTICAL_TARGET_ORACLE_REVISION,
+            VERTICAL_TARGET_W_ORACLE_BINARY_SHA256,
+        ),
+        MetAReference::Target11_2 => (
+            "FLEXPART-11.1",
+            VERTICAL_ORACLE_REVISION,
+            VERTICAL_W_ORACLE_BINARY_SHA256,
+        ),
+    };
+    let routine = oracle
+        .implementation_id
+        .split_once(' ')
+        .expect("release-prefixed oracle implementation")
+        .1
+        .to_string();
+    oracle.implementation_id = format!("{release} {routine}");
+    oracle.revision = revision.to_string();
+    if oracle.executable_sha256 != VERTICAL_ORACLE_EXECUTABLE_SHA256 {
+        oracle.executable_sha256 = w_binary.to_string();
+    }
+    assert!(
+        mixed.validate().is_err(),
+        "a row bound to the other FLEXPART release must fail closed"
+    );
+}
+
 fn write_paired_report(
     scenario: &str,
     policy: flexpart_gpu::gpu::ComparisonPolicy,
     rows: Vec<flexpart_gpu::gpu::VerticalGpuRow>,
 ) {
+    assert_other_reference_identity_rejected(rows.first().expect("evidence rows"));
     let report = VerticalGpuReport {
         schema: SchemaIdentity {
             id: VERTICAL_GPU_REPORT_SCHEMA_ID.to_string(),
@@ -172,8 +209,28 @@ fn cpu_indices_weights(heights: &[f32], query: f32) -> (usize, usize, f32, f32) 
     (lower, upper, w_lower, w_upper)
 }
 
+/// Explicit #365 MET-A reference selection; invalid values fail the test.
+fn selected_reference() -> MetAReference {
+    MetAReference::from_env().expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
+}
+
+fn selected_revision() -> &'static str {
+    selected_reference().select(VERTICAL_ORACLE_REVISION, VERTICAL_TARGET_ORACLE_REVISION)
+}
+
+/// Geometry label naming the selected #71 contract version.
+fn contract_label(id: &str) -> String {
+    format!(
+        "{}:{id}",
+        selected_reference().select("contract-v1", "contract-v2")
+    )
+}
+
 fn contract_case(id: &str) -> Value {
-    let source = include_str!("../fixtures/interpolation/contract-v1.json");
+    let source = selected_reference().select(
+        include_str!("../fixtures/interpolation/contract-v1.json"),
+        include_str!("../fixtures/interpolation/contract-v2.json"),
+    );
     let contract: Value = serde_json::from_str(source).expect("parse contract");
     contract["cases"]
         .as_array()
@@ -192,11 +249,14 @@ fn contract_case(id: &str) -> Value {
 /// A fixture regeneration that changes oracle outputs fails here instead of
 /// silently passing against stale digests.
 fn assert_contract_provenance_binds_case(id: &str, expected_output_sha256: &str) {
-    let source = include_str!("../fixtures/interpolation/contract-v1.provenance.json");
+    let source = selected_reference().select(
+        include_str!("../fixtures/interpolation/contract-v1.provenance.json"),
+        include_str!("../fixtures/interpolation/contract-v2.provenance.json"),
+    );
     let provenance: Value = serde_json::from_str(source).expect("parse contract provenance");
     assert_eq!(
         provenance["pinned_commit"].as_str().expect("pinned_commit"),
-        VERTICAL_ORACLE_REVISION,
+        selected_revision(),
         "provenance pinned revision must match the recorded oracle revision"
     );
     assert_eq!(
@@ -213,15 +273,16 @@ fn assert_contract_provenance_binds_case(id: &str, expected_output_sha256: &str)
 /// Asserts the report's pinned revision and reads the authoritative
 /// comparison tolerance declared by the oracle itself.
 fn w_production_report() -> Value {
-    let report: Value = serde_json::from_str(include_str!(
-        "../fixtures/interpolation/w-production-oracle-v1.json"
+    let report: Value = serde_json::from_str(selected_reference().select(
+        include_str!("../fixtures/interpolation/w-production-oracle-v1.json"),
+        include_str!("../fixtures/interpolation/w-production-oracle-v2.json"),
     ))
     .expect("#80 report must parse");
     assert_eq!(
         report["provenance"]["oracle"]["pinned_commit"]
             .as_str()
             .expect("pinned_commit"),
-        VERTICAL_ORACLE_REVISION,
+        selected_revision(),
         "W report pinned revision must match the recorded oracle revision"
     );
     assert_eq!(
@@ -231,7 +292,10 @@ fn w_production_report() -> Value {
     );
     assert_eq!(
         report["provenance"]["build"]["binary_sha256"],
-        VERTICAL_W_ORACLE_BINARY_SHA256
+        selected_reference().select(
+            VERTICAL_W_ORACLE_BINARY_SHA256,
+            VERTICAL_TARGET_W_ORACLE_BINARY_SHA256
+        )
     );
     assert_eq!(
         report["provenance"]["build"]["oracle_output_sha256"],
@@ -748,8 +812,10 @@ fn check_vertical_oracle_case_gpu(id: &str) {
         );
         // Level indices and weights must also match (host diagnostic).
         let (lower, upper, w_lower, w_upper) = cpu_indices_weights(&heights, query_heights[index]);
-        let indz = golden["LEVELS"][0].as_u64().expect("indz") as usize;
-        let indzp = golden["LEVELS"][1].as_u64().expect("indzp") as usize;
+        let indz = flexpart_gpu::reference::met_a::integral_json_u64(&golden["LEVELS"][0])
+            .expect("indz") as usize;
+        let indzp = flexpart_gpu::reference::met_a::integral_json_u64(&golden["LEVELS"][1])
+            .expect("indzp") as usize;
         assert_eq!(lower + 1, indz, "{id} query {index}: lower level");
         assert_eq!(upper + 1, indzp, "{id} query {index}: upper level");
         let dz1 = golden["DZ"][0].as_f64().expect("dz1");
@@ -809,7 +875,7 @@ fn check_vertical_oracle_case_gpu(id: &str) {
                 query_heights[index],
                 query_heights[index],
                 0.0,
-                &format!("contract-v1:{id}"),
+                &contract_label(id),
                 lower,
                 upper,
                 w_lower,
@@ -1153,7 +1219,7 @@ fn gpu_model_evidence_proves_device_execution() {
         query,
         query,
         0.0,
-        &format!("contract-v1:{id}"),
+        &contract_label(id),
         lower,
         upper,
         w_lower,

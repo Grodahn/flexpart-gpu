@@ -27,12 +27,17 @@ use crate::meteorology::temporal::{
     TemporalError, TemporalWeights, Verdict, DEFAULT_ABS_TOL, DEFAULT_REL_TOL,
 };
 use crate::meteorology::{Calendar, FieldId, SchemaIdentity, Snapshot};
+use crate::reference::met_a::MetAReference;
 
 const SHADER_SOURCE: &str = include_str!("../shaders/temporal_interpolation.wgsl");
 const WORKGROUP_SIZE_X: u32 = 64;
 pub const TEMPORAL_GPU_IMPLEMENTATION_ID: &str = "meteorology::temporal-gpu::encode_temporal_blend";
 pub const TEMPORAL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.1 temporal_interpolation";
 pub const TEMPORAL_ORACLE_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+/// FLEXPART 11.2 routine owning the #332 `contract-v2` temporal-bilinear oracle.
+pub const TEMPORAL_TARGET_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.2 temporal_interpolation";
+/// FLEXPART 11.2 revision owning the #332 `contract-v2` temporal-bilinear oracle.
+pub const TEMPORAL_TARGET_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 pub const TEMPORAL_ORACLE_EXECUTABLE_SHA256: &str =
     "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c";
 pub const TEMPORAL_ORACLE_OUTPUT_SHA256: &str =
@@ -767,13 +772,31 @@ fn input_sha256_hex(
     Ok(sha256_hex(&json))
 }
 
-fn pinned_oracle_evidence() -> PinnedOracleEvidence {
-    PinnedOracleEvidence {
-        implementation_id: TEMPORAL_ORACLE_IMPLEMENTATION_ID.to_string(),
-        revision: TEMPORAL_ORACLE_REVISION.to_string(),
+/// Pinned oracle identity of the explicitly selected #365 MET-A reference.
+///
+/// The linked-object-set and `temporal-bilinear` output digests are equal in
+/// `contract-v1.provenance.json` and its #332 successor
+/// `fixtures/interpolation/contract-v2.provenance.json`; only the release and
+/// revision differ. An invalid selection fails closed.
+fn pinned_oracle_evidence() -> Result<PinnedOracleEvidence, GpuEvidenceError> {
+    let reference = MetAReference::from_env().map_err(|_| {
+        GpuEvidenceError::InvalidComparisonState(
+            "unsupported FLEXPART_GPU_MET_A_REFERENCE selection",
+        )
+    })?;
+    Ok(PinnedOracleEvidence {
+        implementation_id: reference
+            .select(
+                TEMPORAL_ORACLE_IMPLEMENTATION_ID,
+                TEMPORAL_TARGET_ORACLE_IMPLEMENTATION_ID,
+            )
+            .to_string(),
+        revision: reference
+            .select(TEMPORAL_ORACLE_REVISION, TEMPORAL_TARGET_ORACLE_REVISION)
+            .to_string(),
         executable_sha256: TEMPORAL_ORACLE_EXECUTABLE_SHA256.to_string(),
         output_sha256: TEMPORAL_ORACLE_OUTPUT_SHA256.to_string(),
-    }
+    })
 }
 
 /// One machine-readable GPU-vs-oracle comparison row for #89.
@@ -942,7 +965,7 @@ impl TemporalGpuRow {
         if self.gpu_evidence.case_id != expected_case_id
             || self.gpu_evidence.candidate.implementation_id != TEMPORAL_GPU_IMPLEMENTATION_ID
             || self.gpu_evidence.candidate.shader_sha256 != shader_sha256()
-            || self.gpu_evidence.oracle.as_ref() != Some(&pinned_oracle_evidence())
+            || self.gpu_evidence.oracle.as_ref() != Some(&pinned_oracle_evidence()?)
         {
             return Err(GpuEvidenceError::InvalidComparisonState(
                 "embedded GPU provenance contradicts the pinned temporal calculation",
@@ -1061,7 +1084,7 @@ fn build_temporal_gpu_row(
             failure: None,
             skip_reason: None,
         },
-        oracle: Some(pinned_oracle_evidence()),
+        oracle: Some(pinned_oracle_evidence()?),
         comparison,
     };
     gpu_evidence.validate()?;

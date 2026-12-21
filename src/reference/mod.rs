@@ -17,6 +17,8 @@ use std::process::Command;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod met_a;
+
 /// Relative path of the bundled FLEXPART oracle manifest from the crate root.
 pub const BUNDLED_MANIFEST_RELATIVE_PATH: &str = "reference/flexpart-11.1.json";
 

@@ -1,0 +1,2336 @@
+{
+  "campaign": 326,
+  "issue": 365,
+  "schema_version": 1,
+  "candidate_revisions": [
+    "aa8432564d1753128798d76eec6f09b4119f98d0"
+  ],
+  "runs": {
+    "horizontal-gpu-target-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test horizontal_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/horizontal-gpu-target-hardware.log",
+        "sha256": "e145455c0027bbb6d6200b3b5fd8254d89f2b6b1109f26ba3e25eceaff9e1346",
+        "bytes": 1976
+      },
+      "output_tail": [
+        "test test_gpu_edge_adjacent_and_corner ... ok",
+        "test test_gpu_evidence_fails_closed_on_contradiction ... ok",
+        "test test_gpu_exact_grid_point_selects_single_corner ... ok",
+        "test test_gpu_f64_cell_survives_coordinate_rounding ... ok",
+        "test test_gpu_geographic_mapping_matches_grid_path ... ok",
+        "test test_gpu_interior_matches_oracle ... ok",
+        "test test_gpu_non_finite_field_and_longitude_convention_fail_closed ... ok",
+        "test test_gpu_out_of_domain_fails_closed ... ok",
+        "test test_gpu_periodic_seam_uses_duplicate_column ... ok",
+        "test test_gpu_unsupported_staggering_malformed_and_shape_fail_closed ... ok",
+        "test test_gpu_vs_oracle_parity_with_evidence ... ok",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.11s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/horizontal-gpu-target-hardware/horizontal-gpu-evidence.json",
+          "sha256": "d6551c6f9949a32fa760f475ed8f924059a04ba0159808c8fc2dc1b8a86c1b6f",
+          "bytes": 23104,
+          "summary": {
+            "scenario_id": "horizontal-oracle-coverage",
+            "status": true,
+            "rows": 7,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2 hor_interpol_4d\", \"output_sha256\": \"1858607f1f5a976af7476f8754fd74bd84b5986f2eeeb32241378edf115fec6e\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2 hor_interpol_4d\", \"output_sha256\": \"4da71b7aeded048f40d35ccccb2eafb09226c23fab40d8cf27f105b381061003\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2 hor_interpol_4d\", \"output_sha256\": \"9bfc39be93f5b743f1b2c46c5ea589c7cd2c9a6847dc9af24f638bc8abc68662\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          },
+          "committed": {
+            "path": "docs/regression-326/evidence-365/horizontal-gpu-target-hardware-horizontal-gpu-evidence.json",
+            "sha256": "d6551c6f9949a32fa760f475ed8f924059a04ba0159808c8fc2dc1b8a86c1b6f"
+          }
+        }
+      ]
+    },
+    "horizontal-gpu-historical-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test horizontal_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/horizontal-gpu-historical-hardware.log",
+        "sha256": "199e708f0da932b4eb9333d69809ef8a747c099c1af70419f9437100b66687d4",
+        "bytes": 1866
+      },
+      "output_tail": [
+        "test test_gpu_edge_adjacent_and_corner ... ok",
+        "test test_gpu_evidence_fails_closed_on_contradiction ... ok",
+        "test test_gpu_exact_grid_point_selects_single_corner ... ok",
+        "test test_gpu_f64_cell_survives_coordinate_rounding ... ok",
+        "test test_gpu_geographic_mapping_matches_grid_path ... ok",
+        "test test_gpu_interior_matches_oracle ... ok",
+        "test test_gpu_non_finite_field_and_longitude_convention_fail_closed ... ok",
+        "test test_gpu_out_of_domain_fails_closed ... ok",
+        "test test_gpu_periodic_seam_uses_duplicate_column ... ok",
+        "test test_gpu_unsupported_staggering_malformed_and_shape_fail_closed ... ok",
+        "test test_gpu_vs_oracle_parity_with_evidence ... ok",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.84s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/horizontal-gpu-historical-hardware/horizontal-gpu-evidence.json",
+          "sha256": "df2d1ef5152d81241bd813993ce2f2d27ee0301efb437df0b31e02dec5953096",
+          "bytes": 23104,
+          "summary": {
+            "scenario_id": "horizontal-oracle-coverage",
+            "status": true,
+            "rows": 7,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1 hor_interpol_4d\", \"output_sha256\": \"1858607f1f5a976af7476f8754fd74bd84b5986f2eeeb32241378edf115fec6e\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1 hor_interpol_4d\", \"output_sha256\": \"4da71b7aeded048f40d35ccccb2eafb09226c23fab40d8cf27f105b381061003\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1 hor_interpol_4d\", \"output_sha256\": \"9bfc39be93f5b743f1b2c46c5ea589c7cd2c9a6847dc9af24f638bc8abc68662\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        }
+      ]
+    },
+    "temporal-gpu-target-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test temporal_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/temporal-gpu-target-hardware.log",
+        "sha256": "cd86fba6e846d7c0208b010bc47d565fbc06589135e8e3ff44e696b4955a94b3",
+        "bytes": 1493
+      },
+      "output_tail": [
+        "test test_encode_composition_boundary_hides_nothing ... ok",
+        "test test_gpu_evidence_fails_closed_on_contradiction ... ok",
+        "test test_gpu_exact_interior_source_timestamp ... ok",
+        "test test_gpu_first_endpoint ... ok",
+        "test test_gpu_invalid_duplicate_non_monotonic_fail_closed ... ok",
+        "test test_gpu_last_endpoint ... ok",
+        "test test_gpu_linear_interior_interpolation ... ok",
+        "test test_gpu_non_finite_output_fails_closed ... ok",
+        "test test_gpu_unsupported_extrapolation_fail_closed ... ok",
+        "test test_gpu_vs_oracle_parity ... ok",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.38s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/temporal-gpu-target-hardware/temporal-gpu-evidence.json",
+          "sha256": "afec6c9fc1bbafcd1cbb79189c5f5c843a2ab5adfcb8ff2c7240049af5211149",
+          "bytes": 8300,
+          "summary": {
+            "scenario_id": "oracle-temporal-bilinear",
+            "status": "pass",
+            "rows": 3,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2 temporal_interpolation\", \"output_sha256\": \"ae44f1e5dba664011bb51029d2a58693d39f5aa975a00214baf6aa9cb5f92085\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          },
+          "committed": {
+            "path": "docs/regression-326/evidence-365/temporal-gpu-target-hardware-temporal-gpu-evidence.json",
+            "sha256": "afec6c9fc1bbafcd1cbb79189c5f5c843a2ab5adfcb8ff2c7240049af5211149"
+          }
+        }
+      ]
+    },
+    "temporal-gpu-historical-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test temporal_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/temporal-gpu-historical-hardware.log",
+        "sha256": "e3ae404f0620beed9c491a413a6f87559743cd248ecde1465a1ddb72d9e1d692",
+        "bytes": 1493
+      },
+      "output_tail": [
+        "test test_encode_composition_boundary_hides_nothing ... ok",
+        "test test_gpu_evidence_fails_closed_on_contradiction ... ok",
+        "test test_gpu_exact_interior_source_timestamp ... ok",
+        "test test_gpu_first_endpoint ... ok",
+        "test test_gpu_invalid_duplicate_non_monotonic_fail_closed ... ok",
+        "test test_gpu_last_endpoint ... ok",
+        "test test_gpu_linear_interior_interpolation ... ok",
+        "test test_gpu_non_finite_output_fails_closed ... ok",
+        "test test_gpu_unsupported_extrapolation_fail_closed ... ok",
+        "test test_gpu_vs_oracle_parity ... ok",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.70s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/temporal-gpu-historical-hardware/temporal-gpu-evidence.json",
+          "sha256": "7fa5feb39cbb0ee99a030bc1243df278cc72793713dafa2dc30ae2c240e764b9",
+          "bytes": 8300,
+          "summary": {
+            "scenario_id": "oracle-temporal-bilinear",
+            "status": "pass",
+            "rows": 3,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1 temporal_interpolation\", \"output_sha256\": \"ae44f1e5dba664011bb51029d2a58693d39f5aa975a00214baf6aa9cb5f92085\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        }
+      ]
+    },
+    "vertical-gpu-target-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test vertical_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/vertical-gpu-target-hardware.log",
+        "sha256": "9d30aeb7c8748100e95037abfe63b3d499e85c289a878783bbdfe685b5a0f5bd",
+        "bytes": 2322
+      },
+      "output_tail": [
+        "test gpu_model_matches_71_vertical_model_levels ... ok",
+        "test gpu_model_storage_ordering_parity ... ok",
+        "test gpu_rejects_invalid_geometry_and_shapes_fail_closed ... ok",
+        "test gpu_vector_components_sample_independently ... ok",
+        "test gpu_w_rejects_multicolumn_runtime ... ok",
+        "test gpu_w_two_stage_matches_80_pristine_oracle ... ok",
+        "test gpu_wgsl_arithmetic_determines_output ... ok",
+        "test test_vertical_evidence_malformed_batches_rejected ... ok",
+        "test test_vertical_evidence_non_finite_inputs_rejected ... ok",
+        "test test_vertical_w_decreasing_storage_matches_pristine_oracle ... ok",
+        "test test_vertical_w_remap_mismatched_shared_heights_rejected ... ok",
+        "test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.61s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/vertical-gpu-target-hardware/real-era5-etex-temperature-column.json",
+          "sha256": "93ca80341b30b2850f78faa223e565179e3c4b71799b159b1439afe16b02bfc0",
+          "bytes": 13847,
+          "summary": {
+            "scenario_id": "real-era5-etex-temperature-column",
+            "status": true,
+            "rows": 5,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2 vert_interpol\", \"output_sha256\": \"5679760f10c75679ecd597979b5caadfd3bf30debbbf9b0fa1fc6af1aa9e3771\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          },
+          "committed": {
+            "path": "docs/regression-326/evidence-365/vertical-gpu-target-hardware-real-era5-etex-temperature-column.json",
+            "sha256": "93ca80341b30b2850f78faa223e565179e3c4b71799b159b1439afe16b02bfc0"
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/vertical-gpu-target-hardware/vertical-model-levels.json",
+          "sha256": "8040aa9c2e8fa412cc4467799782637254525340c66f0a51d4a0afec339e8ff4",
+          "bytes": 16180,
+          "summary": {
+            "scenario_id": "vertical-model-levels",
+            "status": true,
+            "rows": 6,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2 vert_interpol\", \"output_sha256\": \"95f72332cb4b5e8e2878debaba12bb41f4a45234514687a86d7ec9e7abcc2520\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          },
+          "committed": {
+            "path": "docs/regression-326/evidence-365/vertical-gpu-target-hardware-vertical-model-levels.json",
+            "sha256": "8040aa9c2e8fa412cc4467799782637254525340c66f0a51d4a0afec339e8ff4"
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/vertical-gpu-target-hardware/w-production-synthetic.json",
+          "sha256": "9ab358ddc213cf66ad53f293024d4edaefacbd8b5b22710f403c8296ea02aaa3",
+          "bytes": 15187,
+          "summary": {
+            "scenario_id": "w-production-synthetic",
+            "status": true,
+            "rows": 5,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c\", \"implementation_id\": \"FLEXPART-11.2 verttransform_ecmwf_windfields+interpol_wind_meter\", \"output_sha256\": \"730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          },
+          "committed": {
+            "path": "docs/regression-326/evidence-365/vertical-gpu-target-hardware-w-production-synthetic.json",
+            "sha256": "9ab358ddc213cf66ad53f293024d4edaefacbd8b5b22710f403c8296ea02aaa3"
+          }
+        }
+      ]
+    },
+    "vertical-gpu-historical-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test vertical_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/vertical-gpu-historical-hardware.log",
+        "sha256": "99fea5c0f74e6b788f73368000fe8e0b37cd6f7bc1e0c0f78263a9bb6ac1a2dd",
+        "bytes": 2322
+      },
+      "output_tail": [
+        "test gpu_model_matches_71_vertical_model_levels ... ok",
+        "test gpu_model_storage_ordering_parity ... ok",
+        "test gpu_rejects_invalid_geometry_and_shapes_fail_closed ... ok",
+        "test gpu_vector_components_sample_independently ... ok",
+        "test gpu_w_rejects_multicolumn_runtime ... ok",
+        "test gpu_w_two_stage_matches_80_pristine_oracle ... ok",
+        "test gpu_wgsl_arithmetic_determines_output ... ok",
+        "test test_vertical_evidence_malformed_batches_rejected ... ok",
+        "test test_vertical_evidence_non_finite_inputs_rejected ... ok",
+        "test test_vertical_w_decreasing_storage_matches_pristine_oracle ... ok",
+        "test test_vertical_w_remap_mismatched_shared_heights_rejected ... ok",
+        "test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.93s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/vertical-gpu-historical-hardware/real-era5-etex-temperature-column.json",
+          "sha256": "765874facaad2d7db0024bbb32235e2a786f82a9cfc488de0eaa8019db7534bc",
+          "bytes": 13847,
+          "summary": {
+            "scenario_id": "real-era5-etex-temperature-column",
+            "status": true,
+            "rows": 5,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1 vert_interpol\", \"output_sha256\": \"5679760f10c75679ecd597979b5caadfd3bf30debbbf9b0fa1fc6af1aa9e3771\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/vertical-gpu-historical-hardware/vertical-model-levels.json",
+          "sha256": "25a9a86794153aaacfff70a4322dad044cd96aeddc12c764491e630ebbc249d1",
+          "bytes": 16180,
+          "summary": {
+            "scenario_id": "vertical-model-levels",
+            "status": true,
+            "rows": 6,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1 vert_interpol\", \"output_sha256\": \"95f72332cb4b5e8e2878debaba12bb41f4a45234514687a86d7ec9e7abcc2520\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/vertical-gpu-historical-hardware/w-production-synthetic.json",
+          "sha256": "5469e71d2763b2d9839d5269dc895593b8a177db1163a8f99cbcda64671c9196",
+          "bytes": 15187,
+          "summary": {
+            "scenario_id": "w-production-synthetic",
+            "status": true,
+            "rows": 5,
+            "oracle_identities": [
+              "{\"executable_sha256\": \"9e2ff66ab93a815cd90011943042e23ecf3f44a8ce000de9db819d02f9ef4c95\", \"implementation_id\": \"FLEXPART-11.1 verttransform_ecmwf_windfields+interpol_wind_meter\", \"output_sha256\": \"730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        }
+      ]
+    },
+    "accumulation-gpu-target-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test accumulation_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware.log",
+        "sha256": "a229c83b4d630239dc558c1a80fd336641f4a1a4458a9967e3ac59bc6591695f",
+        "bytes": 1922
+      },
+      "output_tail": [
+        "test gpu_declared_reset_boundary_applies_fresh_amount ... ok",
+        "test gpu_encode_path_composes_two_stages_without_intermediate_submit ... ok",
+        "test gpu_evidence_fails_closed_without_valid_execution ... ok",
+        "test gpu_monotonic_sequence_matches_oracle_amounts_and_rates ... ok",
+        "test gpu_multiple_intervals_preserve_total_telescoping ... ok",
+        "test gpu_rain_layer_oracle_rates_match_canonical_fixture ... ok",
+        "test gpu_rejects_inconsistent_timestamps_and_invalid_values ... ok",
+        "test gpu_rejects_malformed_reset_metadata ... ok",
+        "test gpu_rejects_negative_delta_before_dispatch ... ok",
+        "test packing_216_gpu::test_accumulation_gpu_216_admitted_decreases_are_positive_zero_on_device ... ok",
+        "test packing_216_gpu::test_accumulation_gpu_216_forged_or_inconsistent_modes_fail_closed ... ok",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.70s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-00.json",
+          "sha256": "412b8f87dcd6b052a5f336e8435bdbc2f354fcec044a03f75e49f041684a9e2b",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-00",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-01.json",
+          "sha256": "86f62afa6331718a494327eadba3d99ca45f89fb6232d5baeeacbdac5a95b72c",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-01",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-02.json",
+          "sha256": "d18c385e594d522c0df0562bf3dae06f1131f4df1c9f2135b3eb94e44fc9fe9c",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-02",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-03.json",
+          "sha256": "63c5f7825f45beeea4b4b662067b19e70c1737b1c0bf7979ff5dcda108189149",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-03",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-04.json",
+          "sha256": "3163c97aba79a11011ecbd7143dbc43bb65c79a271064eea07d15742345020e0",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-04",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-05.json",
+          "sha256": "798c9745351e74feefb6cde37638a3e41bbfd6f2117faeac8b29780e0df4bcaf",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-05",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-06.json",
+          "sha256": "5fdb0f2fb5ab2dc50b7dd13c7e1752a612c6cc5c4ade935d1682f7222f0edfd9",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-06",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-07.json",
+          "sha256": "996899709fc5f904c6cc6efad6fdcc0eb3771db2e067e9d17c2a3cc4b3eedc86",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-07",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-08.json",
+          "sha256": "b8820a342bb25b389988e990c4512a382916d2c02451bd49e363e4eb0e2b1205",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-08",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-09.json",
+          "sha256": "5432cda5da725951b691c12c2be5600bfd05701c9ecb78f8fe00f4eccc61d94d",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-09",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-10.json",
+          "sha256": "fb936b8be28777d31ae4c44f34ee6db373730f880312f9cf2a644e997e25671a",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-10",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/convective_precipitation-cell-11.json",
+          "sha256": "0c46a6ad686886bd08d6a7c68b03b634351d86f4dd4f1d537a859146d000d33e",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-11",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-00.json",
+          "sha256": "5499e2ae59849cd5a630ec82534d8547d87a1369ecf7fef7671d3bae72d5ea55",
+          "bytes": 5399,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-00",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"2fba37c16dc3dd4eefec6485b6cc60b02a9e43342ab9157e2fc3707297df8747\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"b89cf22d1472bad2a9e493f7c3133c1bce67bae46065edba28763c3f13cf67f1\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-01.json",
+          "sha256": "b944263981fa955475dfbc9a9117dcfc5d58e61dd1f44df7fccba73157f5c575",
+          "bytes": 5419,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-01",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"1408c6d5bd2b8969b317713325c2e1c9a78a8f36ada792b1899772496d89aa26\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"625ea29d9ada1ce8f0ea0a468f6e91001670441e452790e27a73dc15f739a3f1\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-02.json",
+          "sha256": "fdc811acf50bef82aae86250d03a12601b16c038d26be5653e0eea8a52cb4ba2",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-02",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"94a7cda49c38aa2be368c900aa7b62c1d83bc1210665e141694cd13373a21f46\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"d7ff52567810eb6cad819f693eb879da2868576ad9bc2d79efd480f788f9076b\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-03.json",
+          "sha256": "ead4ea54735a1cb8f2a59efd85e2ebd406b65d8491803b4587db6df0be50c810",
+          "bytes": 5461,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-03",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"120610adc57a3d6fdb4a32c614bfeeadc97fc879cf76d3024f30ec87d9000e3f\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"6ca12408cd452e395ac57072fe4da9f3953ff92e348d4a778eb444800ccf8f9b\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-04.json",
+          "sha256": "5384d46efd4fa569500b570ebb85354c6bedb4bcc26a2bc7a2b98caee7fc6757",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-04",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"1297ab64d3a392fa3f8246029e06d04e08adaa1f18b1233da088988eb2b500e2\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"2bdcf3e1f32ea71a69e409ba36b1118acfd3ca3c34eb31dcb5d3398249a1255b\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-05.json",
+          "sha256": "7ad5fe2d93a1c054ba1eaa42dcbe5494576154eb58bd4053c35a0def3f691ecd",
+          "bytes": 5417,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-05",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"9b6ee356e50cdf9e1c3138a72f89e6c740f43e97a3dcae7f5a976386c2c7b863\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"cec54762680acc077efc895508c372297a8e26825add95267e4f2b4bc927955d\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-06.json",
+          "sha256": "bb51a1174342ad8d6562ec5e920440346b2f4f48972f30c85d4fe00bced96aec",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-06",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"3988d9652fdd5d83c62a34f67dc162ee6a33721363ea453a80e65c577d6430f7\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"c6bd415c43a9e58e1be0431accb88098b362c7fd3735574a469b84cf26aa6061\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-07.json",
+          "sha256": "b2824d15711a6c696183ee5f0deb7f94c60b55a587055b7d8d908d3a225e9186",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-07",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"8a6c402a6ac57e510049f61b2939808ebf2b92d0b0ebe98ee9dd1080e7a524ed\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"c63f70f42309777e54c55f7e2993a5a488057ac8ec98a9b66d0e146792136242\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-08.json",
+          "sha256": "6bbed92a1eb7b494a48a30a1490706533776f37a8b81beb5801c7e81d0f84121",
+          "bytes": 5460,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-08",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"9b3cb890877f0f149b47bc78a14646dd0adc9e048dedeedba48b1ca3f48a36d1\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"e344ae696d1f09a4e4c0627694090df43adc22dca4614f878570c7c1a6a0fcf8\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-09.json",
+          "sha256": "a172180b16c4d9c6e9f4be5c364c913e1fdbbb010af5f81e5d5726bb01504d79",
+          "bytes": 5461,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-09",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"28d066e2ec724f6404bd1f583f88fe7d2cf4e029f43c596a9c55e8599d1e9704\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"3c5260fa4c2ac37c55fd6461af21e1e4e5e776d8cd5395a2d4610ebee540cd06\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-10.json",
+          "sha256": "721328d387fec36958517181fabb8896803d3ac2e77de5218fedf67c47a366b4",
+          "bytes": 5419,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-10",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"24534b5870fa3f2b8618ee9b7526fe68d4b7f51de629740e9463f5e711c9e91f\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"e3543f9eef1b07a7523934615bff1f2c3a1d05f039427ad2626414036991d979\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-target-hardware/large_scale_precipitation-cell-11.json",
+          "sha256": "15c6de76ac0b574efbd83aed1c79a370c7f87a913f886afb8e313fa1244401e9",
+          "bytes": 5465,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-11",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"1370d6616e0111369c5ec4814c922b0bb12865218ac9afecff4799f3f8900b04\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"b494094df23449b99c9d4d3002e72032ce9003358e47ca359abb445b7de0a867\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        }
+      ]
+    },
+    "accumulation-gpu-historical-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test accumulation_gpu -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware.log",
+        "sha256": "2b52006f3384ba0f7b85b5070daa2f404fa84f92b09a05651409d73c5190930a",
+        "bytes": 1812
+      },
+      "output_tail": [
+        "test gpu_declared_reset_boundary_applies_fresh_amount ... ok",
+        "test gpu_encode_path_composes_two_stages_without_intermediate_submit ... ok",
+        "test gpu_evidence_fails_closed_without_valid_execution ... ok",
+        "test gpu_monotonic_sequence_matches_oracle_amounts_and_rates ... ok",
+        "test gpu_multiple_intervals_preserve_total_telescoping ... ok",
+        "test gpu_rain_layer_oracle_rates_match_canonical_fixture ... ok",
+        "test gpu_rejects_inconsistent_timestamps_and_invalid_values ... ok",
+        "test gpu_rejects_malformed_reset_metadata ... ok",
+        "test gpu_rejects_negative_delta_before_dispatch ... ok",
+        "test packing_216_gpu::test_accumulation_gpu_216_admitted_decreases_are_positive_zero_on_device ... ok",
+        "test packing_216_gpu::test_accumulation_gpu_216_forged_or_inconsistent_modes_fail_closed ... ok",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.85s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-00.json",
+          "sha256": "82541f0a95e57099e6050140faf50bd53f604780e039715b72c839da09e47501",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-00",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-01.json",
+          "sha256": "596c1fdfdaf4b78926d115e2e5eca6a3c2ace910c5b85cd9769c88bf260a4e24",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-01",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-02.json",
+          "sha256": "aaf55d53ac6df55c86cbd43ec582badf6273914346f3a43c46d7912c52ec6642",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-02",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-03.json",
+          "sha256": "42e53bb3430de13f888ab3089291be3f4327d1711b63390a48891ec9f52cde6b",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-03",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-04.json",
+          "sha256": "b83e702db1a3a4f8fb4ef34b4d38c5da9fd5a5e4ec256ddd93987f30a5cc73ea",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-04",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-05.json",
+          "sha256": "993feed7221e7113652d2b34b2933c495094eed79611e9877c105ce510714bb5",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-05",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-06.json",
+          "sha256": "0c71db21f902225db753b42c957216d6db73d4de767d74c5facbc7f734c16e0c",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-06",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-07.json",
+          "sha256": "fe2753488fd9eb829ed007cfec63fe8d510ba5331ea49efb5491d04fbf762fce",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-07",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-08.json",
+          "sha256": "ff0d7f0e708862d88eb0c3adbf661e4e7999b6d7977d4570a0bf55f01af1ada0",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-08",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-09.json",
+          "sha256": "a9fe6fae7f1f675920d65668a4a42b715ab2ddabf1aaaa9cfe8049c6a7a12a33",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-09",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-10.json",
+          "sha256": "e746a4ca7b43219b42441b3b82a9572b49d4488caafb57adb48cd2af8bab76f5",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-10",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/convective_precipitation-cell-11.json",
+          "sha256": "c800e8807bdd153102309dc3fae94627e7a77079b7239564615849079a354225",
+          "bytes": 5415,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-convective_precipitation-cell-11",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"a084810e7c2a939ffa5af0a8540ded8acccd39d21be922c668a89bfaa4b98e9c\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"ac6f844c89adc7ca75d7cc8af9f0c3aeef9ce9bef2a0cc5f8d5e63fff6abd113\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-00.json",
+          "sha256": "f32a0d0c348940818bd2315cd3ed428141cbf4b9af44112bf22c826490bf8b31",
+          "bytes": 5399,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-00",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"2fba37c16dc3dd4eefec6485b6cc60b02a9e43342ab9157e2fc3707297df8747\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"b89cf22d1472bad2a9e493f7c3133c1bce67bae46065edba28763c3f13cf67f1\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-01.json",
+          "sha256": "6814ba5b5875a203f729c4cb9970cb1985ff8901a44aa18433c5fe520cede47f",
+          "bytes": 5419,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-01",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"1408c6d5bd2b8969b317713325c2e1c9a78a8f36ada792b1899772496d89aa26\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"625ea29d9ada1ce8f0ea0a468f6e91001670441e452790e27a73dc15f739a3f1\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-02.json",
+          "sha256": "93041ee45d78c6ee931a630c293aa8aa99a5c0a26b9be0137d7fde138b47deda",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-02",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"94a7cda49c38aa2be368c900aa7b62c1d83bc1210665e141694cd13373a21f46\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"d7ff52567810eb6cad819f693eb879da2868576ad9bc2d79efd480f788f9076b\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-03.json",
+          "sha256": "d846015ead87108fe6f7a4f66fbe8df0205a03517f1fa0d7747594d1eff4182a",
+          "bytes": 5461,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-03",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"120610adc57a3d6fdb4a32c614bfeeadc97fc879cf76d3024f30ec87d9000e3f\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"6ca12408cd452e395ac57072fe4da9f3953ff92e348d4a778eb444800ccf8f9b\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-04.json",
+          "sha256": "83a98e30d683d08b5cfcf5aa4f64195d79b3083169bb2e0fd5be51087b4eb0ad",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-04",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"1297ab64d3a392fa3f8246029e06d04e08adaa1f18b1233da088988eb2b500e2\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"2bdcf3e1f32ea71a69e409ba36b1118acfd3ca3c34eb31dcb5d3398249a1255b\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-05.json",
+          "sha256": "c7f3c45a0258a9ca818b07e05d1984156f7350d19ae2643b2b6091bff110f03c",
+          "bytes": 5417,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-05",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"9b6ee356e50cdf9e1c3138a72f89e6c740f43e97a3dcae7f5a976386c2c7b863\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"cec54762680acc077efc895508c372297a8e26825add95267e4f2b4bc927955d\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-06.json",
+          "sha256": "3d1e1a75d6dc6b2cbf64ef5d49d07d587cd9c336daa1b6cfc1f0518b04a22e47",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-06",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"3988d9652fdd5d83c62a34f67dc162ee6a33721363ea453a80e65c577d6430f7\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"c6bd415c43a9e58e1be0431accb88098b362c7fd3735574a469b84cf26aa6061\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-07.json",
+          "sha256": "97c5a630398967d74d36c977ac26afe0e1dd85bc5356e5129bf9ab57a67d609b",
+          "bytes": 5418,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-07",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"8a6c402a6ac57e510049f61b2939808ebf2b92d0b0ebe98ee9dd1080e7a524ed\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"c63f70f42309777e54c55f7e2993a5a488057ac8ec98a9b66d0e146792136242\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-08.json",
+          "sha256": "5a7bb484c62b05a5f20569b7b75e594e545ed9aa44e6faedc3eb9cb1c1654054",
+          "bytes": 5460,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-08",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"9b3cb890877f0f149b47bc78a14646dd0adc9e048dedeedba48b1ca3f48a36d1\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"e344ae696d1f09a4e4c0627694090df43adc22dca4614f878570c7c1a6a0fcf8\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-09.json",
+          "sha256": "a0f170f64abc72817cfab0eedec6641a0678f39a9882b12d68e2dbea2d991f4d",
+          "bytes": 5461,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-09",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"28d066e2ec724f6404bd1f583f88fe7d2cf4e029f43c596a9c55e8599d1e9704\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"3c5260fa4c2ac37c55fd6461af21e1e4e5e776d8cd5395a2d4610ebee540cd06\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-10.json",
+          "sha256": "d4e12aaf141f27c831bbafe38bffdb8d3496c161041e80714f3a193d1af9ecd0",
+          "bytes": 5419,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-10",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"24534b5870fa3f2b8618ee9b7526fe68d4b7f51de629740e9463f5e711c9e91f\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"e3543f9eef1b07a7523934615bff1f2c3a1d05f039427ad2626414036991d979\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/accumulation-gpu-historical-hardware/large_scale_precipitation-cell-11.json",
+          "sha256": "e01d3c8274685d3f5d302d0ec6094dcde61896ea0d9572c05729179f40de3d6d",
+          "bytes": 5465,
+          "summary": {
+            "verdict": "passed",
+            "case_id": "accumulation-gpu/rain-layer-large_scale_precipitation-cell-11",
+            "oracle_identities": [
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"1370d6616e0111369c5ec4814c922b0bb12865218ac9afecff4799f3f8900b04\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}",
+              "{\"executable_sha256\": \"388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c\", \"implementation_id\": \"FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75\", \"output_sha256\": \"b494094df23449b99c9d4d3002e72032ce9003358e47ca359abb445b7de0a867\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+            ],
+            "adapters": [
+              "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+            ],
+            "calculation_paths": [
+              "wgsl_device"
+            ],
+            "candidate_revisions": [
+              "aa8432564d1753128798d76eec6f09b4119f98d0"
+            ]
+          }
+        }
+      ]
+    },
+    "meteorology-composition-target-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test meteorology_composition -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/meteorology-composition-target-hardware.log",
+        "sha256": "f4d312fa0670dc40d0af5bf07554d2e36398a13d6b8ea66e48632b16b4fe1f00",
+        "bytes": 1394
+      },
+      "output_tail": [
+        "test test_meteorology_216_admitted_intervals_sample_positive_zero ... ok",
+        "test test_meteorology_composition_rejects_incompatible_inputs ... ok",
+        "test test_meteorology_encode_surface_has_no_host_completion ... ok",
+        "test test_meteorology_field_specific_composition_device_handoff ... ok",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.24s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/meteorology-composition-target-hardware/report.json",
+          "sha256": "a274845b05e5ba4de7e0f4710e7ef04207975d3a31d1ee81b473fd226e4ed9b0",
+          "bytes": 117888,
+          "summary": {
+            "status": "passed"
+          }
+        }
+      ]
+    },
+    "meteorology-composition-historical-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test meteorology_composition -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/meteorology-composition-historical-hardware.log",
+        "sha256": "add5185161b4c9c858b6907c083b556f72057c1c7f3ee1a030334cc1c84cd85e",
+        "bytes": 1284
+      },
+      "output_tail": [
+        "test test_meteorology_216_admitted_intervals_sample_positive_zero ... ok",
+        "test test_meteorology_composition_rejects_incompatible_inputs ... ok",
+        "test test_meteorology_encode_surface_has_no_host_completion ... ok",
+        "test test_meteorology_field_specific_composition_device_handoff ... ok",
+        "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.64s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/meteorology-composition-historical-hardware/report.json",
+          "sha256": "a274845b05e5ba4de7e0f4710e7ef04207975d3a31d1ee81b473fd226e4ed9b0",
+          "bytes": 117888,
+          "summary": {
+            "status": "passed"
+          }
+        }
+      ]
+    },
+    "meteorology-resident-target-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test meteorology_resident -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/meteorology-resident-target-hardware.log",
+        "sha256": "2ee49873945df35b4960a99be129b450c10098a2f58bcd201483af359287627d",
+        "bytes": 2341
+      },
+      "output_tail": [
+        "test test_resident_query_chain_device_status_and_per_lane_geometry ... #171 adapter GpuAdapterEvidence { name: \"NVIDIA GeForce MX150\", backend: \"vulkan\", device_type: \"discrete_gpu\", vendor_id: 4318, device_id: 7312, driver: \"NVIDIA\", driver_info: \"582.42\", adapter_class: HardwareGpu, software_fallback_requested: false }",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/meteorology-resident-target-hardware/report.json",
+          "sha256": "c5d704f0bf94fea7841c583b1377d23c4af4634a7fad9894d2d0f635f31dcb22",
+          "bytes": 155130,
+          "summary": {}
+        }
+      ]
+    },
+    "meteorology-resident-historical-hardware": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 FLEXPART_GPU_REQUIRE_VERTICAL=1 WGPU_BACKEND=vulkan cargo test --test meteorology_resident -- --nocapture --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/meteorology-resident-historical-hardware.log",
+        "sha256": "da9acbc371c044d1d2520843cb9103151660bc4cc4e33d3589c6044277b44753",
+        "bytes": 2231
+      },
+      "output_tail": [
+        "test test_resident_query_chain_device_status_and_per_lane_geometry ... #171 adapter GpuAdapterEvidence { name: \"NVIDIA GeForce MX150\", backend: \"vulkan\", device_type: \"discrete_gpu\", vendor_id: 4318, device_id: 7312, driver: \"NVIDIA\", driver_info: \"582.42\", adapter_class: HardwareGpu, software_fallback_requested: false }",
+        "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.79s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/meteorology-resident-historical-hardware/report.json",
+          "sha256": "c5d704f0bf94fea7841c583b1377d23c4af4634a7fad9894d2d0f635f31dcb22",
+          "bytes": 155130,
+          "summary": {}
+        }
+      ]
+    },
+    "accumulation-contract-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test accumulation_contract -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/accumulation-contract-target.log",
+        "sha256": "cee5735fdb867d907a63864e33d6fb47383aff702e74e4953783d4186c5e5ce8",
+        "bytes": 1838
+      },
+      "output_tail": [
+        "test checked_in_accumulation_fixture_digest_is_pinned ... ok",
+        "test declared_reset_contiguous_case_matches_expected_outcome ... ok",
+        "test fail_closed_cases_report_matching_errors ... ok",
+        "test fixture_declares_canonical_schema_and_units ... ok",
+        "test oracle_rate_handoff_bilinear_sample_reproduces_issue_71_golden ... ok",
+        "test oracle_rate_handoff_derives_issue_71_rate_grids_exactly ... ok",
+        "test packing_216::test_accumulation_216_all_controls_match_production_classifier ... ok",
+        "test packing_216::test_accumulation_216_genuine_rows_admitted_with_exact_bound ... ok",
+        "test packing_216::test_accumulation_216_provenance_mutations_fail_closed ... ok",
+        "test packing_216::test_accumulation_216_report_records_admission_instead_of_failure ... ok",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s"
+      ]
+    },
+    "accumulation-contract-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test accumulation_contract -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/accumulation-contract-historical.log",
+        "sha256": "4021d33a89357fd4db2298db207b0494acc06dafcbf1ebad97514360781cdea7",
+        "bytes": 1728
+      },
+      "output_tail": [
+        "test checked_in_accumulation_fixture_digest_is_pinned ... ok",
+        "test declared_reset_contiguous_case_matches_expected_outcome ... ok",
+        "test fail_closed_cases_report_matching_errors ... ok",
+        "test fixture_declares_canonical_schema_and_units ... ok",
+        "test oracle_rate_handoff_bilinear_sample_reproduces_issue_71_golden ... ok",
+        "test oracle_rate_handoff_derives_issue_71_rate_grids_exactly ... ok",
+        "test packing_216::test_accumulation_216_all_controls_match_production_classifier ... ok",
+        "test packing_216::test_accumulation_216_genuine_rows_admitted_with_exact_bound ... ok",
+        "test packing_216::test_accumulation_216_provenance_mutations_fail_closed ... ok",
+        "test packing_216::test_accumulation_216_report_records_admission_instead_of_failure ... ok",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.77s"
+      ]
+    },
+    "horizontal-interpolation-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test horizontal_interpolation -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/horizontal-interpolation-target.log",
+        "sha256": "9d122b824f381cdc7a7f2d611ecb576a5b09a363a6854824d4254d8754448063",
+        "bytes": 1298
+      },
+      "output_tail": [
+        "test test_horizontal_candidate_matches_frozen_oracle ... ok",
+        "test test_horizontal_comparison_verdict_detects_mismatch ... ok",
+        "test test_horizontal_unsupported_cases_fail_closed ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/horizontal-interpolation-target/horizontal-comparison-report.json",
+          "sha256": "cdc30e66f190773b229bcea27b897d42da4ace22ad16372af8bc21fb67d849ec",
+          "bytes": 12259,
+          "summary": {
+            "verdict": "pass"
+          }
+        }
+      ]
+    },
+    "horizontal-interpolation-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test horizontal_interpolation -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/horizontal-interpolation-historical.log",
+        "sha256": "ac101789595fbfdecc3fb39260fc77feecfd6bb12b17b8b8f7ca2c460211bb5a",
+        "bytes": 1188
+      },
+      "output_tail": [
+        "test test_horizontal_candidate_matches_frozen_oracle ... ok",
+        "test test_horizontal_comparison_verdict_detects_mismatch ... ok",
+        "test test_horizontal_unsupported_cases_fail_closed ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/horizontal-interpolation-historical/horizontal-comparison-report.json",
+          "sha256": "6a67deed51efcca85804ea5d361cac504a5559b5926b77f76c0143bc15062a10",
+          "bytes": 12259,
+          "summary": {
+            "verdict": "pass"
+          }
+        }
+      ]
+    },
+    "interpolation-contract-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test interpolation_contract -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/interpolation-contract-target.log",
+        "sha256": "c623392a2c88f23afa222a88d26d98ff9dc42c54e09221337edef5cd523f125d",
+        "bytes": 1258
+      },
+      "output_tail": [
+        "test contract_fixture_metadata_is_frozen ... ok",
+        "test contract_provenance_matches_fixture ... ok",
+        "test goldens_satisfy_flexpart_closed_forms ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ]
+    },
+    "interpolation-contract-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test interpolation_contract -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/interpolation-contract-historical.log",
+        "sha256": "4abfeff645337b8c7a0d50951b9c321c29e37cce71086585bd90e9ca16ccf872",
+        "bytes": 1148
+      },
+      "output_tail": [
+        "test contract_fixture_metadata_is_frozen ... ok",
+        "test contract_provenance_matches_fixture ... ok",
+        "test goldens_satisfy_flexpart_closed_forms ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ]
+    },
+    "precipitation-member-mapping-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test precipitation_member_mapping -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/precipitation-member-mapping-target.log",
+        "sha256": "d587282f7765b6e321721dd67aa15fbb6a483a9f6dddcf2b9962d1f67bf31b81",
+        "bytes": 2206
+      },
+      "output_tail": [
+        "test test_precipitation_mapping_coverage_endpoints_match_example ... ok",
+        "test test_precipitation_mapping_decision_digest_is_pinned ... ok",
+        "test test_precipitation_mapping_decision_is_incompatible_with_follow_up ... ok",
+        "test test_precipitation_mapping_evidence_digest_matches_decision ... ok",
+        "test test_precipitation_mapping_exact_interior_boundary_is_continuous ... ok",
+        "test test_precipitation_mapping_interpol_rain_rows_match_pinned_arithmetic ... ok",
+        "test test_precipitation_mapping_members_are_not_interval_means ... ok",
+        "test test_precipitation_mapping_pins_match_reference_manifests ... ok",
+        "test test_precipitation_mapping_rejections_are_enumerated ... ok",
+        "test test_precipitation_mapping_rrint_representations_match_reader ... ok",
+        "test test_precipitation_mapping_tolerance_matches_71_policy ... ok",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s"
+      ]
+    },
+    "precipitation-member-mapping-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test precipitation_member_mapping -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/precipitation-member-mapping-historical.log",
+        "sha256": "d4066f7536fa5348d86c95a18abbc6d62e0854fd939483466a1022a5a1102e0e",
+        "bytes": 2096
+      },
+      "output_tail": [
+        "test test_precipitation_mapping_coverage_endpoints_match_example ... ok",
+        "test test_precipitation_mapping_decision_digest_is_pinned ... ok",
+        "test test_precipitation_mapping_decision_is_incompatible_with_follow_up ... ok",
+        "test test_precipitation_mapping_evidence_digest_matches_decision ... ok",
+        "test test_precipitation_mapping_exact_interior_boundary_is_continuous ... ok",
+        "test test_precipitation_mapping_interpol_rain_rows_match_pinned_arithmetic ... ok",
+        "test test_precipitation_mapping_members_are_not_interval_means ... ok",
+        "test test_precipitation_mapping_pins_match_reference_manifests ... ok",
+        "test test_precipitation_mapping_rejections_are_enumerated ... ok",
+        "test test_precipitation_mapping_rrint_representations_match_reader ... ok",
+        "test test_precipitation_mapping_tolerance_matches_71_policy ... ok",
+        "test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s"
+      ]
+    },
+    "temporal-interpolation-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test temporal_interpolation -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/temporal-interpolation-target.log",
+        "sha256": "d725791152cab03493822b2fcee1f1af7e27e751b90a83f0270d5b5ecf169673",
+        "bytes": 1774
+      },
+      "output_tail": [
+        "test test_temporal_build_comparison_report_synthetic_linear ... ok",
+        "test test_temporal_candidate_matches_frozen_oracle ... ok",
+        "test test_temporal_fail_closed_cases ... ok",
+        "test test_temporal_machine_readable_report_emits_required_fields ... ok",
+        "test test_temporal_report_binary_produces_machine_readable_reports ... ok",
+        "test test_temporal_sampling_basis_is_explicit_per_field ... ok",
+        "test test_temporal_scenario_fixture_matches_the_frozen_contract ... ok",
+        "test test_temporal_surface_flux_instantaneous_semantics_and_rejections ... ok",
+        "test test_temporal_synthetic_linear_matches_hand_computed ... ok",
+        "test test_temporal_wide_i64_timestamp_span_does_not_overflow ... ok",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/temporal-interpolation-target/temporal-comparison-report.json",
+          "sha256": "ecce4b4340c51f0ff266d534d5bada0265529ba85cbb5ad0947e6125c1d306e1",
+          "bytes": 1129,
+          "summary": {
+            "scenario_id": "machine-report",
+            "status": "pass"
+          }
+        }
+      ]
+    },
+    "temporal-interpolation-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test temporal_interpolation -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/temporal-interpolation-historical.log",
+        "sha256": "4b27849169c4eea16f0003d821125f11750c10340aefc4e2f7bf7ad7c6d97cf7",
+        "bytes": 1664
+      },
+      "output_tail": [
+        "test test_temporal_build_comparison_report_synthetic_linear ... ok",
+        "test test_temporal_candidate_matches_frozen_oracle ... ok",
+        "test test_temporal_fail_closed_cases ... ok",
+        "test test_temporal_machine_readable_report_emits_required_fields ... ok",
+        "test test_temporal_report_binary_produces_machine_readable_reports ... ok",
+        "test test_temporal_sampling_basis_is_explicit_per_field ... ok",
+        "test test_temporal_scenario_fixture_matches_the_frozen_contract ... ok",
+        "test test_temporal_surface_flux_instantaneous_semantics_and_rejections ... ok",
+        "test test_temporal_synthetic_linear_matches_hand_computed ... ok",
+        "test test_temporal_wide_i64_timestamp_span_does_not_overflow ... ok",
+        "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/temporal-interpolation-historical/temporal-comparison-report.json",
+          "sha256": "ecce4b4340c51f0ff266d534d5bada0265529ba85cbb5ad0947e6125c1d306e1",
+          "bytes": 1129,
+          "summary": {
+            "scenario_id": "machine-report",
+            "status": "pass"
+          }
+        }
+      ]
+    },
+    "w-production-oracle-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test w_production_oracle -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/w-production-oracle-target.log",
+        "sha256": "9ba1bb36b2a544d96fb8aa56271f4caea1d80f7554070a311f6943a0dc65c2b3",
+        "bytes": 1340
+      },
+      "output_tail": [
+        "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... ok",
+        "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
+        "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ]
+    },
+    "w-production-oracle-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test w_production_oracle -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/w-production-oracle-historical.log",
+        "sha256": "0ccc4e89b7a7e9c48193b2bcba59414897330341d6e3db631028897980975b07",
+        "bytes": 1230
+      },
+      "output_tail": [
+        "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... ok",
+        "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
+        "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+        "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+      ]
+    },
+    "integration-vertical-sampling-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test integration vertical_sampling -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/integration-vertical-sampling-target.log",
+        "sha256": "bdbed4d626fbbfde9d374544fbb8d15f34eb4471bf7675d21841f51b90c8b832",
+        "bytes": 1646
+      },
+      "output_tail": [
+        "test vertical_sampling::interface_vertical_motion_covers_both_orderings_and_level_counts ... ok",
+        "test vertical_sampling::interface_vertical_motion_fails_closed_outside_frozen_geometry ... ok",
+        "test vertical_sampling::interface_vertical_motion_matches_issue_80_oracle_and_writes_report ... ok",
+        "test vertical_sampling::vertical_model_level_report_covers_real_runtime_view ... ok",
+        "test vertical_sampling::vertical_sampling_covers_both_orderings_without_fixed_level_counts ... ok",
+        "test vertical_sampling::vertical_sampling_fails_closed_on_unsupported_states ... ok",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.02s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/integration-vertical-sampling-target/vertical-interface-w-production-oracle.json",
+          "sha256": "bba8ecb45866e888e25856bc913e2bf09dca6d2f57f8416512ae102642df51dd",
+          "bytes": 10517,
+          "summary": {
+            "verdict": "PASS"
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/integration-vertical-sampling-target/vertical-model-level-regression.json",
+          "sha256": "9838c437b75768e3047d1292c09a00e2f30ae30874270e654d5f0664ce9bb6f2",
+          "bytes": 5773,
+          "summary": {}
+        }
+      ]
+    },
+    "lib-met-a-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --lib -- reference::met_a meteorology::vertical_sampling::tests --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/lib-met-a-target.log",
+        "sha256": "6e58a926ae315d6676ce131ed9df0719581cf3da738d9018bf25ec945ef71ddd",
+        "bytes": 3067
+      },
+      "output_tail": [
+        "test meteorology::vertical_sampling::tests::asl_requests_resolve_through_local_terrain ... ok",
+        "test meteorology::vertical_sampling::tests::center_linear_profile_reproduces_hand_computed_values ... ok",
+        "test meteorology::vertical_sampling::tests::center_vertical_motion_is_sourced_from_runtime_transform ... ok",
+        "test meteorology::vertical_sampling::tests::interface_vertical_motion_matches_frozen_issue_80_production_oracle ... ok",
+        "test meteorology::vertical_sampling::tests::malformed_physical_column_fails_closed ... ok",
+        "test meteorology::vertical_sampling::tests::model_level_primitive_matches_flexpart_oracle ... ok",
+        "test meteorology::vertical_sampling::tests::real_era5_temperature_column_matches_flexpart_oracle ... ok",
+        "test meteorology::vertical_sampling::tests::unsupported_geometric_interface_motion_fails_closed ... ok",
+        "test reference::met_a::tests::test_met_a_integral_json_accepts_exact_integers_only ... ok",
+        "test reference::met_a::tests::test_met_a_reference_labels_name_the_selected_release ... ok",
+        "test reference::met_a::tests::test_met_a_reference_parse_accepts_only_registered_releases ... ok",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 534 filtered out; finished in 0.02s"
+      ]
+    },
+    "integration-vertical-sampling-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test integration vertical_sampling -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/integration-vertical-sampling-historical.log",
+        "sha256": "0485a677d5457774bc867eb291d7cd9315788d34e273ddea753eb52a867f5532",
+        "bytes": 1536
+      },
+      "output_tail": [
+        "test vertical_sampling::interface_vertical_motion_covers_both_orderings_and_level_counts ... ok",
+        "test vertical_sampling::interface_vertical_motion_fails_closed_outside_frozen_geometry ... ok",
+        "test vertical_sampling::interface_vertical_motion_matches_issue_80_oracle_and_writes_report ... ok",
+        "test vertical_sampling::vertical_model_level_report_covers_real_runtime_view ... ok",
+        "test vertical_sampling::vertical_sampling_covers_both_orderings_without_fixed_level_counts ... ok",
+        "test vertical_sampling::vertical_sampling_fails_closed_on_unsupported_states ... ok",
+        "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.03s"
+      ],
+      "reports": [
+        {
+          "retained_path": "target/issue-365/runs/integration-vertical-sampling-historical/vertical-interface-w-production-oracle.json",
+          "sha256": "24927fbffcc922eea8e11cfc39b3e5cfbbfe305250d222dd514ad758514633e4",
+          "bytes": 10517,
+          "summary": {
+            "verdict": "PASS"
+          }
+        },
+        {
+          "retained_path": "target/issue-365/runs/integration-vertical-sampling-historical/vertical-model-level-regression.json",
+          "sha256": "df7e7ea1c4d63a396a0a29f8e3599c83307336d7cd7b18bc406b7093f08edd68",
+          "bytes": 5773,
+          "summary": {}
+        }
+      ]
+    },
+    "lib-met-a-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --lib -- reference::met_a meteorology::vertical_sampling::tests --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/lib-met-a-historical.log",
+        "sha256": "53c9c93af14cfb749e6fc3d462df4f90724a67f6c193411c426c0276dcdfea30",
+        "bytes": 2956
+      },
+      "output_tail": [
+        "test meteorology::vertical_sampling::tests::asl_requests_resolve_through_local_terrain ... ok",
+        "test meteorology::vertical_sampling::tests::center_linear_profile_reproduces_hand_computed_values ... ok",
+        "test meteorology::vertical_sampling::tests::center_vertical_motion_is_sourced_from_runtime_transform ... ok",
+        "test meteorology::vertical_sampling::tests::interface_vertical_motion_matches_frozen_issue_80_production_oracle ... ok",
+        "test meteorology::vertical_sampling::tests::malformed_physical_column_fails_closed ... ok",
+        "test meteorology::vertical_sampling::tests::model_level_primitive_matches_flexpart_oracle ... ok",
+        "test meteorology::vertical_sampling::tests::real_era5_temperature_column_matches_flexpart_oracle ... ok",
+        "test meteorology::vertical_sampling::tests::unsupported_geometric_interface_motion_fails_closed ... ok",
+        "test reference::met_a::tests::test_met_a_integral_json_accepts_exact_integers_only ... ok",
+        "test reference::met_a::tests::test_met_a_reference_labels_name_the_selected_release ... ok",
+        "test reference::met_a::tests::test_met_a_reference_parse_accepts_only_registered_releases ... ok",
+        "test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 534 filtered out; finished in 0.02s"
+      ]
+    },
+    "invalid-selection-interpolation-contract": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "! FLEXPART_GPU_MET_A_REFERENCE=11.3 cargo test --test interpolation_contract -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 101,
+      "log": {
+        "retained_path": "target/issue-365/runs/invalid-selection-interpolation-contract.log",
+        "sha256": "c8bb76027631a7cc27e3e86e485124adfe81a161a4e5830d7f509be8f553fb53",
+        "bytes": 2177
+      },
+      "output_tail": [
+        "test contract_fixture_metadata_is_frozen ... FAILED",
+        "test contract_provenance_matches_fixture ... FAILED",
+        "test goldens_satisfy_flexpart_closed_forms ... FAILED",
+        "thread 'contract_fixture_metadata_is_frozen' (17556) panicked at tests\\interpolation_contract.rs:29:10:",
+        "thread 'contract_provenance_matches_fixture' (29200) panicked at tests\\interpolation_contract.rs:29:10:",
+        "thread 'goldens_satisfy_flexpart_closed_forms' (27980) panicked at tests\\interpolation_contract.rs:29:10:",
+        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "error: test failed, to rerun pass `--test interpolation_contract`"
+      ]
+    },
+    "invalid-selection-horizontal-gpu": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "! FLEXPART_GPU_MET_A_REFERENCE=11.3 WGPU_BACKEND=vulkan cargo test --test horizontal_gpu -- --test-threads=1",
+      "exit_code": 0,
+      "underlying_exit_code": 101,
+      "log": {
+        "retained_path": "target/issue-365/runs/invalid-selection-horizontal-gpu.log",
+        "sha256": "927f0e00d4a273b6d6b3430862117ee13488b64a36447ef35dc979670051d50a",
+        "bytes": 2647
+      },
+      "output_tail": [
+        "test test_gpu_f64_cell_survives_coordinate_rounding ... ok",
+        "test test_gpu_geographic_mapping_matches_grid_path ... ok",
+        "test test_gpu_interior_matches_oracle ... ok",
+        "test test_gpu_non_finite_field_and_longitude_convention_fail_closed ... ok",
+        "test test_gpu_out_of_domain_fails_closed ... ok",
+        "test test_gpu_periodic_seam_uses_duplicate_column ... ok",
+        "test test_gpu_unsupported_staggering_malformed_and_shape_fail_closed ... ok",
+        "test test_gpu_vs_oracle_parity_with_evidence ... FAILED",
+        "thread 'test_gpu_evidence_fails_closed_on_contradiction' (24628) panicked at tests\\horizontal_gpu.rs:1061:6:",
+        "thread 'test_gpu_vs_oracle_parity_with_evidence' (23908) panicked at tests\\horizontal_gpu.rs:616:31:",
+        "test result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.50s",
+        "error: test failed, to rerun pass `--test horizontal_gpu`"
+      ]
+    },
+    "source-m1-reference": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e 'resolve_reference(\"target\")' -e 'REFERENCE_VERSION = \"11.2\"' -e direct_oracle_driver.f90 -- scripts/corpus/m1_reference_11_2.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-m1-reference.log",
+        "sha256": "6dad305279abfaeec3663360c068a283a10b7d36310c308e0cdf3433ad984075",
+        "bytes": 269
+      },
+      "output_tail": [
+        "scripts/corpus/m1_reference_11_2.py:41:REFERENCE_VERSION = \"11.2\"",
+        "scripts/corpus/m1_reference_11_2.py:57:    \"columns\": \"scripts/vertical/direct_oracle_driver.f90\",",
+        "scripts/corpus/m1_reference_11_2.py:137:    selection = oracle_reference.resolve_reference(\"target\")"
+      ]
+    },
+    "source-m1-original": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e flexpart-11.2.json -e direct_oracle_driver.f90 -- scripts/corpus/m1_reference_11_2_original.sh",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-m1-original.log",
+        "sha256": "f02771491af27371f864c3b37f56c04f0fabad8d5d16c9a9e66db707469baeda",
+        "bytes": 236
+      },
+      "output_tail": [
+        "scripts/corpus/m1_reference_11_2_original.sh:22:    \"$root/reference/flexpart-11.2.json\")",
+        "scripts/corpus/m1_reference_11_2_original.sh:92:    link_probe columns \"$root/scripts/vertical/direct_oracle_driver.f90\" vertical-direct-oracle \\"
+      ]
+    },
+    "source-met-c-regenerate": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e flexpart-11.2.json -e direct_interpolation_oracle.f90 -e temporal_oracle.py -- scripts/precipitation/regenerate_met_c_11_2.sh",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-met-c-regenerate.log",
+        "sha256": "62df854d8984586e9118b2743be01585808c83a92b733d900bcc6b99f06b31a4",
+        "bytes": 845
+      },
+      "output_tail": [
+        "scripts/precipitation/regenerate_met_c_11_2.sh:13:#   * temporal_oracle.py prepare writes the #119 darain inputs;",
+        "scripts/precipitation/regenerate_met_c_11_2.sh:33:  PIN=$(python3 -c 'import json; print(json.load(open(\"/workspace/flexpart-gpu/reference/flexpart-11.2.json\"))[\"pinned_commit\"])')",
+        "scripts/precipitation/regenerate_met_c_11_2.sh:44:  python3 \"${R}/scripts/precipitation/temporal_oracle.py\" prepare \"${INPUTS}/temporal\"",
+        "scripts/precipitation/regenerate_met_c_11_2.sh:65:    \"${R}/scripts/interpolation/direct_interpolation_oracle.f90\" > hashes.txt)",
+        "scripts/precipitation/regenerate_met_c_11_2.sh:114:  python3 -I \"${R}/scripts/precipitation/temporal_oracle.py\" decode \"${INPUTS}/temporal\" \\",
+        "scripts/precipitation/regenerate_met_c_11_2.sh:116:    --reference-manifest reference/flexpart-11.2.json --source-directory \"${CHECKOUT}/src\""
+      ]
+    },
+    "source-met-c-freeze": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e 'import oracle_routine_probe' -e direct_interpolation_oracle.f90 -- scripts/precipitation/freeze_met_c_11_2.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-met-c-freeze.log",
+        "sha256": "e81645ed4382072aad17081ebb956c63043dca87d503b70a0669138c573cd6ba",
+        "bytes": 247
+      },
+      "output_tail": [
+        "scripts/precipitation/freeze_met_c_11_2.py:44:import oracle_routine_probe as probe  # noqa: E402",
+        "scripts/precipitation/freeze_met_c_11_2.py:593:                    \"scripts/interpolation/direct_interpolation_oracle.f90\", *extra.pop(\"sources\")],"
+      ]
+    },
+    "source-temporal-oracle": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e reference-manifest -e REFERENCE_11_1 -e direct_interpolation_oracle.f90 -- scripts/precipitation/temporal_oracle.py scripts/precipitation/regenerate_met_c_11_2.sh",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-temporal-oracle.log",
+        "sha256": "f9c2cd1c21001b885609afa8bf55c9c5cc017afeae8b07ca721874d3bf3d0f55",
+        "bytes": 752
+      },
+      "output_tail": [
+        "scripts/precipitation/regenerate_met_c_11_2.sh:65:    \"${R}/scripts/interpolation/direct_interpolation_oracle.f90\" > hashes.txt)",
+        "scripts/precipitation/regenerate_met_c_11_2.sh:116:    --reference-manifest reference/flexpart-11.2.json --source-directory \"${CHECKOUT}/src\"",
+        "scripts/precipitation/temporal_oracle.py:18:REFERENCE_11_1 = 'reference/flexpart-11.1.json'",
+        "scripts/precipitation/temporal_oracle.py:92:def decode(directory, output, oracle_directory=None, reference_manifest=REFERENCE_11_1,",
+        "scripts/precipitation/temporal_oracle.py:122:                                 ('direct_oracle.sh', 'direct_interpolation_oracle.f90')},",
+        "scripts/precipitation/temporal_oracle.py:163:    parser.add_argument('--reference-manifest', default=REFERENCE_11_1)"
+      ]
+    },
+    "source-historical-pins": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e c70586c2b7f5258850705325881c61f557ea9bd8 -e flexpart-11.1.json -e direct_oracle_driver.f90 -e direct_interpolation_oracle.f90 -- scripts/etex/build_eta_w_geometry_oracle.sh scripts/precipitation/member_mapping_oracle.sh scripts/provider/icon_eu_precipitation_time.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-historical-pins.log",
+        "sha256": "2a85a8ae86689cd85224aa859a201d98996225903d17fd913c1d991b96262ab6",
+        "bytes": 770
+      },
+      "output_tail": [
+        "scripts/etex/build_eta_w_geometry_oracle.sh:8:driver=${3:-\"$root/scripts/vertical/direct_oracle_driver.f90\"}",
+        "scripts/etex/build_eta_w_geometry_oracle.sh:9:pin=c70586c2b7f5258850705325881c61f557ea9bd8",
+        "scripts/precipitation/member_mapping_oracle.sh:21:PIN=$(python3 -c 'import json; print(json.load(open(\"/workspace/flexpart-gpu/reference/flexpart-11.1.json\"))[\"pinned_commit\"])')",
+        "scripts/precipitation/member_mapping_oracle.sh:52:  \"${ROOT}/scripts/interpolation/direct_interpolation_oracle.f90\" > hashes.txt)",
+        "scripts/provider/icon_eu_precipitation_time.py:256:    revision = read_json(ROOT / \"reference/flexpart-11.1.json\")[\"pinned_commit\"]",
+        "scripts/provider/icon_eu_precipitation_time.py:263:    driver = ROOT / \"scripts/interpolation/direct_interpolation_oracle.f90\""
+      ]
+    },
+    "source-ci-v1-bindings": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "git grep -n -e contract-v1 -e w-production-oracle-v1 -e c70586c2b7f5258850705325881c61f557ea9bd8 -- .github/workflows/software-wgpu.yml scripts/ci-gate.sh scripts/audit_build_cache.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/source-ci-v1-bindings.log",
+        "sha256": "0227f9fd8f7d2ef4f0748f70a032ef8feeb419f7aaad2380a73e0088cb22d6c3",
+        "bytes": 2061
+      },
+      "output_tail": [
+        "scripts/ci-gate.sh:508:    --out-fixture \"${INTERPOL_DIR}/contract-v1.json\" \\",
+        "scripts/ci-gate.sh:509:    --out-provenance \"${INTERPOL_DIR}/contract-v1.provenance.json\"; then",
+        "scripts/ci-gate.sh:562:    \"${PROJECT_ROOT}/fixtures/interpolation/contract-v1.json\" \\",
+        "scripts/ci-gate.sh:563:    \"${INTERPOL_DIR}/contract-v1.json\" \\",
+        "scripts/ci-gate.sh:564:    \"${PROJECT_ROOT}/fixtures/interpolation/contract-v1.provenance.json\" \\",
+        "scripts/ci-gate.sh:565:    \"${INTERPOL_DIR}/contract-v1.provenance.json\" 2>&1 | tee \"${INTERPOL_DIR}/reproducibility-check.log\"; then",
+        "scripts/ci-gate.sh:621:    --report \"${W_PRODUCTION_DIR}/w-production-oracle-v1.json\"; then",
+        "scripts/ci-gate.sh:634:    \"${PROJECT_ROOT}/fixtures/interpolation/w-production-oracle-v1.json\" \\",
+        "scripts/ci-gate.sh:635:    \"${W_PRODUCTION_DIR}/w-production-oracle-v1.json\" \\",
+        "scripts/ci-gate.sh:847:    --artifact \"${OUTPUT_DIR}/interpolation/contract-v1.json\" \\",
+        "scripts/ci-gate.sh:848:    --artifact \"${OUTPUT_DIR}/interpolation/contract-v1.provenance.json\" \\",
+        "scripts/ci-gate.sh:855:    --artifact \"${OUTPUT_DIR}/w-production-oracle/w-production-oracle-v1.json\" \\"
+      ]
+    },
+    "ci-protected-steps": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "python scripts/check_ci_test_coverage.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/ci-protected-steps.log",
+        "sha256": "8cd7c79f2809889e5dad091f3b9ac1aecdbc498fee7fe59b34b72de24ac1ac70",
+        "bytes": 208
+      },
+      "output_tail": [
+        "{\"after_invocations\": 50, \"baseline_invocations\": 40, \"driver_configuration_cells\": 31, \"forward_invocations\": [12, 4], \"full_forward_targets\": [6, 2], \"state\": \"PASS\", \"total_with_retained_gate\": [45, 55]}"
+      ]
+    },
+    "reference-inventory": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "python scripts/reference_inventory.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/reference-inventory.log",
+        "sha256": "0740525c82d2502cec5e916ed402d82a850dadeabde3a9fbc755f004910c28e1",
+        "bytes": 242
+      },
+      "output_tail": [
+        "{\"classifications\": {\"ANALYTICAL_UNCHANGED\": 3, \"BLOCKED\": 2, \"HISTORICAL_ONLY\": 3, \"INDEPENDENT_REFERENCE_UNCHANGED\": 16, \"REGENERATE\": 41, \"REGENERATED\": 37, \"REQUIRES_CONTRACT\": 4}, \"families\": 106, \"scope_files\": 1011, \"status\": \"PASS\"}"
+      ]
+    },
+    "reference-inventory-controls": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "python scripts/test_reference_inventory.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/reference-inventory-controls.log",
+        "sha256": "dd857a64fa81c150cf5f0da1c9aed0facabb4a80ad7ede81d6805f36f2bcb035",
+        "bytes": 151
+      },
+      "output_tail": [
+        "..............................................",
+        "----------------------------------------------------------------------",
+        "Ran 46 tests in 60.380s",
+        "",
+        "OK"
+      ]
+    },
+    "met-a-11-2-integrity": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "python scripts/interpolation/check_met_a_11_2.py",
+      "exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/met-a-11-2-integrity.log",
+        "sha256": "518090f01348e7d2d10268357ac6630b679856edab90a6da2a5b67cad5cef8fb",
+        "bytes": 29
+      },
+      "output_tail": [
+        "321-A 11.2 references: PASS"
+      ]
+    },
+    "era5-native-lib-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "docker run rust:latest (libeccodes-dev 2.41.0, rustc 1.100.1) FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --locked --features eccodes --lib io::era5_etex",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/era5-native-lib-historical.log",
+        "sha256": "d3ae4b223512092f76c479ad0280e2df992b1adac8e51e1926f1541cc00f4cd6",
+        "bytes": 217
+      },
+      "output_tail": [
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 545 filtered out; finished in 2.74s"
+      ]
+    },
+    "era5-decoder-historical": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "docker run rust:latest (libeccodes-dev 2.41.0, rustc 1.100.1) FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --locked --features eccodes --test era5_etex_decoder",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/era5-decoder-historical.log",
+        "sha256": "23956a269f1299c95921d1b3a2f55a47cd0264a5f7547486e468c5bdc5dff6fc",
+        "bytes": 947
+      },
+      "output_tail": [
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 60.77s"
+      ]
+    },
+    "era5-native-lib-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "docker run rust:latest (libeccodes-dev 2.41.0, rustc 1.100.1) FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --locked --features eccodes --lib io::era5_etex",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/era5-native-lib-target.log",
+        "sha256": "bfe6921c3fea935902dc1bf984542625b6c74103f9c0844035727aa72e27c7c4",
+        "bytes": 217
+      },
+      "output_tail": [
+        "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 545 filtered out; finished in 3.15s"
+      ]
+    },
+    "era5-decoder-target": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "docker run rust:latest (libeccodes-dev 2.41.0, rustc 1.100.1) FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --locked --features eccodes --test era5_etex_decoder",
+      "exit_code": 0,
+      "underlying_exit_code": 0,
+      "log": {
+        "retained_path": "target/issue-365/runs/era5-decoder-target.log",
+        "sha256": "53d61a56ada06e699c46405580ccc565e59e8006aa03d118a6483088c7c40b3e",
+        "bytes": 946
+      },
+      "output_tail": [
+        "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 63.29s"
+      ]
+    },
+    "era5-decoder-invalid-selection": {
+      "candidate_revision": "aa8432564d1753128798d76eec6f09b4119f98d0",
+      "command": "docker run rust:latest (libeccodes-dev 2.41.0, rustc 1.100.1) FLEXPART_GPU_MET_A_REFERENCE=11.3 cargo test --locked --features eccodes --test era5_etex_decoder",
+      "exit_code": 0,
+      "underlying_exit_code": 101,
+      "log": {
+        "retained_path": "target/issue-365/runs/era5-decoder-invalid-selection.log",
+        "sha256": "b64ea49ec81e4479c0883b2f6be491392b3f546939c679df480b4ce0761b2864",
+        "bytes": 617
+      },
+      "output_tail": [
+        "thread 'test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff' (5026) panicked at tests/era5_etex_decoder.rs:225:10:",
+        "thread 'test_era5_etex_all_times_match_independent_ec_codes_digests' (5024) panicked at tests/era5_etex_decoder.rs:304:88:",
+        "thread 'test_era5_etex_verified_snapshots_match_all_direct_grib_fields' (5028) panicked at tests/era5_etex_decoder.rs:114:14:",
+        "thread 'test_era5_etex_missing_wrong_or_mixed_source_rejected' (5025) panicked at tests/era5_etex_decoder.rs:490:5:",
+        "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.07s"
+      ],
+      "expectation": "unsupported FLEXPART_GPU_MET_A_REFERENCE must fail the test binary"
+    }
+  }
+}

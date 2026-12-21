@@ -84,6 +84,7 @@ use crate::meteorology::accumulation::{
     AccumulatedIntervalMetadata, AccumulatedObservation, AccumulatedSeries, AccumulationError,
     PackingDecreaseAdmission, RATE_HANDOFF_UNIT, RATE_SI_UNIT, RELATIVE_TOLERANCE, SOURCE_UNIT,
 };
+use crate::reference::met_a::MetAReference;
 
 use super::{
     download_buffer_typed, ComparisonPolicy, GpuAdapterEvidence, GpuBufferError,
@@ -103,12 +104,35 @@ const WORKGROUP_SIZE_X: u32 = 64;
 /// Candidate implementation identity for machine-readable evidence.
 pub const ACCUMULATED_GPU_IMPLEMENTATION_ID: &str = "accumulation-interval-reset-gpu-90";
 
-/// Pinned FLEXPART revision owning the #71 interpolation oracle.
+/// Pinned FLEXPART 11.1 revision owning the historical #71 interpolation oracle.
 pub const PINNED_FLEXPART_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
 
-/// Stable identity of the pinned #71/#75 FLEXPART oracle path.
+/// Stable identity of the historical pinned #71/#75 FLEXPART 11.1 oracle path.
 pub const PINNED_ORACLE_IMPLEMENTATION_ID: &str =
     "FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75";
+
+/// FLEXPART 11.2 revision owning the #332 `contract-v2` rain-layer oracle.
+pub const TARGET_FLEXPART_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+
+/// Stable identity of the #332 FLEXPART 11.2 `interpol_rain` accumulation path.
+pub const TARGET_ORACLE_IMPLEMENTATION_ID: &str =
+    "FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75";
+
+/// `(implementation, revision)` of the explicitly selected #365 MET-A reference.
+///
+/// The linked-object-set digest is equal for both releases (`contract-v1`
+/// and `contract-v2` provenance); an invalid selection fails closed.
+fn selected_oracle_identity() -> Result<(&'static str, &'static str), GpuEvidenceError> {
+    let reference = MetAReference::from_env().map_err(|_| {
+        GpuEvidenceError::InvalidComparisonState(
+            "unsupported FLEXPART_GPU_MET_A_REFERENCE selection",
+        )
+    })?;
+    Ok(reference.select(
+        (PINNED_ORACLE_IMPLEMENTATION_ID, PINNED_FLEXPART_REVISION),
+        (TARGET_ORACLE_IMPLEMENTATION_ID, TARGET_FLEXPART_REVISION),
+    ))
+}
 
 /// Pinned oracle executable identity (linked object set from #71 provenance).
 pub const PINNED_ORACLE_EXECUTABLE_SHA256: &str =
@@ -1196,6 +1220,7 @@ fn build_accumulation_gpu_calculation_evidence(
 ) -> Result<GpuCalculationEvidence, GpuEvidenceError> {
     let policy = accumulated_comparison_policy()?;
     let comparison = super::compare_finite_values(oracle_values, candidate_values, policy)?;
+    let (implementation_id, revision) = selected_oracle_identity()?;
     let evidence = GpuCalculationEvidence {
         schema: super::GpuEvidenceSchema::default(),
         case_id: case_id.to_string(),
@@ -1213,8 +1238,8 @@ fn build_accumulation_gpu_calculation_evidence(
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: PINNED_ORACLE_IMPLEMENTATION_ID.to_string(),
-            revision: PINNED_FLEXPART_REVISION.to_string(),
+            implementation_id: implementation_id.to_string(),
+            revision: revision.to_string(),
             executable_sha256: PINNED_ORACLE_EXECUTABLE_SHA256.to_string(),
             output_sha256: finite_values_sha256(oracle_values),
         }),
@@ -1361,9 +1386,10 @@ impl AccumulatedGpuReport {
                 .ok_or(GpuEvidenceError::InvalidComparisonState(
                     "accumulation rate evidence requires pinned oracle provenance",
                 ))?;
+        let (implementation_id, revision) = selected_oracle_identity()?;
         let oracle_identity_is_pinned = [amount_oracle, rate_oracle].iter().all(|oracle| {
-            oracle.implementation_id == PINNED_ORACLE_IMPLEMENTATION_ID
-                && oracle.revision == PINNED_FLEXPART_REVISION
+            oracle.implementation_id == implementation_id
+                && oracle.revision == revision
                 && oracle.executable_sha256 == PINNED_ORACLE_EXECUTABLE_SHA256
         });
         if !oracle_identity_is_pinned

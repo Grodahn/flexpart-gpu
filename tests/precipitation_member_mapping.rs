@@ -216,8 +216,17 @@ fn test_precipitation_mapping_rejections_are_enumerated() {
 
 #[test]
 fn test_precipitation_mapping_audited_fixture_cases_exist() {
-    let accumulation = read_canonical("fixtures/accumulation/contract-v1.json");
-    let interpolation = read_canonical("fixtures/interpolation/contract-v1.json");
+    // #365: the explicitly selected MET-A reference; unset replays 11.1.
+    let reference = flexpart_gpu::reference::met_a::MetAReference::from_env()
+        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2");
+    let accumulation = read_canonical(reference.select(
+        "fixtures/accumulation/contract-v1.json",
+        "fixtures/accumulation/contract-v2.json",
+    ));
+    let interpolation = read_canonical(reference.select(
+        "fixtures/interpolation/contract-v1.json",
+        "fixtures/interpolation/contract-v2.json",
+    ));
     assert!(accumulation.contains("\"rain-layer-fields-bilinear-rates\""));
     assert!(interpolation.contains("\"rain-layer-fields\""));
 }

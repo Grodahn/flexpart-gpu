@@ -188,7 +188,7 @@ impl VerticalGpuRow {
             ));
         }
         if self.staggering == VerticalStaggering::LevelInterface {
-            if self.gpu_evidence.oracle.as_ref() != Some(&pinned_w_oracle_evidence()) {
+            if self.gpu_evidence.oracle.as_ref() != Some(&pinned_w_oracle_evidence()?) {
                 return Err(GpuEvidenceError::InvalidComparisonState(
                     "embedded GPU oracle contradicts the pinned W production oracle",
                 ));
@@ -196,7 +196,7 @@ impl VerticalGpuRow {
         } else {
             let expected_case = model_oracle_case_from_row_case_id(&self.case_id)?;
             if self.gpu_evidence.oracle.as_ref()
-                != Some(&pinned_model_oracle_evidence_for_case(expected_case))
+                != Some(&pinned_model_oracle_evidence_for_case(expected_case)?)
             {
                 return Err(GpuEvidenceError::InvalidComparisonState(
                     "embedded GPU oracle contradicts the pinned model oracle case",
@@ -577,7 +577,7 @@ pub fn build_vertical_model_gpu_row(
         comparison_policy,
         vertical_sample_shader_sha256(),
         input_sha,
-        pinned_model_oracle_evidence_for_case(model_case),
+        pinned_model_oracle_evidence_for_case(model_case)?,
         candidate_revision,
     )
 }
@@ -657,7 +657,7 @@ pub fn build_vertical_w_gpu_row(
         comparison_policy,
         vertical_w_bundle_shader_sha256(),
         input_sha,
-        pinned_w_oracle_evidence(),
+        pinned_w_oracle_evidence()?,
         candidate_revision,
     )
 }

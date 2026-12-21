@@ -6,6 +6,7 @@ use crate::gpu::{ComparisonPolicy, GpuEvidenceError, PinnedOracleEvidence};
 use crate::meteorology::{
     vertical::VerticalRuntimeView, vertical_sampling::VerticalSamplingError, VerticalStaggering,
 };
+use crate::reference::met_a::MetAReference;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
@@ -21,15 +22,21 @@ pub const VERTICAL_GPU_IMPLEMENTATION_ID: &str =
 pub const VERTICAL_GPU_CANDIDATE_DESCRIPTION: &str =
     "meteorology::vertical-gpu::encode_vertical_sample+remap_w (WGSL device)";
 
-/// Pinned FLEXPART 11.1 revision owning the #71/#80 vertical oracles.
+/// Pinned FLEXPART 11.1 revision owning the historical #71/#80 vertical oracles.
 pub const VERTICAL_ORACLE_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+
+/// FLEXPART 11.2 revision owning the #332 vertical oracles
+/// (`pinned_commit` of `fixtures/interpolation/contract-v2.provenance.json`
+/// and of `fixtures/interpolation/w-production-oracle-v2.json`).
+pub const VERTICAL_TARGET_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
 /// Pinned oracle linked-object-set identity from #71 provenance.
 ///
 /// This digest identifies the linked `.o` set of the #71 direct-interpolation
 /// oracle driver (`linked_object_set_sha256` in
 /// `fixtures/interpolation/contract-v1.provenance.json`) and is the
-/// executable identity for model-level evidence.
+/// executable identity for model-level evidence. The #332 successor
+/// `fixtures/interpolation/contract-v2.provenance.json` records the same digest.
 pub const VERTICAL_ORACLE_EXECUTABLE_SHA256: &str =
     "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c";
 
@@ -58,6 +65,11 @@ pub const VERTICAL_MODEL_ORACLE_OUTPUT_SHA256_REAL_COLUMN: &str =
 /// W evidence records this digest as the oracle executable identity.
 pub const VERTICAL_W_ORACLE_BINARY_SHA256: &str =
     "9e2ff66ab93a815cd90011943042e23ecf3f44a8ce000de9db819d02f9ef4c95";
+
+/// `binary_sha256` of the #332 FLEXPART 11.2 W production oracle executable
+/// (`fixtures/interpolation/w-production-oracle-v2.json` provenance).
+pub const VERTICAL_TARGET_W_ORACLE_BINARY_SHA256: &str =
+    "27efd745e9023d94896dd66af82a644c1faa7417ec7eb172f42a84ab493b550c";
 
 /// Pinned #71 model-level oracle case identified in machine-readable evidence.
 ///
@@ -92,7 +104,8 @@ impl VerticalModelOracleCase {
     }
 }
 
-/// Pinned raw oracle output digest for the #80 W production oracle.
+/// Pinned raw oracle output digest for the #80 W production oracle
+/// (unchanged in the #332 `w-production-oracle-v2` successor).
 pub const VERTICAL_W_ORACLE_OUTPUT_SHA256: &str =
     "730c08209e4ffd7f7c941926846e53bc9cd30b2b255d69eaf3b21e40337c2671";
 
@@ -102,6 +115,22 @@ pub const VERTICAL_MODEL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.1 vert_in
 /// Pinned oracle implementation for the #80 W production path.
 pub const VERTICAL_W_ORACLE_IMPLEMENTATION_ID: &str =
     "FLEXPART-11.1 verttransform_ecmwf_windfields+interpol_wind_meter";
+
+/// FLEXPART 11.2 oracle implementation for model-level vertical sampling (#332).
+pub const VERTICAL_TARGET_MODEL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.2 vert_interpol";
+
+/// FLEXPART 11.2 oracle implementation for the #80 W production path (#332).
+pub const VERTICAL_TARGET_W_ORACLE_IMPLEMENTATION_ID: &str =
+    "FLEXPART-11.2 verttransform_ecmwf_windfields+interpol_wind_meter";
+
+/// Explicit #365 MET-A reference selection; invalid selections fail closed.
+fn selected_reference() -> Result<MetAReference, GpuEvidenceError> {
+    MetAReference::from_env().map_err(|_| {
+        GpuEvidenceError::InvalidComparisonState(
+            "unsupported FLEXPART_GPU_MET_A_REFERENCE selection",
+        )
+    })
+}
 
 /// Absolute tolerance for GPU comparison (matches #73/#80 candidate rules).
 pub const VERTICAL_GPU_ABSOLUTE_TOLERANCE: f64 = 1.0e-6;
@@ -303,13 +332,21 @@ pub fn vertical_w_comparison_policy() -> Result<ComparisonPolicy, GpuEvidenceErr
 /// the `cases` map in `fixtures/interpolation/contract-v1.provenance.json`.
 pub(super) fn pinned_model_oracle_evidence_for_case(
     case: VerticalModelOracleCase,
-) -> PinnedOracleEvidence {
-    PinnedOracleEvidence {
-        implementation_id: VERTICAL_MODEL_ORACLE_IMPLEMENTATION_ID.to_string(),
-        revision: VERTICAL_ORACLE_REVISION.to_string(),
+) -> Result<PinnedOracleEvidence, GpuEvidenceError> {
+    let reference = selected_reference()?;
+    Ok(PinnedOracleEvidence {
+        implementation_id: reference
+            .select(
+                VERTICAL_MODEL_ORACLE_IMPLEMENTATION_ID,
+                VERTICAL_TARGET_MODEL_ORACLE_IMPLEMENTATION_ID,
+            )
+            .to_string(),
+        revision: reference
+            .select(VERTICAL_ORACLE_REVISION, VERTICAL_TARGET_ORACLE_REVISION)
+            .to_string(),
         executable_sha256: VERTICAL_ORACLE_EXECUTABLE_SHA256.to_string(),
         output_sha256: case.output_sha256().to_string(),
-    }
+    })
 }
 
 /// Resolve the pinned #71 model-level oracle case named by a row case id.
@@ -343,11 +380,24 @@ pub(super) fn model_oracle_case_from_row_case_id(
     ))
 }
 
-pub(super) fn pinned_w_oracle_evidence() -> PinnedOracleEvidence {
-    PinnedOracleEvidence {
-        implementation_id: VERTICAL_W_ORACLE_IMPLEMENTATION_ID.to_string(),
-        revision: VERTICAL_ORACLE_REVISION.to_string(),
-        executable_sha256: VERTICAL_W_ORACLE_BINARY_SHA256.to_string(),
+pub(super) fn pinned_w_oracle_evidence() -> Result<PinnedOracleEvidence, GpuEvidenceError> {
+    let reference = selected_reference()?;
+    Ok(PinnedOracleEvidence {
+        implementation_id: reference
+            .select(
+                VERTICAL_W_ORACLE_IMPLEMENTATION_ID,
+                VERTICAL_TARGET_W_ORACLE_IMPLEMENTATION_ID,
+            )
+            .to_string(),
+        revision: reference
+            .select(VERTICAL_ORACLE_REVISION, VERTICAL_TARGET_ORACLE_REVISION)
+            .to_string(),
+        executable_sha256: reference
+            .select(
+                VERTICAL_W_ORACLE_BINARY_SHA256,
+                VERTICAL_TARGET_W_ORACLE_BINARY_SHA256,
+            )
+            .to_string(),
         output_sha256: VERTICAL_W_ORACLE_OUTPUT_SHA256.to_string(),
-    }
+    })
 }

@@ -19,6 +19,12 @@ use std::collections::HashSet;
 const REL_TOL: f64 = 1.0e-5;
 const ABS_TOL: f64 = 1.0e-6;
 
+/// Explicit #365 MET-A reference selection; invalid values fail the test.
+fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
+    flexpart_gpu::reference::met_a::MetAReference::from_env()
+        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
+}
+
 fn tolerance(oracle: f64) -> f64 {
     ABS_TOL + REL_TOL * oracle.abs()
 }
@@ -179,10 +185,14 @@ fn check_horizontal_case(case: &serde_json::Value, rows: &mut Vec<ComparisonRow>
 
         let oracle_indices = query["INDICES"].as_array().expect("INDICES");
         let oracle_indices: [usize; 4] = [
-            oracle_indices[0].as_u64().expect("ix") as usize,
-            oracle_indices[1].as_u64().expect("jy") as usize,
-            oracle_indices[2].as_u64().expect("ixp") as usize,
-            oracle_indices[3].as_u64().expect("jyp") as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[0]).expect("ix")
+                as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[1]).expect("jy")
+                as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[2]).expect("ixp")
+                as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[3]).expect("jyp")
+                as usize,
         ];
         let oracle_weights = query["WEIGHTS"].as_array().expect("WEIGHTS");
         let oracle_weights: [f64; 4] = [
@@ -284,10 +294,14 @@ fn check_geographic_case(case: &serde_json::Value, rows: &mut Vec<ComparisonRow>
 
         let oracle_indices = query["INDICES"].as_array().expect("INDICES");
         let oracle_indices: [usize; 4] = [
-            oracle_indices[0].as_u64().expect("ix") as usize,
-            oracle_indices[1].as_u64().expect("jy") as usize,
-            oracle_indices[2].as_u64().expect("ixp") as usize,
-            oracle_indices[3].as_u64().expect("jyp") as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[0]).expect("ix")
+                as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[1]).expect("jy")
+                as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[2]).expect("ixp")
+                as usize,
+            flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[3]).expect("jyp")
+                as usize,
         ];
         let oracle_weights = query["WEIGHTS"].as_array().expect("WEIGHTS");
         let oracle_weights: [f64; 4] = [
@@ -409,7 +423,10 @@ fn test_horizontal_candidate_matches_frozen_oracle() {
         Err(error) => panic!("remove stale comparison report: {error}"),
     }
 
-    let source = include_str!("../fixtures/interpolation/contract-v1.json");
+    let source = selected_reference().select(
+        include_str!("../fixtures/interpolation/contract-v1.json"),
+        include_str!("../fixtures/interpolation/contract-v2.json"),
+    );
     let contract: serde_json::Value =
         serde_json::from_str(source).expect("parse interpolation contract");
     let cases = contract["cases"].as_array().expect("cases");
@@ -441,7 +458,12 @@ fn test_horizontal_candidate_matches_frozen_oracle() {
 
     let failed_rows = rows.iter().filter(|row| row.verdict == "fail").count();
     let report = ComparisonReport {
-        contract: "fixtures/interpolation/contract-v1.json".to_string(),
+        contract: selected_reference()
+            .select(
+                "fixtures/interpolation/contract-v1.json",
+                "fixtures/interpolation/contract-v2.json",
+            )
+            .to_string(),
         candidate: "meteorology::horizontal::sample_horizontal[_geographic]".to_string(),
         tolerance_rule: "ABS_TOL 1e-6 + REL_TOL 1e-5 * |oracle|".to_string(),
         verdict: if failed_rows == 0 { "pass" } else { "fail" }.to_string(),

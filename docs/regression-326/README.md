@@ -87,6 +87,12 @@ physics index, source-anchor, CI-contract and coverage mutation checks pass.
 The required CI backend is Linux Lavapipe; CI evidence remains separate
 from Windows WARP diagnostics.
 
+## MET-ANALYTICAL package result (#384)
+
+See [package-384.md](package-384.md). The unchanged `MET-SYNTH-ANALYTICAL`
+family has no FLEXPART reference; its rows keep analytical correctness, GPU
+execution and paired validation apart.
+
 ## MET-A package result (#365)
 
 #365 adopts the four #332 MET-A successors (`MET-INTERP-071-V2`,

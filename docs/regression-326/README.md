@@ -333,3 +333,66 @@ software-WGSL steps replay 11.1), the unresolved GRIB2 CP classes (#357),
 operational CP decoding (#32), the numpf=3 qualification (#212) and the
 remaining #306 reproduction record and measured attribution (#306,
 OUT_OF_SCOPE here).
+
+## CORPUS-STOCH package result (#385)
+
+#385 adopts the stochastic 11.2 references qualified by #323 and #335.
+The inventory registers the REGENERATED successors
+`STOCH-IDENTITY-050-V2` and `CORPUS-REPEAT-009-V2` over the existing #323
+artifacts and plans every active consumer of these two families and of
+`CORPUS-WIND-002-003-V2`, `CORPUS-PBL-004-006-V2` and
+`CORPUS-DEPO-007-008-V2`. No original ensemble was rerun. No seed,
+threshold, production, shader or default-selection change is made, and
+the historical 11.1 artifacts and evidence are unchanged.
+
+`python scripts/check_regression_ledger.py --package 385` passes coverage
+with 61 PASS, 22 BLOCKED and 5 FAIL rows. The scientific aggregate remains
+NONPASSING. All rows were checked at one candidate revision. Three
+statements are kept apart:
+
+- **Repeatability: shown, separately for each model.** The seven cases
+  retain 112 original runs. Repeated seed-1 runs are logically equal, the
+  instrument default equals the pristine build, and each case has 11
+  distinct logical realizations (default and identities 1-10). Re-decoding
+  all 112 native outputs reproduces their receipted summaries. The
+  candidate `REPEAT-009` members are bit-identical, and all 72 candidate
+  member files are byte-identical across two process series. `REPEAT-009`
+  has no original run, and the 11.2 runner refuses one. PBL-NEUTRAL-005 has
+  only 6 distinct concentration hash sets; its realizations differ in the
+  full NetCDF contents.
+- **Statistical agreement: BLOCKED (#58, verdict rules #59).** Distinct
+  seed identities are not a proof of independence, and no
+  candidate/original ensemble statistic was computed.
+- **Scientific parity: BLOCKED.** The #52 audit reports
+  `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` for all seven cases. The unresolved
+  fields are both meteorology transformations, the domain grid, the
+  vertical coordinate and the representation differences. **WET-008 also
+  has unequal species physics**: the candidate runs wet deposition only,
+  while the original aerosol also settles and deposits dry
+  (`species_physics_contract`, `input_mismatch`). `evaluate_case.py` and
+  `compare_corpus.py` refuse to score any of the seven cases.
+
+The candidate ensembles (10 members per case) pass the existing budget,
+mass and PBL-confinement thresholds on NVIDIA GeForce MX150 (Vulkan).
+`corpus-run` uses the legacy diagnostic timestep, so these rows are
+isolated GPU evidence and not production-path evidence (#117).
+
+One `corpus-run` process that was asked for all eight cases ended with an
+access violation after the first of 72 members. Evidence was then collected
+with one process per case, and all 16 of these processes completed. The
+cause is not known; the failed run is kept as a FAIL row.
+
+| Open obligation | Owner |
+| --- | --- |
+| WIND input equivalence and parity | #7 |
+| PBL input equivalence / parity | #151 / #64 |
+| DRY-007 input equivalence and parity | #37 |
+| WET-008 species representation, input equivalence and parity | #34 |
+| Ensemble statistics | #58 |
+| Canonical candidate path of `corpus-run` | #117 |
+| 11.1-bound CI gate report and paired agent runner | #327 |
+| Stale `test_generate_fortran_fixtures.py` assertions (10 failures, 2 errors) | #380 |
+| Access violation in the multi-case process | #347 |
+
+Compact evidence is in `evidence-385/`. Candidate states and full logs stay
+in the local `target/issue-385/` and are bound by hash.

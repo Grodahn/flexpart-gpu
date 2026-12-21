@@ -112,3 +112,73 @@ software-WGSL steps, cache audit and `ci-gate.sh` keep replaying 11.1 until a
 CI-executable 11.2 original exists (#327). The ICON-EU time oracle remains on
 11.1 for #321; the ETA-W geometry and member-mapping producers keep their
 historical 11.1 pins (#327).
+
+## M1 package result (#373)
+
+#373 adopts the #320 original-only M1 references (`M1-*-V2` successors of
+#264/#266/#272/#277/#280/#284/#293/#294/#311/#270) and the #325 rebaseline
+results (`M1-DEV-*-V2`, `M1-GEOM-293-CMP-V2`, `M1-WIND-294-CMP-V2`,
+`M1-PAIRED-288-V2`, `M1-IEQ-291-V2`), together with the unchanged
+`M1-SOURCE-ERA5` provider bytes and the pending `PHYS-PREC-204` decision. No
+FLEXPART build or run, ERA5 retrieval, candidate re-execution, production
+change or tolerance change is part of the package.
+
+A consumer is adopted (32 `adopted_consumers` entries, issue 373) only where
+its own logic already consumed the 11.2 artifacts: imported by an 11.2 driver
+that evaluated them (`m1_reference_11_2.py`, `decode_m1_reference_11_2.py`, the
+`m1_rebaseline_11_2_compare.py` stage of `rebaseline_m1_11_2.py`), or a harness
+with its own explicit 11.2 selection (`era5_forward_tests.rs`,
+`shared_height_era5_gpu.rs`). The corpus case contract tests already list
+`M1-ERA5-DET-320`. Each adoption and its proof is listed in
+[`evidence-373/adoption.json`](evidence-373/adoption.json); the predecessors
+keep these paths as `historical` for explicit 11.1 replay.
+
+The other #325 hardware harnesses (`era5_frozen_wind_tests.rs`,
+`m1_native_geometry.rs`, `m1_paired_production.rs`, `m1_prepared_wind.rs`,
+`petterssen_x_hardware.rs`) ran on the staged 11.2 outputs with compile-time
+locks proven byte-identical (`lock-identity-325.json`), so their field results
+are scored here. Their own code still admits only the 11.1 receipt and case
+`M1-ERA5-DET-277`, so they are not adopted: their binding rows are BLOCKED with
+owner #374, like every other consumer whose own logic was not exercised on 11.2.
+
+`python scripts/check_regression_ledger.py --package 373` passes coverage with
+58 PASS, 3 FAIL, 34 BLOCKED and 1 OUT_OF_SCOPE rows (96 obligations); the
+scientific aggregate remains NONPASSING and this is not an M1 acceptance:
+
+- PASS (#325, NVIDIA GeForce MX150 Vulkan, driver 582.42, candidate
+  `d656a5ee…ff85`): #272 initializer, #293 native geometry, #281 same-point
+  wind, #286 stage-local X, #270 forward replay, the #288 mass, termination
+  and repeat checks, and prepared U, U10/V10, omega, geometric and zero-slope W.
+- FAIL `input_mismatch`: prepared shared V (2 points) → #312; full W and the
+  X/Y slope contribution (100/90/54 points) → #313; the #52 verdict
+  `INPUT_MISMATCH` is preserved → #313 (with #312).
+- BLOCKED: the paired trajectory and the not-demonstrated representation
+  differences → #292 (no preregistered tolerance; the millimetre residuals are
+  diagnostic only); `PHYS-PREC-204` Scenario 8 re-decision not run → #375;
+  31 unadopted consumer bindings (16 consumers) → #374.
+- OUT_OF_SCOPE: `retrieve_reader_precipitation.py` is a provider retrieval
+  tool; re-retrieval is excluded, disposition with #374.
+- `M1-SOURCE-ERA5`: all 21 consumers PASS the reuse/byte-identity obligation.
+  The eight data-root reader members preregistered by the #320 preflight
+  rehash equal (`scripts/corpus/rehash_m1_source_11_2.py`), and the tracked
+  `fixtures/etex/native-mini` bytes (GRIB, npz, requests) are unchanged since
+  the #320 merge; the row metrics are read from those two runs.
+
+The hardware rows reuse the #325 executions at their recorded candidate
+revision. A fresh hardware replay at the current revision was not possible:
+the #264 handoff and #270 staged members recorded by the #325 stage are no
+longer available locally and their regeneration is excluded
+(`hardware-rerun-staging` in `evidence-373/runs.json`). Offline checks ran at
+`73b78c83…7aab4`: the #320 verifier with data-root rehash and its unit
+controls, the #325 verifier and controls, the source rehash and its controls,
+`meteorology_contract`, `validation::case` and the historical 11.1 M1 Python
+and offline Rust tests (all exit 0; `test_m1_wind_decision` needs `netCDF4`).
+Logs are retained under `$FLEXPART_DATA_ROOT/Target/issue-373/runs/`.
+
+```bash
+python scripts/check_regression_ledger.py --package 373
+python scripts/corpus/rebaseline_m1_11_2.py verify
+python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_ROOT"
+python scripts/corpus/rehash_m1_source_11_2.py
+python -m unittest discover -s scripts/corpus -p test_rehash_m1_source_11_2.py
+```

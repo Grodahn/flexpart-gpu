@@ -11,7 +11,7 @@
  "plan_sha256": "42a48191bb65f664667adcdcfafab80519b419c934ed76974acde223ec134c78",
  "run_summary": {
   "path": "docs/regression-326/evidence-384/runs.json",
-  "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+  "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
  },
  "rows": [
   {
@@ -62,7 +62,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -115,7 +115,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": {
@@ -166,7 +166,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -217,7 +217,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -275,7 +275,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -327,7 +327,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -378,7 +378,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -436,7 +436,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -479,14 +479,14 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
    "run_ids": [
     "run-manifest-controls"
    ],
-   "reproduce": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k meteorology -v"
+   "reproduce": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k OracleRunManifestTest.test_meteorology -v"
   },
   {
    "family": "MET-SYNTH-ANALYTICAL",
@@ -563,7 +563,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -640,7 +640,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -708,7 +708,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -774,7 +774,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -827,7 +827,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -902,7 +902,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -952,7 +952,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1051,7 +1051,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1105,7 +1105,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1169,7 +1169,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1235,7 +1235,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1301,7 +1301,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1368,7 +1368,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1427,7 +1427,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1498,7 +1498,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1574,7 +1574,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1649,7 +1649,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1703,7 +1703,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1773,7 +1773,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1849,7 +1849,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1935,7 +1935,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -1990,7 +1990,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,
@@ -2055,7 +2055,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -2136,7 +2136,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "8b68c08b76784c1a1c6383640b2db64b55dd42a2b4f11d75c041b42bd1b8149a"
+     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
     }
    ],
    "triage": null,

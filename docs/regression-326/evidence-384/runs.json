@@ -1745,18 +1745,18 @@
   },
   "run-manifest-controls": {
    "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
-   "command": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k meteorology -v",
+   "command": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k OracleRunManifestTest.test_meteorology -v",
    "exit_code": 0,
-   "seconds": 10.3,
+   "seconds": 1.4,
    "tests": null,
    "log": {
     "retained_path": "target/issue-384/runs/run-manifest-controls.log",
-    "sha256": "5af082d47379870dee26d46a0422b9fda890d86bb3c218f7da00422a05308aca",
-    "bytes": 6306
+    "sha256": "5b3f0f447089fd906f7e5a56d110f13b6c986d527ea476c80f2ad3542c3f61ef",
+    "bytes": 1036
    },
    "output_tail": [
-    "Ran 37 tests in 7.371s",
-    "OK (skipped=1)"
+    "Ran 5 tests in 0.025s",
+    "OK"
    ],
    "reports": []
   },

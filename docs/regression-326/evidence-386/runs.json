@@ -1,0 +1,974 @@
+{
+ "campaign": 326,
+ "issue": 386,
+ "schema_version": 1,
+ "candidate_revisions": [
+  "1caa194d33b7f1572e90e94fab829414175b8d68"
+ ],
+ "runs": {
+  "artifacts-unchanged-since-321": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "git diff --stat --exit-code e561d02f5f4034f6ae5581802da28c3fabd9ddd9 HEAD -- docs/research/icon-eu-cdo-regridding-302.md docs/research/icon-eu-flux-point-reconstruction-244.md docs/research/icon-eu-interface-pressure-242.md docs/research/icon-eu-precipitation-232.md docs/research/icon-eu-precipitation-time-235.md docs/research/icon-eu-provider-230.md docs/research/icon-eu-surface-fluxes-233.md docs/research/icon-eu-vertical-231.md docs/research/icon-eu-w-234.md docs/research/ifs-open-provider-238.md fixtures/etex/native-mini/ fixtures/meteorology/era5-etex-native-lnsp-v1.snapshot-digests.json fixtures/meteorology/era5-etex-native-lnsp-v1.value-digests.json fixtures/meteorology/era5-etex-native-omega-v1.value-digests.json fixtures/meteorology/era5-etex-native-v1.json fixtures/meteorology/era5-etex-native-v1.provenance.json fixtures/meteorology/era5-etex-native-v1.value-digests.json fixtures/meteorology/icon-eu-audit-v1/ fixtures/meteorology/icon-eu-cdo-302-v1/ fixtures/meteorology/icon-eu-flux-233-v1/ fixtures/meteorology/icon-eu-flux-points-244-v1/ fixtures/meteorology/icon-eu-interface-pressure-242-v1/ fixtures/meteorology/icon-eu-precipitation-232/ fixtures/meteorology/icon-eu-precipitation-time-v1/ fixtures/meteorology/icon-eu-vertical-231-v1/ fixtures/meteorology/icon-eu-w-234-v1/ fixtures/meteorology/ifs-open-audit-v1/ fixtures/vertical/calc-etadot-l137-v1.json",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 0.3,
+   "log": {
+    "retained_path": "target/issue-386/runs/artifacts-unchanged-since-321.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+   },
+   "output_tail": []
+  },
+  "index-321": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/check_meteorology_reference_11_2.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 7.2,
+   "log": {
+    "retained_path": "target/issue-386/runs/index-321.log",
+    "sha256": "f07b2be6781945b90f01d3249a283f10e49a88900eee4cc20f9f952329c74729",
+    "bytes": 261
+   },
+   "output_tail": [
+    "{\"anchors\": 60, \"anchors_source_verified\": 0, \"blocked\": [\"MET-CP-211\", \"MET-RRINT-212\"], \"families\": 35, \"provider_decisions\": 10, \"reopened\": [], \"status\": \"PASS\", \"statuses\": {\"BLOCKED\": 1, \"INDEPENDENT_UNCHANGED\": 14, \"REGENERATED\": 10, \"SUPERSEDED\": 10}}"
+   ]
+  },
+  "index-321-source": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/check_meteorology_reference_11_2.py --flexpart-checkout $FLEXPART",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 21.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/index-321-source.log",
+    "sha256": "0ddc9fc8ce9f8fa25723772dc864af08b71571fd3c16286b14232a601589fbb1",
+    "bytes": 262
+   },
+   "output_tail": [
+    "{\"anchors\": 60, \"anchors_source_verified\": 60, \"blocked\": [\"MET-CP-211\", \"MET-RRINT-212\"], \"families\": 35, \"provider_decisions\": 10, \"reopened\": [], \"status\": \"PASS\", \"statuses\": {\"BLOCKED\": 1, \"INDEPENDENT_UNCHANGED\": 14, \"REGENERATED\": 10, \"SUPERSEDED\": 10}}"
+   ]
+  },
+  "index-321-controls": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/test_check_meteorology_reference_11_2.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 9.5,
+   "log": {
+    "retained_path": "target/issue-386/runs/index-321-controls.log",
+    "sha256": "b2757d13f71cdd10e272588c86fdcaea11af66c98bbbb6898c6a075479719a02",
+    "bytes": 148
+   },
+   "output_tail": [
+    "Ran 32 tests in 8.184s",
+    "OK (skipped=1)"
+   ]
+  },
+  "inventory": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/reference_inventory.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 6.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/inventory.log",
+    "sha256": "b6a95e68da7b7bca9357f917ba7f32501b58071868c1e3317046030e1df2c583",
+    "bytes": 242
+   },
+   "output_tail": [
+    "{\"classifications\": {\"ANALYTICAL_UNCHANGED\": 3, \"BLOCKED\": 2, \"HISTORICAL_ONLY\": 3, \"INDEPENDENT_REFERENCE_UNCHANGED\": 16, \"REGENERATE\": 40, \"REGENERATED\": 41, \"REQUIRES_CONTRACT\": 5}, \"families\": 110, \"scope_files\": 1013, \"status\": \"PASS\"}"
+   ]
+  },
+  "inventory-controls": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/test_reference_inventory.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 104.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/inventory-controls.log",
+    "sha256": "082a2a4aeb2ea3302f59ba0290f3971da1305d6f9f1ba4c27c51ca6c7254db9d",
+    "bytes": 152
+   },
+   "output_tail": [
+    "Ran 46 tests in 103.693s",
+    "OK"
+   ]
+  },
+  "met-a-integrity": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/interpolation/check_met_a_11_2.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 3.3,
+   "log": {
+    "retained_path": "target/issue-386/runs/met-a-integrity.log",
+    "sha256": "518090f01348e7d2d10268357ac6630b679856edab90a6da2a5b67cad5cef8fb",
+    "bytes": 29
+   },
+   "output_tail": [
+    "321-A 11.2 references: PASS"
+   ]
+  },
+  "met-b-integrity": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/interpolation/check_met_b_11_2.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 9.1,
+   "log": {
+    "retained_path": "target/issue-386/runs/met-b-integrity.log",
+    "sha256": "75cc30983f2a093bfea9504b7d464a6af9484ea33a8f1f0928487a52edc70a2c",
+    "bytes": 29
+   },
+   "output_tail": [
+    "321-B 11.2 references: PASS"
+   ]
+  },
+  "met-c-integrity": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/precipitation/check_met_c_11_2.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 5.2,
+   "log": {
+    "retained_path": "target/issue-386/runs/met-c-integrity.log",
+    "sha256": "08b6d5989d3631a34a82faa47652e83661642ee7c64f9ad82c78a67ad9154cea",
+    "bytes": 29
+   },
+   "output_tail": [
+    "321-C 11.2 references: PASS"
+   ]
+  },
+  "py-icon_eu_audit": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_audit.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 6.2,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_audit.log",
+    "sha256": "f600cfabaa3f117029073a688ba16000f416b0276f859d6aa4307ec1ce61d8a2",
+    "bytes": 5585
+   },
+   "output_tail": [
+    "test_icon_eu_libaec_values_match_evidence (__main__.IndependentReaderTest.test_icon_eu_libaec_values_match_evidence) ... skipped 'libaec not installed (runs in the pinned container)'",
+    "Ran 40 tests in 3.698s",
+    "OK (skipped=1)"
+   ]
+  },
+  "py-icon_eu_cdo_302": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_cdo_302.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.5,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_cdo_302.log",
+    "sha256": "43b0f85c9497b81ec7094c49c5a9a529f5c8372c4194b7dd922485eeeedb2047",
+    "bytes": 2871
+   },
+   "output_tail": [
+    "Ran 26 tests in 1.242s",
+    "OK"
+   ]
+  },
+  "py-icon_eu_flux_audit": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_flux_audit.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.2,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_flux_audit.log",
+    "sha256": "0dbe68a1317c5cddb38667932135c5d743ebef712c48dcffba50daa1c293fe33",
+    "bytes": 3151
+   },
+   "output_tail": [
+    "Ran 23 tests in 0.036s",
+    "OK"
+   ]
+  },
+  "py-icon_eu_flux_points_244": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_flux_points_244.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_flux_points_244.log",
+    "sha256": "f6069c20048694c806f478dbc4f3e9df79c478187bbb82b522008963ccc8722b",
+    "bytes": 2969
+   },
+   "output_tail": [
+    "The only re-execution of the original routine, incl. frozen cadence-change points. ... skipped 'FLEX_EXTRACT_GIT is unset: pinned dapoly replay NOT run'",
+    "Ran 23 tests in 1.156s",
+    "OK (skipped=1)"
+   ]
+  },
+  "py-icon_eu_interface_pressure_242": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_interface_pressure_242.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.1,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_interface_pressure_242.log",
+    "sha256": "4db2ca04642e277855b83153164f78373f208243b4b4b90d9652b41fc221ebe6",
+    "bytes": 1825
+   },
+   "output_tail": [
+    "Ran 13 tests in 0.404s",
+    "OK"
+   ]
+  },
+  "py-icon_eu_precipitation_decision": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_precipitation_decision.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.9,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_precipitation_decision.log",
+    "sha256": "6c23574cde3f3b5867bf1cbeb647fad3113ca646367d722edc6cdc1eded2e3c4",
+    "bytes": 1395
+   },
+   "output_tail": [
+    "test_icon_precip_two_decoders_reproduce_committed_evidence (__main__.RawFixtureTest.test_icon_precip_two_decoders_reproduce_committed_evidence) ... skipped 'libaec not installed'",
+    "Ran 9 tests in 1.149s",
+    "OK (skipped=1)"
+   ]
+  },
+  "py-icon_eu_precipitation_time": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_precipitation_time.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.6,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_precipitation_time.log",
+    "sha256": "162633fe25d2e69f100203d82c771c8ab3386ff89cda456e36e5757296f0c36f",
+    "bytes": 1023
+   },
+   "output_tail": [
+    "Ran 8 tests in 1.126s",
+    "OK"
+   ]
+  },
+  "py-icon_eu_vertical_231": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_vertical_231.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_vertical_231.log",
+    "sha256": "934a15c67ba4f373eb5e0014b21b1b73972039b00378961f7c7c028ab0e5a440",
+    "bytes": 1124
+   },
+   "output_tail": [
+    "Ran 8 tests in 0.870s",
+    "OK"
+   ]
+  },
+  "py-icon_eu_w_234": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_icon_eu_w_234.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.0,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-icon_eu_w_234.log",
+    "sha256": "250fe9ab3ace0352b263389e9648dbec12e5880b075fdb3b43037aa90ac5fc69",
+    "bytes": 798
+   },
+   "output_tail": [
+    "Ran 5 tests in 0.111s",
+    "OK"
+   ]
+  },
+  "py-ifs_open_audit": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/test_ifs_open_audit.py -v",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 13.6,
+   "log": {
+    "retained_path": "target/issue-386/runs/py-ifs_open_audit.log",
+    "sha256": "6f9c01aa316d4fff75186092e36f1dabf3d70e443456f65a26819719687a57c0",
+    "bytes": 1750
+   },
+   "output_tail": [
+    "Ran 11 tests in 11.807s",
+    "OK"
+   ]
+  },
+  "cdo-302-handoff-validate": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/provider/icon_eu_cdo_302_handoff.py validate",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 0.5,
+   "log": {
+    "retained_path": "target/issue-386/runs/cdo-302-handoff-validate.log",
+    "sha256": "55c013d267c107baf2658da31acbfc453552d2941f549e12df499c5634d892a1",
+    "bytes": 16
+   },
+   "output_tail": [
+    "handoff: valid"
+   ]
+  },
+  "era5-native-values": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I scripts/fixtures/check_era5_etex_native_values.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 48.9,
+   "log": {
+    "retained_path": "target/issue-386/runs/era5-native-values.log",
+    "sha256": "5db0dbd2b97af6dd35f603db7c40cf63652b3baf339143f370b08f76e73f8542",
+    "bytes": 92
+   },
+   "output_tail": [
+    "Verified 24 model volumes, 6 pressure grids and 6 omega volumes with Python ecCodes 2.48.0"
+   ]
+  },
+  "era5-native-values-controls": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python -I -m unittest discover -s scripts/fixtures -p test_era5_etex_native_values.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.2,
+   "log": {
+    "retained_path": "target/issue-386/runs/era5-native-values-controls.log",
+    "sha256": "5d36963efce08caeb3b9a6fb2919a92e260bf4fadf251cd263c60a0fb1dd28de",
+    "bytes": 108
+   },
+   "output_tail": [
+    "Ran 5 tests in 0.520s",
+    "OK"
+   ]
+  },
+  "era5-real-column-extract": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "python scripts/vertical/extract_real_etex_column.py --canonical fixtures/meteorology/era5-etex-native-v1.json --canonical-provenance fixtures/meteorology/era5-etex-native-v1.provenance.json --surface-archive fixtures/etex/native-mini/era5-surface-19941023-24.npz --output target/issue-386/runs/real-column-snapshot.json --provenance-output target/issue-386/runs/real-column-fixture-provenance.json",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.3,
+   "log": {
+    "retained_path": "target/issue-386/runs/era5-real-column-extract.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+   },
+   "output_tail": []
+  },
+  "rs-icon_eu_provider_contract": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_provider_contract",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_provider_contract.log",
+    "sha256": "c3e7ddf0479a376cec913eea752ae371b8e79d0d772bb47fcc11c07fc9a53e96",
+    "bytes": 1578
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_canonical_grid_is_regional ... ok",
+    "test test_icon_eu_supported_rows_are_evidenced_and_blocked_rows_owned ... ok",
+    "test test_icon_eu_decision_follows_from_the_matrix ... ok",
+    "test test_icon_eu_matrix_covers_every_canonical_field_once ... ok",
+    "test test_icon_eu_contract_is_pinned ... ok",
+    "test test_icon_eu_raw_fixtures_match_retrieval_manifest ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+   ]
+  },
+  "rs-icon_eu_cdo_302_decision": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_cdo_302_decision",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_cdo_302_decision.log",
+    "sha256": "f2855e1cde8a1f5fdf64898aaf017bff481d7d89e87a0e744baa08007f6488fc",
+    "bytes": 1409
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_cdo_302_admits_only_nearest_neighbour ... ok",
+    "test test_icon_eu_cdo_302_target_is_the_230_canonical_grid ... ok",
+    "test test_icon_eu_cdo_302_carry_over_is_complete ... ok",
+    "test test_icon_eu_cdo_302_decision_is_pinned_and_bound ... ok",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s"
+   ]
+  },
+  "rs-icon_eu_flux_decision": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_flux_decision",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.9,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_flux_decision.log",
+    "sha256": "91fddd8a46e532a3f692f97e5a6daec8629034cf36ff353b49b42122a6a6e8d7",
+    "bytes": 1597
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_flux_averages_are_never_instantaneous ... ok",
+    "test test_icon_eu_flux_decision_covers_exactly_the_surface_flux_specs ... ok",
+    "test test_icon_eu_flux_signs_match_flexpart_reader_semantics ... ok",
+    "test test_icon_eu_flux_decision_is_pinned ... ok",
+    "test test_icon_eu_flux_decision_resolves_every_230_row_it_blocks ... ok",
+    "test test_icon_eu_flux_decision_binds_its_evidence ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s"
+   ]
+  },
+  "rs-icon_eu_precipitation_decision": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_precipitation_decision",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.3,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_precipitation_decision.log",
+    "sha256": "a2c0560160413f8e6d4e79eeb5cea0617207b4617ac102e465aca4e9f653a429",
+    "bytes": 1564
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_precip_committed_raw_octets_match_evidence ... ok",
+    "test test_icon_precip_genuine_decreases_follow_quantization_and_closure ... ok",
+    "test test_icon_precip_independent_predicate_reproduces_controls ... ok",
+    "test test_icon_precip_verdicts_answer_every_question ... ok",
+    "test test_icon_precip_evidence_supports_bound_and_closure ... ok",
+    "test test_icon_precip_artifacts_are_pinned ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s"
+   ]
+  },
+  "rs-icon_eu_interface_pressure_decision": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_interface_pressure_decision",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_interface_pressure_decision.log",
+    "sha256": "46161fe7c11a4ec416fb390999c6a00dcd6316bbc512a03a1a97236764db4928",
+    "bytes": 1305
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_interface_pressure_verdicts_and_references ... ok",
+    "test test_icon_eu_interface_pressure_candidates_rederived_offline ... ok",
+    "test test_icon_eu_interface_pressure_identity_rederived_offline ... ok",
+    "test test_icon_eu_interface_pressure_artifacts_are_pinned ... ok",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s"
+   ]
+  },
+  "rs-icon_eu_vertical_geometry": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_vertical_geometry",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.9,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_vertical_geometry.log",
+    "sha256": "40091d907b6d9282646a44339f81d808455ef9cb9e223a9cdf731e45867b17a6",
+    "bytes": 1567
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_vertical_references_match_pins ... ok",
+    "test test_icon_eu_vertical_decision_digest_is_pinned ... ok",
+    "test test_icon_eu_vertical_decision_has_one_verdict_per_question ... ok",
+    "test test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output ... ok",
+    "test test_icon_eu_vertical_retained_columns_recompute_offline ... ok",
+    "test test_icon_eu_vertical_full_field_checks_support_verdicts ... ok",
+    "test test_icon_eu_vertical_evidence_identity_is_unique_and_independently_decoded ... ok",
+    "test test_icon_eu_vertical_decision_binds_evidence_inputs ... ok",
+    "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s"
+   ]
+  },
+  "rs-icon_eu_flux_points_decision": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test icon_eu_flux_points_decision",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 2.1,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_flux_points_decision.log",
+    "sha256": "0877377805e8b170abebe65e9f0046780912eb1758fdcfa27d33b1adc3149167",
+    "bytes": 1428
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_flux_points_only_uniform_interior_is_instantaneous ... ok",
+    "test test_icon_eu_flux_points_hand_off_every_derived_field ... ok",
+    "test test_icon_eu_flux_points_decision_is_pinned ... ok",
+    "test test_icon_eu_flux_points_decision_matches_field_specs_and_233 ... ok",
+    "test test_icon_eu_flux_points_admitted_boundaries_follow_the_schedule ... ok",
+    "test test_icon_eu_flux_points_decision_binds_its_evidence ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s"
+   ]
+  },
+  "rs-ifs_open_provider_contract": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test ifs_open_provider_contract",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 12.1,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-ifs_open_provider_contract.log",
+    "sha256": "1c1d35814e66c7b9a1d686aa93c37f816282d45df8ae2532da06f99247b571f6",
+    "bytes": 1293
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_ifs_open_complete_field_matrix_and_bounded_verdict ... ok",
+    "test test_ifs_open_independent_decoder_proof_covers_every_raw_message ... ok",
+    "test test_ifs_open_all_frozen_artifacts_and_raw_messages_have_expected_hashes ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.21s"
+   ]
+  },
+  "rs-meteorology_contract": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --test meteorology_contract",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 4.6,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-meteorology_contract.log",
+    "sha256": "a1122d682dfd1a43610a800627c6d8fe706c89c80e25dd5d99f5a96c70947c96",
+    "bytes": 2097
+   },
+   "output_tail": [
+    "test checked_in_real_data_fixture_validates_and_roundtrips ... ok",
+    "test real_data_fixture_provenance_metadata_is_present_and_consistent ... ok",
+    "test terrain_following::test_terrain_following_bottom_first_columns_validate ... ok",
+    "test terrain_following::test_terrain_following_inconsistent_bindings_rejected ... ok",
+    "test canonical_serialized_bytes_are_preserved ... ok",
+    "test terrain_following::test_terrain_following_wire_payload_requires_both_native_volumes ... ok",
+    "test terrain_following::test_terrain_following_invalid_volumes_rejected ... ok",
+    "test terrain_following::test_terrain_following_invalid_coordinates_rejected ... ok",
+    "test terrain_following::test_terrain_following_invalid_columns_rejected ... ok",
+    "test exact_byte_fixture_identity_rejects_crlf_and_content_mutation ... ok",
+    "test test_meteorology_source_quantization_is_optional_validated_and_byte_stable ... ok",
+    "test terrain_following::test_terrain_following_pinned_icon_columns_roundtrip_bit_identically ... ok",
+    "test repository_policy_forces_lf_for_every_text_fixture_class ... ok",
+    "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.92s"
+   ]
+  },
+  "rs-interpolation_contract-target": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test interpolation_contract",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.6,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-interpolation_contract-target.log",
+    "sha256": "2bda0f99ea6726fd84f43fa29dc19d44398369252105312362a4dbfb298f7c95",
+    "bytes": 1148
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test contract_provenance_matches_fixture ... ok",
+    "test contract_fixture_metadata_is_frozen ... ok",
+    "test goldens_satisfy_flexpart_closed_forms ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-interpolation_contract-historical": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test interpolation_contract",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-interpolation_contract-historical.log",
+    "sha256": "702bd737eb21fbfd1d248b87cf1b28bf243bc13fb19d8668573442cd1781ba5f",
+    "bytes": 1148
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test contract_provenance_matches_fixture ... ok",
+    "test contract_fixture_metadata_is_frozen ... ok",
+    "test goldens_satisfy_flexpart_closed_forms ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-interpolation_contract-invalid": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.3 cargo test --test interpolation_contract",
+   "exit_code": 0,
+   "underlying_exit_code": 101,
+   "expected_failure": true,
+   "seconds": 3.1,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-interpolation_contract-invalid.log",
+    "sha256": "bc4f6a398b40fe37d07966d61014fa7827208239966734ebc1cf05bd5a2efeca",
+    "bytes": 2331
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test contract_fixture_metadata_is_frozen ... FAILED",
+    "test contract_provenance_matches_fixture ... FAILED",
+    "test goldens_satisfy_flexpart_closed_forms ... FAILED",
+    "thread 'contract_fixture_metadata_is_frozen' (11144) panicked at tests\\interpolation_contract.rs:29:10:",
+    "FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2: Unsupported { value: \"11.3\" }",
+    "thread 'contract_provenance_matches_fixture' (4396) panicked at tests\\interpolation_contract.rs:29:10:",
+    "FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2: Unsupported { value: \"11.3\" }",
+    "thread 'goldens_satisfy_flexpart_closed_forms' (7652) panicked at tests\\interpolation_contract.rs:29:10:",
+    "FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2: Unsupported { value: \"11.3\" }",
+    "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-w_production_oracle-target": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test w_production_oracle",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-w_production_oracle-target.log",
+    "sha256": "2fab732308b6da2d3b4edbdaee80281b8f1cb8f4fdae449fd16da835896386fe",
+    "bytes": 1336
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+    "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... ok",
+    "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+   ]
+  },
+  "rs-w_production_oracle-historical": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.1 cargo test --test w_production_oracle",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-w_production_oracle-historical.log",
+    "sha256": "335089349f3186c3fc068059897e1e3ac8f08f5b5b12f3fcc6ea16aa89a9571d",
+    "bytes": 1230
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+    "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... ok",
+    "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-w_production_oracle-invalid": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.3 cargo test --test w_production_oracle",
+   "exit_code": 0,
+   "underlying_exit_code": 101,
+   "expected_failure": true,
+   "seconds": 3.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-w_production_oracle-invalid.log",
+    "sha256": "68c5c3dae68782cee8690243e89b3db4d135a7959818c960174e96e1d1a6eed8",
+    "bytes": 2365
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... FAILED",
+    "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... FAILED",
+    "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+    "thread 'test_w_production_oracle_contract_is_complete_and_not_equivalent' (21560) panicked at tests\\w_production_oracle.rs:18:10:",
+    "FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2: Unsupported { value: \"11.3\" }",
+    "thread 'test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit' (10452) panicked at tests\\w_production_oracle.rs:18:10:",
+    "FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2: Unsupported { value: \"11.3\" }",
+    "test result: FAILED. 1 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+   ]
+  },
+  "rs-field-lib": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --lib meteorology::field::tests",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.9,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-field-lib.log",
+    "sha256": "30c1f4cc7747595e95af94e8ee23e592b5208d04c3f11ea0fbc2dd1a7954d8c9",
+    "bytes": 2197
+   },
+   "output_tail": [
+    "18 |     particles::{Particle, MAX_SPECIES},",
+    "test meteorology::field::tests::pbl_turbulence_requirement_is_machine_readable ... ok",
+    "test meteorology::field::tests::field_specs_are_unique_and_define_all_p0_requirements ... ok",
+    "test meteorology::field::tests::documentation_detailed_matrix_covers_every_canonical_field ... ok",
+    "test meteorology::field::tests::advection_requirement_is_wind_only ... ok",
+    "test meteorology::field::tests::documentation_field_spec_matrix_matches_contract ... ok",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 548 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-eta-dot-lib": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "cargo test --lib meteorology::vertical::eta_dot::tests",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 1.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-eta-dot-lib.log",
+    "sha256": "c35a5c24db246e136fa717010f6beae07f0c363bc999b801a6569761dbca2815",
+    "bytes": 2627
+   },
+   "output_tail": [
+    "18 |     particles::{Particle, MAX_SPECIES},",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_hybrid_coordinates_fail_closed ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_negative_local_top_pressure ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_finite_inputs_and_bad_coefficients_fail_closed ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_canonical_semantics_fail_closed ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_full_l137_matches_frozen_original_for_both_array_orderings ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_invalid_layer_thickness_and_surface_anchor ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_transform_matches_pinned_calc_etadot_formula_hand_check ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_output_composes_with_flexpart_geometry_consumers ... ok",
+    "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 545 filtered out; finished in 0.02s"
+   ]
+  },
+  "container-provider-decoders": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "docker run --rm --network none -e ICON_PRECIP_REQUIRE_DECODERS=1 -e FLEX_EXTRACT_GIT=/flex_extract -v \"$PWD:/repo:ro\" -v \"$FLEX_EXTRACT:/flex_extract:ro\" --entrypoint bash flexpart-fortran:latest -c 'git config --global --add safe.directory /flex_extract; cd /tmp; r=0; for t in icon_eu_audit icon_eu_flux_points_244 icon_eu_precipitation_decision; do echo == $t; python3 -I /repo/scripts/provider/test_$t.py -v || r=1; done; exit $r'",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 35.2,
+   "log": {
+    "retained_path": "target/issue-386/runs/container-provider-decoders.log",
+    "sha256": "a766a356cd5684b7a55512cb2d9c4e7a5ac849e33da69e390485b746effad869",
+    "bytes": 6461
+   },
+   "output_tail": [
+    "Ran 40 tests in 10.950s",
+    "OK",
+    "Ran 23 tests in 10.218s",
+    "OK",
+    "Ran 9 tests in 6.547s",
+    "OK"
+   ]
+  },
+  "rs-icon_eu_vertical_geometry-met-b-target": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 cargo test --test icon_eu_vertical_geometry",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 6.4,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_vertical_geometry-met-b-target.log",
+    "sha256": "5fa4d9c2c6261c4e22e65cc6feff8561cbc24f84055c4eda9e895701b2efa52d",
+    "bytes": 1777
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_vertical_decision_has_one_verdict_per_question ... ok",
+    "test test_icon_eu_vertical_references_match_pins ... ok",
+    "test test_icon_eu_vertical_decision_digest_is_pinned ... ok",
+    "test test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output ... ok",
+    "test test_icon_eu_vertical_full_field_checks_support_verdicts ... ok",
+    "test test_icon_eu_vertical_evidence_identity_is_unique_and_independently_decoded ... ok",
+    "test test_icon_eu_vertical_retained_columns_recompute_offline ... ok",
+    "test test_icon_eu_vertical_decision_binds_evidence_inputs ... ok",
+    "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s"
+   ]
+  },
+  "rs-icon_eu_vertical_geometry-met-b-historical": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.1 cargo test --test icon_eu_vertical_geometry",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 4.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_vertical_geometry-met-b-historical.log",
+    "sha256": "9b7103d4320f7a76d4ad6d6090b2e1876e3b230ff87a7c9067070066b6e6d274",
+    "bytes": 1723
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_vertical_decision_has_one_verdict_per_question ... ok",
+    "test test_icon_eu_vertical_decision_digest_is_pinned ... ok",
+    "test test_icon_eu_vertical_references_match_pins ... ok",
+    "test test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output ... ok",
+    "test test_icon_eu_vertical_retained_columns_recompute_offline ... ok",
+    "test test_icon_eu_vertical_full_field_checks_support_verdicts ... ok",
+    "test test_icon_eu_vertical_evidence_identity_is_unique_and_independently_decoded ... ok",
+    "test test_icon_eu_vertical_decision_binds_evidence_inputs ... ok",
+    "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s"
+   ]
+  },
+  "rs-icon_eu_vertical_geometry-met-b-invalid": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.3 cargo test --test icon_eu_vertical_geometry",
+   "exit_code": 0,
+   "underlying_exit_code": 101,
+   "expected_failure": true,
+   "seconds": 5.5,
+   "log": {
+    "retained_path": "target/issue-386/runs/rs-icon_eu_vertical_geometry-met-b-invalid.log",
+    "sha256": "d4386f1530fa1b00f73245a60b25d8d0a1855732d73f45d03128d5a0972aa5fa",
+    "bytes": 2368
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_icon_eu_vertical_decision_has_one_verdict_per_question ... ok",
+    "test test_icon_eu_vertical_decision_digest_is_pinned ... ok",
+    "test test_icon_eu_vertical_references_match_pins ... ok",
+    "test test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output ... FAILED",
+    "test test_icon_eu_vertical_full_field_checks_support_verdicts ... ok",
+    "test test_icon_eu_vertical_retained_columns_recompute_offline ... ok",
+    "test test_icon_eu_vertical_evidence_identity_is_unique_and_independently_decoded ... ok",
+    "test test_icon_eu_vertical_decision_binds_evidence_inputs ... ok",
+    "thread 'test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output' (8868) panicked at tests\\icon_eu_vertical_geometry.rs:520:47:",
+    "valid MET-B reference selection: Unsupported { value: \"11.3\" }",
+    "test result: FAILED. 7 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.38s"
+   ]
+  },
+  "ci-gate-11-1-binding": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "git grep -nE \"reference/flexpart-11\\.[12]\\.json\" 1caa194d33b7f1572e90e94fab829414175b8d68 -- scripts/ci-gate.sh",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 0.1,
+   "log": {
+    "retained_path": "target/issue-386/runs/ci-gate-11-1-binding.log",
+    "sha256": "e1bf7d7eda41906303a6006031dbe847a59867619269488f3548f77f703bcf22",
+    "bytes": 1922
+   },
+   "output_tail": [
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:154:PINNED_COMMIT=\"$(\"${HOST_PYTHON}\" -c 'import json; print(json.load(open(\"reference/flexpart-11.1.json\"))[\"pinned_commit\"])' 2>/dev/null || true)\"",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:157:  PINNED_COMMIT=\"$(\"${HOST_PYTHON}\" -c 'import json; print(json.load(open(\"'\"${PROJECT_ROOT}\"'/reference/flexpart-11.1.json\"))[\"pinned_commit\"])')\"",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:307:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:316:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:329:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:386:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:398:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:474:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:505:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:611:    --reference-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:828:    --oracle-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "1caa194d33b7f1572e90e94fab829414175b8d68:scripts/ci-gate.sh:834:    --input \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\"
+   ]
+  },
+  "era5-decoder-target": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "docker run --rm -e FLEXPART_GPU_MET_A_REFERENCE=11.2 -e CARGO_TARGET_DIR=/t/target -e CARGO_HOME=/t/home -v \"$PWD:/repo:ro\" -v \"$PWD/target/issue-386/cargo:/t\" -w /repo --entrypoint bash flexpart-237-local:latest -c 'export PATH=/usr/local/cargo/bin:$PATH; cargo test --locked --features eccodes --test era5_etex_decoder'",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 497.7,
+   "log": {
+    "retained_path": "target/issue-386/runs/era5-decoder-target.log",
+    "sha256": "5291f3a316e3c423d1b34e82831bc037029d2dd9f5f6b7573a04dc7437f890d8",
+    "bytes": 10883
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_era5_etex_surface_substitution_and_file_corruption_fail_closed ... ok",
+    "test test_era5_etex_missing_wrong_or_mixed_source_rejected ... ok",
+    "test test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff ... ok",
+    "test test_era5_etex_all_times_match_independent_ec_codes_digests ... ok",
+    "test test_era5_etex_verified_snapshots_match_all_direct_grib_fields ... ok",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 58.31s"
+   ]
+  },
+  "era5-decoder-historical": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "docker run --rm -e FLEXPART_GPU_MET_A_REFERENCE=11.1 -e CARGO_TARGET_DIR=/t/target -e CARGO_HOME=/t/home -v \"$PWD:/repo:ro\" -v \"$PWD/target/issue-386/cargo:/t\" -w /repo --entrypoint bash flexpart-237-local:latest -c 'export PATH=/usr/local/cargo/bin:$PATH; cargo test --locked --features eccodes --test era5_etex_decoder'",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "expected_failure": false,
+   "seconds": 148.8,
+   "log": {
+    "retained_path": "target/issue-386/runs/era5-decoder-historical.log",
+    "sha256": "2136f22184a243d059ec5da6d26a8f1548b0a7ef0e21e4bc7e198755a24aa4ec",
+    "bytes": 3446
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_era5_etex_surface_substitution_and_file_corruption_fail_closed ... ok",
+    "test test_era5_etex_missing_wrong_or_mixed_source_rejected ... ok",
+    "test test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff ... ok",
+    "test test_era5_etex_all_times_match_independent_ec_codes_digests ... ok",
+    "test test_era5_etex_verified_snapshots_match_all_direct_grib_fields has been running for over 60 seconds",
+    "test test_era5_etex_verified_snapshots_match_all_direct_grib_fields ... ok",
+    "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 64.41s"
+   ]
+  },
+  "era5-decoder-invalid": {
+   "candidate_revision": "1caa194d33b7f1572e90e94fab829414175b8d68",
+   "command": "docker run --rm -e FLEXPART_GPU_MET_A_REFERENCE=11.3 -e CARGO_TARGET_DIR=/t/target -e CARGO_HOME=/t/home -v \"$PWD:/repo:ro\" -v \"$PWD/target/issue-386/cargo:/t\" -w /repo --entrypoint bash flexpart-237-local:latest -c 'export PATH=/usr/local/cargo/bin:$PATH; cargo test --locked --features eccodes --test era5_etex_decoder'",
+   "exit_code": 0,
+   "underlying_exit_code": 101,
+   "expected_failure": true,
+   "seconds": 100.5,
+   "log": {
+    "retained_path": "target/issue-386/runs/era5-decoder-invalid.log",
+    "sha256": "09ff19439576d4be774ad63ec3d31b9811bec73ef1e515d1769a7347b71abb43",
+    "bytes": 3859
+   },
+   "output_tail": [
+    "21 | use crate::constants::{CPA, GA, HMIX_MAX, HMIX_MIN, R_AIR, VON_KARMAN};",
+    "test test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff ... FAILED",
+    "test test_era5_etex_surface_substitution_and_file_corruption_fail_closed ... ok",
+    "test test_era5_etex_all_times_match_independent_ec_codes_digests ... FAILED",
+    "test test_era5_etex_verified_snapshots_match_all_direct_grib_fields ... FAILED",
+    "test test_era5_etex_missing_wrong_or_mixed_source_rejected ... FAILED",
+    "thread 'test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff' (1886) panicked at tests/era5_etex_decoder.rs:225:10:",
+    "FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2: Unsupported { value: \"11.3\" }",
+    "thread 'test_era5_etex_all_times_match_independent_ec_codes_digests' (1884) panicked at tests/era5_etex_decoder.rs:304:88:",
+    "called `Result::unwrap()` on an `Err` value: ReferenceSelection(Unsupported { value: \"11.3\" })",
+    "thread 'test_era5_etex_verified_snapshots_match_all_direct_grib_fields' (1888) panicked at tests/era5_etex_decoder.rs:114:14:",
+    "called `Result::unwrap()` on an `Err` value: ReferenceSelection(Unsupported { value: \"11.3\" })",
+    "thread 'test_era5_etex_missing_wrong_or_mixed_source_rejected' (1885) panicked at tests/era5_etex_decoder.rs:490:5:",
+    "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.38s"
+   ]
+  }
+ }
+}

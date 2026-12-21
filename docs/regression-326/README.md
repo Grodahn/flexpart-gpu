@@ -340,6 +340,62 @@ operational CP decoding (#32), the numpf=3 qualification (#212) and the
 remaining #306 reproduction record and measured attribution (#306,
 OUT_OF_SCOPE here).
 
+## MET-PROVIDER package result (#386)
+
+#386 records the unchanged independent provider and flex_extract references:
+`MET-ERA5-NATIVE-237`, `VERT-CALC-ETADOT`, the nine `ICON-*` families and
+`IFS-OPEN-238`. The package covers all 41 active consumer pairs of the
+inventory and the consumer-less `ICON-W-234` and `ICON-PTIME-235`. These
+families have no FLEXPART original (`original.version` is `none`), so nothing
+is adopted, regenerated or relabelled as 11.2. All 12 artifact sets are
+blob-identical to the #368 merge
+([identity](evidence-386/artifact-identity.json)).
+
+`python scripts/check_regression_ledger.py --package 386` passes coverage with
+58 PASS, 12 BLOCKED and 2 OUT_OF_SCOPE rows; the scientific aggregate remains
+NONPASSING. The candidate is `1caa194d33b7f1572e90e94fab829414175b8d68`. Every row names its `evidence_basis`:
+
+| `evidence_basis` | Meaning |
+| --- | --- |
+| `independent_provider` | Provider bytes, independent decoders and decision locks |
+| `independent_flex_extract` | Paired with pinned flex_extract 7.1.2 (`calc_etadot`, `dapoly`), not with FLEXPART |
+| `consumer_contract` | Canonical contract or fail-closed behaviour of the consumer |
+| `flexpart_11_2_bound` | The consumer checks the unchanged input against an 11.2 successor |
+| `flexpart_11_2_source_review` | The #321 321-D source-anchor review, consumed without repeating it |
+| `flexpart_11_1_historical` | 11.1 evidence or gate, never a target PASS |
+| `open_production_route` | Missing production route, always BLOCKED |
+
+No row compares ICON-EU or IFS data with FLEXPART 11.2: neither release has an
+ICON reader, and the 11.2 reader stops on IFS Open input without LSP.
+
+The frozen verdicts are listed in
+[preserved-decisions.json](evidence-386/preserved-decisions.json) and stay in
+force. Their missing production routes are BLOCKED:
+
+- #32: ICON-EU and IFS Open `NO_GO`, ICON W and interior interface pressure
+  `UNSUPPORTED`, precipitation time `REQUIRES_NEW_ORACLE`/`REJECT`, ingestion of
+  the restricted #302 product, native ERA5 omega `REQUIRES_PREPROCESSING`.
+- #243: runtime HHL height geometry. #240: component precipitation admission.
+  #303: GPU `dapoly` point values for #233/#244.
+- #327: the CI gate that still builds the 11.1 original.
+
+OUT_OF_SCOPE are the 11.1 `interpol_rain` control of #235 (#327) and the 11.1
+`oracle_reference` in the ERA5 slice provenance (#32); both stay historical.
+The #365 row for `icon_eu_precipitation_time.py` still names #321 as owner.
+321-D has since kept that control as 11.1 evidence; the #365 files are not
+edited here.
+
+Limits:
+
+- The host lacks libaec and `FLEX_EXTRACT_GIT`, so three provider tests skip
+  there. They ran without skips in the `flexpart-fortran` container, including
+  the bitwise pinned `dapoly` replay. The native ERA5 decoder ran in the
+  `flexpart-237-local` container.
+- Raw provider archives outside the repository were not replayed, and no
+  producer, CDO or FLEXPART run was started.
+- No CI workflow runs the ICON-EU/IFS Rust decision locks or the
+  `scripts/provider` tests. This evidence is local until they are wired in.
+
 ## CORPUS-STOCH package result (#385)
 
 #385 adopts the stochastic 11.2 references qualified by #323 and #335.

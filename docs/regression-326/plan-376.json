@@ -1,0 +1,375 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.regression-plan",
+    "version": 1
+  },
+  "campaign": 326,
+  "issue": 376,
+  "obligations": [
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/agent_tests.py",
+      "check": "paired-target-smoke",
+      "level": "paired_original",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/agent_validation.py",
+      "check": "paired-target-comparison",
+      "level": "paired_original",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/benchmark_early.py",
+      "check": "workload-input-identity",
+      "level": "source_contract",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/ci-gate-report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/compare_oracle_repeatability.py",
+      "check": "original-repeatability",
+      "level": "test_infrastructure",
+      "policy": "Existing #49 frozen single-thread original repeatability"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/decode_oracle_output.py",
+      "check": "retained-raw-redecode",
+      "level": "source_contract",
+      "policy": "Re-decoding the retained native 11.2 output reproduces the receipted decoded summary exactly"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "successor-input-equivalence",
+      "level": "source_contract",
+      "policy": "Existing #52 verdict for the registered successor via physical identity with its predecessor; unregistered successor rejected"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/prove_forward_release_mass.py",
+      "check": "qualified-successor-mass-proof",
+      "level": "source_contract",
+      "policy": "forward-mass-v2 binds the qualified FP112 run receipt; exact mass identity"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/stage_m1_wind_decision.py",
+      "check": "m1-tracer-reuse",
+      "level": "source_contract",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "audit-suite-and-retained-original",
+      "level": "test_infrastructure",
+      "policy": "Existing input audit of candidate vs. retained 11.2 original output; suite passes"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_compare_oracle_repeatability.py",
+      "check": "original-repeatability-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #49 frozen single-thread original repeatability"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_input_equivalence.py",
+      "check": "input-equivalence-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #52 contract tests pass; successor verdict INPUT_EQUIVALENT"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+      "check": "m1-preflight-suite",
+      "level": "test_infrastructure",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/corpus/test_write_corpus_manifest_v1.py",
+      "check": "legacy-v1-writer-suite",
+      "level": "test_infrastructure",
+      "policy": "Legacy v1 corpus manifest writer tests"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/evaluate/test_distributional.py",
+      "check": "metric-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #55 contract tests are reference-independent and pass; paired metrics are covered by the BLOCKED paired rows"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/evaluate/test_invariants.py",
+      "check": "invariant-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #54 contract tests are reference-independent and pass; paired invariants are covered by the BLOCKED paired rows"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "target-selection-runner",
+      "level": "source_contract",
+      "policy": "Explicit fail-closed 11.2 selection; unset/historical replays 11.1 unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_agent_tests.py",
+      "check": "paired-target-smoke-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_agent_validation.py",
+      "check": "paired-target-comparison-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_benchmark_early.py",
+      "check": "workload-input-identity-suite",
+      "level": "test_infrastructure",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_check_corpus_reference_11_2.py",
+      "check": "reference-integrity-suite",
+      "level": "source_contract",
+      "policy": "Wrong revision, stale output and missing metadata rejected for the retained 11.2 set"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_ci_gate_report.py",
+      "check": "ci-gate-reference-selection-suite",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/test_oracle_run_manifest.py",
+      "check": "successor-receipt-suite",
+      "level": "source_contract",
+      "policy": "#53 receipt writer binds registered successors under the target selection; historical/mismatched successors rejected"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "analytic-advection-hardware",
+      "level": "isolated_gpu",
+      "policy": "thresholds.json analytic_advection_* and mass_conservation_rel on the isolated production WGSL advection kernel",
+      "hardware_required": true
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "paired-successor-scoring",
+      "level": "paired_original",
+      "policy": "Existing #6 corpus comparison and #52/#54 evaluator path against the retained 11.2 original; thresholds.json is diagnostic, no parity gate"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/manifest.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/meteorology.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/oracle.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/stochastic.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "src/validation/case/test_support.rs",
+      "check": "case-schema-successor",
+      "level": "source_contract",
+      "policy": "Existing validation-case v2 tests, including the registered ADV-ANA-001-FP112 successor manifest, pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "tests/config_contract/release_spec.rs",
+      "check": "release-spec-contract",
+      "level": "source_contract",
+      "policy": "Consumed normalized ADV-ANA-001 inputs are byte-identical to the #53-receipted 11.2 inputs; existing consumer tests pass unchanged"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "tests/meteorology_contract.rs",
+      "check": "byte-preserving-receipts",
+      "level": "source_contract",
+      "policy": "Exact-byte Git policy for the retained 11.2 captured output and receipts"
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "consumer": "scripts/write_oracle_run_manifest.py",
+      "check": "successor-receipt-binding",
+      "level": "source_contract",
+      "policy": "#53 receipt binds the successor, its unchanged physical inputs and the pinned 11.2 build"
+    },
+    {
+      "family": "CORPUS-MASS-PROOF-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "forward-mass-v2-audit",
+      "level": "source_contract",
+      "policy": "Exact mass identity; original-only reference integrity"
+    },
+    {
+      "family": "CORPUS-MASS-PROOF-V2",
+      "consumer": "tests/meteorology_contract.rs",
+      "check": "forward-mass-v2-byte-policy",
+      "level": "source_contract",
+      "policy": "Exact-byte Git policy for the forward-mass-v2 captured output"
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+      "check": "inert-species-input-identity",
+      "level": "source_contract",
+      "policy": "Exact byte identity of the consumed SPECIES_024 with the 11.2-accepted input"
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "scripts/write_oracle_run_manifest.py",
+      "check": "source-identity-binding",
+      "level": "source_contract",
+      "policy": "Exact byte identity; the target receipt records the 11.2 source identities"
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "inert-species-contract",
+      "level": "source_contract",
+      "policy": "Exact byte identity; inert species contract unchanged"
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "depositing-species-admission",
+      "level": "source_contract",
+      "policy": "Exact byte identity"
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "consumer": "scripts/test_benchmark_early.py",
+      "check": "original-only-workload-integrity",
+      "level": "test_infrastructure",
+      "policy": "Methodology in docs/benchmarks/early-11.1.md; timing never implies correctness"
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "consumer": "src/bin/bench-canonical.rs",
+      "check": "paired-candidate-timing",
+      "level": "test_infrastructure",
+      "policy": "Methodology in docs/benchmarks/early-11.1.md; timing never implies correctness"
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "consumer": "tests/meteorology_contract.rs",
+      "check": "receipt-byte-policy",
+      "level": "source_contract",
+      "policy": "Exact-byte Git policy for the original-only receipts"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/benchmark_early.py",
+      "check": "generator-identity",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+      "check": "generator-identity",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "meteorology-identity",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/test_benchmark_early.py",
+      "check": "generator-profile-suite",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "src/validation/case/meteorology.rs",
+      "check": "profile-contract",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "consumer": "scripts/check_corpus_stochastic_11_2.py",
+      "check": "readonly-profile-binding",
+      "level": "analytical",
+      "policy": "Exact generator identity in the pinned oracle runtime; the 11.2 original accepted the same bytes"
+    }
+  ]
+}

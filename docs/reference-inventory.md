@@ -233,6 +233,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | STOCH-IDENTITY-050 | source_decision | #49, #50 | REQUIRES_CONTRACT | #323 / 323-A |
 | CORPUS-REPEAT-009 | source_decision | #6, #49 | REQUIRES_CONTRACT | #323 / 323-A |
 | CORPUS-ADV-001 | full_executable | #6, #49, #51 | REGENERATE | #324 / 324-A |
+| CORPUS-ADV-001-V2 | full_executable | #324, #6, #49, #51 | REGENERATED | #324 / 324-A |
 | CORPUS-WIND-002-003 | full_executable | #6 | REGENERATE | #324 / 324-B |
 | CORPUS-WIND-002-003-V2 | full_executable | #335, #6 | REGENERATED | #324 / 324-B |
 | CORPUS-PBL-004-006 | full_executable | #6, #151 | REGENERATE | #324 / 324-B |
@@ -241,11 +242,14 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | CORPUS-DEPO-007-008-V2 | full_executable | #335, #6, #33, #36 | REGENERATED | #324 / 324-B |
 | CORPUS-RESTART-010 | full_executable | #6 | BLOCKED | #324 / 324-D |
 | CORPUS-MASS-PROOF | full_executable | #6, #51 | REGENERATE | #324 / 324-A |
+| CORPUS-MASS-PROOF-V2 | full_executable | #324, #6, #51 | REGENERATED | #324 / 324-A |
 | CORPUS-SPECIES | input_definition | #51 | REGENERATE | #324 / 324-A |
+| CORPUS-SPECIES-V2 | input_definition | #324, #51 | REGENERATED | #324 / 324-A |
 | CORPUS-SYNTH-GRIB | analytical | #51 | ANALYTICAL_UNCHANGED | #324 / 324-A |
 | CORPUS-ETEX-MINI-013 | full_executable | #6, #52 | REQUIRES_CONTRACT | #324 / 324-C |
 | ETEX-OBS | observational | #44 | INDEPENDENT_REFERENCE_UNCHANGED | #324 / 324-C |
 | BENCH-EARLY-V2 | benchmark | #199, #225 | REGENERATE | #324 / 324-D |
+| BENCH-EARLY-V2-FP112 | benchmark | #324, #199, #225 | REGENERATED | #324 / 324-D |
 | BENCH-EARLY-HIST | benchmark | #199, #225 | HISTORICAL_ONLY | historical |
 | BENCH-LEGACY-HIST | benchmark | #46, #116 | HISTORICAL_ONLY | historical |
 | PHYS-SETTLING-035-V2 | direct_routine_oracle | #10, #35, #322 | REGENERATED | #322 / 322-B |
@@ -290,10 +294,10 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #324
 
-- **324-A** (in ticket): Deterministic corpus inputs and executable proofs. Families: CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, CORPUS-SYNTH-GRIB.
+- **324-A** (in ticket): Deterministic corpus inputs and executable proofs. Families: CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, CORPUS-SYNTH-GRIB, CORPUS-ADV-001-V2, CORPUS-MASS-PROOF-V2, CORPUS-SPECIES-V2.
 - **324-B** (child #335): Stochastic corpus cases after #323. Families: CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008, CORPUS-WIND-002-003-V2, CORPUS-PBL-004-006-V2, CORPUS-DEPO-007-008-V2.
 - **324-C** (in ticket): ETEX real-weather case and observations. Families: CORPUS-ETEX-MINI-013, ETEX-OBS.
-- **324-D** (in ticket): Benchmark workload and blocked restart. Families: BENCH-EARLY-V2, CORPUS-RESTART-010.
+- **324-D** (in ticket): Benchmark workload and blocked restart. Families: BENCH-EARLY-V2, BENCH-EARLY-V2-FP112, CORPUS-RESTART-010.
 
 #### #325
 

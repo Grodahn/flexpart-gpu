@@ -6102,9 +6102,7 @@
       "rationale": "Oracle output is produced by the pristine 11.1 executable at run time; inputs are normalized fixtures.",
       "artifacts": [
         "fixtures/corpus/cases/ADV-ANA-001.json",
-        "fixtures/corpus/fortran/ADV-ANA-001/",
-        "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
-        "fixtures/corpus/proofs/corpus-11.2-v1/"
+        "fixtures/corpus/fortran/ADV-ANA-001/"
       ],
       "producers": [
         "scripts/corpus/generate_fortran_fixtures.py",
@@ -6192,7 +6190,7 @@
         },
         {
           "path": "scripts/run-corpus.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_agent_tests.py",
@@ -6208,7 +6206,7 @@
         },
         {
           "path": "scripts/test_check_corpus_reference_11_2.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_ci_gate_report.py",
@@ -6216,7 +6214,7 @@
         },
         {
           "path": "scripts/test_oracle_run_manifest.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/bin/corpus-run.rs",
@@ -6248,19 +6246,15 @@
         },
         {
           "path": "src/validation/case/test_support.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/config_contract/release_spec.rs",
           "role": "active"
         },
         {
-          "path": "tests/meteorology_contract.rs",
-          "role": "active"
-        },
-        {
           "path": "scripts/write_oracle_run_manifest.py",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics.",
@@ -6278,6 +6272,254 @@
         "ADV-ANA-001"
       ],
       "successor_note": "Versioned successors and their original execution receipts are enumerated in docs/corpus-reference-11.2-v1.json. Historical evidence retains its original identity."
+    },
+    {
+      "id": "CORPUS-ADV-001-V2",
+      "title": "ADV-ANA-001 deterministic full-executable case (FLEXPART 11.2 successor ADV-ANA-001-FP112)",
+      "kind": "full_executable",
+      "origin_issues": [
+        324,
+        6,
+        49,
+        51
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Historical 11.1 case preserved. The registered successor changes only the case identity and execution profile; the pristine 11.2 original consumed the identical normalized inputs and synthetic GRIB.",
+      "artifacts": [
+        "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+        "fixtures/corpus/proofs/corpus-11.2-v1/"
+      ],
+      "producers": [
+        "scripts/run-corpus.sh",
+        "scripts/write_oracle_run_manifest.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json"
+      },
+      "original_execution": "scripts/run-corpus.sh oracle ADV-ANA-001-FP112 --reference target (single-thread 11.2 profile); native and decoded outputs, #53 receipt and build receipt retained in Git; shared directory in docs/corpus-reference-11.2-v1.json.",
+      "inputs": [
+        "fixtures/corpus/cases/ADV-ANA-001.json",
+        "fixtures/corpus/fortran/ADV-ANA-001/",
+        "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "reference/species-physics/species-024-inert-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine 11.2 build; FLEXPART_DATA_ROOT retained native outputs where the handoff names a shared directory"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/test_check_corpus_reference_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
+          "role": "active"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics; no oracle-vs-candidate parity gate is versioned (thresholds.json oracle_parity_note).",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 (#376) rebind the planned predecessor consumers; paired candidate scoring of the successor identity is owned by #379."
+      ],
+      "depends_on": [
+        "CORPUS-ADV-001",
+        "CORPUS-SYNTH-GRIB"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-ADV-001",
+      "planned_consumers": [
+        {
+          "path": "scripts/agent_tests.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/agent_validation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/benchmark_early.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/ci-gate-report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/compare_oracle_repeatability.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/decode_oracle_output.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/prove_forward_release_mass.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/stage_m1_wind_decision.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_compare_oracle_repeatability.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_input_equivalence.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_write_corpus_manifest_v1.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/test_distributional.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/test_invariants.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_agent_tests.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_agent_validation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_benchmark_early.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_check_corpus_reference_11_2.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_ci_gate_report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/document.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/manifest.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/meteorology.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/oracle.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/release.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/config_contract/release_spec.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/run-corpus.sh",
+          "binding": "path",
+          "effective_path": "scripts/run-corpus.sh",
+          "issue": 376
+        },
+        {
+          "path": "scripts/test_check_corpus_reference_11_2.py",
+          "binding": "path",
+          "effective_path": "scripts/test_check_corpus_reference_11_2.py",
+          "issue": 376
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
+          "binding": "path",
+          "effective_path": "scripts/test_oracle_run_manifest.py",
+          "issue": 376
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "binding": "path",
+          "effective_path": "scripts/write_oracle_run_manifest.py",
+          "issue": 376
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/test_support.rs",
+          "issue": 376
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "binding": "path",
+          "effective_path": "tests/meteorology_contract.rs",
+          "issue": 376
+        }
+      ],
+      "match_tokens": [
+        "ADV-ANA-001-FP112"
+      ]
     },
     {
       "id": "CORPUS-WIND-002-003",
@@ -7116,8 +7358,7 @@
       "classification": "REGENERATE",
       "rationale": "Legacy vs corrected init partoutput from the pristine 11.1 executable proves the kg release semantics.",
       "artifacts": [
-        "fixtures/corpus/proofs/forward-mass-v1/",
-        "fixtures/corpus/proofs/forward-mass-v2/"
+        "fixtures/corpus/proofs/forward-mass-v1/"
       ],
       "producers": [
         "scripts/corpus/prove_forward_release_mass.py"
@@ -7139,7 +7380,7 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact mass identity.",
@@ -7154,6 +7395,71 @@
       "successor_note": "Versioned successors and their original execution receipts are enumerated in docs/corpus-reference-11.2-v1.json. Historical evidence retains its original identity."
     },
     {
+      "id": "CORPUS-MASS-PROOF-V2",
+      "title": "Forward release-mass original executable proof (FLEXPART 11.2, forward-mass-v2)",
+      "kind": "full_executable",
+      "origin_issues": [
+        324,
+        6,
+        51
+      ],
+      "classification": "REGENERATED",
+      "rationale": "forward-mass-v1 preserved. The v2 proof replays both #259 controls on the qualified 11.2 executable and binds the FP112 #53 receipt by SHA-256.",
+      "artifacts": [
+        "fixtures/corpus/proofs/forward-mass-v2/"
+      ],
+      "producers": [
+        "scripts/corpus/prove_forward_release_mass.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json"
+      },
+      "original_execution": "Pristine 11.2 forward run (LDIRECT=1, IND_SOURCE=1) with init partoutput from the qualified ADV-ANA-001-FP112 run; corrected and legacy 1000x mass controls.",
+      "inputs": [
+        "fixtures/corpus/cases/ADV-ANA-001-FP112.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine 11.2 build; FLEXPART_DATA_ROOT retained native outputs where the handoff names a shared directory"
+      ],
+      "consumers": [
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact mass identity.",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 (#376) consume forward-mass-v2 in the planned predecessor consumers."
+      ],
+      "depends_on": [
+        "CORPUS-MASS-PROOF",
+        "CORPUS-ADV-001-V2"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-MASS-PROOF",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "tests/meteorology_contract.rs",
+          "binding": "path",
+          "effective_path": "tests/meteorology_contract.rs",
+          "issue": 376
+        }
+      ]
+    },
+    {
       "id": "CORPUS-SPECIES",
       "title": "Verbatim upstream SPECIES identities",
       "kind": "input_definition",
@@ -7163,7 +7469,9 @@
       "classification": "REGENERATE",
       "rationale": "Species identities record SHA-256 of 11.1 examples/*/SPECIES files.",
       "artifacts": [
-        "reference/species-physics/"
+        "reference/species-physics/species-024-inert-v1.json",
+        "reference/species-physics/species-040-dry-constant-v1.json",
+        "reference/species-physics/species-040-wet-aerosol-v1.json"
       ],
       "producers": [],
       "reference": {
@@ -7177,10 +7485,6 @@
       "consumers": [
         {
           "path": "scripts/corpus/generate_fortran_fixtures.py",
-          "role": "active"
-        },
-        {
-          "path": "scripts/write_oracle_run_manifest.py",
           "role": "active"
         },
         {
@@ -7201,6 +7505,71 @@
         "species-040-wet-aerosol-v1"
       ],
       "successor_note": "The 11.2 upstream source identity audit is reference/species-physics/flexpart-11.2-sources-v2.json; old physical contracts remain intact."
+    },
+    {
+      "id": "CORPUS-SPECIES-V2",
+      "title": "FLEXPART 11.2 upstream SPECIES source identities",
+      "kind": "input_definition",
+      "origin_issues": [
+        324,
+        51
+      ],
+      "classification": "REGENERATED",
+      "rationale": "v1 physical species contracts preserved. v2 records changed upstream bytes; no depositing species input is newly admitted.",
+      "artifacts": [
+        "reference/species-physics/flexpart-11.2-sources-v2.json"
+      ],
+      "producers": [],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/run_manifest.json"
+      },
+      "original_execution": "Pinned 11.2 upstream SPECIES bytes hashed; the qualified ADV-ANA-001-FP112 run accepted the retained historical SPECIES_024 input with inactive deposition.",
+      "inputs": [
+        "reference/species-physics/species-024-inert-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine 11.2 build; FLEXPART_DATA_ROOT retained native outputs where the handoff names a shared directory"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact byte identity.",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 (#376) bind the 11.2 source identities where consumers qualify 11.2 inputs; depositing-species admission stays with the stochastic #326 package."
+      ],
+      "depends_on": [
+        "CORPUS-SPECIES"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-SPECIES",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/release.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "binding": "path",
+          "effective_path": "scripts/write_oracle_run_manifest.py",
+          "issue": 376
+        }
+      ]
     },
     {
       "id": "CORPUS-SYNTH-GRIB",
@@ -7477,9 +7846,7 @@
       "rationale": "The active v2 workload times the 11.1 executable; a separately versioned 11.2 workload/receipt is required.",
       "artifacts": [
         "fixtures/benchmarks/early-11.1-v2.json",
-        "docs/benchmarks/early-11.1.md",
-        "fixtures/benchmarks/early-11.2-oracle-v1.json",
-        "fixtures/benchmarks/early-11.2-oracle-v1-receipts/"
+        "docs/benchmarks/early-11.1.md"
       ],
       "producers": [
         "scripts/benchmark_early.py"
@@ -7502,10 +7869,6 @@
         {
           "path": "src/bin/bench-canonical.rs",
           "role": "active"
-        },
-        {
-          "path": "tests/meteorology_contract.rs",
-          "role": "active"
         }
       ],
       "comparison_policy": "Methodology in docs/benchmarks/early-11.1.md; timing never implies correctness.",
@@ -7519,6 +7882,77 @@
         "early-11.1-v2.json"
       ],
       "successor_note": "Versioned successors and their original execution receipts are enumerated in docs/corpus-reference-11.2-v1.json. Historical evidence retains its original identity."
+    },
+    {
+      "id": "BENCH-EARLY-V2-FP112",
+      "title": "Early benchmark original-only FLEXPART 11.2 workload and receipts",
+      "kind": "benchmark",
+      "origin_issues": [
+        324,
+        199,
+        225
+      ],
+      "classification": "REGENERATED",
+      "rationale": "early-11.1-v2 series preserved. The 11.2 series is original-only; its timing is diagnostic and supports no correctness or speedup claim.",
+      "artifacts": [
+        "fixtures/benchmarks/early-11.2-oracle-v1.json",
+        "fixtures/benchmarks/early-11.2-oracle-v1-receipts/"
+      ],
+      "producers": [
+        "scripts/benchmark_early.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/benchmarks/early-11.2-oracle-v1-receipts/n100000-rep1/run_manifest.json"
+      },
+      "original_execution": "scripts/benchmark_early.py --oracle-only-target: five fresh processes for each of 100000 and 1000000 particles; native/decoded outputs under the shared root, compact receipts in Git.",
+      "inputs": [
+        "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "fixtures/benchmarks/early-11.1-v2.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine 11.2 build; FLEXPART_DATA_ROOT retained native outputs where the handoff names a shared directory"
+      ],
+      "consumers": [
+        {
+          "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Methodology in docs/benchmarks/early-11.1.md; timing never implies correctness; no paired speedup.",
+      "migration_owner": 324,
+      "obligations": [
+        "#326 (#376) bind the original-only workload integrity; any paired candidate timing series is a separate benchmark campaign."
+      ],
+      "depends_on": [
+        "BENCH-EARLY-V2",
+        "CORPUS-SYNTH-GRIB"
+      ],
+      "blockers": [],
+      "successor_of": "BENCH-EARLY-V2",
+      "planned_consumers": [
+        {
+          "path": "scripts/test_benchmark_early.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/bin/bench-canonical.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/meteorology_contract.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "tests/meteorology_contract.rs",
+          "binding": "path",
+          "effective_path": "tests/meteorology_contract.rs",
+          "issue": 376
+        }
+      ]
     },
     {
       "id": "BENCH-EARLY-HIST",
@@ -9057,7 +9491,10 @@
         "CORPUS-ADV-001",
         "CORPUS-MASS-PROOF",
         "CORPUS-SPECIES",
-        "CORPUS-SYNTH-GRIB"
+        "CORPUS-SYNTH-GRIB",
+        "CORPUS-ADV-001-V2",
+        "CORPUS-MASS-PROOF-V2",
+        "CORPUS-SPECIES-V2"
       ],
       "proof": "11.2 raw/decoded outputs and receipts for ADV-ANA-001; mass proof v2; species/GRIB acceptance proven."
     },
@@ -9095,6 +9532,7 @@
       "title": "Benchmark workload and blocked restart",
       "families": [
         "BENCH-EARLY-V2",
+        "BENCH-EARLY-V2-FP112",
         "CORPUS-RESTART-010"
       ],
       "proof": "Separately versioned 11.2 benchmark receipt; restart stays BLOCKED on the #364 admission decision."

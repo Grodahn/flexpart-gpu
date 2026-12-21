@@ -41,10 +41,15 @@
       "cases": [
         "ETEX-MINI-013"
       ],
-      "blocker": "#323 has no qualified 11.2 stochastic contract for the ETEX fresh run with a timed, vertically extended release; scripts/run-etex.sh fortran is also fixed to 11.1. Existing input-equivalence blocker remains.",
+      "blocker": "Unsupported original profile: the historical ETEX release is a timed window (1994-10-23 16:00 to 1994-10-24 03:40 UTC) with 5-15 m vertical extent at LSYNCTIME=900, which draws ran1 release positions interleaved with turbulence ran3 draws (11.2 initialise_mod.f90:150-270). The #323 instrument and the #335 admissions qualify only instantaneous zero-extent point releases; scripts/run-etex.sh resolves only reference/flexpart-11.1.json. The #52 input-equivalence blocker remains.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/ETEX-MINI-013.json": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
-      }
+      },
+      "owner_issues": [
+        362,
+        363
+      ],
+      "unsupported_path": "11.2 original stochastic seed admission (#362) and version-aware original-only ETEX execution (#363)."
     },
     {
       "id": "ETEX-OBS",
@@ -64,7 +69,7 @@
       "cases": [
         "RESTART-010"
       ],
-      "blocker": "#6/#324: no admitted candidate restart state serialization/continuation API or equivalent run.",
+      "blocker": "Not an admitted full-executable case: fixtures/corpus/corpus.json lists RESTART-010 as blocked, with no historical 11.1 original output, receipt or threshold to regenerate. Only IPIN=0 first-stage inputs exist; the IPIN=1/LOUTRESTART continuation, restart file contract and re-seeded RNG state (outside the #323 envelope) are undefined. Admission would add a new case outside #324. The missing candidate restart API only prevents a paired run.",
       "physical_input_sha256": {
         "fixtures/corpus/fortran/RESTART-010/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
         "fixtures/corpus/fortran/RESTART-010/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
@@ -76,7 +81,11 @@
         "fixtures/corpus/fortran/RESTART-010/RELEASES": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3",
         "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70",
         "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
-      }
+      },
+      "owner_issues": [
+        364
+      ],
+      "unsupported_path": "Admission decision for an original-only two-stage restart reference (#364); no candidate restart implementation."
     },
     {
       "id": "BENCH-EARLY-V2",
@@ -202,5 +211,31 @@
       "owner": 116,
       "reason": "Not in active #199/#225 early series."
     }
-  ]
+  ],
+  "completion": {
+    "status": "COMPLETE_WITH_BLOCKED",
+    "generated": [
+      "BENCH-EARLY-V2",
+      "CORPUS-ADV-001",
+      "CORPUS-DEPO-007-008",
+      "CORPUS-MASS-PROOF",
+      "CORPUS-PBL-004-006",
+      "CORPUS-SPECIES",
+      "CORPUS-WIND-002-003"
+    ],
+    "unchanged": [
+      "CORPUS-SYNTH-GRIB",
+      "ETEX-OBS"
+    ],
+    "blocked": {
+      "CORPUS-ETEX-MINI-013": [
+        362,
+        363
+      ],
+      "CORPUS-RESTART-010": [
+        364
+      ]
+    },
+    "consumer_rule": "#326 scores GENERATED families only against their listed original receipts and successors. BLOCKED families are recorded as BLOCKED with the named owner issues and never as PASS. UNCHANGED families keep their existing references. No paired verdict, threshold or input-equivalence result is established here."
+  }
 }

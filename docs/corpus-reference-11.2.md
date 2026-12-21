@@ -48,15 +48,56 @@ The handoff enumerates each blocked case and its historical input hashes.
 #335 has registered and generated all seven Wind/PBL/deposition
 successors under the #323 instrument. See the [case admission, original
 run receipts and #326 handoff](corpus-stochastic-11.2.md).
-ETEX-MINI-013 also consumes randomness,
-including a timed, vertically extended release.
-Its original execution profile requires a qualified #323 identity and a
-version-aware oracle-only ETEX runner. The existing #52 input-equivalence
-blocker remains. RESTART-010 has no admitted equivalent run.
+
+Two families remain BLOCKED. Each row names a separate open owner, so
+closing #324 does not leave an unsupported path without an owner. The
+checker rejects a blocked row that has no owner, that #324 owns itself,
+or whose owners differ from the inventory blockers.
+
+- **CORPUS-ETEX-MINI-013 (unsupported original profile).** The
+  historical release is a timed window from 1994-10-23 16:00 to
+  1994-10-24 03:40 UTC, 5-15 m above ground and run at LSYNCTIME=900.
+  In 11.2, `initialise_mod.f90:150-270` spreads the release over the sync
+  steps and draws the x, y, class and z positions with `ran1`. These
+  draws are interleaved with the turbulence `ran3` draws
+  (`advance_mod.f90:160`). The #323 qualification and the #335 admissions
+  cover only instantaneous, zero-extent point releases, so this profile
+  has unqualified RNG. Also, `scripts/run-etex.sh` resolves only
+  `reference/flexpart-11.1.json`. #362 owns the seed-instrument
+  admission (qualify or reject). #363 owns the version-aware original-only
+  runner and the `ETEX-MINI-013-FP112` successor. The #52
+  input-equivalence blocker remains.
+- **CORPUS-RESTART-010 (not an admitted case).** `fixtures/corpus/corpus.json`
+  lists RESTART-010 as blocked. No historical 11.1 original output, receipt
+  or threshold exists, so there is nothing to regenerate. The retained
+  inputs are only the IPIN=0 first stage. The IPIN=1/LOUTRESTART
+  continuation, the restart file contract and the re-seeded RNG state are
+  undefined; restart files carry no RNG state, and IPIN other than 0 is
+  outside the #323 envelope. Admitting the case would add a new case,
+  which the #324 stop rule excludes. The missing candidate restart API
+  only prevents a paired run. #364 owns the admission decision. No restart
+  implementation belongs to #324.
 
 The independent ETEX observation data and analytical synthetic GRIB profile
 remain unchanged. M1 belongs to #320, REPEAT-009 to #323, and the legacy
 unexecuted large workloads to #116.
+
+## Handoff to #326
+
+The `completion` block of the [handoff](corpus-reference-11.2-v1.json) is
+the finite #326 input list. The checker requires it to match the family
+states exactly.
+
+| State | Families | #326 treatment |
+| --- | --- | --- |
+| GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
+| UNCHANGED | CORPUS-SYNTH-GRIB, ETEX-OBS | Keep the existing analytical/independent references |
+| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363), CORPUS-RESTART-010 (#364) | Record as BLOCKED with these owners; never PASS |
+
+The outside-scope rows (M1 #320, REPEAT-009 #323, DECAY-011/CONV-012,
+#116 workloads) are listed with their owners. Benchmark timing is
+diagnostic and supports no speedup claim. This handoff establishes no
+paired verdict, threshold or input-equivalence result.
 
 ## Reproduction and integrity
 

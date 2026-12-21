@@ -54,6 +54,11 @@
         "issue": 333,
         "base_commit": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
         "change": "Added the REGENERATED successor families MET-SHH-118-V2, MET-INTW-186-V2 and MET-SFLUX-120-V2; refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 324,
+        "base_commit": "cefe672254f734617532fc1d9e9da86f45a3f0ea",
+        "change": "Reclassified CORPUS-ETEX-MINI-013 from REGENERATE to BLOCKED (#362, #363) and routed the CORPUS-RESTART-010 blocker to #364; no artifact added or removed."
       }
     ]
   },
@@ -6359,7 +6364,7 @@
         6
       ],
       "classification": "BLOCKED",
-      "rationale": "No candidate restart API; the oracle note cites 11.1 restart_mod.f90 and IPIN.",
+      "rationale": "Never an admitted full-executable case: no historical original output or receipt exists. The original-only restart continuation semantics are undefined and the candidate has no restart API.",
       "artifacts": [
         "fixtures/corpus/fortran/RESTART-010/"
       ],
@@ -6397,11 +6402,11 @@
       "comparison_policy": "None (blocked).",
       "migration_owner": 324,
       "obligations": [
-        "Keep blocked; refresh only the oracle capability note against 11.2 restart_mod when a candidate restart API exists."
+        "Keep BLOCKED; #364 decides admission. Any admitted generation is a separate follow-up."
       ],
       "depends_on": [],
       "blockers": [
-        "#324 candidate restart capability is missing"
+        "#364 admission decision for an original-only two-stage restart reference"
       ],
       "match_tokens": [
         "RESTART-010"
@@ -6575,8 +6580,8 @@
         6,
         52
       ],
-      "classification": "REGENERATE",
-      "rationale": "Oracle output is produced by pinned 11.1 on native ERA5 at run time.",
+      "classification": "BLOCKED",
+      "rationale": "Oracle output is produced by pinned 11.1 on native ERA5 at run time. The timed, vertically extended stochastic release is outside the #323-qualified 11.2 envelope and has no version-aware original-only runner.",
       "artifacts": [
         "fixtures/corpus/cases/ETEX-MINI-013.json",
         "fixtures/etex/mini/",
@@ -6700,12 +6705,15 @@
       "comparison_policy": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
       "migration_owner": 324,
       "obligations": [
-        "Regenerate the 11.2 oracle output and receipts; keep the input-equivalence blocker unless independently resolved."
+        "Keep BLOCKED until #362 admits the seed strategy and #363 generates ETEX-MINI-013-FP112; keep the input-equivalence blocker unless independently resolved."
       ],
       "depends_on": [
         "M1-SOURCE-ERA5"
       ],
-      "blockers": [],
+      "blockers": [
+        "#362 11.2 seed instrument not qualified for the timed, vertically extended ETEX release",
+        "#363 no version-aware original-only ETEX runner or 11.2 successor case"
+      ],
       "match_tokens": [
         "ETEX-MINI-013",
         "etex/mini",
@@ -8302,7 +8310,7 @@
         "CORPUS-ETEX-MINI-013",
         "ETEX-OBS"
       ],
-      "proof": "11.2 ETEX mini oracle receipts; observations unchanged."
+      "proof": "ETEX observations unchanged; ETEX mini original reference BLOCKED on #362 and #363."
     },
     {
       "id": "324-D",
@@ -8313,7 +8321,7 @@
         "BENCH-EARLY-V2",
         "CORPUS-RESTART-010"
       ],
-      "proof": "Separately versioned 11.2 benchmark receipt; restart stays BLOCKED."
+      "proof": "Separately versioned 11.2 benchmark receipt; restart stays BLOCKED on the #364 admission decision."
     },
     {
       "id": "326-A",

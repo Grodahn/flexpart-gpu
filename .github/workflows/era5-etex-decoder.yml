@@ -30,3 +30,9 @@ jobs:
         run: |
           cargo test --locked --features eccodes --lib io::era5_etex
           cargo test --locked --features eccodes --test era5_etex_decoder
+      - name: Re-test the decoder against the explicitly selected FLEXPART 11.2 omega decision (#365)
+        env:
+          FLEXPART_GPU_MET_A_REFERENCE: "11.2"
+        run: |
+          cargo test --locked --features eccodes --lib io::era5_etex
+          cargo test --locked --features eccodes --test era5_etex_decoder

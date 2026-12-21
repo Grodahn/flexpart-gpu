@@ -2298,6 +2298,146 @@
         },
         {
           "path": "src/gpu/accumulation.rs",
+          "role": "historical",
+          "via": "revision_constant"
+        },
+        {
+          "path": "src/gpu/horizontal.rs",
+          "role": "historical"
+        },
+        {
+          "path": "src/gpu/temporal.rs",
+          "role": "historical"
+        },
+        {
+          "path": "src/gpu/vertical/provenance.rs",
+          "role": "historical"
+        },
+        {
+          "path": "src/meteorology/vertical_sampling.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/accumulation_contract.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/horizontal_gpu.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/horizontal_interpolation.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/integration/vertical_sampling.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/interpolation_contract.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/meteorology_composition.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/meteorology_resident.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/temporal_gpu.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/temporal_interpolation.rs",
+          "role": "historical"
+        },
+        {
+          "path": "tests/vertical_gpu.rs",
+          "role": "historical"
+        }
+      ],
+      "comparison_policy": "Per-case absolute/relative tolerances inside contract-v1.json and the temporal scenario.",
+      "migration_owner": 321,
+      "obligations": [
+        "Rebuild the direct drivers against unmodified 11.2 objects (#318) and regenerate a versioned contract-v2 and temporal oracle scenario with raw/decoded outputs, executable and source hashes.",
+        "Keep case inputs identical; record per-case changes; do not alter tolerances.",
+        "Rebind HORIZONTAL/TEMPORAL/VERTICAL/PINNED_FLEXPART revision constants only in the consumer-adoption step (#326/#327)."
+      ],
+      "depends_on": [],
+      "blockers": [],
+      "match_tokens": [
+        "oracle-temporal-bilinear",
+        "direct_oracle_driver",
+        "oracle_column.f90"
+      ],
+      "successor_note": "11.2 successor MET-INTERP-071-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327."
+    },
+    {
+      "id": "MET-INTERP-071-V2",
+      "title": "FLEXPART 11.2 direct interpolation and vertical-column routine oracle (contract-v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        332,
+        71,
+        72,
+        74,
+        29,
+        30
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged #71 drivers and #30 vertical routine oracle were relinked against the qualified 11.2 objects and rerun on the unchanged case inputs. All eight #71 goldens and both #30 routine outputs equal 11.1; the 11.2 interpolation deltas (index/distance clamps, equal-memtime guard, nest test) are not reached by these cases.",
+      "artifacts": [
+        "fixtures/interpolation/contract-v2.json",
+        "fixtures/interpolation/contract-v2.provenance.json",
+        "fixtures/interpolation/contract-v2/",
+        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json",
+        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "scripts/interpolation/freeze_met_a_11_2.py",
+        "scripts/interpolation/derive_met_a_11_2.py",
+        "scripts/interpolation/direct_oracle.sh",
+        "scripts/interpolation/prepare_interpolation_fixtures.py",
+        "scripts/interpolation/relabel_met_a_11_2.py",
+        "scripts/vertical/build_direct_oracle.sh",
+        "scripts/vertical/write_direct_oracle_provenance.py",
+        "scripts/vertical/prepare_oracle_column.py",
+        "scripts/vertical/extract_real_etex_column.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/interpolation/contract-v2/run_manifest.json"
+      },
+      "original_execution": "scripts/oracle_routine_probe.py view/run with regenerate_met_a_11_2.sh: direct_interpolation_oracle and the #30 vertical routine oracle linked against the #318 objects; frozen by freeze_met_a_11_2.py with one #53 manifest per executable (contract-v2/ and contract-v2/vertical-column/). The temporal scenario is derived from the temporal-bilinear golden by derive_met_a_11_2.py.",
+      "inputs": [
+        "fixtures/vertical/synthetic-column-v1.json",
+        "fixtures/vertical/synthetic-omega-interface-v1.json",
+        "fixtures/meteorology/era5-etex-native-v1.json",
+        "fixtures/temporal/oracle-temporal-bilinear/"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/accumulation.rs",
           "role": "active",
           "via": "revision_constant"
         },
@@ -2359,81 +2499,6 @@
         },
         {
           "path": "tests/vertical_gpu.rs",
-          "role": "active"
-        }
-      ],
-      "comparison_policy": "Per-case absolute/relative tolerances inside contract-v1.json and the temporal scenario.",
-      "migration_owner": 321,
-      "obligations": [
-        "Rebuild the direct drivers against unmodified 11.2 objects (#318) and regenerate a versioned contract-v2 and temporal oracle scenario with raw/decoded outputs, executable and source hashes.",
-        "Keep case inputs identical; record per-case changes; do not alter tolerances.",
-        "Rebind HORIZONTAL/TEMPORAL/VERTICAL/PINNED_FLEXPART revision constants only in the consumer-adoption step (#326/#327)."
-      ],
-      "depends_on": [],
-      "blockers": [],
-      "match_tokens": [
-        "oracle-temporal-bilinear",
-        "direct_oracle_driver",
-        "oracle_column.f90"
-      ],
-      "successor_note": "11.2 successor MET-INTERP-071-V2 (#332); planned consumer rebinding is #326/#327."
-    },
-    {
-      "id": "MET-INTERP-071-V2",
-      "title": "FLEXPART 11.2 direct interpolation and vertical-column routine oracle (contract-v2)",
-      "kind": "direct_routine_oracle",
-      "origin_issues": [
-        332,
-        71,
-        72,
-        74,
-        29,
-        30
-      ],
-      "classification": "REGENERATED",
-      "rationale": "The unchanged #71 drivers and #30 vertical routine oracle were relinked against the qualified 11.2 objects and rerun on the unchanged case inputs. All eight #71 goldens and both #30 routine outputs equal 11.1; the 11.2 interpolation deltas (index/distance clamps, equal-memtime guard, nest test) are not reached by these cases.",
-      "artifacts": [
-        "fixtures/interpolation/contract-v2.json",
-        "fixtures/interpolation/contract-v2.provenance.json",
-        "fixtures/interpolation/contract-v2/",
-        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json",
-        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json"
-      ],
-      "producers": [
-        "scripts/oracle_routine_probe.py",
-        "scripts/interpolation/regenerate_met_a_11_2.sh",
-        "scripts/interpolation/freeze_met_a_11_2.py",
-        "scripts/interpolation/derive_met_a_11_2.py",
-        "scripts/interpolation/direct_oracle.sh",
-        "scripts/interpolation/prepare_interpolation_fixtures.py",
-        "scripts/interpolation/relabel_met_a_11_2.py",
-        "scripts/vertical/build_direct_oracle.sh",
-        "scripts/vertical/write_direct_oracle_provenance.py",
-        "scripts/vertical/prepare_oracle_column.py",
-        "scripts/vertical/extract_real_etex_column.py"
-      ],
-      "reference": {
-        "flexpart": "11.2",
-        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
-        "receipt": "fixtures/interpolation/contract-v2/run_manifest.json"
-      },
-      "original_execution": "scripts/oracle_routine_probe.py view/run with regenerate_met_a_11_2.sh: direct_interpolation_oracle and the #30 vertical routine oracle linked against the #318 objects; frozen by freeze_met_a_11_2.py with one #53 manifest per executable (contract-v2/ and contract-v2/vertical-column/). The temporal scenario is derived from the temporal-bilinear golden by derive_met_a_11_2.py.",
-      "inputs": [
-        "fixtures/vertical/synthetic-column-v1.json",
-        "fixtures/vertical/synthetic-omega-interface-v1.json",
-        "fixtures/meteorology/era5-etex-native-v1.json",
-        "fixtures/temporal/oracle-temporal-bilinear/"
-      ],
-      "external_prerequisites": [
-        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
-      ],
-      "consumers": [
-        {
-          "path": "scripts/interpolation/check_met_a_11_2.py",
-          "role": "active"
-        },
-        {
-          "path": "scripts/interpolation/test_met_a_11_2.py",
           "role": "active"
         }
       ],
@@ -2556,6 +2621,104 @@
           "path": "tests/vertical_gpu.rs",
           "action": "rebind_artifact"
         }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "src/gpu/accumulation.rs",
+          "binding": "revision_constant",
+          "effective_path": "src/gpu/accumulation.rs",
+          "issue": 365
+        },
+        {
+          "path": "src/gpu/horizontal.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/horizontal.rs",
+          "issue": 365
+        },
+        {
+          "path": "src/gpu/temporal.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/temporal.rs",
+          "issue": 365
+        },
+        {
+          "path": "src/gpu/vertical/provenance.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/vertical/provenance.rs",
+          "issue": 365
+        },
+        {
+          "path": "src/meteorology/vertical_sampling.rs",
+          "binding": "path",
+          "effective_path": "src/meteorology/vertical_sampling.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/accumulation_contract.rs",
+          "binding": "path",
+          "effective_path": "tests/accumulation_contract.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/horizontal_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/horizontal_gpu.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/horizontal_interpolation.rs",
+          "binding": "path",
+          "effective_path": "tests/horizontal_interpolation.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/integration/vertical_sampling.rs",
+          "binding": "path",
+          "effective_path": "tests/integration/vertical_sampling.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/interpolation_contract.rs",
+          "binding": "path",
+          "effective_path": "tests/interpolation_contract.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/meteorology_composition.rs",
+          "binding": "path",
+          "effective_path": "tests/meteorology_composition.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/meteorology_resident.rs",
+          "binding": "path",
+          "effective_path": "tests/meteorology_resident.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "binding": "path",
+          "effective_path": "tests/precipitation_member_mapping.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/temporal_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/temporal_gpu.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/temporal_interpolation.rs",
+          "binding": "path",
+          "effective_path": "tests/temporal_interpolation.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/vertical_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/vertical_gpu.rs",
+          "issue": 365
+        }
       ]
     },
     {
@@ -2583,15 +2746,15 @@
       "consumers": [
         {
           "path": "tests/accumulation_contract.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/accumulation_gpu.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/precipitation_member_mapping.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/check_met_a_11_2.py",
@@ -2607,7 +2770,8 @@
         "MET-INTERP-071"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor MET-ACC-075-V2 (#332)."
+      "successor_note": "11.2 successor MET-ACC-075-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327.",
+      "no_active_consumer_reason": "All active consumers adopted MET-ACC-075-V2 in #365 behind the explicit FLEXPART_GPU_MET_A_REFERENCE selection; contract-v1.json remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
     },
     {
       "id": "MET-ACC-075-V2",
@@ -2642,6 +2806,18 @@
         {
           "path": "scripts/interpolation/freeze_met_a_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "tests/accumulation_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/accumulation_gpu.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "tolerance_relative inside the fixture (unchanged).",
@@ -2666,6 +2842,26 @@
         {
           "path": "tests/precipitation_member_mapping.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "tests/accumulation_contract.rs",
+          "binding": "path",
+          "effective_path": "tests/accumulation_contract.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/accumulation_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/accumulation_gpu.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "binding": "path",
+          "effective_path": "tests/precipitation_member_mapping.rs",
+          "issue": 365
         }
       ]
     },
@@ -2712,27 +2908,27 @@
         },
         {
           "path": "src/gpu/vertical/provenance.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/meteorology/vertical_sampling.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/integration/vertical_sampling.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/meteorology_composition.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/vertical_gpu.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/w_production_oracle.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/check_met_a_11_2.py",
@@ -2746,7 +2942,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-WPROD-080-V2 (#332)."
+      "successor_note": "11.2 successor MET-WPROD-080-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327."
     },
     {
       "id": "MET-WPROD-080-V2",
@@ -2785,6 +2981,30 @@
       "consumers": [
         {
           "path": "scripts/interpolation/check_met_a_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/vertical/provenance.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/meteorology/vertical_sampling.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/integration/vertical_sampling.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/meteorology_composition.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/vertical_gpu.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/w_production_oracle.rs",
           "role": "active"
         }
       ],
@@ -2835,6 +3055,44 @@
           "path": "tests/w_production_oracle.rs",
           "action": "rebind_artifact"
         }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "src/gpu/vertical/provenance.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/vertical/provenance.rs",
+          "issue": 365
+        },
+        {
+          "path": "src/meteorology/vertical_sampling.rs",
+          "binding": "path",
+          "effective_path": "src/meteorology/vertical_sampling.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/integration/vertical_sampling.rs",
+          "binding": "path",
+          "effective_path": "tests/integration/vertical_sampling.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/meteorology_composition.rs",
+          "binding": "path",
+          "effective_path": "tests/meteorology_composition.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/vertical_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/vertical_gpu.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/w_production_oracle.rs",
+          "binding": "path",
+          "effective_path": "tests/w_production_oracle.rs",
+          "issue": 365
+        }
       ]
     },
     {
@@ -2863,11 +3121,11 @@
       "consumers": [
         {
           "path": "src/io/era5_etex/native.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/era5_etex_decoder.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/check_met_a_11_2.py",
@@ -2881,7 +3139,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-ERA5-OMEGA-257-V2 (#332)."
+      "successor_note": "11.2 successor MET-ERA5-OMEGA-257-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327.",
+      "no_active_consumer_reason": "All active consumers adopted MET-ERA5-OMEGA-257-V2 in #365 behind the explicit FLEXPART_GPU_MET_A_REFERENCE selection; the v1 artifacts remain the byte-identical historical 11.1 replay and the unset-selection default until #327."
     },
     {
       "id": "MET-ERA5-OMEGA-257-V2",
@@ -2926,6 +3185,14 @@
         {
           "path": "scripts/interpolation/test_met_a_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "src/io/era5_etex/native.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/era5_etex_decoder.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact source-line crosswalk and exact dispatch slot; no numerical policy.",
@@ -2946,6 +3213,20 @@
         {
           "path": "tests/era5_etex_decoder.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "src/io/era5_etex/native.rs",
+          "binding": "path",
+          "effective_path": "src/io/era5_etex/native.rs",
+          "issue": 365
+        },
+        {
+          "path": "tests/era5_etex_decoder.rs",
+          "binding": "path",
+          "effective_path": "tests/era5_etex_decoder.rs",
+          "issue": 365
         }
       ]
     },

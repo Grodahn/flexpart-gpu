@@ -163,11 +163,31 @@ fn flexpart_temporal_value(itime: f64, time1: f64, time2: f64) -> f64 {
     (time1 * (3600.0 - itime) + time2 * itime) / 3600.0
 }
 
+/// Explicit #365 MET-A reference selection; invalid values fail the test.
+fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
+    flexpart_gpu::reference::met_a::MetAReference::from_env()
+        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
+}
+
+fn selected_contract_source() -> &'static str {
+    selected_reference().select(
+        include_str!("../fixtures/interpolation/contract-v1.json"),
+        include_str!("../fixtures/interpolation/contract-v2.json"),
+    )
+}
+
+/// `oracle-temporal-bilinear-scenario.json` (11.1) or its #332 v2 successor.
+fn selected_scenario_name() -> &'static str {
+    selected_reference().select(
+        "oracle-temporal-bilinear-scenario.json",
+        "oracle-temporal-bilinear-v2-scenario.json",
+    )
+}
+
 #[test]
 fn test_temporal_candidate_matches_frozen_oracle() {
     let contract: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json"))
-            .expect("parse interpolation contract");
+        serde_json::from_str(selected_contract_source()).expect("parse interpolation contract");
     let temporal = contract["cases"]
         .as_array()
         .expect("cases")
@@ -237,8 +257,7 @@ fn test_temporal_candidate_matches_frozen_oracle() {
 #[test]
 fn test_temporal_scenario_fixture_matches_the_frozen_contract() {
     let contract: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json"))
-            .expect("parse interpolation contract");
+        serde_json::from_str(selected_contract_source()).expect("parse interpolation contract");
     let oracle_goldens: Vec<f64> = contract["cases"]
         .as_array()
         .expect("cases")
@@ -251,8 +270,9 @@ fn test_temporal_scenario_fixture_matches_the_frozen_contract() {
         .map(|query| as_f64(&query["VALUE"][0]))
         .collect();
 
-    let scenario: Value = serde_json::from_str(include_str!(
-        "../fixtures/temporal/oracle-temporal-bilinear-scenario.json"
+    let scenario: Value = serde_json::from_str(selected_reference().select(
+        include_str!("../fixtures/temporal/oracle-temporal-bilinear-scenario.json"),
+        include_str!("../fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json"),
     ))
     .expect("parse oracle scenario");
     let scenario_queries = scenario["queries"].as_array().expect("scenario queries");
@@ -808,10 +828,7 @@ fn test_temporal_report_binary_produces_machine_readable_reports() {
     use std::process::Command;
 
     let output_dir = tempfile::tempdir().expect("temporary output dir");
-    for scenario in [
-        "oracle-temporal-bilinear-scenario.json",
-        "synthetic-linear-scenario.json",
-    ] {
+    for scenario in [selected_scenario_name(), "synthetic-linear-scenario.json"] {
         let input = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("fixtures")
             .join("temporal")
@@ -842,7 +859,7 @@ fn test_temporal_report_binary_produces_machine_readable_reports() {
     let source_path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures")
         .join("temporal")
-        .join("oracle-temporal-bilinear-scenario.json");
+        .join(selected_scenario_name());
     let mut unsupported: Value =
         serde_json::from_str(&std::fs::read_to_string(&source_path).expect("read source scenario"))
             .expect("parse source scenario");

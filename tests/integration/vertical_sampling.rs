@@ -24,6 +24,12 @@ use flexpart_gpu::meteorology::{
 };
 use serde::Serialize;
 
+/// Explicit #365 MET-A reference selection; invalid values fail the test.
+fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
+    flexpart_gpu::reference::met_a::MetAReference::from_env()
+        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
+}
+
 fn instant() -> FieldTime {
     FieldTime {
         calendar: Calendar::Gregorian,
@@ -477,8 +483,9 @@ fn interface_vertical_motion_matches_issue_80_oracle_and_writes_report() {
     let geometry = reconstruct_vertical_geometry_with_motion(&snapshot, &motion)
         .expect("#30 runtime geometry and motion");
     let runtime = geometry.runtime_view().expect("runtime view");
-    let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../fixtures/interpolation/w-production-oracle-v1.json"
+    let oracle: serde_json::Value = serde_json::from_str(selected_reference().select(
+        include_str!("../../fixtures/interpolation/w-production-oracle-v1.json"),
+        include_str!("../../fixtures/interpolation/w-production-oracle-v2.json"),
     ))
     .expect("#80 report must parse");
     assert_eq!(oracle["conclusion"], "not_equivalent");
@@ -572,7 +579,10 @@ fn interface_vertical_motion_matches_issue_80_oracle_and_writes_report() {
         "schema": {"id": "flexpart-gpu.vertical-interface-sampling-report", "version": 1},
         "issue": 73,
         "oracle_issue": 80,
-        "oracle_artifact": "fixtures/interpolation/w-production-oracle-v1.json",
+        "oracle_artifact": selected_reference().select(
+            "fixtures/interpolation/w-production-oracle-v1.json",
+            "fixtures/interpolation/w-production-oracle-v2.json",
+        ),
         "runtime_boundary": "VerticalTransformResult::runtime_view()/VerticalRuntimeView (#30)",
         "production_path": "runtime interface omega*pinmconv -> shared model height grid -> particle-height sample",
         "direct_interface_interpolation": "REJECTED_NOT_EQUIVALENT",
@@ -626,7 +636,10 @@ fn write_report(
     let path = dir.join(format!("{case_id}.json"));
     let report = serde_json::json!({
         "case": case_id,
-        "oracle_contract": "fixtures/interpolation/contract-v1.json",
+        "oracle_contract": selected_reference().select(
+            "fixtures/interpolation/contract-v1.json",
+            "fixtures/interpolation/contract-v2.json",
+        ),
         "runtime_boundary": "VerticalTransformResult::runtime_view()/VerticalRuntimeView (#30)",
         "implementation": "src/meteorology/vertical_sampling.rs::sample_vertical (#73)",
         "source_order": "canonical_storage_order_as_consumed_via_runtime_view",

@@ -14,6 +14,8 @@ use flexpart_gpu::gpu::{
     GpuCalculationEvidence, GpuCalculationPath, GpuCandidateEvidence, GpuEvidenceError,
     GpuEvidenceSchema, GpuExecutionEvidence, GpuExecutionStatus, GpuTemporalError,
     PinnedOracleEvidence, TemporalInterpolationKernel, TEMPORAL_GPU_REPORT_SCHEMA_ID,
+    TEMPORAL_ORACLE_IMPLEMENTATION_ID, TEMPORAL_ORACLE_REVISION,
+    TEMPORAL_TARGET_ORACLE_IMPLEMENTATION_ID, TEMPORAL_TARGET_ORACLE_REVISION,
 };
 use flexpart_gpu::meteorology::{
     temporal::{
@@ -159,6 +161,19 @@ fn candidate_revision() -> String {
         .expect("Git revision must be UTF-8")
         .trim()
         .to_string()
+}
+
+/// Explicit #365 MET-A reference selection; invalid values fail the test.
+fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
+    flexpart_gpu::reference::met_a::MetAReference::from_env()
+        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
+}
+
+fn selected_contract_source() -> &'static str {
+    selected_reference().select(
+        include_str!("../fixtures/interpolation/contract-v1.json"),
+        include_str!("../fixtures/interpolation/contract-v2.json"),
+    )
 }
 
 fn pinned_oracle_queries() -> Vec<OracleQuery> {
@@ -512,8 +527,7 @@ fn test_gpu_vs_oracle_parity() {
     let refs: Vec<&Snapshot> = snapshots.iter().collect();
 
     let contract: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json"))
-            .expect("parse interpolation contract");
+        serde_json::from_str(selected_contract_source()).expect("parse interpolation contract");
     let temporal = contract["cases"]
         .as_array()
         .expect("cases")
@@ -700,6 +714,24 @@ fn test_gpu_evidence_fails_closed_on_contradiction() {
         .comparison
         .max_absolute_error = Some(0.25);
     assert!(contradictory_comparison.validate().is_err());
+
+    // #365 negative control: the other MET-A release identity must fail closed.
+    let mut mixed_release = report.rows[0].clone();
+    let oracle = mixed_release
+        .gpu_evidence
+        .oracle
+        .as_mut()
+        .expect("oracle identity");
+    let (implementation, revision) = selected_reference().select(
+        (
+            TEMPORAL_TARGET_ORACLE_IMPLEMENTATION_ID,
+            TEMPORAL_TARGET_ORACLE_REVISION,
+        ),
+        (TEMPORAL_ORACLE_IMPLEMENTATION_ID, TEMPORAL_ORACLE_REVISION),
+    );
+    oracle.implementation_id = implementation.to_string();
+    oracle.revision = revision.to_string();
+    assert!(mixed_release.validate().is_err());
 
     let original_revision = report.rows[1].gpu_evidence.candidate.revision.clone();
     report.rows[1].gpu_evidence.candidate.revision =

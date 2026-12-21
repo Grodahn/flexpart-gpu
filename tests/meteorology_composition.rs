@@ -82,10 +82,19 @@ fn surface_field(
     field
 }
 
+/// Explicit #365 MET-A reference selection; invalid values fail the test.
+fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
+    flexpart_gpu::reference::met_a::MetAReference::from_env()
+        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
+}
+
 fn horizontal_values() -> Vec<f32> {
     // Reuse the #71 pinned horizontal field, rather than another interpolation oracle.
-    let contract: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json")).unwrap();
+    let contract: Value = serde_json::from_str(selected_reference().select(
+        include_str!("../fixtures/interpolation/contract-v1.json"),
+        include_str!("../fixtures/interpolation/contract-v2.json"),
+    ))
+    .unwrap();
     let case = contract["cases"]
         .as_array()
         .unwrap()
@@ -615,8 +624,9 @@ fn test_meteorology_field_specific_composition_device_handoff() {
         ],
     )
     .unwrap();
-    let w_oracle: Value = serde_json::from_str(include_str!(
-        "../fixtures/interpolation/w-production-oracle-v1.json"
+    let w_oracle: Value = serde_json::from_str(selected_reference().select(
+        include_str!("../fixtures/interpolation/w-production-oracle-v1.json"),
+        include_str!("../fixtures/interpolation/w-production-oracle-v2.json"),
     ))
     .unwrap();
     let wquery = &w_oracle["synthetic_case"]["queries"][1];

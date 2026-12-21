@@ -70,6 +70,7 @@ class MetCReferenceTest(unittest.TestCase):
              "decoded evidence binding"),
         ]
         for name, change, message in cases:
+            self.tearDown()
             self.setUp()
             self.mutate(name, change)
             with self.assertRaisesRegex(ref.SelectionError, message):

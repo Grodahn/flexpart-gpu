@@ -33,7 +33,7 @@
       }
     ],
     "tracked_scope_files": 1011,
-    "tracked_scope_sha256": "3bcbcc4b8855b621af1ef90382a76c2f4222ca28aa5d8cee428ed4274af194cc",
+    "tracked_scope_sha256": "3dd30c55540b8720da900370993b1258eaf5a05906914fa9d4ec71fd3526811e",
     "amendments": [
       {
         "issue": 322,
@@ -54,6 +54,11 @@
         "issue": 333,
         "base_commit": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
         "change": "Added the REGENERATED successor families MET-SHH-118-V2, MET-INTW-186-V2 and MET-SFLUX-120-V2; refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 321,
+        "base_commit": "cefe672254f734617532fc1d9e9da86f45a3f0ea",
+        "change": "Completed 321-D: reviewed the ten ICON-EU/IFS Open provider families against the 11.2 source (obligations now point to docs/meteorology-reference-11.2-v1.json), named the FLEXPART consumer families of ICON-AUDIT-230 and ICON-VERT-231 and added MET-CP-211 to ICON-PRECIP-232 and IFS-OPEN-238; updated docs/research/flexpart-11.2-meteorology-321.md and refreshed the scope receipt for exactly that file."
       }
     ]
   },
@@ -4210,11 +4215,14 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; erratum: the W level zeroed by readwind_ecmwf is the model top, not the surface. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
-      "flexpart_consumer_families": []
+      "flexpart_consumer_families": [
+        "MET-WPROD-080",
+        "MET-ERA5-OMEGA-257"
+      ]
     },
     {
       "id": "ICON-VERT-231",
@@ -4270,11 +4278,14 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; all cited height/wzlev/phconv anchors are text-identical. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
-      "flexpart_consumer_families": []
+      "flexpart_consumer_families": [
+        "MET-INTERP-071",
+        "MET-SHH-118"
+      ]
     },
     {
       "id": "ICON-PRECIP-232",
@@ -4310,12 +4321,13 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; the removed 11.2 GRIB2 CP divisor does not apply to ICON amounts, and any prepared GRIB2 CP route waits for #346. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
       "flexpart_consumer_families": [
-        "MET-PRECIP-MAP-202"
+        "MET-PRECIP-MAP-202",
+        "MET-CP-211"
       ]
     },
     {
@@ -4364,7 +4376,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; the flux GRIB2 mapping moved unchanged into grib2_to_grib1_param. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
@@ -4401,7 +4413,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; same zeroed-W-level erratum as ICON-AUDIT-230. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
@@ -4440,7 +4452,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; its 11.1 legacy-sampler control stays 11.1 evidence. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
@@ -4484,7 +4496,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; 11.2 still stops on unknown GRIB centres; two plume_mod citations are not locatable (erratum). No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
@@ -4531,7 +4543,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; point-value reading and the ssr clip are text-identical. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
@@ -4582,7 +4594,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; no FLEXPART anchor is cited. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
@@ -4628,12 +4640,13 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration. Re-review the cited FLEXPART consumer rows only after the listed FLEXPART-side families regenerate; reopen the decision if a consumer semantic changed."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; 11.2 identifies IFS Open CP by paramId 143 and then stops for missing LSP, so the NO_GO fails closed. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],
       "flexpart_consumer_families": [
-        "MET-ERA5-OMEGA-257"
+        "MET-ERA5-OMEGA-257",
+        "MET-CP-211"
       ]
     },
     {
@@ -8211,7 +8224,7 @@
         "ICON-CDO-302",
         "IFS-OPEN-238"
       ],
-      "proof": "Per-decision note confirming or reopening cited FLEXPART consumer rows after their families regenerate; no provider re-retrieval."
+      "proof": "Per-decision 11.2 source-anchor review in docs/meteorology-reference-11.2-v1.json (provider_review), locked by scripts/check_meteorology_reference_11_2.py; no provider re-retrieval."
     },
     {
       "id": "322-A",

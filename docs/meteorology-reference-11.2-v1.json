@@ -1,0 +1,1705 @@
+{
+ "schema": "flexpart-gpu.meteorology-reference-handoff.v1",
+ "issue": 321,
+ "parent": 316,
+ "consumer_issue": 326,
+ "reference": "11.2",
+ "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+ "inventory": "docs/reference-inventory-v1.json",
+ "evidence_level": "Original-routine fixtures (#332, #333, #334) and original-source review (321-D). No GPU execution, no candidate comparison and no parity claim.",
+ "identity_rules": {
+  "git_blob": "Artifact and pin identities are git blob ids (git hash-object), so they do not depend on the checkout's line-ending conversion.",
+  "anchor_sha256": "SHA-256 of the cited source lines joined with LF plus a final LF, read from the git blob src/<file> at the pinned commit.",
+  "flexpart_commits": {
+   "11.1": "c70586c2b7f5258850705325881c61f557ea9bd8",
+   "11.2": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  }
+ },
+ "families": [
+  {
+   "id": "MET-INTERP-071",
+   "inventory_classification": "REGENERATE",
+   "package": "321-A",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-INTERP-071-V2"
+   ]
+  },
+  {
+   "id": "MET-INTERP-071-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-A",
+   "status": "REGENERATED",
+   "predecessor": "MET-INTERP-071",
+   "child_issue": 332,
+   "receipt": "fixtures/interpolation/contract-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/interpolation/contract-v2.json": "667c79bd46cafa16ae2c30327835e3d9fa56adcb",
+    "fixtures/interpolation/contract-v2.provenance.json": "f6fb1fb4e9a5f85e2eb5165e60a5c325fb6aa0b4",
+    "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json": "e6e4e342117ff53ac1001b2c8cc43800ae127f84",
+    "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json": "095efae73477164adb74c6710430d9ba21df76bb"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 18,
+    "rebuild_on_target": 8,
+    "rebind_revision_constant": 1
+   },
+   "receipt_git_blob": "89824150b486bd6495d61afd1db0d5ab0477cc6e"
+  },
+  {
+   "id": "MET-ACC-075",
+   "inventory_classification": "REGENERATE",
+   "package": "321-A",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-ACC-075-V2"
+   ]
+  },
+  {
+   "id": "MET-ACC-075-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-A",
+   "status": "REGENERATED",
+   "predecessor": "MET-ACC-075",
+   "child_issue": 332,
+   "receipt": "fixtures/interpolation/contract-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/accumulation/contract-v2.json": "868a4aaaea197832fbce8d516eccc08dc268fa5e",
+    "fixtures/accumulation/contract-v2.provenance.json": "0dc1ac3de5bdd9120935a9568bbc7e6dd8fe95ec"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 3
+   },
+   "receipt_git_blob": "89824150b486bd6495d61afd1db0d5ab0477cc6e"
+  },
+  {
+   "id": "MET-WPROD-080",
+   "inventory_classification": "REGENERATE",
+   "package": "321-A",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-WPROD-080-V2"
+   ]
+  },
+  {
+   "id": "MET-WPROD-080-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-A",
+   "status": "REGENERATED",
+   "predecessor": "MET-WPROD-080",
+   "child_issue": 332,
+   "receipt": "fixtures/interpolation/w-production-oracle-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/interpolation/w-production-oracle-v2.json": "4ab318e6f2017c560d309c877f99deb91a6f3b45"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 9
+   },
+   "receipt_git_blob": "5274506fd496034761f600aa3891c423988b4649"
+  },
+  {
+   "id": "MET-ERA5-OMEGA-257",
+   "inventory_classification": "REGENERATE",
+   "package": "321-A",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-ERA5-OMEGA-257-V2"
+   ]
+  },
+  {
+   "id": "MET-ERA5-OMEGA-257-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-A",
+   "status": "REGENERATED",
+   "predecessor": "MET-ERA5-OMEGA-257",
+   "child_issue": 332,
+   "receipt": "fixtures/meteorology/era5-etex-native-omega-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/meteorology/era5-etex-native-omega-v2.decision.json": "276de8e7291d459b96fa69727faadec04074d515"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 2
+   },
+   "receipt_git_blob": "a9f8d2da8ec15c9c71ea7ec05ee3e81655cba6bb"
+  },
+  {
+   "id": "MET-ERA5-NATIVE-237",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-A",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/etex/native-mini/request.json": "b11a86fb87b17cb6e6865c25f262ef94031b347a"
+   },
+   "flexpart_consumer_families": [
+    "MET-ERA5-OMEGA-257",
+    "MET-INTERP-071",
+    "MET-WPROD-080"
+   ],
+   "confirmation": "package 321-A"
+  },
+  {
+   "id": "VERT-CALC-ETADOT",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-A",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "reference/flex-extract.json": "4e90b67fdc7ea9c41888a5703563fd24462706c8"
+   },
+   "flexpart_consumer_families": [
+    "MET-ERA5-OMEGA-257",
+    "M1-ETAW-264"
+   ],
+   "confirmation": "package 321-A"
+  },
+  {
+   "id": "MET-SHH-118",
+   "inventory_classification": "REGENERATE",
+   "package": "321-B",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-SHH-118-V2"
+   ]
+  },
+  {
+   "id": "MET-SHH-118-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-B",
+   "status": "REGENERATED",
+   "predecessor": "MET-SHH-118",
+   "child_issue": 333,
+   "receipt": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+   "artifacts": {},
+   "planned_consumers": {
+    "rebind_artifact": 13
+   },
+   "receipt_git_blob": "c7541cf30dbcebb79d1dce3970999fec376f9b4d"
+  },
+  {
+   "id": "MET-INTW-186",
+   "inventory_classification": "REGENERATE",
+   "package": "321-B",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-INTW-186-V2"
+   ]
+  },
+  {
+   "id": "MET-INTW-186-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-B",
+   "status": "REGENERATED",
+   "predecessor": "MET-INTW-186",
+   "child_issue": 333,
+   "receipt": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+   "artifacts": {},
+   "planned_consumers": {
+    "rebind_artifact": 4,
+    "rebuild_on_target": 1
+   },
+   "receipt_git_blob": "64cd74b45970ec9b16862913e5f3de37958e55f4"
+  },
+  {
+   "id": "MET-SFLUX-120",
+   "inventory_classification": "REGENERATE",
+   "package": "321-B",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-SFLUX-120-V2"
+   ]
+  },
+  {
+   "id": "MET-SFLUX-120-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-B",
+   "status": "REGENERATED",
+   "predecessor": "MET-SFLUX-120",
+   "child_issue": 333,
+   "receipt": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+   "artifacts": {},
+   "planned_consumers": {
+    "rebind_artifact": 4
+   },
+   "receipt_git_blob": "a43c3e798038915bc4f80bbeed948972c5887654"
+  },
+  {
+   "id": "MET-PRECIP-MAP-202",
+   "inventory_classification": "REGENERATE",
+   "package": "321-C",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-PRECIP-MAP-202-V2"
+   ]
+  },
+  {
+   "id": "MET-PRECIP-MAP-202-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-C",
+   "status": "REGENERATED",
+   "predecessor": "MET-PRECIP-MAP-202",
+   "child_issue": 334,
+   "receipt": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json": "910bd3d49dde9ebf8e2d9ca20b757e9190a92e67",
+    "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json": "13f0ff8fd30cb869a550ef7a611c0ef0adc7075f"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 4
+   },
+   "receipt_git_blob": "3acb379553e2e5c53281233091236a53c0cc1e13"
+  },
+  {
+   "id": "MET-DARAIN-207",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-C",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "reference/flex-extract.json": "4e90b67fdc7ea9c41888a5703563fd24462706c8"
+   },
+   "flexpart_consumer_families": [
+    "MET-PRECIP-MAP-202",
+    "MET-PRECIP-TIME-119",
+    "MET-PRECIP-MAP-202-V2",
+    "MET-PRECIP-TIME-119-V2"
+   ],
+   "confirmation": "package 321-C"
+  },
+  {
+   "id": "MET-PRECIP-TIME-119",
+   "inventory_classification": "REGENERATE",
+   "package": "321-C",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-PRECIP-TIME-119-V2"
+   ]
+  },
+  {
+   "id": "MET-PRECIP-TIME-119-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-C",
+   "status": "REGENERATED",
+   "predecessor": "MET-PRECIP-TIME-119",
+   "child_issue": 334,
+   "receipt": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/interpolation/precipitation-temporal-v2.json": "bff5cc9fc85e575562def6c26df7371d7cfb9f92"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 3
+   },
+   "receipt_git_blob": "e03ac2751d515ff297c6792d8d52a4a1f2e738c4"
+  },
+  {
+   "id": "MET-CP-211",
+   "inventory_classification": "REQUIRES_CONTRACT",
+   "package": "321-C",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-CP-211-V2"
+   ],
+   "blockers": [
+    "#346 admission of flex_extract GRIB2 CP under 11.2 (decided by #334 in MET-CP-211-V2)"
+   ]
+  },
+  {
+   "id": "MET-CP-211-V2",
+   "inventory_classification": "REGENERATED",
+   "package": "321-C",
+   "status": "REGENERATED",
+   "predecessor": "MET-CP-211",
+   "child_issue": 334,
+   "receipt": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+   "artifacts": {
+    "fixtures/accumulation/grib2-cp-units-v2.json": "2cc4d92e009a3eb1b70966dacc15cf6a214fc014",
+    "fixtures/accumulation/grib2-cp-units-evidence-v2.json": "0e70ed76d16b4fe76d874fa9cbb4c1eae9c41ee9"
+   },
+   "planned_consumers": {
+    "rebind_artifact": 1
+   },
+   "receipt_git_blob": "af816dd8d3a41a3ae518c398a5c96cdb5e6aff26",
+   "admission": {
+    "decision": "fixtures/accumulation/grib2-cp-units-v2.json",
+    "class": "fe712-grib2-eccodes-2.24.2",
+    "verdict": "INCORRECT_AS_PREPARED",
+    "admission_11_2": "BLOCKED",
+    "blocked_by": "#346",
+    "units_11_2": "Stored unscaled: CP = 1000 x the prepared mm/h; LSP and GRIB1 unchanged"
+   }
+  },
+  {
+   "id": "MET-RRINT-212",
+   "inventory_classification": "BLOCKED",
+   "package": "321-C",
+   "status": "BLOCKED",
+   "blockers": [
+    "#212"
+   ]
+  },
+  {
+   "id": "MET-GRIBPACK-216",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-C",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "reference/flex-extract.json": "4e90b67fdc7ea9c41888a5703563fd24462706c8"
+   },
+   "flexpart_consumer_families": [
+    "MET-PRECIP-MAP-202",
+    "MET-PRECIP-TIME-119",
+    "MET-PRECIP-MAP-202-V2",
+    "MET-PRECIP-TIME-119-V2"
+   ],
+   "confirmation": "package 321-C"
+  },
+  {
+   "id": "ICON-AUDIT-230",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-audit-v1/retrieval-manifest.json": "e75da51b9b6dea534576f0576ef8b06b40f2d394"
+   },
+   "flexpart_consumer_families": [
+    "MET-WPROD-080",
+    "MET-ERA5-OMEGA-257"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-VERT-231",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-vertical-231-v1/retrieval-manifest.json": "12aa9cc3377ee49c9f6a831c32a13f638d71e904"
+   },
+   "flexpart_consumer_families": [
+    "MET-INTERP-071",
+    "MET-SHH-118"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-PRECIP-232",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-precipitation-232/decision-v1.json": "faa5123964ec40fb875e704df768f82572977574"
+   },
+   "flexpart_consumer_families": [
+    "MET-PRECIP-MAP-202",
+    "MET-CP-211"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-FLUX-233",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-flux-233-v1/retrieval-manifest.json": "c966173a29f0dc6ff67ce81ea90abe4117e339c7"
+   },
+   "flexpart_consumer_families": [
+    "MET-SFLUX-120"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-W-234",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-w-234-v1/decision.json": "73e3cbdcdde5ec25e741c9aaf4bfc48473dc9e97"
+   },
+   "flexpart_consumer_families": [
+    "MET-SHH-118",
+    "MET-INTW-186"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-PTIME-235",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-precipitation-time-v1/retrieval-manifest.json": "38bd57c9f3f63f53ff97e6e7c3a021213ba78e59"
+   },
+   "flexpart_consumer_families": [
+    "MET-PRECIP-TIME-119",
+    "MET-DARAIN-207"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-PIFC-242",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-interface-pressure-242-v1/decision.json": "75731ad313dc2f6616a0524a75863d18b25f7005"
+   },
+   "flexpart_consumer_families": [
+    "MET-ERA5-OMEGA-257"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-FLUXPT-244",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-flux-points-244-v1/retrieval-manifest.json": "6b0a7870aec196f71c305468b01eb71feb76def6"
+   },
+   "flexpart_consumer_families": [
+    "MET-SFLUX-120"
+   ],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "ICON-CDO-302",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/icon-eu-cdo-302-v1/retrieval-manifest.json": "c7d1df03e223197e83f6e0a8d08d7ea2251ba082"
+   },
+   "flexpart_consumer_families": [],
+   "confirmation": "provider_review"
+  },
+  {
+   "id": "IFS-OPEN-238",
+   "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "package": "321-D",
+   "status": "INDEPENDENT_UNCHANGED",
+   "pins": {
+    "fixtures/meteorology/ifs-open-audit-v1/retrieval-manifest.json": "e26aff596b9a81002bb9490286e42d98b70b3a2b"
+   },
+   "flexpart_consumer_families": [
+    "MET-ERA5-OMEGA-257",
+    "MET-CP-211"
+   ],
+   "confirmation": "provider_review"
+  }
+ ],
+ "provider_review": {
+  "package": "321-D",
+  "scope": "Re-review of the FLEXPART consumer rows that the ICON-EU and IFS Open provider decisions cite, against the unmodified 11.2 source and the 11.2 successors of #332-#334. No provider re-retrieval, no new oracle run, no provider admission.",
+  "anchor_states": {
+   "TEXT_IDENTICAL": "The 11.1 block occurs verbatim in 11.2 at lines_11_2.",
+   "MOVED_TEXT_IDENTICAL": "The block moved into another routine and is identical apart from indentation.",
+   "VALUE_IDENTICAL": "Text differs only by an identically valued named constant.",
+   "COSMETIC_CHANGE": "Only diagnostics or messages change.",
+   "RULE_PRESERVED": "The surrounding code changed, the cited rule is unchanged.",
+   "SEMANTIC_CHANGE": "The cited behaviour changed in 11.2; the disposition states its effect on the decision.",
+   "NOT_LOCATABLE": "The 11.1 citation does not hold the cited code (erratum); no 11.2 anchor."
+  },
+  "decisions": [
+   {
+    "family": "ICON-AUDIT-230",
+    "decision_documents": [
+     "docs/research/icon-eu-provider-230.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2470,
+       2473
+      ],
+      "lines_11_2": [
+       2296,
+       2301
+      ],
+      "sha256_11_1": "6c0fb44878f40e1b603cc97d054271c0eac1aab6cab034930b839fef403d9515",
+      "sha256_11_2": "e7392f8ba596cb4d6b5644e4966f7ed8ab679051704e387880aad43f9b2d22c3",
+      "state": "SEMANTIC_CHANGE",
+      "claim": "The ECMWF reader zeroes one W half level of the etadot profile.",
+      "disposition": "11.2 zeroes the model-top half level whenever etadot covers nwz-1 half levels (also for top-clipped input, upstream #83; nwz = nuvz+1 always). Erratum: in both releases the zeroed index nwz is the model top (kz1 = nlev_ec-k+1 places the surface at index 1), not the surface level as the #230 note states. The decision does not depend on it: ICON W is not an identity input and #234 owns its derivation."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2077,
+       2078
+      ],
+      "lines_11_2": [
+       1961,
+       1962
+      ],
+      "sha256_11_1": "2a7b88bcc47c1e1ec24ac72a561b7697eed462ea1c52d732ba85a7e64fe0ec6f",
+      "sha256_11_2": "2a7b88bcc47c1e1ec24ac72a561b7697eed462ea1c52d732ba85a7e64fe0ec6f",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Eta-dot code 77 is relabelled 135.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_windfields",
+      "lines_11_1": [
+       544,
+       621
+      ],
+      "lines_11_2": [
+       544,
+       621
+      ],
+      "sha256_11_1": "bb7cd72271b42bd858dbec48bc86aa858287026137774f05be685dd038156753",
+      "sha256_11_2": "bb7cd72271b42bd858dbec48bc86aa858287026137774f05be685dd038156753",
+      "state": "TEXT_IDENTICAL",
+      "claim": "pinmconv normalizes native W and remaps it to interfaces.",
+      "disposition": "Block unchanged; the routine's only 11.2 change is the drhodz top-level order, routed by #333 to #326."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_gfs",
+      "lines_11_1": [
+       1437,
+       1448
+      ],
+      "lines_11_2": [
+       1455,
+       1466
+      ],
+      "sha256_11_1": "19e302a91342361a7041fceaca2b28418c0bc8e9733beaf920385d4fc6ce957f",
+      "sha256_11_2": "19e302a91342361a7041fceaca2b28418c0bc8e9733beaf920385d4fc6ce957f",
+      "state": "TEXT_IDENTICAL",
+      "claim": "pinmconv is a coordinate-relative conversion.",
+      "disposition": "Unchanged."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-WPROD-080-V2",
+     "MET-ERA5-OMEGA-257-V2"
+    ],
+    "summary": "NO_GO for ICON-EU as first operational ingestion stands. Erratum on the zeroed W level recorded; no conclusion depends on it."
+   },
+   {
+    "family": "ICON-VERT-231",
+    "decision_documents": [
+     "docs/research/icon-eu-vertical-231.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_heights",
+      "lines_11_1": [
+       1975,
+       2051
+      ],
+      "lines_11_2": [
+       1996,
+       2072
+      ],
+      "sha256_11_1": "49296f294b7ce66168bce10bed265411f302d396ae72e9a5358060fe33bc0504",
+      "sha256_11_2": "49296f294b7ce66168bce10bed265411f302d396ae72e9a5358060fe33bc0504",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Hypsometric FLEXPART heights and wzlev.",
+      "disposition": "Routine text-identical; MET-INTERP-071-V2 reproduces the #30 column outputs byte-identically."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_init",
+      "lines_11_1": [
+       296,
+       353
+      ],
+      "lines_11_2": [
+       296,
+       353
+      ],
+      "sha256_11_1": "31dbff24cbb547e5a5b24c8597c74c5e7ac2452e92979bf42678e8c1ece2ea9d",
+      "sha256_11_2": "31dbff24cbb547e5a5b24c8597c74c5e7ac2452e92979bf42678e8c1ece2ea9d",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Reference column selection for the vertical grid.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_heights",
+      "lines_11_1": [
+       2001,
+       2002
+      ],
+      "lines_11_2": [
+       2022,
+       2023
+      ],
+      "sha256_11_1": "ca3a63430fac443511e80769293c059551fd6418e0e23a35fb935b261a469bde",
+      "sha256_11_2": "ca3a63430fac443511e80769293c059551fd6418e0e23a35fb935b261a469bde",
+      "state": "TEXT_IDENTICAL",
+      "claim": "wzlev(1) = 0 at the surface.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_init",
+      "lines_11_1": [
+       309,
+       319
+      ],
+      "lines_11_2": [
+       309,
+       319
+      ],
+      "sha256_11_1": "15ccd2983a1210edc6c62a6c5d9dfa86368ed1dec35c86e2133c2e2120cfbfcc",
+      "sha256_11_2": "15ccd2983a1210edc6c62a6c5d9dfa86368ed1dec35c86e2133c2e2120cfbfcc",
+      "state": "TEXT_IDENTICAL",
+      "claim": "First column with ps > 100000 Pa defines the reference column.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "calcmatrix",
+      "lines_11_1": [
+       606,
+       606
+      ],
+      "lines_11_2": [
+       618,
+       618
+      ],
+      "sha256_11_1": "5dd244ac4bd8714a694bf38f765348ebe9f0cede06db73e0166e7c05c7cf5844",
+      "sha256_11_2": "5dd244ac4bd8714a694bf38f765348ebe9f0cede06db73e0166e7c05c7cf5844",
+      "state": "TEXT_IDENTICAL",
+      "claim": "phconv from interface pressure.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "calcmatrix",
+      "lines_11_1": [
+       626,
+       631
+      ],
+      "lines_11_2": [
+       638,
+       643
+      ],
+      "sha256_11_1": "5642b2dd11d0098f943721b9f9a7bd5b43fadbfb7837c3045b2f455979588159",
+      "sha256_11_2": "5642b2dd11d0098f943721b9f9a7bd5b43fadbfb7837c3045b2f455979588159",
+      "state": "TEXT_IDENTICAL",
+      "claim": "phconv and dpr in the ECMWF and non-ECMWF branches.",
+      "disposition": "Unchanged."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-INTERP-071-V2",
+     "MET-SHH-118-V2"
+    ],
+    "summary": "Every cited height, wzlev and phconv anchor is text-identical in 11.2."
+   },
+   {
+    "family": "ICON-PRECIP-232",
+    "decision_documents": [
+     "docs/research/icon-eu-precipitation-232.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_gfs",
+      "lines_11_1": [
+       2936,
+       2945
+      ],
+      "lines_11_2": [
+       2764,
+       2773
+      ],
+      "sha256_11_1": "4ccb4fa7f70911635f2b0240383b600c6cc3667e5ad72b4d89a91bfee1578ca7",
+      "sha256_11_2": "4ccb4fa7f70911635f2b0240383b600c6cc3667e5ad72b4d89a91bfee1578ca7",
+      "state": "TEXT_IDENTICAL",
+      "claim": "GFS total and convective precipitation reading.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_gfs",
+      "lines_11_1": [
+       3323,
+       3343
+      ],
+      "lines_11_2": [
+       3201,
+       3228
+      ],
+      "sha256_11_1": "6af8ce1cea0fc4b8e4e1f4b9ecd5dcf1e603cd12caa88640e3c0c6889b73acac",
+      "sha256_11_2": "effe2bf930ec705f356efe96ac28b52585e3f3cff2704a3c9f97746fac8df181",
+      "state": "RULE_PRESERVED",
+      "claim": "FLEXPART LSP = total - convective, zero where convective >= total (GFS GRIB2).",
+      "disposition": "11.2 adds a separate branch for non-global grids with the same arithmetic. The cited split rule is unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2335,
+       2349
+      ],
+      "lines_11_2": [
+       2152,
+       2172
+      ],
+      "sha256_11_1": "a689cfc3fcc334f72dac9b04e5d1122f9068ccd864a5e140621fa1807fd03ec5",
+      "sha256_11_2": "25c9c44b7e5c056048065d3e30a0d91d9e450dccb1a148419d33a1aaa882e7a5",
+      "state": "SEMANTIC_CHANGE",
+      "claim": "ECMWF LSP/CP reader.",
+      "disposition": "11.2 stores GRIB2 CP without the /1000 divisor and requires LSP and CP at stepRange 0 (mark_precip_field/check_precip_fields). The #232 canonical decision applies no /1000 to ICON amounts and no FLEXPART reader consumes ICON input, so the decision stands. A future 11.2-bound prepared GRIB2 CP route follows the open #346 decision; this review does not anticipate it."
+     },
+     {
+      "file": "wetdepo_mod.f90",
+      "routine": "get_gridfract",
+      "lines_11_1": [
+       681,
+       716
+      ],
+      "lines_11_2": [
+       681,
+       716
+      ],
+      "sha256_11_1": "05802e1a5f3ea0ed0cf40dd1954d1480fcd1725885c0002ab97352f03d60bac0",
+      "sha256_11_2": "05802e1a5f3ea0ed0cf40dd1954d1480fcd1725885c0002ab97352f03d60bac0",
+      "state": "TEXT_IDENTICAL",
+      "claim": "The LSP/CP split weights the area fractions separately.",
+      "disposition": "Routine text-identical."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-PRECIP-MAP-202-V2",
+     "MET-CP-211-V2"
+    ],
+    "summary": "Composition and canonical amount decision stand. The 11.2 CP divisor removal does not apply to ICON amounts; any prepared GRIB2 CP route bound to 11.2 waits for #346."
+   },
+   {
+    "family": "ICON-FLUX-233",
+    "decision_documents": [
+     "docs/research/icon-eu-surface-fluxes-233.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "windfields_mod.f90",
+      "routine": "gridcheck_ecmwf",
+      "lines_11_1": [
+       504,
+       511
+      ],
+      "lines_11_2": [
+       4379,
+       4386
+      ],
+      "sha256_11_1": "f5b7f4b4a9b9c667ccbddcc7f5d9f3f36f432d9a44aca3daf9be1b9981f093b3",
+      "sha256_11_2": "08489610d35db0cb902f691bd2bfa765899af6c3802001575be85a876e09651d",
+      "state": "MOVED_TEXT_IDENTICAL",
+      "claim": "GRIB2 SHF 0/0/11, SR 0/4/9, EWSS 0/2/38, NSSS 0/2/37 mapping.",
+      "disposition": "Moved into the shared grib2_to_grib1_param; the eight mapping lines are identical apart from indentation (confirmed by #333)."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2351,
+       2387
+      ],
+      "lines_11_2": [
+       2174,
+       2210
+      ],
+      "sha256_11_1": "61b8db109ee4e193a4f20aba8d0234bcf40688fd35c6c16e47c879b86257d588",
+      "sha256_11_2": "61b8db109ee4e193a4f20aba8d0234bcf40688fd35c6c16e47c879b86257d588",
+      "state": "TEXT_IDENTICAL",
+      "claim": "sshf read unscaled, ssr < 0 clipped to 0.",
+      "disposition": "Unchanged; MET-SFLUX-120-V2 re-anchors the same block."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "obukhov",
+      "lines_11_1": [
+       1449,
+       1449
+      ],
+      "lines_11_2": [
+       1449,
+       1449
+      ],
+      "sha256_11_1": "d38ed9c908e2a2571a0e3474adeafe9d1f35f999bed067a0466f98595ab8ee1d",
+      "sha256_11_2": "d38ed9c908e2a2571a0e3474adeafe9d1f35f999bed067a0466f98595ab8ee1d",
+      "state": "TEXT_IDENTICAL",
+      "claim": "thetastar = hf/(rhoa*cpa*ustar).",
+      "disposition": "Unchanged; the routine's only change is karman -> vonkarman, both 0.4."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "richardson",
+      "lines_11_1": [
+       1682,
+       1684
+      ],
+      "lines_11_2": [
+       1682,
+       1684
+      ],
+      "sha256_11_1": "0a2f5073418bc2f4abc1894872ea05176f302f6b847cac2c7a5c366d12abd580",
+      "sha256_11_2": "0a2f5073418bc2f4abc1894872ea05176f302f6b847cac2c7a5c366d12abd580",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Convective branch for hf < 0.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "calcpar",
+      "lines_11_1": [
+       1064,
+       1067
+      ],
+      "lines_11_2": [
+       1064,
+       1067
+      ],
+      "sha256_11_1": "fed97ffa3ed29d00e7a6d247a6d7154151195707a3571dae59e6b83ee2a9923a",
+      "sha256_11_2": "fed97ffa3ed29d00e7a6d247a6d7154151195707a3571dae59e6b83ee2a9923a",
+      "state": "TEXT_IDENTICAL",
+      "claim": "ssr reaches getvdep as gr.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "drydepo_mod.f90",
+      "routine": "getvdep",
+      "lines_11_1": [
+       1010,
+       1010
+      ],
+      "lines_11_2": [
+       1010,
+       1010
+      ],
+      "sha256_11_1": "258d5953496267ee4458dd98744044a55d6ccf5a015763ff9e884ea6881ea608",
+      "sha256_11_2": "258d5953496267ee4458dd98744044a55d6ccf5a015763ff9e884ea6881ea608",
+      "state": "TEXT_IDENTICAL",
+      "claim": "gr consumer.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "drydepo_mod.f90",
+      "routine": "getrc",
+      "lines_11_1": [
+       1518,
+       1518
+      ],
+      "lines_11_2": [
+       1518,
+       1518
+      ],
+      "sha256_11_1": "12fe86c789b7d05f8aad95f857bf84c5d461178e3e5d0379a2336d7dabbf8d03",
+      "sha256_11_2": "12fe86c789b7d05f8aad95f857bf84c5d461178e3e5d0379a2336d7dabbf8d03",
+      "state": "TEXT_IDENTICAL",
+      "claim": "gr consumer.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "drydepo_mod.f90",
+      "routine": "getrc",
+      "lines_11_1": [
+       1533,
+       1533
+      ],
+      "lines_11_2": [
+       1533,
+       1533
+      ],
+      "sha256_11_1": "9670d535069540930639f8af2547254560e7427422330387d80d1d5b1bcd5e77",
+      "sha256_11_2": "9670d535069540930639f8af2547254560e7427422330387d80d1d5b1bcd5e77",
+      "state": "TEXT_IDENTICAL",
+      "claim": "gr consumer.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2579,
+       2579
+      ],
+      "lines_11_2": [
+       2407,
+       2407
+      ],
+      "sha256_11_1": "ba1ab8e27d102f1a06a41f4b87d603bf7c746fb362a9e46a5b667ce045ff8a3d",
+      "sha256_11_2": "ba1ab8e27d102f1a06a41f4b87d603bf7c746fb362a9e46a5b667ce045ff8a3d",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Stress enters as sqrt(ewss^2+nsss^2).",
+      "disposition": "Unchanged."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-SFLUX-120-V2"
+    ],
+    "summary": "Flux mapping moved unchanged; point-value reading, clip and stress magnitude are text-identical."
+   },
+   {
+    "family": "ICON-W-234",
+    "decision_documents": [
+     "docs/research/icon-eu-w-234.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2470,
+       2473
+      ],
+      "lines_11_2": [
+       2296,
+       2301
+      ],
+      "sha256_11_1": "6c0fb44878f40e1b603cc97d054271c0eac1aab6cab034930b839fef403d9515",
+      "sha256_11_2": "e7392f8ba596cb4d6b5644e4966f7ed8ab679051704e387880aad43f9b2d22c3",
+      "state": "SEMANTIC_CHANGE",
+      "claim": "The ECMWF reader zeroes one W half level of its interface profile.",
+      "disposition": "Same 11.2 change and erratum as for ICON-AUDIT-230: the zeroed level is the model top. #234 already records that ICON W is nonzero at the top and that imposing a rigid lid would change the source; its kinematic transform does not reuse the ECMWF reader, so the decision stands."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_windfields",
+      "lines_11_1": [
+       544,
+       545
+      ],
+      "lines_11_2": [
+       544,
+       545
+      ],
+      "sha256_11_1": "31c53d1667b003bda34a6b831e76f55d22461eccee3fd4ca1ecf27c1c698e594",
+      "sha256_11_2": "31c53d1667b003bda34a6b831e76f55d22461eccee3fd4ca1ecf27c1c698e594",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Endpoint normalization with pinmconv.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_windfields",
+      "lines_11_1": [
+       615,
+       621
+      ],
+      "lines_11_2": [
+       615,
+       621
+      ],
+      "sha256_11_1": "a1955b83eb3130404cc1c0d214d868951a4ec3dc24659865aab4884db361972a",
+      "sha256_11_2": "a1955b83eb3130404cc1c0d214d868951a4ec3dc24659865aab4884db361972a",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Interface remapping of normalized W.",
+      "disposition": "Unchanged; MET-INTW-186-V2 and MET-SHH-118-V2 confirm the downstream interior-W chain byte-identically."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-SHH-118-V2",
+     "MET-INTW-186-V2"
+    ],
+    "summary": "Decision stands; erratum on the zeroed W level recorded."
+   },
+   {
+    "family": "ICON-PTIME-235",
+    "decision_documents": [
+     "docs/research/icon-eu-precipitation-time-235.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "interpol_mod.f90",
+      "routine": "interpol_rain",
+      "lines_11_1": [
+       1302,
+       1316
+      ],
+      "lines_11_2": [
+       1307,
+       1321
+      ],
+      "sha256_11_1": "999abc7fd7dd6249223acd8614a3cd0f0bdf7bdfdeee431c96ad157f981d78cb",
+      "sha256_11_2": "999abc7fd7dd6249223acd8614a3cd0f0bdf7bdfdeee431c96ad157f981d78cb",
+      "state": "TEXT_IDENTICAL",
+      "claim": "numpf=1 temporal sampling of the precipitation members.",
+      "disposition": "Unchanged; the routine's only change is stop -> error stop for a negative cloud top. MET-PRECIP-TIME-119-V2 reproduces all 14 cases. The #235 legacy-sampler control executed 11.1 and stays historical 11.1 evidence; it is not relabelled."
+     },
+     {
+      "file": "interpol_mod.f90",
+      "routine": "interpol_rain",
+      "lines_11_1": [
+       1549,
+       1550
+      ],
+      "lines_11_2": [
+       1554,
+       1555
+      ],
+      "sha256_11_1": "03088e5fc6ea612a62300dd40bea96b15b392fab9b54529c23a54f5c5b70b19a",
+      "sha256_11_2": "03088e5fc6ea612a62300dd40bea96b15b392fab9b54529c23a54f5c5b70b19a",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Final-time sampling.",
+      "disposition": "Unchanged."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-PRECIP-TIME-119-V2",
+     "MET-PRECIP-MAP-202-V2"
+    ],
+    "summary": "interpol_rain numpf=1 path unchanged; the 11.1 legacy-sampler control stays 11.1 evidence."
+   },
+   {
+    "family": "ICON-PIFC-242",
+    "decision_documents": [
+     "docs/research/icon-eu-interface-pressure-242.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "FLEXPART.f90",
+      "routine": "read_options_and_initialise_flexpart",
+      "lines_11_1": [
+       255,
+       265
+      ],
+      "lines_11_2": [
+       255,
+       273
+      ],
+      "sha256_11_1": "4aff210ba4c3c1add610ebcd8560c2740d22636b597d607c049dacb537bd2322",
+      "sha256_11_2": "647a82108522c11d404ace9f183666722e4c3dba26c36b870af2be1b4224f309",
+      "state": "RULE_PRESERVED",
+      "claim": "Unknown GRIB centres (78 = DWD) stop with 'Unknown metdata format'.",
+      "disposition": "11.2 only inserts a GFS guard for eta builds. The stop for an unknown centre is unchanged, so 11.2 also has no ICON reader."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "calcmatrix",
+      "lines_11_1": [
+       606,
+       606
+      ],
+      "lines_11_2": [
+       618,
+       618
+      ],
+      "sha256_11_1": "5dd244ac4bd8714a694bf38f765348ebe9f0cede06db73e0166e7c05c7cf5844",
+      "sha256_11_2": "5dd244ac4bd8714a694bf38f765348ebe9f0cede06db73e0166e7c05c7cf5844",
+      "state": "TEXT_IDENTICAL",
+      "claim": "phconv = akm + bkm*ps.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "calcmatrix",
+      "lines_11_1": [
+       624,
+       631
+      ],
+      "lines_11_2": [
+       636,
+       643
+      ],
+      "sha256_11_1": "290013c29e312e5bfa5bea72ce3f2f335ae98fd602f0036f26563adfeea27167",
+      "sha256_11_2": "290013c29e312e5bfa5bea72ce3f2f335ae98fd602f0036f26563adfeea27167",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Native hybrid interfaces and dpr.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "calcmatrix",
+      "lines_11_1": [
+       683,
+       683
+      ],
+      "lines_11_2": [
+       695,
+       695
+      ],
+      "sha256_11_1": "26fe367ba65eb798a6398a0f933958cf731b885ccc02b3fbf78707c63d8024d3",
+      "sha256_11_2": "26fe367ba65eb798a6398a0f933958cf731b885ccc02b3fbf78707c63d8024d3",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Layer mass dpr/ga.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "calcmatrix",
+      "lines_11_1": [
+       655,
+       656
+      ],
+      "lines_11_2": [
+       667,
+       668
+      ],
+      "sha256_11_1": "bf07a6f6a6cc11e669eebab66ef32d4e66c41c93f1e7d29d0b7d62f00074e596",
+      "sha256_11_2": "bf07a6f6a6cc11e669eebab66ef32d4e66c41c93f1e7d29d0b7d62f00074e596",
+      "state": "TEXT_IDENTICAL",
+      "claim": "phconv_hpa downstream.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "redist",
+      "lines_11_1": [
+       770,
+       805
+      ],
+      "lines_11_2": [
+       782,
+       817
+      ],
+      "sha256_11_1": "ac04153ee4f8a8fe7c6d637982ff940a8aa94121e06c4449e2bae4d9f85188f0",
+      "sha256_11_2": "ac04153ee4f8a8fe7c6d637982ff940a8aa94121e06c4449e2bae4d9f85188f0",
+      "state": "TEXT_IDENTICAL",
+      "claim": "redist uses phconv/dpr.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "redist",
+      "lines_11_1": [
+       852,
+       852
+      ],
+      "lines_11_2": [
+       864,
+       864
+      ],
+      "sha256_11_1": "ad4c1ddff72daf9c921ad63e0ca915ef3643347ea6cf967a3b019a6b1ab5a918",
+      "sha256_11_2": "ad4c1ddff72daf9c921ad63e0ca915ef3643347ea6cf967a3b019a6b1ab5a918",
+      "state": "TEXT_IDENTICAL",
+      "claim": "redist uses phconv/dpr.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "redist",
+      "lines_11_1": [
+       885,
+       932
+      ],
+      "lines_11_2": [
+       897,
+       944
+      ],
+      "sha256_11_1": "a4c366ffabc3002b39304cbc19fb694e06b2fdd63170b36f9b7ad297fea73fe4",
+      "sha256_11_2": "a4c366ffabc3002b39304cbc19fb694e06b2fdd63170b36f9b7ad297fea73fe4",
+      "state": "TEXT_IDENTICAL",
+      "claim": "redist uses phconv/dpr.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "convect",
+      "lines_11_1": [
+       1300,
+       1430
+      ],
+      "lines_11_2": [
+       1312,
+       1442
+      ],
+      "sha256_11_1": "dc09636fd59cb9328353335659491bb67b200c828c79e05d956f73244db61b26",
+      "sha256_11_2": "dc09636fd59cb9328353335659491bb67b200c828c79e05d956f73244db61b26",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Emanuel convect uses interface pressures.",
+      "disposition": "Unchanged; the routine's only change is a string continuation in an error message."
+     },
+     {
+      "file": "conv_mod.f90",
+      "routine": "set_conv_top",
+      "lines_11_1": [
+       116,
+       133
+      ],
+      "lines_11_2": [
+       117,
+       134
+      ],
+      "sha256_11_1": "217e31cfffd0b8c5f5fbb5300bfb48f16a60a5283701fe1d21342d85a83131ee",
+      "sha256_11_2": "7c42f6d11ab1c694c5df3d913675e01557db5defff622b0a84774fc341210560",
+      "state": "COSMETIC_CHANGE",
+      "claim": "Convection top at the first level below 50 hPa.",
+      "disposition": "Only a diagnostic print changes (akz shown in hPa). The level selection is unchanged."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "obukhov",
+      "lines_11_1": [
+       1391,
+       1460
+      ],
+      "lines_11_2": [
+       1391,
+       1460
+      ],
+      "sha256_11_1": "e30ee703822aee94c781c1fcf4068c8ab510ff04f1f572e047c57e89b4c834e2",
+      "sha256_11_2": "03ae59ba1afd11255bf7c0cd47f0d9ca8f21a3522f4b3b3246f3c0378606438a",
+      "state": "VALUE_IDENTICAL",
+      "claim": "obukhov uses the lowest full-level pressure.",
+      "disposition": "karman -> vonkarman, both parameters 0.4 in par_mod. The pressure expression is unchanged."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "calcpar",
+      "lines_11_1": [
+       1092,
+       1092
+      ],
+      "lines_11_2": [
+       1092,
+       1092
+      ],
+      "sha256_11_1": "a36ebcabcc9c0ed8d15e9341c1de09a765f4a51c791014b4e62067ecacf49dff",
+      "sha256_11_2": "a36ebcabcc9c0ed8d15e9341c1de09a765f4a51c791014b4e62067ecacf49dff",
+      "state": "TEXT_IDENTICAL",
+      "claim": "akz + bkz*ps (full levels).",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "calcpar_nest",
+      "lines_11_1": [
+       1333,
+       1333
+      ],
+      "lines_11_2": [
+       1333,
+       1333
+      ],
+      "sha256_11_1": "758c968d5c65a2f018b1337b21ba6973b13683f1132f5b293a662f6e9664bc1f",
+      "sha256_11_2": "758c968d5c65a2f018b1337b21ba6973b13683f1132f5b293a662f6e9664bc1f",
+      "state": "TEXT_IDENTICAL",
+      "claim": "akz + bkz*ps (full levels).",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "getfields_mod.f90",
+      "routine": "richardson",
+      "lines_11_1": [
+       1598,
+       1598
+      ],
+      "lines_11_2": [
+       1598,
+       1598
+      ],
+      "sha256_11_1": "26652c3c9a0ad7cfaba885b1a087170d5cc7814110916af3fb6e49520ce0cc2a",
+      "sha256_11_2": "26652c3c9a0ad7cfaba885b1a087170d5cc7814110916af3fb6e49520ce0cc2a",
+      "state": "TEXT_IDENTICAL",
+      "claim": "akz + bkz*ps (full levels).",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "plume_mod.f90",
+      "routine": null,
+      "lines_11_1": [
+       367,
+       367
+      ],
+      "lines_11_2": null,
+      "sha256_11_1": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "sha256_11_2": null,
+      "state": "NOT_LOCATABLE",
+      "claim": "Plume uses akz + bkz*ps.",
+      "disposition": "Erratum: 11.1 plume_mod.f90 lines 367 and 674 hold no pressure expression, and the module references no akz/bkz/akm. The citation cannot be re-anchored. The full-level pressure rule of the row is carried by calcpar/richardson, which are text-identical."
+     },
+     {
+      "file": "plume_mod.f90",
+      "routine": null,
+      "lines_11_1": [
+       674,
+       674
+      ],
+      "lines_11_2": null,
+      "sha256_11_1": "1ec70964c174313f7e3c6382f4ee93396badb71713fbc7da2a87a875053db8e5",
+      "sha256_11_2": null,
+      "state": "NOT_LOCATABLE",
+      "claim": "Plume uses akz + bkz*ps.",
+      "disposition": "See the previous anchor."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_gfs",
+      "lines_11_1": [
+       1437,
+       1448
+      ],
+      "lines_11_2": [
+       1455,
+       1466
+      ],
+      "sha256_11_1": "19e302a91342361a7041fceaca2b28418c0bc8e9733beaf920385d4fc6ce957f",
+      "sha256_11_2": "19e302a91342361a7041fceaca2b28418c0bc8e9733beaf920385d4fc6ce957f",
+      "state": "TEXT_IDENTICAL",
+      "claim": "pinmconv on full levels.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "gridcheck_ecmwf",
+      "lines_11_1": [
+       862,
+       863
+      ],
+      "lines_11_2": [
+       777,
+       778
+      ],
+      "sha256_11_1": "5c2bab2936bab3b13cce673ca983d2038bcd2274fd6f63e7281c82219f56b973",
+      "sha256_11_2": "5c2bab2936bab3b13cce673ca983d2038bcd2274fd6f63e7281c82219f56b973",
+      "state": "TEXT_IDENTICAL",
+      "claim": "aknew = akz (full levels).",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_windfields",
+      "lines_11_1": [
+       449,
+       466
+      ],
+      "lines_11_2": [
+       449,
+       466
+      ],
+      "sha256_11_1": "67d85dbda24f8453a15a6c2bda825dea96cb693dc2fa7e73ae3c555956a84d81",
+      "sha256_11_2": "67d85dbda24f8453a15a6c2bda825dea96cb693dc2fa7e73ae3c555956a84d81",
+      "state": "TEXT_IDENTICAL",
+      "claim": "ETA wweta dp/deta.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_windfields_nest",
+      "lines_11_1": [
+       2370,
+       2382
+      ],
+      "lines_11_2": [
+       2391,
+       2403
+      ],
+      "sha256_11_1": "2a9e74a527b72d42f56a7a46e5384c96db47e89469dbca70fbac9ca03a93c2ce",
+      "sha256_11_2": "2a9e74a527b72d42f56a7a46e5384c96db47e89469dbca70fbac9ca03a93c2ce",
+      "state": "TEXT_IDENTICAL",
+      "claim": "ETA wweta dp/deta (nest).",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "interpol_mod.f90",
+      "routine": "find_vert_vars",
+      "lines_11_1": [
+       337,
+       387
+      ],
+      "lines_11_2": [
+       342,
+       392
+      ],
+      "sha256_11_1": "ba62956e55e126028e26306fc072506879eb59cce0204d4e36e66b80ac684bf1",
+      "sha256_11_2": "ba62956e55e126028e26306fc072506879eb59cce0204d4e36e66b80ac684bf1",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Log-pressure interpolation.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "readoptions_mod.f90",
+      "routine": "readcommand",
+      "lines_11_1": [
+       603,
+       603
+      ],
+      "lines_11_2": [
+       603,
+       603
+      ],
+      "sha256_11_1": "341161195b773083dd790eb73c7d86d8925fa07e0f0fee58618b54502fb1867c",
+      "sha256_11_2": "341161195b773083dd790eb73c7d86d8925fa07e0f0fee58618b54502fb1867c",
+      "state": "TEXT_IDENTICAL",
+      "claim": "log_interpol option.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_heights",
+      "lines_11_1": [
+       1975,
+       2051
+      ],
+      "lines_11_2": [
+       1996,
+       2072
+      ],
+      "sha256_11_1": "49296f294b7ce66168bce10bed265411f302d396ae72e9a5358060fe33bc0504",
+      "sha256_11_2": "49296f294b7ce66168bce10bed265411f302d396ae72e9a5358060fe33bc0504",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Hypsometric heights.",
+      "disposition": "Routine text-identical."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_gfs",
+      "lines_11_1": [
+       3362,
+       3362
+      ],
+      "lines_11_2": [
+       3247,
+       3247
+      ],
+      "sha256_11_1": "5040008b70f937eb15e0ca6aa0d7a2016912b073db6cb9071a3264f14e256ca4",
+      "sha256_11_2": "5040008b70f937eb15e0ca6aa0d7a2016912b073db6cb9071a3264f14e256ca4",
+      "state": "TEXT_IDENTICAL",
+      "claim": "GFS RH -> q uses akm.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_gfs",
+      "lines_11_1": [
+       3385,
+       3385
+      ],
+      "lines_11_2": [
+       3270,
+       3270
+      ],
+      "sha256_11_1": "5040008b70f937eb15e0ca6aa0d7a2016912b073db6cb9071a3264f14e256ca4",
+      "sha256_11_2": "5040008b70f937eb15e0ca6aa0d7a2016912b073db6cb9071a3264f14e256ca4",
+      "state": "TEXT_IDENTICAL",
+      "claim": "GFS RH -> q uses akm.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "gridcheck_gfs",
+      "lines_11_1": [
+       1366,
+       1399
+      ],
+      "lines_11_2": [
+       1298,
+       1331
+      ],
+      "sha256_11_1": "eee254c29b79a68e216fdc9bd6dc5dc8ef9885d601b6671236c6d82cddac9e73",
+      "sha256_11_2": "eee254c29b79a68e216fdc9bd6dc5dc8ef9885d601b6671236c6d82cddac9e73",
+      "state": "TEXT_IDENTICAL",
+      "claim": "GFS pressure levels, bkm = 0.",
+      "disposition": "Unchanged."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-ERA5-OMEGA-257-V2"
+    ],
+    "summary": "11.2 still has no ICON reader; all interface-pressure consumer rows hold. Two plume_mod citations are not locatable (erratum)."
+   },
+   {
+    "family": "ICON-FLUXPT-244",
+    "decision_documents": [
+     "docs/research/icon-eu-flux-point-reconstruction-244.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2351,
+       2387
+      ],
+      "lines_11_2": [
+       2174,
+       2210
+      ],
+      "sha256_11_1": "61b8db109ee4e193a4f20aba8d0234bcf40688fd35c6c16e47c879b86257d588",
+      "sha256_11_2": "61b8db109ee4e193a4f20aba8d0234bcf40688fd35c6c16e47c879b86257d588",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Surface fluxes are read as point values at memtime.",
+      "disposition": "Unchanged; MET-SFLUX-120-V2 confirms the time slots."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2367,
+       2367
+      ],
+      "lines_11_2": [
+       2190,
+       2190
+      ],
+      "sha256_11_1": "abccb28e0dcc0db852b2a693df5fd3caa44cefdff17c770474cb8aa8f5e19f63",
+      "sha256_11_2": "abccb28e0dcc0db852b2a693df5fd3caa44cefdff17c770474cb8aa8f5e19f63",
+      "state": "TEXT_IDENTICAL",
+      "claim": "ssr < 0 is clipped to 0, the only bound the original defines.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2579,
+       2579
+      ],
+      "lines_11_2": [
+       2407,
+       2407
+      ],
+      "sha256_11_1": "ba1ab8e27d102f1a06a41f4b87d603bf7c746fb362a9e46a5b667ce045ff8a3d",
+      "sha256_11_2": "ba1ab8e27d102f1a06a41f4b87d603bf7c746fb362a9e46a5b667ce045ff8a3d",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Stress enters as sqrt(ewss^2+nsss^2).",
+      "disposition": "Unchanged."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-SFLUX-120-V2"
+    ],
+    "summary": "Point-value reading and the ssr clip are text-identical."
+   },
+   {
+    "family": "ICON-CDO-302",
+    "decision_documents": [
+     "docs/research/icon-eu-cdo-regridding-302.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [],
+    "flexpart_side_evidence": [],
+    "summary": "No FLEXPART anchor is cited; the decision is provider/CDO-only and has no FLEXPART consumer row to re-review."
+   },
+   {
+    "family": "IFS-OPEN-238",
+    "decision_documents": [
+     "docs/research/ifs-open-provider-238.md"
+    ],
+    "verdict": "CONFIRMED",
+    "anchors": [
+     {
+      "file": "windfields_mod.f90",
+      "routine": "gridcheck_ecmwf",
+      "lines_11_1": [
+       819,
+       846
+      ],
+      "lines_11_2": [
+       734,
+       761
+      ],
+      "sha256_11_1": "c81d0ecf856aa9c9359beabe18206f78286ed2d9fc1cfe6dd418ec2be9537647",
+      "sha256_11_2": "c81d0ecf856aa9c9359beabe18206f78286ed2d9fc1cfe6dd418ec2be9537647",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Native hybrid A/B coefficients and the artificial surface level are required.",
+      "disposition": "Unchanged."
+     },
+     {
+      "file": "windfields_mod.f90",
+      "routine": "readwind_ecmwf",
+      "lines_11_1": [
+       2105,
+       2175
+      ],
+      "lines_11_2": null,
+      "sha256_11_1": "cd5b946592d5739b8f93a6ddefc5a16d1c1390964ca5d80538ebc953aaad162f",
+      "sha256_11_2": null,
+      "state": "SEMANTIC_CHANGE",
+      "claim": "Inline GRIB2 parameter/level/unit matching.",
+      "disposition": "11.2 replaces the inline block by grib2_to_grib1_param (windfields_mod.f90:4302-4401). Hybrid-level identities (typSfc 105) are unchanged. CP is now matched by paramId 143, so the IFS Open CP message (0/1/195) is identified as CP, where 11.1 ignored it; it is stored without a divisor. SD is matched by paramId 141 only. The product has no LSP, so the 11.2 check_precip_fields stops the reader (also in gridcheck_ecmwf). The NO_GO decision stands and fails closed more explicitly; a future IFS precipitation admission must target the 11.2 identity and follow #346 for CP units. This matches the MET-CP-211-V2 class non-flex-extract-grib2 (admission_11_2 REJECT)."
+     },
+     {
+      "file": "verttransform_mod.f90",
+      "routine": "verttransform_ecmwf_heights",
+      "lines_11_1": [
+       1976,
+       2044
+      ],
+      "lines_11_2": [
+       1997,
+       2065
+      ],
+      "sha256_11_1": "e1b44e9ada2ae68de5ba5a6b024ee30a1b6807011919ab9dd0cd5131e7e41a89",
+      "sha256_11_2": "e1b44e9ada2ae68de5ba5a6b024ee30a1b6807011919ab9dd0cd5131e7e41a89",
+      "state": "TEXT_IDENTICAL",
+      "claim": "Native pressure/height/W interface reconstruction.",
+      "disposition": "Routine text-identical."
+     }
+    ],
+    "flexpart_side_evidence": [
+     "MET-ERA5-OMEGA-257-V2",
+     "MET-CP-211-V2"
+    ],
+    "summary": "NO_GO stands. 11.2 changes GRIB2 identification (CP by paramId 143), and the reader then stops for missing LSP."
+   }
+  ]
+ },
+ "campaign_handoff": {
+  "consumer_rebinding": "Each REGENERATED entry's planned_consumers counts equal the inventory planned_consumers of that successor. Consumers keep their v1 bindings until #326 runs and #327 cuts over.",
+  "fail_closed_routes": [
+   {
+    "id": "GRIB2-CP-FE712",
+    "families": [
+     "MET-CP-211-V2",
+     "MET-CP-211"
+    ],
+    "owner": "#346",
+    "rule": "Under 11.2 the flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP class is INCORRECT_AS_PREPARED and its #32 admission is BLOCKED. No 11.2 paired comparison may pair this class with unconverted 11.2 CP until #346 records its decision. This index does not anticipate that decision."
+   },
+   {
+    "id": "NUMPF3-RRINT",
+    "families": [
+     "MET-RRINT-212"
+    ],
+    "owner": "#212",
+    "rule": "numpf=3 / RRINT=1 stays rejected fail-closed; no artifact exists."
+   }
+  ],
+  "unexercised_11_2_semantics": [
+   {
+    "change": "verttransform_ecmwf_windfields copies drhodz(nz) after the interior gradients",
+    "route": "#326: drhodz consumers (src/wind/mod.rs, scripts/etex/prepare_gpu_meteo.py; M1 production path #325)"
+   },
+   {
+    "change": "find_grid_indices/find_grid_distances clamp indices and distances",
+    "route": "#326: boundary and out-of-domain sampling. Reached only by 36 of 77 #120 queries with zero neighbour weight"
+   },
+   {
+    "change": "find_time_vars guards memtime(1) = memtime(2)",
+    "route": "#326: last-field temporal semantics"
+   },
+   {
+    "change": "gridcheck_ecmwf nwz = nuvz + 1 and readwind_ecmwf zeroes the top half level for top-clipped etadot",
+    "route": "#320 (top-clipped ERA5 M1 input)"
+   },
+   {
+    "change": "grib2_to_grib1_param identifies CP by paramId 143 and SD by paramId 141 and applies no divisor",
+    "route": "#346 for flex_extract GRIB2 CP; any future GRIB2 provider admission under #32 (IFS-OPEN-238 note)"
+   }
+  ],
+  "historical_only_controls": [
+   {
+    "family": "ICON-PTIME-235",
+    "control": "Legacy-sampler interpol_rain control executed at 11.1",
+    "rule": "Stays 11.1 evidence. Not relabelled 11.2; the numpf=1 path is confirmed by MET-PRECIP-TIME-119-V2."
+   }
+  ],
+  "integrity_checks": [
+   "python scripts/check_meteorology_reference_11_2.py",
+   "python scripts/check_meteorology_reference_11_2.py --flexpart-checkout ../flexpart",
+   "python scripts/interpolation/check_met_a_11_2.py",
+   "python scripts/interpolation/check_met_b_11_2.py",
+   "python scripts/precipitation/check_met_c_11_2.py"
+  ]
+ }
+}

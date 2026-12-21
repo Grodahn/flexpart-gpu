@@ -2,9 +2,10 @@
 
 Status of the #321 sub-epic: the inventoried #319 meteorology families are
 regenerated from, or re-decided against, the unmodified FLEXPART 11.2 release.
-This note holds the shared 11.1 → 11.2 source delta and the per-package
-results. Evidence level: original-routine fixtures and original-source
-analysis. **No GPU execution, no candidate comparison and no parity claim.**
+This note holds the shared 11.1 → 11.2 source delta, the per-package
+results, the completion status and the handoff to #326. The machine-readable
+handoff is the [versioned #321 index](../meteorology-reference-11.2-v1.json).
+Evidence level: original-routine fixtures and original-source analysis. **No GPU execution, no candidate comparison and no parity claim.**
 Historical 11.1 artifacts stay byte-identical.
 
 | Reference | Pin | Role |
@@ -120,7 +121,7 @@ consumers exactly once:
 
 | Successor | Planned consumers |
 | --- | --- |
-| `MET-INTERP-071-V2` | 25: 18 `rebind_artifact`, 1 `rebind_revision_constant` (`src/gpu/accumulation.rs`), 6 `rebuild_on_target` (including the two #334 MET-C producers) |
+| `MET-INTERP-071-V2` | 27: 18 `rebind_artifact`, 1 `rebind_revision_constant` (`src/gpu/accumulation.rs`), 8 `rebuild_on_target` (including the #334 MET-C producers and the two #320 M1 drivers) |
 | `MET-ACC-075-V2` | 3 `rebind_artifact` (accumulation and member-mapping tests) |
 | `MET-WPROD-080-V2` | 9 `rebind_artifact` |
 | `MET-ERA5-OMEGA-257-V2` | 2 `rebind_artifact` (`src/io/era5_etex/native.rs`, `tests/era5_etex_decoder.rs`) |
@@ -225,3 +226,95 @@ again not exercised by these case inputs.
 | `MET-PRECIP-MAP-202-V2` | 4 `rebind_artifact` |
 | `MET-PRECIP-TIME-119-V2` | 3 `rebind_artifact` (the #219 auditor and the #119/#227 GPU tests; #326 GPU regression) |
 | `MET-CP-211-V2` | 1 `rebind_artifact` (`tests/grib2_cp_units.rs`; the #32 admission follows #346) |
+
+## 321-D results (provider consumer review)
+
+Package 321-D stays in this ticket. It re-reviews the FLEXPART consumer rows
+that the ICON-EU and IFS Open provider decisions cite. Nothing is
+re-retrieved, no oracle runs and no provider field is admitted. The provider
+evidence stays pinned by its retrieval manifests and decision fixtures.
+
+Method: every FLEXPART source anchor cited by the ten decisions (60 anchors)
+was read from the git blobs of both pins and located in 11.2. The index stores
+the 11.1 and 11.2 line spans, a SHA-256 of each block, a state and a
+disposition. `python scripts/check_meteorology_reference_11_2.py
+--flexpart-checkout ../flexpart` recomputes every block hash from the pinned
+commits and only reads the checkout. The FLEXPART-side evidence per decision
+is the 11.2 successor of the cited family (#332-#334).
+
+| Family | Verdict | 11.2 finding |
+| --- | --- | --- |
+| `ICON-AUDIT-230` | CONFIRMED | `pinmconv` and the etadot 77 → 135 relabel are text-identical. The zeroed W level changed condition (see below). |
+| `ICON-VERT-231` | CONFIRMED | `verttransform_ecmwf_heights`, `verttransform_init` and the `calcmatrix` `phconv`/`dpr` lines are text-identical |
+| `ICON-PRECIP-232` | CONFIRMED | `get_gridfract` is unchanged and the GFS split rule is preserved. The ECMWF reader drops the GRIB2 CP divisor. No ÷1000 applies to the canonical ICON amounts, so the decision stands. |
+| `ICON-FLUX-233` | CONFIRMED | The GRIB2 SHF/SR/EWSS/NSSS mapping moved unchanged into `grib2_to_grib1_param`. Point-value reading, the `ssr` clip, `obukhov` (`karman` → `vonkarman`, both 0.4) and the stress magnitude are unchanged. |
+| `ICON-W-234` | CONFIRMED | Endpoint normalization and interface remapping are text-identical. Same W erratum as #230. |
+| `ICON-PTIME-235` | CONFIRMED | `interpol_rain` sampling is text-identical. The only routine change is `stop` → `error stop`. The 11.1 legacy-sampler control stays 11.1 evidence. |
+| `ICON-PIFC-242` | CONFIRMED | 11.2 still stops on an unknown GRIB centre, so it has no ICON reader either. Convection, `obukhov`, `calcpar`, `richardson` and the log-pressure path hold. Two `plume_mod` citations are not locatable. |
+| `ICON-FLUXPT-244` | CONFIRMED | Point-value reading at `memtime` and the `ssr < 0` clip are text-identical |
+| `ICON-CDO-302` | CONFIRMED | No FLEXPART anchor is cited. The decision is provider/CDO-only. |
+| `IFS-OPEN-238` | CONFIRMED | Hybrid identities and height reconstruction are unchanged. 11.2 now identifies IFS Open CP (0/1/195) by `paramId` 143 and stores it without a divisor. The product has no LSP, so `check_precip_fields` stops the reader. The NO_GO fails closed. |
+
+Recorded semantic changes and errata (none reopens a decision):
+
+- **Zeroed W level** (`windfields_mod.f90:2470-2473` → `2296-2301`). 11.2 zeroes
+  the top half level whenever etadot covers `nwz − 1` half levels, including
+  top-clipped input (upstream #83). Erratum for #230 and #234: in both releases
+  this index is the model top, because `kz1 = nlev_ec − k + 1` puts the surface
+  at index 1. It is not the surface level. The decisions do not use the
+  claim: ICON W is not an identity input, and #234 already records nonzero
+  W at the ICON top.
+- **GRIB2 identification** (`readwind_ecmwf` inline block → `grib2_to_grib1_param`
+  `4302-4401`). CP is matched by `paramId` 143 and SD by `paramId` 141, with no
+  divisor. This matches the `non-flex-extract-grib2` class (REJECT) of the
+  MET-CP-211-V2 decision. Any future GRIB2 provider admission must target this
+  identity. CP units follow #346, which this review does not anticipate.
+- **Citation erratum** (#242). 11.1 `plume_mod.f90:367,674` hold no pressure
+  expression, and the module references no `akz`/`bkz`/`akm`. The row's
+  full-level pressure rule is carried by `calcpar`/`richardson`, which are
+  text-identical.
+
+The inventory now names the FLEXPART consumer families of #230 and #231, which
+were empty, and adds `MET-CP-211` to #232 and #238. Their obligations point to
+this review.
+
+## Completion status and handoff to #326
+
+The [versioned #321 index](../meteorology-reference-11.2-v1.json) lists all 35
+#321 inventory families. The lock is
+[`check_meteorology_reference_11_2.py`](../../scripts/check_meteorology_reference_11_2.py),
+with negative controls in
+[`test_check_meteorology_reference_11_2.py`](../../scripts/test_check_meteorology_reference_11_2.py).
+CI discovers both through `scripts/test_oracle_run_manifest.py`. The lock binds
+every family to the inventory. It checks the git blob of each 11.2 receipt,
+fixture and independent pin and requires a #53 receipt bound to 11.2. It
+compares the planned consumer counts per action with the inventory. It
+rejects a CP admission other than `BLOCKED` on #346.
+
+| Status | Families |
+| --- | --- |
+| REGENERATED (10) | `MET-INTERP-071-V2`, `MET-ACC-075-V2`, `MET-WPROD-080-V2`, `MET-ERA5-OMEGA-257-V2`, `MET-SHH-118-V2`, `MET-INTW-186-V2`, `MET-SFLUX-120-V2`, `MET-PRECIP-MAP-202-V2`, `MET-PRECIP-TIME-119-V2`, `MET-CP-211-V2` |
+| SUPERSEDED 11.1 predecessors (10) | immutable; consumers keep v1 bindings until #326/#327 rebind them |
+| INDEPENDENT_UNCHANGED (14) | `MET-ERA5-NATIVE-237`, `VERT-CALC-ETADOT` (321-A), `MET-DARAIN-207`, `MET-GRIBPACK-216` (321-C) and the ten 321-D provider decisions |
+| BLOCKED with owner | `MET-RRINT-212` (#212, numpf=3 stays rejected); `MET-CP-211` admission of the flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP class (#346) |
+
+Remaining blockers are owned outside #321 and fail closed:
+
+- **#346** decides the #32 admission of flex_extract GRIB2 CP under 11.2.
+  Until then, no 11.2 paired comparison may pair that class with unconverted
+  11.2 CP.
+- **#212** owns the 11.2 numpf=3 / RRINT=1 qualification. No artifact exists,
+  and every consumer rejects numpf=3.
+- **#354** owns a modern reference environment. This package used the
+  existing #318 environment unchanged.
+
+For #326, the index's `campaign_handoff` names the consumer rebinding, the
+fail-closed routes and the reached but unobserved 11.2 semantics. They are the
+`drhodz` top-level order, the boundary clamps, the equal-memtime guard, the
+top-clipped W level (#320) and the GRIB2 identification change. The
+`MET-INTERP-071-V2` and `MET-ACC-075-V2` integrity check
+(`check_met_a_11_2.py`) compares the immutable v1 blobs with the inventory
+scan commit, so it needs git history. CI uses a shallow checkout and does not
+run it. Run it locally before #326 consumes those families. Evidence level:
+original-routine fixtures and original-source review. No candidate is
+compared and no parity is claimed.

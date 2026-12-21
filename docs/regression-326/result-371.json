@@ -1,0 +1,1662 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-ledger",
+  "version": 1
+ },
+ "campaign": 326,
+ "issue": 371,
+ "plan_sha256": "5d9687bcbd8fba47c4fc6e0d32e8fb6983ab106f7d469467dafc09b71a653061",
+ "run_summary": {
+  "path": "docs/regression-326/evidence-371/runs.json",
+  "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+ },
+ "candidate_revisions": [
+  "f6124154a09b139dd1de6050f6f871b93a2b3810"
+ ],
+ "rows": [
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/interpolation/check_shared_height_gpu.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#184 U/V preparation device record audited against the selected #118 report and its release identity under the unchanged #80 velocity policy (abs 1e-6 + rel 1e-5)",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-height-gpu-target-hardware": 0,
+     "shared-height-gpu-audit-target": 0,
+     "shared-height-gpu-negatives-target": 0,
+     "shared-height-gpu-historical-hardware": 0,
+     "shared-height-gpu-audit-historical": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+      "implementation_id": "FLEXPART-11.2 direct #118 shared_rows",
+      "output_sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-height-gpu-target-hardware",
+    "shared-height-gpu-audit-target",
+    "shared-height-gpu-negatives-target",
+    "shared-height-gpu-historical-hardware",
+    "shared-height-gpu-audit-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_gpu -- --nocapture --test-threads=1 && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_gpu.py target/ci-gate/shared-height-gpu/comparison.json --hardware",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/interpolation/check_shared_height_query.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#185 U/V query device record audited against the selected #118 report and its release identity under the unchanged #80 velocity policy",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-height-query-target-hardware": 0,
+     "shared-height-query-audit-target": 0,
+     "shared-height-query-negatives-target": 0,
+     "shared-height-query-historical-hardware": 0,
+     "shared-height-query-audit-historical": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+      "implementation_id": "FLEXPART-11.2 genuine #118 QUERY",
+      "output_sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-height-query-target-hardware",
+    "shared-height-query-audit-target",
+    "shared-height-query-negatives-target",
+    "shared-height-query-historical-hardware",
+    "shared-height-query-audit-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_query -- --nocapture --test-threads=1 && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_query.py target/ci-gate/shared-height-query/report.json --hardware",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/interpolation/test_shared_height_oracle.py",
+   "check": "frozen-oracle-decode",
+   "level": "source_contract",
+   "policy": "Selected frozen #118 raw output decodes to the recorded comparisons; release identity and tamper negatives fail closed",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-height-oracle-tests-target": 0,
+     "shared-height-oracle-tests-historical": 0,
+     "invalid-selection-python": 0,
+     "met-b-integrity": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-height-oracle-tests-target",
+    "shared-height-oracle-tests-historical",
+    "invalid-selection-python",
+    "met-b-integrity"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/test_shared_height_oracle.py"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/provider/icon_eu_vertical_231.py",
+   "check": "no-artifact-read",
+   "level": "source_contract",
+   "policy": "Provider diagnostic replay reads no #118 artifact; the #231 lock test binds the selected routine output",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "artifact_reads": 0,
+    "note": "Docstring names both fixtures; the binding is tests/icon_eu_vertical_geometry.rs. Provider decision #231 stays with #321.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "icon-vertical-target": 0,
+     "icon-vertical-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "icon-vertical-target",
+    "icon-vertical-historical"
+   ],
+   "reproduce": "git grep -n -e shared-height -- scripts/provider/icon_eu_vertical_231.py && FLEXPART_GPU_MET_B_REFERENCE=11.2 cargo test --test icon_eu_vertical_geometry"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/check_transport_top.py",
+   "check": "target-production-audit",
+   "level": "production_path",
+   "policy": "#198/#214 transport-top production audit binds the #118 controls of its own transport-top release; existing #180/#213 policies unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "driver_modes": [
+     "validation-0-compaction-0",
+     "validation-1-compaction-0",
+     "validation-0-compaction-1"
+    ],
+    "scientific_verdict_unchanged": "transport-top parity remains owned by the #344 PHYS-TOP rows",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "transport-top-0-0-target-hardware": 0,
+     "transport-top-1-0-target-hardware": 0,
+     "transport-top-0-1-target-hardware": 0,
+     "transport-top-audit-0-0-target": 0,
+     "transport-top-audit-1-0-target": 0,
+     "transport-top-audit-0-1-target": 0,
+     "transport-top-negatives-target": 0,
+     "transport-top-original-audit": 0,
+     "transport-top-0-0-historical-hardware": 0,
+     "transport-top-audit-0-0-historical": 0
+    },
+    "oracle_identities": []
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "transport-top-0-0-target-hardware",
+    "transport-top-1-0-target-hardware",
+    "transport-top-0-1-target-hardware",
+    "transport-top-audit-0-0-target",
+    "transport-top-audit-1-0-target",
+    "transport-top-audit-0-1-target",
+    "transport-top-negatives-target",
+    "transport-top-original-audit",
+    "transport-top-0-0-historical-hardware",
+    "transport-top-audit-0-0-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix -- --exact --nocapture --test-threads=1 && FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --hardware",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/flagged_top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "level": "source_contract",
+   "policy": "11.1 pristine-checkout producer of a historical fixture; its 11.2 successor is produced by the #333/#322 11.2 tools, so it keeps the 11.1 pin",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "OUT_OF_SCOPE",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": {
+    "classification": "out_of_scope",
+    "first_stage": "producer reference pin",
+    "reason": "The launcher builds a pristine FLEXPART 11.1 checkout with makefile_gfortran and pins reference/flexpart-11.1.json as the producer of its own historical fixture; 11.2 no longer ships that makefile and the #333/#322 11.2 producers (regenerate_met_b_11_2.sh, top_boundary_oracle_11_2.sh) own the target outputs. Rebinding it would be a regeneration, which #371 excludes; retirement or explicit historical-only reclassification belongs to activation.",
+    "owner_issue": 327
+   },
+   "run_ids": [
+    "met-b-integrity"
+   ],
+   "reproduce": "git grep -n -e flexpart-11.1.json -e shared-height-v1 -- scripts/transport/flagged_top_boundary_oracle.sh"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/regenerate_top_boundary_11_2.py",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "input_sha256_v1_v2_v3_equal": true,
+    "deviation": "The tool text still names shared-height-v1/input.txt because its bytes are hashed by the #322 top-boundary-v3 receipt (tools_sha256); editing it would invalidate the receipt and require regeneration. check_transport_top.py is the effective binding and fails closed unless the v1, v2 and v3 input bytes are identical.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0,
+     "transport-top-original-audit": 0,
+     "transport-top-audit-0-0-target": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-b-integrity",
+    "transport-top-original-audit",
+    "transport-top-audit-0-0-target"
+   ],
+   "reproduce": "FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/regenerate_top_boundary_11_2.py --audit && python scripts/interpolation/check_met_b_11_2.py"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "level": "source_contract",
+   "policy": "11.1 pristine-checkout producer of a historical fixture; its 11.2 successor is produced by the #333/#322 11.2 tools, so it keeps the 11.1 pin",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "OUT_OF_SCOPE",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": {
+    "classification": "out_of_scope",
+    "first_stage": "producer reference pin",
+    "reason": "The launcher builds a pristine FLEXPART 11.1 checkout with makefile_gfortran and pins reference/flexpart-11.1.json as the producer of its own historical fixture; 11.2 no longer ships that makefile and the #333/#322 11.2 producers (regenerate_met_b_11_2.sh, top_boundary_oracle_11_2.sh) own the target outputs. Rebinding it would be a regeneration, which #371 excludes; retirement or explicit historical-only reclassification belongs to activation.",
+    "owner_issue": 327
+   },
+   "run_ids": [
+    "met-b-integrity"
+   ],
+   "reproduce": "git grep -n -e flexpart-11.1.json -e shared-height-v1 -- scripts/transport/top_boundary_oracle.sh"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/top_boundary_oracle_11_2.sh",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "input_sha256_v1_v2_v3_equal": true,
+    "deviation": "The tool text still names shared-height-v1/input.txt because its bytes are hashed by the #322 top-boundary-v3 receipt (tools_sha256); editing it would invalidate the receipt and require regeneration. check_transport_top.py is the effective binding and fails closed unless the v1, v2 and v3 input bytes are identical.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0,
+     "transport-top-original-audit": 0,
+     "transport-top-audit-0-0-target": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-b-integrity",
+    "transport-top-original-audit",
+    "transport-top-audit-0-0-target"
+   ],
+   "reproduce": "FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/regenerate_top_boundary_11_2.py --audit && python scripts/interpolation/check_met_b_11_2.py"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "input_sha256_v1_v2_v3_equal": true,
+    "deviation": "The tool text still names shared-height-v1/input.txt because its bytes are hashed by the #322 top-boundary-v3 receipt (tools_sha256); editing it would invalidate the receipt and require regeneration. check_transport_top.py is the effective binding and fails closed unless the v1, v2 and v3 input bytes are identical.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0,
+     "transport-top-original-audit": 0,
+     "transport-top-audit-0-0-target": 0,
+     "transport-top-audit-0-0-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-b-integrity",
+    "transport-top-original-audit",
+    "transport-top-audit-0-0-target",
+    "transport-top-audit-0-0-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/regenerate_top_boundary_11_2.py --audit && python scripts/interpolation/check_met_b_11_2.py"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/verify_top_boundary_oracle.py",
+   "check": "receipt-bound-input-identity",
+   "level": "source_contract",
+   "policy": "Receipt-hashed #322 11.2 tool reads the #118 input path whose bytes equal shared-height-v2/input.txt and the top-boundary-v3 input; the effective transport auditor verifies the identity and the v3 receipt stays unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "input_sha256_v1_v2_v3_equal": true,
+    "deviation": "The tool text still names shared-height-v1/input.txt because its bytes are hashed by the #322 top-boundary-v3 receipt (tools_sha256); editing it would invalidate the receipt and require regeneration. check_transport_top.py is the effective binding and fails closed unless the v1, v2 and v3 input bytes are identical.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0,
+     "transport-top-original-audit": 0,
+     "transport-top-audit-0-0-target": 0,
+     "transport-top-audit-0-0-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "met-b-integrity",
+    "transport-top-original-audit",
+    "transport-top-audit-0-0-target",
+    "transport-top-audit-0-0-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/regenerate_top_boundary_11_2.py --audit && python scripts/interpolation/check_met_b_11_2.py"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "tests/icon_eu_vertical_geometry.rs",
+   "check": "pinned-height-replay",
+   "level": "source_contract",
+   "policy": "#231 FLEXPART height replay against the selected #118 raw output, digest-bound to its report; #30 height tolerance unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "icon-vertical-target": 0,
+     "icon-vertical-historical": 0,
+     "invalid-selection-icon": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "icon-vertical-target",
+    "icon-vertical-historical",
+    "invalid-selection-icon"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 cargo test --test icon_eu_vertical_geometry -- --test-threads=1"
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "consumer": "tests/support/shared_height.rs",
+   "check": "target-device-fixture",
+   "level": "isolated_gpu",
+   "policy": "#184/#185 device tests read the selected #118 report and record its release identity; #80 policy unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+     "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/shared-height-v2/report.json",
+      "sha256": "79caee769c43af420e7fcc68506880aa4759a3dbb06a59df2d324ed214e8beac"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/input.txt",
+      "sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/output.txt",
+      "sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/recipe.json",
+      "sha256": "a085638c8ed7d82c75b7dc03fad8a7122a39eba9f4c23679781086422ccaeca3"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+      "sha256": "fd3bf52b72f4df69e5772c4638830ea2c304388b5f728f1efebd23600736ebb3"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-height-gpu-target-hardware": 0,
+     "shared-height-query-target-hardware": 0,
+     "transport-top-0-0-target-hardware": 0,
+     "shared-height-gpu-historical-hardware": 0,
+     "shared-height-query-historical-hardware": 0,
+     "selection-unit-tests": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+      "implementation_id": "FLEXPART-11.2 genuine #118 QUERY",
+      "output_sha256": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-height-gpu-target-hardware",
+    "shared-height-query-target-hardware",
+    "transport-top-0-0-target-hardware",
+    "shared-height-gpu-historical-hardware",
+    "shared-height-query-historical-hardware",
+    "selection-unit-tests"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_gpu --test shared_height_query -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/shared_height_oracle.sh",
+   "check": "historical-producer",
+   "level": "source_contract",
+   "policy": "11.1 pristine-checkout producer of a historical fixture; its 11.2 successor is produced by the #333/#322 11.2 tools, so it keeps the 11.1 pin",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "OUT_OF_SCOPE",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "met-b-integrity": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": {
+    "classification": "out_of_scope",
+    "first_stage": "producer reference pin",
+    "reason": "The launcher builds a pristine FLEXPART 11.1 checkout with makefile_gfortran and pins reference/flexpart-11.1.json as the producer of its own historical fixture; 11.2 no longer ships that makefile and the #333/#322 11.2 producers (regenerate_met_b_11_2.sh, top_boundary_oracle_11_2.sh) own the target outputs. Rebinding it would be a regeneration, which #371 excludes; retirement or explicit historical-only reclassification belongs to activation.",
+    "owner_issue": 327
+   },
+   "run_ids": [
+    "met-b-integrity"
+   ],
+   "reproduce": "git grep -n -e flexpart-11.1.json -e interior-w-v1 -- scripts/interpolation/shared_height_oracle.sh"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/transport/shared_advection_evidence.py",
+   "check": "target-rebuild-replay",
+   "level": "paired_original",
+   "policy": "Unchanged #186 driver rebuilt against the receipt-verified #318 11.2 objects; the #197 production queries replayed under the unchanged #80 policy",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "compared_values": 96,
+    "maximum_absolute_difference_m_s": 3.814697265625e-06,
+    "maximum_relative_difference": 2.1595779839086964e-07,
+    "oracle_executable_sha256": "4c5148804735f66d4c9c6f8e7677a26062f96e59590dc4b5f143bdf0f2642590",
+    "view": "scripts/oracle_routine_probe.py view of the #318 cache entry 922efdd4 (receipt ba49f421)",
+    "historical_replay": "The 11.1 replay stays the validation-gate CI step against its fresh 11.1 run; not re-run locally.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-advection-0-0-target-hardware": 0,
+     "shared-advection-device-audit": 0,
+     "shared-advection-replay-target": 0,
+     "shared-advection-check-target": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-advection-0-0-target-hardware",
+    "shared-advection-device-audit",
+    "shared-advection-replay-target",
+    "shared-advection-check-target"
+   ],
+   "reproduce": "python scripts/oracle_routine_probe.py view --build-status <#318 build-status.json> --output <new-view> && FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 cargo test --lib gpu::meteorology::advection_production_tests::test_shared_vector -- --nocapture --test-threads=1 && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/shared_advection_evidence.py replay --report target/ci-gate/shared-advection/validation-0-compaction-0/report.json --oracle-run <new-view> --hardware"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/transport/test_shared_advection_evidence.py",
+   "check": "control-input-negatives",
+   "level": "source_contract",
+   "policy": "#197 device-evidence and control-input negatives against the selected #186 input",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-advection-0-0-target-hardware": 0,
+     "shared-advection-negatives-target": 0,
+     "shared-advection-negatives-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-advection-0-0-target-hardware",
+    "shared-advection-negatives-target",
+    "shared-advection-negatives-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/transport/test_shared_advection_evidence.py"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "tests/shared_height_w_gpu.rs",
+   "check": "hardware-four-control",
+   "level": "isolated_gpu",
+   "policy": "#188 four-control W preparation against the selected #186 report under the unchanged #80 policy",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "auditor_dependency": "check_shared_height_w_gpu.py binds the frozen v1 report through the v1 producer compare_interior_w_builds and rejects target records (run interior-w-gpu-auditor-target); it is not an inventoried MET-INTW-186-V2 consumer; follow-up #377. The historical audit passes (interior-w-gpu-auditor-historical).",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "interior-w-gpu-target-hardware": 0,
+     "interior-w-gpu-historical-hardware": 0,
+     "interior-w-gpu-auditor-historical": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "implementation_id": "FLEXPART-11.2 genuine #186 four-control SHARED",
+      "output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "interior-w-gpu-target-hardware",
+    "interior-w-gpu-historical-hardware",
+    "interior-w-gpu-auditor-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_w_gpu -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "consumer": "tests/support/interior_w.rs",
+   "check": "target-device-fixture",
+   "level": "isolated_gpu",
+   "policy": "#190 U/V/W query device test reads the selected #186 report and records its release identity; #80 policy unchanged",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+     "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/interior-w-v2/report.json",
+      "sha256": "b6cab9c2fc74e342de9ea7e4febe22565a6449657d5fa055ab12987be90a6119"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/input.txt",
+      "sha256": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/output.txt",
+      "sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/recipe.json",
+      "sha256": "f1b1d895578e34fa6b5a9a323dd1c8fdada289333dde8ac81d4815449c45b231"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/run_manifest.json",
+      "sha256": "2a887a33348e298ea05566943e9787816dfa9d0189ff30f1c7eabf0c65200e97"
+     },
+     {
+      "path": "fixtures/interpolation/interior-w-v2/reproducibility.json",
+      "sha256": "b5580bab29206b6521202857b121066a3f02f48b3631b79cb92f5457b54a407c"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "auditor_dependency": "check_shared_height_vector.py rejects target records for the same v1 binding (run shared-height-vector-auditor-target); follow-up #377.",
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "shared-height-vector-target-hardware": 0,
+     "shared-height-vector-historical-hardware": 0,
+     "shared-height-vector-auditor-historical": 0,
+     "shared-advection-0-0-target-hardware": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "implementation_id": "FLEXPART-11.2 genuine #186 full QUERY",
+      "output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "shared-height-vector-target-hardware",
+    "shared-height-vector-historical-hardware",
+    "shared-height-vector-auditor-historical",
+    "shared-advection-0-0-target-hardware"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_vector -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+   "check": "target-device-audit",
+   "level": "isolated_gpu",
+   "policy": "#120 device record audited against the selected surface-flux report under the unchanged #74/#89 temporal policy (abs 1e-6 or rel 1e-5)",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+     "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/report.json",
+      "sha256": "05e258798f1807e228a85efc8bbed210f71117513572efad093fad286aeff60c"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/input.txt",
+      "sha256": "28f0cfaa4340a3889463f358fca88cc3a78f07552744cabfefd7519216953fad"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/output.txt",
+      "sha256": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/recipe.json",
+      "sha256": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+      "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "surface-flux-gpu-target-hardware": 0,
+     "surface-flux-audit-target": 0,
+     "surface-flux-gpu-historical-hardware": 0,
+     "surface-flux-audit-historical": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "e014e436a35f41fb6263f8bb7e2b57d2613e45dfee542c55d9ad4375569d7bca",
+      "implementation_id": "FLEXPART-11.2 hor_interpol + temporal_interpolation on memory slots",
+      "output_sha256": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "surface-flux-gpu-target-hardware",
+    "surface-flux-audit-target",
+    "surface-flux-gpu-historical-hardware",
+    "surface-flux-audit-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test surface_flux_temporal_gpu -- --nocapture --test-threads=1 && FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_surface_flux_temporal_gpu.py target/ci-gate/surface-flux-temporal-gpu/report.json",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+   "check": "evidence-negatives",
+   "level": "source_contract",
+   "policy": "Tampered #120 device records are rejected against the selected surface-flux report",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+     "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/report.json",
+      "sha256": "05e258798f1807e228a85efc8bbed210f71117513572efad093fad286aeff60c"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/input.txt",
+      "sha256": "28f0cfaa4340a3889463f358fca88cc3a78f07552744cabfefd7519216953fad"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/output.txt",
+      "sha256": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/recipe.json",
+      "sha256": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+      "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "surface-flux-negatives-target": 0,
+     "surface-flux-negatives-historical": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "surface-flux-negatives-target",
+    "surface-flux-negatives-historical"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/test_check_surface_flux_temporal_gpu.py"
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+   "check": "frozen-oracle-decode",
+   "level": "source_contract",
+   "policy": "Selected frozen #120 raw output decodes to the recorded 308 records; tamper negatives fail closed",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+     "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/report.json",
+      "sha256": "05e258798f1807e228a85efc8bbed210f71117513572efad093fad286aeff60c"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/input.txt",
+      "sha256": "28f0cfaa4340a3889463f358fca88cc3a78f07552744cabfefd7519216953fad"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/output.txt",
+      "sha256": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/recipe.json",
+      "sha256": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+      "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "surface-flux-oracle-tests-target": 0,
+     "surface-flux-oracle-tests-historical": 0,
+     "met-b-integrity": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "surface-flux-oracle-tests-target",
+    "surface-flux-oracle-tests-historical",
+    "met-b-integrity"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/test_surface_flux_temporal_oracle.py"
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "consumer": "tests/surface_flux_temporal_gpu.rs",
+   "check": "hardware-paired",
+   "level": "isolated_gpu",
+   "policy": "#89 blend and #76 #87->#89 composition on device against the selected #120 report under the unchanged #74/#89 policy",
+   "candidate_revision": "f6124154a09b139dd1de6050f6f871b93a2b3810",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+     "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/report.json",
+      "sha256": "05e258798f1807e228a85efc8bbed210f71117513572efad093fad286aeff60c"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/input.txt",
+      "sha256": "28f0cfaa4340a3889463f358fca88cc3a78f07552744cabfefd7519216953fad"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/output.txt",
+      "sha256": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/recipe.json",
+      "sha256": "216d6d546e4ae37e8b68395d0720f8e8117966a5b9cbd6fe8e992e238eabacf5"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/view.json",
+      "sha256": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+     },
+     {
+      "path": "fixtures/interpolation/surface-flux-temporal-v2/run_manifest.json",
+      "sha256": "512f4c36694c9631881ceff931f253553b362ce0d07c01b379ff89382ab946c5"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "selected_reference": "11.2",
+    "run_exit_codes": {
+     "surface-flux-gpu-target-hardware": 0,
+     "surface-flux-gpu-historical-hardware": 0,
+     "invalid-selection-surface-flux": 0
+    },
+    "oracle_identities": [
+     {
+      "executable_sha256": "e014e436a35f41fb6263f8bb7e2b57d2613e45dfee542c55d9ad4375569d7bca",
+      "implementation_id": "FLEXPART-11.2 hor_interpol + temporal_interpolation on memory slots",
+      "output_sha256": "8f129034bf26ea18d311cd247bdab929d04bcb02243392735e85ef9a0cba70d6",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+     }
+    ]
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-371/runs.json",
+     "sha256": "9babf18e0539c1371c6dbed8a9d47a5df6fb8f2d5dbf1efbc87c8a62135e5c2e"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "surface-flux-gpu-target-hardware",
+    "surface-flux-gpu-historical-hardware",
+    "invalid-selection-surface-flux"
+   ],
+   "reproduce": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test surface_flux_temporal_gpu -- --nocapture --test-threads=1",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
+  }
+ ]
+}

@@ -1,0 +1,2136 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.settling-gpu-evidence",
+    "version": 1
+  },
+  "scenario_id": "settling-sphere-v2",
+  "candidate": "physics::settling-gpu::encode_settling_velocities (WGSL device)",
+  "units": {
+    "diameter_um": "micrometre",
+    "particle_density_kg_m3": "kilogram_per_cubic_metre",
+    "temperature_k": "kelvin",
+    "air_density_kg_m3": "kilogram_per_cubic_metre",
+    "settling_velocity_m_s": "metre_per_second (negative, downward)",
+    "absolute_difference_m_s": "metre_per_second",
+    "relative_difference": "dimensionless"
+  },
+  "comparison_policy": {
+    "absolute_tolerance": 1e-9,
+    "relative_tolerance": 0.01
+  },
+  "rows": [
+    {
+      "vector_id": "SETTLE-001",
+      "species_name": "AERO-01-fine",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -8.568161e-7,
+      "oracle_settling_velocity_m_s": -8.568161e-7,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-001",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "19c17c06dbc5b001efeee8b812dad8a4d099e4cc7c0a8e578ff25f7f9c08f9f2"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-002",
+      "species_name": "AERO-01-fine",
+      "diameter_um": 0.5,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.000009937188,
+      "oracle_settling_velocity_m_s": -0.000009937189,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 9.094947017729282e-13,
+      "relative_difference": 9.152434250056402e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-002",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "d0b2c9ca07168a7ba16db8705acb2e7800527bacabb01e030e04c819ae632ead"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 9.094947017729282e-13,
+          "max_relative_error": 9.152434250056402e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-003",
+      "species_name": "AERO-02-std",
+      "diameter_um": 1.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 273.15,
+      "air_density_kg_m3": 1.3,
+      "gpu_settling_velocity_m_s": -0.000036353726,
+      "oracle_settling_velocity_m_s": -0.00003635373,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 3.637978807091713e-12,
+      "relative_difference": 1.0007168134534767e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-003",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "357362179e9608f6df9b348c72a5e5bb338346ee419b0e3de504469b792449da"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 3.637978807091713e-12,
+          "max_relative_error": 1.0007168134534767e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-004",
+      "species_name": "AERO-03-dense",
+      "diameter_um": 1.0,
+      "particle_density_kg_m3": 2000.0,
+      "temperature_k": 273.15,
+      "air_density_kg_m3": 1.3,
+      "gpu_settling_velocity_m_s": -0.00007270745,
+      "oracle_settling_velocity_m_s": -0.00007270746,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 7.275957614183426e-12,
+      "relative_difference": 1.0007168134534767e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-004",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "f28d189b6004d06752a69ac0908c6db7a67929e4358078e3b8a3a00cce71007f"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 7.275957614183426e-12,
+          "max_relative_error": 1.0007168134534767e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-005",
+      "species_name": "AERO-04-mid",
+      "diameter_um": 5.0,
+      "particle_density_kg_m3": 1500.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.0011576391,
+      "oracle_settling_velocity_m_s": -0.0011576392,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 1.1641532182693481e-10,
+      "relative_difference": 1.0056269857990385e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-005",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "e3a46c907ee95f68ce29266d403b7181b97e72abb1d97fbdc1dbad6636777af0"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 1.1641532182693481e-10,
+          "max_relative_error": 1.0056269857990385e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-006",
+      "species_name": "AERO-02-std",
+      "diameter_um": 10.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.0030379705,
+      "oracle_settling_velocity_m_s": -0.0030379703,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 2.3283064365386963e-10,
+      "relative_difference": 7.6640192078715e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-006",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "61992ba8a5f8148c8f4070d92bc3a70ac78e425fb092169feb4da272761d7d17"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 2.3283064365386963e-10,
+          "max_relative_error": 7.6640192078715e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-007",
+      "species_name": "AERO-05-cold-dense",
+      "diameter_um": 10.0,
+      "particle_density_kg_m3": 2500.0,
+      "temperature_k": 250.0,
+      "air_density_kg_m3": 0.9,
+      "gpu_settling_velocity_m_s": -0.008512328,
+      "oracle_settling_velocity_m_s": -0.008512328,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-007",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "428422aee15597dc7e17afbfe944c6a37040c062ea025fadd703753e68303e4a"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-008",
+      "species_name": "AERO-02-std",
+      "diameter_um": 20.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.012053747,
+      "oracle_settling_velocity_m_s": -0.012053748,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 9.313225746154785e-10,
+      "relative_difference": 7.72641506008099e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-008",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "4c6e6afb4965957059d2460a5ebbf44eabca205a3d90506c1bd416cba9770df6"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 9.313225746154785e-10,
+          "max_relative_error": 7.72641506008099e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-009",
+      "species_name": "AERO-02-std",
+      "diameter_um": 30.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.026552701,
+      "oracle_settling_velocity_m_s": -0.026552701,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-009",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "0752b9ebef6b99e368dc8b98207a60ffc186bef0c533df64e7b2544ff03cba0d"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-010",
+      "species_name": "AERO-06-coarse",
+      "diameter_um": 50.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.071094826,
+      "oracle_settling_velocity_m_s": -0.071094826,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-010",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "5f04e759b4213d71ceb41e8b8d211f109374436a885f1e7dfd00d028bdf8ee13"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-011",
+      "species_name": "AERO-06-coarse",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.24791992,
+      "oracle_settling_velocity_m_s": -0.24791989,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 2.9802322387695312e-8,
+      "relative_difference": 1.2020947221790805e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-011",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "506d9cdfea7dc4455eadbc00a472b5ff1e0b72ef866ffeb81d08c14af0c1ff9d"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 2.9802322387695312e-8,
+          "max_relative_error": 1.2020947221790805e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-012",
+      "species_name": "AERO-07-thin-cold",
+      "diameter_um": 10.0,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 230.0,
+      "air_density_kg_m3": 0.6,
+      "gpu_settling_velocity_m_s": -0.0036550523,
+      "oracle_settling_velocity_m_s": -0.0036550523,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-012",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "d77a6f7aba1284edc1b1197290cf0fe2750c967d0252220ea25eb75fe94783f7"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-013",
+      "species_name": "AERO-08-light",
+      "diameter_um": 5.0,
+      "particle_density_kg_m3": 800.0,
+      "temperature_k": 300.0,
+      "air_density_kg_m3": 1.0,
+      "gpu_settling_velocity_m_s": -0.00060679176,
+      "oracle_settling_velocity_m_s": -0.0006067918,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 5.820766091346741e-11,
+      "relative_difference": 9.59269052330429e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-013",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "56fdb4817975fe605e514edf35f22ab02b843f00c33523e374c53b1074816d2b"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 5.820766091346741e-11,
+          "max_relative_error": 9.59269052330429e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-014",
+      "species_name": "AERO-09-coarse-dense",
+      "diameter_um": 50.0,
+      "particle_density_kg_m3": 2000.0,
+      "temperature_k": 280.0,
+      "air_density_kg_m3": 1.1,
+      "gpu_settling_velocity_m_s": -0.143109,
+      "oracle_settling_velocity_m_s": -0.14310896,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 2.9802322387695312e-8,
+      "relative_difference": 2.0824912259438424e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-014",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "0046b7e0522ea6bf2c3aa28812018cc0f587db09b56df28c931b0adc48be166c"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 2.9802322387695312e-8,
+          "max_relative_error": 2.0824912259438424e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-015",
+      "species_name": "corner-0.1-500.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -5.78985e-7,
+      "oracle_settling_velocity_m_s": -5.789851e-7,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 1.1368683772161603e-13,
+      "relative_difference": 1.9635536944557295e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-015",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "67c43c242230616c4a894045bb0282c82e86bfa8020b6b6556d0834b5787fde5"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 1.1368683772161603e-13,
+          "max_relative_error": 1.9635536944557295e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-016",
+      "species_name": "corner-0.1-500.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -5.78985e-7,
+      "oracle_settling_velocity_m_s": -5.789851e-7,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 1.1368683772161603e-13,
+      "relative_difference": 1.9635536944557295e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-016",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "1036c278385f8d2a2b90217d08dc62c4d9edef1c6792cbf871c479fe1b5f5ca6"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 1.1368683772161603e-13,
+          "max_relative_error": 1.9635536944557295e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-017",
+      "species_name": "corner-0.1-500.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -3.9917762e-7,
+      "oracle_settling_velocity_m_s": -3.9917762e-7,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-017",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "a2108205a7e38106029a9282609405963e6b4a7ab77de64d0c3ccbfd79b04944"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-018",
+      "species_name": "corner-0.1-500.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -3.9917762e-7,
+      "oracle_settling_velocity_m_s": -3.9917762e-7,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-018",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "337f07ff8ce11c6cebee883bb3c2e5872c3f7f9a664e908ef422e8525cb848a8"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-019",
+      "species_name": "corner-0.1-3000.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -0.00000347391,
+      "oracle_settling_velocity_m_s": -0.0000034739105,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 4.547473508864641e-13,
+      "relative_difference": 1.3090358819825611e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-019",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "ab8937549f72c1f355175aca3b15d22c7f95203a54881e9812865885e8775f22"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 4.547473508864641e-13,
+          "max_relative_error": 1.3090358819825611e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-020",
+      "species_name": "corner-0.1-3000.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -0.00000347391,
+      "oracle_settling_velocity_m_s": -0.0000034739105,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 4.547473508864641e-13,
+      "relative_difference": 1.3090358819825611e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-020",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "cd19e0ea1f0d1838f2bf42449173d947f1552244fdbe1df54e713b82a97363ce"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 4.547473508864641e-13,
+          "max_relative_error": 1.3090358819825611e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-021",
+      "species_name": "corner-0.1-3000.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -0.0000023950656,
+      "oracle_settling_velocity_m_s": -0.0000023950656,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-021",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "c68abe2d9fae7ec3958d03bc443f77cbb382b8c7ecf64ed27bdc6c4a97da4cc7"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-022",
+      "species_name": "corner-0.1-3000.0",
+      "diameter_um": 0.1,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -0.0000023950656,
+      "oracle_settling_velocity_m_s": -0.0000023950656,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-022",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "8eb4ad664b6fd0ebbd033a72fe95023dca9668d298fdf899f5221764559b2435"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-023",
+      "species_name": "corner-100.0-500.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -0.18475743,
+      "oracle_settling_velocity_m_s": -0.18475743,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-023",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "e2950cafb40a226d0968aae34105c05d645b95e2e1127235356dd9b47755126b"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-024",
+      "species_name": "corner-100.0-500.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -0.16360559,
+      "oracle_settling_velocity_m_s": -0.1636056,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 1.4901161193847656e-8,
+      "relative_difference": 9.107977440632837e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-024",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "6f10651d2fc340ef5a3035c3b0f836a193d1cd17014ec0ae2978c7b0cc3348a1"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 1.4901161193847656e-8,
+          "max_relative_error": 9.107977440632837e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-025",
+      "species_name": "corner-100.0-500.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -0.1318389,
+      "oracle_settling_velocity_m_s": -0.1318389,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-025",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "07ce131960869f73f34b65bbc22cae327099e7a5d0e767b965f9896833396c8c"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-026",
+      "species_name": "corner-100.0-500.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 500.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -0.121361434,
+      "oracle_settling_velocity_m_s": -0.12136141,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 2.2351741790771484e-8,
+      "relative_difference": 1.841749966971284e-7,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-026",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "daa818d095af7ff65bea3a2570323471eaefdf4b70e8794570402bc080ae7ab4"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 2.2351741790771484e-8,
+          "max_relative_error": 1.841749966971284e-7,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-027",
+      "species_name": "corner-100.0-3000.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -0.9328241,
+      "oracle_settling_velocity_m_s": -0.932824,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 5.960464477539063e-8,
+      "relative_difference": 6.389698374927182e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-027",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "d0a28c7ffad6aa02ebc621fbd1dfbccdc60bab6619a4156f06b9cb8cdfdf8aaf"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 5.960464477539063e-8,
+          "max_relative_error": 6.389698374927182e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-028",
+      "species_name": "corner-100.0-3000.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 200.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -0.7372019,
+      "oracle_settling_velocity_m_s": -0.7372019,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-028",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "3a278f69a78ba1243ad39c6c29dc0d5ec976dd7e2a673d2ab682a2e6d2c1d04f"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-029",
+      "species_name": "corner-100.0-3000.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 0.4,
+      "gpu_settling_velocity_m_s": -0.7021147,
+      "oracle_settling_velocity_m_s": -0.70211476,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 5.960464477539063e-8,
+      "relative_difference": 8.489302333004599e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-029",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "36c79f4c2616284929dd6a328816db57eeef404907e1c977fcfa9dd64e6622b9"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 5.960464477539063e-8,
+          "max_relative_error": 8.489302333004599e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-030",
+      "species_name": "corner-100.0-3000.0",
+      "diameter_um": 100.0,
+      "particle_density_kg_m3": 3000.0,
+      "temperature_k": 320.0,
+      "air_density_kg_m3": 1.6,
+      "gpu_settling_velocity_m_s": -0.5823691,
+      "oracle_settling_velocity_m_s": -0.5823691,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 0.0,
+      "relative_difference": 0.0,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-030",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "16ca1fc3a24f969efb0645b4d7a76d9479f64f52bb5d2bc312f42f590f635b79"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 0.0,
+          "max_relative_error": 0.0,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-031",
+      "species_name": "transition",
+      "diameter_um": 21.6,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.014051014,
+      "oracle_settling_velocity_m_s": -0.014051013,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 9.313225746154785e-10,
+      "relative_difference": 6.628152241498583e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-031",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "c3f311cdde848776c3e6831ccbd706f9c7db1fb6e9284328162e5c58f956d25e"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 9.313225746154785e-10,
+          "max_relative_error": 6.628152241498583e-8,
+          "first_failure": null
+        }
+      }
+    },
+    {
+      "vector_id": "SETTLE-032",
+      "species_name": "transition",
+      "diameter_um": 21.62,
+      "particle_density_kg_m3": 1000.0,
+      "temperature_k": 293.15,
+      "air_density_kg_m3": 1.2,
+      "gpu_settling_velocity_m_s": -0.013989487,
+      "oracle_settling_velocity_m_s": -0.013989486,
+      "comparison_policy": {
+        "absolute_tolerance": 1e-9,
+        "relative_tolerance": 0.01
+      },
+      "absolute_difference": 9.313225746154785e-10,
+      "relative_difference": 6.657303391356836e-8,
+      "row_verdict": true,
+      "gpu_evidence": {
+        "schema": {
+          "id": "flexpart-gpu.gpu-execution-evidence",
+          "version": 1
+        },
+        "case_id": "settling-gpu/SETTLE-032",
+        "candidate": {
+          "implementation_id": "physics::settling-gpu::encode_settling_velocities",
+          "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+          "shader_sha256": "2ffa1a44bf944d9e150a66224f684742c644632c636e896e8a489c7ac9ee91cf",
+          "input_sha256": "a899e709b0c5599943784e64431672f84352c19233895e0e6b07c0f24f2fe2ae"
+        },
+        "execution": {
+          "status": "passed",
+          "calculation_path": "wgsl_device",
+          "adapter": {
+            "name": "NVIDIA GeForce MX150",
+            "backend": "vulkan",
+            "device_type": "discrete_gpu",
+            "vendor_id": 4318,
+            "device_id": 7312,
+            "driver": "NVIDIA",
+            "driver_info": "582.42",
+            "adapter_class": "hardware_gpu",
+            "software_fallback_requested": false
+          },
+          "failure": null,
+          "skip_reason": null
+        },
+        "oracle": {
+          "implementation_id": "FLEXPART-11.2 settling_mod::get_settling (sphere)",
+          "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "executable_sha256": "68675cbac7ea4100ff6988f5f15a33fb7918f91f90d4f0b1d437061b39499417",
+          "output_sha256": "1ae445d18a8a3a995927c8551db61d0b88fc1dc48370371cd702d61fd3a8ba48"
+        },
+        "comparison": {
+          "verdict": "passed",
+          "policy": {
+            "absolute_tolerance": 1e-9,
+            "relative_tolerance": 0.01
+          },
+          "oracle_value_count": 1,
+          "candidate_value_count": 1,
+          "compared_value_count": 1,
+          "max_absolute_error": 9.313225746154785e-10,
+          "max_relative_error": 6.657303391356836e-8,
+          "first_failure": null
+        }
+      }
+    }
+  ],
+  "status": true
+}

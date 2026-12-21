@@ -1,0 +1,1124 @@
+{
+  "state": "PASS",
+  "flagged_gpu_evidence": {
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    },
+    "case_id": "ADV-GPU-TOP-214-ORIGINAL-STAGE-FATE",
+    "candidate": {
+      "implementation_id": "real_forward_backward_resident_zero_by_carrier_stage_fate",
+      "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "shader_sha256": "7a992eb0b37fb968025bd698e02e8a9d18fdf4bfd85763321a055417d2d91b4d",
+      "input_sha256": "5aa8de2231a7d2fc524deac272b54fafcaddcd5bcb091680b26271994871321c"
+    },
+    "execution": {
+      "status": "passed",
+      "calculation_path": "wgsl_device",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "failure": null,
+      "skip_reason": null
+    },
+    "oracle": {
+      "implementation_id": "FLEXPART-11.2::advance flagged zero-velocity stage fate only",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "executable_sha256": "ff00db04340bad5eb1931ae087b93f8f7b9110fa7d31619861b08c5ef075adab",
+      "output_sha256": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b"
+    },
+    "comparison": {
+      "verdict": "passed",
+      "policy": {
+        "absolute_tolerance": 0.0,
+        "relative_tolerance": 0.0
+      },
+      "oracle_value_count": 8320,
+      "candidate_value_count": 8320,
+      "compared_value_count": 8320,
+      "max_absolute_error": 0.0,
+      "max_relative_error": 0.0,
+      "first_failure": null
+    }
+  },
+  "validation_level": "real_driver_advection_stage",
+  "candidate_revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+  "reference_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "fresh_oracle_provenance": null,
+  "flagged_advance_rows": 64,
+  "flagged_verdicts": [
+    {
+      "oracle_id": 1,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 2,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 3,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 4,
+      "boundary_fate": "PASS",
+      "stop_bits": 1,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 5,
+      "boundary_fate": "PASS",
+      "stop_bits": 2,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 6,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 7,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 8,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 9,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 10,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 11,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 12,
+      "boundary_fate": "PASS",
+      "stop_bits": 1,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 13,
+      "boundary_fate": "PASS",
+      "stop_bits": 2,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 14,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 15,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 16,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 17,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 18,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 19,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 20,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 21,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 22,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 23,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 24,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 25,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 26,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 27,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 28,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 29,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 30,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 31,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 32,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 33,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 34,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 35,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 36,
+      "boundary_fate": "PASS",
+      "stop_bits": 1,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 37,
+      "boundary_fate": "PASS",
+      "stop_bits": 2,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 38,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 39,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 40,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 41,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 42,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 43,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 44,
+      "boundary_fate": "PASS",
+      "stop_bits": 1,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 45,
+      "boundary_fate": "PASS",
+      "stop_bits": 2,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 46,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 47,
+      "boundary_fate": "PASS",
+      "stop_bits": 3,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 48,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 49,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 50,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 51,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 52,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 53,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 54,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 55,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 56,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    },
+    {
+      "oracle_id": 57,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 58,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 59,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 60,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 61,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 62,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 63,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "EXACT_F32_PROJECTION"
+    },
+    {
+      "oracle_id": 64,
+      "boundary_fate": "PASS",
+      "stop_bits": 0,
+      "trajectory": "NO_TRAJECTORY_POLICY_204"
+    }
+  ],
+  "lifecycle": {
+    "success": "PASS",
+    "fatal_atomicity": "PASS",
+    "two_step": "PASS",
+    "inactive_tail": "PASS"
+  },
+  "ordinary_advance_rows": 64,
+  "exact_projection_rows": 56,
+  "trajectory_diagnostic_rows": 8,
+  "rejected_settling_rows": 8,
+  "f64_only_push_probes": "EXCLUDED_UNREPRESENTABLE",
+  "comparison": "boundary/action and exact f32 projection for scenarios 1-7; scenario 8 has no trajectory verdict (#204)",
+  "scientific_verdict": "BOUNDARY_ACTION_VERIFIED_TRAJECTORY_PARITY_NOT_ESTABLISHED",
+  "gpu_evidence": {
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    },
+    "case_id": "ADV-GPU-TOP-198-EXACT-ORDINARY-PLACEMENT",
+    "candidate": {
+      "implementation_id": "real_forward_backward_resident_petterssen_ordinary_top",
+      "revision": "45dbadea2da927efc282e4c84ae3f35fae27359d",
+      "shader_sha256": "7a992eb0b37fb968025bd698e02e8a9d18fdf4bfd85763321a055417d2d91b4d",
+      "input_sha256": "e1297f0ae9aedacb61bd99ab7d99ba2a1644fd802cb885003ac9778267c766c2"
+    },
+    "execution": {
+      "status": "passed",
+      "calculation_path": "wgsl_device",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "failure": null,
+      "skip_reason": null
+    },
+    "oracle": {
+      "implementation_id": "FLEXPART-11.2::advance/pushpartdown (exact ordinary placement only)",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "executable_sha256": "eb9402fca45fc813cf1caf14ce8075fe55e7dff10aedd1dbcb33c2ef9fb9c6b1",
+      "output_sha256": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2"
+    },
+    "comparison": {
+      "verdict": "passed",
+      "policy": {
+        "absolute_tolerance": 0.0,
+        "relative_tolerance": 0.0
+      },
+      "oracle_value_count": 5200,
+      "candidate_value_count": 5200,
+      "compared_value_count": 5200,
+      "max_absolute_error": 0.0,
+      "max_relative_error": 0.0,
+      "first_failure": null
+    }
+  },
+  "verdicts": [
+    {
+      "oracle_id": 1,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 2,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 3,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 4,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.8427734375,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 5,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 6,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 7,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 8,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.04375052452,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 9,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": true
+    },
+    {
+      "oracle_id": 10,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 11,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 12,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 13,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.842773914337,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 14,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 15,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 16,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 17,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.043750047684,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 18,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": true
+    },
+    {
+      "oracle_id": 19,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 20,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 21,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 22,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.8427734375,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 23,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 24,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 25,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 26,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.04375052452,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 27,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": false
+    },
+    {
+      "oracle_id": 28,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 29,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 30,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 31,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.842773914337,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 32,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 33,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 34,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 35,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.043750047684,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 36,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": false
+    },
+    {
+      "oracle_id": 37,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 38,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 39,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 40,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.8427734375,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 41,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 42,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 43,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 44,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.04375052452,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 45,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": true
+    },
+    {
+      "oracle_id": 46,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 47,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 48,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 49,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.842773914337,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 50,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 51,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 52,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 53,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.043750047684,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 54,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": true
+    },
+    {
+      "oracle_id": 55,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 56,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 57,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 58,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.8427734375,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 59,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 60,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 61,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 62,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.04375052452,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 63,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": false
+    },
+    {
+      "oracle_id": 64,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 8521.84375,
+      "exact_projection_equal": true,
+      "original_z_f64": 8521.84375,
+      "original_z_f32": 8521.84375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 65,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 66,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 67,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9515.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9515.842773914337,
+      "original_z_f32": 9515.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 68,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 69,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 70,
+      "verdict": "EXACT_F32_PROJECTION",
+      "device_z_f32": 9521.8427734375,
+      "exact_projection_equal": true,
+      "original_z_f64": 9521.8427734375,
+      "original_z_f32": 9521.8427734375,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 71,
+      "verdict": "NO_TRAJECTORY_POLICY_204",
+      "device_z_f32": 8532.04296875,
+      "exact_projection_equal": false,
+      "original_z_f64": 8532.043750047684,
+      "original_z_f32": 8532.0439453125,
+      "ordinary_nstop": false
+    },
+    {
+      "oracle_id": 72,
+      "verdict": "UNSUPPORTED_SETTLING_REJECTED",
+      "original_nstop": false
+    }
+  ],
+  "candidate_report_sha256": "9f4163263f90b1e26f61bc30e47fc7ae5cd1d799e824fac9138dd5f15bacf7ce"
+}

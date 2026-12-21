@@ -45,8 +45,17 @@ jobs:
       - name: Audit settling/sticky-stop contract against the pristine pin (#203)
         run: |
           set -euo pipefail
-          python3 scripts/transport/check_settling_stop_contract.py --checkout target/pristine-flexpart
+          python3 scripts/transport/check_settling_stop_contract.py --matrix docs/research/settling-stop-203-matrix.json --checkout target/pristine-flexpart
           python3 scripts/transport/test_check_settling_stop_contract.py
+      - name: Audit qualified 11.2 transport and settling-stop references (#344)
+        run: |
+          set -euo pipefail
+          test -f fixtures/transport/top-boundary-v3/flagged-213/report.json
+          python3 scripts/transport/regenerate_top_boundary_11_2.py --audit
+          pinned=$(python3 -c 'import json; print(json.load(open("reference/flexpart-11.2.json"))["pinned_commit"])')
+          git -C target/pristine-flexpart checkout "$pinned"
+          test -z "$(git -C target/pristine-flexpart status --porcelain)"
+          python3 scripts/transport/check_settling_stop_contract.py --matrix docs/research/settling-stop-203-matrix-v2.json --checkout target/pristine-flexpart
       - uses: actions/upload-artifact@v4
         if: always()
         with:

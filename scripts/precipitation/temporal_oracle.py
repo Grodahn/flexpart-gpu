@@ -15,6 +15,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE = ROOT / 'fixtures/accumulation/precipitation-darain-oracle-v1.json'
+REFERENCE_11_1 = 'reference/flexpart-11.1.json'
 POSITIONS = [(x, y) for y in range(3) for x in range(3)] + [(0.25, 0.75), (1.25, 0.5), (0.5, 1.5)]
 
 
@@ -88,7 +89,16 @@ def prepare(directory, device=None):
     (directory / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 
-def decode(directory, output, oracle_directory=None):
+def decode(directory, output, oracle_directory=None, reference_manifest=REFERENCE_11_1,
+           source_directory=None):
+    """Decode one original run; the defaults reproduce the 11.1 v1 fixture layout.
+
+    ``reference_manifest`` names the FLEXPART pin the run must have used and
+    ``source_directory`` the directory holding the linked routine sources
+    (``<run>/build/upstream`` for the 11.1 scratch build). The #334 11.2
+    successor passes ``reference/flexpart-11.2.json`` and the probe view.
+    """
+    pin = json.loads((ROOT / reference_manifest).read_text())['pinned_commit']
     manifest = json.loads((directory / 'inputs.json').read_text())
     run = oracle_directory or directory / 'oracle'
     for case in manifest:
@@ -100,13 +110,13 @@ def decode(directory, output, oracle_directory=None):
         if [r['query'] for r in case['rows']] != case['queries']:
             raise ValueError('changed original query inputs')
     for name in ('checkout-before.txt', 'checkout-after.txt'):
-        if (run / name).read_text().strip() != json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['pinned_commit']:
+        if (run / name).read_text().strip() != pin:
             raise ValueError('not a pristine pinned original')
     report = {'schema': 'flexpart-gpu.precipitation-temporal-oracle.v1', 'units': 'millimeter_per_hour',
               'darain_oracle_sha256': digest(ORACLE),
-              'flexpart_revision': json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['pinned_commit'],
+              'flexpart_revision': pin,
               'flex_extract_revision': json.loads((ROOT / 'reference/flex-extract.json').read_text())['pinned_commit'],
-              'source_sha256': {p: digest(run / 'build/upstream' / p) for p in
+              'source_sha256': {p: digest(Path(source_directory or run / 'build/upstream') / p) for p in
                                 ('interpol_mod.f90', 'getfields_mod.f90', 'windfields_mod.f90', 'wetdepo_mod.f90', 'par_mod.f90')},
               'harness_sha256': {p: digest(ROOT / 'scripts/interpolation' / p) for p in
                                  ('direct_oracle.sh', 'direct_interpolation_oracle.f90')},
@@ -150,10 +160,13 @@ if __name__ == '__main__':
     parser.add_argument('--output', type=Path)
     parser.add_argument('--checkout', type=Path)
     parser.add_argument('--oracle-directory', type=Path)
+    parser.add_argument('--reference-manifest', default=REFERENCE_11_1)
+    parser.add_argument('--source-directory', type=Path)
     args = parser.parse_args()
     if args.mode == 'prepare':
         prepare(args.directory, json.loads(args.device_report.read_text()) if args.device_report else None)
     elif args.mode == 'decode':
-        decode(args.directory, args.output, args.oracle_directory)
+        decode(args.directory, args.output, args.oracle_directory, args.reference_manifest,
+               args.source_directory)
     else:
         run(args.directory, args.checkout, args.output, args.device_report, args.oracle_directory)

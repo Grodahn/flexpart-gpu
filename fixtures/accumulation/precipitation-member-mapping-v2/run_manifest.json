@@ -1,0 +1,142 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/accumulation/precipitation-member-mapping-v2/recipe.json": "dfb591e62dd82d42dd50750a66855f411ce6c25d4aa87fa1f5a2062c3be62637",
+      "fixtures/accumulation/precipitation-member-mapping-v2/view.json": "42aeb5397bf674217b512571469686d9603590bd440a6846949d67b2ea39bdba"
+    },
+    "outputs": {
+      "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json": "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86",
+      "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd",
+      "fixtures/accumulation/precipitation-member-mapping-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/accumulation/precipitation-member-mapping-v2/checkout-after.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+      "fixtures/accumulation/precipitation-member-mapping-v2/checkout-before.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+      "fixtures/accumulation/precipitation-member-mapping-v2/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/accumulation/precipitation-member-mapping-v2/hashes.txt": "05fe990393153894efea304a8a3fa1f075f2c70832df4857119d2b3a9f6fe74d",
+      "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-final_duplicate_time.txt": "302eb0e58107b591ce0c1740113384d61343bd7e65241013538dfcd1bcf1c961",
+      "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-first_interior.txt": "f05ba3a023ea750473f409e838e83cb49dab9743074e35fdca6a665ea3de89ab",
+      "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-interior.txt": "4922e292091554a8e4972ae27f0c01cd29965c4c0d730fd8cb9d73cc9587bdb9",
+      "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-interior_left.txt": "393f6bb85dd41bb661762d4f72b5649b0cc9b201a4f6667139588033df523ab5",
+      "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-last_interior.txt": "d533e11338f8f0cb6ba15888c4c72e183d566fea9d98c33c97c2339b35063b77",
+      "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-leading_boundary.txt": "036b6054b60c7c9777c2dd811afcc1bdedb08a00416751ff62873cfb12cba2ec",
+      "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-final_duplicate_time-output.txt": "a7b12a99e715ae798f9862289eb7d906dbfd1ea3e961f4363b65e0b8e3b02bc3",
+      "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-first_interior-output.txt": "d9847c98b6ed3bec70e4b5ec1553f2d36a5a94f92fa291c5a71dfab20714fc03",
+      "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-interior-output.txt": "b1bb94895052904ee8f04f083bd2691703bc7100f88f3c968659f47dfdbdc5ed",
+      "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-interior_left-output.txt": "c2171e787edb3798a7e4def6c1e824fc8dc30cd1cffe81ea858f5a40e3d1db2e",
+      "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-last_interior-output.txt": "4276e15393bc7c0dbd7653c41137d9c0707f0655e3030650a85627be83ab84c7",
+      "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-leading_boundary-output.txt": "88d0e309ec272c12f43f642d0c2e0c1f0da954115da772ed328e1a0aec235d83"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-PRECIP-MAP-202-V2",
+      "case_manifest_sha256": "dfb591e62dd82d42dd50750a66855f411ce6c25d4aa87fa1f5a2062c3be62637",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/accumulation/precipitation-member-mapping-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-20T21:44:38Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-PRECIP-MAP-202-V2",
+      "case_manifest_sha256": "dfb591e62dd82d42dd50750a66855f411ce6c25d4aa87fa1f5a2062c3be62637",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "f85dae4764b09f26489e1917e17b717a517fa5a4874f9f4f0b8c2d56a0132610",
+      "inputs_sha256": {
+        "fixtures/accumulation/precipitation-member-mapping-v2/recipe.json": "dfb591e62dd82d42dd50750a66855f411ce6c25d4aa87fa1f5a2062c3be62637",
+        "fixtures/accumulation/precipitation-member-mapping-v2/view.json": "42aeb5397bf674217b512571469686d9603590bd440a6846949d67b2ea39bdba"
+      },
+      "oracle_executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json": "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86",
+        "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd",
+        "fixtures/accumulation/precipitation-member-mapping-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/accumulation/precipitation-member-mapping-v2/checkout-after.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+        "fixtures/accumulation/precipitation-member-mapping-v2/checkout-before.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+        "fixtures/accumulation/precipitation-member-mapping-v2/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/accumulation/precipitation-member-mapping-v2/hashes.txt": "05fe990393153894efea304a8a3fa1f075f2c70832df4857119d2b3a9f6fe74d",
+        "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-final_duplicate_time.txt": "302eb0e58107b591ce0c1740113384d61343bd7e65241013538dfcd1bcf1c961",
+        "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-first_interior.txt": "f05ba3a023ea750473f409e838e83cb49dab9743074e35fdca6a665ea3de89ab",
+        "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-interior.txt": "4922e292091554a8e4972ae27f0c01cd29965c4c0d730fd8cb9d73cc9587bdb9",
+        "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-interior_left.txt": "393f6bb85dd41bb661762d4f72b5649b0cc9b201a4f6667139588033df523ab5",
+        "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-last_interior.txt": "d533e11338f8f0cb6ba15888c4c72e183d566fea9d98c33c97c2339b35063b77",
+        "fixtures/accumulation/precipitation-member-mapping-v2/rain-inputs/rain-leading_boundary.txt": "036b6054b60c7c9777c2dd811afcc1bdedb08a00416751ff62873cfb12cba2ec",
+        "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-final_duplicate_time-output.txt": "a7b12a99e715ae798f9862289eb7d906dbfd1ea3e961f4363b65e0b8e3b02bc3",
+        "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-first_interior-output.txt": "d9847c98b6ed3bec70e4b5ec1553f2d36a5a94f92fa291c5a71dfab20714fc03",
+        "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-interior-output.txt": "b1bb94895052904ee8f04f083bd2691703bc7100f88f3c968659f47dfdbdc5ed",
+        "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-interior_left-output.txt": "c2171e787edb3798a7e4def6c1e824fc8dc30cd1cffe81ea858f5a40e3d1db2e",
+        "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-last_interior-output.txt": "4276e15393bc7c0dbd7653c41137d9c0707f0655e3030650a85627be83ab84c7",
+        "fixtures/accumulation/precipitation-member-mapping-v2/runs/rain-leading_boundary-output.txt": "88d0e309ec272c12f43f642d0c2e0c1f0da954115da772ed328e1a0aec235d83"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/accumulation/precipitation-member-mapping-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/accumulation/precipitation-member-mapping-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "c8aa03ce728437a68f4b59d9042863092d5a9f30078b5ddec852ccb2255fe96c",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

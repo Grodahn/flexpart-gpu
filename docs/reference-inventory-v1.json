@@ -32,13 +32,18 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 873,
-    "tracked_scope_sha256": "8defeffce41e9ee91cf64890dd4e494291be20b8bb24e1910f9ef7b6f54c8e3b",
+    "tracked_scope_files": 970,
+    "tracked_scope_sha256": "5201cf3e993f4370801becae583f4c2ffe2dcfb9156b9fe7151e3febf3009dea",
     "amendments": [
       {
         "issue": 322,
         "base_commit": "00d0e9e97be30532bf689fc183d401ceeec9c806",
         "change": "Added the REGENERATED successor families PHYS-SETTLING-035-V2, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2, PHYS-LEDGER-038-V2 and PHYS-DEPO-INV-114-V2 and infrastructure ORACLE-11-2-PHYSICS-REGENERATION; refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 334,
+        "base_commit": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
+        "change": "Added the REGENERATED successor families MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2 and MET-CP-211-V2 (fixtures, probe directories and docs/research/grib2-cp-units-11.2-334.md); refreshed the scope receipt for exactly those added files."
       },
       {
         "issue": 325,
@@ -2267,7 +2272,15 @@
           "role": "historical"
         },
         {
+          "path": "scripts/precipitation/freeze_met_c_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/precipitation/member_mapping_oracle.sh",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/regenerate_met_c_11_2.sh",
           "role": "active"
         },
         {
@@ -2455,7 +2468,15 @@
           "action": "rebuild_on_target"
         },
         {
+          "path": "scripts/precipitation/freeze_met_c_11_2.py",
+          "action": "rebuild_on_target"
+        },
+        {
           "path": "scripts/precipitation/member_mapping_oracle.sh",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/precipitation/regenerate_met_c_11_2.sh",
           "action": "rebuild_on_target"
         },
         {
@@ -3298,6 +3319,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/precipitation/darain_member_oracle.py",
           "role": "active"
         },
@@ -3320,7 +3345,87 @@
         "Re-run the rain oracle against 11.2 interpol_rain and re-confirm numpf=1 member semantics; version a v2 decision only if they differ."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-PRECIP-MAP-202-V2 (#334): semantics confirmed unchanged."
+    },
+    {
+      "id": "MET-PRECIP-MAP-202-V2",
+      "title": "FLEXPART 11.2 confirmation of the precipitation member mapping (v2 evidence)",
+      "kind": "source_decision",
+      "origin_issues": [
+        334,
+        202
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The six #202 rain cases rerun through unmodified 11.2 interpol_rain (numpf=1) from the #318 objects on byte-identical flex_extract 7.1.2 inputs give byte-identical raw outputs; the 11.2 index clamps and the find_time_vars guard are not effective. The v1 INCOMPATIBLE decision stays in force, confirmed rather than re-versioned.",
+      "artifacts": [
+        "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+        "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+        "fixtures/accumulation/precipitation-member-mapping-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/flex_extract_member_trace.py",
+        "scripts/precipitation/decode_member_mapping_evidence.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json"
+      },
+      "original_execution": "Unchanged #71 rain-mode driver linked against the 11.2 interpol_mod/windfields_mod objects; flex_extract 7.1.2 member trace re-executed in the locked image.",
+      "inputs": [],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact raw-output identity with v1; decoded rows equal; decision vocabulary unchanged.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326): rebind the planned consumers to the 11.2 confirmation; no member-semantics change."
+      ],
+      "depends_on": [
+        "MET-PRECIP-MAP-202",
+        "MET-DARAIN-207"
+      ],
+      "blockers": [],
+      "successor_of": "MET-PRECIP-MAP-202",
+      "planned_consumers": [
+        {
+          "path": "scripts/precipitation/darain_member_oracle.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/precipitation/grib_packing_decision.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/grib_packing_decision.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-DARAIN-207",
@@ -3352,6 +3457,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/freeze_met_c_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/precipitation/grib_packing_decision.py",
           "role": "active"
         },
@@ -3375,13 +3488,15 @@
       "comparison_policy": "tolerance_policy inside the fixture.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration; valid only while MET-PRECIP-MAP-202 confirms unchanged 11.2 member consumption."
+        "No regeneration. #334 re-executed the flex_extract 7.1.2 producers byte-identically and MET-PRECIP-MAP-202-V2/MET-PRECIP-TIME-119-V2 confirm unchanged 11.2 member consumption; admission stays valid."
       ],
       "depends_on": [],
       "blockers": [],
       "flexpart_consumer_families": [
         "MET-PRECIP-MAP-202",
-        "MET-PRECIP-TIME-119"
+        "MET-PRECIP-TIME-119",
+        "MET-PRECIP-MAP-202-V2",
+        "MET-PRECIP-TIME-119-V2"
       ]
     },
     {
@@ -3420,6 +3535,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "tests/precipitation_resident_gpu.rs",
           "role": "active"
         },
@@ -3436,7 +3555,81 @@
       "depends_on": [
         "MET-DARAIN-207"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-PRECIP-TIME-119-V2 (#334)."
+    },
+    {
+      "id": "MET-PRECIP-TIME-119-V2",
+      "title": "FLEXPART 11.2 precipitation time-sampling original replay (v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        334,
+        119,
+        219,
+        227
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The 14 #119 cases rerun through unmodified 11.2 interpol_rain on the unchanged darain members; raw outputs and decoded rows are identical to v1 and the time indices, weights and member selection are unchanged (changed_cases empty).",
+      "artifacts": [
+        "fixtures/interpolation/precipitation-temporal-v2.json",
+        "fixtures/interpolation/precipitation-temporal-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/temporal_oracle.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json"
+      },
+      "original_execution": "Unchanged #71 rain-mode driver linked against the 11.2 objects on the darain members of precipitation-darain-oracle-v1.",
+      "inputs": [
+        "fixtures/accumulation/precipitation-darain-oracle-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Recorded per-quantity tolerances unchanged from v1; adapter-dependent failure #306 stays separate.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption and GPU regression (#326): rebind the planned consumers to precipitation-temporal-v2; #306 stays separate."
+      ],
+      "depends_on": [
+        "MET-PRECIP-TIME-119",
+        "MET-DARAIN-207"
+      ],
+      "blockers": [],
+      "successor_of": "MET-PRECIP-TIME-119",
+      "planned_consumers": [
+        {
+          "path": "scripts/precipitation/check_genuine_production_replay.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_resident_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_temporal_gpu.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-CP-211",
@@ -3472,6 +3665,14 @@
       ],
       "consumers": [
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "tests/grib2_cp_units.rs",
           "role": "active"
         }
@@ -3484,7 +3685,79 @@
       ],
       "depends_on": [],
       "blockers": [
-        "#334 decision on 11.2 GRIB2 CP reader semantics"
+        "#346 admission of flex_extract GRIB2 CP under 11.2 (decided by #334 in MET-CP-211-V2)"
+      ],
+      "successor_note": "11.2 successor MET-CP-211-V2 (#334); the v1 decision stays valid for 11.1-bound evidence only."
+    },
+    {
+      "id": "MET-CP-211-V2",
+      "title": "FLEXPART 11.2 GRIB2 convective precipitation units decision (v2)",
+      "kind": "source_decision",
+      "origin_issues": [
+        334,
+        211
+      ],
+      "classification": "REGENERATED",
+      "rationale": "11.2 removed the GRIB2 CP divisor: the unmodified 11.2 reader stores flex_extract 7.1.2/ecCodes 2.24.2 GRIB2 CP at 1000 x the prepared mm/h, while GRIB1 and LSP stay bit-identical to 11.1; the ecCodes 2.50.0 variant still stops. The 11.2 verdict for fe712-grib2-eccodes-2.24.2 is INCORRECT_AS_PREPARED and its #32 admission is BLOCKED on #346.",
+      "artifacts": [
+        "fixtures/accumulation/grib2-cp-units-v2.json",
+        "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+        "fixtures/accumulation/grib2-cp-units-v2/",
+        "docs/research/grib2-cp-units-11.2-334.md"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/grib2_cp_units_trace.py",
+        "scripts/precipitation/grib2_cp_eccodes_variant.py",
+        "scripts/precipitation/decode_grib2_cp_units_evidence.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json"
+      },
+      "original_execution": "Unchanged grib2_cp_reader_oracle linked against the 11.2 readwind_ecmwf/gridcheck_ecmwf objects on the re-executed flex_extract 7.1.2 GRIB1/GRIB2 files and the ecCodes 2.50.0 variant.",
+      "inputs": [
+        "scripts/precipitation/grib2_cp_reader_oracle.f90"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/grib2_cp_units.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact unit decision derived from the decoded rows; #71 policy only for row equality; no tolerance change.",
+      "migration_owner": 321,
+      "obligations": [
+        "#346 decides REJECT or ADMIT_WITH_DOCUMENTED_DEVIATION for fe712-grib2-eccodes-2.24.2 under 11.2; until then 11.2-bound GRIB2 CP consumers fail closed.",
+        "Consumer adoption only (#326/#32): rebind the planned consumers to the v2 decision."
+      ],
+      "depends_on": [
+        "MET-CP-211"
+      ],
+      "blockers": [],
+      "successor_of": "MET-CP-211",
+      "planned_consumers": [
+        {
+          "path": "tests/grib2_cp_units.rs",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -3508,7 +3781,7 @@
       "comparison_policy": "None; consumers reject numpf=3 fail-closed.",
       "migration_owner": 321,
       "obligations": [
-        "Re-scope #212 to the 11.2 reference before any RRINT=1 admission; keep fail-closed rejection."
+        "Re-scoped by #334 to the 11.2 anchors: the numpf=3 interpol_rain branch (interpol_mod.f90:1323-1345) is textually unchanged; 11.2 adds mark_precip_field/check_precip_fields (windfields_mod.f90:4213-4300) and lprecint=(numpf>1) (windfields_mod.f90:678). #212 owns the 11.2 numpf=3 qualification; keep fail-closed rejection."
       ],
       "depends_on": [],
       "blockers": [
@@ -3569,13 +3842,15 @@
       "comparison_policy": "Packing-derived bound; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration; the decision records FLEXPART_PIN only for the consumer crosswalk. Re-confirm after MET-PRECIP-MAP-202 and MET-PRECIP-TIME-119 regenerate."
+        "No regeneration. #334 confirms unchanged 11.2 member mapping and time sampling (MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2); the FLEXPART_PIN consumer crosswalk stays an 11.1 binding until #326 rebinds it."
       ],
       "depends_on": [],
       "blockers": [],
       "flexpart_consumer_families": [
         "MET-PRECIP-MAP-202",
-        "MET-PRECIP-TIME-119"
+        "MET-PRECIP-TIME-119",
+        "MET-PRECIP-MAP-202-V2",
+        "MET-PRECIP-TIME-119-V2"
       ]
     },
     {
@@ -4270,7 +4545,7 @@
       "consumers": [
         {
           "path": ".github/workflows/software-wgpu.yml",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/generate_settling_oracle_v2.py",
@@ -4282,7 +4557,7 @@
         },
         {
           "path": "scripts/test_generate_settling_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_generate_settling_oracle_v2.py",
@@ -4294,12 +4569,20 @@
         },
         {
           "path": "src/gpu/settling.rs",
-          "role": "active",
+          "role": "historical",
           "via": "revision_constant"
         },
         {
           "path": "tests/settling_gpu.rs",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": "scripts/software_wgpu_evidence.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_software_wgpu_evidence.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Relative/absolute bounds inside oracle-v1.json.",
@@ -4312,7 +4595,8 @@
       "match_tokens": [
         "settling_oracle"
       ],
-      "successor_note": "11.2 successor PHYS-SETTLING-035-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-SETTLING-035-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-TOP-180",
@@ -4349,7 +4633,7 @@
       "consumers": [
         {
           "path": "scripts/transport/check_transport_top.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/regenerate_top_boundary_11_2.py",
@@ -4361,11 +4645,11 @@
         },
         {
           "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observations plus reproducibility receipt.",
@@ -4377,7 +4661,8 @@
         "MET-SHH-118"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-TOP-180-V3 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-TOP-180-V3 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-TOP-213",
@@ -4414,11 +4699,11 @@
       "consumers": [
         {
           "path": ".github/workflows/transport-top-oracle.yml",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/check_transport_top.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/transport/regenerate_top_boundary_11_2.py",
@@ -4430,7 +4715,7 @@
         },
         {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observations; probe-vs-pristine identity.",
@@ -4443,7 +4728,8 @@
         "PHYS-STOP-203"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-TOP-213-V3 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-TOP-213-V3 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-STOP-203",
@@ -4474,7 +4760,11 @@
         },
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Contract matrix; no numerical tolerance.",
@@ -4484,7 +4774,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-STOP-203-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-STOP-203-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-PREC-204",
@@ -4549,11 +4840,6 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "historical"
-        },
-        {
-          "path": "src/gpu/meteorology/advection_production_tests.rs",
-          "role": "active",
-          "via": "revision_constant"
         }
       ],
       "comparison_policy": "absolute_tolerance_kg/relative_tolerance in the fixture.",
@@ -4563,7 +4849,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-LEDGER-038-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-LEDGER-038-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "PHYS-LEDGER-ANALYTICAL",
@@ -4634,10 +4921,6 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "historical"
-        },
-        {
-          "path": "tests/deposition_meteorology_inventory.rs",
-          "role": "active"
         }
       ],
       "comparison_policy": "Inventory statuses; no numerical tolerance.",
@@ -4647,7 +4930,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor PHYS-DEPO-INV-114-V2 published by #322; consumers keep this 11.1 binding until adoption by #326."
+      "successor_note": "11.2 successor PHYS-DEPO-INV-114-V2 adopted in #344; historical reference retained.",
+      "no_active_consumer_reason": "Qualified successor adopted by #344; historical generation and explicit replay preserved."
     },
     {
       "id": "STOCH-IDENTITY-050",
@@ -6371,6 +6655,31 @@
         {
           "path": "scripts/test_oracle_release_probe.py",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_generate_settling_oracle.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/settling.rs",
+          "role": "active",
+          "via": "revision_constant"
+        },
+        {
+          "path": "tests/settling_gpu.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/software_wgpu_evidence.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_software_wgpu_evidence.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Relative/absolute bounds unchanged from the v1 consumer contract; exact raw bytes for regeneration.",
@@ -6397,6 +6706,32 @@
         {
           "path": "tests/settling_gpu.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "binding": "path",
+          "effective_path": ".github/workflows/software-wgpu.yml",
+          "issue": 344
+        },
+        {
+          "path": "scripts/test_generate_settling_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/test_generate_settling_oracle.py",
+          "issue": 344
+        },
+        {
+          "path": "src/gpu/settling.rs",
+          "binding": "revision_constant",
+          "effective_path": "src/gpu/settling.rs",
+          "issue": 344
+        },
+        {
+          "path": "tests/settling_gpu.rs",
+          "binding": "path",
+          "effective_path": "tests/settling_gpu.rs",
+          "issue": 344
         }
       ]
     },
@@ -6448,6 +6783,18 @@
         {
           "path": "scripts/transport/test_regenerate_top_boundary_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
@@ -6476,6 +6823,26 @@
       ],
       "match_tokens": [
         "top-boundary-v3"
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 344
+        },
+        {
+          "path": "scripts/transport/verify_flagged_top_boundary_oracle.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/regenerate_top_boundary_11_2.py",
+          "issue": 344
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/transport_top_tests.rs",
+          "issue": 344
+        }
       ]
     },
     {
@@ -6521,6 +6888,18 @@
         {
           "path": "scripts/transport/test_regenerate_top_boundary_11_2.py",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
@@ -6549,6 +6928,26 @@
       ],
       "match_tokens": [
         "top-boundary-v3"
+      ],
+      "adopted_consumers": [
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "binding": "path",
+          "effective_path": ".github/workflows/transport-top-oracle.yml",
+          "issue": 344
+        },
+        {
+          "path": "scripts/transport/check_transport_top.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_transport_top.py",
+          "issue": 344
+        },
+        {
+          "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/transport_top_tests.rs",
+          "issue": 344
+        }
       ]
     },
     {
@@ -6584,6 +6983,10 @@
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
         }
       ],
       "comparison_policy": "Contract matrix; no numerical tolerance.",
@@ -6598,6 +7001,14 @@
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/transport/check_settling_stop_contract.py",
+          "binding": "path",
+          "effective_path": "scripts/transport/check_settling_stop_contract.py",
+          "issue": 344
         }
       ]
     },
@@ -6635,6 +7046,10 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/advection_production_tests.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "absolute_tolerance_kg/relative_tolerance unchanged from v1.",
@@ -6649,6 +7064,14 @@
         {
           "path": "src/gpu/meteorology/advection_production_tests.rs",
           "action": "rebind_revision_constant"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "src/gpu/meteorology/advection_production_tests.rs",
+          "binding": "revision_constant",
+          "effective_path": "src/gpu/meteorology/advection_production_tests.rs",
+          "issue": 344
         }
       ]
     },
@@ -6684,6 +7107,10 @@
         {
           "path": "scripts/oracle_source_retrace.py",
           "role": "active"
+        },
+        {
+          "path": "tests/deposition_meteorology_inventory.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Inventory statuses; no numerical tolerance.",
@@ -6698,6 +7125,14 @@
         {
           "path": "tests/deposition_meteorology_inventory.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "tests/deposition_meteorology_inventory.rs",
+          "binding": "path",
+          "effective_path": "tests/deposition_meteorology_inventory.rs",
+          "issue": 344
         }
       ]
     },
@@ -7462,9 +7897,12 @@
         "MET-PRECIP-TIME-119",
         "MET-CP-211",
         "MET-RRINT-212",
-        "MET-GRIBPACK-216"
+        "MET-GRIBPACK-216",
+        "MET-PRECIP-MAP-202-V2",
+        "MET-PRECIP-TIME-119-V2",
+        "MET-CP-211-V2"
       ],
-      "proof": "11.2 interpol_rain/reader evidence; explicit CP units decision; #212 re-scoped; flex_extract evidence kept separately pinned.",
+      "proof": "Versioned 11.2 evidence for the member mapping (confirmed unchanged), precipitation-temporal-v2 and a v2 GRIB2 CP units decision with raw/decoded outputs and #53 manifests; #212 re-scoped; flex_extract evidence kept separately pinned.",
       "child_issue": 334
     },
     {
@@ -7594,10 +8032,20 @@
       "split": "ticket",
       "title": "Analytical families kept separate in the regression campaign",
       "families": [
-        "MET-SYNTH-ANALYTICAL",
-        "PHYS-LEDGER-ANALYTICAL"
+        "MET-SYNTH-ANALYTICAL"
       ],
       "proof": "Analytical tests reported separately and unchanged."
+    },
+    {
+      "id": "326-B",
+      "ticket": 326,
+      "split": "child_issue",
+      "child_issue": 344,
+      "title": "Physics regression and campaign ledger",
+      "families": [
+        "PHYS-LEDGER-ANALYTICAL"
+      ],
+      "proof": "Qualified #322 successors' adopted_consumer bindings and versioned regression ledger."
     }
   ]
 }

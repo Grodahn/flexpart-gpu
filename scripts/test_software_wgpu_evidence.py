@@ -76,7 +76,8 @@ class AggregateTests(unittest.TestCase):
         baseline = json.loads(evidence.CONTRACT.read_text())['independent_workflow_sha256'][path]
         text = (evidence.ROOT / path).read_text()
         evidence.audit_independent_workflow(path, text, baseline)
-        for changed in (text.replace(evidence.TRANSPORT_TOP_TECHNICAL_STEP, ''),
+        for changed in (text.replace(evidence.TRANSPORT_TOP_HISTORICAL_TECHNICAL_STEP, ''),
+                        text.replace('FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.1"', 'FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.2"'),
                         text.replace(evidence.RELEASE_ALLOCATION_TECHNICAL_STEP, ''),
                         text.replace('name: Technical validation gate', 'name: changed old gate'),
                         text.replace(evidence.ORACLE_CI_LOAD_STEP, ''),
@@ -102,6 +103,24 @@ class AggregateTests(unittest.TestCase):
             changed = text.replace('      - '+evidence.VECTOR_STEP, '')
             self.assertNotEqual(text, changed)
             with self.assertRaisesRegex(ValueError, 'protected evidence step missing'):
+                evidence.monolithic_view(changed, strict=True)
+
+    def test_target_settling_stage_and_both_reference_reports_are_required(self):
+        contract = REAL_CONTRACT()
+        stage = next(s for s in contract['steps'] if s['name'].startswith('Prove settling against qualified'))
+        domain = stage['owners'][0]
+        text = (evidence.ROOT / '.github/workflows/software-wgpu.yml').read_text()
+        with patch.object(evidence, 'contract', return_value=contract):
+            self.assertIn('settling-11-2', evidence.expected_stages(domain))
+            for report in ('target/settling-gpu-evidence.json', 'target/ci-gate/settling-gpu-11-2.json'):
+                self.assertIn(report, contract['artifacts'][domain])
+            evidence.monolithic_view(text, strict=True)
+            changed = text.replace('      - '+stage['block'], '')
+            self.assertNotEqual(text, changed)
+            with self.assertRaisesRegex(ValueError, 'protected evidence step missing'):
+                evidence.monolithic_view(changed, strict=True)
+            changed = text.replace('fixtures/settling/oracle-v2.json', 'fixtures/settling/oracle-v1.json')
+            with self.assertRaisesRegex(ValueError, 'original command/evidence changed'):
                 evidence.monolithic_view(changed, strict=True)
 
     def test_surface_flux_stage_and_artifacts_are_required(self):

@@ -100,6 +100,7 @@ def build_index() -> dict:
         receipt = ROOT / family["reference"]["receipt"]
         require_run_reference(target, json.loads(receipt.read_text(encoding="utf-8")))
         binding = {c["path"]: c.get("via", "path") for c in predecessor["consumers"] if c["role"] == "active"}
+        binding.update({c["path"]: c["binding"] for c in family.get("adopted_consumers", [])})
         consumers = [{"path": entry["path"], "binding": binding[entry["path"]], "action": entry["action"]}
                      for entry in family["planned_consumers"]]
         entries.append({

@@ -67,6 +67,15 @@ TRANSPORT_TOP_TECHNICAL_STEP = '      - name: Compare production transport-top a
 
 PRECIPITATION_TEMPORAL_STEP = 'name: Prove reconstructed precipitation temporal sampling (#119)\n        id: precipitation-temporal-119\n        run: |\n          set -euo pipefail\n          cargo test --lib precipitation_temporal -- --test-threads=1 > target/ci-gate/precipitation-temporal-unit.log 2>&1\n          cargo test --test precipitation_temporal_gpu -- --test-threads=1 > target/ci-gate/precipitation-temporal.log 2>&1\n          python3 scripts/precipitation/check_genuine_production_replay.py --temporal target/ci-gate/precipitation-temporal/software_wgsl.json --software\n          python3 scripts/precipitation/test_check_precipitation_temporal.py\n'
 
+# The technical gate deliberately replays its historical fresh original.
+# Keep every prior command and assertion; admit exactly the explicit reference selection.
+TRANSPORT_TOP_HISTORICAL_TECHNICAL_STEP = TRANSPORT_TOP_TECHNICAL_STEP.replace(
+    '          FLEXPART_GPU_COMPACTION: "0"\n',
+    '          FLEXPART_GPU_COMPACTION: "0"\n'
+    '          FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.1"\n',
+)
+
+
 PRECIPITATION_RESIDENT_STEP = 'name: Prove pair-shared resident precipitation sampling (#227)\n        id: precipitation-resident-227\n        run: |\n          set -euo pipefail\n          cargo test --lib precipitation_resident -- --test-threads=1 > target/ci-gate/precipitation-resident-unit.log 2>&1\n          cargo test --test precipitation_resident_gpu -- --test-threads=1 > target/ci-gate/precipitation-resident.log 2>&1\n          python3 scripts/precipitation/check_genuine_production_replay.py --resident target/ci-gate/precipitation-resident/report-software_wgsl.json --software\n          python3 scripts/precipitation/test_check_precipitation_resident.py\n'
 
 PRECIPITATION_RESIDENT_TECHNICAL_STEP = '      - name: Compare resident precipitation sampling with fresh original inputs (#227)\n        working-directory: flexpart-gpu\n        env:\n          FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}\n        run: |\n          set -euo pipefail\n          # The #227 evidence requires a clean candidate; name any path an earlier step dirtied.\n          dirty=$(git status --porcelain)\n          if [ -n "$dirty" ]; then\n            echo "::error::candidate checkout is dirty before #227 evidence"\n            echo "$dirty"\n            exit 1\n          fi\n          cargo test --test precipitation_resident_gpu -- --test-threads=1 > target/ci-gate/precipitation-resident.log 2>&1\n          python3 scripts/precipitation/temporal_oracle.py run target/ci-gate/precipitation-resident/original-software --checkout ../flexpart --device-report target/ci-gate/precipitation-resident/report-software_wgsl.json --output target/ci-gate/precipitation-resident/matched-software.json\n          python3 scripts/precipitation/check_genuine_production_replay.py --resident target/ci-gate/precipitation-resident/report-software_wgsl.json --software --matched target/ci-gate/precipitation-resident/matched-software.json\n          python3 scripts/precipitation/test_check_precipitation_resident.py\n\n'
@@ -128,6 +137,26 @@ def contract():
     result['artifacts']['gpu-transport-physics'].extend([
         'target/ci-gate/deposition-inventory.log', 'target/ci-gate/deposition-meteorology-*.log',
         'target/ci-gate/deposition-meteorology/*-report.json'])
+    settling = next(step for step in result['steps']
+                    if step['name'] == 'Prove settling against the pinned FLEXPART routines')
+    target = settling['block'].replace(settling['name'], 'Prove settling against qualified FLEXPART 11.2 routines (#344)')
+    target = target.replace('        env:\n', '        id: settling-11-2\n        env:\n')
+    target = target.replace('          FLEXPART_GPU_REQUIRE_SETTLING: "1"\n',
+                            '          FLEXPART_GPU_REQUIRE_SETTLING: "1"\n'
+                            '          FLEXPART_GPU_SETTLING_REFERENCE: "11.2"\n'
+                            '          FLEXPART_GPU_SETTLING_EVIDENCE: target/ci-gate/settling-gpu-11-2.json\n')
+    for old, new in (('generate_settling_oracle.py --audit', 'generate_settling_oracle_v2.py --audit'),
+                     ('canonical-vectors-v1.json', 'canonical-vectors-v2.json'),
+                     ('oracle-v1.json', 'oracle-v2.json'),
+                     ('target/settling-gpu-evidence.json', 'target/ci-gate/settling-gpu-11-2.json'),
+                     ('target/ci-gate/settling-gpu.log', 'target/ci-gate/settling-gpu-11-2.log')):
+        target = target.replace(old, new)
+    result['steps'].append({'name': 'Prove settling against qualified FLEXPART 11.2 routines (#344)',
+                            'block': target, 'owners': settling['owners'],
+                            'sha256': hashlib.sha256(coverage.normalized(target).encode()).hexdigest()})
+    for domain in settling['owners']:
+        result['artifacts'][domain].extend(['target/ci-gate/settling-gpu-11-2.json',
+                                            'target/ci-gate/settling-gpu-11-2.log'])
     return result
 
 
@@ -493,8 +522,8 @@ def audit_independent_workflow(path, text, expected):
         for current, frozen in additions:
             require(text.count(current) == 1, 'missing/changed Oracle CI image setup')
             text = text.replace(current, frozen, 1)
-        require(text.count(TRANSPORT_TOP_TECHNICAL_STEP) == 1, 'missing/changed transport-top technical gate')
-        text = text.replace(TRANSPORT_TOP_TECHNICAL_STEP, '', 1)
+        require(text.count(TRANSPORT_TOP_HISTORICAL_TECHNICAL_STEP) == 1, 'missing/changed transport-top technical gate')
+        text = text.replace(TRANSPORT_TOP_HISTORICAL_TECHNICAL_STEP, '', 1)
         require(text.count(PRECIPITATION_TEMPORAL_TECHNICAL_STEP) == 1, 'missing/changed precipitation temporal gate')
         text = text.replace(PRECIPITATION_TEMPORAL_TECHNICAL_STEP, '', 1)
         require(text.count(PRECIPITATION_RESIDENT_TECHNICAL_STEP) == 1, 'missing/changed resident precipitation gate')

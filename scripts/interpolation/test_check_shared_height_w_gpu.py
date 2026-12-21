@@ -7,7 +7,10 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
-from check_shared_height_w_gpu import check
+from unittest.mock import patch
+from check_shared_height_w_gpu import check, HISTORICAL_ORACLE, TARGET_ORACLE
+from interior_w_reference import verified_oracle
+import met_b_reference
 
 
 class EvidenceTests(unittest.TestCase):
@@ -54,6 +57,30 @@ class EvidenceTests(unittest.TestCase):
                        lambda r:r['target'].update(height_sha256='0'*64),
                        lambda r:r['gpu_evidence']['oracle'].update(executable_sha256='0'*64)]:
             with self.subTest(change=change), self.assertRaises(ValueError):self.audit(change)
+
+    def test_mixed_reference_release_fails(self):
+        """A record of one release must fail under the other selection and when relabelled in part."""
+        other = met_b_reference.choose('11.2', '11.1')
+        with patch.dict(os.environ, {met_b_reference.ENVIRONMENT: other}):
+            os.environ.pop('FLEXPART_GPU_INTERIOR_W_ORACLE', None)
+            foreign = verified_oracle(HISTORICAL_ORACLE, TARGET_ORACLE)
+            self.path.write_text(json.dumps(self.record))
+            with self.assertRaisesRegex(ValueError, 'oracle provenance mismatch'):
+                check(self.path)
+        labels = {'implementation_id': met_b_reference.release_label(other) + ' genuine #186 four-control SHARED',
+                  'revision': met_b_reference.pinned_commit(other),
+                  'executable_sha256': met_b_reference.executable_sha256(foreign, 'build/w-production-oracle', other)}
+        for key, value in labels.items():
+            record = copy.deepcopy(self.record)
+            record['gpu_evidence']['oracle'][key] = value
+            self.path.write_text(json.dumps(record))
+            with self.subTest(mixed=key), self.assertRaisesRegex(ValueError, 'oracle release identity mismatch'):
+                check(self.path)
+        record = copy.deepcopy(self.record)
+        record['oracle_provenance'] = foreign['provenance']
+        self.path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, 'oracle provenance mismatch'):
+            check(self.path)
 
     @staticmethod
     def rebind_target(record, target, serialized):

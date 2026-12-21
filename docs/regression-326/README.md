@@ -192,7 +192,8 @@ python -m unittest discover -s scripts/corpus -p test_rehash_m1_source_11_2.py
 ## MET-B package result (#371)
 
 #371 adopts the three #333 MET-B successors (`MET-SHH-118-V2`,
-`MET-INTW-186-V2`, `MET-SFLUX-120-V2`) in their 22 planned consumers.
+`MET-INTW-186-V2`, `MET-SFLUX-120-V2`) in their 22 planned consumers;
+#377 added the two #188/#190 device-evidence auditors.
 `FLEXPART_GPU_MET_B_REFERENCE=11.2` selects the `shared-height-v2`,
 `interior-w-v2` and `surface-flux-temporal-v2` reports and the 11.2 oracle
 identities. Unset or `11.1` replays the unchanged v1 evidence, and any other
@@ -205,8 +206,9 @@ selection: `check_transport_top.py` binds the #118 controls of
 all comparison policies, tolerances and protected CI steps are unchanged.
 
 `python scripts/check_regression_ledger.py --package 371` passes coverage with
-19 PASS and 3 OUT_OF_SCOPE rows. The scientific aggregate remains NONPASSING.
-The candidate is `f6124154a09b139dd1de6050f6f871b93a2b3810`. All device rows
+21 PASS and 3 OUT_OF_SCOPE rows. The scientific aggregate remains NONPASSING.
+The candidate is `f6124154a09b139dd1de6050f6f871b93a2b3810`, except for the two
+#377 auditor rows (`9c7c2643c97bd81781d04be2014e2d850f12fea5`). All device rows
 ran on NVIDIA GeForce MX150 Vulkan (driver 582.42) in both selections:
 #184/#185 shared-height U/V, #188 four-control W, #190 U/V/W query and
 #120 surface flux. All three #198/#214 transport-top driver modes ran in the
@@ -225,11 +227,15 @@ Deviations and owners:
 - The 11.1 pristine-checkout producers (`top_boundary_oracle.sh`,
   `flagged_top_boundary_oracle.sh` and `shared_height_oracle.sh`) keep their
   11.1 pin. They are OUT_OF_SCOPE and owned by #327.
-- The #188/#190 Python auditors `check_shared_height_w_gpu.py` and
-  `check_shared_height_vector.py` are not inventoried consumers. They bind
-  the frozen v1 report through the v1 producer `compare_interior_w_builds.py`
-  and reject target records. The Rust device comparisons pass, and the
-  historical audits pass. Follow-up #377.
+- #377 closed the #188/#190 auditor gap. `check_shared_height_w_gpu.py` and
+  `check_shared_height_vector.py` were not inventoried and rejected target
+  records at the #371 candidate. They are now `MET-INTW-186-V2` consumers and
+  bind the selected release: 11.1 through the unchanged
+  `compare_interior_w_builds.py`, 11.2 through the #333 family check with its
+  #53 manifests and two independent builds. Fresh hardware records pass in
+  both selections, and each selection rejects the other release's records.
+  Because this package owns the family, the rows and runs (`*-377`) are
+  recorded here; raw logs and reports are retained under `target/issue-377/`.
 - The local 11.1 shared-advection replay was not re-run. It stays the
   validation-gate CI step against its fresh 11.1 build.
 

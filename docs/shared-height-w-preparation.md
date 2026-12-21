@@ -88,6 +88,14 @@ Use `FLEXPART_GPU_SOFTWARE=1` and `--software` for a real software-WGSL adapter.
 Missing devices fail the test; they cannot produce passing evidence.
 `FLEXPART_GPU_INTERIOR_W_EVIDENCE` chooses a separate evidence directory.
 
+`FLEXPART_GPU_MET_B_REFERENCE` selects the #186 release for the device test and
+the auditor alike; use the same value for both. Unset or `11.1` keeps the
+two-build verification of `interior-w-v1`. `11.2` verifies `interior-w-v2`
+against its #53 run manifests, the qualified #318 objects and its two
+independent builds ([selection](../scripts/interpolation/interior_w_reference.py)).
+A record that carries any identity of the other release is rejected. The
+regeneration commands above are the 11.1 route.
+
 Evidence includes exact serialized source/native/U/V/grid/target preimages, native
 interface lanes, raw device W and U/V, target bytes, all direct references,
 individual slope contributions, differences, hashes, linked-oracle provenance

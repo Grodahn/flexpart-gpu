@@ -3,7 +3,8 @@
  "issue": 371,
  "schema_version": 1,
  "candidate_revisions": [
-  "f6124154a09b139dd1de6050f6f871b93a2b3810"
+  "f6124154a09b139dd1de6050f6f871b93a2b3810",
+  "9c7c2643c97bd81781d04be2014e2d850f12fea5"
  ],
  "runs": {
   "shared-height-gpu-target-hardware": {
@@ -1535,6 +1536,470 @@
    },
    "output_tail": [
     "{\"status\": \"PASS\", \"compared_values\": 96, \"maximum_absolute_difference_m_s\": 3.814697265625e-06}"
+   ],
+   "reports": []
+  },
+  "interior-w-gpu-historical-hardware-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_INTERIOR_W_EVIDENCE=target/issue-377/runs/interior-w-gpu-historical-hardware-377 cargo test --test shared_height_w_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-historical-hardware-377.log",
+    "sha256": "ead4cd108f8c453840f7ee4730ce87065c5b7a563ed619970c9d42d8b5fbf283",
+    "bytes": 1254
+   },
+   "output_tail": [
+    "",
+    "warning: `flexpart-gpu` (lib) generated 2 warnings (run `cargo fix --lib -p flexpart-gpu` to apply 2 suggestions)",
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s",
+    "     Running tests\\shared_height_w_gpu.rs (target\\debug\\deps\\shared_height_w_gpu-365fb7cf5965526e.exe)",
+    "",
+    "running 2 tests",
+    "test test_shared_w_every_fortran_control_row_and_retained_reuse ... INTERIOR-W-PREP-188 values=288 max_error=Some(1.9371509552001953e-7) adapter=NVIDIA GeForce MX150 software=false",
+    "ok",
+    "test test_shared_w_fail_closed_inputs_context_lifetimes_and_status ... ok",
+    "",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.87s",
+    "",
+    ""
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-377/runs/interior-w-gpu-historical-hardware-377/comparison.json",
+     "source": "target/issue-377/runs/interior-w-gpu-historical-hardware-377/comparison.json",
+     "sha256": "ee74eca0ad57a086462596dc4a6db17a971953342137273fa06658222f87e7cd",
+     "bytes": 162713,
+     "summary": {
+      "adapters": [
+       "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+      ],
+      "calculation_paths": [
+       "wgsl_device"
+      ],
+      "oracle_identities": [
+       "{\"executable_sha256\": \"4d186f797cf22970aefc3494dd9bd5907fda7a6a0651a97f04bb1068a3ee06a9\", \"implementation_id\": \"FLEXPART-11.1 genuine #186 four-control SHARED\", \"output_sha256\": \"9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+      ],
+      "candidate_revisions": [
+       "9c7c2643c97bd81781d04be2014e2d850f12fea5"
+      ]
+     }
+    }
+   ]
+  },
+  "shared-height-vector-historical-hardware-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_SHARED_VECTOR_EVIDENCE=target/issue-377/runs/shared-height-vector-historical-hardware-377 cargo test --test shared_height_vector -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-historical-hardware-377.log",
+    "sha256": "33606ceb6041a44b2765a91f4ace7d4db9b585d9e78fef09f3553dc9e6e37023",
+    "bytes": 1280
+   },
+   "output_tail": [
+    "    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default",
+    "",
+    "warning: `flexpart-gpu` (lib) generated 2 warnings (run `cargo fix --lib -p flexpart-gpu` to apply 2 suggestions)",
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.67s",
+    "     Running tests\\shared_height_vector.rs (target\\debug\\deps\\shared_height_vector-b35de283e85be484.exe)",
+    "",
+    "running 1 test",
+    "test test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity ... SHARED-HEIGHT-UVW-QUERY-190 rows=90 adapter=AdapterInfo { name: \"NVIDIA GeForce MX150\", vendor: 4318, device: 7312, device_type: DiscreteGpu, driver: \"NVIDIA\", driver_info: \"582.42\", backend: Vulkan }",
+    "ok",
+    "",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.65s",
+    "",
+    ""
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-377/runs/shared-height-vector-historical-hardware-377/report.json",
+     "source": "target/issue-377/runs/shared-height-vector-historical-hardware-377/report.json",
+     "sha256": "2305221669c3a9ceaff06800010e68dd721e49eaed4d407a44f4823caa1f1656",
+     "bytes": 1110253,
+     "summary": {
+      "adapters": [
+       "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+      ],
+      "calculation_paths": [
+       "wgsl_device"
+      ],
+      "oracle_identities": [
+       "{\"executable_sha256\": \"4d186f797cf22970aefc3494dd9bd5907fda7a6a0651a97f04bb1068a3ee06a9\", \"implementation_id\": \"FLEXPART-11.1 genuine #186 full QUERY\", \"output_sha256\": \"9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072\", \"revision\": \"c70586c2b7f5258850705325881c61f557ea9bd8\"}"
+      ],
+      "candidate_revisions": [
+       "9c7c2643c97bd81781d04be2014e2d850f12fea5"
+      ]
+     }
+    }
+   ]
+  },
+  "interior-w-gpu-target-hardware-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan FLEXPART_GPU_INTERIOR_W_EVIDENCE=target/issue-377/runs/interior-w-gpu-target-hardware-377 cargo test --test shared_height_w_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-target-hardware-377.log",
+    "sha256": "7eb3e36af85ee8a25571ac7735f42058ca3575816ad63bba75ed9ffde0e72f32",
+    "bytes": 1254
+   },
+   "output_tail": [
+    "",
+    "warning: `flexpart-gpu` (lib) generated 2 warnings (run `cargo fix --lib -p flexpart-gpu` to apply 2 suggestions)",
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.48s",
+    "     Running tests\\shared_height_w_gpu.rs (target\\debug\\deps\\shared_height_w_gpu-365fb7cf5965526e.exe)",
+    "",
+    "running 2 tests",
+    "test test_shared_w_every_fortran_control_row_and_retained_reuse ... INTERIOR-W-PREP-188 values=288 max_error=Some(1.9371509552001953e-7) adapter=NVIDIA GeForce MX150 software=false",
+    "ok",
+    "test test_shared_w_fail_closed_inputs_context_lifetimes_and_status ... ok",
+    "",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.89s",
+    "",
+    ""
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-377/runs/interior-w-gpu-target-hardware-377/comparison.json",
+     "source": "target/issue-377/runs/interior-w-gpu-target-hardware-377/comparison.json",
+     "sha256": "c959b9052bc1f2a516911ca9e66341e54688c6e207635625207448131ae5a685",
+     "bytes": 159419,
+     "summary": {
+      "adapters": [
+       "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+      ],
+      "calculation_paths": [
+       "wgsl_device"
+      ],
+      "oracle_identities": [
+       "{\"executable_sha256\": \"1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f\", \"implementation_id\": \"FLEXPART-11.2 genuine #186 four-control SHARED\", \"output_sha256\": \"9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+      ],
+      "candidate_revisions": [
+       "9c7c2643c97bd81781d04be2014e2d850f12fea5"
+      ]
+     }
+    }
+   ]
+  },
+  "shared-height-vector-target-hardware-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan FLEXPART_GPU_SHARED_VECTOR_EVIDENCE=target/issue-377/runs/shared-height-vector-target-hardware-377 cargo test --test shared_height_vector -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-target-hardware-377.log",
+    "sha256": "d880be33359c41dff30143fc2c4b8b8d520d95a77a1c073fa4ba752eb548680c",
+    "bytes": 1280
+   },
+   "output_tail": [
+    "    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default",
+    "",
+    "warning: `flexpart-gpu` (lib) generated 2 warnings (run `cargo fix --lib -p flexpart-gpu` to apply 2 suggestions)",
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.38s",
+    "     Running tests\\shared_height_vector.rs (target\\debug\\deps\\shared_height_vector-b35de283e85be484.exe)",
+    "",
+    "running 1 test",
+    "test test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity ... SHARED-HEIGHT-UVW-QUERY-190 rows=90 adapter=AdapterInfo { name: \"NVIDIA GeForce MX150\", vendor: 4318, device: 7312, device_type: DiscreteGpu, driver: \"NVIDIA\", driver_info: \"582.42\", backend: Vulkan }",
+    "ok",
+    "",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.03s",
+    "",
+    ""
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-377/runs/shared-height-vector-target-hardware-377/report.json",
+     "source": "target/issue-377/runs/shared-height-vector-target-hardware-377/report.json",
+     "sha256": "e640db6959920b452492ddcfb82bb645d3d01055dc9b74cf0fe0d475b4000fc7",
+     "bytes": 1106959,
+     "summary": {
+      "adapters": [
+       "{\"adapter_class\": \"hardware_gpu\", \"backend\": \"vulkan\", \"device_id\": 7312, \"device_type\": \"discrete_gpu\", \"driver\": \"NVIDIA\", \"driver_info\": \"582.42\", \"name\": \"NVIDIA GeForce MX150\", \"software_fallback_requested\": false, \"vendor_id\": 4318}"
+      ],
+      "calculation_paths": [
+       "wgsl_device"
+      ],
+      "oracle_identities": [
+       "{\"executable_sha256\": \"1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f\", \"implementation_id\": \"FLEXPART-11.2 genuine #186 full QUERY\", \"output_sha256\": \"9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072\", \"revision\": \"d511c8cf8877a7fd1e57c48308706d0930687a62\"}"
+      ],
+      "candidate_revisions": [
+       "9c7c2643c97bd81781d04be2014e2d850f12fea5"
+      ]
+     }
+    }
+   ]
+  },
+  "interior-w-gpu-auditor-historical-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "python scripts/interpolation/check_shared_height_w_gpu.py target/issue-377/runs/interior-w-gpu-historical-hardware-377/comparison.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-auditor-historical-377.log",
+    "sha256": "1645e9cc24b540e973613fde043e638cdce0f585946acaeb7dc0c300528dedd3",
+    "bytes": 150
+   },
+   "output_tail": [
+    "{\"state\": \"PASS\", \"scope\": \"W preparation only\", \"values\": 288, \"max_absolute_error_m_s\": 1.9371509552001953e-07, \"adapter\": \"NVIDIA GeForce MX150\"}",
+    ""
+   ],
+   "reports": []
+  },
+  "interior-w-gpu-auditor-historical-rejects-target-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "python scripts/interpolation/check_shared_height_w_gpu.py target/issue-377/runs/interior-w-gpu-target-hardware-377/comparison.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 1,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-auditor-historical-rejects-target-377.log",
+    "sha256": "55eb91514ef83641276300f70a846ac39e813aac3d56f9fcbf8a675cbee15cb8",
+    "bytes": 1054
+   },
+   "output_tail": [
+    "Traceback (most recent call last):",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_w_gpu.py\", line 200, in <module>",
+    "    args=parser.parse_args();print(json.dumps(check(args.report,args.software,args.hardware)))",
+    "                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_w_gpu.py\", line 75, in check",
+    "    require_release_identity(record['oracle_provenance'], evidence['oracle'], oracle,",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\interior_w_reference.py\", line 56, in require_release_identity",
+    "    met_b_reference.require(record_provenance == provenance, 'oracle provenance mismatch')",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\met_b_reference.py\", line 34, in require",
+    "    raise ValueError(message)",
+    "ValueError: oracle provenance mismatch",
+    ""
+   ],
+   "reports": [],
+   "expected_rejection": "oracle provenance mismatch"
+  },
+  "interior-w-gpu-auditor-negatives-historical-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_INTERIOR_W_EVIDENCE=target/issue-377/runs/interior-w-gpu-historical-hardware-377 python scripts/interpolation/test_check_shared_height_w_gpu.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-auditor-negatives-historical-377.log",
+    "sha256": "5edf7fc3896cbd90b5da3c6cfcaa0801171634612a254c00e1e9e659abf43e9f",
+    "bytes": 113
+   },
+   "output_tail": [
+    ".........",
+    "----------------------------------------------------------------------",
+    "Ran 9 tests in 22.400s",
+    "",
+    "OK",
+    ""
+   ],
+   "reports": []
+  },
+  "shared-height-vector-auditor-historical-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "python scripts/interpolation/check_shared_height_vector.py target/issue-377/runs/shared-height-vector-historical-hardware-377/report.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-auditor-historical-377.log",
+    "sha256": "e5a6ca7fd7ad7d5c9b28fbc7b3a1b3028a8a6023bac41a558cedf98e1d8d0ce3",
+    "bytes": 135
+   },
+   "output_tail": [
+    "{\"state\": \"PASS\", \"values\": 90, \"vector_values\": 45, \"adapter\": \"NVIDIA GeForce MX150\", \"max_absolute_error_m_s\": 3.814697265625e-06}",
+    ""
+   ],
+   "reports": []
+  },
+  "shared-height-vector-auditor-historical-rejects-target-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "python scripts/interpolation/check_shared_height_vector.py target/issue-377/runs/shared-height-vector-target-hardware-377/report.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 1,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-auditor-historical-rejects-target-377.log",
+    "sha256": "799431bf663e5fb9307282f10abb45fbf014978f36c9389a3cba51e1febffc0e",
+    "bytes": 1080
+   },
+   "output_tail": [
+    "Traceback (most recent call last):",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_vector.py\", line 275, in <module>",
+    "    args=parser.parse_args();print(json.dumps(check(args.report,args.software,args.hardware)))",
+    "                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_vector.py\", line 57, in check",
+    "    require_release_identity(report['oracle_provenance'],evidence['oracle'],oracle,'genuine #186 full QUERY')",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\interior_w_reference.py\", line 56, in require_release_identity",
+    "    met_b_reference.require(record_provenance == provenance, 'oracle provenance mismatch')",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\met_b_reference.py\", line 34, in require",
+    "    raise ValueError(message)",
+    "ValueError: oracle provenance mismatch",
+    ""
+   ],
+   "reports": [],
+   "expected_rejection": "oracle provenance mismatch"
+  },
+  "shared-height-vector-auditor-negatives-historical-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_SHARED_VECTOR_EVIDENCE=target/issue-377/runs/shared-height-vector-historical-hardware-377 python scripts/interpolation/test_check_shared_height_vector.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-auditor-negatives-historical-377.log",
+    "sha256": "d9b9d20a2989d7d6a096a59810649d4d62ae6ac789e8e925d44bb9971fb57033",
+    "bytes": 112
+   },
+   "output_tail": [
+    "........",
+    "----------------------------------------------------------------------",
+    "Ran 8 tests in 43.402s",
+    "",
+    "OK",
+    ""
+   ],
+   "reports": []
+  },
+  "interior-w-gpu-auditor-target-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_w_gpu.py target/issue-377/runs/interior-w-gpu-target-hardware-377/comparison.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-auditor-target-377.log",
+    "sha256": "1645e9cc24b540e973613fde043e638cdce0f585946acaeb7dc0c300528dedd3",
+    "bytes": 150
+   },
+   "output_tail": [
+    "{\"state\": \"PASS\", \"scope\": \"W preparation only\", \"values\": 288, \"max_absolute_error_m_s\": 1.9371509552001953e-07, \"adapter\": \"NVIDIA GeForce MX150\"}",
+    ""
+   ],
+   "reports": []
+  },
+  "interior-w-gpu-auditor-target-rejects-historical-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_w_gpu.py target/issue-377/runs/interior-w-gpu-historical-hardware-377/comparison.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 1,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-auditor-target-rejects-historical-377.log",
+    "sha256": "55eb91514ef83641276300f70a846ac39e813aac3d56f9fcbf8a675cbee15cb8",
+    "bytes": 1054
+   },
+   "output_tail": [
+    "Traceback (most recent call last):",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_w_gpu.py\", line 200, in <module>",
+    "    args=parser.parse_args();print(json.dumps(check(args.report,args.software,args.hardware)))",
+    "                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_w_gpu.py\", line 75, in check",
+    "    require_release_identity(record['oracle_provenance'], evidence['oracle'], oracle,",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\interior_w_reference.py\", line 56, in require_release_identity",
+    "    met_b_reference.require(record_provenance == provenance, 'oracle provenance mismatch')",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\met_b_reference.py\", line 34, in require",
+    "    raise ValueError(message)",
+    "ValueError: oracle provenance mismatch",
+    ""
+   ],
+   "reports": [],
+   "expected_rejection": "oracle provenance mismatch"
+  },
+  "interior-w-gpu-auditor-negatives-target-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 FLEXPART_GPU_INTERIOR_W_EVIDENCE=target/issue-377/runs/interior-w-gpu-target-hardware-377 python scripts/interpolation/test_check_shared_height_w_gpu.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-gpu-auditor-negatives-target-377.log",
+    "sha256": "799e88741ce3ffa9f18d0744666f13ddbc05300ef8a222e16ab4aed861e4fb56",
+    "bytes": 114
+   },
+   "output_tail": [
+    ".........",
+    "----------------------------------------------------------------------",
+    "Ran 9 tests in 119.762s",
+    "",
+    "OK",
+    ""
+   ],
+   "reports": []
+  },
+  "shared-height-vector-auditor-target-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_vector.py target/issue-377/runs/shared-height-vector-target-hardware-377/report.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-auditor-target-377.log",
+    "sha256": "e5a6ca7fd7ad7d5c9b28fbc7b3a1b3028a8a6023bac41a558cedf98e1d8d0ce3",
+    "bytes": 135
+   },
+   "output_tail": [
+    "{\"state\": \"PASS\", \"values\": 90, \"vector_values\": 45, \"adapter\": \"NVIDIA GeForce MX150\", \"max_absolute_error_m_s\": 3.814697265625e-06}",
+    ""
+   ],
+   "reports": []
+  },
+  "shared-height-vector-auditor-target-rejects-historical-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 python scripts/interpolation/check_shared_height_vector.py target/issue-377/runs/shared-height-vector-historical-hardware-377/report.json --hardware",
+   "exit_code": 0,
+   "underlying_exit_code": 1,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-auditor-target-rejects-historical-377.log",
+    "sha256": "799431bf663e5fb9307282f10abb45fbf014978f36c9389a3cba51e1febffc0e",
+    "bytes": 1080
+   },
+   "output_tail": [
+    "Traceback (most recent call last):",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_vector.py\", line 275, in <module>",
+    "    args=parser.parse_args();print(json.dumps(check(args.report,args.software,args.hardware)))",
+    "                                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\check_shared_height_vector.py\", line 57, in check",
+    "    require_release_identity(report['oracle_provenance'],evidence['oracle'],oracle,'genuine #186 full QUERY')",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\interior_w_reference.py\", line 56, in require_release_identity",
+    "    met_b_reference.require(record_provenance == provenance, 'oracle provenance mismatch')",
+    "  File \"C:\\dev\\flexpart-gpu\\.claude\\worktrees\\met-provider-326-7294bd\\scripts\\interpolation\\met_b_reference.py\", line 34, in require",
+    "    raise ValueError(message)",
+    "ValueError: oracle provenance mismatch",
+    ""
+   ],
+   "reports": [],
+   "expected_rejection": "oracle provenance mismatch"
+  },
+  "shared-height-vector-auditor-negatives-target-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 FLEXPART_GPU_SHARED_VECTOR_EVIDENCE=target/issue-377/runs/shared-height-vector-target-hardware-377 python scripts/interpolation/test_check_shared_height_vector.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/shared-height-vector-auditor-negatives-target-377.log",
+    "sha256": "3faa501ebcf8959367266c225d666d101a85e93a7babcb98535010ace3778fe9",
+    "bytes": 113
+   },
+   "output_tail": [
+    "........",
+    "----------------------------------------------------------------------",
+    "Ran 8 tests in 135.928s",
+    "",
+    "OK",
+    ""
+   ],
+   "reports": []
+  },
+  "interior-w-reference-negatives-377": {
+   "candidate_revision": "9c7c2643c97bd81781d04be2014e2d850f12fea5",
+   "command": "python scripts/interpolation/test_interior_w_reference.py",
+   "exit_code": 0,
+   "underlying_exit_code": 0,
+   "log": {
+    "retained_path": "target/issue-377/runs/interior-w-reference-negatives-377.log",
+    "sha256": "b54c94fefdc0fc86508682c9b1f902251722469d90602c5b91f27d547a8c5389",
+    "bytes": 112
+   },
+   "output_tail": [
+    "........",
+    "----------------------------------------------------------------------",
+    "Ran 8 tests in 51.948s",
+    "",
+    "OK",
+    ""
    ],
    "reports": []
   }

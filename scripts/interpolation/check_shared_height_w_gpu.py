@@ -8,10 +8,12 @@ import os
 from pathlib import Path
 import re
 import struct
-from compare_interior_w_builds import verified_frozen, verified_run
+from interior_w_reference import require_release_identity, verified_oracle
 from check_shared_height_gpu import require, require_f32_values
 
 ROOT = Path(__file__).resolve().parents[2]
+HISTORICAL_ORACLE = 'fixtures/interpolation/interior-w-v1/report.json'
+TARGET_ORACLE = 'fixtures/interpolation/interior-w-v2/report.json'
 
 
 def digest(data):
@@ -38,9 +40,7 @@ def equivalent(left, right):
 
 def check(path, software=False, hardware=False):
     """Reject missing, stale, unbound or numerically incomplete scientific evidence."""
-    frozen = verified_frozen()
-    oracle_path = os.environ.get('FLEXPART_GPU_INTERIOR_W_ORACLE')
-    oracle = verified_run(Path(oracle_path).parent) if oracle_path else frozen
+    oracle = verified_oracle(HISTORICAL_ORACLE, TARGET_ORACLE)
     record = json.loads(path.read_text())
     inputs_bytes = path.with_name('inputs.json').read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -72,11 +72,8 @@ def check(path, software=False, hardware=False):
             type(adapter['software_fallback_requested']) is bool, 'incomplete adapter')
     if software: require(adapter['adapter_class']=='software_wgsl', 'required software adapter')
     if hardware: require(adapter['adapter_class']=='hardware_gpu', 'required hardware adapter')
-    provenance=oracle['provenance']
-    require(record['oracle_provenance']==provenance, 'oracle provenance mismatch')
-    require(evidence['oracle']['revision']==provenance['pinned_commit'] and
-            evidence['oracle']['executable_sha256']==provenance['artifacts_sha256']['build/w-production-oracle'] and
-            evidence['oracle']['output_sha256']==provenance['artifacts_sha256']['output.txt'], 'oracle hash mismatch')
+    require_release_identity(record['oracle_provenance'], evidence['oracle'], oracle,
+                             'genuine #186 four-control SHARED')
     require(record['submission_count']==1 and record['intermediate_d2h_count']==0 and
             record['adjacent_reuse_checked'] is True and record['retained_dependencies_executed'] is True, 'resident execution/lifetime')
     expected={tuple(r['key']):r['height_uv_w'] for r in oracle['scientific']['shared_rows']}

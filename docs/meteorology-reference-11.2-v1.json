@@ -193,7 +193,7 @@
    "receipt": "fixtures/interpolation/interior-w-v2/run_manifest.json",
    "artifacts": {},
    "planned_consumers": {
-    "rebind_artifact": 4,
+    "rebind_artifact": 6,
     "rebuild_on_target": 1
    },
    "receipt_git_blob": "64cd74b45970ec9b16862913e5f3de37958e55f4"

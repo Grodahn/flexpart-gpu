@@ -1,0 +1,626 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.regression-plan",
+    "version": 1
+  },
+  "campaign": 326,
+  "issue": 385,
+  "obligations": [
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/corpus/compare_oracle_seed_identities.py",
+      "check": "seed-qualification",
+      "level": "source_contract",
+      "policy": "Existing #323 qualification: same identity logically identical, prescribed identities distinct, default equals pristine; effective 11.2 binding is audit_oracle_stochastic_11_2.py"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+      "check": "seed-contract-selection",
+      "level": "source_contract",
+      "policy": "Registered successors validate only with the 11.2 strategy and contract; unregistered successors are rejected"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/corpus/test_compare_oracle_seed_identities.py",
+      "check": "seed-comparison-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing 11.1 #50 suite unchanged; 11.2 behaviour in the effective suite test_oracle_seedable_release.py"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/corpus/test_oracle_stochastic_identity.py",
+      "check": "seed-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing 11.1 #50 suite unchanged; 11.2 behaviour in the effective suite test_oracle_seedable_release.py"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/oracle_seedable_release.py",
+      "check": "instrument-identity",
+      "level": "source_contract",
+      "policy": "Contract, patch, build and applied-state identity; identities outside 1-80 or non-canonical are rejected"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/provenance/test_run_provenance.py",
+      "check": "provenance-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #53 suite is reference-independent (11.1 sample record) and passes; 11.2 receipts are verified by the integrity check"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "target-seed-mode-runner",
+      "level": "source_contract",
+      "policy": "Explicit fail-closed 11.2 seed mode; the default selection still replays 11.1"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/write_oracle_run_manifest.py",
+      "check": "seed-receipt-writer",
+      "level": "source_contract",
+      "policy": "#53 receipt binds requested identity, applied state, patch, contract and instrument build"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "src/validation/case/stochastic.rs",
+      "check": "seed-strategy-contract",
+      "level": "source_contract",
+      "policy": "11.2 profile accepts only the 11.2 strategy and contract path"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "scripts/test_check_corpus_stochastic_11_2.py",
+      "check": "seed-negative-controls",
+      "level": "test_infrastructure",
+      "policy": "Unqualified case, out-of-range identity, wrong revision, stale and missing output rejected"
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "consumer": "src/validation/case/handoff.rs",
+      "check": "seed-handoff-contract",
+      "level": "source_contract",
+      "policy": "11.2 strategy accepted with its own profile; mixed identities rejected"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/ci-gate-report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/corpus/audit_corpus_inputs.py",
+      "check": "candidate-identity-audit",
+      "level": "source_contract",
+      "policy": "REPEAT-009 stays candidate-only and byte-identical; two members reuse one declared Philox identity"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "audit-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing input-audit suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing generator suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/evaluate/test_evaluate.py",
+      "check": "evaluator-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing evaluator suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "no-original-counterpart",
+      "level": "source_contract",
+      "policy": "REPEAT-009 stays candidate-only and byte-identical; the 11.2 runner refuses an original run for it"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/test_agent_validation.py",
+      "check": "unpaired-case-excluded",
+      "level": "test_infrastructure",
+      "policy": "REPEAT-009 is not offered as a paired case"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "candidate-bit-identity",
+      "level": "isolated_gpu",
+      "policy": "Bit-identical particle state for one reused Philox identity; candidate repeatability only, no statistical or original comparison"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "REPEAT-009 stays candidate-only and byte-identical; candidate-only contract without oracle seed validates"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "src/validation/case/handoff.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "REPEAT-009 stays candidate-only and byte-identical; candidate-only contract without oracle seed validates"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "src/validation/case/stochastic.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "REPEAT-009 stays candidate-only and byte-identical; candidate-only contract without oracle seed validates"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "src/validation/case/test_support.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "REPEAT-009 stays candidate-only and byte-identical; candidate-only contract without oracle seed validates"
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "consumer": "scripts/test_check_corpus_stochastic_11_2.py",
+      "check": "original-repeatability-characterization",
+      "level": "source_contract",
+      "policy": "Existing #323 exact logical repeatability of the 11.2 original replaces the documented 11.1 cause; it is not compared with the candidate repeat"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "candidate-ensemble",
+      "level": "isolated_gpu",
+      "policy": "Declared Philox members only; existing thresholds.json budget_closure_rel, mass_conservation_rel, pbl_confinement_margin_m; legacy diagnostic timestep, no comparison with an original"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "canonical-production-path",
+      "level": "production_path",
+      "policy": "Candidate realization must run the canonical forward production timestep"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "paired-scientific-parity",
+      "level": "paired_original",
+      "policy": "Paired scoring only after #52 INPUT_EQUIVALENT; thresholds.json declares no oracle parity gate"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "ensemble-statistical-agreement",
+      "level": "paired_original",
+      "policy": "Unpaired ensemble statistics with declared uncertainty (#58) and predeclared verdict rules (#59)"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/ci-gate-report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing generator suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "audit-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing input-audit suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "target-original-runner",
+      "level": "source_contract",
+      "policy": "Existing #335 verifier: #53 receipts, builds, native/decoded hashes, seed identities; exact logical repeatability with only the NetCDF history attribute excluded"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Predecessor and FP112 successor case documents load and validate"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/test_support.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Registered FP112 successors are enumerated and validated with their predecessors"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "candidate-ensemble",
+      "level": "isolated_gpu",
+      "policy": "Declared Philox members only; existing thresholds.json budget_closure_rel, mass_conservation_rel, pbl_confinement_margin_m; legacy diagnostic timestep, no comparison with an original"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "canonical-production-path",
+      "level": "production_path",
+      "policy": "Candidate realization must run the canonical forward production timestep"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "paired-scientific-parity",
+      "level": "paired_original",
+      "policy": "Paired scoring only after #52 INPUT_EQUIVALENT; thresholds.json declares no oracle parity gate"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "ensemble-statistical-agreement",
+      "level": "paired_original",
+      "policy": "Unpaired ensemble statistics with declared uncertainty (#58) and predeclared verdict rules (#59)"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "scripts/ci-gate-report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing generator suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "audit-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing input-audit suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "target-original-runner",
+      "level": "source_contract",
+      "policy": "Existing #335 verifier: #53 receipts, builds, native/decoded hashes, seed identities; exact logical repeatability with only the NetCDF history attribute excluded"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Predecessor and FP112 successor case documents load and validate"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/validation/case/test_support.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Registered FP112 successors are enumerated and validated with their predecessors"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "candidate-ensemble",
+      "level": "isolated_gpu",
+      "policy": "Declared Philox members only; existing thresholds.json budget_closure_rel, mass_conservation_rel, pbl_confinement_margin_m; legacy diagnostic timestep, no comparison with an original"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "canonical-production-path",
+      "level": "production_path",
+      "policy": "Candidate realization must run the canonical forward production timestep"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "paired-scientific-parity-dry-007",
+      "level": "paired_original",
+      "policy": "Paired scoring only after #52 INPUT_EQUIVALENT; thresholds.json declares no oracle parity gate"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "paired-scientific-parity-wet-008",
+      "level": "paired_original",
+      "policy": "Paired scoring only after #52 INPUT_EQUIVALENT; thresholds.json declares no oracle parity gate"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "ensemble-statistical-agreement",
+      "level": "paired_original",
+      "policy": "Unpaired ensemble statistics with declared uncertainty (#58) and predeclared verdict rules (#59)"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/ci-gate-report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+      "check": "fixture-generator-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing generator suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+      "check": "audit-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing input-audit suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/run-corpus.sh",
+      "check": "target-original-runner",
+      "level": "source_contract",
+      "policy": "Existing #335 verifier: #53 receipts, builds, native/decoded hashes, seed identities; exact logical repeatability with only the NetCDF history attribute excluded"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Predecessor and FP112 successor case documents load and validate"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "src/validation/case/test_support.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Registered FP112 successors are enumerated and validated with their predecessors"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/audit_oracle_stochastic_11_2.py",
+      "check": "original-repeatability",
+      "level": "source_contract",
+      "policy": "Existing #335 verifier: #53 receipts, builds, native/decoded hashes, seed identities; exact logical repeatability with only the NetCDF history attribute excluded"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/compare_corpus.py",
+      "check": "equivalence-gate-fail-closed",
+      "level": "source_contract",
+      "policy": "--require-input-equivalence refuses every non-equivalent case and writes no report"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/compare_oracle_repeatability.py",
+      "check": "original-repeatability",
+      "level": "source_contract",
+      "policy": "#49 repeatability; effective 11.2 binding is check_corpus_stochastic_11_2.py. Existing #335 verifier: #53 receipts, builds, native/decoded hashes, seed identities; exact logical repeatability with only the NetCDF history attribute excluded"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/compare_oracle_seed_identities.py",
+      "check": "original-seed-distinctness",
+      "level": "source_contract",
+      "policy": "Distinct logical realizations for default and identities 1-10; distinctness is not statistical independence. Effective 11.2 binding is check_corpus_stochastic_11_2.py"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/decode_oracle_output.py",
+      "check": "retained-raw-redecode",
+      "level": "source_contract",
+      "policy": "Re-decoding every retained native output reproduces its receipted decoded summary exactly"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "paired-input-equivalence",
+      "level": "source_contract",
+      "policy": "Unchanged #52 verdict; only INPUT_EQUIVALENT passes"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "paired-input-equivalence-dry-007",
+      "level": "source_contract",
+      "policy": "Unchanged #52 verdict; only INPUT_EQUIVALENT passes"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/corpus/input_equivalence.py",
+      "check": "paired-input-equivalence-wet-008",
+      "level": "source_contract",
+      "policy": "Unchanged #52 verdict; only INPUT_EQUIVALENT passes"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/test_compare_oracle_repeatability.py",
+      "check": "repeatability-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing 11.1 #49 suite unchanged; 11.2 negative controls in test_check_corpus_stochastic_11_2.py"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/test_compare_oracle_seed_identities.py",
+      "check": "seed-comparison-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing 11.1 #50 suite unchanged; 11.2 negative controls in test_check_corpus_stochastic_11_2.py"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/test_input_equivalence.py",
+      "check": "input-equivalence-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #52 contract suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/corpus/test_input_equivalence.py",
+      "check": "input-equivalence-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #52 contract suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/corpus/test_oracle_stochastic_identity.py",
+      "check": "seed-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing 11.1 #50 suite unchanged; 11.2 contract in test_oracle_seedable_release.py"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/evaluate/evaluate_case.py",
+      "check": "equivalence-gate-fail-closed",
+      "level": "source_contract",
+      "policy": "The evaluator refuses scoring against the retained 11.2 original with INPUT_EQUIVALENCE_NOT_DEMONSTRATED (exit 2)"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/evaluate/test_evaluate.py",
+      "check": "evaluator-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing evaluator suite passes unchanged"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/evaluate/test_invariants.py",
+      "check": "invariant-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #54 suite is reference-independent and passes"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/evaluate/test_invariants.py",
+      "check": "invariant-contract-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #54 suite is reference-independent and passes"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/oracle_seedable_release.py",
+      "check": "case-instrument-admission",
+      "level": "source_contract",
+      "policy": "Only the seven #323/#335-admitted cases may use the instrument"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/test_agent_validation.py",
+      "check": "paired-target-suite",
+      "level": "test_infrastructure",
+      "policy": "Focused paired runner against the selected 11.2 original"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/test_agent_validation.py",
+      "check": "paired-target-suite",
+      "level": "test_infrastructure",
+      "policy": "Focused paired runner against the selected 11.2 original"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "scripts/agent_validation.py",
+      "check": "paired-target-comparison",
+      "level": "paired_original",
+      "policy": "Focused paired runner against the selected 11.2 original"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/test_oracle_run_manifest.py",
+      "check": "receipt-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #53 and 11.2 receipt suite passes"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/test_oracle_seedable_release.py",
+      "check": "instrument-suite",
+      "level": "test_infrastructure",
+      "policy": "Existing #323 instrument suite passes"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "scripts/write_oracle_run_manifest.py",
+      "check": "original-receipts",
+      "level": "source_contract",
+      "policy": "Existing #335 verifier: #53 receipts, builds, native/decoded hashes, seed identities; exact logical repeatability with only the NetCDF history attribute excluded"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/meteorology.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Case contract accepts the predecessor inputs that the FP112 successor preserves"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/oracle.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Case contract accepts the predecessor inputs that the FP112 successor preserves"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/output.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Case contract accepts the predecessor inputs that the FP112 successor preserves"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/release.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Case contract accepts the predecessor inputs that the FP112 successor preserves"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/validation/case/stochastic.rs",
+      "check": "case-contract",
+      "level": "source_contract",
+      "policy": "Case contract accepts the predecessor inputs that the FP112 successor preserves"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "scripts/test_ci_gate_report.py",
+      "check": "ci-gate-reference-selection",
+      "level": "test_infrastructure",
+      "policy": "CI corpus gate report binds the selected FLEXPART manifest"
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "consumer": "src/validation/case/document.rs",
+      "check": "paired-input-equivalence",
+      "level": "source_contract",
+      "policy": "Unchanged #52 verdict; only INPUT_EQUIVALENT passes"
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "consumer": "tests/integration/corpus.rs",
+      "check": "deposition-kernel-analytic",
+      "level": "isolated_gpu",
+      "policy": "Existing analytic exponential kernels (deposition_gpu_abs) and driver forcing shapes; analytical, not original-backed"
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "consumer": "src/bin/corpus-run.rs",
+      "check": "single-process-campaign",
+      "level": "test_infrastructure",
+      "policy": "All declared members complete in one corpus-run process"
+    }
+  ]
+}

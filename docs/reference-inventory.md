@@ -75,7 +75,7 @@ stay listed when they were declared by review. The check proves coverage and
 identity, not scientific validity.
 
 The #323 successor contract, patch and complete execution receipts are tracked
-by ORACLE-11-2-STOCHASTIC-RECEIPTS. The historical 11.1 families and their
+by STOCH-IDENTITY-050-V2 and CORPUS-REPEAT-009-V2 (#385). The historical 11.1 families and their
 migration work list remain identifiable. See the [11.2 qualification and
 handoff](oracle-stochastic-identity-11.2.md).
 
@@ -88,7 +88,7 @@ handoff](oracle-stochastic-identity-11.2.md).
 | REQUIRES_CONTRACT | 5 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause, ETEX-MINI-013 seed admission (#362/#363) |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
-| REGENERATED | 37 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #320, #322, #332–#335 |
+| REGENERATED | 43 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #320, #322–#325, #332–#335 |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
@@ -231,7 +231,9 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | PHYS-LEDGER-ANALYTICAL | analytical | #38 | ANALYTICAL_UNCHANGED | #326 / 326-B |
 | PHYS-DEPO-INV-114 | source_decision | #114 | REGENERATE | #322 / 322-C |
 | STOCH-IDENTITY-050 | source_decision | #49, #50 | REQUIRES_CONTRACT | #323 / 323-A |
+| STOCH-IDENTITY-050-V2 | source_decision | #323, #49, #50 | REGENERATED | #323 / 323-A |
 | CORPUS-REPEAT-009 | source_decision | #6, #49 | REQUIRES_CONTRACT | #323 / 323-A |
+| CORPUS-REPEAT-009-V2 | source_decision | #323, #6, #49 | REGENERATED | #323 / 323-A |
 | CORPUS-ADV-001 | full_executable | #6, #49, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-ADV-001-V2 | full_executable | #324, #6, #49, #51 | REGENERATED | #324 / 324-A |
 | CORPUS-WIND-002-003 | full_executable | #6 | REGENERATE | #324 / 324-B |
@@ -290,7 +292,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #323
 
-- **323-A** (in ticket): Stochastic identity and repeatability. Families: STOCH-IDENTITY-050, CORPUS-REPEAT-009.
+- **323-A** (in ticket): Stochastic identity and repeatability. Families: STOCH-IDENTITY-050, CORPUS-REPEAT-009, STOCH-IDENTITY-050-V2, CORPUS-REPEAT-009-V2.
 
 #### #324
 

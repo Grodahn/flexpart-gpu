@@ -6014,7 +6014,7 @@
         50
       ],
       "classification": "REQUIRES_CONTRACT",
-      "rationale": "The identity contract and seedable patch are specific to 11.1 random_mod.f90; applying them to 11.2 unchecked is forbidden. The versioned 11.2 successor and original execution evidence are tracked by ORACLE-11-2-STOCHASTIC-RECEIPTS; the 11.1 artifacts stay immutable.",
+      "rationale": "The identity contract and seedable patch are specific to 11.1 random_mod.f90; applying them to 11.2 unchecked is forbidden. The versioned 11.2 successor and original execution evidence are tracked by STOCH-IDENTITY-050-V2 and CORPUS-REPEAT-009-V2; the 11.1 artifacts stay immutable.",
       "artifacts": [
         "reference/oracle-stochastic-identity.json",
         "reference/flexpart-11.1-seedable.patch"
@@ -6031,23 +6031,23 @@
       "consumers": [
         {
           "path": "scripts/corpus/compare_oracle_seed_identities.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/generate_fortran_fixtures.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_compare_oracle_seed_identities.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_oracle_stochastic_identity.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/oracle_seedable_release.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/provenance/test_run_provenance.py",
@@ -6055,23 +6055,23 @@
         },
         {
           "path": "scripts/run-corpus.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/write_oracle_run_manifest.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/validation/case/stochastic.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_check_corpus_stochastic_11_2.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/validation/case/handoff.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact seed identity; repeatability receipts.",
@@ -6087,6 +6087,197 @@
       "match_tokens": [
         "oracle-stochastic-identity",
         "seedable.patch"
+      ],
+      "successor_note": "11.2 successor STOCH-IDENTITY-050-V2 (#323); adopted by #326 (#385). The 11.1 contract and patch stay replayable."
+    },
+    {
+      "id": "STOCH-IDENTITY-050-V2",
+      "title": "Original stochastic identity and seed-only instrument (FLEXPART 11.2)",
+      "kind": "source_decision",
+      "origin_issues": [
+        323,
+        49,
+        50
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The 11.1 contract and patch are preserved. #323 re-derived the RNG initialization from the pinned 11.2 source and qualified a separate seed-only instrument for identities 1-80; #335 admitted six further cases. Neither statistical independence nor scientific parity is established.",
+      "artifacts": [
+        "reference/oracle-stochastic-identity-11.2-v1.json",
+        "reference/flexpart-11.2-seedable.patch"
+      ],
+      "producers": [
+        "scripts/audit_oracle_stochastic_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/1/run_manifest.json"
+      },
+      "original_execution": "Seedable instrument built from the #318 pristine 11.2 release; offset S maps to iseed1=-(7+S), iseed2=-(88+S), idummy=-(320+S). Native seed control is unavailable; the pristine executable stays normative.",
+      "inputs": [
+        "reference/flexpart-11.2.json"
+      ],
+      "external_prerequisites": [
+        "#318 shared pristine build and #323 instrument build cache under FLEXPART_DATA_ROOT"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/check_corpus_stochastic_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/generate_fortran_fixtures.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/oracle_seedable_release.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_seedable_release.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "role": "active"
+        },
+        {
+          "path": "src/validation/case/handoff.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact seed identity and applied initial state; exact logical repeatability (NetCDF history attribute excluded).",
+      "migration_owner": 323,
+      "obligations": [
+        "#326 (#385) bind the planned predecessor consumers. Ensemble execution and statistics stay with #57/#58; ETEX admission stays with #362."
+      ],
+      "depends_on": [
+        "STOCH-IDENTITY-050"
+      ],
+      "blockers": [],
+      "successor_of": "STOCH-IDENTITY-050",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/compare_oracle_seed_identities.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_compare_oracle_seed_identities.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_oracle_stochastic_identity.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/oracle_seedable_release.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/provenance/test_run_provenance.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/handoff.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/corpus/compare_oracle_seed_identities.py",
+          "binding": "path",
+          "effective_path": "scripts/audit_oracle_stochastic_11_2.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/corpus/generate_fortran_fixtures.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/generate_fortran_fixtures.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/corpus/test_compare_oracle_seed_identities.py",
+          "binding": "path",
+          "effective_path": "scripts/test_oracle_seedable_release.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/corpus/test_oracle_stochastic_identity.py",
+          "binding": "path",
+          "effective_path": "scripts/test_oracle_seedable_release.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/oracle_seedable_release.py",
+          "binding": "path",
+          "effective_path": "scripts/oracle_seedable_release.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "binding": "path",
+          "effective_path": "scripts/write_oracle_run_manifest.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "binding": "path",
+          "effective_path": "scripts/write_oracle_run_manifest.py",
+          "issue": 385
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/stochastic.rs",
+          "issue": 385
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "binding": "path",
+          "effective_path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "issue": 385
+        },
+        {
+          "path": "src/validation/case/handoff.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/handoff.rs",
+          "issue": 385
+        }
+      ],
+      "match_tokens": [
+        "oracle_seedable_release"
       ]
     },
     {
@@ -6176,6 +6367,108 @@
       ],
       "match_tokens": [
         "REPEAT-009"
+      ],
+      "successor_note": "The 11.2 oracle-side cause is CORPUS-REPEAT-009-V2 (#323). The candidate-only case and its assertion are unchanged."
+    },
+    {
+      "id": "CORPUS-REPEAT-009-V2",
+      "title": "FLEXPART 11.2 oracle-side repeatability characterization for the candidate-only case REPEAT-009",
+      "kind": "source_decision",
+      "origin_issues": [
+        323,
+        6,
+        49
+      ],
+      "classification": "REGENERATED",
+      "rationale": "REPEAT-009 has no original counterpart and stays byte-identical. The #323 report replaces only the documented 11.1 oracle cause: five pristine runs each of ADV-ANA-001 and WIND-UNI-002 and five runs of one seeded identity are logically identical under the single-thread 11.2 profile.",
+      "artifacts": [
+        "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/"
+      ],
+      "producers": [
+        "scripts/audit_oracle_stochastic_11_2.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/pristine/run_manifest.json"
+      },
+      "original_execution": "25 successful #323 original executions and ten rejected identities, recorded in the report; no REPEAT-009 original run exists.",
+      "inputs": [
+        "fixtures/corpus/cases/REPEAT-009.json"
+      ],
+      "external_prerequisites": [
+        "FLEXPART_DATA_ROOT native outputs of the #323 runs"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/test_oracle_seedable_release.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Bit-identical candidate repeat; original side exact logical repeatability only. The two are never compared with each other.",
+      "migration_owner": 323,
+      "obligations": [
+        "#326 (#385) record the unchanged candidate assertion and the 11.2 original characterization as separate claims."
+      ],
+      "depends_on": [
+        "CORPUS-REPEAT-009",
+        "STOCH-IDENTITY-050-V2"
+      ],
+      "blockers": [],
+      "successor_of": "CORPUS-REPEAT-009",
+      "planned_consumers": [
+        {
+          "path": "scripts/ci-gate-report.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_generate_fortran_fixtures.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/evaluate/test_evaluate.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_agent_validation.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/bin/corpus-run.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/document.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/handoff.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -6642,7 +6935,7 @@
       "consumers": [
         {
           "path": "scripts/audit_oracle_stochastic_11_2.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/ci-gate-report.py",
@@ -6654,11 +6947,11 @@
         },
         {
           "path": "scripts/corpus/compare_oracle_repeatability.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/compare_oracle_seed_identities.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/decode_oracle_output.py",
@@ -6706,11 +6999,11 @@
         },
         {
           "path": "scripts/oracle_seedable_release.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/run-corpus.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_agent_validation.py",
@@ -6726,7 +7019,7 @@
         },
         {
           "path": "scripts/write_oracle_run_manifest.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/bin/corpus-run.rs",
@@ -6754,11 +7047,11 @@
         },
         {
           "path": "src/validation/case/stochastic.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/validation/case/test_support.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/check_corpus_stochastic_11_2.py",
@@ -6836,11 +7129,12 @@
       "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
       "migration_owner": 324,
       "obligations": [
-        "#326 rebind the planned active predecessor consumers to the 11.2 successor with their qualified inputs and original-only receipts. Resolve paired input-equivalence blockers and obtain candidate/device evidence separately."
+        "#326 (#385) recorded the consumer rows. Paired input equivalence stays unresolved; its owners are named per row in docs/regression-326/result-385.json."
       ],
       "depends_on": [
         "CORPUS-WIND-002-003",
-        "STOCH-IDENTITY-050"
+        "STOCH-IDENTITY-050",
+        "STOCH-IDENTITY-050-V2"
       ],
       "blockers": [],
       "successor_of": "CORPUS-WIND-002-003",
@@ -6969,6 +7263,56 @@
       "match_tokens": [
         "WIND-UNI-002-FP112",
         "WIND-SHEAR-003-FP112"
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/audit_oracle_stochastic_11_2.py",
+          "binding": "path",
+          "effective_path": "scripts/check_corpus_stochastic_11_2.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/corpus/compare_oracle_repeatability.py",
+          "binding": "path",
+          "effective_path": "scripts/check_corpus_stochastic_11_2.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/corpus/compare_oracle_seed_identities.py",
+          "binding": "path",
+          "effective_path": "scripts/check_corpus_stochastic_11_2.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/oracle_seedable_release.py",
+          "binding": "path",
+          "effective_path": "scripts/write_oracle_run_manifest.py",
+          "issue": 385
+        },
+        {
+          "path": "scripts/run-corpus.sh",
+          "binding": "path",
+          "effective_path": "scripts/run-corpus.sh",
+          "issue": 385
+        },
+        {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "binding": "path",
+          "effective_path": "scripts/write_oracle_run_manifest.py",
+          "issue": 385
+        },
+        {
+          "path": "src/validation/case/stochastic.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/stochastic.rs",
+          "issue": 385
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/test_support.rs",
+          "issue": 385
+        }
       ]
     },
     {
@@ -7018,7 +7362,7 @@
         },
         {
           "path": "scripts/run-corpus.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_ci_gate_report.py",
@@ -7034,7 +7378,7 @@
         },
         {
           "path": "src/validation/case/test_support.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/check_corpus_stochastic_11_2.py",
@@ -7110,11 +7454,12 @@
       "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
       "migration_owner": 324,
       "obligations": [
-        "#326 rebind the planned active predecessor consumers to the 11.2 successor with their qualified inputs and original-only receipts. Resolve paired input-equivalence blockers and obtain candidate/device evidence separately."
+        "#326 (#385) recorded the consumer rows. Paired input equivalence stays unresolved; its owners are named per row in docs/regression-326/result-385.json."
       ],
       "depends_on": [
         "CORPUS-PBL-004-006",
-        "STOCH-IDENTITY-050"
+        "STOCH-IDENTITY-050",
+        "STOCH-IDENTITY-050-V2"
       ],
       "blockers": [],
       "successor_of": "CORPUS-PBL-004-006",
@@ -7156,6 +7501,20 @@
         "PBL-STABLE-004-FP112",
         "PBL-NEUTRAL-005-FP112",
         "PBL-UNSTABLE-006-FP112"
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/run-corpus.sh",
+          "binding": "path",
+          "effective_path": "scripts/run-corpus.sh",
+          "issue": 385
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/test_support.rs",
+          "issue": 385
+        }
       ]
     },
     {
@@ -7220,7 +7579,7 @@
         },
         {
           "path": "scripts/run-corpus.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/test_agent_validation.py",
@@ -7236,7 +7595,7 @@
         },
         {
           "path": "src/validation/case/test_support.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/integration/corpus.rs",
@@ -7312,11 +7671,12 @@
       "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
       "migration_owner": 324,
       "obligations": [
-        "#326 rebind the planned active predecessor consumers to the 11.2 successor with their qualified inputs and original-only receipts. Resolve paired input-equivalence blockers and obtain candidate/device evidence separately."
+        "#326 (#385) recorded the consumer rows. Paired input equivalence stays unresolved; its owners are named per row in docs/regression-326/result-385.json."
       ],
       "depends_on": [
         "CORPUS-DEPO-007-008",
-        "STOCH-IDENTITY-050"
+        "STOCH-IDENTITY-050",
+        "STOCH-IDENTITY-050-V2"
       ],
       "blockers": [],
       "successor_of": "CORPUS-DEPO-007-008",
@@ -7377,6 +7737,20 @@
       "match_tokens": [
         "DRY-007-FP112",
         "WET-008-FP112"
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/run-corpus.sh",
+          "binding": "path",
+          "effective_path": "scripts/run-corpus.sh",
+          "issue": 385
+        },
+        {
+          "path": "src/validation/case/test_support.rs",
+          "binding": "path",
+          "effective_path": "src/validation/case/test_support.rs",
+          "issue": 385
+        }
       ]
     },
     {
@@ -9321,17 +9695,6 @@
       ]
     },
     {
-      "id": "ORACLE-11-2-STOCHASTIC-RECEIPTS",
-      "paths": [
-        "reference/flexpart-11.2-seedable.patch",
-        "reference/oracle-stochastic-identity-11.2-v1.json",
-        "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/"
-      ],
-      "owner_issue": 323,
-      "revision_bound": true,
-      "reason": "The qualified 11.2 original stochastic identity mechanism, distinct validation instrument and full repeatability/seed execution receipts. Successor case and ensemble adoption remains #324/#57; the evidence does not establish statistical independence or scientific parity."
-    },
-    {
       "id": "MET-11-2-DELTA",
       "paths": [
         "docs/research/flexpart-11.2-meteorology-321.md"
@@ -9567,7 +9930,9 @@
       "title": "Stochastic identity and repeatability",
       "families": [
         "STOCH-IDENTITY-050",
-        "CORPUS-REPEAT-009"
+        "CORPUS-REPEAT-009",
+        "STOCH-IDENTITY-050-V2",
+        "CORPUS-REPEAT-009-V2"
       ],
       "proof": "Repeatability receipts and a qualified 11.2 seed identity or explicit BLOCKED."
     },

@@ -10,6 +10,7 @@
 //! reconstruction comparison is tied to the pinned compiled routine output
 //! frozen by #118. Reproduction: docs/research/icon-eu-vertical-231.md.
 
+use flexpart_gpu::reference::met_b::{load_selected_report, MetBReference};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
@@ -18,8 +19,12 @@ const EVIDENCE_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/decode
 const REQUEST_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/sample-request.json";
 const MANIFEST_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/retrieval-manifest.json";
 const FLEXPART_REFERENCE_PATH: &str = "reference/flexpart-11.1.json";
-const SHARED_HEIGHT_INPUT_PATH: &str = "fixtures/interpolation/shared-height-v1/input.txt";
-const SHARED_HEIGHT_OUTPUT_PATH: &str = "fixtures/interpolation/shared-height-v1/output.txt";
+/// #118 shared-height routine fixtures per `FLEXPART_GPU_MET_B_REFERENCE`
+/// (11.1 v1 or the byte-identical #333 11.2 successor v2).
+const SHARED_HEIGHT_FIXTURES: (&str, &str) = (
+    "fixtures/interpolation/shared-height-v1",
+    "fixtures/interpolation/shared-height-v2",
+);
 /// Pinned SHA-256 of the canonical LF decision artifact; update deliberately.
 const DECISION_SHA256: &str = "cd987e2ccbdd953f0f826c6973ba2f4bd28abb8cf247f05f461c11e1f6f383b3";
 const HALF_LEVELS: usize = 75;
@@ -512,7 +517,26 @@ fn assert_column_boundaries(
 
 #[test]
 fn test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output() {
-    let input: Vec<Vec<f64>> = read_canonical(SHARED_HEIGHT_INPUT_PATH)
+    let reference = MetBReference::from_env().expect("valid MET-B reference selection");
+    let directory = reference.select(SHARED_HEIGHT_FIXTURES.0, SHARED_HEIGHT_FIXTURES.1);
+    let (_, report) = load_selected_report(
+        &format!("{}/report.json", SHARED_HEIGHT_FIXTURES.0),
+        &format!("{}/report.json", SHARED_HEIGHT_FIXTURES.1),
+        "MET-SHH-118-V2",
+        "FLEXPART_GPU_SHARED_HEIGHT_ORACLE",
+    );
+    let output_text = read_canonical(&format!("{directory}/output.txt"));
+    assert_eq!(
+        format!(
+            "{:x}",
+            Sha256::digest(std::fs::read(format!("{directory}/output.txt")).expect("output"))
+        ),
+        report["provenance"]["artifacts_sha256"]["output.txt"]
+            .as_str()
+            .expect("output digest"),
+        "replayed routine output is not the selected pinned fixture"
+    );
+    let input: Vec<Vec<f64>> = read_canonical(&format!("{directory}/input.txt"))
         .lines()
         .map(|line| {
             line.split_whitespace()
@@ -523,7 +547,7 @@ fn test_icon_eu_vertical_flexpart_replay_matches_pinned_routine_output() {
     let native_layers = 3;
     let half_levels = &input[1..=native_layers + 1];
     let mut oracle = std::collections::BTreeMap::new();
-    for line in read_canonical(SHARED_HEIGHT_OUTPUT_PATH).lines().skip(1) {
+    for line in output_text.lines().skip(1) {
         let tokens: Vec<&str> = line.split_whitespace().collect();
         if tokens[0] != "NATIVE" {
             continue;

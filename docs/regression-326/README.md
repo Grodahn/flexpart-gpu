@@ -182,6 +182,54 @@ python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_RO
 python scripts/corpus/rehash_m1_source_11_2.py
 python -m unittest discover -s scripts/corpus -p test_rehash_m1_source_11_2.py
 ```
+
+## MET-B package result (#371)
+
+#371 adopts the three #333 MET-B successors (`MET-SHH-118-V2`,
+`MET-INTW-186-V2`, `MET-SFLUX-120-V2`) in their 22 planned consumers.
+`FLEXPART_GPU_MET_B_REFERENCE=11.2` selects the `shared-height-v2`,
+`interior-w-v2` and `surface-flux-temporal-v2` reports and the 11.2 oracle
+identities. Unset or `11.1` replays the unchanged v1 evidence, and any other
+value fails closed. `src/reference/met_b.rs` and
+`scripts/interpolation/met_b_reference.py` reject a report whose schema
+version, pin, family, checkout cleanliness or raw-input identity contradicts
+the selection, so consumers cannot mix releases. Transport-top keeps its #344
+selection: `check_transport_top.py` binds the #118 controls of
+`FLEXPART_GPU_TRANSPORT_TOP_REFERENCE`. The repository's active selection,
+all comparison policies, tolerances and protected CI steps are unchanged.
+
+`python scripts/check_regression_ledger.py --package 371` passes coverage with
+19 PASS and 3 OUT_OF_SCOPE rows. The scientific aggregate remains NONPASSING.
+The candidate is `f6124154a09b139dd1de6050f6f871b93a2b3810`. All device rows
+ran on NVIDIA GeForce MX150 Vulkan (driver 582.42) in both selections:
+#184/#185 shared-height U/V, #188 four-control W, #190 U/V/W query and
+#120 surface flux. All three #198/#214 transport-top driver modes ran in the
+target selection, plus one historical replay. The shared-advection
+`rebuild_on_target` replay links the unchanged #186 driver against a
+receipt-verified `oracle_routine_probe.py` view of the #318 11.2 build. Its
+96 #197 production queries pass the #80 policy (max |dW| 3.8e-6 m/s).
+
+Deviations and owners:
+
+- The four receipt-hashed #322 11.2 transport tools still name
+  `shared-height-v1/input.txt`. Editing them would invalidate the
+  top-boundary-v3 `tools_sha256` receipt, and fixing that means regenerating
+  the receipt. `check_transport_top.py` is their effective binding and fails
+  unless the v1, v2 and v3 input bytes are identical.
+- The 11.1 pristine-checkout producers (`top_boundary_oracle.sh`,
+  `flagged_top_boundary_oracle.sh` and `shared_height_oracle.sh`) keep their
+  11.1 pin. They are OUT_OF_SCOPE and owned by #327.
+- The #188/#190 Python auditors `check_shared_height_w_gpu.py` and
+  `check_shared_height_vector.py` are not inventoried consumers. They bind
+  the frozen v1 report through the v1 producer `compare_interior_w_builds.py`
+  and reject target records. The Rust device comparisons pass, and the
+  historical audits pass. Follow-up #377.
+- The local 11.1 shared-advection replay was not re-run. It stays the
+  validation-gate CI step against its fresh 11.1 build.
+
+The historical 11.1 replay is explicit: leave the selection unset or set
+`FLEXPART_GPU_MET_B_REFERENCE=11.1`. Neither setting changes the repository's
+active FLEXPART selection (#327).
 ## CORPUS-DET package result (#376)
 
 #376 binds the deterministic #324 references. The inventory registers

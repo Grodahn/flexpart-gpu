@@ -78,12 +78,15 @@ def selections():
     wrapper = python_test("wrapper", "scripts/test_agent_validation.py")
     paired = Stage("paired", (sys.executable, "scripts/agent_validation.py", "--check", "comparison",
         "--case", "ADV-ANA-001", "--output-dir", "{run}/paired"), "paired")
+    paired_target = Stage("paired-target", (sys.executable, "scripts/agent_validation.py", "--check",
+        "comparison", "--case", "ADV-ANA-001", "--reference", "target", "--output-dir",
+        "{run}/paired-target"), "paired-target")
     return {
         "meteorology-resident": {
             "focused": (resident,),
             "domain": (resident, cargo("resident-corners", "--lib", "gpu::meteorology::resident::tests")),
         },
-        "transport-advection": {"focused": (advection,), "domain": (advection, paired)},
+        "transport-advection": {"focused": (advection,), "domain": (advection, paired_target, paired)},
         "simulation": {
             "focused": (preflight, order),
             "domain": (preflight, cargo("forward", "--test", "forward_timeloop", evidence="forward",
@@ -141,6 +144,45 @@ def counts(output):
     return {"executed": None, "failed": None, "skipped": None}
 
 
+def validate_paired_target(run, revision):
+    """Audit the paired ADV-ANA-001-FP112 run: identities, stages and #53 bindings."""
+    paired = run / "paired-target"
+    summary = read_json(paired / "summary.json")
+    require(summary.get("schema") == "flexpart-gpu.agent-validation-summary.v1", "paired-target schema")
+    require(summary.get("state") == "PASS" and summary.get("check") == "comparison"
+        and summary.get("reference") == "target"
+        and summary.get("predecessor_case_id") == "ADV-ANA-001", "paired-target execution")
+    case_id = agent_validation.target_successor("ADV-ANA-001")
+    require(case_id is not None and summary.get("case_id") == case_id, "paired-target successor identity")
+    pin = read_json(REPO / "reference/flexpart-11.2.json")["pinned_commit"]
+    require(summary["candidate"]["revision"] == revision and summary["oracle"]["pinned_commit"] == pin, "paired-target revision identity")
+    require(summary.get("scientific_verdict") == "DIAGNOSTIC_NO_PARITY_VERDICT", "unexpected paired-target scientific verdict")
+    stages = [name for name, _ in agent_validation.target_commands_for(case_id, paired / "comparison-report.json")]
+    require([s["stage"] for s in summary["stages"]] == stages
+        and all(s["exit_code"] == 0 for s in summary["stages"]), "incomplete paired-target stages")
+    require(summary["evaluation"] == agent_validation.target_evaluation(paired, case_id), "paired-target evaluation")
+    report = read_json(paired / "comparison-report.json")
+    require(report.get("status") == summary["scientific_verdict"] and set(report.get("cases", {})) == {case_id}, "paired-target report")
+    manifest_path = paired / "run-manifest.json"
+    manifest = read_json(manifest_path)
+    provenance.verify_manifest_integrity(manifest)
+    require(manifest["candidate"]["revision"] == revision and manifest["oracle"]["pinned_commit"] == pin, "paired-target manifest revision identity")
+    require({c["case_id"] for c in manifest["cases"]} == {case_id}, "paired-target manifest case coverage")
+    require(sorted(e["role"] for e in manifest["executions"]) == ["candidate", "oracle"], "paired-target execution bindings")
+    raw = sorted(p for p in (paired / "oracle" / case_id / "raw").rglob("*") if p.is_file())
+    require(raw, "absent paired-target original")
+    consumed = provenance.verify_artifact_set(manifest_path, [
+        ("comparison-report", paired / "comparison-report.json"),
+        ("input-equivalence", paired / "input-equivalence.json"),
+        ("candidate", paired / "candidate" / case_id / "seed_000.json", "candidate"),
+        *((f"oracle/{p.name}", p, "oracle") for p in raw)])
+    # A dirty development checkout is an existing, explicitly partial identity.
+    require(all(gap.get("name") == "candidate.worktree_clean" for gap in
+        [*manifest["attribution"]["missing"], *consumed["missing"]]), "missing mandatory paired-target provenance")
+    return {"scientific_verdict": summary["scientific_verdict"],
+        "provenance_state": manifest["attribution"]["state"], "paths": [summary["summary"], *summary["evidence"]]}
+
+
 def validate_evidence(stage, output, run, revision):
     """Audit existing reports/markers; numerical comparisons stay with their owners."""
     kind = stage.evidence
@@ -192,6 +234,8 @@ def validate_evidence(stage, output, run, revision):
             require("TIMELOOP-DEFERRED-126: WGSL output" in output and "TIMELOOP-ERROR-126:" in output, "missing forward device regressions")
     if kind == "legacy-backward":
         raise EvidenceBlocked("backward_timeloop can return early on NoAdapter without an execution marker; prerequisite: owner-provided backward device evidence (tests unchanged)")
+    if kind == "paired-target":
+        return validate_paired_target(run, revision)
     if kind == "paired":
         summary = read_json(run / "paired/summary.json")
         require(summary.get("schema") == "flexpart-gpu.agent-validation-summary.v1", "paired schema")
@@ -301,14 +345,15 @@ def run_stages(domain, level, stages, run, revision):
                 if re.search(r"(?:no suitable GPU adapter|required software WGSL adapter not found|NoAdapter|GPU adapter.*not found)", output, re.I):
                     state = "BLOCKED"
                 # Preserve a delegated blocked/error state, even though its CLI returns 1.
-                if stage.evidence == "paired" and (run / "paired/summary.json").exists():
-                    delegated = read_json(run / "paired/summary.json").get("state")
+                delegated_summary = run / stage.evidence / "summary.json"
+                if stage.evidence in ("paired", "paired-target") and delegated_summary.exists():
+                    delegated = read_json(delegated_summary).get("state")
                     if delegated in ("FAIL", "BLOCKED", "ERROR"):
                         state = delegated
             else:
                 require(not re.search(r"skipping test|skipped.*(?:GPU|WGSL|adapter)|no GPU adapter", output, re.I), "required execution was skipped")
                 observed = result["counts"]
-                if stage.evidence not in ("preflight", "paired"):
+                if stage.evidence not in ("preflight", "paired", "paired-target"):
                     if observed["skipped"]:
                         result["state"] = "SKIPPED"
                         raise ValueError("selected tests were skipped")

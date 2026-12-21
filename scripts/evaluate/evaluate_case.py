@@ -903,7 +903,7 @@ def oracle_metric_records(ctx, oracle_evidence, species, quantities, end_epoch_s
         records.extend(distributional.missing_records(
             ctx, distributional.PARTICLE_IDS, role="oracle",
             reason_code="PARTICLE_DUMP_UNAVAILABLE",
-            detail="no oracle partposit dump was decoded (FLEXPART 11.1 writes partposit as "
+            detail="no oracle partposit dump was decoded (FLEXPART writes partposit as "
                    "NetCDF only); particle positions are never reconstructed from grids",
             species=species))
     fields = oracle_grid_fields(oracle_evidence, species, quantities)
@@ -1926,6 +1926,32 @@ def _validate_seed_identities(seeds, case_def, case_id):
                 "seed files contain duplicates")
 
 
+def require_reference_identity(args, case_def, oracle_manifest):
+    """Reject a case, run manifest and oracle manifest of different FLEXPART releases.
+
+    The report names the release of ``--oracle-manifest``. A case manifest
+    bound to another execution profile, or a #53 run manifest of another
+    pinned revision, would attribute that release to foreign evidence.
+    """
+    selected = oracle_manifest.get("execution_profile")
+    declared = case_def["execution_profile"]
+    if selected is not None and any(
+            declared.get(key) != selected.get(key) for key in ("id", "version")):
+        raise invariants.InvariantGateError(
+            "EXECUTION_BINDING_MISMATCH",
+            f"case {case_def['case_id']} declares execution profile {declared.get('id')}, "
+            f"but the selected oracle manifest is {selected.get('id')}")
+    if not args.run_manifest:
+        return
+    recorded = _load_run_manifest(args.run_manifest)["oracle"]
+    revision = recorded.get("pinned_commit", recorded.get("commit"))
+    if revision != oracle_manifest["pinned_commit"]:
+        raise invariants.InvariantGateError(
+            "EXECUTION_BINDING_MISMATCH",
+            f"run manifest records oracle revision {revision}, but the selected oracle "
+            f"manifest pins {oracle_manifest['pinned_commit']}")
+
+
 def run_corpus_seeds(args, oracle_manifest):
     """Evaluate corpus candidate particle ensembles under the declared seed policy.
 
@@ -1953,6 +1979,7 @@ def run_corpus_seeds(args, oracle_manifest):
     contract = load_invariant_contract(args)
     case_def = io_corpus.read_case_definition(args.case_def)
     case_id = case_def["case_id"]
+    require_reference_identity(args, case_def, oracle_manifest)
     case_sha256 = report_lib.sha256_file(args.case_def)
     # Fail-closed #52 gate: paired oracle scoring requires INPUT_EQUIVALENT.
     paired_scoring = paired_scoring_prerequisite(args, case_id)

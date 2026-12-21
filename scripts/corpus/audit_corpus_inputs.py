@@ -94,10 +94,10 @@ def _case_schema_valid(case_id: str, case: dict) -> bool:
     return True
 
 
-def audit_fixture_case(case_id: str, case: dict, fort_dir: Path) -> None:
+def audit_fixture_case(case_id: str, case: dict, fort_dir: Path, fixture_case: str) -> None:
     if not _case_schema_valid(case_id, case):
         return
-    outdir = fort_dir / case_id
+    outdir = fort_dir / fixture_case
     if not outdir.is_dir():
         check(f"{case_id} fortran fixture present", False, f"missing {outdir}")
         return
@@ -106,7 +106,9 @@ def audit_fixture_case(case_id: str, case: dict, fort_dir: Path) -> None:
     # The legacy per-artifact checks below are thin translations of the
     # canonical field evidence, not a second audit implementation.
     try:
-        report = INPUT_EQUIVALENCE.build_report(case_id, case, outdir)
+        report = (INPUT_EQUIVALENCE.build_report(case_id, case, outdir)
+                  if fixture_case == case_id
+                  else INPUT_EQUIVALENCE.evaluate_reference_successor(case_id))
     except Exception as exc:  # fail closed: canonical crash is an audit failure
         check(f"{case_id} fixture equals case JSON", False, f"canonical gate crashed: {exc}")
         return
@@ -274,6 +276,8 @@ def audit_candidate_case(case_id: str, case: dict, case_dir: Path) -> None:
     for path in seeds:
         seed = json.loads(path.read_text(encoding="utf-8"))
         stem = f"{case_id}/{path.name}"
+        check(f"{stem} case identity", seed.get("case_id") == case_id,
+              f"{seed.get('case_id')} vs {case_id}")
         check(f"{stem} particle_count", seed.get("particle_count") == expected_count,
               f"{seed.get('particle_count')} vs {expected_count}")
         initial = seed.get("metrics", {}).get("initial_mass_kg")
@@ -324,7 +328,8 @@ def audit_candidate_case(case_id: str, case: dict, case_dir: Path) -> None:
                 len(seen_identities) == ensemble_count,
                 f"found {len(seen_identities)}, expected {ensemble_count}",
             )
-def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: bool) -> None:
+def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: bool,
+                      fixture_case: str) -> None:
     summary = oracle_dir / case_id / "oracle_summary.json"
     if not summary.is_file():
         check(f"{case_id} oracle summary present", not require,
@@ -332,7 +337,7 @@ def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: b
         return
     data = json.loads(summary.read_text(encoding="utf-8"))
     try:
-        verify_release_inventory(summary.parent, fort_dir / case_id / "RELEASES", data)
+        verify_release_inventory(summary.parent, fort_dir / fixture_case / "RELEASES", data)
     except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
         check(f"{case_id} oracle summary release mass", False, str(exc))
     else:
@@ -401,6 +406,13 @@ def main() -> None:
     corpus_index = json.loads((fixtures / "corpus.json").read_text(encoding="utf-8"))
     fort_dir = fixtures / "fortran"
     cases = {c["id"]: c for c in corpus_index["cases"]}
+    # A registered successor is audited only when named explicitly. Its Fortran
+    # fixture is the unchanged predecessor fixture.
+    fixture_case_of = {case_id: case_id for case_id in cases}
+    for successor in corpus_index.get("reference_successors", []):
+        if successor["id"] == args.case_id:
+            fixture_case_of[args.case_id] = successor["predecessor"]
+            cases[args.case_id] = cases[successor["predecessor"]]
     if args.case_id:
         if args.case_id not in cases:
             raise SystemExit(f"unknown corpus case: {args.case_id}")
@@ -420,7 +432,7 @@ def main() -> None:
             # RESTART-010 is oracle-only documentation; REPEAT-009 reuses the
             # neutral case on the candidate with no oracle counterpart (no
             # oracle seed control exists).
-            audit_fixture_case(case_id, case, fort_dir)
+            audit_fixture_case(case_id, case, fort_dir, fixture_case_of[case_id])
 
     if args.candidate_dir:
         candidate_dir = Path(args.candidate_dir)
@@ -443,7 +455,8 @@ def main() -> None:
             for case_id, entry in cases.items():
                 if entry["status"] != "implemented" or case_id in ("ETEX-MINI-013", "RESTART-010", "REPEAT-009"):
                     continue
-                audit_oracle_case(case_id, fort_dir, oracle_dir, args.require_oracle)
+                audit_oracle_case(case_id, fort_dir, oracle_dir, args.require_oracle,
+                                  fixture_case_of[case_id])
 
     if FAILURES:
         print(f"\n{len(FAILURES)} input-equality check(s) FAILED:")

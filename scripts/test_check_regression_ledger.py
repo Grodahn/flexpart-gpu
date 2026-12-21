@@ -83,6 +83,33 @@ class RegressionLedgerTests(unittest.TestCase):
                 ledger.validate_reference(ledger.ROOT, family, original, "PASS")
 
 
+    def test_committed_m1_package(self):
+        self.assertEqual(ledger.check(package=373)["coverage"], "PASS")
+
+    def test_committed_m1_input_mismatch_and_device_rows_cannot_be_relabelled(self):
+        """#373 keeps the #325 INPUT_MISMATCH nonpassing and the reused hardware rows attributable."""
+        actual = ledger.read(ledger.ROOT / "docs/regression-326/result-373.json")
+        plan = {ledger.obligation_key(c): c for c in
+                ledger.read(ledger.ROOT / "docs/regression-326/plan-373.json")["obligations"]}
+        inventory = ledger.read(ledger.ROOT / "docs/reference-inventory-v1.json")
+        families = {f["id"]: f for f in inventory["families"]}
+        runs = ledger.read(ledger.ROOT / actual["run_summary"]["path"])["runs"]
+        verdict = next(r for r in actual["rows"] if r["check"] == "input-equivalence-verdict")
+        self.assertEqual((verdict["verdict"], verdict["metrics"]["verdict"]), ("FAIL", "INPUT_MISMATCH"))
+        relabelled = {**verdict, "verdict": "PASS"}
+        with self.assertRaisesRegex(ValueError, "open triage"):
+            ledger.validate_row(ledger.ROOT, relabelled, plan[ledger.obligation_key(verdict)],
+                                families[verdict["family"]], runs)
+        device = next(r for r in actual["rows"] if r["check"] == "initializer-11.2-replay")
+        stripped = {k: v for k, v in device.items() if k != "adapter"}
+        with self.assertRaisesRegex(ValueError, "device execution provenance"):
+            ledger.validate_row(ledger.ROOT, stripped, plan[ledger.obligation_key(device)],
+                                families[device["family"]], runs)
+        software = {**device, "adapter": {**device["adapter"], "adapter_class": "software_wgsl"}}
+        with self.assertRaisesRegex(ValueError, "hardware execution required"):
+            ledger.validate_row(ledger.ROOT, software, plan[ledger.obligation_key(device)],
+                                families[device["family"]], runs)
+
     def test_missing_result_rejected(self):
         self.result["rows"] = []
         self.fails("missing results")

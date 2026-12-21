@@ -144,7 +144,7 @@
         },
         {
           "path": "scripts/corpus/test_audit_corpus_inputs.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_m1_reference_11_2.py",
@@ -152,27 +152,27 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/m1_native_geometry.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/m1_paired_production.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/m1_prepared_wind.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/validation/case/output.rs",
@@ -184,6 +184,22 @@
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "historical"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "historical"
+        },
+        {
+          "path": "src/reference/m1.rs",
           "role": "historical"
         }
       ],
@@ -199,7 +215,8 @@
       "match_tokens": [
         "M1-ERA5-DET-277"
       ],
-      "successor_note": "REGENERATE 11.2 successor M1-CASE-277-V2 (#320); planned consumer rebinding is #325/#326/#327."
+      "successor_note": "REGENERATE 11.2 successor M1-CASE-277-V2 (#320); planned consumer rebinding is #325/#326/#327.",
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-CASE-277-V2",
@@ -278,6 +295,86 @@
         },
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_paired_production.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
           "role": "active"
         }
       ],
@@ -395,6 +492,48 @@
           "binding": "path",
           "effective_path": "src/validation/case/test_support.rs",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/m1_paired_production.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/m1_paired_production.rs",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "issue": 374
         }
       ]
     },
@@ -577,7 +716,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/shared_height_era5_gpu.rs",
@@ -599,7 +738,8 @@
         "VERT-CALC-ETADOT"
       ],
       "blockers": [],
-      "successor_note": "REGENERATE 11.2 successor M1-ETAW-264-V2 (#320); planned consumer rebinding is #325/#326/#327."
+      "successor_note": "REGENERATE 11.2 successor M1-ETAW-264-V2 (#320); planned consumer rebinding is #325/#326/#327.",
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-ETAW-264-V2",
@@ -657,6 +797,78 @@
         },
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
           "role": "active"
         }
       ],
@@ -719,6 +931,12 @@
           "binding": "path",
           "effective_path": "tests/shared_height_era5_gpu.rs",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "issue": 374
         }
       ]
     },
@@ -762,7 +980,7 @@
         },
         {
           "path": "scripts/corpus/test_m1_oracle_preflight.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/etex/audit_eta_w_handoff.py",
@@ -774,7 +992,7 @@
         },
         {
           "path": "scripts/interpolation/stage_shared_height_members.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/era5_forward_tests.rs",
@@ -782,7 +1000,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
@@ -859,6 +1077,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -922,6 +1212,24 @@
           "binding": "path",
           "effective_path": "src/gpu/meteorology/era5_forward_tests.rs",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/stage_shared_height_members.py",
+          "issue": 374
         }
       ]
     },
@@ -1034,6 +1342,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1102,6 +1482,14 @@
         },
         {
           "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "historical"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
           "role": "historical"
         }
       ],
@@ -1176,6 +1564,78 @@
         },
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
           "role": "active"
         }
       ],
@@ -1301,6 +1761,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1350,11 +1882,11 @@
       "consumers": [
         {
           "path": "scripts/corpus/compare_m1_pressure_correction.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/test_attribute_shared_height.py",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Diagnostic attribution only; no acceptance threshold.",
@@ -1366,7 +1898,8 @@
         "M1-INIT-272"
       ],
       "blockers": [],
-      "successor_note": "REGENERATE 11.2 successor M1-ATTR-311-V2 (#320); planned consumer rebinding is #325/#326/#327."
+      "successor_note": "REGENERATE 11.2 successor M1-ATTR-311-V2 (#320); planned consumer rebinding is #325/#326/#327.",
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-ATTR-311-V2",
@@ -1426,6 +1959,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1449,6 +2054,20 @@
         {
           "path": "scripts/interpolation/test_attribute_shared_height.py",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/test_attribute_shared_height.py",
+          "issue": 374
         }
       ]
     },
@@ -1491,7 +2110,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
@@ -1511,7 +2130,8 @@
       "match_tokens": [
         "petterssen-v1/oracle-outputs.sha256.txt"
       ],
-      "successor_note": "REGENERATE 11.2 successor M1-PETT-270-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
+      "successor_note": "REGENERATE 11.2 successor M1-PETT-270-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327.",
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-PETT-270-ORIG-V2",
@@ -1570,6 +2190,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1611,6 +2303,12 @@
           "binding": "path",
           "effective_path": "src/gpu/meteorology/era5_forward_tests.rs",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "issue": 374
         }
       ]
     },
@@ -1652,15 +2350,15 @@
         },
         {
           "path": "scripts/corpus/test_m1_wind_decision.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "tests/meteorology_contract.rs",
@@ -1685,7 +2383,8 @@
       "match_tokens": [
         "m1-wind-decision-v1"
       ],
-      "successor_note": "REGENERATE 11.2 successor M1-TRAJ-280-V2 (#320); planned consumer rebinding is #325/#326/#327."
+      "successor_note": "REGENERATE 11.2 successor M1-TRAJ-280-V2 (#320); planned consumer rebinding is #325/#326/#327.",
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-TRAJ-280-V2",
@@ -1745,6 +2444,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1794,6 +2565,24 @@
           "binding": "path",
           "effective_path": "tests/meteorology_contract.rs",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_wind_decision.py",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "issue": 374
         }
       ]
     },
@@ -1829,15 +2618,15 @@
       "consumers": [
         {
           "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
@@ -1861,7 +2650,8 @@
         "m1-petterssen-x-v1",
         "update-xy.txt"
       ],
-      "successor_note": "REGENERATE 11.2 successor M1-PETX-284-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
+      "successor_note": "REGENERATE 11.2 successor M1-PETX-284-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327.",
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-PETX-284-ORIG-V2",
@@ -1921,6 +2711,78 @@
         {
           "path": "scripts/corpus/rehash_m1_source_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_wind_decision.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/stage_shared_height_members.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_native_geometry.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/reference/m1.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1948,6 +2810,26 @@
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
           "action": "rebind_artifact"
+        }
+      ],
+      "adopted_consumers": [
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+          "issue": 374
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/petterssen_x_tests.rs",
+          "issue": 374
         }
       ]
     },
@@ -2022,7 +2904,7 @@
         },
         {
           "path": "scripts/corpus/test_m1_oracle_preflight.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/attribute_shared_height.py",
@@ -2039,7 +2921,8 @@
       ],
       "blockers": [
         "#320"
-      ]
+      ],
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-DEV-281",
@@ -2125,7 +3008,7 @@
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Preregistered absolute bound 3e-6 grid intervals per increment (#284/#286).",
@@ -2141,7 +3024,8 @@
       ],
       "match_tokens": [
         "m1-petterssen-x-v2"
-      ]
+      ],
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-PAIRED-288",
@@ -2180,19 +3064,19 @@
         },
         {
           "path": "scripts/corpus/compare_m1_pressure_correction.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_audit_corpus_inputs.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_m1_native_geometry.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_m1_paired_production.py",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "Diagnostic residuals plus existing mass rule; no trajectory acceptance threshold (#292).",
@@ -2205,7 +3089,8 @@
       ],
       "blockers": [
         "#320"
-      ]
+      ],
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-IEQ-291",
@@ -2234,11 +3119,11 @@
       "consumers": [
         {
           "path": "scripts/corpus/test_audit_corpus_inputs.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_m1_paired_production.py",
-          "role": "active"
+          "role": "historical"
         }
       ],
       "comparison_policy": "#52 verdict vocabulary; INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays until proven.",
@@ -2252,7 +3137,8 @@
       ],
       "blockers": [
         "#320"
-      ]
+      ],
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-GEOM-293-CMP",
@@ -2298,7 +3184,11 @@
         },
         {
           "path": "src/gpu/meteorology/m1_prepared_wind.rs",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Per-scalar owning policies recorded by #293.",
@@ -2314,7 +3204,8 @@
       ],
       "match_tokens": [
         "m1-native-geometry-v1"
-      ]
+      ],
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-WIND-294-CMP",
@@ -2345,11 +3236,11 @@
       "consumers": [
         {
           "path": "scripts/corpus/compare_m1_pressure_correction.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_m1_prepared_wind.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/interpolation/attribute_shared_height.py",
@@ -2367,7 +3258,8 @@
       ],
       "blockers": [
         "#320"
-      ]
+      ],
+      "no_active_consumer_reason": "Successor adopted by #373/#374; retained for explicit 11.1 replay."
     },
     {
       "id": "M1-FLP-314",
@@ -9100,7 +9992,24 @@
         "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
         "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
       ],
-      "consumers": [],
+      "consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        }
+      ],
       "comparison_policy": "Exact/ulp policy recorded in the 11.1 report.",
       "migration_owner": 325,
       "obligations": [
@@ -9125,7 +10034,6 @@
           "action": "rebind_artifact"
         }
       ],
-      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers).",
       "adopted_consumers": [
         {
           "path": "scripts/corpus/m1_resolved_inputs.py",
@@ -9138,6 +10046,12 @@
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
           "issue": 373
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "issue": 374
         }
       ]
     },
@@ -9290,6 +10204,12 @@
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "issue": 374
         }
       ]
     },
@@ -9326,7 +10246,16 @@
         "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
         "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
       ],
-      "consumers": [],
+      "consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        }
+      ],
       "comparison_policy": "Per-scalar owning policies recorded by #293.",
       "migration_owner": 325,
       "obligations": [
@@ -9355,7 +10284,6 @@
           "action": "rebind_artifact"
         }
       ],
-      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers).",
       "adopted_consumers": [
         {
           "path": "scripts/corpus/m1_geometry_support.py",
@@ -9374,6 +10302,12 @@
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
           "issue": 373
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "binding": "path",
+          "effective_path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "issue": 374
         }
       ]
     },
@@ -9411,7 +10345,24 @@
         "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
         "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
       ],
-      "consumers": [],
+      "consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/test_attribute_shared_height.py",
+          "role": "active"
+        }
+      ],
       "comparison_policy": "Per-field policies recorded by #294; #312/#313 attribution remains separate.",
       "migration_owner": 325,
       "obligations": [
@@ -9436,13 +10387,24 @@
           "action": "rebind_artifact"
         }
       ],
-      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers).",
       "adopted_consumers": [
         {
           "path": "scripts/interpolation/attribute_shared_height.py",
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
           "issue": 373
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_prepared_wind.py",
+          "issue": 374
         }
       ]
     },
@@ -9491,6 +10453,38 @@
       "consumers": [
         {
           "path": "scripts/corpus/test_rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_selection.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
           "role": "active"
         }
       ],
@@ -9542,6 +10536,30 @@
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
           "issue": 373
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_native_geometry.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_paired_production.py",
+          "issue": 374
         }
       ]
     },
@@ -9576,7 +10594,20 @@
         "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
         "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
       ],
-      "consumers": [],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+          "role": "active"
+        }
+      ],
       "comparison_policy": "#52 verdict vocabulary; INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays until proven.",
       "migration_owner": 325,
       "obligations": [
@@ -9597,7 +10628,20 @@
           "action": "rebind_artifact"
         }
       ],
-      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers)."
+      "adopted_consumers": [
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "issue": 374
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "binding": "path",
+          "effective_path": "scripts/corpus/test_m1_paired_production.py",
+          "issue": 374
+        }
+      ]
     }
   ],
   "infrastructure": [

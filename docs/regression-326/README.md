@@ -129,7 +129,7 @@ results (`M1-DEV-*-V2`, `M1-GEOM-293-CMP-V2`, `M1-WIND-294-CMP-V2`,
 FLEXPART build or run, ERA5 retrieval, candidate re-execution, production
 change or tolerance change is part of the package.
 
-A consumer is adopted (32 `adopted_consumers` entries, issue 373) only where
+#373 adopted a consumer (32 `adopted_consumers` entries, issue 373) only where
 its own logic already consumed the 11.2 artifacts: imported by an 11.2 driver
 that evaluated them (`m1_reference_11_2.py`, `decode_m1_reference_11_2.py`, the
 `m1_rebaseline_11_2_compare.py` stage of `rebaseline_m1_11_2.py`), or a harness
@@ -139,16 +139,13 @@ with its own explicit 11.2 selection (`era5_forward_tests.rs`,
 [`evidence-373/adoption.json`](evidence-373/adoption.json); the predecessors
 keep these paths as `historical` for explicit 11.1 replay.
 
-The other #325 hardware harnesses (`era5_frozen_wind_tests.rs`,
-`m1_native_geometry.rs`, `m1_paired_production.rs`, `m1_prepared_wind.rs`,
-`petterssen_x_hardware.rs`) ran on the staged 11.2 outputs with compile-time
-locks proven byte-identical (`lock-identity-325.json`), so their field results
-are scored here. Their own code still admits only the 11.1 receipt and case
-`M1-ERA5-DET-277`, so they are not adopted: their binding rows are BLOCKED with
-owner #374, like every other consumer whose own logic was not exercised on 11.2.
+The remaining 31 bindings (16 consumers) are adopted by
+[#374](#m1-consumer-selection-374) with an explicit selection in their own
+code. The #325 field results of the other hardware harnesses stay scored at
+their recorded candidate revision.
 
 `python scripts/check_regression_ledger.py --package 373` passes coverage with
-58 PASS, 3 FAIL, 34 BLOCKED and 1 OUT_OF_SCOPE rows (96 obligations); the
+89 PASS, 3 FAIL, 3 BLOCKED and 1 OUT_OF_SCOPE rows (96 obligations); the
 scientific aggregate remains NONPASSING and this is not an M1 acceptance:
 
 - PASS (#325, NVIDIA GeForce MX150 Vulkan, driver 582.42, candidate
@@ -160,10 +157,10 @@ scientific aggregate remains NONPASSING and this is not an M1 acceptance:
   `INPUT_MISMATCH` is preserved → #313 (with #312).
 - BLOCKED: the paired trajectory and the not-demonstrated representation
   differences → #292 (no preregistered tolerance; the millimetre residuals are
-  diagnostic only); `PHYS-PREC-204` Scenario 8 re-decision not run → #375;
-  31 unadopted consumer bindings (16 consumers) → #374.
+  diagnostic only); `PHYS-PREC-204` Scenario 8 re-decision not run → #375.
 - OUT_OF_SCOPE: `retrieve_reader_precipitation.py` is a provider retrieval
-  tool; re-retrieval is excluded, disposition with #374.
+  tool. #374 decided against a rebind: the hourly ERA5 rain request does not
+  depend on the FLEXPART version, and the tool keeps its frozen #266 receipt.
 - `M1-SOURCE-ERA5`: all 21 consumers PASS the reuse/byte-identity obligation.
   The eight data-root reader members preregistered by the #320 preflight
   rehash equal (`scripts/corpus/rehash_m1_source_11_2.py`), and the tracked
@@ -171,9 +168,8 @@ scientific aggregate remains NONPASSING and this is not an M1 acceptance:
   the #320 merge; the row metrics are read from those two runs.
 
 The hardware rows reuse the #325 executions at their recorded candidate
-revision. A fresh hardware replay at the current revision was not possible:
-the #264 handoff and #270 staged members recorded by the #325 stage are no
-longer available locally and their regeneration is excluded
+revision. #373 had no fresh hardware replay because the #264 handoff and #270
+staged members were no longer available locally
 (`hardware-rerun-staging` in `evidence-373/runs.json`). Offline checks ran at
 `73b78c83…7aab4`: the #320 verifier with data-root rehash and its unit
 controls, the #325 verifier and controls, the source rehash and its controls,
@@ -187,6 +183,44 @@ python scripts/corpus/rebaseline_m1_11_2.py verify
 python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_ROOT"
 python scripts/corpus/rehash_m1_source_11_2.py
 python -m unittest discover -s scripts/corpus -p test_rehash_m1_source_11_2.py
+```
+
+### M1 consumer selection (#374)
+
+`FLEXPART_270_REFERENCE`, the existing selector of the #270 replay, selects one
+release for the whole M1 chain. Unset or `11.1` replays the frozen receipts of
+`M1-ERA5-DET-277`; `11.2` binds the #320 originals and the #325 rebaseline of
+`M1-ERA5-DET-320`; every other value, including an empty one, fails closed.
+`src/reference/m1.rs` and `scripts/corpus/m1_selection.py` join the existing
+#320/#325 owner checks: handoff hashes, pin, case, recorded executions and the
+binding of every #325 candidate execution to the #320 reference. Mixed releases
+and changed or missing artifacts are rejected in both languages.
+
+- All 31 rows run the consumer unset and with `11.2` at the revision in
+  `evidence-373/runs.json` (`374-*` runs).
+- The #281, #286, #288, #293 and #294 harnesses also ran on the NVIDIA GeForce
+  MX150 (Vulkan) in both selections. The #264 pairs and #270 members were
+  rebuilt from the local #266 bytes and equal the frozen hash locks; nothing was
+  retrieved and no FLEXPART build ran. Every device value equals the retained
+  #325 report; only release, executable, device-context and timing records
+  differ. These replays prove the binding only. The scored field rows keep their
+  #325 evidence.
+- `compare_m1_pressure_correction.py` recomputes the retained 11.2 decision from
+  its raw words and exits 3 (`INPUT_MISMATCH`), as recorded by #325.
+- The archived #288 replay source is attested at its recorded candidate
+  revision, because the harness itself gained the selection.
+- `test_m1_wind_decision.py` runs without `netCDF4`: no test decodes the raw
+  NetCDF export, and any attempt still fails.
+
+Adoption is a reference binding, not an M1 acceptance: the #52 verdict stays
+`INPUT_MISMATCH`, the M1 verdict stays `NOT_ACCEPTED`, and 11.1 stays the
+default until #327.
+
+```bash
+FLEXPART_270_REFERENCE=11.2 python scripts/corpus/test_m1_paired_production.py
+FLEXPART_270_REFERENCE=11.2 cargo test --locked --features era5-petterssen-replay --lib -- \
+  m1_ petterssen_x frozen_originals regional_x reference:: \
+  --skip test_m1_paired_production_trajectory --skip test_m1_frozen_petterssen_x_displacement
 ```
 
 ## MET-B package result (#371)

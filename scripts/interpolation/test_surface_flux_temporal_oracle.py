@@ -10,11 +10,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import met_b_reference
 import prepare_surface_flux_temporal_oracle as oracle
 from run_surface_flux_temporal_oracle import main as launch
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / 'fixtures/interpolation/surface-flux-temporal-v1'
+FIXTURE = ROOT / met_b_reference.choose('fixtures/interpolation/surface-flux-temporal-v1',
+                                        'fixtures/interpolation/surface-flux-temporal-v2')
 
 
 def tampered(transform):
@@ -36,7 +38,8 @@ class SurfaceFluxOracleEvidenceTests(unittest.TestCase):
         oracle.validate_declaration()
         self.assertEqual((FIXTURE / 'input.txt').read_text(encoding='utf-8'), oracle.input_text())
         records = oracle.audit(*oracle.decode_output(FIXTURE / 'output.txt'))
-        frozen = json.loads((FIXTURE / 'report.json').read_text(encoding='utf-8'))
+        frozen = met_b_reference.validate_report(
+            json.loads((FIXTURE / 'report.json').read_text(encoding='utf-8')), family='MET-SFLUX-120-V2')
         self.assertEqual(len(records), 4 * 77)
         self.assertEqual(records, frozen['records'])
         sshf = [r for r in records if r['flexpart_variable'] == 'sshf']

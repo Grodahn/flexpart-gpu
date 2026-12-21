@@ -11,15 +11,25 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import json
+
+import met_b_reference
 from prepare_shared_height_oracle import audit_query_inputs, decode, decode_input, investigate
 from run_shared_height_oracle import main as launch
 
 
-FIXTURE = Path(__file__).resolve().parents[2] / 'fixtures/interpolation/shared-height-v1'
+FIXTURE = Path(__file__).resolve().parents[2] / met_b_reference.choose('fixtures/interpolation/shared-height-v1',
+                                                                      'fixtures/interpolation/shared-height-v2')
 SCRATCH = Path(__file__).resolve().parents[2] / 'target/shared-height-test-scratch'
 
 
 class ResearchEvidenceTests(unittest.TestCase):
+    def test_selected_fixture_carries_selected_release_identity(self):
+        report = json.loads((FIXTURE / 'report.json').read_text(encoding='utf-8'))
+        met_b_reference.validate_report(report, family='MET-SHH-118-V2')
+        native, shared, queries = decode(FIXTURE / 'output.txt')
+        self.assertEqual(len(report['comparisons']), len(investigate(native, shared, queries)))
+
     def test_frozen_direct_evidence_distinguishes_alternatives(self):
         native, shared, queries = decode(FIXTURE / 'output.txt')
         self.assertEqual(len(investigate(native, shared, queries)), 9)

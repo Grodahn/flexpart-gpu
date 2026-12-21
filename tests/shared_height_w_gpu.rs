@@ -2,13 +2,22 @@
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::*, *};
+use flexpart_gpu::reference::met_b::{load_selected_report, MetBReference};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
 fn oracle() -> Value {
-    let path = std::env::var("FLEXPART_GPU_INTERIOR_W_ORACLE")
-        .unwrap_or_else(|_| "fixtures/interpolation/interior-w-v1/report.json".into());
-    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    selected_oracle().1
+}
+
+/// The selected #186 report with its release (`FLEXPART_GPU_MET_B_REFERENCE`).
+fn selected_oracle() -> (MetBReference, Value) {
+    load_selected_report(
+        "fixtures/interpolation/interior-w-v1/report.json",
+        "fixtures/interpolation/interior-w-v2/report.json",
+        "MET-INTW-186-V2",
+        "FLEXPART_GPU_INTERIOR_W_ORACLE",
+    )
 }
 
 fn snapshot(memory: usize) -> Snapshot {
@@ -459,6 +468,7 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
         assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
     }
     let provenance = &report["provenance"];
+    let (reference, _) = selected_oracle();
     let evidence = GpuCalculationEvidence {
         schema: GpuEvidenceSchema::default(),
         case_id: "INTERIOR-W-PREP-188".into(),
@@ -481,10 +491,13 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1 genuine #186 four-control SHARED".into(),
-            revision: provenance["pinned_commit"].as_str().unwrap().into(),
-            executable_sha256: provenance["artifacts_sha256"]["build/w-production-oracle"]
-                .as_str()
+            implementation_id: format!(
+                "{} genuine #186 four-control SHARED",
+                reference.release_label()
+            ),
+            revision: reference.pinned_commit(),
+            executable_sha256: reference
+                .executable_sha256(&report, "build/w-production-oracle")
                 .unwrap()
                 .into(),
             output_sha256: provenance["artifacts_sha256"]["output.txt"]

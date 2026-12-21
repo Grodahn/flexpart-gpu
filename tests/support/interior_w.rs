@@ -1,11 +1,40 @@
 //! Exact #186 fixture inputs; no independent scientific calculations.
+use flexpart_gpu::gpu::PinnedOracleEvidence;
 use flexpart_gpu::meteorology::{vertical::*, *};
+use flexpart_gpu::reference::met_b::{load_selected_report, MetBReference};
 use serde_json::{json, Value};
 
 pub fn oracle() -> Value {
-    let path = std::env::var("FLEXPART_GPU_INTERIOR_W_ORACLE")
-        .unwrap_or_else(|_| "fixtures/interpolation/interior-w-v1/report.json".into());
-    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    selected_oracle().1
+}
+
+/// The selected #186 report with its release (`FLEXPART_GPU_MET_B_REFERENCE`).
+pub fn selected_oracle() -> (MetBReference, Value) {
+    load_selected_report(
+        "fixtures/interpolation/interior-w-v1/report.json",
+        "fixtures/interpolation/interior-w-v2/report.json",
+        "MET-INTW-186-V2",
+        "FLEXPART_GPU_INTERIOR_W_ORACLE",
+    )
+}
+
+/// Pinned oracle identity of the selected #186 report for device evidence.
+#[allow(dead_code)]
+pub fn oracle_evidence(description: &str) -> PinnedOracleEvidence {
+    let (reference, report) = selected_oracle();
+    let provenance = &report["provenance"];
+    PinnedOracleEvidence {
+        implementation_id: format!("{} {description}", reference.release_label()),
+        revision: reference.pinned_commit(),
+        executable_sha256: reference
+            .executable_sha256(&report, "build/w-production-oracle")
+            .expect("oracle executable digest")
+            .into(),
+        output_sha256: provenance["artifacts_sha256"]["output.txt"]
+            .as_str()
+            .expect("oracle output digest")
+            .into(),
+    }
 }
 
 pub fn snapshot(memory: usize) -> Snapshot {

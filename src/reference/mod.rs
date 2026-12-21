@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 pub mod met_a;
+pub mod met_b;
 pub mod met_c;
 
 /// Relative path of the bundled FLEXPART oracle manifest from the crate root.

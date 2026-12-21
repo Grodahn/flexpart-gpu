@@ -676,22 +676,7 @@ fn test_shared_height_all_public_query_rows_identity_and_fatal_atomicity() {
             failure: None,
             skip_reason: None,
         },
-        oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1 genuine #118 QUERY".into(),
-            revision: oracle["provenance"]["pinned_commit"]
-                .as_str()
-                .unwrap()
-                .into(),
-            executable_sha256: oracle["provenance"]["artifacts_sha256"]
-                ["build/w-production-oracle"]
-                .as_str()
-                .unwrap()
-                .into(),
-            output_sha256: oracle["provenance"]["artifacts_sha256"]["output.txt"]
-                .as_str()
-                .unwrap()
-                .into(),
-        }),
+        oracle: Some(fixture::oracle_evidence("genuine #118 QUERY")),
         comparison: compare_finite_values(
             &rows
                 .iter()

@@ -120,6 +120,53 @@ def audit_benchmark_case(base, case_path, count, options, historical_fixture):
         if (options / name).read_bytes() != (historical_fixture / name).read_bytes():
             raise ValueError(f"benchmark changed admitted input {name}")
 
+def audit_blocked_family(root, family, handoff_issue, existing_cases, inventory_family):
+    """A blocked row keeps its exact historical inputs and is routed to a separate open owner.
+
+    The handoff issue cannot own its own blocker: it closes when the handoff is
+    complete, which would leave the unsupported path without a responsible issue.
+    """
+    if not family.get("blocker") or not family.get("unsupported_path"):
+        raise ValueError("blocked reference lacks a concrete blocker or unsupported path")
+    owners = family.get("owner_issues")
+    if (not isinstance(owners, list) or not owners
+            or not all(type(owner) is int for owner in owners) or handoff_issue in owners):
+        raise ValueError("blocked reference lacks a separate owner issue")
+    inventory_owners = {int(blocker.split()[0].lstrip("#")) for blocker in inventory_family["blockers"]}
+    # REQUIRES_CONTRACT stays succeedable, so the owner can later register a REGENERATED successor.
+    if (inventory_family["classification"] not in {"BLOCKED", "REQUIRES_CONTRACT"}
+            or inventory_owners != set(owners)):
+        raise ValueError("blocked reference owners differ from the inventory")
+    if family["status"] != "BLOCKED":
+        return
+    expected_cases = existing_cases.intersection(inventory_family["match_tokens"])
+    if set(family["cases"]) != expected_cases or not family["physical_input_sha256"]:
+        raise ValueError("blocked case coverage or physical identity is incomplete")
+    for name, sha in family["physical_input_sha256"].items():
+        if digest(root / name) != sha:
+            raise ValueError(f"blocked case predecessor changed: {name}")
+
+
+def audit_completion(handoff):
+    """The completion summary must restate the family states exactly, never upgrade one."""
+    completion = handoff.get("completion")
+    if completion is None:
+        raise ValueError("handoff lacks its completion summary")
+    families = handoff["families"]
+    expected = {
+        "generated": sorted(f["id"] for f in families if f["status"] == "GENERATED"),
+        "unchanged": sorted(f["id"] for f in families if f["status"] == "UNCHANGED"),
+        "blocked": {f["id"]: f["owner_issues"] for f in families if f["status"] == "BLOCKED"},
+    }
+    if any(completion.get(key) != value for key, value in expected.items()):
+        raise ValueError("completion summary differs from the family states")
+    if {f["status"] for f in families} - {"GENERATED", "UNCHANGED", "BLOCKED"}:
+        raise ValueError("handoff contains an unrouted family state")
+    status = "COMPLETE_WITH_BLOCKED" if expected["blocked"] else "COMPLETE"
+    if completion.get("status") != status or not completion.get("consumer_rule"):
+        raise ValueError("invalid completion status")
+
+
 def audit(root, shared_root=None):
     selection = resolve_reference("target", root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
@@ -135,15 +182,10 @@ def audit(root, shared_root=None):
     corpus = json.loads((root / "fixtures/corpus/corpus.json").read_bytes())
     existing_cases = {case["id"] for case in corpus["cases"]}
     for family in families:
-        if family["status"] in {"BLOCKED", "DEFERRED"} and not family.get("blocker"):
-            raise ValueError("blocked reference lacks a concrete blocker")
-        if family["status"] == "BLOCKED":
-            expected_cases = existing_cases.intersection(inventory_families[family["id"]]["match_tokens"])
-            if set(family["cases"]) != expected_cases or not family["physical_input_sha256"]:
-                raise ValueError("blocked case coverage or physical identity is incomplete")
-            for name, sha in family["physical_input_sha256"].items():
-                if digest(root / name) != sha:
-                    raise ValueError(f"blocked case predecessor changed: {name}")
+        if family["status"] in {"BLOCKED", "DEFERRED"}:
+            audit_blocked_family(root, family, handoff["issue"], existing_cases,
+                                 inventory_families[family["id"]])
+    audit_completion(handoff)
     ready = []
     for family in families:
         for qualified in family.get("qualified_cases", []):
@@ -271,6 +313,7 @@ def audit(root, shared_root=None):
             audit_shared_inputs(benchmark_run, options, shared_root / "Target/oracle-cache/meteo")
     return {"state": "PASS", "families": len(families),
             "blocked": [entry["id"] for entry in families if entry["status"] == "BLOCKED"],
+            "blocked_owners": handoff["completion"]["blocked"],
             "ready_for_successor": ready, "scope": "reference integrity only"}
 
 

@@ -26,6 +26,37 @@ const WIND_ABS_M_S: f64 = 1e-6;
 const WIND_REL: f64 = 1e-5;
 const POSITION_ABS: [f64; 3] = [3e-6, 3e-6, 2e-4];
 
+/// Pinned original whose #270 probe outputs the replay admits and compares.
+///
+/// #270 recorded FLEXPART 11.1; #325 replays the same production path against
+/// the #320 FLEXPART 11.2 regeneration. Only the oracle identity and its output
+/// lock change; tolerances and the compared quantities stay as preregistered.
+struct ProbeReference {
+    revision: &'static str,
+    output_lock: &'static str,
+}
+
+const PROBE_REFERENCE_11_1: ProbeReference = ProbeReference {
+    revision: "c70586c2b7f5258850705325881c61f557ea9bd8",
+    output_lock: include_str!("../../../fixtures/etex/petterssen-v1/oracle-outputs.sha256.txt"),
+};
+
+const PROBE_REFERENCE_11_2: ProbeReference = ProbeReference {
+    revision: "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    output_lock: include_str!(
+        "../../../fixtures/etex/m1-reference-11.2-v1/petterssen/oracle-outputs.sha256.txt"
+    ),
+};
+
+/// Explicit `FLEXPART_270_REFERENCE` selection; the historical 11.1 replay is the default.
+fn probe_reference() -> &'static ProbeReference {
+    match std::env::var("FLEXPART_270_REFERENCE").as_deref() {
+        Err(std::env::VarError::NotPresent) | Ok("11.1") => &PROBE_REFERENCE_11_1,
+        Ok("11.2") => &PROBE_REFERENCE_11_2,
+        other => panic!("unsupported FLEXPART_270_REFERENCE {other:?}; use 11.1 or 11.2"),
+    }
+}
+
 fn replay_dir(name: &str) -> PathBuf {
     std::env::var_os(name)
         .unwrap_or_else(|| panic!("missing {name}"))
@@ -258,10 +289,9 @@ async fn run(stages: &mut Value) -> Value {
             assert!(inputs[case]["sources_sha256"][name].is_string());
         }
     }
+    let probe = probe_reference();
     let mut oracle_hashes = BTreeMap::new();
-    for row in
-        include_str!("../../../fixtures/etex/petterssen-v1/oracle-outputs.sha256.txt").lines()
-    {
+    for row in probe.output_lock.lines() {
         let (hash, name) = row.split_once("  ").unwrap();
         verified_bytes(&oracle.join(name), hash);
         oracle_hashes.insert(name, hash);
@@ -623,7 +653,7 @@ async fn run(stages: &mut Value) -> Value {
         "oracle_hashes":oracle_hashes,"oracle_link_manifest_sha256":sha256_hex(&fs::read(oracle.join("inputs.sha256")).unwrap()),
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "cargo_lock_sha256":sha256_hex(include_bytes!("../../../Cargo.lock")),
-        "oracle_revision":"c70586c2b7f5258850705325881c61f557ea9bd8","shader_sha256":shaders(),
+        "oracle_revision":probe.revision,"shader_sha256":shaders(),
         "config":normalized_config,"config_sha256":sha256_hex(&serde_json::to_vec(&normalized_config).unwrap()),
         "negative_controls":["foreign_geometry","missing_u10m","missing_motion","active_decay","predicted_time_outside_bracket"],
         "tolerances":{"position_abs_grid_xy_m_agl":POSITION_ABS,"wind_abs_m_s":WIND_ABS_M_S,"wind_rel":WIND_REL}})

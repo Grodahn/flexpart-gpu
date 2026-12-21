@@ -232,5 +232,9 @@ from test_check_regression_ledger import RegressionLedgerTests  # noqa: E402
 sys.path.append(str(Path(__file__).resolve().parent / "interpolation"))
 from test_met_b_11_2 import MetB112NegativeControls, MetB112References  # noqa: E402
 
+# Discover the #334 precipitation 11.2 reference and negative controls the same way.
+sys.path.append(str(Path(__file__).resolve().parent / "precipitation"))
+from test_met_c_11_2 import MetC112NegativeControls, MetC112References  # noqa: E402
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,70 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "evidence_level": "original-reader execution",
+  "family": "MET-CP-211-V2",
+  "input_identity": {
+    "prepared_sha256": {
+      "prepared-grib1/EN23110112": "cfbdc146b352623c6ee3fe5be61eb0b111395dcbbe28b5a33bca7f43d16e6098",
+      "prepared-grib1/EN23110206": "5ac52961c8a1b3260b0a2d605f075a244bfb345883ddb9bc814c60b1a522ef49",
+      "prepared-grib2-eccodes-2.50.0/EN23110112": "440208d46573285538602f2e47cd996f3c5e04c1b6fd80f4474feefa3d48ad25",
+      "prepared-grib2-eccodes-2.50.0/EN23110206": "d394d212a5664ff97c8b8a5c4aafd96caf71910ed7dcb661deded06b48f51fe8",
+      "prepared-grib2/EN23110112": "c112a72ae4eaf9f4b758488a789a1d2ed67afe6792585c769dabc5c60799cd84",
+      "prepared-grib2/EN23110206": "2a807713f13b6b03588b25da01ea5ef234aadcefc0a7b4e828c741de8319e203"
+    },
+    "producer_image": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+    "traces": {
+      "issue-211": {
+        "regenerated_trace_sha256": "496f7cbe60c9981a2f91dd124ddffe7bbff7be7fe7e9104e4a59c3e005bf6424",
+        "relocated_trace_sha256": "e74c73ef0d4afa8a363c60f45e4bf61da3572f755323829f2b6ae0b976fba32b",
+        "relocation": {
+          "from": "/workspace/target/probe/inputs/issue-211",
+          "scope": "absolute paths in the flex_extract *.log files only",
+          "to": "/workspace/flexpart-gpu/target/issue-211/flex-extract"
+        },
+        "v1_trace_sha256": "e74c73ef0d4afa8a363c60f45e4bf61da3572f755323829f2b6ae0b976fba32b"
+      }
+    },
+    "variant_image": "sha256:ae952e0a57138a4317b9b61caaa19a8217c2f356803f8d7e63aad08769950937",
+    "variant_packages": [
+      "eccodes==2.50.0",
+      "eccodeslib==2.50.0.33",
+      "eckitlib==2.5.0.33",
+      "numpy==1.26.4"
+    ],
+    "variant_record_sha256": "bec194c09f7cd63dd8f4cb162a29b2f4fc17d82565b9f488ca4040c5291cba0f"
+  },
+  "inputs": {
+    "reference/flex-extract.json": "4e90b67fdc7ea9c41888a5703563fd24462706c8"
+  },
+  "inputs_origin": "prepared/ are written by the unmodified flex_extract 7.1.2 run of grib2_cp_units_trace.py (ecCodes 2.24.2) and its ecCodes 2.50.0 variant; they equal the #211 v1 inputs byte for byte and are stored with a .grib suffix",
+  "invocation": "grib2-cp-reader-oracle <prepared-dir/> <EN file> <output> per prepared file (unchanged #211 harness)",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged #202/#211/#119 controlled inputs"
+  ],
+  "probe_id": "MET-CP-211-V2",
+  "producer": "scripts/precipitation/regenerate_met_c_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "e064c5668aabe0f94ea8257fe21f410cec485533",
+  "routines": [
+    "windfields_mod::gridcheck_ecmwf",
+    "windfields_mod::readwind_ecmwf",
+    "windfields_mod::grib2_to_grib1_param",
+    "windfields_mod::mark_precip_field",
+    "windfields_mod::check_precip_fields"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/precipitation/decode_grib2_cp_units_evidence.py": "22c9416c3d58d7ca4861ff111b6e787667c92249",
+    "scripts/precipitation/flex_extract_member_trace.py": "9abbc8f1ad4f9711af31f4abf9b2eb9e144e2417",
+    "scripts/precipitation/grib2_cp_eccodes_variant.py": "2b7d5ecab97a96cb3966cb07d1367cf061acb6f1",
+    "scripts/precipitation/grib2_cp_reader_oracle.f90": "24334c381c95ebf0fd583930fd28775bf53c497f",
+    "scripts/precipitation/grib2_cp_units_trace.py": "15ee1c3f05716a946e7a62740d6726de382f5265",
+    "scripts/precipitation/regenerate_met_c_11_2.sh": "2e776da03a6801eb34dd2e8c6d620cd48f9da369"
+  }
+}

@@ -32,13 +32,23 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 885,
-    "tracked_scope_sha256": "0a19465b0508f121e680ebf769325c51087664a1ccefa5023eebaa7e638936b4",
+    "tracked_scope_files": 1011,
+    "tracked_scope_sha256": "3bcbcc4b8855b621af1ef90382a76c2f4222ca28aa5d8cee428ed4274af194cc",
     "amendments": [
       {
         "issue": 322,
         "base_commit": "00d0e9e97be30532bf689fc183d401ceeec9c806",
         "change": "Added the REGENERATED successor families PHYS-SETTLING-035-V2, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2, PHYS-LEDGER-038-V2 and PHYS-DEPO-INV-114-V2 and infrastructure ORACLE-11-2-PHYSICS-REGENERATION; refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 334,
+        "base_commit": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
+        "change": "Added the REGENERATED successor families MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2 and MET-CP-211-V2 (fixtures, probe directories and docs/research/grib2-cp-units-11.2-334.md); refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 325,
+        "base_commit": "41bad55bb51d256491a2ec9ecad8a9427dc32a8f",
+        "change": "Added the REGENERATED successor families M1-DEV-270-V2, M1-DEV-272-V2, M1-DEV-281-V2, M1-DEV-286-V2, M1-GEOM-293-CMP-V2, M1-WIND-294-CMP-V2, M1-PAIRED-288-V2 and M1-IEQ-291-V2 (fixtures/etex/m1-rebaseline-11.2-v1 and docs/research/m1-rebaseline-11.2-325.md), declared the #325 driver consumers and refreshed the scope receipt for exactly those added files."
       },
       {
         "issue": 333,
@@ -156,6 +166,10 @@
         {
           "path": "src/validation/case/test_support.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact identity/branch receipts (#51/#52); no numerical tolerance.",
@@ -221,6 +235,22 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -480,6 +510,10 @@
         {
           "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact handoff hashes; geometry comparison policy recorded in comparison.json.",
@@ -535,6 +569,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -635,6 +681,10 @@
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact member/field identity; precipitation audit per MET-CP-211 semantics.",
@@ -690,6 +740,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -770,6 +832,10 @@
         {
           "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact original output hashes; device comparison policy owned by M1-DEV-272.",
@@ -825,6 +891,18 @@
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -878,6 +956,14 @@
         {
           "path": "scripts/corpus/compare_m1_native_geometry.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Support declaration is exact; numerical geometry policy lives in M1-GEOM-293-CMP.",
@@ -934,6 +1020,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -1034,6 +1132,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -1144,6 +1254,18 @@
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1210,6 +1332,10 @@
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact original output hashes; device policy owned by M1-DEV-270.",
@@ -1267,6 +1393,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -1349,6 +1487,10 @@
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact original observations; repeat and probe-vs-pristine identity checks.",
@@ -1408,6 +1550,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -1488,6 +1642,14 @@
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/corpus/test_rebaseline_m1_11_2.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observed increments; device bound owned by M1-DEV-286.",
@@ -1546,6 +1708,18 @@
         },
         {
           "path": "tests/meteorology_contract.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/corpus/rebaseline_m1_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "src/gpu/meteorology/era5_forward_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "tests/shared_height_era5_gpu.rs",
           "role": "active"
         }
       ],
@@ -2014,7 +2188,12 @@
       "original_execution": "Candidate replay against 11.1 original observations.",
       "inputs": [],
       "external_prerequisites": [],
-      "consumers": [],
+      "consumers": [
+        {
+          "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
+        }
+      ],
       "comparison_policy": "Recorded #293/#294 policies.",
       "migration_owner": null,
       "obligations": [],
@@ -2098,7 +2277,15 @@
           "role": "historical"
         },
         {
+          "path": "scripts/precipitation/freeze_met_c_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/precipitation/member_mapping_oracle.sh",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/regenerate_met_c_11_2.sh",
           "role": "active"
         },
         {
@@ -2286,7 +2473,15 @@
           "action": "rebuild_on_target"
         },
         {
+          "path": "scripts/precipitation/freeze_met_c_11_2.py",
+          "action": "rebuild_on_target"
+        },
+        {
           "path": "scripts/precipitation/member_mapping_oracle.sh",
+          "action": "rebuild_on_target"
+        },
+        {
+          "path": "scripts/precipitation/regenerate_met_c_11_2.sh",
           "action": "rebuild_on_target"
         },
         {
@@ -3410,6 +3605,10 @@
       ],
       "consumers": [
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/precipitation/darain_member_oracle.py",
           "role": "active"
         },
@@ -3432,7 +3631,87 @@
         "Re-run the rain oracle against 11.2 interpol_rain and re-confirm numpf=1 member semantics; version a v2 decision only if they differ."
       ],
       "depends_on": [],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-PRECIP-MAP-202-V2 (#334): semantics confirmed unchanged."
+    },
+    {
+      "id": "MET-PRECIP-MAP-202-V2",
+      "title": "FLEXPART 11.2 confirmation of the precipitation member mapping (v2 evidence)",
+      "kind": "source_decision",
+      "origin_issues": [
+        334,
+        202
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The six #202 rain cases rerun through unmodified 11.2 interpol_rain (numpf=1) from the #318 objects on byte-identical flex_extract 7.1.2 inputs give byte-identical raw outputs; the 11.2 index clamps and the find_time_vars guard are not effective. The v1 INCOMPATIBLE decision stays in force, confirmed rather than re-versioned.",
+      "artifacts": [
+        "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+        "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+        "fixtures/accumulation/precipitation-member-mapping-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/flex_extract_member_trace.py",
+        "scripts/precipitation/decode_member_mapping_evidence.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json"
+      },
+      "original_execution": "Unchanged #71 rain-mode driver linked against the 11.2 interpol_mod/windfields_mod objects; flex_extract 7.1.2 member trace re-executed in the locked image.",
+      "inputs": [],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact raw-output identity with v1; decoded rows equal; decision vocabulary unchanged.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption only (#326): rebind the planned consumers to the 11.2 confirmation; no member-semantics change."
+      ],
+      "depends_on": [
+        "MET-PRECIP-MAP-202",
+        "MET-DARAIN-207"
+      ],
+      "blockers": [],
+      "successor_of": "MET-PRECIP-MAP-202",
+      "planned_consumers": [
+        {
+          "path": "scripts/precipitation/darain_member_oracle.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/precipitation/grib_packing_decision.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/grib_packing_decision.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_member_mapping.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-DARAIN-207",
@@ -3464,6 +3743,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/freeze_met_c_11_2.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/precipitation/grib_packing_decision.py",
           "role": "active"
         },
@@ -3487,13 +3774,15 @@
       "comparison_policy": "tolerance_policy inside the fixture.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration; valid only while MET-PRECIP-MAP-202 confirms unchanged 11.2 member consumption."
+        "No regeneration. #334 re-executed the flex_extract 7.1.2 producers byte-identically and MET-PRECIP-MAP-202-V2/MET-PRECIP-TIME-119-V2 confirm unchanged 11.2 member consumption; admission stays valid."
       ],
       "depends_on": [],
       "blockers": [],
       "flexpart_consumer_families": [
         "MET-PRECIP-MAP-202",
-        "MET-PRECIP-TIME-119"
+        "MET-PRECIP-TIME-119",
+        "MET-PRECIP-MAP-202-V2",
+        "MET-PRECIP-TIME-119-V2"
       ]
     },
     {
@@ -3532,6 +3821,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "tests/precipitation_resident_gpu.rs",
           "role": "active"
         },
@@ -3548,7 +3841,81 @@
       "depends_on": [
         "MET-DARAIN-207"
       ],
-      "blockers": []
+      "blockers": [],
+      "successor_note": "11.2 successor MET-PRECIP-TIME-119-V2 (#334)."
+    },
+    {
+      "id": "MET-PRECIP-TIME-119-V2",
+      "title": "FLEXPART 11.2 precipitation time-sampling original replay (v2)",
+      "kind": "direct_routine_oracle",
+      "origin_issues": [
+        334,
+        119,
+        219,
+        227
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The 14 #119 cases rerun through unmodified 11.2 interpol_rain on the unchanged darain members; raw outputs and decoded rows are identical to v1 and the time indices, weights and member selection are unchanged (changed_cases empty).",
+      "artifacts": [
+        "fixtures/interpolation/precipitation-temporal-v2.json",
+        "fixtures/interpolation/precipitation-temporal-v2/"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/temporal_oracle.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/interpolation/precipitation-temporal-v2/run_manifest.json"
+      },
+      "original_execution": "Unchanged #71 rain-mode driver linked against the 11.2 objects on the darain members of precipitation-darain-oracle-v1.",
+      "inputs": [
+        "fixtures/accumulation/precipitation-darain-oracle-v1.json"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Recorded per-quantity tolerances unchanged from v1; adapter-dependent failure #306 stays separate.",
+      "migration_owner": 321,
+      "obligations": [
+        "Consumer adoption and GPU regression (#326): rebind the planned consumers to precipitation-temporal-v2; #306 stays separate."
+      ],
+      "depends_on": [
+        "MET-PRECIP-TIME-119",
+        "MET-DARAIN-207"
+      ],
+      "blockers": [],
+      "successor_of": "MET-PRECIP-TIME-119",
+      "planned_consumers": [
+        {
+          "path": "scripts/precipitation/check_genuine_production_replay.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_resident_gpu.rs",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "tests/precipitation_temporal_gpu.rs",
+          "action": "rebind_artifact"
+        }
+      ]
     },
     {
       "id": "MET-CP-211",
@@ -3584,6 +3951,14 @@
       ],
       "consumers": [
         {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "historical"
+        },
+        {
           "path": "tests/grib2_cp_units.rs",
           "role": "active"
         }
@@ -3596,7 +3971,79 @@
       ],
       "depends_on": [],
       "blockers": [
-        "#334 decision on 11.2 GRIB2 CP reader semantics"
+        "#346 admission of flex_extract GRIB2 CP under 11.2 (decided by #334 in MET-CP-211-V2)"
+      ],
+      "successor_note": "11.2 successor MET-CP-211-V2 (#334); the v1 decision stays valid for 11.1-bound evidence only."
+    },
+    {
+      "id": "MET-CP-211-V2",
+      "title": "FLEXPART 11.2 GRIB2 convective precipitation units decision (v2)",
+      "kind": "source_decision",
+      "origin_issues": [
+        334,
+        211
+      ],
+      "classification": "REGENERATED",
+      "rationale": "11.2 removed the GRIB2 CP divisor: the unmodified 11.2 reader stores flex_extract 7.1.2/ecCodes 2.24.2 GRIB2 CP at 1000 x the prepared mm/h, while GRIB1 and LSP stay bit-identical to 11.1; the ecCodes 2.50.0 variant still stops. The 11.2 verdict for fe712-grib2-eccodes-2.24.2 is INCORRECT_AS_PREPARED and its #32 admission is BLOCKED on #346.",
+      "artifacts": [
+        "fixtures/accumulation/grib2-cp-units-v2.json",
+        "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+        "fixtures/accumulation/grib2-cp-units-v2/",
+        "docs/research/grib2-cp-units-11.2-334.md"
+      ],
+      "producers": [
+        "scripts/oracle_routine_probe.py",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/grib2_cp_units_trace.py",
+        "scripts/precipitation/grib2_cp_eccodes_variant.py",
+        "scripts/precipitation/decode_grib2_cp_units_evidence.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "independent": [
+          "reference/flex-extract.json"
+        ],
+        "receipt": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json"
+      },
+      "original_execution": "Unchanged grib2_cp_reader_oracle linked against the 11.2 readwind_ecmwf/gridcheck_ecmwf objects on the re-executed flex_extract 7.1.2 GRIB1/GRIB2 files and the ecCodes 2.50.0 variant.",
+      "inputs": [
+        "scripts/precipitation/grib2_cp_reader_oracle.f90"
+      ],
+      "external_prerequisites": [
+        "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/precipitation/check_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/precipitation/test_met_c_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "tests/grib2_cp_units.rs",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Exact unit decision derived from the decoded rows; #71 policy only for row equality; no tolerance change.",
+      "migration_owner": 321,
+      "obligations": [
+        "#346 decides REJECT or ADMIT_WITH_DOCUMENTED_DEVIATION for fe712-grib2-eccodes-2.24.2 under 11.2; until then 11.2-bound GRIB2 CP consumers fail closed.",
+        "Consumer adoption only (#326/#32): rebind the planned consumers to the v2 decision."
+      ],
+      "depends_on": [
+        "MET-CP-211"
+      ],
+      "blockers": [],
+      "successor_of": "MET-CP-211",
+      "planned_consumers": [
+        {
+          "path": "tests/grib2_cp_units.rs",
+          "action": "rebind_artifact"
+        }
       ]
     },
     {
@@ -3620,7 +4067,7 @@
       "comparison_policy": "None; consumers reject numpf=3 fail-closed.",
       "migration_owner": 321,
       "obligations": [
-        "Re-scope #212 to the 11.2 reference before any RRINT=1 admission; keep fail-closed rejection."
+        "Re-scoped by #334 to the 11.2 anchors: the numpf=3 interpol_rain branch (interpol_mod.f90:1323-1345) is textually unchanged; 11.2 adds mark_precip_field/check_precip_fields (windfields_mod.f90:4213-4300) and lprecint=(numpf>1) (windfields_mod.f90:678). #212 owns the 11.2 numpf=3 qualification; keep fail-closed rejection."
       ],
       "depends_on": [],
       "blockers": [
@@ -3681,13 +4128,15 @@
       "comparison_policy": "Packing-derived bound; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "No regeneration; the decision records FLEXPART_PIN only for the consumer crosswalk. Re-confirm after MET-PRECIP-MAP-202 and MET-PRECIP-TIME-119 regenerate."
+        "No regeneration. #334 confirms unchanged 11.2 member mapping and time sampling (MET-PRECIP-MAP-202-V2, MET-PRECIP-TIME-119-V2); the FLEXPART_PIN consumer crosswalk stays an 11.1 binding until #326 rebinds it."
       ],
       "depends_on": [],
       "blockers": [],
       "flexpart_consumer_families": [
         "MET-PRECIP-MAP-202",
-        "MET-PRECIP-TIME-119"
+        "MET-PRECIP-TIME-119",
+        "MET-PRECIP-MAP-202-V2",
+        "MET-PRECIP-TIME-119-V2"
       ]
     },
     {
@@ -6972,6 +7421,502 @@
           "issue": 344
         }
       ]
+    },
+    {
+      "id": "M1-DEV-270-V2",
+      "title": "ERA5 production Petterssen hardware replay against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        270
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Two-step ordinary forward replay: 0 of 18 winds/positions outside the #270 limits against the 11.2 probe.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/forward-270.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/forward-325.json"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "src/gpu/meteorology/era5_forward_tests.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [],
+      "comparison_policy": "Preregistered per-component bounds recorded in the 11.1 report; reuse only where still applicable.",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-PETT-270-ORIG-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-DEV-270",
+      "planned_consumers": [],
+      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers)."
+    },
+    {
+      "id": "M1-DEV-272-V2",
+      "title": "Shared-height initializer hardware comparison against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        272
+      ],
+      "classification": "REGENERATED",
+      "rationale": "138-slot target: 0 outside the #272 policy (max 1.22e-4 m), 137 full-level pressure words equal the 11.2 #311 probe.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/initializer-272.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/initializer-272-observation.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/initializer-325.json"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "tests/shared_height_era5_gpu.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [],
+      "comparison_policy": "Exact/ulp policy recorded in the 11.1 report.",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-INIT-272-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-DEV-272",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_oracle_preflight.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/attribute_shared_height.py",
+          "action": "rebind_artifact"
+        }
+      ],
+      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers)."
+    },
+    {
+      "id": "M1-DEV-281-V2",
+      "title": "Same-point canonical wind sampling against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        281
+      ],
+      "classification": "REGENERATED",
+      "rationale": "24 frozen components: 0 outside the #281 limit against the 11.2 stage trace.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/same-point-281.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/same-point-325.json"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "src/gpu/meteorology/era5_frozen_wind_tests.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_rebaseline_m1_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Preregistered per-component limit from #281.",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-TRAJ-280-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-DEV-281",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/replay_m1_paired_production.py",
+          "action": "rebind_artifact"
+        }
+      ]
+    },
+    {
+      "id": "M1-DEV-286-V2",
+      "title": "Stage-local regional X increments against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        286
+      ],
+      "classification": "REGENERATED",
+      "rationale": "8 predictor/corrector increments: 0 outside the 3e-6 grid-interval bound against the 11.2 update-xy records.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/petterssen-x-286.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/petterssen-x-325.json"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "src/gpu/meteorology/petterssen_x_hardware.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_rebaseline_m1_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Preregistered absolute bound 3e-6 grid intervals per increment (#284/#286).",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-PETX-284-ORIG-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-DEV-286",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_resolved_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/replay_m1_paired_production.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
+          "action": "rebind_artifact"
+        }
+      ]
+    },
+    {
+      "id": "M1-GEOM-293-CMP-V2",
+      "title": "Native pressure/height geometry comparison against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        293
+      ],
+      "classification": "REGENERATED",
+      "rationale": "All 30,599 native geometry pairs inside the #293 policies against the 11.2 geometry probe.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/geometry-293.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/native-geometry/"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "src/gpu/meteorology/m1_native_geometry.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [],
+      "comparison_policy": "Per-scalar owning policies recorded by #293.",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-GEOM-293-ORIG-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-GEOM-293-CMP",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/m1_geometry_support.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/m1_reference_11_2.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/attribute_shared_height.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
+          "action": "rebind_artifact"
+        }
+      ],
+      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers)."
+    },
+    {
+      "id": "M1-WIND-294-CMP-V2",
+      "title": "Prepared U/V/W comparison against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        294
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Same exceedances as post-#314 11.1: V 2, full W 100, X-slope 90, Y-slope 54; none on a sampled slot.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-candidate.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-repeat-candidate.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/prepared-wind/"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "src/gpu/meteorology/m1_prepared_wind.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [],
+      "comparison_policy": "Per-field policies recorded by #294; #312/#313 attribution remains separate.",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-WIND-294-ORIG-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-WIND-294-CMP",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_prepared_wind.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/attribute_shared_height.py",
+          "action": "rebind_artifact"
+        }
+      ],
+      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers)."
+    },
+    {
+      "id": "M1-PAIRED-288-V2",
+      "title": "Uninterrupted M1 production trajectory and rebaseline provenance against FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        288
+      ],
+      "classification": "REGENERATED",
+      "rationale": "Diagnostic only (#292): max horizontal 1.646 mm, vertical 1.76 um; status, mass, boundary and repeat PASS.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/trajectory-288.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/trajectory-288-repeat.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/execution.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/trajectory-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/impact-314-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/gpu-evidence-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
+        "docs/research/m1-rebaseline-11.2-325.md"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py",
+        "src/gpu/meteorology/m1_paired_production.rs"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [
+        {
+          "path": "scripts/corpus/test_rebaseline_m1_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Diagnostic residuals plus existing mass rule; no trajectory acceptance threshold (#292).",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-TRAJ-280-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-PAIRED-288",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/compare_m1_native_geometry.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_prepared_wind.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/compare_m1_pressure_correction.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_native_geometry.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "action": "rebind_artifact"
+        }
+      ]
+    },
+    {
+      "id": "M1-IEQ-291-V2",
+      "title": "M1-ERA5-DET-320 input-equivalence verdict bound to FLEXPART 11.2",
+      "kind": "paired_candidate_evidence",
+      "origin_issues": [
+        325,
+        291
+      ],
+      "classification": "REGENERATED",
+      "rationale": "INPUT_MISMATCH: both meteorological transformations mismatch (#294 exceedances); representation differences not demonstrated.",
+      "artifacts": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json"
+      ],
+      "producers": [
+        "scripts/corpus/rebaseline_m1_11_2.py",
+        "scripts/corpus/m1_rebaseline_11_2_compare.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
+      },
+      "original_execution": "Production GPU harness on the hardware adapter, compared with the #320 11.2 original bytes by scripts/corpus/m1_rebaseline_11_2_compare.py using the existing owning policies.",
+      "inputs": [
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+      ],
+      "external_prerequisites": [
+        "Real GPU adapter (GPU contract)",
+        "FLEXPART_DATA_ROOT/Target/issue-320/run-4 raw 11.2 original outputs",
+        "FLEXPART_DATA_ROOT/Target/issue-325/run-1 harness logs and staged views"
+      ],
+      "consumers": [],
+      "comparison_policy": "#52 verdict vocabulary; INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays until proven.",
+      "migration_owner": 325,
+      "obligations": [
+        "Hand off to #327: rebind the predecessor consumers to this 11.2 evidence; no tolerance changes."
+      ],
+      "depends_on": [
+        "M1-CASE-277-V2"
+      ],
+      "blockers": [],
+      "successor_of": "M1-IEQ-291",
+      "planned_consumers": [
+        {
+          "path": "scripts/corpus/test_audit_corpus_inputs.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/corpus/test_m1_paired_production.py",
+          "action": "rebind_artifact"
+        }
+      ],
+      "no_active_consumer_reason": "New #325 11.2 evidence written by scripts/corpus/rebaseline_m1_11_2.py; predecessor consumers rebind to it under #327 (planned_consumers)."
     }
   ],
   "infrastructure": [
@@ -7171,7 +8116,13 @@
         "M1-DEV-281",
         "M1-DEV-286",
         "M1-GEOM-293-CMP",
-        "M1-WIND-294-CMP"
+        "M1-WIND-294-CMP",
+        "M1-DEV-270-V2",
+        "M1-DEV-272-V2",
+        "M1-DEV-281-V2",
+        "M1-DEV-286-V2",
+        "M1-GEOM-293-CMP-V2",
+        "M1-WIND-294-CMP-V2"
       ],
       "proof": "Real-device per-field discrepancy reports against regenerated 11.2 observations with existing policies only."
     },
@@ -7182,7 +8133,9 @@
       "title": "M1 paired trajectory and input-equivalence verdict",
       "families": [
         "M1-PAIRED-288",
-        "M1-IEQ-291"
+        "M1-IEQ-291",
+        "M1-PAIRED-288-V2",
+        "M1-IEQ-291-V2"
       ],
       "proof": "Fresh #288-style paired diagnostic and a new #52 verdict bound to 11.2 manifests."
     },
@@ -7233,9 +8186,12 @@
         "MET-PRECIP-TIME-119",
         "MET-CP-211",
         "MET-RRINT-212",
-        "MET-GRIBPACK-216"
+        "MET-GRIBPACK-216",
+        "MET-PRECIP-MAP-202-V2",
+        "MET-PRECIP-TIME-119-V2",
+        "MET-CP-211-V2"
       ],
-      "proof": "11.2 interpol_rain/reader evidence; explicit CP units decision; #212 re-scoped; flex_extract evidence kept separately pinned.",
+      "proof": "Versioned 11.2 evidence for the member mapping (confirmed unchanged), precipitation-temporal-v2 and a v2 GRIB2 CP units decision with raw/decoded outputs and #53 manifests; #212 re-scoped; flex_extract evidence kept separately pinned.",
       "child_issue": 334
     },
     {

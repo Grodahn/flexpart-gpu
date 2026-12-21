@@ -1,0 +1,258 @@
+{
+  "schema": "flexpart-gpu/grib2-cp-units-decision/v2",
+  "version": 2,
+  "issue": 334,
+  "predecessor_issue": 211,
+  "family": "MET-CP-211-V2",
+  "consumer_issue": 32,
+  "follow_up_issue": 346,
+  "related_issues": [
+    32,
+    202,
+    207,
+    211,
+    212,
+    306,
+    326
+  ],
+  "historical_decision": {
+    "path": "fixtures/accumulation/grib2-cp-units-v1.json",
+    "sha256": "127be2dec076d3354805c661e31c4d4f63a938dcb0f94ecbbe917fce7c6e6251",
+    "scope": "immutable 11.1 decision; unchanged"
+  },
+  "evidence": "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+  "evidence_sha256": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588",
+  "run_manifest": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
+  "research_note": "docs/research/grib2-cp-units-11.2-334.md",
+  "verdict_statement": "FLEXPART 11.2 removed the GRIB2 CP divisor: readwind_ecmwf stores every precipitation message unscaled (windfields_mod.f90:2163-2173) and grib2_to_grib1_param assumes that the preprocessor delivers mm/h. For flex_extract 7.1.2 FORMAT=GRIB2 output converted by ecCodes 2.24.2, whose paramId 143 concept multiplies CP by 1000, the unmodified 11.2 reader stores CP = 1000 x the prepared mm/h and passes it unscaled to interpol_rain and wetdepo, which interpret mm/h (node 0,0 at 2023-11-01 12 UTC: 200.000061 instead of 0.20000004768371582 mm/h). The 11.1 verdict CORRECT_AS_PREPARED therefore becomes INCORRECT_AS_PREPARED under 11.2; its 11.2 admission is BLOCKED on #346. GRIB1 and GRIB2 LSP are unchanged. The ecCodes 2.50.0 conversion still stops the reader. The #211 inverse-unitsFactor conversion still reproduces the prepared physical rate, but it is no longer the behaviour of the normative reference.",
+  "validation_level": [
+    "original-source analysis of pinned FLEXPART 11.2 (every cited line verified against the pin)",
+    "re-execution of unmodified pinned flex_extract 7.1.2 deacc_fluxes and process_output (byte-identical #211 inputs)",
+    "execution of unmodified FLEXPART 11.2 gridcheck_ecmwf and readwind_ecmwf linked from the #318 objects (scripts/precipitation/grib2_cp_reader_oracle.f90, unchanged)"
+  ],
+  "not_claimed": [
+    "GPU execution",
+    "production-path or FLEXPART 11.2 parity",
+    "behaviour of FLEXPART 11.2 linked against any ecCodes release other than 2.24.2",
+    "an upstream defect report or correction",
+    "RRINT=1 / numpf=3, PUREFC=1, BASETIME, ERA5 class EA, ensemble or nested-domain inputs",
+    "physical correctness of the candidate-created support fields"
+  ],
+  "normative_references": {
+    "flexpart": {
+      "manifest": "reference/flexpart-11.2.json",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "configuration": {
+        "eta": "no",
+        "numpf": 1,
+        "numwfmem": 2
+      },
+      "blobs": {
+        "src/interpol_mod.f90": "bf378d5d97c7a99d07a58396c4685aec9ff594f8",
+        "src/windfields_mod.f90": "2bcb60895dabd2aa4cdc416927005f55504d212d",
+        "src/getfields_mod.f90": "c5e99809c7c3804470fdedbcae359086a75b7eda",
+        "src/wetdepo_mod.f90": "f76aa59124e296c0c9b9e53143e818f9e66e8c9a",
+        "src/par_mod.f90": "d63aed4917e17052f7de1c8c412df5cba5bb1638",
+        "src/com_mod.f90": "6e880b2dd62921614500290ecdcbd47900b060f2"
+      },
+      "build_receipt": "fixtures/corpus/proofs/flexpart-11.2-execution-v1/build.json"
+    },
+    "flex_extract": {
+      "manifest": "reference/flex-extract.json",
+      "pinned_tag": "7.1.2",
+      "pinned_commit": "e0005c99ac81d12faa45a8ff799debbd592b0dc0",
+      "blobs": {
+        "Source/Python/Classes/EcFlexpart.py": "65ba97f7e4212e4187accda307d79436bee23231",
+        "Source/Python/Classes/ControlFile.py": "8ffff5aa0bd248fa926ce53b9d8d75641d6f6b25",
+        "Source/Python/Mods/prepare_flexpart.py": "d4958e34ce5d42a80c4adccec534803368ca0e37",
+        "Run/Control/CONTROL_OD.OPER.FC.eta.global": "00a8995f0a7e72122ad0d333a1f54388f26816b5",
+        "Run/Control/CONTROL_EA5": "3d5e7c28a44733a98b491ba65a6d1b094aa05dd3"
+      },
+      "grib2_configurations_shipped": [
+        "CONTROL_EA5",
+        "CONTROL_EI",
+        "CONTROL_EI.global",
+        "CONTROL_OD.OPER.FC.eta.basetime",
+        "CONTROL_OD.OPER.FC.eta.global",
+        "CONTROL_OD.OPER.FC.eta.highres",
+        "CONTROL_OD.OPER.FC.gauss.global",
+        "CONTROL_OD.OPER.FC.gauss.highres",
+        "CONTROL_OD.OPER.FC.operational"
+      ],
+      "default_format": "GRIB1 (ControlFile.py:391)"
+    },
+    "eccodes": {
+      "producer_and_reader": "2.24.2 (libeccodes0 2.24.2-1 in the locked flex_extract and Fortran oracle images)",
+      "variant_producer": "2.50.0 (eccodes==2.50.0, eccodeslib==2.50.0.33, eckitlib==2.5.0.33, numpy==1.26.4)"
+    },
+    "execution_environment": {
+      "flex_extract_image": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+      "fortran_image": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "variant_image": "sha256:ae952e0a57138a4317b9b61caaa19a8217c2f356803f8d7e63aad08769950937",
+      "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0"
+    }
+  },
+  "reader_crosswalk_11_2": {
+    "chain": "GRIB message -> grib_get_real4_array('values') -> grib2_to_grib1_param (paramId or WMO) -> case(142/143) unscaled store -> negative clip -> lsprec/convprec [declared mm/h] -> interpol_rain -> wetdepo",
+    "anchors": {
+      "declared_units": "windfields_mod.f90:157-158",
+      "readwind_step_range": "windfields_mod.f90:1947-1950",
+      "readwind_grib2_keys": "windfields_mod.f90:1962-1986",
+      "readwind_values": "windfields_mod.f90:1997",
+      "lsp_store": "windfields_mod.f90:2152-2162",
+      "cp_store": "windfields_mod.f90:2163-2173",
+      "readwind_field_check": "windfields_mod.f90:2282-2283",
+      "gridcheck_dispatch": "windfields_mod.f90:421-475",
+      "gridcheck_field_check": "windfields_mod.f90:673-678",
+      "mark_precip_field": "windfields_mod.f90:4213-4252",
+      "check_precip_fields": "windfields_mod.f90:4254-4300",
+      "grib2_to_grib1_param": "windfields_mod.f90:4302-4401",
+      "grib2_lsp_cp_sd_match": "windfields_mod.f90:4336-4343",
+      "numpf_parameter": "par_mod.f90:192",
+      "wetdepo_units": "wetdepo_mod.f90:246",
+      "wetdepo_threshold": "wetdepo_mod.f90:278",
+      "wetdepo_rate_conversion": "wetdepo_mod.f90:611",
+      "wetdepo_caller": "wetdepo_mod.f90:327"
+    }
+  },
+  "delta_from_11_1": [
+    {
+      "11_1": "windfields_mod.f90:2140-2147, 2290, 2347 (conversion_factor 1000 for GRIB2 CP and SD)",
+      "11_2": "windfields_mod.f90:2163-2173",
+      "change": "divisor removed; CP and SD stored unscaled"
+    },
+    {
+      "11_1": "windfields_mod.f90:2143-2147 (CP matched by WMO 0/1/10 only; LSP also by paramId 142)",
+      "11_2": "windfields_mod.f90:4336-4343",
+      "change": "shared dispatch; CP also matched by paramId 143; SD by paramId 141"
+    },
+    {
+      "11_1": "windfields_mod.f90:538-560, 757-760 (count, stop 'Conditions for precipitation interpolation not fulfilled')",
+      "11_2": "windfields_mod.f90:4213-4252, windfields_mod.f90:4254-4300",
+      "change": "per-substep bookkeeping; both LSP and CP at stepRange 0 are required"
+    }
+  ],
+  "units_by_stage_executed": {
+    "prepared_written": {
+      "lsp": "mm/h",
+      "cp": "mm/h"
+    },
+    "grib2_eccodes_2.24.2_decoded": {
+      "lsp": "mm/h",
+      "cp": "1000 x mm/h (label kg m**-2)"
+    },
+    "reader_stored_11_1": {
+      "lsp": "mm/h",
+      "cp": "mm/h"
+    },
+    "reader_stored_11_2": {
+      "lsp": "mm/h",
+      "cp": "1000 x mm/h"
+    },
+    "power_of_1000_stored_over_prepared_11_2": {
+      "lsp": [
+        0
+      ],
+      "cp": [
+        1
+      ]
+    },
+    "zero_cp_rows_stay_zero": true
+  },
+  "downstream_consumers": {
+    "interpol_rain": "interpol_mod.f90:1350-1359 bilinear and interpol_mod.f90:1554-1555 temporal blend, unscaled; textually unchanged from 11.1",
+    "wetdepo": "wetdepo_mod.f90:246, wetdepo_mod.f90:278, wetdepo_mod.f90:611: mm/h; wetdepo_mod.f90 is byte-identical to 11.1"
+  },
+  "input_classes": [
+    {
+      "id": "fe712-grib1",
+      "verdict_11_1": "CORRECT_AS_PREPARED",
+      "verdict": "CORRECT_AS_PREPARED",
+      "admission_11_2": "ACCEPT",
+      "execution": "executed (control): stored LSP/CP bit-identical to 11.1 and equal to the prepared mm/h",
+      "evidence_rows": "all GRIB1 reader rows of the GRIB2 conversion"
+    },
+    {
+      "id": "fe712-grib2-eccodes-2.24.2",
+      "verdict_11_1": "CORRECT_AS_PREPARED",
+      "verdict": "INCORRECT_AS_PREPARED",
+      "admission_11_2": "BLOCKED",
+      "blocked_by": "#346",
+      "fields": {
+        "cp": "0/1/10 decoded as paramId 3063 (acpcp, kg m**-2) carrying 1000 x mm/h; 11.2 matches it to is6 143 and stores it unscaled: 1000 x mm/h",
+        "lsp": "192/128/142 decoded as paramId 142 carrying mm/h; stored unscaled: mm/h"
+      },
+      "execution": "executed: 2 files, 18 CP rows (6 zero, 12 nonzero with stored/prepared power-of-1000 exponent 1) and 18 LSP rows (exponent 0)",
+      "evidence_conversion": "GRIB2"
+    },
+    {
+      "id": "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2",
+      "verdict_11_1": "UNRESOLVED",
+      "verdict": "UNRESOLVED",
+      "admission_11_2": "REJECT",
+      "reason": "No precipitation value is stored. The reader's ecCodes 2.24.2 decodes 0/1/195 and 0/1/196 with paramId 0, so neither the 11.2 paramId nor the WMO branch matches, and check_precip_fields stops gridcheck_ecmwf ('precipitation fields missing in wind field file'). The 11.2 reader fails closed for this class.",
+      "execution": "executed: reader exit status 1 on both files",
+      "evidence_conversion": "prepared-grib2-eccodes-2.50.0"
+    },
+    {
+      "id": "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31",
+      "verdict_11_1": "UNRESOLVED",
+      "verdict": "UNRESOLVED",
+      "admission_11_2": "REJECT",
+      "reason": "Source level only. Unlike 11.1, which silently dropped 0/1/195 CP, 11.2 would match both local encodings through paramId 142/143 and store them unscaled; without a unitsFactor that would equal the prepared mm/h. Not executed: the qualified #318 build links ecCodes 2.24.2.",
+      "execution": "not executed"
+    },
+    {
+      "id": "fe712-grib2-eccodes-2.25-to-2.30",
+      "verdict_11_1": "UNRESOLVED",
+      "verdict": "UNRESOLVED",
+      "admission_11_2": "REJECT",
+      "reason": "Not executed; the CP concept still carries unitsFactor 1000 at 2.30.0, so 11.2 would store 1000 x mm/h as for 2.24.2, while LSP moved to 0/1/196.",
+      "execution": "not executed"
+    },
+    {
+      "id": "non-flex-extract-grib2",
+      "verdict_11_1": "UNRESOLVED",
+      "verdict": "UNRESOLVED",
+      "admission_11_2": "REJECT",
+      "reason": "No original producer identified. 11.2 stores any 0/1/10, paramId 143 or 3063 message unscaled as mm/h regardless of its accumulation period or units.",
+      "execution": "not executed"
+    },
+    {
+      "id": "fe712-grib2-rrint1-numpf3",
+      "verdict_11_1": "UNRESOLVED",
+      "verdict": "UNRESOLVED",
+      "admission_11_2": "REJECT",
+      "reason": "#212 (numpf=3 stays BLOCKED).",
+      "execution": "not executed"
+    }
+  ],
+  "handoff_32_11_2": {
+    "canonical_representation": "CP and LSP as point precipitation rates in mm/h at the member time (#202/#207 semantics), stored unscaled. #32 owns the provider-to-canonical conversion and records it in provenance.",
+    "accepted_provider_identities": [
+      "fe712-grib1 (GRIB1, table2Version 128, indicatorOfParameter 142/143, flex_extract 7.1.2 RRINT=0 output)"
+    ],
+    "blocked_provider_identities": {
+      "fe712-grib2-eccodes-2.24.2": "#346"
+    },
+    "rule": "An 11.2-bound run or comparison rejects every GRIB2 CP class fail-closed until #346 decides REJECT or ADMIT_WITH_DOCUMENTED_DEVIATION for fe712-grib2-eccodes-2.24.2. No conversion may be guessed from labels, tables or the FLEXPART source.",
+    "fail_closed_rejections": [
+      "missing_or_unknown_producer_identity",
+      "producer_eccodes_release_not_accepted",
+      "cp_grib2_identity_mismatch",
+      "lsp_grib2_identity_mismatch",
+      "unexpected_stepRange_or_statistical_processing",
+      "multiple_precipitation_members_for_numpf_1",
+      "missing_cp_or_lsp_member",
+      "units_label_used_as_conversion_evidence",
+      "non_finite_value",
+      "grib2_cp_class_blocked_for_flexpart_11_2"
+    ],
+    "historical_11_1_handoff": "handoff_32 of the v1 decision stays valid for 11.1-bound evidence only"
+  },
+  "consequence_for_implementation": "No production code decodes GRIB2 CP today; no code change is made here. The #32 contract changes: the v1 acceptance of fe712-grib2-eccodes-2.24.2 with /1000 is not valid for the 11.2 reference. #346 owns the admission decision.",
+  "out_of_scope_observations": [
+    "11.2 now reads snow depth through paramId 141 (ecCodes 2.24.2 0/1/254) and stores it unscaled; 11.1 left sd unread for this input. The support field value is 0 and is not audited.",
+    "The GRIB2 point rates carry productDefinitionTemplateNumber 8 with typeOfStatisticalProcessing 0 and stepRange 0; apart from stepRange the 11.2 reader ignores these keys, as 11.1 did."
+  ]
+}

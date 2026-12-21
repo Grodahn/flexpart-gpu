@@ -1,0 +1,25 @@
+ERROR STOP precipitation fields missing in wind field file
+
+Error termination. Backtrace:
+#0  0x715159e88960 in ???
+#1  0x715159e894d9 in ???
+#2  0x5e1fe5f21168 in __windfields_mod_MOD_check_precip_fields
+#3  0x5e1fe5f3f711 in __windfields_mod_MOD_gridcheck_ecmwf
+#4  0x5e1fe5db466d in MAIN__
+#5  0x5e1fe5db5b64 in main
+ ***WARNING: undefined GRiB2 message found!           0           1         196           1
+ parId           0 is6          -1
+ ***WARNING: undefined GRiB2 message found!           0           1         195           1
+ parId           0 is6          -1
+ ***WARNING: undefined GRiB2 message found!           0           6         192           1
+ parId           0 is6          -1
+ grid dim:           3           3           4           4           3           4
+ ***WARNING: undefined GRiB2 message found!           0           2          62           1
+ parId           0 is6          -1
+ ***WARNING: undefined GRiB2 message found!           0           2          63           1
+ parId           0 is6          -1
+ ***WARNING: undefined GRiB2 message found!           0           3          20           1
+ parId      260085 is6          -1
+ *** ERROR in file EN23110112
+ *** large-scale (142) and convective (143) precipitation
+ *** with stepRange 0 are both required, found: F F

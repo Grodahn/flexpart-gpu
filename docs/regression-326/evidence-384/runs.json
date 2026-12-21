@@ -3,7 +3,8 @@
  "issue": 384,
  "schema_version": 1,
  "candidate_revisions": [
-  "87b85399774227b37d9ec054af53c3ca8e90b863"
+  "87b85399774227b37d9ec054af53c3ca8e90b863",
+  "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561"
  ],
  "environment_note": "Hardware GPU runs executed serially (#307); host and offline runs executed beside them. Logs and full device reports stay at the retained paths.",
  "runs": {
@@ -172,29 +173,6 @@
      "bytes": 1228
     }
    ]
-  },
-  "horizontal-interpolation": {
-   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
-   "command": "cargo test --test horizontal_interpolation -- --nocapture --test-threads=1",
-   "exit_code": 0,
-   "seconds": 130.1,
-   "tests": {
-    "passed": 3,
-    "failed": 0,
-    "ignored": 0
-   },
-   "log": {
-    "retained_path": "target/issue-384/runs/horizontal-interpolation.log",
-    "sha256": "32faf70a829f65df6a7a1d0fb99146f62a913baccc6651f5b0c748c80af90b92",
-    "bytes": 1399
-   },
-   "output_tail": [
-    "test test_horizontal_candidate_matches_frozen_oracle ... ok",
-    "test test_horizontal_comparison_verdict_detects_mismatch ... ok",
-    "test test_horizontal_unsupported_cases_fail_closed ... ok",
-    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
-   ],
-   "reports": []
   },
   "input-replay-column": {
    "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
@@ -2242,6 +2220,61 @@
     "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
     "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
     "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+   ],
+   "reports": []
+  },
+  "run-manifest-writer": {
+   "candidate_revision": "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+   "command": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k OracleRunManifestTest.test_meteorology -v",
+   "exit_code": 0,
+   "seconds": 1.5,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-387/runs/run-manifest-writer.log",
+    "sha256": "922a1f5bf22e2381471e35b07045ee389ee13df7e39d92c17ff0feaab073f2d2",
+    "bytes": 1036
+   },
+   "output_tail": [
+    "Ran 5 tests in 0.045s",
+    "OK"
+   ],
+   "reports": []
+  },
+  "benchmark-source-binding": {
+   "candidate_revision": "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+   "command": "python -m unittest discover -s scripts -p test_benchmark_early.py -k BenchmarkTests.test_provenance -v",
+   "exit_code": 0,
+   "seconds": 1.9,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-387/runs/benchmark-source-binding.log",
+    "sha256": "a1e08606dfd94c3a07ecd66812a6584a562bb1abc8693c8e056a85886a2bb69c",
+    "bytes": 561
+   },
+   "output_tail": [
+    "Ran 3 tests in 0.711s",
+    "OK"
+   ],
+   "reports": []
+  },
+  "bench-canonical-source-binding": {
+   "candidate_revision": "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+   "command": "cargo test --bin bench-canonical test_bench_canonical_sources_bind_declared_inputs_and_reject_stale_identity -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 1.2,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-387/runs/bench-canonical-source-binding.log",
+    "sha256": "5e624bd55b8df1544830071b94ec95b0c575448ac2da253c552ed96b61c2ca0c",
+    "bytes": 1094
+   },
+   "output_tail": [
+    "test tests::test_bench_canonical_sources_bind_declared_inputs_and_reject_stale_identity ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.17s"
    ],
    "reports": []
   }

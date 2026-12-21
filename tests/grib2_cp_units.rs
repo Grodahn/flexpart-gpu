@@ -828,15 +828,21 @@ fn validate_admission_handoff_32(inputs: &AdmissionInputs) -> Result<(), String>
 /// Other GRIB2 classes must stay exactly as the v2 decision left them (#357).
 fn validate_unresolved_classes(inputs: &AdmissionInputs) -> Result<(), String> {
     let unresolved = &inputs.admission["handoff_32_11_2"]["unresolved_provider_identities"];
-    let expected: Vec<&str> = inputs.decision["input_classes"]
+    let unresolved_classes: Vec<&Value> = inputs.decision["input_classes"]
         .as_array()
         .expect("input_classes")
         .iter()
         .filter(|class| class["verdict"] == "UNRESOLVED")
-        .map(|class| {
-            assert_eq!(class["admission_11_2"], "REJECT");
-            class["id"].as_str().expect("class id")
-        })
+        .collect();
+    require(
+        unresolved_classes
+            .iter()
+            .all(|class| class["admission_11_2"] == "REJECT"),
+        "unresolved v2 classes must keep the admission REJECT",
+    )?;
+    let expected: Vec<&str> = unresolved_classes
+        .iter()
+        .filter_map(|class| class["id"].as_str())
         .collect();
     require(
         unresolved["owner"] == UNRESOLVED_OWNER_11_2
@@ -961,6 +967,10 @@ fn test_grib2_cp_units_admission_11_2_negative_controls_fail_closed() {
         },
         "1000 x mm/h",
     );
+}
+
+#[test]
+fn test_grib2_cp_units_admission_11_2_handoff_negative_controls_fail_closed() {
     assert_admission_rejected(
         |i| {
             i.admission["handoff_32_11_2"]["accepted_provider_identities"]

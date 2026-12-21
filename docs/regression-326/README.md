@@ -123,21 +123,26 @@ results (`M1-DEV-*-V2`, `M1-GEOM-293-CMP-V2`, `M1-WIND-294-CMP-V2`,
 FLEXPART build or run, ERA5 retrieval, candidate re-execution, production
 change or tolerance change is part of the package.
 
-A consumer is adopted (44 `adopted_consumers` entries, issue 373) only where its
-own logic already consumed the 11.2 artifacts: imported by an 11.2 driver that
-evaluated them (`m1_reference_11_2.py`, `decode_m1_reference_11_2.py`, the
-`m1_rebaseline_11_2_compare.py` stage of `rebaseline_m1_11_2.py`), or executed as
-a #325 hardware harness on the staged 11.2 outputs with compile-time locks
-proven byte-identical (`lock-identity-325.json`). `era5_forward_tests.rs` and
-`shared_height_era5_gpu.rs` select 11.2 explicitly; the corpus case contract
-tests already list `M1-ERA5-DET-320`. Each adoption and its proof is listed in
-[`evidence-373/adoption.json`](evidence-373/adoption.json). The predecessors
-keep these paths as `historical` for explicit 11.1 replay; renaming the
-harnesses' compile-time locks is #327 cutover. Consumers whose own logic was not
-exercised on 11.2 stay unadopted and BLOCKED with owner #374.
+A consumer is adopted (32 `adopted_consumers` entries, issue 373) only where
+its own logic already consumed the 11.2 artifacts: imported by an 11.2 driver
+that evaluated them (`m1_reference_11_2.py`, `decode_m1_reference_11_2.py`, the
+`m1_rebaseline_11_2_compare.py` stage of `rebaseline_m1_11_2.py`), or a harness
+with its own explicit 11.2 selection (`era5_forward_tests.rs`,
+`shared_height_era5_gpu.rs`). The corpus case contract tests already list
+`M1-ERA5-DET-320`. Each adoption and its proof is listed in
+[`evidence-373/adoption.json`](evidence-373/adoption.json); the predecessors
+keep these paths as `historical` for explicit 11.1 replay.
+
+The other #325 hardware harnesses (`era5_frozen_wind_tests.rs`,
+`m1_native_geometry.rs`, `m1_paired_production.rs`, `m1_prepared_wind.rs`,
+`petterssen_x_hardware.rs`) ran on the staged 11.2 outputs with compile-time
+locks proven byte-identical (`lock-identity-325.json`), so their field results
+are scored here. Their own code still admits only the 11.1 receipt and case
+`M1-ERA5-DET-277`, so they are not adopted: their binding rows are BLOCKED with
+owner #374, like every other consumer whose own logic was not exercised on 11.2.
 
 `python scripts/check_regression_ledger.py --package 373` passes coverage with
-68 PASS, 3 FAIL, 22 BLOCKED and 1 OUT_OF_SCOPE rows (94 obligations); the
+58 PASS, 3 FAIL, 34 BLOCKED and 1 OUT_OF_SCOPE rows (96 obligations); the
 scientific aggregate remains NONPASSING and this is not an M1 acceptance:
 
 - PASS (#325, NVIDIA GeForce MX150 Vulkan, driver 582.42, candidate
@@ -150,13 +155,14 @@ scientific aggregate remains NONPASSING and this is not an M1 acceptance:
 - BLOCKED: the paired trajectory and the not-demonstrated representation
   differences → #292 (no preregistered tolerance; the millimetre residuals are
   diagnostic only); `PHYS-PREC-204` Scenario 8 re-decision not run → #375;
-  19 unadopted consumer bindings (11 consumers) → #374.
+  31 unadopted consumer bindings (16 consumers) → #374.
 - OUT_OF_SCOPE: `retrieve_reader_precipitation.py` is a provider retrieval
   tool; re-retrieval is excluded, disposition with #374.
-- `M1-SOURCE-ERA5`: all 21 consumers PASS the byte-identity obligation; the
-  eight preregistered reader members rehash equal to the #320 preflight
-  (`scripts/corpus/rehash_m1_source_11_2.py`) and `fixtures/etex/native-mini`
-  is unchanged since #320.
+- `M1-SOURCE-ERA5`: all 21 consumers PASS the reuse/byte-identity obligation.
+  The eight data-root reader members preregistered by the #320 preflight
+  rehash equal (`scripts/corpus/rehash_m1_source_11_2.py`), and the tracked
+  `fixtures/etex/native-mini` bytes (GRIB, npz, requests) are unchanged since
+  the #320 merge; the row metrics are read from those two runs.
 
 The hardware rows reuse the #325 executions at their recorded candidate
 revision. A fresh hardware replay at the current revision was not possible:

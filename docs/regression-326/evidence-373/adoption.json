@@ -35,36 +35,6 @@
   },
   {
    "family": "M1-CASE-277-V2",
-   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-CASE-277-V2",
-   "consumer": "src/gpu/meteorology/m1_native_geometry.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-CASE-277-V2",
-   "consumer": "src/gpu/meteorology/m1_paired_production.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-CASE-277-V2",
-   "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-CASE-277-V2",
-   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-CASE-277-V2",
    "consumer": "src/validation/case/output.rs",
    "effective_path": "src/validation/case/output.rs",
    "proof": "contract test already admits M1-ERA5-DET-320 alongside 277"
@@ -95,12 +65,6 @@
   },
   {
    "family": "M1-ETAW-264-V2",
-   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-ETAW-264-V2",
    "consumer": "tests/shared_height_era5_gpu.rs",
    "effective_path": "tests/shared_height_era5_gpu.rs",
    "proof": "FLEXPART_272_REFERENCE=11.2 selects the 11.2 initializer lock; executed in #325"
@@ -122,12 +86,6 @@
    "consumer": "src/gpu/meteorology/era5_forward_tests.rs",
    "effective_path": "src/gpu/meteorology/era5_forward_tests.rs",
    "proof": "executed with FLEXPART_270_REFERENCE=11.2 in #325"
-  },
-  {
-   "family": "M1-READER-266-V2",
-   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
   },
   {
    "family": "M1-INIT-272-V2",
@@ -154,12 +112,6 @@
    "proof": "FLEXPART_270_REFERENCE=11.2 selects the 11.2 probe lock"
   },
   {
-   "family": "M1-PETT-270-ORIG-V2",
-   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
    "family": "M1-TRAJ-280-V2",
    "consumer": "scripts/corpus/replay_m1_paired_production.py",
    "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
@@ -167,21 +119,9 @@
   },
   {
    "family": "M1-TRAJ-280-V2",
-   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
-  },
-  {
-   "family": "M1-TRAJ-280-V2",
    "consumer": "tests/meteorology_contract.rs",
    "effective_path": "tests/meteorology_contract.rs",
    "proof": "exact-byte fixture policy already covers fixtures/etex/m1-reference-11.2-v1/"
-  },
-  {
-   "family": "M1-PETX-284-ORIG-V2",
-   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
   },
   {
    "family": "M1-DEV-272-V2",
@@ -220,12 +160,6 @@
    "proof": "imported by scripts/corpus/m1_rebaseline_11_2_compare.py, which evaluated the 11.2 bytes in #325"
   },
   {
-   "family": "M1-DEV-286-V2",
-   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
-   "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-   "proof": "producer of the #325 stage-local X candidate report"
-  },
-  {
    "family": "M1-GEOM-293-CMP-V2",
    "consumer": "scripts/corpus/m1_geometry_support.py",
    "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
@@ -242,12 +176,6 @@
    "consumer": "scripts/interpolation/attribute_shared_height.py",
    "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
    "proof": "imported by scripts/corpus/m1_rebaseline_11_2_compare.py, which evaluated the 11.2 bytes in #325"
-  },
-  {
-   "family": "M1-GEOM-293-CMP-V2",
-   "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
-   "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-   "proof": "executed by the #325 rebaseline on the staged 11.2 run-4 outputs; compile-time locks proven byte-identical"
   },
   {
    "family": "M1-WIND-294-CMP-V2",

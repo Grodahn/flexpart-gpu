@@ -152,23 +152,23 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/m1_native_geometry.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/m1_paired_production.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/m1_prepared_wind.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
@@ -385,36 +385,6 @@
           "issue": 373
         },
         {
-          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/m1_native_geometry.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/m1_paired_production.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
           "path": "src/validation/case/output.rs",
           "binding": "path",
           "effective_path": "src/validation/case/output.rs",
@@ -607,7 +577,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "tests/shared_height_era5_gpu.rs",
@@ -629,8 +599,7 @@
         "VERT-CALC-ETADOT"
       ],
       "blockers": [],
-      "successor_note": "REGENERATE 11.2 successor M1-ETAW-264-V2 (#320); planned consumer rebinding is #325/#326/#327.",
-      "no_active_consumer_reason": "Successor adopted by #373; frozen 11.1 evidence and explicit historical replay preserved."
+      "successor_note": "REGENERATE 11.2 successor M1-ETAW-264-V2 (#320); planned consumer rebinding is #325/#326/#327."
     },
     {
       "id": "M1-ETAW-264-V2",
@@ -746,12 +715,6 @@
           "issue": 373
         },
         {
-          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
           "path": "tests/shared_height_era5_gpu.rs",
           "binding": "path",
           "effective_path": "tests/shared_height_era5_gpu.rs",
@@ -819,7 +782,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
@@ -958,12 +921,6 @@
           "path": "src/gpu/meteorology/era5_forward_tests.rs",
           "binding": "path",
           "effective_path": "src/gpu/meteorology/era5_forward_tests.rs",
-          "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
           "issue": 373
         }
       ]
@@ -1534,7 +1491,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
@@ -1554,8 +1511,7 @@
       "match_tokens": [
         "petterssen-v1/oracle-outputs.sha256.txt"
       ],
-      "successor_note": "REGENERATE 11.2 successor M1-PETT-270-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327.",
-      "no_active_consumer_reason": "Successor adopted by #373; frozen 11.1 evidence and explicit historical replay preserved."
+      "successor_note": "REGENERATE 11.2 successor M1-PETT-270-ORIG-V2 (#320); planned consumer rebinding is #325/#326/#327."
     },
     {
       "id": "M1-PETT-270-ORIG-V2",
@@ -1655,12 +1611,6 @@
           "binding": "path",
           "effective_path": "src/gpu/meteorology/era5_forward_tests.rs",
           "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
         }
       ]
     },
@@ -1706,7 +1656,7 @@
         },
         {
           "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
@@ -1840,12 +1790,6 @@
           "issue": 373
         },
         {
-          "path": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
-        },
-        {
           "path": "tests/meteorology_contract.rs",
           "binding": "path",
           "effective_path": "tests/meteorology_contract.rs",
@@ -1889,7 +1833,7 @@
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "role": "historical"
+          "role": "active"
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
@@ -2004,14 +1948,6 @@
         {
           "path": "src/gpu/meteorology/petterssen_x_tests.rs",
           "action": "rebind_artifact"
-        }
-      ],
-      "adopted_consumers": [
-        {
-          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
-          "issue": 373
         }
       ]
     },
@@ -2189,7 +2125,7 @@
         },
         {
           "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "role": "historical"
+          "role": "active"
         }
       ],
       "comparison_policy": "Preregistered absolute bound 3e-6 grid intervals per increment (#284/#286).",
@@ -2205,8 +2141,7 @@
       ],
       "match_tokens": [
         "m1-petterssen-x-v2"
-      ],
-      "no_active_consumer_reason": "Successor adopted by #373; frozen 11.1 evidence and explicit historical replay preserved."
+      ]
     },
     {
       "id": "M1-PAIRED-288",
@@ -2363,7 +2298,7 @@
         },
         {
           "path": "src/gpu/meteorology/m1_prepared_wind.rs",
-          "role": "historical"
+          "role": "active"
         }
       ],
       "comparison_policy": "Per-scalar owning policies recorded by #293.",
@@ -2379,8 +2314,7 @@
       ],
       "match_tokens": [
         "m1-native-geometry-v1"
-      ],
-      "no_active_consumer_reason": "Successor adopted by #373; frozen 11.1 evidence and explicit historical replay preserved."
+      ]
     },
     {
       "id": "M1-WIND-294-CMP",
@@ -8254,12 +8188,6 @@
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
           "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "binding": "path",
-          "effective_path": "src/gpu/meteorology/petterssen_x_hardware.rs",
-          "issue": 373
         }
       ]
     },
@@ -8343,12 +8271,6 @@
           "path": "scripts/interpolation/attribute_shared_height.py",
           "binding": "path",
           "effective_path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
-          "issue": 373
-        },
-        {
-          "path": "src/gpu/meteorology/m1_prepared_wind.rs",
-          "binding": "path",
-          "effective_path": "scripts/corpus/rebaseline_m1_11_2.py",
           "issue": 373
         }
       ]

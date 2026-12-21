@@ -9,7 +9,7 @@
   "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
   "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4"
  ],
- "plan_sha256": "61761c190cd33e0a29c33588c2ac79d8cbc092eb04fb97f31970d6ae02c18e0c",
+ "plan_sha256": "030c7d317219c30b9066b2877c35c60fcb159a634b3175862f1ea22c40a4614c",
  "run_summary": {
   "path": "docs/regression-326/evidence-373/runs.json",
   "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
@@ -105,7 +105,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -206,7 +206,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -307,7 +307,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -408,7 +408,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -508,7 +508,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -521,10 +521,10 @@
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -579,11 +579,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "case_id": "M1-ERA5-DET-320",
-    "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
-    "lock_identity_rows_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -591,41 +590,28 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
-     "sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-same-point-281",
-    "325-forward-270",
-    "ref320-verify-data-root"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/era5_frozen_wind_tests.rs"
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/m1_native_geometry.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -680,11 +666,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "case_id": "M1-ERA5-DET-320",
-    "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
-    "lock_identity_rows_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -692,40 +677,28 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
-     "sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-geometry-293",
-    "ref320-verify-data-root"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/m1_native_geometry.rs"
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/m1_paired_production.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -780,11 +753,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "case_id": "M1-ERA5-DET-320",
-    "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
-    "lock_identity_rows_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -792,41 +764,28 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
-     "sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-trajectory-288",
-    "325-trajectory-288-repeat",
-    "ref320-verify-data-root"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/m1_paired_production.rs"
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -881,11 +840,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "case_id": "M1-ERA5-DET-320",
-    "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
-    "lock_identity_rows_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -893,41 +851,28 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
-     "sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-wind-294",
-    "325-wind-294-repeat",
-    "ref320-verify-data-root"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/m1_prepared_wind.rs"
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -982,11 +927,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "case_id": "M1-ERA5-DET-320",
-    "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
-    "lock_identity_rows_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -994,32 +938,20 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
-     "sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-petterssen-x-286",
-    "ref320-verify-data-root"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/petterssen_x_hardware.rs"
   },
   {
    "family": "M1-CASE-277-V2",
@@ -1111,7 +1043,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1211,7 +1143,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1294,13 +1226,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -1381,13 +1313,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -1452,7 +1384,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1518,7 +1450,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1584,7 +1516,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1596,10 +1528,10 @@
   {
    "family": "M1-ETAW-264-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "eta-w-handoff-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#264 typed handoff cases and pressure representation equal to the 11.2 eta-w handoff manifest (lock identity)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -1622,10 +1554,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "handoff_lock_identical": true,
-    "pressure_representation": "same_fort15_parameter_134_pa"
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -1633,31 +1565,20 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/etex/m1-reference-11.2-v1/eta-w/handoff-manifest.json",
-     "sha256": "beb50e61c70fb4370e7c1b92e4597d39dcf45293f6cee7f8ec49c0a1dc7b86af"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-same-point-281"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/era5_frozen_wind_tests.rs"
   },
   {
    "family": "M1-ETAW-264-V2",
@@ -1716,7 +1637,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1786,7 +1707,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1856,7 +1777,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1926,7 +1847,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -1938,10 +1859,10 @@
   {
    "family": "M1-READER-266-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "reader-envelope-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#266 per-member reader digests equal to the 11.2 reader comparison; 11.2 reader state PASS",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -1968,10 +1889,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "reader_state": "PASS",
-    "reader_lock_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -1979,31 +1900,20 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/etex/m1-reference-11.2-v1/reader/comparison.json",
-     "sha256": "e2e03e3927684bc7706643b509e767e4310884453bbd9cf92b6d71186f294b40"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-same-point-281"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/era5_frozen_wind_tests.rs"
   },
   {
    "family": "M1-READER-266-V2",
@@ -2050,13 +1960,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -2109,13 +2019,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -2400,13 +2310,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -2455,13 +2365,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -2521,7 +2431,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -2600,10 +2510,10 @@
   {
    "family": "M1-PETT-270-ORIG-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "probe-output-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#270 Petterssen probe outputs (heights, native U/V) equal to the 11.2 probe output lock",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -2622,9 +2532,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "probe_output_lock_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -2632,31 +2543,20 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/etex/m1-reference-11.2-v1/petterssen/oracle-outputs.sha256.txt",
-     "sha256": "2bd02b650e5e3f8b874adec68d8a30769c2d2d1d2abd9c993686d78adfd2c4de"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-same-point-281"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/era5_frozen_wind_tests.rs"
   },
   {
    "family": "M1-TRAJ-280-V2",
@@ -2816,10 +2716,10 @@
   {
    "family": "M1-TRAJ-280-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "frozen-trace-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#280 frozen stage trace and native export equal to the 11.2 trajectory artifacts (lock identity)",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -2846,10 +2746,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "frozen_trace_identical": true,
-    "native_particles_identical": true
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -2857,27 +2757,20 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-same-point-281"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/era5_frozen_wind_tests.rs"
   },
   {
    "family": "M1-TRAJ-280-V2",
@@ -3048,13 +2941,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -3107,19 +3000,70 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
     "cargo-m1-historical-offline"
    ],
    "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/petterssen_x_tests.rs"
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/etex/m1-reference-11.2-v1/run-manifest.json",
+     "sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/etex/m1-reference-11.2-v1/petterssen-x/observation-provenance.json",
+      "sha256": "232ba58f67692e8ae13db2e8403f16c92762aa0250c448569242aa1684c9c58d"
+     },
+     {
+      "path": "fixtures/etex/m1-reference-11.2-v1/petterssen-x/update-xy.txt",
+      "sha256": "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-373/runs.json",
+     "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
+    },
+    {
+     "path": "docs/regression-326/evidence-373/adoption.json",
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
+   "run_ids": [
+    "rebaseline-verify"
+   ],
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/petterssen_x_hardware.rs"
   },
   {
    "family": "M1-PETX-284-ORIG-V2",
@@ -3229,13 +3173,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -3280,13 +3224,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -3414,7 +3358,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3476,7 +3420,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3526,13 +3470,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -3590,7 +3534,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3649,7 +3593,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3708,7 +3652,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3767,7 +3711,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3775,6 +3719,57 @@
     "rebaseline-verify"
    ],
    "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
+   "original": {
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json",
+     "sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
+    },
+    "artifacts": [
+     {
+      "path": "fixtures/etex/m1-rebaseline-11.2-v1/candidate/petterssen-x-286.json",
+      "sha256": "9acaa8c4307c2fd4fad114c9dda4887ee0c96d8c195c9b31be1809d62ebf34a2"
+     },
+     {
+      "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/petterssen-x-325.json",
+      "sha256": "47dadc81d4509dbff8c431027c41adfd9de366b9076e0c77c3b27694d1cb1adc"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-373/runs.json",
+     "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
+    },
+    {
+     "path": "docs/regression-326/evidence-373/adoption.json",
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
+   "run_ids": [
+    "rebaseline-verify"
+   ],
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/petterssen_x_hardware.rs"
   },
   {
    "family": "M1-DEV-286-V2",
@@ -3900,7 +3895,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -3966,7 +3961,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -4033,7 +4028,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -4045,10 +4040,10 @@
   {
    "family": "M1-GEOM-293-CMP-V2",
    "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
-   "check": "support-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#293/#294 observation support cells equal to the 11.2 support derived from the 11.2 trajectory queries",
-   "candidate_revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "11.2",
     "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
@@ -4071,10 +4066,10 @@
      }
     ]
    },
-   "verdict": "PASS",
+   "verdict": "BLOCKED",
    "metrics": {
-    "support_lock_identical": true,
-    "geometry_outside_policy": 0
+    "bound_reference": "11.1",
+    "historical_replay_exit_code": 0
    },
    "evidence": [
     {
@@ -4082,32 +4077,20 @@
      "sha256": "2c2467330d9e68d45ac67c5ddd924d730d09e64a76b5970234c6e4ba52ead449"
     },
     {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
-     "sha256": "818ade2f67a54b1a70e638fa5bf83761f27188ba3976d54a170dcefd5bba7a0d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
-     "sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
-     "sha256": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb"
-    },
-    {
-     "path": "fixtures/etex/m1-rebaseline-11.2-v1/comparison/native-geometry/comparison.json",
-     "sha256": "af08a5c8b985100697bf166c7af9fc5c9f095f12a5d1d58cee81330ab1f84c90"
-    },
-    {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
-   "triage": null,
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "consumer artifact binding",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
+    "owner_issue": 374
+   },
    "run_ids": [
-    "325-wind-294",
-    "325-wind-294-repeat"
+    "rebaseline-verify"
    ],
-   "reproduce": "python scripts/corpus/rebaseline_m1_11_2.py verify && python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py"
+   "reproduce": "git grep -n -e m1-reference-11.2-v1 -e m1-rebaseline-11.2-v1 -- src/gpu/meteorology/m1_prepared_wind.rs"
   },
   {
    "family": "M1-WIND-294-CMP-V2",
@@ -4158,13 +4141,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -4221,13 +4204,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -4296,7 +4279,7 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": null,
@@ -4832,13 +4815,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -4919,13 +4902,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -5006,13 +4989,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -5093,13 +5076,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -5252,13 +5235,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -5299,13 +5282,13 @@
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
-     "sha256": "4d9aa30f9356008d019585a87775f14c9a1209d2abc778123eca2dba1737808b"
+     "sha256": "0810d9a52d475f1087c0bdaa17da49e71ead7c9b34c1e4dd8ffc1ac5763eee8a"
     }
    ],
    "triage": {
     "classification": "missing_prerequisite",
     "first_stage": "consumer artifact binding",
-    "reason": "The consumer's own logic still binds only the frozen 11.1 artifacts and was not exercised by the #320/#325 drivers; adoption requires a selection-based rebind.",
+    "reason": "The consumer's own logic still binds and admits only the frozen 11.1 artifacts/receipt (a #325 harness execution on byte-identical locks is not an 11.2 binding); adoption requires a selection-based rebind.",
     "owner_issue": 374
    },
    "run_ids": [
@@ -5369,7 +5352,7 @@
    "consumer": ".github/workflows/extended-validation.yml",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5396,9 +5379,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5423,7 +5407,7 @@
    "consumer": "scripts/ci-gate.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5450,9 +5434,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5477,7 +5462,7 @@
    "consumer": "scripts/corpus/generate_fortran_fixtures.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5504,9 +5489,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5531,7 +5517,7 @@
    "consumer": "scripts/corpus/m1_reference_11_2.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5558,9 +5544,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5585,7 +5572,7 @@
    "consumer": "scripts/etex/audit_eta_w_handoff.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5612,9 +5599,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5639,7 +5627,7 @@
    "consumer": "scripts/etex/replay_reader_w_inputs.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5666,9 +5654,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5693,7 +5682,7 @@
    "consumer": "scripts/etex/test_shared_data_root.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5720,9 +5709,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5747,7 +5737,7 @@
    "consumer": "scripts/etex/verify_native_model_levels.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5774,9 +5764,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5801,7 +5792,7 @@
    "consumer": "scripts/fixtures/check_era5_etex_native_values.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5828,9 +5819,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5855,7 +5847,7 @@
    "consumer": "scripts/fixtures/extract_era5_etex_native_v1.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5882,9 +5874,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5909,7 +5902,7 @@
    "consumer": "scripts/interpolation/freeze_met_a_11_2.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5936,9 +5929,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -5963,7 +5957,7 @@
    "consumer": "scripts/interpolation/prepare_interpolation_fixtures.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -5990,9 +5984,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6017,7 +6012,7 @@
    "consumer": "scripts/interpolation/regenerate_met_a_11_2.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6044,9 +6039,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6071,7 +6067,7 @@
    "consumer": "scripts/run-etex.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6098,9 +6094,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6125,7 +6122,7 @@
    "consumer": "scripts/vertical/flex_extract_etadot_oracle.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6152,9 +6149,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6179,7 +6177,7 @@
    "consumer": "scripts/vertical/prepare_real_era5_etadot_oracle.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6206,9 +6204,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6233,7 +6232,7 @@
    "consumer": "src/io/era5_etex/native.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6260,9 +6259,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6287,7 +6287,7 @@
    "consumer": "src/io/era5_etex/native/surface.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6314,9 +6314,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6341,7 +6342,7 @@
    "consumer": "src/io/era5_etex/native/tests.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6368,9 +6369,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6395,7 +6397,7 @@
    "consumer": "src/validation/case/meteorology.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6422,9 +6424,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {
@@ -6449,7 +6452,7 @@
    "consumer": "tests/era5_etex_decoder.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
    "original": {
     "version": "none",
@@ -6476,9 +6479,10 @@
    },
    "verdict": "PASS",
    "metrics": {
-    "members_rehashed": 8,
-    "matches": 8,
-    "fixture_native_mini_unchanged_since_320": true
+    "reader_members_rehashed": 8,
+    "reader_members_matching": 8,
+    "rehash_state": "PASS",
+    "native_mini_tracked_bytes_unchanged_since_320": true
    },
    "evidence": [
     {

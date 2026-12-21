@@ -49,41 +49,41 @@
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/m1_native_geometry.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/m1_paired_production.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
    "family": "M1-CASE-277-V2",
    "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
-   "check": "case-320-admission",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#320 successor case M1-ERA5-DET-320 admitted by verify_handoff; physical declaration equal to M1-ERA5-DET-277 except case_id and execution_profile (#324 successor rule)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
@@ -145,9 +145,9 @@
   {
    "family": "M1-ETAW-264-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "eta-w-handoff-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#264 typed handoff cases and pressure representation equal to the 11.2 eta-w handoff manifest (lock identity)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
@@ -185,9 +185,9 @@
   {
    "family": "M1-READER-266-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "reader-envelope-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#266 per-member reader digests equal to the 11.2 reader comparison; 11.2 reader state PASS",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
@@ -273,9 +273,9 @@
   {
    "family": "M1-PETT-270-ORIG-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "probe-output-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#270 Petterssen probe outputs (heights, native U/V) equal to the 11.2 probe output lock",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
@@ -297,9 +297,9 @@
   {
    "family": "M1-TRAJ-280-V2",
    "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
-   "check": "frozen-trace-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#280 frozen stage trace and native export equal to the 11.2 trajectory artifacts (lock identity)",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
@@ -329,6 +329,14 @@
   {
    "family": "M1-TRAJ-280-V2",
    "consumer": "src/gpu/meteorology/petterssen_x_tests.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
    "check": "11.2-binding",
    "level": "source_contract",
    "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
@@ -425,6 +433,14 @@
   {
    "family": "M1-DEV-286-V2",
    "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "check": "11.2-binding",
+   "level": "source_contract",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
+   "hardware_required": false
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
    "check": "stage-local-x-286",
    "level": "production_path",
    "policy": "#284/#286 stage-local regional X increments, existing 3e-6 grid-interval bound; real hardware",
@@ -457,9 +473,9 @@
   {
    "family": "M1-GEOM-293-CMP-V2",
    "consumer": "src/gpu/meteorology/m1_prepared_wind.rs",
-   "check": "support-binding",
+   "check": "11.2-binding",
    "level": "source_contract",
-   "policy": "#293/#294 observation support cells equal to the 11.2 support derived from the 11.2 trajectory queries",
+   "policy": "Consumer reads the #320/#325 11.2 successor artifacts through an explicit selection; 11.1 replay unchanged",
    "hardware_required": false
   },
   {
@@ -595,7 +611,7 @@
    "consumer": ".github/workflows/extended-validation.yml",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -603,7 +619,7 @@
    "consumer": "scripts/ci-gate.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -611,7 +627,7 @@
    "consumer": "scripts/corpus/generate_fortran_fixtures.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -619,7 +635,7 @@
    "consumer": "scripts/corpus/m1_reference_11_2.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -627,7 +643,7 @@
    "consumer": "scripts/etex/audit_eta_w_handoff.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -635,7 +651,7 @@
    "consumer": "scripts/etex/replay_reader_w_inputs.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -643,7 +659,7 @@
    "consumer": "scripts/etex/test_shared_data_root.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -651,7 +667,7 @@
    "consumer": "scripts/etex/verify_native_model_levels.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -659,7 +675,7 @@
    "consumer": "scripts/fixtures/check_era5_etex_native_values.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -667,7 +683,7 @@
    "consumer": "scripts/fixtures/extract_era5_etex_native_v1.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -675,7 +691,7 @@
    "consumer": "scripts/interpolation/freeze_met_a_11_2.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -683,7 +699,7 @@
    "consumer": "scripts/interpolation/prepare_interpolation_fixtures.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -691,7 +707,7 @@
    "consumer": "scripts/interpolation/regenerate_met_a_11_2.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -699,7 +715,7 @@
    "consumer": "scripts/run-etex.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -707,7 +723,7 @@
    "consumer": "scripts/vertical/flex_extract_etadot_oracle.sh",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -715,7 +731,7 @@
    "consumer": "scripts/vertical/prepare_real_era5_etadot_oracle.py",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -723,7 +739,7 @@
    "consumer": "src/io/era5_etex/native.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -731,7 +747,7 @@
    "consumer": "src/io/era5_etex/native/surface.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -739,7 +755,7 @@
    "consumer": "src/io/era5_etex/native/tests.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -747,7 +763,7 @@
    "consumer": "src/validation/case/meteorology.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   },
   {
@@ -755,7 +771,7 @@
    "consumer": "tests/era5_etex_decoder.rs",
    "check": "independent-source-bytes",
    "level": "source_contract",
-   "policy": "Byte identity (SHA-256) of the shared ERA5 reader members against the #320 preflight; bytes reused, not re-retrieved",
+   "policy": "Byte identity of the shared ERA5 bytes reused, not re-retrieved: data-root reader members rehashed against the #320 preflight; tracked fixtures/etex/native-mini (GRIB, npz, requests) unchanged since the #320 merge",
    "hardware_required": false
   }
  ]

@@ -3,6 +3,15 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 GRIB2 CP admission (#346)
+
+The maintainer decided `REJECT` for flex_extract 7.1.2 GRIB2 output converted
+by ecCodes 2.24.2 under FLEXPART 11.2. Every 11.2-bound run and paired
+comparison rejects this class fail-closed. No `/1000` conversion is
+admitted, so no deviation from the 11.2 reader is introduced. GRIB1 stays
+accepted, and the other GRIB2 classes stay unresolved (#357). No production
+calculation changes; see [the #346 note](research/grib2-cp-units-admission-11.2-346.md).
+
 ## FLEXPART 11.2 precipitation references (#334)
 
 Re-executing the #202, #119 and #211 controlled inputs through unmodified

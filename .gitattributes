@@ -11,6 +11,7 @@ fixtures/**/*.spec text eol=lf
 fixtures/**/*.txt text eol=lf
 fixtures/**/*.zip binary
 fixtures/etex/m1-full-level-pressure-v1/remaining-wind-exceedances.csv text eol=lf
+fixtures/etex/m1-rebaseline-11.2-v1/comparison/prepared-wind/exceedances.csv text eol=lf
 fixtures/**/AGECLASSES text eol=lf
 fixtures/**/COMMAND text eol=lf
 fixtures/**/OUTGRID text eol=lf

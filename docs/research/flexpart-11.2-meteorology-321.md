@@ -213,7 +213,7 @@ Commands, anchors and the full CP decision are in
 | --- | --- | --- |
 | `MET-PRECIP-MAP-202` | [11.2 confirmation](../../fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json) + [evidence](../../fixtures/accumulation/precipitation-member-mapping-evidence-v2.json) | All six `interpol_rain` raw outputs byte-identical to 11.1; `numpf=1` member selection and `dt/3` arithmetic unchanged. The v1 verdict `INCOMPATIBLE` stays in force |
 | `MET-PRECIP-TIME-119` | [`precipitation-temporal-v2.json`](../../fixtures/interpolation/precipitation-temporal-v2.json) | All 14 cases identical to v1 on the unchanged darain members; no changed time index, weight or member selection |
-| `MET-CP-211` | [`grib2-cp-units-v2.json`](../../fixtures/accumulation/grib2-cp-units-v2.json) + [evidence](../../fixtures/accumulation/grib2-cp-units-evidence-v2.json) | 11.2 stores flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP at 1000 × mm/h: `INCORRECT_AS_PREPARED`, admission `BLOCKED` on #346. GRIB1 stays `ACCEPT`; the ecCodes 2.50.0 variant still stops the reader |
+| `MET-CP-211` | [`grib2-cp-units-v2.json`](../../fixtures/accumulation/grib2-cp-units-v2.json) + [evidence](../../fixtures/accumulation/grib2-cp-units-evidence-v2.json) | 11.2 stores flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP at 1000 × mm/h: `INCORRECT_AS_PREPARED`; #346 decided `REJECT` ([admission](../../fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json)). GRIB1 stays `ACCEPT`; the ecCodes 2.50.0 variant still stops the reader |
 | `MET-RRINT-212` | none (BLOCKED) | Re-scoped to the 11.2 anchors: numpf=3 `interpol_rain` branch unchanged; new `mark_precip_field`/`check_precip_fields` stops |
 | `MET-DARAIN-207`, `MET-GRIBPACK-216` | unchanged (independent) | Valid: producers re-executed byte-identically and their FLEXPART consumer semantics are confirmed unchanged |
 
@@ -224,4 +224,4 @@ again not exercised by these case inputs.
 | --- | --- |
 | `MET-PRECIP-MAP-202-V2` | 4 `rebind_artifact` |
 | `MET-PRECIP-TIME-119-V2` | 3 `rebind_artifact` (the #219 auditor and the #119/#227 GPU tests; #326 GPU regression) |
-| `MET-CP-211-V2` | 1 `rebind_artifact` (`tests/grib2_cp_units.rs`; the #32 admission follows #346) |
+| `MET-CP-211-V2` | 1 `rebind_artifact` (`tests/grib2_cp_units.rs`; the #32 admission is the #346 `REJECT`) |

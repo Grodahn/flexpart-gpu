@@ -1,0 +1,254 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-plan",
+  "version": 1
+ },
+ "campaign": 326,
+ "issue": 384,
+ "obligations": [
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "analytical-input-replay",
+   "level": "source_contract",
+   "policy": "Generated original-routine inputs equal the frozen input text; line endings ignored, no numeric tolerance"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "level": "paired_original",
+   "policy": "Fresh pinned-original run on the analytical inputs; the family itself has no FLEXPART output to compare"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/corpus/m1_reference_11_2.py",
+   "check": "motion-template-handoff",
+   "level": "source_contract",
+   "policy": "Typed motion identity (kind, unit, sign, staggering) is reused; synthetic values are replaced before any original run"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/etex/audit_eta_w_handoff.py",
+   "check": "column-template-handoff",
+   "level": "source_contract",
+   "policy": "Schema and field descriptors kept, hybrid coordinate and all values replaced"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/interpolation/freeze_met_a_11_2.py",
+   "check": "recorded-input-identity",
+   "level": "source_contract",
+   "policy": "Git blob ids recorded in the three #332 recipes equal the working bytes"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/interpolation/prepare_interpolation_fixtures.py",
+   "check": "interface-input-replay",
+   "level": "source_contract",
+   "policy": "Regenerated vertical-interface-wzlev case input equals the frozen 11.2 input text"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/interpolation/prepare_w_production_oracle.py",
+   "check": "nonlinear-w-input-replay",
+   "level": "source_contract",
+   "policy": "Regenerated W original input equals the frozen 11.2 input text"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/interpolation/regenerate_met_a_11_2.sh",
+   "check": "regeneration-input-replay",
+   "level": "source_contract",
+   "policy": "The two input-preparation stages replayed offline equal the frozen 11.2 input text; no original is rebuilt"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/test_oracle_run_manifest.py",
+   "check": "schema-identity-bridge",
+   "level": "test_infrastructure",
+   "policy": "Schema id/version and SHA-256 read from the fixture; missing, malformed and mismatching inputs rejected"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+   "check": "closed-form-displacement",
+   "level": "production_path",
+   "policy": "Closed-form Petterssen displacement; vertical model policy abs 1e-6 + rel 1e-4, unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+   "check": "production-driver-consumption",
+   "level": "production_path",
+   "policy": "Fail-closed driver preparation; analytical forward-mass budget of the owning test (relative 1e-4), unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/gpu/meteorology/resident.rs",
+   "check": "resident-limit-and-fault-status",
+   "level": "isolated_gpu",
+   "policy": "Lowest-level value returned exactly; non-finite device source sets fatal status and leaves output bits unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/gpu/meteorology/shared_w.rs",
+   "check": "prepared-w-descriptor",
+   "level": "source_contract",
+   "policy": "Exact descriptor shape, unit, sign and source immutability"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/gpu/precipitation_temporal.rs",
+   "check": "grid-scaffold-device-arithmetic",
+   "level": "isolated_gpu",
+   "policy": "Existing #119/#71 member policy; fatal statuses exact",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/meteorology/vertical_sampling.rs",
+   "check": "hand-computed-linear-profile",
+   "level": "analytical",
+   "policy": "Linear profile 5 + 0.01*z at mid and exact level: abs 1e-5 or rel 1e-5, unchanged"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/canonical_timeloop_meteorology.rs",
+   "check": "closed-form-time-blend",
+   "level": "production_path",
+   "policy": "Closed-form linear time blend of uniform winds; vertical model policy abs 1e-6 + rel 1e-4, unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/horizontal_interpolation.rs",
+   "check": "no-artifact-read",
+   "level": "source_contract",
+   "policy": "Inventory token only: the case id synthetic-linear is a plane 7 + 2x + 3y built in the test"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/integration/vertical_runtime.rs",
+   "check": "closed-form-terrain-offset",
+   "level": "analytical",
+   "policy": "Exact: 100 m AGL over 250 m terrain equals 350 m ASL and back"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/integration/vertical_runtime.rs",
+   "check": "eta-dot-input-contract",
+   "level": "source_contract",
+   "policy": "Accepted input contract, zero top boundary, finite results, exact algorithm id"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/integration/vertical_sampling.rs",
+   "check": "fail-closed-sampling-contract",
+   "level": "source_contract",
+   "policy": "Typed errors for unsupported reference, height, shape and staggering"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/meteorology_composition.rs",
+   "check": "closed-form-composition",
+   "level": "production_path",
+   "policy": "Hand-derived composed values under the existing composition policy; absent adapter fails",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/meteorology_contract.rs",
+   "check": "canonical-schema-roundtrip",
+   "level": "source_contract",
+   "policy": "Exact equality after round trip; locked compact and pretty SHA-256"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/meteorology_resident.rs",
+   "check": "closed-form-resident-queries",
+   "level": "production_path",
+   "policy": "Hand-derived lane values under the existing resident policy; exact status reasons; absent adapter fails",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/precipitation_members_gpu.rs",
+   "check": "hybrid-column-scaffold",
+   "level": "isolated_gpu",
+   "policy": "Existing #207 member policy; the fixture only supplies the required hybrid coordinate and field template",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/shared_height_w_gpu.rs",
+   "check": "column-template-device",
+   "level": "isolated_gpu",
+   "policy": "Existing #80 velocity policy; descriptors reused, coordinate and values replaced by the #186 inputs",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/support/grib202.rs",
+   "check": "hybrid-column-scaffold",
+   "level": "source_contract",
+   "policy": "Snapshots built from the fixture template validate and round-trip exactly"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/support/interior_w.rs",
+   "check": "column-template-device",
+   "level": "isolated_gpu",
+   "policy": "Existing #190 query policy; descriptors reused, coordinate and values replaced by the #186 inputs",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/support/shared_height.rs",
+   "check": "column-template-device",
+   "level": "isolated_gpu",
+   "policy": "Existing #184 policy; descriptors reused, coordinate and values replaced by the #118 inputs",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/surface_flux_temporal_gpu.rs",
+   "check": "hybrid-column-scaffold",
+   "level": "isolated_gpu",
+   "policy": "Existing #74/#89 temporal policy; flux values come from the #120 report",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/temporal_interpolation.rs",
+   "check": "hand-computed-linear-series",
+   "level": "analytical",
+   "policy": "Linear-in-time values 270+5t/3600, 280+20t/3600, 290+35t/3600: exact asserts, scenario tolerance abs 1e-6 + rel 1e-5"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/vertical_geometry_contract.rs",
+   "check": "geometry-identity-lock",
+   "level": "source_contract",
+   "policy": "Exact serialization and runtime-point digests for both orderings, one and four columns"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/vertical_gpu.rs",
+   "check": "hand-computed-device-sampling",
+   "level": "isolated_gpu",
+   "policy": "Hand-computed blend, exact level, clamping and terrain offset: abs 1e-6 + rel 1e-4, unchanged",
+   "hardware_required": true
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "tests/w_production_oracle.rs",
+   "check": "analytical-input-hash",
+   "level": "source_contract",
+   "policy": "Exact canonical-text SHA-256 of both analytical inputs in the W report of either release; omega stays non-linear"
+  }
+ ]
+}

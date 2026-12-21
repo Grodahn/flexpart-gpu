@@ -112,3 +112,67 @@ software-WGSL steps, cache audit and `ci-gate.sh` keep replaying 11.1 until a
 CI-executable 11.2 original exists (#327). The ICON-EU time oracle remains on
 11.1 for #321; the ETA-W geometry and member-mapping producers keep their
 historical 11.1 pins (#327).
+
+## CORPUS-DET package result (#376)
+
+#376 binds the deterministic #324 references. The inventory registers
+the REGENERATED successors `CORPUS-ADV-001-V2` (`ADV-ANA-001-FP112`),
+`CORPUS-MASS-PROOF-V2` (forward-mass-v2), `CORPUS-SPECIES-V2` (11.2
+upstream SPECIES identities) and `BENCH-EARLY-V2-FP112` (original-only
+early-11.2 series). Each successor is bound to its #53 receipt and plans
+every active predecessor consumer. Some consumers already select the
+11.2 artifact explicitly: the `run-corpus.sh ... --reference target`
+runner, the successor-aware #53 writer and its tests, the case-schema
+successor tests and the byte-preserving receipt policy. These are
+recorded as adopted. The analytical `CORPUS-SYNTH-GRIB` family stays
+unchanged. No production, shader, tolerance or default-selection change
+is made, and the historical 11.1 artifacts, bindings and evidence are
+unchanged.
+
+`python scripts/check_regression_ledger.py --package 376` passes coverage
+with 36 PASS, 9 BLOCKED, 5 OUT_OF_SCOPE and 2 FAIL rows. The scientific
+aggregate remains NONPASSING. All rows were checked at one candidate
+revision. The evidence levels are kept apart:
+
+- **Reference integrity (source_contract).** These checks pass:
+  `check_corpus_reference_11_2.py`, a re-decode of the retained native
+  output that is identical to the receipted summary, forward-mass-v2
+  (1024 kg corrected, 1024000 kg legacy control), and the fail-closed
+  runner selection.
+- **Input equivalence (#52).** `audit_corpus_inputs.py
+  --reference-successor ADV-ANA-001-FP112` gives INPUT_EQUIVALENT with
+  the original inputs preserved. An unregistered successor is rejected.
+  The candidate input audit against the retained 11.2 output passes
+  22 checks.
+- **Analytical / isolated GPU.** On NVIDIA GeForce MX150 (Vulkan), ADV-ANA-001
+  moves 35999.87 m east against an expected 36000 m (threshold 360 m).
+  North drift and vertical change are zero and mass is conserved.
+  The synthetic GRIB regenerated in the pinned oracle runtime matches
+  the bytes that the 11.2 original consumed. A host ecCodes 2.48 build
+  produces different bytes, so only the pinned runtime is authoritative.
+- **Paired original (BLOCKED, #379).** The corpus comparison is
+  diagnostic only (`DIAGNOSTIC_NO_PARITY_VERDICT`, overlap 0.083,
+  correlation 0.154, end-state snapshot vs. a time-averaged window).
+  `thresholds.json` versions no oracle parity gate (#59). The evaluator
+  fails closed with CASE_ID_MISMATCH because `corpus-run` emits only
+  the predecessor identity. `agent_validation.py` and `agent_tests.py`
+  have no retained-original 11.2 mode.
+- **Benchmark.** The early-11.2 series is original-only: 10 processes,
+  `ORACLE_ONLY`, no speedup. Its timing is diagnostic, so no correctness
+  or performance claim follows. A paired candidate timing series is
+  out of scope (#327).
+
+The remaining rows have these owners:
+
+- The CI gate report and the #49 original repeatability stay on 11.1
+  (#327). The legacy v1 manifest writer tests skip without the sibling
+  11.1 checkout (OUT_OF_SCOPE, #327).
+- The M1 reuse of the ADV-ANA-001 tracer belongs to #373.
+- The admission of depositing species belongs to the stochastic
+  package of #326.
+- `test_generate_fortran_fixtures.py` fails with 10 failures and 2
+  errors, reproduced on unchanged main (#380).
+
+`check_corpus_stochastic_11_2.py` ran read-only as a consumer of
+`CORPUS-SYNTH-GRIB`. No file of the stochastic, ETEX, restart, MET-B,
+MET-C, M1 or #354 packages is edited.

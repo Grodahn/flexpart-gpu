@@ -1,0 +1,114 @@
+{
+  "schema_version": "1.2.0",
+  "case_id": "corpus-seeds",
+  "created_utc": "2026-12-21T13:36:45Z",
+  "overall_status": "INTEGRITY_ERROR",
+  "status_detail": "integrity error: [CASE_ID_MISMATCH] seed file C:\\dev\\flexpart-gpu\\.claude\\worktrees\\issue-319-reference-inventory-7b36b1\\target\\issue-376\\final\\candidate\\ADV-ANA-001\\seed_000.json belongs to ADV-ANA-001, expected ADV-ANA-001-FP112",
+  "time_window": null,
+  "grid": null,
+  "oracle": {
+    "name": "FLEXPART",
+    "version": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "attribution": "unverified",
+    "checkout_verified": false,
+    "kind": "pristine-oracle",
+    "seed": null,
+    "seed_controllable": false,
+    "seed_note": "oracle seed is not exposed by this runner; not suitable for multi-seed parity proof",
+    "executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8"
+  },
+  "candidate": {
+    "revision": null,
+    "revision_source": null,
+    "worktree_dirty": null,
+    "adapter": null,
+    "seed": null,
+    "seed_controllable": false,
+    "seed_note": "candidate seed is not controlled by this runner; single-seed results stay diagnostic"
+  },
+  "input_sha256": {},
+  "alignment": {
+    "grid_and_window_match": false,
+    "checks": []
+  },
+  "particle_metrics": null,
+  "grid_metrics": null,
+  "etex": null,
+  "multiseed": null,
+  "thresholds": {
+    "version": "v1",
+    "evaluations": [
+      {
+        "id": "MASS_BUDGET_CLOSE",
+        "metric": "particle_metrics.mass_budget.relative_error",
+        "verdict": "SKIP",
+        "reason": "metric missing"
+      },
+      {
+        "id": "MASS_POSITIVITY",
+        "metric": "integrity.non_negative_fields",
+        "verdict": "SKIP",
+        "reason": "metric missing"
+      },
+      {
+        "id": "GRID_WINDOW_ALIGNMENT",
+        "verdict": "SKIP",
+        "reason": "not in scope for corpus-seeds"
+      }
+    ]
+  },
+  "deterministic_invariants": {
+    "contract_id": "flexpart-gpu.deterministic-invariants",
+    "contract_version": 1,
+    "contract_path": "evaluation/invariants/deterministic-invariants-v1.json",
+    "contract_sha256": "62bf9d90ea82e54b4016e3f17c59b559c16a866e9f78fcbc35d633a929e657fd",
+    "case_id": null,
+    "case_manifest_sha256": null,
+    "verdict": "INTEGRITY_ERROR",
+    "precedence": [
+      "INTEGRITY_ERROR",
+      "FAIL",
+      "BLOCKED",
+      "PASS",
+      "NOT_APPLICABLE"
+    ],
+    "counts": {
+      "PASS": 0,
+      "FAIL": 0,
+      "INTEGRITY_ERROR": 1,
+      "NOT_APPLICABLE": 0,
+      "BLOCKED": 0
+    },
+    "failed": [],
+    "integrity_errors": [
+      {
+        "realization_id": null,
+        "invariant_id": null,
+        "error_id": "CASE_ID_MISMATCH",
+        "detail": "[CASE_ID_MISMATCH] seed file C:\\dev\\flexpart-gpu\\.claude\\worktrees\\issue-319-reference-inventory-7b36b1\\target\\issue-376\\final\\candidate\\ADV-ANA-001\\seed_000.json belongs to ADV-ANA-001, expected ADV-ANA-001-FP112"
+      }
+    ],
+    "blocked": [],
+    "realization_count": 0,
+    "realizations": [],
+    "ensemble": [],
+    "paired_scoring": {
+      "status": "NOT_REQUESTED",
+      "reason": "evaluation stopped"
+    },
+    "summary": [
+      "Deterministic invariants (flexpart-gpu.deterministic-invariants v1): INTEGRITY_ERROR",
+      "  INTEGRITY_ERROR None None [CASE_ID_MISMATCH] [CASE_ID_MISMATCH] seed file C:\\dev\\flexpart-gpu\\.claude\\worktrees\\issue-319-reference-inventory-7b36b1\\target\\issue-376\\final\\candidate\\ADV-ANA-001\\seed_000.json belongs to ADV-ANA-001, expected ADV-ANA-001-FP112",
+      "  Paired scoring: NOT_REQUESTED (evaluation stopped)"
+    ]
+  },
+  "distributional_metrics": null,
+  "missing_metrics": [
+    {
+      "name": "evaluation",
+      "reason": "[CASE_ID_MISMATCH] seed file C:\\dev\\flexpart-gpu\\.claude\\worktrees\\issue-319-reference-inventory-7b36b1\\target\\issue-376\\final\\candidate\\ADV-ANA-001\\seed_000.json belongs to ADV-ANA-001, expected ADV-ANA-001-FP112"
+    }
+  ],
+  "notes": []
+}

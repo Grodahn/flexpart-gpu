@@ -9994,7 +9994,8 @@
     {
       "id": "326-A",
       "ticket": 326,
-      "split": "ticket",
+      "split": "child_issue",
+      "child_issue": 384,
       "title": "Analytical families kept separate in the regression campaign",
       "families": [
         "MET-SYNTH-ANALYTICAL"

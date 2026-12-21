@@ -308,7 +308,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #326
 
-- **326-A** (in ticket): Analytical families kept separate in the regression campaign. Families: MET-SYNTH-ANALYTICAL.
+- **326-A** (child #384): Analytical families kept separate in the regression campaign. Families: MET-SYNTH-ANALYTICAL.
 - **326-B** (child #344): Physics regression and campaign ledger. Families: PHYS-LEDGER-ANALYTICAL.
 
 <!-- END GENERATED -->

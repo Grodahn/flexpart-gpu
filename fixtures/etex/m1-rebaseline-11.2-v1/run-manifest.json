@@ -3,8 +3,8 @@
     "id": "flexpart-gpu.run-manifest",
     "version": 1
   },
-  "run_id": "d34084676a212c250b59496eac4c439941fd3672b0313f986deea52a455fb643",
-  "created_utc": "2026-12-20T21:58:08Z",
+  "run_id": "7e8a67dc7c89866b1d89d734243127eb56c7add8ce5959285653580a96b0317e",
+  "created_utc": "2026-12-21T05:23:04Z",
   "cases": [
     {
       "case_id": "M1-ERA5-DET-320",
@@ -596,7 +596,7 @@
       "attribution": "VERIFIED"
     },
     {
-      "execution_id": "531f8e9864d0d2ca2c17093bd11a4e23eda3350092fc39a3d6414be849fa280c",
+      "execution_id": "395e86342a503a0b7097c5cc61935b2efc57844d77d100851b13c9ba2724dac8",
       "role": "validation",
       "case_id": "M1-ERA5-DET-320",
       "case_manifest_sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e",
@@ -626,23 +626,23 @@
         "candidate/forward-270.json": "67b79e610f30b67e106eb1de8ea42bcd022dd5494302c495657a7d47c1868a08",
         "candidate/trajectory-288.json": "e66e9ec61dcbf90a4ce7e5a86d1c634c1a491763a56a8bcdd2130c7eed47a613",
         "candidate/trajectory-288-repeat.json": "c93013b982f199c481adcd41a31012beb391f7d38bf44ad67026fc25770a772d",
-        "recipe/scripts/corpus/rebaseline_m1_11_2.py": "7277bfb22b1883b21187d9a7f9ab58e3eb593baa198829ed75753fd4451a18ea",
-        "recipe/scripts/corpus/m1_rebaseline_11_2_compare.py": "15a90ee93626a35bfc7d77782be852f0b393b598b3efeaba188453a40c56994f"
+        "recipe/scripts/corpus/rebaseline_m1_11_2.py": "0c376ccbd4fac1c9449dab39fdc84b1a096e6102246337055827634dbab7b608",
+        "recipe/scripts/corpus/m1_rebaseline_11_2_compare.py": "cff87af7cbdc3649e79085090da12b3d9d4980664e2e1377fcc55b7c60ae88d9"
       },
       "outputs_sha256": {
-        "fixture/comparison/forward.json": "ed66ba62218dedc78ee6da9bebecad8382f6315d3d59c127db84d25653f686e9",
-        "fixture/comparison/gpu-evidence.json": "37a05c1280150faf9f8a8c9b0bfdaffa75c7315e679f6178ea296d238947d06e",
-        "fixture/comparison/impact-314.json": "ad9fbbf59247a036d43b8c45cef30703895db883bbeaf1043e56e8cdfc9902a6",
-        "fixture/comparison/initializer.json": "bab1264e3129f921f30282738cbfacc633dd7b622ec8e51d9d36a44fca4e4a73",
-        "fixture/comparison/lock-identity.json": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb",
+        "fixture/comparison/forward-325.json": "ed66ba62218dedc78ee6da9bebecad8382f6315d3d59c127db84d25653f686e9",
+        "fixture/comparison/gpu-evidence-325.json": "3db0d60cb09698b975c4aa83396b265dbb2f6df22abf93792ab78a08ea6ef6ba",
+        "fixture/comparison/impact-314-325.json": "ad9fbbf59247a036d43b8c45cef30703895db883bbeaf1043e56e8cdfc9902a6",
+        "fixture/comparison/initializer-325.json": "bab1264e3129f921f30282738cbfacc633dd7b622ec8e51d9d36a44fca4e4a73",
+        "fixture/comparison/lock-identity-325.json": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb",
         "fixture/comparison/native-geometry/comparison.json": "af08a5c8b985100697bf166c7af9fc5c9f095f12a5d1d58cee81330ab1f84c90",
         "fixture/comparison/native-geometry/points.zip": "cf1f276687d0679c8b2496b92d7c94efad677a991d273be4a8068321e127a3dd",
-        "fixture/comparison/petterssen-x.json": "47dadc81d4509dbff8c431027c41adfd9de366b9076e0c77c3b27694d1cb1adc",
+        "fixture/comparison/petterssen-x-325.json": "47dadc81d4509dbff8c431027c41adfd9de366b9076e0c77c3b27694d1cb1adc",
         "fixture/comparison/prepared-wind/comparison.json": "011e793900630788b38c86796cf9f7d202e0a6b188861b0e717ef81dac7636b8",
         "fixture/comparison/prepared-wind/exceedances.csv": "7b40fcd6237afc5afe093d1133b92cbd439124348fde952f472cfb3743d8583b",
         "fixture/comparison/prepared-wind/observations.zip": "2471c455940e17e7f4eb936021e87882891fe190f49b9af38aeba7a68bcffe2a",
-        "fixture/comparison/same-point.json": "255c938a42383a3bb59429da0e492638dd13ea42ad9572d699f250ce5dd1a22e",
-        "fixture/comparison/trajectory.json": "0a3b24706f50a5eb1d9463500e149003998ae21e57f865fac888d0a125a8314e"
+        "fixture/comparison/same-point-325.json": "255c938a42383a3bb59429da0e492638dd13ea42ad9572d699f250ce5dd1a22e",
+        "fixture/comparison/trajectory-325.json": "0a3b24706f50a5eb1d9463500e149003998ae21e57f865fac888d0a125a8314e"
       },
       "attribution": "VERIFIED"
     },
@@ -1750,8 +1750,8 @@
       "candidate/forward-270.json": "67b79e610f30b67e106eb1de8ea42bcd022dd5494302c495657a7d47c1868a08",
       "candidate/trajectory-288.json": "e66e9ec61dcbf90a4ce7e5a86d1c634c1a491763a56a8bcdd2130c7eed47a613",
       "candidate/trajectory-288-repeat.json": "c93013b982f199c481adcd41a31012beb391f7d38bf44ad67026fc25770a772d",
-      "recipe/scripts/corpus/rebaseline_m1_11_2.py": "7277bfb22b1883b21187d9a7f9ab58e3eb593baa198829ed75753fd4451a18ea",
-      "recipe/scripts/corpus/m1_rebaseline_11_2_compare.py": "15a90ee93626a35bfc7d77782be852f0b393b598b3efeaba188453a40c56994f",
+      "recipe/scripts/corpus/rebaseline_m1_11_2.py": "0c376ccbd4fac1c9449dab39fdc84b1a096e6102246337055827634dbab7b608",
+      "recipe/scripts/corpus/m1_rebaseline_11_2_compare.py": "cff87af7cbdc3649e79085090da12b3d9d4980664e2e1377fcc55b7c60ae88d9",
       "recipe/scripts/corpus/m1_reference_11_2.py": "e7740382c5989d79a0915e6fde041db75f1874f1e03cd0400209c914e7541cd5",
       "recipe/scripts/corpus/m1_reference_11_2_original.sh": "380a02faad93cebd11416e5fa14f63d345c5dfcc7950a0cf5dd34609b43865ac",
       "recipe/scripts/corpus/m1_reference_11_2_run.sh": "0aa66fd9310cc7553b20a94207b6d1e9c44bb622d55ddc86ef2a9778ddc67318",
@@ -1845,19 +1845,19 @@
       "candidate/wind-294-repeat/1994102321.candidate.f32": "188732eee42c8bc530f9d945faa3352987f9f3967d63aaa0abe76bd21028b513",
       "candidate/wind-294-repeat/1994102400.candidate.f32": "429252587415b16f79154ac605054ffe155cdcd455725c344b840e53845d35dc",
       "candidate/wind-294-repeat/1994102403.candidate.f32": "d90120c734e59f7792f5136babd9cc3a658de4ac93a6eac0d15d07503899e71e",
-      "fixture/comparison/forward.json": "ed66ba62218dedc78ee6da9bebecad8382f6315d3d59c127db84d25653f686e9",
-      "fixture/comparison/gpu-evidence.json": "37a05c1280150faf9f8a8c9b0bfdaffa75c7315e679f6178ea296d238947d06e",
-      "fixture/comparison/impact-314.json": "ad9fbbf59247a036d43b8c45cef30703895db883bbeaf1043e56e8cdfc9902a6",
-      "fixture/comparison/initializer.json": "bab1264e3129f921f30282738cbfacc633dd7b622ec8e51d9d36a44fca4e4a73",
-      "fixture/comparison/lock-identity.json": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb",
+      "fixture/comparison/forward-325.json": "ed66ba62218dedc78ee6da9bebecad8382f6315d3d59c127db84d25653f686e9",
+      "fixture/comparison/gpu-evidence-325.json": "3db0d60cb09698b975c4aa83396b265dbb2f6df22abf93792ab78a08ea6ef6ba",
+      "fixture/comparison/impact-314-325.json": "ad9fbbf59247a036d43b8c45cef30703895db883bbeaf1043e56e8cdfc9902a6",
+      "fixture/comparison/initializer-325.json": "bab1264e3129f921f30282738cbfacc633dd7b622ec8e51d9d36a44fca4e4a73",
+      "fixture/comparison/lock-identity-325.json": "499d2a8b98f31db11d3b5bebb13d110d988c944fa86f7708deae3782dd6420eb",
       "fixture/comparison/native-geometry/comparison.json": "af08a5c8b985100697bf166c7af9fc5c9f095f12a5d1d58cee81330ab1f84c90",
       "fixture/comparison/native-geometry/points.zip": "cf1f276687d0679c8b2496b92d7c94efad677a991d273be4a8068321e127a3dd",
-      "fixture/comparison/petterssen-x.json": "47dadc81d4509dbff8c431027c41adfd9de366b9076e0c77c3b27694d1cb1adc",
+      "fixture/comparison/petterssen-x-325.json": "47dadc81d4509dbff8c431027c41adfd9de366b9076e0c77c3b27694d1cb1adc",
       "fixture/comparison/prepared-wind/comparison.json": "011e793900630788b38c86796cf9f7d202e0a6b188861b0e717ef81dac7636b8",
       "fixture/comparison/prepared-wind/exceedances.csv": "7b40fcd6237afc5afe093d1133b92cbd439124348fde952f472cfb3743d8583b",
       "fixture/comparison/prepared-wind/observations.zip": "2471c455940e17e7f4eb936021e87882891fe190f49b9af38aeba7a68bcffe2a",
-      "fixture/comparison/same-point.json": "255c938a42383a3bb59429da0e492638dd13ea42ad9572d699f250ce5dd1a22e",
-      "fixture/comparison/trajectory.json": "0a3b24706f50a5eb1d9463500e149003998ae21e57f865fac888d0a125a8314e",
+      "fixture/comparison/same-point-325.json": "255c938a42383a3bb59429da0e492638dd13ea42ad9572d699f250ce5dd1a22e",
+      "fixture/comparison/trajectory-325.json": "0a3b24706f50a5eb1d9463500e149003998ae21e57f865fac888d0a125a8314e",
       "pristine/output/COMMAND.namelist": "7f6eaa69d4cd296adcd97986aba1cb24d66524fe40a4ddedffc05be1459c9d3c",
       "pristine/output/OUTGRID.namelist": "2e9cf3a803defd2b7c2f15dda198a07adbdd279eabfdd8f4e857c35b5ef37a4e",
       "pristine/output/PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
@@ -2079,7 +2079,7 @@
       "#325 rebaseline of the production GPU M1 route against FLEXPART 11.2 (#320).",
       "Candidate records are the hardware harness executions; #272 runs a separate test binary and is recorded as a validation execution with its own build identity.",
       "Oracle and validation records are the unchanged #320 11.2 executions that produced the compared original bytes.",
-      "The harnesses admitted original inputs through their #277/#280 compile-time locks; comparison/lock-identity.json proves each locked byte string equals its #320 artifact."
+      "The harnesses admitted original inputs through their #277/#280 compile-time locks; comparison/lock-identity-325.json proves each locked byte string equals its #320 artifact."
     ]
   },
   "layout": {

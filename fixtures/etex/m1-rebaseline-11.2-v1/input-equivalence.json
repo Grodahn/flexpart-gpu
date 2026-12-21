@@ -254,7 +254,7 @@
         ],
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f"
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
       },
       "conversion": "m1_era5_member_lineage:v1",
       "detail": "All three source members are shared with both 11.2 pristine executions; derived snapshot and reader artifacts retain their own hashes and equal the 11.2 reader lineage.",
@@ -435,7 +435,7 @@
         ],
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f",
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5",
         "terminal_epoch_seconds": 782958600
       },
       "conversion": "m1_era5_analysis_brackets:v1",
@@ -487,7 +487,7 @@
         "prepared_wind_sha256": "011e793900630788b38c86796cf9f7d202e0a6b188861b0e717ef81dac7636b8",
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f"
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
       },
       "conversion": null,
       "detail": "The paired 11.2 original and production GPU prepared winds exceed the existing #294 field policy.",
@@ -528,7 +528,7 @@
         "prepared_wind_sha256": "011e793900630788b38c86796cf9f7d202e0a6b188861b0e717ef81dac7636b8",
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f"
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
       },
       "conversion": null,
       "detail": "The paired 11.2 original and production GPU prepared winds exceed the existing #294 field policy.",
@@ -637,7 +637,7 @@
         },
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f"
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
       },
       "conversion": "m1_era5_scan_to_southwest:v1",
       "detail": "All three source grids and the runtime grid agree; both normalize to zero-based southwest grid positions in the admitted cells.",
@@ -726,7 +726,7 @@
         "native_geometry_sha256": "af08a5c8b985100697bf166c7af9fc5c9f095f12a5d1d58cee81330ab1f84c90",
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f"
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
       },
       "conversion": null,
       "detail": "All native geometry rows and the shared initializer target pass their existing policies against 11.2.",
@@ -843,7 +843,7 @@
         },
         "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
         "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
-        "run_manifest_sha256": "418ecbc82f96964c29c1d0fa7ee397ea85fd6ef7f19f909b3134f8803f44400f"
+        "run_manifest_sha256": "6abd650db97bb4e485a1144e28e63cece8c400da224726d91c256812eaff7ec5"
       },
       "conversion": null,
       "detail": "The same-point control supports the frozen PBL sampling branch. Boundary actions differ conditionally (#280), GPU binary32 split placement differs from original binary64 accumulation (#204/#289), and no preregistered trajectory tolerance exists (#292).",

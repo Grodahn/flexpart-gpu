@@ -243,6 +243,14 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | PHYS-STOP-203-V2 | source_decision | #203, #322 | REGENERATED | #322 / 322-A |
 | PHYS-LEDGER-038-V2 | source_decision | #38, #322 | REGENERATED | #322 / 322-C |
 | PHYS-DEPO-INV-114-V2 | source_decision | #114, #322 | REGENERATED | #322 / 322-C |
+| M1-DEV-270-V2 | paired_candidate_evidence | #325, #270 | REGENERATED | #325 / 325-A |
+| M1-DEV-272-V2 | paired_candidate_evidence | #325, #272 | REGENERATED | #325 / 325-A |
+| M1-DEV-281-V2 | paired_candidate_evidence | #325, #281 | REGENERATED | #325 / 325-A |
+| M1-DEV-286-V2 | paired_candidate_evidence | #325, #286 | REGENERATED | #325 / 325-A |
+| M1-GEOM-293-CMP-V2 | paired_candidate_evidence | #325, #293 | REGENERATED | #325 / 325-A |
+| M1-WIND-294-CMP-V2 | paired_candidate_evidence | #325, #294 | REGENERATED | #325 / 325-A |
+| M1-PAIRED-288-V2 | paired_candidate_evidence | #325, #288 | REGENERATED | #325 / 325-B |
+| M1-IEQ-291-V2 | paired_candidate_evidence | #325, #291 | REGENERATED | #325 / 325-B |
 
 ### Work lists
 
@@ -278,8 +286,8 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #325
 
-- **325-A** (in ticket): M1 field-level GPU rebaseline. Families: M1-DEV-270, M1-DEV-272, M1-DEV-281, M1-DEV-286, M1-GEOM-293-CMP, M1-WIND-294-CMP.
-- **325-B** (in ticket): M1 paired trajectory and input-equivalence verdict. Families: M1-PAIRED-288, M1-IEQ-291.
+- **325-A** (in ticket): M1 field-level GPU rebaseline. Families: M1-DEV-270, M1-DEV-272, M1-DEV-281, M1-DEV-286, M1-GEOM-293-CMP, M1-WIND-294-CMP, M1-DEV-270-V2, M1-DEV-272-V2, M1-DEV-281-V2, M1-DEV-286-V2, M1-GEOM-293-CMP-V2, M1-WIND-294-CMP-V2.
+- **325-B** (in ticket): M1 paired trajectory and input-equivalence verdict. Families: M1-PAIRED-288, M1-IEQ-291, M1-PAIRED-288-V2, M1-IEQ-291-V2.
 
 #### #326
 

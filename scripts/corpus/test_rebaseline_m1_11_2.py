@@ -151,7 +151,7 @@ class PublishedFixtureTests(unittest.TestCase):
 
     def test_rebaseline_verify_rejects_a_changed_comparison(self):
         def edit(fixture):
-            path = fixture / "comparison/trajectory.json"
+            path = fixture / "comparison/trajectory-325.json"
             path.write_bytes(path.read_bytes().replace(b'"PASS"', b'"FAIL"', 1))
         with self.assertRaisesRegex(rebaseline.RebaselineError, "artifacts differ"):
             rebaseline.verify(mock.Mock(fixture=self.tampered(edit)))
@@ -169,6 +169,16 @@ class PublishedFixtureTests(unittest.TestCase):
             handoff["artifacts"]["summary.json"] = rebaseline.digest(fixture / "summary.json")
             (fixture / "handoff.json").write_text(json.dumps(handoff), encoding="utf-8")
         with self.assertRaisesRegex(rebaseline.RebaselineError, "verdicts disagree"):
+            rebaseline.verify(mock.Mock(fixture=self.tampered(edit)))
+
+    def test_rebaseline_verify_rejects_a_report_outside_the_manifest(self):
+        def edit(fixture):
+            path = fixture / "candidate/same-point-281.json"
+            path.write_bytes(path.read_bytes() + b"\n")
+            handoff = json.loads((fixture / "handoff.json").read_text(encoding="utf-8"))
+            handoff["artifacts"]["candidate/same-point-281.json"] = rebaseline.digest(path)
+            (fixture / "handoff.json").write_text(json.dumps(handoff), encoding="utf-8")
+        with self.assertRaisesRegex(rebaseline.RebaselineError, "#53 execution output"):
             rebaseline.verify(mock.Mock(fixture=self.tampered(edit)))
 
     def test_rebaseline_verify_rejects_a_foreign_oracle_record(self):

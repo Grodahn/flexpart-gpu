@@ -580,7 +580,7 @@ def input_equivalence(paths, device, trace, candidate_record, results, basis):
     geometry, initializer = results["native_geometry"], results["initializer"]
     vertical_ok = geometry["state"] == "EQUIVALENT" and initializer["outside_policy"] == 0
     detail = {"native_geometry_sha256": results["artifacts"]["comparison/native-geometry/comparison.json"],
-              "initializer_sha256": results["artifacts"]["comparison/initializer.json"]}
+              "initializer_sha256": results["artifacts"]["comparison/initializer-325.json"]}
     fields[audit.FIELD_VERTICAL_COORDINATE] = (audit._equivalent if vertical_ok else audit._mismatch)(
         audit.FIELD_VERTICAL_COORDINATE,
         "All native geometry rows and the shared initializer target pass their existing policies against 11.2."

@@ -440,6 +440,9 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
     comparisons.mkdir()
     results, evidence = {}, {}
     results["initializer"], evidence["initializer"] = rebase.compare_initializer(candidate, views / "initializer")
+    # The #272 report omits its own test binary; bind the hash recorded by `execute`.
+    evidence["initializer"]["candidate"]["executable_sha256"] = \
+        executions["harnesses"]["initializer-272"]["executable_sha256"]
     results["same_point"], same_point, evidence["same_point"] = rebase.compare_same_point(candidate, trace)
     results["petterssen_x"], evidence["petterssen_x"] = rebase.compare_petterssen_x(candidate)
     results["forward"], evidence["forward"] = rebase.compare_forward(candidate, views / "petterssen")
@@ -450,11 +453,12 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
     results["trajectory"], _ = rebase.compare_trajectory(candidate, trace, particles, same_point)
     results["impact_314"] = rebase.impact_of_314(results)
 
+    # Leaf names carry the issue so the inventory can bind them without over-matching.
     for name in ("initializer", "same_point", "petterssen_x", "forward", "trajectory", "impact_314"):
-        write_json(comparisons / f"{name.replace('_', '-')}.json", results[name])
-    write_json(comparisons / "lock-identity.json", {"schema": "flexpart-gpu.m1-rebaseline-lock-identity.v1",
+        write_json(comparisons / f"{name.replace('_', '-')}-325.json", results[name])
+    write_json(comparisons / "lock-identity-325.json", {"schema": "flexpart-gpu.m1-rebaseline-lock-identity.v1",
                                                     "rows": locks})
-    write_json(comparisons / "gpu-evidence.json", evidence)
+    write_json(comparisons / "gpu-evidence-325.json", evidence)
     reports = fixture / "candidate"
     for name in CANDIDATE_REPORTS:
         target = reports / name.replace("/candidate.json", "-candidate.json")
@@ -484,14 +488,14 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
         candidate={"revision": executions["candidate_source"]["revision"], "worktree_dirty": False,
                    "executable_sha256": library, "build": build},
         oracle=reference_manifest["oracle"], runtime={"adapter": ADAPTER},
-        base="FLEXPART_DATA_ROOT", run_dir=portable(output, output).replace("$RUN", "Target/issue-325/run-1"),
+        base="FLEXPART_DATA_ROOT", run_dir=output.relative_to(data_root().resolve()).as_posix(),
         notes=["#325 rebaseline of the production GPU M1 route against FLEXPART 11.2 (#320).",
                "Candidate records are the hardware harness executions; #272 runs a separate test binary and is "
                "recorded as a validation execution with its own build identity.",
                "Oracle and validation records are the unchanged #320 11.2 executions that produced the compared "
                "original bytes.",
                "The harnesses admitted original inputs through their #277/#280 compile-time locks; "
-               "comparison/lock-identity.json proves each locked byte string equals its #320 artifact."])
+               "comparison/lock-identity-325.json proves each locked byte string equals its #320 artifact."])
     provenance.verify_manifest_integrity(manifest)
     import oracle_reference
     oracle_reference.require_run_reference(oracle_reference.resolve_reference("target"), manifest)
@@ -572,6 +576,10 @@ def verify(args):
     for name, value in handoff["artifacts"].items():
         if name.startswith("comparison/"):
             require(outputs[f"fixture/{name}"] == value, f"{name} is not a recorded rebaseline output")
+    for name in CANDIDATE_REPORTS:
+        published = fixture / "candidate" / name.replace("/candidate.json", "-candidate.json")
+        require(outputs[f"candidate/{name}"] == digest(published),
+                f"published candidate report {name} differs from its #53 execution output")
     report = audit._validate_report(load(fixture / "input-equivalence.json"), expected_case_id=CASE_ID)
     summary = load(fixture / "summary.json")
     require(report["verdict"] == handoff["input_equivalence_verdict"] == summary["input_equivalence"]["verdict"]
@@ -580,7 +588,7 @@ def verify(args):
     require(report["verdict"] != audit.VERDICT_EQUIVALENT or all(
         row["state"] == "PASS" for name, row in summary["surfaces"].items() if name != "trajectory"),
         "INPUT_EQUIVALENT despite a failing field surface")
-    locks = load(fixture / "comparison/lock-identity.json")["rows"]
+    locks = load(fixture / "comparison/lock-identity-325.json")["rows"]
     require(locks and all(row["identical"] for row in locks), "lock identity table")
     print(json.dumps({"state": "VERIFIED", "input_equivalence": report["verdict"]}))
     return 0

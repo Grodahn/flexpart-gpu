@@ -51,7 +51,7 @@
   },
   "initializer": {
     "candidate": {
-      "executable_sha256": null,
+      "executable_sha256": "eaebcba3ab3e45a8fadf344a8fcc22a564d99df0b2470e9fe9ac39c9c061044f",
       "implementation_id": "production shared-height initializer/error-in-limit-units",
       "revision": "d656a5eececbcad9edda5a9a8bf3d3918e02ff85"
     },

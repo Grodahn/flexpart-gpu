@@ -1,234 +1,219 @@
 # FLEXPART-GPU
 
-`flexpart-gpu` is an open-source Rust/`wgpu` reimplementation of FLEXPART,
-aiming to make scientifically validated Lagrangian atmospheric dispersion
-available through a portable, GPU-first architecture across modern graphics and
-compute backends.
+FLEXPART-GPU is an experimental, open-source reimplementation of the
+[FLEXPART](https://www.flexpart.eu/) Lagrangian particle dispersion model in
+Rust and WGSL, using `wgpu` for portable GPU compute. Its goal is to make
+scientifically validated atmospheric dispersion practical on GPUs across
+vendors while preserving a reproducible connection to the original model.
 
-The project currently targets behavioral and scientific compatibility with
-FLEXPART 11.1 through reproducible, oracle-backed validation. Its longer-term
-goal is to provide the scientific and open-source community with a transparent,
-high-throughput GPU implementation that is not tied to a single GPU vendor.
+The project targets **FLEXPART 11.2** (upstream release `v11.2`, pinned at
+[`d511c8cf`](https://gitlab.phaidra.org/flexpart/flexpart/-/commit/d511c8cf8877a7fd1e57c48308706d0930687a62)).
+The migration from 11.1 is in progress; the repository's active legacy
+reference selection is still 11.1, and some validation paths remain bound
+to historical artifacts. Reference versions are selected explicitly and
+historical evidence is preserved.
 
-Alongside the scientific goal, the repository also serves as a practical case
-study in agent-assisted scientific software engineering: complex implementation
-work is decomposed into explicit issue contracts, independently reviewed, and
-accepted only through reproducible tests, provenance, and scientific validation.
-AI-assisted development is treated as an engineering accelerator, not as a
-substitute for scientific evidence.
-
-The project is independent and unofficial. It is not affiliated with or endorsed
-by the official FLEXPART development team.
+This is an independent, unofficial project. It is not affiliated with or
+endorsed by the official FLEXPART development team.
 
 ## Project status
 
-This repository is experimental and under active development. It already contains
-a substantial GPU execution path, reproducible FLEXPART 11.1 oracle infrastructure,
-versioned validation/provenance contracts, real-data ETEX tooling, and replicated
-GPU/Fortran benchmark campaigns.
+**Research software under active development; not a scientifically
+interchangeable replacement for FLEXPART or an operational dispersion model.**
 
-It must **not** currently be treated as a scientifically interchangeable
-replacement for FLEXPART 11.1.
+The initial scientific milestone is deterministic forward transport with
+real regional ERA5 meteorology (M1). Subsequent milestones include full
+physics, scientific outputs, release validation and production-scale execution.
 
 | Area | Current state |
-|------|---------------|
-| Reference & validation foundations | Pinned FLEXPART 11.1 oracle, stochastic identity strategy, versioned case contract, input-equivalence gate, and run provenance are established. |
-| Portable GPU foundation | Shared `wgpu`/WGSL execution contract and GPU meteorology interpolation are established; production-consumer migration is ongoing. |
-| Transport physics | GPU transport, turbulence, deposition, decay, compaction, and gridding paths exist; process-specific FLEXPART parity and production closure remain in progress. |
-| Operational inputs & outputs | ETEX and canonical meteorology infrastructure exist; operational decoding, release/source-term closure, and final scientific output contracts remain active work. |
-| Scientific release validation | Final ETEX-I and radionuclide validation are not yet complete. |
-| Production-scale performance | Replicated 1M/10M benchmarks exist; the canonical Europe-scale workload, VRAM-budgeted cohort execution, and final hardware envelope are still ahead. |
+| --- | --- |
+| Reference and validation | A reproducible 11.2 build, explicit reference selection, stochastic execution identity, and versioned original-only reference artifacts are established. Consumer adoption and regression testing are ongoing. |
+| Real meteorology | Real ERA5 decoding, hybrid vertical geometry, and shared-height wind preparation are implemented for the bounded M1 profile. Additional operational input profiles require separate qualification. |
+| Deterministic transport | The GPU production driver has been compared with 11.2 on a frozen real-ERA5 case. Prepared-wind discrepancies and the independent trajectory acceptance contract remain open. |
+| Additional physics | GPU turbulence, settling, deposition, decay and related execution paths exist at different levels of integration and validation. Full process-level equivalence and production closure are not established. |
+| Scientific outputs and validation | Species-resolved output, release/source-term and loss-reservoir contracts remain in progress. Final ETEX-I and radionuclide validation is pending. |
+| Performance and scaling | Preliminary replicated benchmark campaigns exist. Equivalent full-physics workloads, the production hardware envelope and VRAM-budgeted particle cohorts remain future work. |
 
-Scientific or behavioral parity is considered established only where the relevant
-production path has passed an explicitly defined comparison against the pinned
-FLEXPART 11.1 reference environment. Isolated kernel agreement, successful
-execution, or good benchmark performance is not sufficient evidence by itself.
+Track the current reference migration in [#316](https://github.com/Grodahn/flexpart-gpu/issues/316),
+the regression campaign in [#326](https://github.com/Grodahn/flexpart-gpu/issues/326),
+the default-reference cutover in [#327](https://github.com/Grodahn/flexpart-gpu/issues/327)
+and M1 in [#263](https://github.com/Grodahn/flexpart-gpu/issues/263).
 
-See [ROADMAP.md](ROADMAP.md) for the current path to scientific and operational
-production readiness.
+### Selected reproducible evidence
 
-## Goals
+- **Real-ERA5 transport:** the [11.2 M1 rebaseline (#325)](docs/research/m1-rebaseline-11.2-325.md)
+  compares 16 co-located 1 kg inert particles over four 900 s steps on an
+  NVIDIA GeForce MX150 (Vulkan). The maximum horizontal position difference
+  is 1.646 mm and the maximum vertical difference is 1.76 µm against the
+  original internal trajectory. Mass and repeatability checks pass.
+  Input equivalence remains `INPUT_MISMATCH` because of prepared-wind
+  discrepancies; this is a diagnostic result, **not scientific M1 acceptance**
+  or a bound on other trajectories.
+- **Original reference corpus:** [deterministic reference runs](docs/corpus-reference-11.2.md)
+  and [stochastic original executions](docs/corpus-stochastic-11.2.md) retain
+  versioned case, build, seed and output evidence. Original-only execution
+  does not establish candidate parity.
+- **Precipitation input research:** the [GRIB2 CP unit investigation (#334)](docs/research/grib2-cp-units-11.2-334.md)
+  documents a reproducible factor-of-1000 discrepancy for a specific
+  flex_extract 7.1.2 / ecCodes 2.24.2 encoding combination read by FLEXPART
+  11.2. The affected input class is not admitted for 11.2 pending an explicit
+  compatibility decision; the original oracle is unchanged.
+- **Performance:** the [early 11.1 benchmark series](docs/benchmarks/early-11.1-v2-20261215.md)
+  records real GPU and original executable timings. The measured workloads
+  are not equivalent, so these results do not establish a speedup.
 
-The project is organized around six main goals:
+The [reference inventory](docs/reference-inventory-v1.json) and
+[regression ledger](docs/regression-326/README.md) distinguish regenerated
+original evidence, actual candidate comparisons and unresolved obligations.
 
-- reproduce FLEXPART 11.1 behavior with explicitly defined scientific contracts;
-- keep FLEXPART 11.1 available as a pinned, reproducible reference oracle;
-- execute the candidate model as a standalone Rust application with GPU compute
-  implemented through `wgpu` and WGSL;
-- remain portable across GPU vendors and supported `wgpu` backends instead of
-  coupling the scientific implementation to one proprietary compute stack;
-- make validation auditable through versioned inputs, provenance, raw outputs,
-  metrics, thresholds, and fail-closed CI gates;
-- explore whether agent-assisted development can accelerate complex open
-  scientific software without weakening reviewability, reproducibility, or
-  scientific standards.
+## Goals and architecture
 
-Performance matters, but correctness and reproducibility take precedence over
-speedups.
+The project aims to reproduce the applicable FLEXPART scientific behavior
+through a standalone implementation rather than a Fortran FFI wrapper:
 
-## Why this project
+- Rust handles configuration, meteorological I/O, releases, orchestration
+  and validation-facing host logic.
+- `wgpu` manages GPU resources and dispatch across supported compute backends.
+- WGSL implements the GPU scientific calculation path, with device-resident
+  intermediate state where supported.
+- Analytical checks and diagnostic CPU implementations complement, but do
+  not replace, validation against the original FLEXPART executable and routines.
 
-FLEXPART is a mature and widely used scientific model. This project explores
-whether its forward Lagrangian dispersion workflow can be reimplemented as an
-open, portable GPU application while retaining an explicit scientific validation
-chain back to FLEXPART 11.1.
+Production calculations must not silently fall back to the CPU. Unsupported
+inputs or unavailable device capabilities are reported explicitly. Scientific
+correctness and reproducibility take precedence over performance.
 
-The intended benefit is twofold:
-
-- **scientific computing:** make large particle populations and repeated
-  atmospheric-dispersion workloads practical on commodity and accelerator GPUs
-  across vendors;
-- **open engineering research:** document how agent-assisted development can be
-  used for a validation-heavy scientific codebase without relaxing provenance,
-  review, testing, or reproducibility requirements.
+See the [architecture](docs/architecture.md) and
+[GPU execution contract](docs/GPU_CONTRACT.md).
 
 ## Validation model
 
 The preferred validation path is a paired comparison:
 
 ```text
-canonical scenario / meteorology
-              |
-              +------------------------+
-              |                        |
-              v                        v
-   pinned FLEXPART 11.1         flexpart-gpu
-        reference                 candidate
-              |                        |
-              v                        v
-        raw outputs                raw outputs
-              |                        |
-              +-----------+------------+
-                          |
-                          v
-              normalized comparison
-                          |
-                          v
-              metrics / thresholds /
-              provenance / CI gates
+canonical case / meteorology
+           |
+           +--------------------------+
+           |                          |
+           v                          v
+ pinned FLEXPART reference       flexpart-gpu
+ (target: 11.2)                    candidate
+           |                          |
+           v                          v
+      raw outputs                 raw outputs
+           |                          |
+           +------------+-------------+
+                        |
+                        v
+         input equivalence / provenance
+            normalized comparison
+             metrics / verdicts
 ```
 
-Validation workflows are designed to fail closed: missing oracle runs, stale or
-incomplete artifacts, decoder failures, absent GPU execution where required, or
-missing comparison metrics must not be reported as successful paired validation.
+Validation uses explicit case definitions, input-equivalence checks,
+pinned source and execution identities, retained raw and decoded outputs,
+and predeclared comparison policies. Stochastic comparisons require an
+appropriate statistical contract rather than identical random sequences.
 
-See:
+Missing evidence, mismatched inputs, stale artifacts, unsupported execution
+and failed required checks must remain visible as nonpassing obligations.
+A successful execution, isolated kernel comparison or green technical CI
+does not by itself establish scientific equivalence.
 
-- [Reference environment](docs/reference-environment.md)
-- [Evaluation and comparison model](docs/evaluation.md)
-- [CI gates](docs/ci-gates.md)
-- [Scientific changelog](docs/scientific-changelog.md)
+See the [reference environment](docs/reference-environment.md),
+[evaluation model](docs/evaluation.md), [CI gates](docs/ci-gates.md) and
+[scientific changelog](docs/scientific-changelog.md).
 
-## Quick start
+## Getting started
 
-The current end-to-end example uses the ETEX scenario and can run the candidate
-and pinned FLEXPART 11.1 reference from the same prepared meteorological inputs.
+The following commands are entry points for development and reproducible
+validation, not a validated operational forecasting workflow. Run them from
+the repository root using Bash.
 
-Check what is available locally:
+Check the GPU adapter and execution path (requires the Rust toolchain and a
+supported `wgpu` backend):
 
 ```bash
-scripts/run-etex.sh status
+bash scripts/gpu-preflight.sh local
 ```
 
-Run the paired workflow:
+Inspect the reference selection (requires Python 3):
 
 ```bash
-scripts/run-etex.sh all
+python scripts/oracle_reference.py target
+python scripts/oracle_reference.py active
+python scripts/oracle_reference.py historical --version 11.1
 ```
 
-For prerequisites, GPU modes, generated artifacts, and step-by-step execution,
-see [docs/quickstart.md](docs/quickstart.md).
+Build and run the pinned **11.2 original** on an existing synthetic corpus
+case (requires Python and Docker; see the reference environment for setup):
 
-## Architecture
+```bash
+bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target
+```
 
-`flexpart-gpu` is a standalone Rust application rather than an FFI layer around
-the Fortran implementation.
+This is an oracle-only execution. It does not run or scientifically accept
+the GPU candidate.
 
-At a high level:
-
-- Rust owns configuration, meteorological I/O, releases, orchestration, and
-  validation-facing host logic;
-- `wgpu` manages GPU resources and dispatch;
-- WGSL kernels implement the GPU physics path;
-- CPU-side implementations and analytical cases provide lower-level engineering
-  checks;
-- FLEXPART 11.1 remains the normative external reference where parity with
-  upstream behavior is claimed.
-
-The detailed source tree and execution flow are documented in
-[docs/architecture.md](docs/architecture.md).
+The existing [ETEX quickstart](docs/quickstart.md) is a legacy diagnostic
+workflow using FLEXPART 11.1; it is not the 11.2 M1 validation route.
+See the [11.2 M1 report](docs/research/m1-rebaseline-11.2-325.md) for the
+current real-ERA5 reproduction procedure. Use
+[`FLEXPART_DATA_ROOT`](docs/meteorological-data-storage.md) to reuse verified
+meteorological inputs and original build artifacts.
 
 ## Roadmap
 
-Development is organized as explicit, reviewable contracts rather than one broad
-"port FLEXPART" task. The current high-level sequence is:
+The current development priorities are:
 
-1. finish canonical GPU meteorology integration and remove transitional paths;
-2. close release/source-term, particle-identity, mass-ledger, and scientific
-   output contracts;
-3. complete process-level FLEXPART 11.1 parity for transport and deposition;
-4. run pre-registered ETEX-I and radionuclide release validation;
-5. characterize the real production workload and scale beyond single-GPU VRAM
-   with deterministic particle cohorts.
+1. Finish reference adoption and regression against FLEXPART 11.2.
+2. Resolve remaining M1 input-equivalence and numerical discrepancies,
+   register an independent precision contract and complete M1 validation.
+3. Close the canonical production meteorology, source/release and particle
+   identity contracts.
+4. Validate the remaining transport physics, deposition, decay, mass
+   accounting and scientific outputs.
+5. Complete pre-registered ETEX-I and radionuclide validation, then
+   characterize the production-scale workload and hardware envelope.
 
-The detailed milestone map and issue references live in
-[ROADMAP.md](ROADMAP.md).
+See [ROADMAP.md](ROADMAP.md) for the broader milestone plan and the issue
+tracker for current acceptance obligations. Historical 11.1 references
+remain available; they are not silently promoted to 11.2 evidence.
 
 ## Contributing
 
-Contributions are welcome from atmospheric-science, scientific-computing,
-Rust/`wgpu`, GPU/HPC, validation, reproducibility, and technical-writing
-backgrounds.
+Contributions from atmospheric science, scientific computing, Rust,
+GPU/HPC, validation, reproducibility and technical writing are welcome.
 
-The repository is deliberately issue-driven: a contribution should have a
-bounded contract, explicit proof obligations, and a reproducible validation path
-before implementation begins. AI-assisted contributions are welcome, but they
-are held to the same review and scientific-evidence requirements as any other
-change.
+The repository uses bounded issue contracts, explicit proof obligations
+and reviewable validation evidence. AI-assisted implementation and review
+are part of the development process and an engineering research interest
+of the project. AI assistance does not substitute for scientific evidence,
+independent verification or attribution.
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md), then read [AGENTS.md](AGENTS.md)
-for the detailed issue, review, validation, and fail-closed rules.
-
-## Documentation
-
-The full documentation index is available at [docs/README.md](docs/README.md).
-
-Useful entry points:
-
-- [Quickstart](docs/quickstart.md)
-- [Architecture and source tree](docs/architecture.md)
-- [Development guide](docs/development.md)
-- [Scientific foundations](docs/science/README.md)
-- [Meteorology contract](docs/meteorology-contract.md)
-- [Validation report](docs/validation-report.md)
-- [Benchmark methodology](docs/benchmarks.md)
-
-Contributors and coding agents should also read [AGENTS.md](AGENTS.md), especially
-the rules for issue scope, proof obligations, production-path validation, and
-fail-closed behavior.
+Start with [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+The [documentation index](docs/README.md) provides further entry points.
 
 ## Upstream relationship and attribution
 
-This project reimplements and, in places, derives algorithmic structure from
-FLEXPART. Primary credit for the underlying model, scientific methods, and
-historical validation belongs to the FLEXPART developers and scientific
-community.
-
-Upstream references:
+This project reimplements and, in places, derives algorithmic structure
+from FLEXPART. Primary credit for the underlying model, physical schemes
+and historical validation belongs to the FLEXPART developers and the
+scientific community. The upstream implementation is the external reference,
+not a component silently replaced or modified by this project.
 
 - FLEXPART home page: <https://www.flexpart.eu/>
-- FLEXPART v11 repository: <https://gitlab.phaidra.org/flexpart/flexpart>
-- Bakels et al. (2024), *Geoscientific Model Development* 17, 7595-7624:
+- FLEXPART v11 source: <https://gitlab.phaidra.org/flexpart/flexpart>
+- Bakels et al. (2024), *Geoscientific Model Development* 17, 7595–7624:
   <https://doi.org/10.5194/gmd-17-7595-2024>
 
 See [NOTICE.md](NOTICE.md) for attribution and distribution notes.
 
 ## License
 
-`flexpart-gpu` is published under `GPL-3.0-or-later`, consistent with the
-upstream licensing obligations applicable to this work.
-
-See [LICENSE](LICENSE) and [NOTICE.md](NOTICE.md) for details.
+FLEXPART-GPU is published under `GPL-3.0-or-later`, consistent with the
+applicable upstream licensing obligations. See [LICENSE](LICENSE) and
+[NOTICE.md](NOTICE.md).
 
 ## Maintainer
 

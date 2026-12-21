@@ -253,9 +253,10 @@ is made, and the historical 11.1 artifacts, bindings and evidence are
 unchanged.
 
 `python scripts/check_regression_ledger.py --package 376` passes coverage
-with 36 PASS, 9 BLOCKED, 5 OUT_OF_SCOPE and 2 FAIL rows. The scientific
-aggregate remains NONPASSING. All rows were checked at one candidate
-revision. The evidence levels are kept apart:
+with 40 PASS, 5 BLOCKED, 5 OUT_OF_SCOPE and 2 FAIL rows. The scientific
+aggregate remains NONPASSING. The five paired rows were re-run at the #379
+revision; all other rows keep their original candidate revision. The
+evidence levels are kept apart:
 
 - **Reference integrity (source_contract).** These checks pass:
   `check_corpus_reference_11_2.py`, a re-decode of the retained native
@@ -273,13 +274,20 @@ revision. The evidence levels are kept apart:
   The synthetic GRIB regenerated in the pinned oracle runtime matches
   the bytes that the 11.2 original consumed. A host ecCodes 2.48 build
   produces different bytes, so only the pinned runtime is authoritative.
-- **Paired original (BLOCKED, #379).** The corpus comparison is
-  diagnostic only (`DIAGNOSTIC_NO_PARITY_VERDICT`, overlap 0.083,
-  correlation 0.154, end-state snapshot vs. a time-averaged window).
-  `thresholds.json` versions no oracle parity gate (#59). The evaluator
-  fails closed with CASE_ID_MISMATCH because `corpus-run` emits only
-  the predecessor identity. `agent_validation.py` and `agent_tests.py`
-  have no retained-original 11.2 mode.
+- **Paired original (bound by #379; acceptance BLOCKED, #59).**
+  `agent_validation.py --reference target` runs the candidate as
+  `ADV-ANA-001-FP112` on NVIDIA GeForce MX150 (Vulkan) against the
+  hash-verified retained original; FLEXPART is not run. Inputs are
+  INPUT_EQUIVALENT, one #53 manifest binds both executions, and the
+  evaluator reports paired scoring ELIGIBLE. The entry-point rows pass
+  under their diagnostic policy only. The comparison stays
+  `DIAGNOSTIC_NO_PARITY_VERDICT` with unchanged metrics (overlap 0.083,
+  correlation 0.154, end-state snapshot vs. a time-averaged window). The
+  `corpus-run` scoring row stays BLOCKED: `thresholds.json` versions no
+  oracle parity gate, the invariant contract admits the analytic bound
+  only for `ADV-ANA-001`, and FLEXPART output has no kilogram ledger.
+  Unregistered or stochastic successors and mixed 11.1/11.2 identities
+  are rejected. The default 11.1 replay passes unchanged.
 - **Benchmark.** The early-11.2 series is original-only: 10 processes,
   `ORACLE_ONLY`, no speedup. Its timing is diagnostic, so no correctness
   or performance claim follows. A paired candidate timing series is

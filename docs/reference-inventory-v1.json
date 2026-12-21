@@ -61,8 +61,13 @@
         "change": "Added the REJECT admission decision fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json and docs/research/grib2-cp-units-admission-11.2-346.md to MET-CP-211-V2; refreshed the scope receipt for exactly those added files."
       },
       {
+        "issue": 324,
+        "base_commit": "cefe672254f734617532fc1d9e9da86f45a3f0ea",
+        "change": "Reclassified CORPUS-ETEX-MINI-013 from REGENERATE to REQUIRES_CONTRACT (seed admission #362, generation #363; handoff status BLOCKED) and routed the CORPUS-RESTART-010 blocker to #364; no artifact added or removed."
+      },
+      {
         "issue": 321,
-        "base_commit": "d21c1836b310ce1f63b7a7732ae456a0a5528019",
+        "base_commit": "5d464307a604b4045931775e666835dcbce6cd85",
         "change": "Completed 321-D: reviewed the ten ICON-EU/IFS Open provider families against the 11.2 source (obligations now point to docs/meteorology-reference-11.2-v1.json), named the FLEXPART consumer families of ICON-AUDIT-230 and ICON-VERT-231, added MET-CP-211 to ICON-PRECIP-232 and IFS-OPEN-238 and moved the remaining MET-CP-211 blocker to #357 after the #346 REJECT; updated docs/research/flexpart-11.2-meteorology-321.md and refreshed the scope receipt for exactly that file."
       }
     ]
@@ -6379,7 +6384,7 @@
         6
       ],
       "classification": "BLOCKED",
-      "rationale": "No candidate restart API; the oracle note cites 11.1 restart_mod.f90 and IPIN.",
+      "rationale": "Never an admitted full-executable case: no historical original output or receipt exists. The original-only restart continuation semantics are undefined and the candidate has no restart API.",
       "artifacts": [
         "fixtures/corpus/fortran/RESTART-010/"
       ],
@@ -6417,11 +6422,11 @@
       "comparison_policy": "None (blocked).",
       "migration_owner": 324,
       "obligations": [
-        "Keep blocked; refresh only the oracle capability note against 11.2 restart_mod when a candidate restart API exists."
+        "Keep BLOCKED; #364 decides admission. Any admitted generation is a separate follow-up."
       ],
       "depends_on": [],
       "blockers": [
-        "#324 candidate restart capability is missing"
+        "#364 admission decision for an original-only two-stage restart reference"
       ],
       "match_tokens": [
         "RESTART-010"
@@ -6595,8 +6600,8 @@
         6,
         52
       ],
-      "classification": "REGENERATE",
-      "rationale": "Oracle output is produced by pinned 11.1 on native ERA5 at run time.",
+      "classification": "REQUIRES_CONTRACT",
+      "rationale": "Oracle output is produced by pinned 11.1 on native ERA5 at run time. The timed, vertically extended stochastic release is outside the #323-qualified 11.2 envelope and has no version-aware original-only runner.",
       "artifacts": [
         "fixtures/corpus/cases/ETEX-MINI-013.json",
         "fixtures/etex/mini/",
@@ -6720,12 +6725,15 @@
       "comparison_policy": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
       "migration_owner": 324,
       "obligations": [
-        "Regenerate the 11.2 oracle output and receipts; keep the input-equivalence blocker unless independently resolved."
+        "Stay fail-closed until #362 decides the 11.2 seed admission for this release; #363 then generates the REGENERATED successor ETEX-MINI-013-FP112. Keep the input-equivalence blocker unless independently resolved."
       ],
       "depends_on": [
         "M1-SOURCE-ERA5"
       ],
-      "blockers": [],
+      "blockers": [
+        "#362 11.2 seed instrument not qualified for the timed, vertically extended ETEX release",
+        "#363 no version-aware original-only ETEX runner or 11.2 successor case"
+      ],
       "match_tokens": [
         "ETEX-MINI-013",
         "etex/mini",
@@ -8322,7 +8330,7 @@
         "CORPUS-ETEX-MINI-013",
         "ETEX-OBS"
       ],
-      "proof": "11.2 ETEX mini oracle receipts; observations unchanged."
+      "proof": "ETEX observations unchanged; ETEX mini original reference BLOCKED on #362 and #363."
     },
     {
       "id": "324-D",
@@ -8333,7 +8341,7 @@
         "BENCH-EARLY-V2",
         "CORPUS-RESTART-010"
       ],
-      "proof": "Separately versioned 11.2 benchmark receipt; restart stays BLOCKED."
+      "proof": "Separately versioned 11.2 benchmark receipt; restart stays BLOCKED on the #364 admission decision."
     },
     {
       "id": "326-A",

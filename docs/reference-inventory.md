@@ -83,9 +83,9 @@ handoff](oracle-stochastic-identity-11.2.md).
 
 | Classification | Families | Meaning |
 | --- | --- | --- |
-| REGENERATE | 41 | A versioned 11.2 successor is required; the 11.1 artifact stays immutable |
+| REGENERATE | 40 | A versioned 11.2 successor is required; the 11.1 artifact stays immutable |
 | INDEPENDENT_REFERENCE_UNCHANGED | 16 | flex_extract, provider or observation evidence; valid only while the listed FLEXPART consumer families keep their semantics |
-| REQUIRES_CONTRACT | 4 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause |
+| REQUIRES_CONTRACT | 5 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause, ETEX-MINI-013 seed admission (#362/#363) |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
 | REGENERATED | 37 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #320, #322, #332–#335 |
@@ -243,7 +243,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | CORPUS-MASS-PROOF | full_executable | #6, #51 | REGENERATE | #324 / 324-A |
 | CORPUS-SPECIES | input_definition | #51 | REGENERATE | #324 / 324-A |
 | CORPUS-SYNTH-GRIB | analytical | #51 | ANALYTICAL_UNCHANGED | #324 / 324-A |
-| CORPUS-ETEX-MINI-013 | full_executable | #6, #52 | REGENERATE | #324 / 324-C |
+| CORPUS-ETEX-MINI-013 | full_executable | #6, #52 | REQUIRES_CONTRACT | #324 / 324-C |
 | ETEX-OBS | observational | #44 | INDEPENDENT_REFERENCE_UNCHANGED | #324 / 324-C |
 | BENCH-EARLY-V2 | benchmark | #199, #225 | REGENERATE | #324 / 324-D |
 | BENCH-EARLY-HIST | benchmark | #199, #225 | HISTORICAL_ONLY | historical |

@@ -40,7 +40,12 @@ Parallel work was checked without being edited (`scan.parallel_branches_reviewed
 2. A declared artifact, producer or consumer is missing.
 3. Code under `src/`, `tests/`, `scripts/`, `oracle/` or workflows references an
    artifact without being declared as a consumer of that family. A declared
-   consumer that no longer references its family also fails.
+   consumer that no longer references its family also fails. Readers that never
+   spell the path are declared `via: indirect` against a reviewed
+   `indirect_bindings` entry of the family: the quoted path segments, or the
+   code that reads a manifest field. The checker resolves that field and
+   requires it to name an artifact of the family. An undeclared file with the
+   same code, or a binding without a declared consumer, fails.
 4. A family names an unregistered version or a wrong commit. A family that
    claims the 11.2 target needs a #53 run-manifest receipt that passes
    `require_run_reference`. Without one, relabelling an 11.1 artifact as 11.2
@@ -70,8 +75,9 @@ the receipt alone never promotes an artifact.
 
 Limits: consumer discovery matches artifact path spellings, unique file or
 directory names, and per-family `match_tokens` such as case ids. A consumer
-that assembles a path at run time from fragments can go undetected. Such files
-stay listed when they were declared by review. The check proves coverage and
+that assembles a path at run time from fragments can go undetected unless its
+exact code is a reviewed `indirect_bindings` token. A shared name alone is not
+a consumer: tokens must identify an artifact, not a case label. The check proves coverage and
 identity, not scientific validity.
 
 The #323 successor contract, patch and complete execution receipts are tracked

@@ -9,7 +9,8 @@ builds, runs or regenerates an oracle. It fails closed when
 * a tracked file in the scan scope is unclassified or claimed twice;
 * a declared artifact, producer or consumer is missing;
 * a code file consumes an artifact without being declared (missing consumer),
-  or a declared consumer no longer references its family;
+  or a declared consumer no longer references its family; declared indirect
+  bindings (path segments or a manifest field) are matched the same way;
 * a family names an unregistered reference, a wrong commit, or claims the
   migration target without a verified #53 run-manifest receipt;
 * a historical family gains an active consumer (promotion by relabelling);
@@ -70,6 +71,7 @@ SUCCEEDABLE = ("REGENERATE", "REQUIRES_CONTRACT")
 PLANNED_ACTIONS = {
     "path": ("rebind_artifact", "rebuild_on_target"),
     "revision_constant": ("rebind_revision_constant",),
+    "indirect": ("rebind_artifact",),
 }
 KINDS = (
     "direct_routine_oracle", "full_executable", "generated_fixture",
@@ -80,7 +82,7 @@ KINDS = (
 INDEPENDENT_KINDS = ("independent_flex_extract", "independent_provider", "observational")
 MIGRATION_TICKETS = (320, 321, 322, 323, 324, 325, 326)
 CONSUMER_ROLES = ("active", "historical")
-CONSUMER_VIA = ("path", "revision_constant")
+CONSUMER_VIA = ("path", "revision_constant", "indirect")
 FAMILY_FIELDS = {
     "id", "title", "kind", "origin_issues", "classification", "rationale",
     "artifacts", "producers", "reference", "original_execution", "inputs",
@@ -90,6 +92,7 @@ FAMILY_FIELDS = {
 FAMILY_OPTIONAL = {
     "match_tokens", "flexpart_consumer_families", "no_active_consumer_reason",
     "successor_note", "successor_of", "planned_consumers", "adopted_consumers",
+    "indirect_bindings",
 }
 UNIQUE_TOKEN_MIN_LENGTH = 10
 FAMILY_ID = re.compile(r"[A-Z0-9]+(?:-[A-Z0-9]+)+")
@@ -196,6 +199,47 @@ def _default_tokens(artifact, leaves):
     leaf = stripped.rsplit("/", 1)[-1]
     if len(leaf) >= UNIQUE_TOKEN_MIN_LENGTH and sum(leaf in other for other in leaves) == 1:
         tokens.add(leaf)
+    return tokens
+
+
+def _json_pointer(document, pointer):
+    for key in pointer.split("/")[1:]:
+        document = document[key]
+    return document
+
+
+def _indirect_tokens(family, owners, index, root):
+    """Code tokens of readers that never spell the artifact path (#387).
+
+    A binding is either the artifact path as quoted segments, or the code that
+    reads a named field of a tracked manifest. The manifest field must still
+    name the artifact, so the declaration cannot outlive the real binding.
+    """
+    fid = family["id"]
+    bindings = family.get("indirect_bindings", [])
+    require(isinstance(bindings, list), f"{fid}: indirect_bindings must be a list")
+    tokens = set()
+    for binding in bindings:
+        require(isinstance(binding, dict) and all(isinstance(v, str) and v for v in binding.values())
+                and set(binding) in ({"token", "artifact"}, {"token", "artifact", "manifest", "pointer"}),
+                f"{fid}: invalid indirect binding {binding!r}")
+        token, artifact = binding["token"], binding["artifact"]
+        require(token not in tokens, f"{fid}: duplicate indirect binding {token}")
+        require(owners.get(artifact) == fid, f"{fid}: indirect binding outside the family: {artifact}")
+        if "manifest" in binding:
+            manifest, pointer = binding["manifest"], binding["pointer"]
+            require(manifest in index, f"{fid}: missing indirect manifest {manifest}")
+            try:
+                named = _json_pointer(json.loads((root / manifest).read_text(encoding="utf-8")), pointer)
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise InventoryError(f"{fid}: cannot resolve {manifest}{pointer}: {exc!r}") from exc
+            require(named == artifact, f"{fid}: {manifest}{pointer} names {named!r}, not {artifact}")
+            require(pointer.rsplit("/", 1)[-1] in token,
+                    f"{fid}: indirect token {token} does not read {pointer}")
+        else:
+            require("/".join(re.findall(r'"([^"]+)"', token)) == artifact,
+                    f"{fid}: indirect token {token} does not spell {artifact}")
+        tokens.add(token)
     return tokens
 
 
@@ -517,6 +561,8 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
         tokens = set(family.get("match_tokens", []))
         for artifact in family["artifacts"]:
             tokens |= _default_tokens(artifact, leaves)
+        indirect = _indirect_tokens(family, owners, index, root)
+        unused_indirect = set(indirect)
         declared = {}
         for consumer in family["consumers"]:
             require(isinstance(consumer, dict) and set(consumer) <= {"path", "role", "via"},
@@ -533,6 +579,10 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
                     {selections[family["reference"]["flexpart"]].pinned_commit}
                     if family.get("adopted_consumers") else legacy_commits)),
                         f"{fid}: consumer {path} no longer binds a registered legacy revision")
+            elif via == "indirect":
+                matched = {token for token in indirect if token in text(path)}
+                require(matched, f"{fid}: consumer {path} matches no declared indirect binding")
+                unused_indirect -= matched
             else:
                 require(not tokens or any(token in text(path) for token in tokens),
                         f"{fid}: declared consumer {path} does not reference the family")
@@ -540,8 +590,10 @@ def check(root=ROOT, *, check_receipt=True, check_overview=True):
         own = {path for path, owner in owners.items() if owner == fid}
         exempt = set(family["producers"]) | successor_producers.get(fid, set())
         for path in sorted(code - own - exempt - set(declared)):
-            if tokens and any(token in text(path) for token in tokens):
+            if any(token in text(path) for token in tokens | indirect):
                 raise InventoryError(f"{fid}: undeclared consumer {path}")
+        require(not unused_indirect,
+                f"{fid}: indirect bindings without a declared consumer: {sorted(unused_indirect)}")
 
     version_map = {}
     for family in families:

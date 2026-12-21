@@ -9,11 +9,13 @@ from pathlib import Path
 import re
 import struct
 import subprocess
-from compare_interior_w_builds import verified_frozen, verified_run
+from interior_w_reference import require_release_identity, verified_oracle
 from check_shared_height_w_gpu import equivalent, close
 from check_shared_height_gpu import require, require_f32_values
 
 ROOT=Path(__file__).resolve().parents[2]
+HISTORICAL_ORACLE = 'fixtures/interpolation/interior-w-v1/report.json'
+TARGET_ORACLE = 'fixtures/interpolation/interior-w-v2/report.json'
 SHADERS=('shared_height_uv','shared_height_w_remap','interior_w_slope','shared_height_query_status',
     'resident_query_adapter','horizontal_interpolation','vertical_sample','temporal_interpolation',
     'particle_query','resident_status_reset','resident_sample_status','resident_fixture_consumer')
@@ -27,9 +29,7 @@ def digest(data):
 
 def check(path,software=False,hardware=False):
     """Reject missing, stale, skipped or scientifically incomplete evidence."""
-    frozen=verified_frozen()
-    oracle_path=os.environ.get('FLEXPART_GPU_INTERIOR_W_ORACLE')
-    oracle=verified_run(Path(oracle_path).parent) if oracle_path else frozen
+    oracle=verified_oracle(HISTORICAL_ORACLE, TARGET_ORACLE)
     report=json.loads(path.read_text())
     evidence=report['evidence'];record=report
     inputs_bytes=path.with_name('inputs.json').read_bytes();inputs=json.loads(inputs_bytes)
@@ -54,10 +54,7 @@ def check(path,software=False,hardware=False):
     require(adapter['adapter_class']==('software_wgsl' if adapter['device_type']=='cpu' else 'hardware_gpu'),'adapter classification')
     require(not software or adapter['adapter_class']=='software_wgsl','required software adapter')
     require(not hardware or adapter['adapter_class']=='hardware_gpu','required hardware adapter')
-    provenance=oracle['provenance']
-    require(report['oracle_provenance']==provenance and evidence['oracle']['revision']==provenance['pinned_commit'],'oracle provenance')
-    for key,artifact in [('executable_sha256','build/w-production-oracle'),('output_sha256','output.txt')]:
-        require(evidence['oracle'][key]==provenance['artifacts_sha256'][artifact],'direct oracle hashes')
+    require_release_identity(report['oracle_provenance'],evidence['oracle'],oracle,'genuine #186 full QUERY')
     queries=[]
     for query in oracle['scientific']['queries']:
         if query['key'][0]=='full':

@@ -3916,6 +3916,14 @@
           "role": "historical"
         },
         {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/shared_height_oracle.sh",
           "role": "active"
         },
@@ -3951,7 +3959,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
+      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371, and the #188/#190 device-evidence auditors in #377. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
     },
     {
       "id": "MET-INTW-186-V2",
@@ -3993,6 +4001,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/test_met_b_11_2.py",
           "role": "active"
         },
@@ -4029,6 +4045,14 @@
       "successor_of": "MET-INTW-186",
       "planned_consumers": [
         {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "action": "rebind_artifact"
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "action": "rebind_artifact"
+        },
+        {
           "path": "scripts/interpolation/shared_height_oracle.sh",
           "action": "rebind_artifact"
         },
@@ -4050,6 +4074,18 @@
         }
       ],
       "adopted_consumers": [
+        {
+          "path": "scripts/interpolation/check_shared_height_vector.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_shared_height_vector.py",
+          "issue": 377
+        },
+        {
+          "path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "binding": "path",
+          "effective_path": "scripts/interpolation/check_shared_height_w_gpu.py",
+          "issue": 377
+        },
         {
           "path": "scripts/transport/shared_advection_evidence.py",
           "binding": "path",

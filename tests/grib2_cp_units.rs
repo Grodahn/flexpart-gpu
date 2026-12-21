@@ -12,6 +12,11 @@
 //! unmodified FLEXPART 11.2 reader. Its lock tests below keep the 11.2 verdicts
 //! derived from the v2 evidence and keep the historical 11.1 decision intact.
 //! Reproduction: docs/research/grib2-cp-units-11.2-334.md.
+//!
+//! The #346 admission decision rejects `fe712-grib2-eccodes-2.24.2` for every
+//! 11.2-bound run and comparison. Its lock binds the v2 decision and evidence by
+//! SHA-256, re-derives the cited rows, and fails closed through mutation-based
+//! negative controls. Note: docs/research/grib2-cp-units-admission-11.2-346.md.
 
 use flexpart_gpu::meteorology::temporal::{DEFAULT_ABS_TOL, DEFAULT_REL_TOL};
 use serde_json::Value;
@@ -604,4 +609,422 @@ fn test_grib2_cp_units_11_2_newer_eccodes_is_rejected_by_reader() {
             .to_string()
             .contains(READER_STOP_MESSAGE_11_2));
     }
+}
+
+// #346: versioned 11.2 admission decision for `fe712-grib2-eccodes-2.24.2`.
+
+const ADMISSION_11_2_PATH: &str = "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json";
+/// Pinned SHA-256 of the canonical LF #346 admission decision; update deliberately.
+const ADMISSION_11_2_SHA256: &str =
+    "a8d711c106c04d131b79697ee02b79ddb7e7bb54d0b14944d334b884c03d65e8";
+const ADMISSION_11_2_SCHEMA: &str = "flexpart-gpu/grib2-cp-units-admission/v1";
+/// Class whose 11.2 admission #346 decides.
+const ADMISSION_CLASS_11_2: &str = "fe712-grib2-eccodes-2.24.2";
+/// The only class accepted for 11.2-bound CP.
+const ACCEPTED_CLASS_11_2: &str = "fe712-grib1";
+/// Maintainer decision recorded by #346.
+const ADMISSION_OUTCOME_11_2: &str = "REJECT";
+const ADMISSION_ALLOWED_OUTCOMES: [&str; 2] = ["REJECT", "ADMIT_WITH_DOCUMENTED_DEVIATION"];
+const REJECTION_CODE_11_2: &str = "grib2_cp_class_rejected_for_flexpart_11_2";
+const BLOCKED_CODE_11_2: &str = "grib2_cp_class_blocked_for_flexpart_11_2";
+/// Owner of the GRIB2 classes that stay UNRESOLVED.
+const UNRESOLVED_OWNER_11_2: &str = "#357";
+/// #326 regression plan audited for GRIB2 CP comparisons.
+const REGRESSION_PLAN_326: &str = "docs/regression-326/plan-344.json";
+/// 11.2 source anchors the admission must carry, keyed as in the v2 crosswalk.
+const ADMISSION_ANCHOR_KEYS: [&str; 6] = [
+    "declared_units",
+    "cp_store",
+    "grib2_to_grib1_param",
+    "grib2_lsp_cp_sd_match",
+    "wetdepo_units",
+    "wetdepo_rate_conversion",
+];
+
+/// Inputs of the admission lock, so that negative controls can mutate them.
+struct AdmissionInputs {
+    admission: Value,
+    decision: Value,
+    evidence: Value,
+    plan_326: String,
+}
+
+fn admission_inputs() -> AdmissionInputs {
+    AdmissionInputs {
+        admission: parse(ADMISSION_11_2_PATH),
+        decision: parse(DECISION_V2_PATH),
+        evidence: parse(EVIDENCE_V2_PATH),
+        plan_326: read_canonical(REGRESSION_PLAN_326),
+    }
+}
+
+fn require(condition: bool, message: &str) -> Result<(), String> {
+    if condition {
+        Ok(())
+    } else {
+        Err(message.to_owned())
+    }
+}
+
+fn strings(value: &Value) -> Vec<&str> {
+    value
+        .as_array()
+        .map(|items| items.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
+}
+
+fn validate_admission_bindings(inputs: &AdmissionInputs) -> Result<(), String> {
+    let admission = &inputs.admission;
+    let binds = &admission["binds"];
+    require(
+        admission["schema"] == ADMISSION_11_2_SCHEMA && admission["issue"] == 346,
+        "schema/issue",
+    )?;
+    require(
+        binds["decision"]["path"] == DECISION_V2_PATH
+            && binds["decision"]["sha256"] == DECISION_V2_SHA256
+            && binds["decision"]["sha256"].as_str()
+                == Some(sha256_hex(&read_canonical(DECISION_V2_PATH)).as_str()),
+        "admission must bind the unchanged v2 decision by SHA-256",
+    )?;
+    require(
+        binds["evidence"]["path"] == EVIDENCE_V2_PATH
+            && binds["evidence"]["sha256"] == inputs.decision["evidence_sha256"],
+        "admission must bind the v2 evidence by SHA-256",
+    )?;
+    require(
+        binds["historical_decision"]["path"] == DECISION_PATH
+            && binds["historical_decision"]["sha256"] == DECISION_SHA256,
+        "the 11.1 decision must stay unchanged",
+    )?;
+    require(
+        admission["normative_reference"]["pinned_commit"]
+            == inputs.decision["normative_references"]["flexpart"]["pinned_commit"]
+            && admission["normative_reference"]["pinned_commit"].as_str()
+                == Some(pinned_commit("reference/flexpart-11.2.json").as_str())
+            && admission["historical_reference"]["pinned_commit"].as_str()
+                == Some(pinned_commit("reference/flexpart-11.1.json").as_str()),
+        "admission must name the 11.2 pin and keep 11.1 historical",
+    )?;
+    let anchors = &admission["source_anchors_11_2"];
+    for key in ADMISSION_ANCHOR_KEYS {
+        require(
+            anchors[key].is_string()
+                && anchors[key] == inputs.decision["reader_crosswalk_11_2"]["anchors"][key],
+            &format!("11.2 anchor {key} must match the v2 crosswalk"),
+        )?;
+    }
+    Ok(())
+}
+
+fn validate_admission_outcome(inputs: &AdmissionInputs) -> Result<(), String> {
+    let admission = &inputs.admission;
+    require(
+        strings(&admission["allowed_outcomes"]) == ADMISSION_ALLOWED_OUTCOMES,
+        "allowed outcomes are the two of #346",
+    )?;
+    require(
+        admission["outcome"] == ADMISSION_OUTCOME_11_2,
+        "the maintainer decision is REJECT",
+    )?;
+    require(
+        admission["class_id"] == ADMISSION_CLASS_11_2,
+        "the decision covers only fe712-grib2-eccodes-2.24.2",
+    )?;
+    let class = inputs.decision["input_classes"]
+        .as_array()
+        .and_then(|classes| classes.iter().find(|c| c["id"] == ADMISSION_CLASS_11_2))
+        .ok_or("class missing from the v2 decision")?;
+    require(
+        class["verdict"] == "INCORRECT_AS_PREPARED"
+            && class["admission_11_2"] == "BLOCKED"
+            && class["blocked_by"] == FOLLOW_UP_ISSUE_11_2
+            && admission["binds"]["decision"]["class_verdict_11_2"] == class["verdict"]
+            && admission["binds"]["decision"]["class_admission_11_2_before"]
+                == class["admission_11_2"],
+        "the decided class must be the v2 class blocked on #346",
+    )?;
+    validate_admission_evidence_basis(inputs)
+}
+
+/// Re-derives the cited counts from the v2 rows instead of trusting the prose.
+fn validate_admission_evidence_basis(inputs: &AdmissionInputs) -> Result<(), String> {
+    let basis = &inputs.admission["evidence_basis"];
+    let cp = rows(&inputs.evidence, ACCEPTED_GRIB2_CONVERSION, "cp");
+    let mut zero_rows = 0_u64;
+    let mut scaled_rows = 0_u64;
+    for row in &cp {
+        let stored = number(row, "reader_grib2_mm_per_h");
+        if row["zero"].as_bool().expect("zero flag") {
+            zero_rows += 1;
+            require(stored == 0.0, "zero CP rows stay zero")?;
+        } else {
+            let declared = number(row, "declared_mm_per_h");
+            require(
+                within_policy(stored, ECCODES_CP_UNITS_FACTOR * declared),
+                "nonzero CP stored at 1000 x mm/h",
+            )?;
+            scaled_rows += 1;
+        }
+    }
+    let total = u64::try_from(cp.len()).expect("row count");
+    require(
+        basis["cp_rows"] == total
+            && basis["cp_zero_rows"] == zero_rows
+            && basis["cp_nonzero_rows"] == scaled_rows
+            && scaled_rows > 0
+            && basis["cp_stored_over_prepared_power_of_1000"] == 1
+            && basis["lsp_stored_over_prepared_power_of_1000"] == 0,
+        "evidence basis must equal the v2 rows",
+    )
+}
+
+fn validate_admission_handoff_32(inputs: &AdmissionInputs) -> Result<(), String> {
+    let handoff = &inputs.admission["handoff_32_11_2"];
+    let v2 = &inputs.decision["handoff_32_11_2"];
+    require(
+        handoff["accepted_provider_identities"] == v2["accepted_provider_identities"]
+            && strings(&handoff["accepted_provider_identities"]).len() == 1
+            && strings(&handoff["accepted_provider_identities"])[0]
+                .starts_with(&format!("{ACCEPTED_CLASS_11_2} ")),
+        "GRIB1 stays the only accepted identity",
+    )?;
+    let rejected = handoff["rejected_provider_identities"]
+        .as_object()
+        .ok_or("rejected identities")?;
+    require(
+        rejected.len() == 1
+            && rejected.get(ADMISSION_CLASS_11_2) == Some(&REJECTION_CODE_11_2.into()),
+        "fe712-grib2-eccodes-2.24.2 is rejected with the #346 code",
+    )?;
+    require(
+        handoff["permitted_conversions"]
+            .as_array()
+            .is_some_and(Vec::is_empty),
+        "REJECT permits no conversion",
+    )?;
+    let codes = strings(&handoff["fail_closed_rejections"]);
+    let inherited: Vec<&str> = strings(&v2["fail_closed_rejections"])
+        .into_iter()
+        .map(|code| {
+            if code == BLOCKED_CODE_11_2 {
+                REJECTION_CODE_11_2
+            } else {
+                code
+            }
+        })
+        .collect();
+    require(
+        codes == inherited && !codes.contains(&BLOCKED_CODE_11_2),
+        "rejection codes are the v2 codes with blocked replaced by rejected",
+    )?;
+    require(
+        handoff["superseded_rejections"][BLOCKED_CODE_11_2] == REJECTION_CODE_11_2,
+        "the superseded blocked code is recorded",
+    )?;
+    validate_unresolved_classes(inputs)
+}
+
+/// Other GRIB2 classes must stay exactly as the v2 decision left them (#357).
+fn validate_unresolved_classes(inputs: &AdmissionInputs) -> Result<(), String> {
+    let unresolved = &inputs.admission["handoff_32_11_2"]["unresolved_provider_identities"];
+    let unresolved_classes: Vec<&Value> = inputs.decision["input_classes"]
+        .as_array()
+        .expect("input_classes")
+        .iter()
+        .filter(|class| class["verdict"] == "UNRESOLVED")
+        .collect();
+    require(
+        unresolved_classes
+            .iter()
+            .all(|class| class["admission_11_2"] == "REJECT"),
+        "unresolved v2 classes must keep the admission REJECT",
+    )?;
+    let expected: Vec<&str> = unresolved_classes
+        .iter()
+        .filter_map(|class| class["id"].as_str())
+        .collect();
+    require(
+        unresolved["owner"] == UNRESOLVED_OWNER_11_2
+            && unresolved["admission_11_2"] == "REJECT"
+            && strings(&unresolved["classes"]) == expected,
+        "other GRIB2 classes stay UNRESOLVED/REJECT and are owned by #357",
+    )
+}
+
+fn validate_admission_handoff_326(inputs: &AdmissionInputs) -> Result<(), String> {
+    let routing = &inputs.admission["handoff_326"];
+    require(routing["routing"] == "EXCLUDE", "#326 routing must exclude")?;
+    require(
+        routing["permitted_conversions"]
+            .as_array()
+            .is_some_and(Vec::is_empty),
+        "no 11.2 comparison may convert the class",
+    )?;
+    let excluded = strings(&routing["excluded_classes"]);
+    for class in inputs.decision["input_classes"]
+        .as_array()
+        .expect("classes")
+    {
+        let id = class["id"].as_str().expect("class id");
+        let is_accepted = id == ACCEPTED_CLASS_11_2;
+        require(
+            excluded.contains(&id) != is_accepted,
+            &format!("{id}: only GRIB1 may enter an 11.2 paired comparison"),
+        )?;
+    }
+    require(
+        routing["audited_plan"] == REGRESSION_PLAN_326,
+        "the #326 plan is audited",
+    )?;
+    let plan = inputs.plan_326.to_ascii_lowercase();
+    for needle in excluded
+        .iter()
+        .copied()
+        .chain(["grib2-cp-units", "grib2_cp"])
+    {
+        require(
+            !plan.contains(needle),
+            &format!("#326 plan pairs excluded GRIB2 CP input: {needle}"),
+        )?;
+    }
+    Ok(())
+}
+
+fn validate_admission(inputs: &AdmissionInputs) -> Result<(), String> {
+    validate_admission_bindings(inputs)?;
+    validate_admission_outcome(inputs)?;
+    validate_admission_handoff_32(inputs)?;
+    validate_admission_handoff_326(inputs)
+}
+
+fn assert_admission_rejected(mutate: impl FnOnce(&mut AdmissionInputs), expected: &str) {
+    let mut inputs = admission_inputs();
+    mutate(&mut inputs);
+    let error = validate_admission(&inputs).expect_err("mutated admission must fail closed");
+    assert!(error.contains(expected), "unexpected failure: {error}");
+}
+
+#[test]
+fn test_grib2_cp_units_admission_11_2_digest_is_pinned() {
+    assert_eq!(
+        sha256_hex(&read_canonical(ADMISSION_11_2_PATH)),
+        ADMISSION_11_2_SHA256,
+        "#346 admission changed; review and update ADMISSION_11_2_SHA256 deliberately"
+    );
+}
+
+#[test]
+fn test_grib2_cp_units_admission_11_2_rejects_eccodes_2_24_2_class() {
+    validate_admission(&admission_inputs()).expect("committed #346 admission");
+}
+
+#[test]
+fn test_grib2_cp_units_admission_11_2_negative_controls_fail_closed() {
+    assert_admission_rejected(
+        |i| i.admission["binds"]["decision"]["sha256"] = DECISION_SHA256.into(),
+        "unchanged v2 decision",
+    );
+    assert_admission_rejected(
+        |i| i.admission["binds"]["historical_decision"]["sha256"] = DECISION_V2_SHA256.into(),
+        "11.1 decision",
+    );
+    assert_admission_rejected(
+        |i| {
+            i.admission["normative_reference"]["pinned_commit"] =
+                pinned_commit("reference/flexpart-11.1.json").into();
+        },
+        "11.2 pin",
+    );
+    assert_admission_rejected(
+        |i| i.admission["source_anchors_11_2"]["cp_store"] = "windfields_mod.f90:2140-2147".into(),
+        "anchor cp_store",
+    );
+    assert_admission_rejected(
+        |i| i.admission["outcome"] = "ADMIT_WITH_DOCUMENTED_DEVIATION".into(),
+        "REJECT",
+    );
+    assert_admission_rejected(
+        |i| i.admission["class_id"] = "fe712-grib2-eccodes-2.25-to-2.30".into(),
+        "only fe712-grib2-eccodes-2.24.2",
+    );
+    assert_admission_rejected(
+        |i| i.admission["evidence_basis"]["cp_nonzero_rows"] = 11.into(),
+        "evidence basis",
+    );
+    assert_admission_rejected(
+        |i| {
+            let rows = i.evidence["conversions"][ACCEPTED_GRIB2_CONVERSION]["rows"]
+                .as_array_mut()
+                .expect("rows");
+            for row in rows
+                .iter_mut()
+                .filter(|r| r["field"] == "cp" && r["zero"] == false)
+            {
+                let stored = number(row, "reader_grib2_mm_per_h");
+                row["reader_grib2_mm_per_h"] = (stored / ECCODES_CP_UNITS_FACTOR).into();
+            }
+        },
+        "1000 x mm/h",
+    );
+}
+
+#[test]
+fn test_grib2_cp_units_admission_11_2_handoff_negative_controls_fail_closed() {
+    assert_admission_rejected(
+        |i| {
+            i.admission["handoff_32_11_2"]["accepted_provider_identities"]
+                .as_array_mut()
+                .expect("accepted")
+                .push(ADMISSION_CLASS_11_2.into());
+        },
+        "GRIB1 stays",
+    );
+    assert_admission_rejected(
+        |i| i.admission["handoff_32_11_2"]["accepted_provider_identities"] = Value::Array(vec![]),
+        "GRIB1 stays",
+    );
+    assert_admission_rejected(
+        |i| {
+            i.admission["handoff_32_11_2"]["permitted_conversions"] =
+                serde_json::json!(["cp / 1000"]);
+        },
+        "no conversion",
+    );
+    assert_admission_rejected(
+        |i| {
+            let codes = i.admission["handoff_32_11_2"]["fail_closed_rejections"]
+                .as_array_mut()
+                .expect("codes");
+            codes.retain(|code| code != REJECTION_CODE_11_2);
+            codes.push(BLOCKED_CODE_11_2.into());
+        },
+        "rejection codes",
+    );
+    assert_admission_rejected(
+        |i| {
+            i.admission["handoff_32_11_2"]["unresolved_provider_identities"]["classes"]
+                .as_array_mut()
+                .expect("classes")
+                .pop();
+        },
+        "#357",
+    );
+    assert_admission_rejected(
+        |i| i.admission["handoff_326"]["routing"] = "CONVERT".into(),
+        "exclude",
+    );
+    assert_admission_rejected(
+        |i| {
+            i.admission["handoff_326"]["excluded_classes"]
+                .as_array_mut()
+                .expect("excluded")
+                .retain(|class| class != ADMISSION_CLASS_11_2);
+        },
+        "only GRIB1",
+    );
+    assert_admission_rejected(
+        |i| i.plan_326.push_str(ADMISSION_CLASS_11_2),
+        "#326 plan pairs excluded GRIB2 CP input",
+    );
 }

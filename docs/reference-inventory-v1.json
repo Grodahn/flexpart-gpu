@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 1011,
-    "tracked_scope_sha256": "3dd30c55540b8720da900370993b1258eaf5a05906914fa9d4ec71fd3526811e",
+    "tracked_scope_files": 1013,
+    "tracked_scope_sha256": "0d27817dd86971c714a75d1156dc2436b8ad7cbefacb9aad478a7509eecb296d",
     "amendments": [
       {
         "issue": 322,
@@ -56,9 +56,14 @@
         "change": "Added the REGENERATED successor families MET-SHH-118-V2, MET-INTW-186-V2 and MET-SFLUX-120-V2; refreshed the scope receipt for exactly those added files."
       },
       {
-        "issue": 321,
+        "issue": 346,
         "base_commit": "cefe672254f734617532fc1d9e9da86f45a3f0ea",
-        "change": "Completed 321-D: reviewed the ten ICON-EU/IFS Open provider families against the 11.2 source (obligations now point to docs/meteorology-reference-11.2-v1.json), named the FLEXPART consumer families of ICON-AUDIT-230 and ICON-VERT-231 and added MET-CP-211 to ICON-PRECIP-232 and IFS-OPEN-238; updated docs/research/flexpart-11.2-meteorology-321.md and refreshed the scope receipt for exactly that file."
+        "change": "Added the REJECT admission decision fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json and docs/research/grib2-cp-units-admission-11.2-346.md to MET-CP-211-V2; refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 321,
+        "base_commit": "d21c1836b310ce1f63b7a7732ae456a0a5528019",
+        "change": "Completed 321-D: reviewed the ten ICON-EU/IFS Open provider families against the 11.2 source (obligations now point to docs/meteorology-reference-11.2-v1.json), named the FLEXPART consumer families of ICON-AUDIT-230 and ICON-VERT-231, added MET-CP-211 to ICON-PRECIP-232 and IFS-OPEN-238 and moved the remaining MET-CP-211 blocker to #357 after the #346 REJECT; updated docs/research/flexpart-11.2-meteorology-321.md and refreshed the scope receipt for exactly that file."
       }
     ]
   },
@@ -3976,7 +3981,7 @@
       ],
       "depends_on": [],
       "blockers": [
-        "#346 admission of flex_extract GRIB2 CP under 11.2 (decided by #334 in MET-CP-211-V2)"
+        "#357 admission of any other GRIB2 CP class under 11.2 (#346 decided REJECT for fe712-grib2-eccodes-2.24.2 in MET-CP-211-V2)"
       ],
       "successor_note": "11.2 successor MET-CP-211-V2 (#334); the v1 decision stays valid for 11.1-bound evidence only."
     },
@@ -3989,12 +3994,14 @@
         211
       ],
       "classification": "REGENERATED",
-      "rationale": "11.2 removed the GRIB2 CP divisor: the unmodified 11.2 reader stores flex_extract 7.1.2/ecCodes 2.24.2 GRIB2 CP at 1000 x the prepared mm/h, while GRIB1 and LSP stay bit-identical to 11.1; the ecCodes 2.50.0 variant still stops. The 11.2 verdict for fe712-grib2-eccodes-2.24.2 is INCORRECT_AS_PREPARED and its #32 admission is BLOCKED on #346.",
+      "rationale": "11.2 removed the GRIB2 CP divisor: the unmodified 11.2 reader stores flex_extract 7.1.2/ecCodes 2.24.2 GRIB2 CP at 1000 x the prepared mm/h, while GRIB1 and LSP stay bit-identical to 11.1; the ecCodes 2.50.0 variant still stops. The 11.2 verdict for fe712-grib2-eccodes-2.24.2 is INCORRECT_AS_PREPARED; the #346 admission decision rejects it fail-closed for every 11.2-bound run and comparison (only GRIB1 is accepted; no conversion is permitted).",
       "artifacts": [
         "fixtures/accumulation/grib2-cp-units-v2.json",
         "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
         "fixtures/accumulation/grib2-cp-units-v2/",
-        "docs/research/grib2-cp-units-11.2-334.md"
+        "docs/research/grib2-cp-units-11.2-334.md",
+        "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
+        "docs/research/grib2-cp-units-admission-11.2-346.md"
       ],
       "producers": [
         "scripts/oracle_routine_probe.py",
@@ -4036,7 +4043,7 @@
       "comparison_policy": "Exact unit decision derived from the decoded rows; #71 policy only for row equality; no tolerance change.",
       "migration_owner": 321,
       "obligations": [
-        "#346 decides REJECT or ADMIT_WITH_DOCUMENTED_DEVIATION for fe712-grib2-eccodes-2.24.2 under 11.2; until then 11.2-bound GRIB2 CP consumers fail closed.",
+        "#346 decided REJECT for fe712-grib2-eccodes-2.24.2 under 11.2 (fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json): #32 accepts only fe712-grib1 for 11.2-bound CP and #326 excludes every GRIB2 CP class from 11.2 paired comparisons; the other GRIB2 classes stay UNRESOLVED under #357.",
         "Consumer adoption only (#326/#32): rebind the planned consumers to the v2 decision."
       ],
       "depends_on": [
@@ -4321,7 +4328,7 @@
       "comparison_policy": "Decision locks inside the fixture; no FLEXPART tolerance.",
       "migration_owner": 321,
       "obligations": [
-        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; the removed 11.2 GRIB2 CP divisor does not apply to ICON amounts, and any prepared GRIB2 CP route waits for #346. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
+        "Reviewed by #321 321-D against the unmodified 11.2 source and the #332-#334 successors (docs/meteorology-reference-11.2-v1.json, provider_review): CONFIRMED; the removed 11.2 GRIB2 CP divisor does not apply to ICON amounts, and prepared GRIB2 CP bound to 11.2 is excluded by the #346 REJECT. No regeneration or provider re-retrieval. Reopen the decision if a later 11.2 successor of a listed FLEXPART family changes a cited consumer semantic."
       ],
       "depends_on": [],
       "blockers": [],

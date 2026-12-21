@@ -1,0 +1,157 @@
+{
+  "schema": "flexpart-gpu/grib2-cp-units-admission/v1",
+  "version": 1,
+  "issue": 346,
+  "parent_issue": 321,
+  "epic_issue": 316,
+  "family": "MET-CP-211-V2",
+  "consumer_issue": 32,
+  "comparison_routing_issue": 326,
+  "unresolved_classes_issue": 357,
+  "related_issues": [
+    32,
+    211,
+    326,
+    334,
+    357
+  ],
+  "decided_by": "maintainer",
+  "decision_date": "2026-12-21",
+  "class_id": "fe712-grib2-eccodes-2.24.2",
+  "allowed_outcomes": [
+    "REJECT",
+    "ADMIT_WITH_DOCUMENTED_DEVIATION"
+  ],
+  "outcome": "REJECT",
+  "decision_statement": "Under the normative FLEXPART 11.2 reference, flex_extract 7.1.2 FORMAT=GRIB2 output converted by ecCodes 2.24.2 (class fe712-grib2-eccodes-2.24.2) is rejected fail-closed for every 11.2-bound run and every 11.2 paired comparison. The unmodified 11.2 reader stores its CP at 1000 x the prepared mm/h, so the class is demonstrably incompatible with the 11.2 reader. The #211 producer-inverse /1000 is not admitted for 11.2-bound use: it would be a deliberate deviation from the normative reader, and no such deviation is accepted. GRIB1 stays accepted. The 11.1 decision and its handoff_32 stay valid for 11.1-bound evidence only.",
+  "evidence_level": "decision on existing original-reader evidence (#334); no new oracle run, no data retrieval, no GPU execution",
+  "binds": {
+    "decision": {
+      "path": "fixtures/accumulation/grib2-cp-units-v2.json",
+      "sha256": "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea",
+      "class_admission_11_2_before": "BLOCKED",
+      "class_verdict_11_2": "INCORRECT_AS_PREPARED"
+    },
+    "evidence": {
+      "path": "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+      "sha256": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588",
+      "conversion": "GRIB2"
+    },
+    "historical_decision": {
+      "path": "fixtures/accumulation/grib2-cp-units-v1.json",
+      "sha256": "127be2dec076d3354805c661e31c4d4f63a938dcb0f94ecbbe917fce7c6e6251",
+      "scope": "immutable 11.1 decision; unchanged and still authoritative for 11.1-bound evidence"
+    },
+    "research_notes": [
+      "docs/research/grib2-cp-units-11.2-334.md",
+      "docs/research/grib2-cp-units-admission-11.2-346.md"
+    ]
+  },
+  "normative_reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "reader_eccodes": "2.24.2"
+  },
+  "historical_reference": {
+    "manifest": "reference/flexpart-11.1.json",
+    "pinned_commit": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "scope": "historical; its evidence is not attributed to 11.2"
+  },
+  "source_anchors_11_2": {
+    "declared_units": "windfields_mod.f90:157-158",
+    "cp_store": "windfields_mod.f90:2163-2173",
+    "grib2_to_grib1_param": "windfields_mod.f90:4302-4401",
+    "grib2_lsp_cp_sd_match": "windfields_mod.f90:4336-4343",
+    "wetdepo_units": "wetdepo_mod.f90:246",
+    "wetdepo_rate_conversion": "wetdepo_mod.f90:611"
+  },
+  "evidence_basis": {
+    "cp_rows": 18,
+    "cp_zero_rows": 6,
+    "cp_nonzero_rows": 12,
+    "cp_stored_over_prepared_power_of_1000": 1,
+    "lsp_stored_over_prepared_power_of_1000": 0,
+    "summary": "All 12 nonzero CP rows of the ecCodes 2.24.2 GRIB2 conversion are stored by the unmodified 11.2 reader at 1000 x the prepared mm/h; zero rows stay zero; LSP and GRIB1 equal the prepared mm/h."
+  },
+  "rejected_alternative": {
+    "outcome": "ADMIT_WITH_DOCUMENTED_DEVIATION",
+    "conversion": "divide CP by the producer unitsFactor 1000 (#211 handoff_32)",
+    "reason": "Not adopted by the maintainer. It would reproduce the prepared physical rate but not the normative 11.2 reader, so 11.2 paired comparisons of this class would compare a deliberate deviation instead of the reference."
+  },
+  "handoff_32_11_2": {
+    "canonical_representation": "CP and LSP as point precipitation rates in mm/h at the member time (#202/#207 semantics), stored unscaled. #32 owns the provider-to-canonical conversion and records it in provenance.",
+    "accepted_provider_identities": [
+      "fe712-grib1 (GRIB1, table2Version 128, indicatorOfParameter 142/143, flex_extract 7.1.2 RRINT=0 output)"
+    ],
+    "rejected_provider_identities": {
+      "fe712-grib2-eccodes-2.24.2": "grib2_cp_class_rejected_for_flexpart_11_2"
+    },
+    "unresolved_provider_identities": {
+      "owner": "#357",
+      "admission_11_2": "REJECT",
+      "classes": [
+        "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2",
+        "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31",
+        "fe712-grib2-eccodes-2.25-to-2.30",
+        "non-flex-extract-grib2",
+        "fe712-grib2-rrint1-numpf3"
+      ],
+      "rule": "These classes keep the v2 verdict UNRESOLVED and the v2 admission REJECT. This decision does not decide them; a class becomes admissible only through a later versioned decision backed by genuine execution (#357)."
+    },
+    "permitted_conversions": [],
+    "rule": "An 11.2-bound run or comparison accepts only fe712-grib1 for CP. It rejects fe712-grib2-eccodes-2.24.2 with grib2_cp_class_rejected_for_flexpart_11_2 and every other GRIB2 CP class fail-closed. No conversion, including the #211 /1000, may be applied to make a GRIB2 CP class admissible for 11.2, and none may be guessed from labels, tables or the FLEXPART source.",
+    "fail_closed_rejections": [
+      "missing_or_unknown_producer_identity",
+      "producer_eccodes_release_not_accepted",
+      "cp_grib2_identity_mismatch",
+      "lsp_grib2_identity_mismatch",
+      "unexpected_stepRange_or_statistical_processing",
+      "multiple_precipitation_members_for_numpf_1",
+      "missing_cp_or_lsp_member",
+      "units_label_used_as_conversion_evidence",
+      "non_finite_value",
+      "grib2_cp_class_rejected_for_flexpart_11_2"
+    ],
+    "superseded_rejections": {
+      "grib2_cp_class_blocked_for_flexpart_11_2": "grib2_cp_class_rejected_for_flexpart_11_2"
+    },
+    "historical_11_1_handoff": "handoff_32 of the v1 decision stays valid for 11.1-bound evidence only"
+  },
+  "handoff_326": {
+    "routing": "EXCLUDE",
+    "applies_to": [
+      "every FLEXPART 11.2 paired comparison",
+      "every FLEXPART 11.2-bound candidate or oracle run"
+    ],
+    "excluded_classes": [
+      "fe712-grib2-eccodes-2.24.2",
+      "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2",
+      "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31",
+      "fe712-grib2-eccodes-2.25-to-2.30",
+      "non-flex-extract-grib2",
+      "fe712-grib2-rrint1-numpf3"
+    ],
+    "permitted_conversions": [],
+    "audited_plan": "docs/regression-326/plan-344.json",
+    "rule": "No 11.2 paired comparison may pair GRIB2 CP of an excluded class with 11.2 reader CP, converted or not. A comparison that would need such input is not run and is reported as excluded by #346, never as passed. The audited #326 plan names no GRIB2 CP class or artifact today."
+  },
+  "modern_profile_handoff": {
+    "owner": "#357",
+    "rule": "Modern producer/reader combinations are investigated by #357. Any class admitted there needs its own versioned decision and its own #32/#326 handoff; it does not change this decision."
+  },
+  "not_claimed": [
+    "GPU execution",
+    "production-path or FLEXPART 11.2 parity",
+    "behaviour of FLEXPART 11.2 linked against any ecCodes release other than 2.24.2",
+    "a decision for any GRIB2 class other than fe712-grib2-eccodes-2.24.2",
+    "an upstream defect report or correction"
+  ],
+  "non_scope": [
+    "no decoder implementation (#32)",
+    "no production or GPU arithmetic change",
+    "no reference-environment change",
+    "no tolerance change",
+    "no new provider class",
+    "no change to the 11.1 decision, the v2 decision or their evidence"
+  ]
+}

@@ -114,19 +114,31 @@ def check_regenerated(entry, family, packages, selection):
 
 
 def check_cp_admission(entry):
-    """The index repeats the #334 decision; it must not anticipate #346."""
+    """The index repeats the #334 units verdict and the merged #346 admission verbatim."""
     admission = entry.get("admission")
     require(isinstance(admission, dict), f"{entry['id']}: missing #346 admission state")
-    require(admission["decision"] in entry["artifacts"], f"{entry['id']}: admission decision is not a listed artifact")
-    decision = load_json(admission["decision"])
-    classes = {c["id"]: c for c in decision["input_classes"]}
+    for key in ("decision", "admission_decision"):
+        require(admission.get(key) in entry["artifacts"], f"{entry['id']}: {key} is not a listed artifact")
+    classes = {c["id"]: c for c in load_json(admission["decision"])["input_classes"]}
     recorded = classes.get(admission["class"])
     require(recorded is not None, f"{entry['id']}: unknown CP input class")
-    require((recorded["verdict"], recorded["admission_11_2"], recorded.get("blocked_by"))
-            == (admission["verdict"], admission["admission_11_2"], admission["blocked_by"]),
-            f"{entry['id']}: CP units verdict or admission differs from the v2 decision")
-    require(admission["admission_11_2"] == "BLOCKED" and admission["blocked_by"] == "#346",
-            f"{entry['id']}: CP admission must stay BLOCKED on #346")
+    require(recorded["verdict"] == admission["verdict"],
+            f"{entry['id']}: CP units verdict differs from the v2 decision")
+    decision = load_json(admission["admission_decision"])
+    rejected = decision["handoff_32_11_2"]["rejected_provider_identities"]
+    require(decision.get("issue") == 346 and admission.get("decided_by") == "#346"
+            and decision.get("class_id") == admission["class"],
+            f"{entry['id']}: admission is not the #346 decision for its class")
+    require(decision.get("outcome") in decision.get("allowed_outcomes", [])
+            and admission["admission_11_2"] == decision["outcome"],
+            f"{entry['id']}: CP admission differs from the #346 decision")
+    require(decision["outcome"] != "REJECT" or rejected.get(admission["class"]) == admission.get("rejection_code"),
+            f"{entry['id']}: CP rejection code differs from the #346 decision")
+    require(decision["handoff_326"]["routing"] == admission.get("routing_326"),
+            f"{entry['id']}: #326 routing differs from the #346 decision")
+    require(decision["handoff_32_11_2"]["unresolved_provider_identities"]["owner"]
+            == admission.get("unresolved_classes_owner"),
+            f"{entry['id']}: owner of the unresolved GRIB2 CP classes differs from the #346 decision")
 
 
 def check_independent(entry, family, all_families, review):

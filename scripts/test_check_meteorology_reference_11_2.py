@@ -123,13 +123,29 @@ class MeteorologyReferenceIndexTests(unittest.TestCase):
         self.entry("MET-INTERP-071-V2")["planned_consumers"]["rebind_artifact"] += 1
         self.rejects("planned consumer handoff")
 
-    def test_anticipated_cp_admission_is_rejected(self):
+    def test_cp_admission_other_than_346_is_rejected(self):
         self.entry("MET-CP-211-V2")["admission"]["admission_11_2"] = "ADMIT_WITH_DOCUMENTED_DEVIATION"
-        self.rejects("differs from the v2 decision")
+        self.rejects("differs from the #346 decision")
+
+    def test_cp_admission_still_blocked_is_rejected(self):
+        self.entry("MET-CP-211-V2")["admission"]["admission_11_2"] = "BLOCKED"
+        self.rejects("differs from the #346 decision")
+
+    def test_wrong_cp_rejection_code_is_rejected(self):
+        self.entry("MET-CP-211-V2")["admission"]["rejection_code"] = "grib2_cp_class_blocked_for_flexpart_11_2"
+        self.rejects("rejection code differs")
 
     def test_wrong_cp_units_verdict_is_rejected(self):
         self.entry("MET-CP-211-V2")["admission"]["verdict"] = "CORRECT_AS_PREPARED"
-        self.rejects("differs from the v2 decision")
+        self.rejects("units verdict differs")
+
+    def test_wrong_326_routing_is_rejected(self):
+        self.entry("MET-CP-211-V2")["admission"]["routing_326"] = "CONVERT"
+        self.rejects("#326 routing differs")
+
+    def test_unlisted_admission_decision_is_rejected(self):
+        self.entry("MET-CP-211-V2")["admission"]["admission_decision"] = "docs/reference-inventory-v1.json"
+        self.rejects("admission_decision is not a listed artifact")
 
     def test_missing_cp_admission_is_rejected(self):
         del self.entry("MET-CP-211-V2")["admission"]

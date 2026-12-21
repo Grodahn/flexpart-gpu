@@ -297,7 +297,7 @@
     "MET-CP-211-V2"
    ],
    "blockers": [
-    "#346 admission of flex_extract GRIB2 CP under 11.2 (decided by #334 in MET-CP-211-V2)"
+    "#357 admission of any other GRIB2 CP class under 11.2 (#346 decided REJECT for fe712-grib2-eccodes-2.24.2 in MET-CP-211-V2)"
    ]
   },
   {
@@ -310,7 +310,8 @@
    "receipt": "fixtures/accumulation/grib2-cp-units-v2/run_manifest.json",
    "artifacts": {
     "fixtures/accumulation/grib2-cp-units-v2.json": "2cc4d92e009a3eb1b70966dacc15cf6a214fc014",
-    "fixtures/accumulation/grib2-cp-units-evidence-v2.json": "0e70ed76d16b4fe76d874fa9cbb4c1eae9c41ee9"
+    "fixtures/accumulation/grib2-cp-units-evidence-v2.json": "0e70ed76d16b4fe76d874fa9cbb4c1eae9c41ee9",
+    "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json": "1725f45b73d174d32164638bf48fc76848c01c78"
    },
    "planned_consumers": {
     "rebind_artifact": 1
@@ -318,11 +319,15 @@
    "receipt_git_blob": "af816dd8d3a41a3ae518c398a5c96cdb5e6aff26",
    "admission": {
     "decision": "fixtures/accumulation/grib2-cp-units-v2.json",
+    "admission_decision": "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
     "class": "fe712-grib2-eccodes-2.24.2",
     "verdict": "INCORRECT_AS_PREPARED",
-    "admission_11_2": "BLOCKED",
-    "blocked_by": "#346",
-    "units_11_2": "Stored unscaled: CP = 1000 x the prepared mm/h; LSP and GRIB1 unchanged"
+    "admission_11_2": "REJECT",
+    "decided_by": "#346",
+    "rejection_code": "grib2_cp_class_rejected_for_flexpart_11_2",
+    "routing_326": "EXCLUDE",
+    "unresolved_classes_owner": "#357",
+    "units_11_2": "Stored unscaled: CP = 1000 x the prepared mm/h; LSP and GRIB1 unchanged; only fe712-grib1 CP is accepted for 11.2"
    }
   },
   {
@@ -752,7 +757,7 @@
       "sha256_11_2": "25c9c44b7e5c056048065d3e30a0d91d9e450dccb1a148419d33a1aaa882e7a5",
       "state": "SEMANTIC_CHANGE",
       "claim": "ECMWF LSP/CP reader.",
-      "disposition": "11.2 stores GRIB2 CP without the /1000 divisor and requires LSP and CP at stepRange 0 (mark_precip_field/check_precip_fields). The #232 canonical decision applies no /1000 to ICON amounts and no FLEXPART reader consumes ICON input, so the decision stands. A future 11.2-bound prepared GRIB2 CP route follows the open #346 decision; this review does not anticipate it."
+      "disposition": "11.2 stores GRIB2 CP without the /1000 divisor and requires LSP and CP at stepRange 0 (mark_precip_field/check_precip_fields). The #232 canonical decision applies no /1000 to ICON amounts and no FLEXPART reader consumes ICON input, so the decision stands. A prepared GRIB2 CP route bound to 11.2 is excluded by the #346 REJECT; other GRIB2 CP classes stay with #357."
      },
      {
       "file": "wetdepo_mod.f90",
@@ -776,7 +781,7 @@
      "MET-PRECIP-MAP-202-V2",
      "MET-CP-211-V2"
     ],
-    "summary": "Composition and canonical amount decision stand. The 11.2 CP divisor removal does not apply to ICON amounts; any prepared GRIB2 CP route bound to 11.2 waits for #346."
+    "summary": "Composition and canonical amount decision stand. The 11.2 CP divisor removal does not apply to ICON amounts; prepared GRIB2 CP bound to 11.2 is excluded by the #346 REJECT."
    },
    {
     "family": "ICON-FLUX-233",
@@ -1616,7 +1621,7 @@
       "sha256_11_2": null,
       "state": "SEMANTIC_CHANGE",
       "claim": "Inline GRIB2 parameter/level/unit matching.",
-      "disposition": "11.2 replaces the inline block by grib2_to_grib1_param (windfields_mod.f90:4302-4401). Hybrid-level identities (typSfc 105) are unchanged. CP is now matched by paramId 143, so the IFS Open CP message (0/1/195) is identified as CP, where 11.1 ignored it; it is stored without a divisor. SD is matched by paramId 141 only. The product has no LSP, so the 11.2 check_precip_fields stops the reader (also in gridcheck_ecmwf). The NO_GO decision stands and fails closed more explicitly; a future IFS precipitation admission must target the 11.2 identity and follow #346 for CP units. This matches the MET-CP-211-V2 class non-flex-extract-grib2 (admission_11_2 REJECT)."
+      "disposition": "11.2 replaces the inline block by grib2_to_grib1_param (windfields_mod.f90:4302-4401). Hybrid-level identities (typSfc 105) are unchanged. CP is now matched by paramId 143, so the IFS Open CP message (0/1/195) is identified as CP, where 11.1 ignored it; it is stored without a divisor. SD is matched by paramId 141 only. The product has no LSP, so the 11.2 check_precip_fields stops the reader (also in gridcheck_ecmwf). The NO_GO decision stands and fails closed more explicitly; a future IFS precipitation admission must target the 11.2 identity; its GRIB2 CP is excluded by the #346 REJECT, and other GRIB2 CP classes stay with #357. This matches the MET-CP-211-V2 class non-flex-extract-grib2 (admission_11_2 REJECT)."
      },
      {
       "file": "verttransform_mod.f90",
@@ -1653,8 +1658,9 @@
      "MET-CP-211-V2",
      "MET-CP-211"
     ],
-    "owner": "#346",
-    "rule": "Under 11.2 the flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP class is INCORRECT_AS_PREPARED and its #32 admission is BLOCKED. No 11.2 paired comparison may pair this class with unconverted 11.2 CP until #346 records its decision. This index does not anticipate that decision."
+    "owner": "#357",
+    "rule": "#346 decided REJECT: 11.2-bound runs and comparisons accept only fe712-grib1 CP and reject fe712-grib2-eccodes-2.24.2 with grib2_cp_class_rejected_for_flexpart_11_2. #326 excludes every GRIB2 CP class from 11.2 paired comparisons and reports such a comparison as excluded, never as passed. The other GRIB2 CP classes stay UNRESOLVED under #357.",
+    "decided_by": "#346"
    },
    {
     "id": "NUMPF3-RRINT",
@@ -1684,7 +1690,7 @@
    },
    {
     "change": "grib2_to_grib1_param identifies CP by paramId 143 and SD by paramId 141 and applies no divisor",
-    "route": "#346 for flex_extract GRIB2 CP; any future GRIB2 provider admission under #32 (IFS-OPEN-238 note)"
+    "route": "#346 REJECT for flex_extract GRIB2 CP (#357 for other GRIB2 CP classes); any future GRIB2 provider admission under #32 (IFS-OPEN-238 note)"
    }
   ],
   "historical_only_controls": [

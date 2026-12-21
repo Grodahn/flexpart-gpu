@@ -138,7 +138,7 @@ rest of #324. Both were split into separately verifiable child issues: #332
 completion. #321 package 321-D (provider-only consumer review) was done in the
 ticket. The [versioned #321 index](meteorology-reference-11.2-v1.json) and its
 [lock](../scripts/check_meteorology_reference_11_2.py) record the 11.2 status,
-remaining blockers (#212, #346) and the #326 handoff of all #321 families
+remaining blockers (#212, #357), the #346 GRIB2 CP `REJECT` and the #326 handoff of all #321 families
 ([summary](research/flexpart-11.2-meteorology-321.md#completion-status-and-handoff-to-326)).
 #320, #322, #323 and #325 stay single tickets. Their packages are
 either small or share one case identity or seed contract, so they are worked

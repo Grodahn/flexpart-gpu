@@ -214,7 +214,7 @@ Commands, anchors and the full CP decision are in
 | --- | --- | --- |
 | `MET-PRECIP-MAP-202` | [11.2 confirmation](../../fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json) + [evidence](../../fixtures/accumulation/precipitation-member-mapping-evidence-v2.json) | All six `interpol_rain` raw outputs byte-identical to 11.1; `numpf=1` member selection and `dt/3` arithmetic unchanged. The v1 verdict `INCOMPATIBLE` stays in force |
 | `MET-PRECIP-TIME-119` | [`precipitation-temporal-v2.json`](../../fixtures/interpolation/precipitation-temporal-v2.json) | All 14 cases identical to v1 on the unchanged darain members; no changed time index, weight or member selection |
-| `MET-CP-211` | [`grib2-cp-units-v2.json`](../../fixtures/accumulation/grib2-cp-units-v2.json) + [evidence](../../fixtures/accumulation/grib2-cp-units-evidence-v2.json) | 11.2 stores flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP at 1000 × mm/h: `INCORRECT_AS_PREPARED`, admission `BLOCKED` on #346. GRIB1 stays `ACCEPT`; the ecCodes 2.50.0 variant still stops the reader |
+| `MET-CP-211` | [`grib2-cp-units-v2.json`](../../fixtures/accumulation/grib2-cp-units-v2.json) + [evidence](../../fixtures/accumulation/grib2-cp-units-evidence-v2.json) | 11.2 stores flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP at 1000 × mm/h: `INCORRECT_AS_PREPARED`; #346 decided `REJECT` ([admission](../../fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json)). GRIB1 stays `ACCEPT`; the ecCodes 2.50.0 variant still stops the reader |
 | `MET-RRINT-212` | none (BLOCKED) | Re-scoped to the 11.2 anchors: numpf=3 `interpol_rain` branch unchanged; new `mark_precip_field`/`check_precip_fields` stops |
 | `MET-DARAIN-207`, `MET-GRIBPACK-216` | unchanged (independent) | Valid: producers re-executed byte-identically and their FLEXPART consumer semantics are confirmed unchanged |
 
@@ -225,7 +225,7 @@ again not exercised by these case inputs.
 | --- | --- |
 | `MET-PRECIP-MAP-202-V2` | 4 `rebind_artifact` |
 | `MET-PRECIP-TIME-119-V2` | 3 `rebind_artifact` (the #219 auditor and the #119/#227 GPU tests; #326 GPU regression) |
-| `MET-CP-211-V2` | 1 `rebind_artifact` (`tests/grib2_cp_units.rs`; the #32 admission follows #346) |
+| `MET-CP-211-V2` | 1 `rebind_artifact` (`tests/grib2_cp_units.rs`; the #32 admission is the #346 `REJECT`) |
 
 ## 321-D results (provider consumer review)
 
@@ -268,7 +268,8 @@ Recorded semantic changes and errata (none reopens a decision):
   `4302-4401`). CP is matched by `paramId` 143 and SD by `paramId` 141, with no
   divisor. This matches the `non-flex-extract-grib2` class (REJECT) of the
   MET-CP-211-V2 decision. Any future GRIB2 provider admission must target this
-  identity. CP units follow #346, which this review does not anticipate.
+  identity. GRIB2 CP bound to 11.2 is excluded by the #346 `REJECT`; the other
+  GRIB2 CP classes stay with #357.
 - **Citation erratum** (#242). 11.1 `plume_mod.f90:367,674` hold no pressure
   expression, and the module references no `akz`/`bkz`/`akm`. The row's
   full-level pressure rule is carried by `calcpar`/`richardson`, which are
@@ -289,20 +290,26 @@ CI discovers both through `scripts/test_oracle_run_manifest.py`. The lock binds
 every family to the inventory. It checks the git blob of each 11.2 receipt,
 fixture and independent pin and requires a #53 receipt bound to 11.2. It
 compares the planned consumer counts per action with the inventory. It
-rejects a CP admission other than `BLOCKED` on #346.
+requires the CP entry to repeat the merged #346 decision: outcome `REJECT`,
+rejection code, #326 routing `EXCLUDE` and #357 as owner of the unresolved
+GRIB2 CP classes.
 
 | Status | Families |
 | --- | --- |
 | REGENERATED (10) | `MET-INTERP-071-V2`, `MET-ACC-075-V2`, `MET-WPROD-080-V2`, `MET-ERA5-OMEGA-257-V2`, `MET-SHH-118-V2`, `MET-INTW-186-V2`, `MET-SFLUX-120-V2`, `MET-PRECIP-MAP-202-V2`, `MET-PRECIP-TIME-119-V2`, `MET-CP-211-V2` |
 | SUPERSEDED 11.1 predecessors (10) | immutable; consumers keep v1 bindings until #326/#327 rebind them |
 | INDEPENDENT_UNCHANGED (14) | `MET-ERA5-NATIVE-237`, `VERT-CALC-ETADOT` (321-A), `MET-DARAIN-207`, `MET-GRIBPACK-216` (321-C) and the ten 321-D provider decisions |
-| BLOCKED with owner | `MET-RRINT-212` (#212, numpf=3 stays rejected); `MET-CP-211` admission of the flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP class (#346) |
+| BLOCKED with owner | `MET-RRINT-212` (#212, numpf=3 stays rejected); `MET-CP-211` admission of any GRIB2 CP class other than the #346-rejected one (#357) |
+| Decided | `MET-CP-211-V2`: #346 `REJECT` for `fe712-grib2-eccodes-2.24.2`; 11.2-bound runs accept only `fe712-grib1` CP |
 
 Remaining blockers are owned outside #321 and fail closed:
 
-- **#346** decides the #32 admission of flex_extract GRIB2 CP under 11.2.
-  Until then, no 11.2 paired comparison may pair that class with unconverted
-  11.2 CP.
+- **#346** decided `REJECT` for flex_extract 7.1.2 / ecCodes 2.24.2 GRIB2 CP
+  under 11.2 (merged in parallel; repeated here, not re-decided). #326
+  excludes every GRIB2 CP class from 11.2 paired comparisons and reports such
+  a comparison as excluded, never as passed.
+- **#357** owns the other GRIB2 CP classes. They stay `UNRESOLVED` and are
+  rejected.
 - **#212** owns the 11.2 numpf=3 / RRINT=1 qualification. No artifact exists,
   and every consumer rejects numpf=3.
 - **#354** owns a modern reference environment. This package used the

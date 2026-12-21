@@ -313,6 +313,7 @@ class PhiloxIdentityTest(unittest.TestCase):
             case_dir = Path(tmp)
             for index in range(3):
                 seed = {
+                    "case_id": case["case_id"],
                     "particle_count": int(case["release"]["particle_count"]),
                     "metrics": {
                         "initial_mass_kg": float(
@@ -424,7 +425,7 @@ class PhiloxIdentityTest(unittest.TestCase):
             fort_dir = Path(tmp)
             (fort_dir / "DRY-007").mkdir()
             AUDIT.FAILURES.clear()
-            AUDIT.audit_fixture_case("DRY-007", case, fort_dir)
+            AUDIT.audit_fixture_case("DRY-007", case, fort_dir, "DRY-007")
             failures = list(AUDIT.FAILURES)
             AUDIT.FAILURES.clear()
         self.assertTrue(

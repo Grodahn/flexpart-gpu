@@ -1,0 +1,2249 @@
+{
+ "campaign": 326,
+ "issue": 384,
+ "schema_version": 1,
+ "candidate_revisions": [
+  "87b85399774227b37d9ec054af53c3ca8e90b863"
+ ],
+ "environment_note": "Hardware GPU runs executed serially (#307); host and offline runs executed beside them. Logs and full device reports stay at the retained paths.",
+ "runs": {
+  "advection-analytical": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::meteorology::advection_production_tests::test_production_forward_backward_resident_petterssen_atomicity -- --exact --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 91.3,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/advection-analytical.log",
+    "sha256": "506a177002507d2961bb8c5a55e9809db44cce15114347f88bfbb498e9f20304",
+    "bytes": 1994
+   },
+   "output_tail": [
+    "test gpu::meteorology::advection_production_tests::test_production_forward_backward_resident_petterssen_atomicity ... RESIDENT-ADVECTION-112: actual forward/backward production WGSL, two-stage U/V/W, atomic fatal preservation passed",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 552 filtered out; finished in 87.45s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/advection-analytical/report.json",
+     "sha256": "ef8ed1268ec32dfad2579d87d9f76263fbf46c84a02f91b664b5519533c46593",
+     "bytes": 6407443
+    }
+   ]
+  },
+  "advection-driver-preparation": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::meteorology::advection_production_tests::test_shared_vector_driver_preparation_failures -- --exact --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 41.2,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/advection-driver-preparation.log",
+    "sha256": "c00c0524a22ad6f0178c6000e04cce148cefb58bf76e4aa0efed4a3e239a2a85",
+    "bytes": 1960
+   },
+   "output_tail": [
+    "test gpu::meteorology::advection_production_tests::test_shared_vector_driver_preparation_failures ... SHARED-ADVECTION-197-NEGATIVE: both real drivers reject failed/incomplete preparation atomically",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 552 filtered out; finished in 39.42s"
+   ],
+   "reports": []
+  },
+  "advection-interior-time": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::meteorology::advection_production_tests::test_forward_interior_time_deferred_failure_and_top_boundary -- --exact --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 5.2,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/advection-interior-time.log",
+    "sha256": "df1fef5258f38f6cfe6ea379ecb5f35c2a666f7d8e67e3b5b80a7b5207b21487",
+    "bytes": 2023
+   },
+   "output_tail": [
+    "test gpu::meteorology::advection_production_tests::test_forward_interior_time_deferred_failure_and_top_boundary ... RESIDENT-ADVECTION-112-DEFERRED: interior sampling, atomic deferred failure, next release/output rejection and varying-native-top admission passed",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 552 filtered out; finished in 3.98s"
+   ],
+   "reports": []
+  },
+  "advection-mass-ledger": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::meteorology::advection_production_tests::test_forward_mass_ledger_production -- --exact --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 16.3,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/advection-mass-ledger.log",
+    "sha256": "1401cb5502ce7d271540567763771f8ce680eac4eff7d21c0425bb88f3e8484a",
+    "bytes": 1974
+   },
+   "output_tail": [
+    "test gpu::meteorology::advection_production_tests::test_forward_mass_ledger_production ... Forward ledger relative errors by species and total: [6.020670841447993e-8, 1.6255813620811256e-8, 3.2898667367101226e-8]",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 552 filtered out; finished in 15.26s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/advection-mass-ledger/report.json",
+     "sha256": "178ae65ed2b15847a62f577c25e1e34573708071ff0b904c0892d2382dcfd699",
+     "bytes": 47317
+    }
+   ]
+  },
+  "artifacts-unchanged": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "git diff --exit-code --stat 1dffafdcb272945c37d02c191bdbfed90ef3e595^ HEAD -- fixtures/meteorology/synthetic-v1.json fixtures/vertical/synthetic-column-v1.json fixtures/vertical/eta-dot-synthetic-v1.json fixtures/vertical/synthetic-omega-interface-v1.json fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json fixtures/temporal/synthetic-linear-scenario.json fixtures/temporal/synthetic-linear",
+   "exit_code": 0,
+   "seconds": 0.3,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/artifacts-unchanged.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+   },
+   "output_tail": [],
+   "reports": []
+  },
+  "canonical-timeloop": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test canonical_timeloop_meteorology -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 3.9,
+   "tests": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/canonical-timeloop.log",
+    "sha256": "a5a1c06e266a5a4c55fcb67c8f42f883c6be13488ee51db462b3474fdae3550e",
+    "bytes": 1384
+   },
+   "output_tail": [
+    "test test_canonical_bracket_rejects_missing_components_units_signs_and_staggering ... ok",
+    "test test_canonical_bracket_rejects_time_grid_runtime_and_motion_mismatches ... ok",
+    "test test_canonical_forward_backward_preparation_reuse_transition_and_resident_execution ... CANONICAL-MET-173: forward backward U/V/center-W resident execution, reuse and transitions passed",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.86s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/canonical-timeloop/report.json",
+     "sha256": "bd65cf0acb8da538a4fef89c3880e9f41423d8440985e66f550c47fb1645438b",
+     "bytes": 366182
+    }
+   ]
+  },
+  "gpu-preflight-hardware": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo run -q --bin gpu-preflight -- --backend vulkan --json-output target/issue-384/preflight-hardware.json",
+   "exit_code": 0,
+   "seconds": 126.0,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/gpu-preflight-hardware.log",
+    "sha256": "249365c1a275f92b9e1f7b444e416a908b715f59c3d5de93eea793cd22aa8e27",
+    "bytes": 1508
+   },
+   "output_tail": [
+    "  max_compute_invocations_per_workgroup: 256",
+    "  max_compute_workgroup_size: (256, 256, 64)",
+    "  max_compute_workgroups_per_dimension: 65535",
+    "  max_buffer_size: 18446744073709551615",
+    "  supports_wind_texture_sampling: true",
+    "smoke test: PASS (47)"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/gpu-preflight-hardware/preflight-hardware.json",
+     "sha256": "766ba6f7e619b05485e6f6d5b95cd2804cf482201d5264030cf548c771c9f8e2",
+     "bytes": 1228
+    }
+   ]
+  },
+  "horizontal-interpolation": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --test horizontal_interpolation -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 130.1,
+   "tests": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/horizontal-interpolation.log",
+    "sha256": "32faf70a829f65df6a7a1d0fb99146f62a913baccc6651f5b0c748c80af90b92",
+    "bytes": 1399
+   },
+   "output_tail": [
+    "test test_horizontal_candidate_matches_frozen_oracle ... ok",
+    "test test_horizontal_comparison_verdict_detects_mismatch ... ok",
+    "test test_horizontal_unsupported_cases_fail_closed ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s"
+   ],
+   "reports": []
+  },
+  "input-replay-column": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "mkdir -p target/issue-384/replay && python scripts/vertical/prepare_oracle_column.py --snapshot fixtures/vertical/synthetic-column-v1.json --motion fixtures/vertical/synthetic-omega-interface-v1.json --output target/issue-384/replay/column.txt && git diff --no-index --ignore-cr-at-eol --exit-code target/issue-384/replay/column.txt fixtures/interpolation/contract-v2/vertical-column/oracle-input.txt",
+   "exit_code": 0,
+   "seconds": 0.8,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/input-replay-column.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+   },
+   "output_tail": [],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/input-replay-column/column.txt",
+     "sha256": "7ef26564b74d3a948b29e3bac56f593829473a3f6be018428c7ba1fc6641df78",
+     "bytes": 143
+    }
+   ]
+  },
+  "input-replay-interpolation": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "mkdir -p target/issue-384/replay && python scripts/interpolation/prepare_interpolation_fixtures.py --emit-inputs-only --input-dir target/issue-384/replay/interp --output-dir target/issue-384/replay/unused --binary unused --oracle-checkout unused --reference-manifest reference/flexpart-11.2.json --out-fixture target/issue-384/replay/unused.json --vertical-routine-oracle-output fixtures/interpolation/contract-v2/vertical-column/routine-oracle-output.txt --real-vertical-routine-oracle-output fixtures/interpolation/contract-v2/vertical-column/real-routine-oracle-output.txt && git diff --no-index --ignore-cr-at-eol --exit-code target/issue-384/replay/interp/vertical-interface-wzlev/vertical-interface-wzlev.txt fixtures/interpolation/contract-v2/oracle-input/vertical-interface-wzlev.txt",
+   "exit_code": 0,
+   "seconds": 1.2,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/input-replay-interpolation.log",
+    "sha256": "86828c29496d6713e4b99761bd48380d141d0bce45154e7d5dc9b1929c7b4907",
+    "bytes": 53
+   },
+   "output_tail": [
+    "wrote case inputs to target\\issue-384\\replay\\interp"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/input-replay-interpolation/vertical-interface-wzlev.txt",
+     "sha256": "09508b2acfe1e8db7d82367646327c0ff4c339940a4b84a475c6bbbff057faf0",
+     "bytes": 224
+    }
+   ]
+  },
+  "input-replay-w": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "mkdir -p target/issue-384/replay && python scripts/interpolation/prepare_w_production_oracle.py --snapshot fixtures/vertical/synthetic-column-v1.json --motion fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json --oracle-input target/issue-384/replay/w.txt --emit-input-only && git diff --no-index --ignore-cr-at-eol --exit-code target/issue-384/replay/w.txt fixtures/interpolation/w-production-oracle-v2/oracle-input.txt",
+   "exit_code": 0,
+   "seconds": 1.1,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/input-replay-w.log",
+    "sha256": "25f5518852ac07f1d403a305589fe64f0fa43464c44c08ce39db760389ebe72e",
+    "bytes": 122
+   },
+   "output_tail": [
+    "warning: in the working copy of 'target/issue-384/replay/w.txt', LF will be replaced by CRLF the next time Git touches it"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/input-replay-w/w.txt",
+     "sha256": "6666b14c7cb5e5e38a0ab4b7f3a20162d37792b6d52fdc0c78b5e2da7bcb57ac",
+     "bytes": 166
+    }
+   ]
+  },
+  "integration-vertical-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test integration vertical -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 3.1,
+   "tests": {
+    "passed": 14,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/integration-vertical-11.2-inputs.log",
+    "sha256": "38951e709f47713a307345f5eee714e35b9eee1ed891a79c1cd012f4fe4c559e",
+    "bytes": 2315
+   },
+   "output_tail": [
+    "test vertical_runtime::eta_dot_synthetic_fixture_exercises_validated_preprocessing_contract ... ok",
+    "test vertical_runtime::release_asl_below_local_terrain_fails_before_injection ... ok",
+    "test vertical_runtime::release_height_agl_and_asl_share_the_same_nonzero_terrain_transform ... ok",
+    "test vertical_runtime::release_height_ranges_preserve_declared_reference_and_ordering ... ok",
+    "test vertical_runtime::release_height_reference_is_never_inferred ... ok",
+    "test vertical_runtime::runtime_view_exposes_column_local_geometry_without_interpolation ... ok",
+    "test vertical_runtime::runtime_view_fails_closed_on_out_of_bounds_access ... ok",
+    "test vertical_runtime::runtime_view_preserves_normalized_motion_staggering_for_interpolation ... ok",
+    "test vertical_sampling::interface_vertical_motion_covers_both_orderings_and_level_counts ... ok",
+    "test vertical_sampling::interface_vertical_motion_fails_closed_outside_frozen_geometry ... ok",
+    "test vertical_sampling::interface_vertical_motion_matches_issue_80_oracle_and_writes_report ... ok",
+    "test vertical_sampling::vertical_model_level_report_covers_real_runtime_view ... ok",
+    "test vertical_sampling::vertical_sampling_covers_both_orderings_without_fixed_level_counts ... ok",
+    "test vertical_sampling::vertical_sampling_fails_closed_on_unsupported_states ... ok",
+    "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.10s"
+   ],
+   "reports": []
+  },
+  "integration-vertical": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --test integration vertical -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 129.6,
+   "tests": {
+    "passed": 14,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/integration-vertical.log",
+    "sha256": "06c456fb6b7a0d783d0701cbb631682f97ebc2d1a987d3b2ce2c3dabafbe5221",
+    "bytes": 2637
+   },
+   "output_tail": [
+    "test vertical_runtime::eta_dot_synthetic_fixture_exercises_validated_preprocessing_contract ... ok",
+    "test vertical_runtime::release_asl_below_local_terrain_fails_before_injection ... ok",
+    "test vertical_runtime::release_height_agl_and_asl_share_the_same_nonzero_terrain_transform ... ok",
+    "test vertical_runtime::release_height_ranges_preserve_declared_reference_and_ordering ... ok",
+    "test vertical_runtime::release_height_reference_is_never_inferred ... ok",
+    "test vertical_runtime::runtime_view_exposes_column_local_geometry_without_interpolation ... ok",
+    "test vertical_runtime::runtime_view_fails_closed_on_out_of_bounds_access ... ok",
+    "test vertical_runtime::runtime_view_preserves_normalized_motion_staggering_for_interpolation ... ok",
+    "test vertical_sampling::interface_vertical_motion_covers_both_orderings_and_level_counts ... ok",
+    "test vertical_sampling::interface_vertical_motion_fails_closed_outside_frozen_geometry ... ok",
+    "test vertical_sampling::interface_vertical_motion_matches_issue_80_oracle_and_writes_report ... ok",
+    "test vertical_sampling::vertical_model_level_report_covers_real_runtime_view ... ok",
+    "test vertical_sampling::vertical_sampling_covers_both_orderings_without_fixed_level_counts ... ok",
+    "test vertical_sampling::vertical_sampling_fails_closed_on_unsupported_states ... ok",
+    "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.07s"
+   ],
+   "reports": []
+  },
+  "lib-precipitation-temporal": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::precipitation_temporal::tests::test_precipitation_temporal_original_arithmetic_and_fatal_status -- --exact --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 2.0,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/lib-precipitation-temporal.log",
+    "sha256": "75e5a38b1cdf653ed8e8ccf199d4c4a5501bbf530cace94f3b2d7433e89798a5",
+    "bytes": 1870
+   },
+   "output_tail": [
+    "test gpu::precipitation_temporal::tests::test_precipitation_temporal_original_arithmetic_and_fatal_status ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 552 filtered out; finished in 1.08s"
+   ],
+   "reports": []
+  },
+  "lib-resident": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --lib gpu::meteorology::resident::tests -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 3.0,
+   "tests": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/lib-resident.log",
+    "sha256": "45f4a60603f3b4f1718856b3a9e141c7a0fa0651ea177ee410588d028b9be895",
+    "bytes": 1992
+   },
+   "output_tail": [
+    "test gpu::meteorology::resident::tests::test_resident_aggregate_limit_preserves_per_plane_canonical_sampling ... ok",
+    "test gpu::meteorology::resident::tests::test_resident_nonfinite_source_corner_fails_on_device_without_mutation ... ok",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 551 filtered out; finished in 1.90s"
+   ],
+   "reports": []
+  },
+  "lib-vertical-host": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --lib -- meteorology::vertical_sampling meteorology::vertical::eta_dot::tests gpu::meteorology::shared_w::tests --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 1.0,
+   "tests": {
+    "passed": 18,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/lib-vertical-host.log",
+    "sha256": "c4ced0c8dc947d6c243dcca21b421cfd287fd0ab800bd1bf0c611474c0601327",
+    "bytes": 3663
+   },
+   "output_tail": [
+    "test gpu::meteorology::shared_w::tests::test_prepared_w_descriptor_preserves_horizontal_shape_and_replaces_z ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_full_l137_matches_frozen_original_for_both_array_orderings ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_output_composes_with_flexpart_geometry_consumers ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_invalid_layer_thickness_and_surface_anchor ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_negative_local_top_pressure ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_canonical_semantics_fail_closed ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_finite_inputs_and_bad_coefficients_fail_closed ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_hybrid_coordinates_fail_closed ... ok",
+    "test meteorology::vertical::eta_dot::tests::eta_dot_transform_matches_pinned_calc_etadot_formula_hand_check ... ok",
+    "test meteorology::vertical_sampling::tests::ambiguous_reference_and_bad_shapes_fail_closed ... ok",
+    "test meteorology::vertical_sampling::tests::asl_requests_resolve_through_local_terrain ... ok",
+    "test meteorology::vertical_sampling::tests::center_linear_profile_reproduces_hand_computed_values ... ok",
+    "test meteorology::vertical_sampling::tests::center_vertical_motion_is_sourced_from_runtime_transform ... ok",
+    "test meteorology::vertical_sampling::tests::interface_vertical_motion_matches_frozen_issue_80_production_oracle ... ok",
+    "test meteorology::vertical_sampling::tests::malformed_physical_column_fails_closed ... ok",
+    "test meteorology::vertical_sampling::tests::model_level_primitive_matches_flexpart_oracle ... ok",
+    "test meteorology::vertical_sampling::tests::real_era5_temperature_column_matches_flexpart_oracle ... ok",
+    "test meteorology::vertical_sampling::tests::unsupported_geometric_interface_motion_fails_closed ... ok",
+    "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 535 filtered out; finished in 0.03s"
+   ],
+   "reports": []
+  },
+  "m1-reference-controls": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python -m unittest discover -s scripts/corpus -p test_m1_reference_11_2.py",
+   "exit_code": 0,
+   "seconds": 12.7,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/m1-reference-controls.log",
+    "sha256": "d0c4dc670cc0edd20ffa58349af854c6fab4625e99eb67140973e046bbde7492",
+    "bytes": 112
+   },
+   "output_tail": [
+    "Ran 9 tests in 7.890s",
+    "OK"
+   ],
+   "reports": []
+  },
+  "met-a-controls": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python scripts/interpolation/test_met_a_11_2.py",
+   "exit_code": 0,
+   "seconds": 7.2,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/met-a-controls.log",
+    "sha256": "96740ebce3b114050e7116c6a321fd1dc8fd764d0a52d3d47d66f0ef71946dd1",
+    "bytes": 117
+   },
+   "output_tail": [
+    "Ran 13 tests in 5.099s",
+    "OK"
+   ],
+   "reports": []
+  },
+  "met-a-integrity": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python scripts/interpolation/check_met_a_11_2.py",
+   "exit_code": 0,
+   "seconds": 3.3,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/met-a-integrity.log",
+    "sha256": "518090f01348e7d2d10268357ac6630b679856edab90a6da2a5b67cad5cef8fb",
+    "bytes": 29
+   },
+   "output_tail": [
+    "321-A 11.2 references: PASS"
+   ],
+   "reports": []
+  },
+  "meteorology-composition-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test meteorology_composition -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 4.8,
+   "tests": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs.log",
+    "sha256": "9728ee18fe3b3944634cea168d9cf60ca6e555001b05b0c4c99420af1c612376",
+    "bytes": 1284
+   },
+   "output_tail": [
+    "test test_meteorology_216_admitted_intervals_sample_positive_zero ... ok",
+    "test test_meteorology_composition_rejects_incompatible_inputs ... ok",
+    "test test_meteorology_encode_surface_has_no_host_completion ... ok",
+    "test test_meteorology_field_specific_composition_device_handoff ... ok",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.51s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/center-w-handoff.json",
+     "sha256": "bb2c306625be700a603d393848715c9eb97136c1f6202c14e8d26803b78127b0",
+     "bytes": 4695
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/center-w-inputs.json",
+     "sha256": "6aa27e1b99e607d68526b4b590d8313d698ff44d7037554c1c979b7945aa19cd",
+     "bytes": 9572
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/center-w-source-0.json",
+     "sha256": "7d53b2a493780122a25dda99279f2ac6ef0a187add9ef383174321753826ee7f",
+     "bytes": 3424
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/center-w-source-1.json",
+     "sha256": "1c9f7aeac9b196d3d89d49d0e3abc7e3765431af628ad2500689ea5c26e11c33",
+     "bytes": 3441
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/center-w.json",
+     "sha256": "78d061214051c2e2c2b1f90c44ce143ed6f470e6f9b33c11fd6aee59014c5dc7",
+     "bytes": 8332
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/instantaneous-surface-handoff.json",
+     "sha256": "db2079c50045e16b6baba668a0653af339d6da0480e2edeff0ac429d8167cdbb",
+     "bytes": 1355
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/instantaneous-surface-inputs.json",
+     "sha256": "486b66f402f6f174d7873145f841e93f9526ad3595994ce6cce36645d3fb7e3c",
+     "bytes": 12615
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/instantaneous-surface-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/instantaneous-surface-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/instantaneous-surface-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/instantaneous-surface.json",
+     "sha256": "529892a1de3ebfa667580d1088f27185324dca09dd34fb9905c2459c2c465d98",
+     "bytes": 3266
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interface-w-handoff.json",
+     "sha256": "9291c53f94c878cc84f80b4daffe54d75d9744525288874b8b9883b4af594e77",
+     "bytes": 4899
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interface-w-inputs.json",
+     "sha256": "768233ea9edd7c11b52d6d5836f7819c9110e74206586b0686cb08d5062daff2",
+     "bytes": 9630
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interface-w-source-0.json",
+     "sha256": "63b001444acef16efa2a1f0ab74c2d5524891d154e91fee58003d30e33f65cfa",
+     "bytes": 3451
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interface-w-source-1.json",
+     "sha256": "08ea738370d9d004fb377793c37e810f08e1dcb746e253ae3fbed8a6d38f0325",
+     "bytes": 3469
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interface-w.json",
+     "sha256": "5133bd42bc3d009d2b3e98fa03fee024000bc86755359c2a4e5cf8054cce694b",
+     "bytes": 7804
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-delta-amount-handoff.json",
+     "sha256": "57ed4d3036334bf31de2aa98ef03fd56cd7bd8ef80d5a1f8e7b80c819a2014d2",
+     "bytes": 1597
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-delta-amount-inputs.json",
+     "sha256": "96d390e9c4e73a27e9a806dfe17e5bbce595283c899c37e4205a336b9b39dee0",
+     "bytes": 14224
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-delta-amount-source-0.json",
+     "sha256": "1e92f4ce2ca5e81d04a0fdc59fd68f77d7274315248d03e1f86b521c707c7d45",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-delta-amount-source-1.json",
+     "sha256": "af0d4248aa0dcbe94e3c9c3f38c184808b135fd60717ed710a05662614ac368d",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-delta-amount-source-2.json",
+     "sha256": "af25278aeec3bdfebcfa9c2a6fd6972d8f42ab40669467c302893cd22a907c2a",
+     "bytes": 4670
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-delta-amount.json",
+     "sha256": "30e9e8f14e1f179fdd451190b96dd4df8acdd0624a654c4dd79dc3ed5eaabc4a",
+     "bytes": 3426
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-leading-rate-handoff.json",
+     "sha256": "0b41a0e041922b8d83f03a55e8d5caa2dfbeb40d57174ad56731b55fa9c99b76",
+     "bytes": 1602
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-leading-rate-inputs.json",
+     "sha256": "1215ba289f89c99b849c72aa311f538b836d5f9a7c8ac8f824e639234ea07234",
+     "bytes": 14239
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-leading-rate-source-0.json",
+     "sha256": "1e92f4ce2ca5e81d04a0fdc59fd68f77d7274315248d03e1f86b521c707c7d45",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-leading-rate-source-1.json",
+     "sha256": "af0d4248aa0dcbe94e3c9c3f38c184808b135fd60717ed710a05662614ac368d",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-leading-rate-source-2.json",
+     "sha256": "af25278aeec3bdfebcfa9c2a6fd6972d8f42ab40669467c302893cd22a907c2a",
+     "bytes": 4670
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-leading-rate.json",
+     "sha256": "7d206f66612c71984ce33fed14a058d2d4abbdc30acb298999f673a7a2dd33fc",
+     "bytes": 3435
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-mean-flux-handoff.json",
+     "sha256": "70fc34414484aec95a9f8ec0b419499f83aad9ee6f40a6291df9cb901899deab",
+     "bytes": 877
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-mean-flux-inputs.json",
+     "sha256": "ef56d6a30c4b77bf38e02d0a680b82408227624dea817facd2b67dc4c83ed8a9",
+     "bytes": 4808
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-mean-flux-source-0.json",
+     "sha256": "04dcd154ab5d823963573302cfc2dd85d15f2f7c75ca4c2a19453525bd6c89b1",
+     "bytes": 4646
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-mean-flux.json",
+     "sha256": "5004514f5572e6bfebba35c6fee7b9f1a07aad00e6d8d064a61cabb41f83ba6d",
+     "bytes": 2185
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-reset-si-rate-handoff.json",
+     "sha256": "b74e20c2e781050249ef5cea6682b7ec37f61e7b3043330288ee6e12ffbd1397",
+     "bytes": 1609
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-reset-si-rate-inputs.json",
+     "sha256": "3b893060189c9ec7ca31c7a727c209317aeb264847ead6dd2a3ce2b713c7924d",
+     "bytes": 14226
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-reset-si-rate-source-0.json",
+     "sha256": "1e92f4ce2ca5e81d04a0fdc59fd68f77d7274315248d03e1f86b521c707c7d45",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-reset-si-rate-source-1.json",
+     "sha256": "af0d4248aa0dcbe94e3c9c3f38c184808b135fd60717ed710a05662614ac368d",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-reset-si-rate-source-2.json",
+     "sha256": "af25278aeec3bdfebcfa9c2a6fd6972d8f42ab40669467c302893cd22a907c2a",
+     "bytes": 4670
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-reset-si-rate.json",
+     "sha256": "3462e4e97ef9396932c32e784ff3939d26defcbf7ec536f56b1ad1e1bee36ecb",
+     "bytes": 3475
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-total-handoff.json",
+     "sha256": "ef4283980190692af930b5e5fe006bb83af60e6e307c3611b2a1103daa192246",
+     "bytes": 882
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-total-inputs.json",
+     "sha256": "bf2ecca6cfef57b81c8bc8897a0cb8643da4c3ce8085efde8b908657359af6db",
+     "bytes": 4813
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-total-source-0.json",
+     "sha256": "5372537fdad769892b4cd8817afe6a39236a316e46ec5e74432aec49fc904cf9",
+     "bytes": 4650
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/interval-total.json",
+     "sha256": "720ecd58b666948becde180b3c0ef11223704a708852fa9aaf0722eb175b2439",
+     "bytes": 2186
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-above-domain-handoff.json",
+     "sha256": "1533cb4d930e87ff12ad08c42e83a918197040c5b50613bcd97ea48e111b435b",
+     "bytes": 3801
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-above-domain-inputs.json",
+     "sha256": "9b0a54aefe3e4751c91e627cad23195a070c0fe2374c053a2d9899ea5a3627ab",
+     "bytes": 13523
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-above-domain-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-above-domain-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-above-domain.json",
+     "sha256": "b05771e4af804a4b1c4951f7accec55bb46571e5e7fb30418894822996c7728c",
+     "bytes": 7235
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-agl-handoff.json",
+     "sha256": "aa63edbf2016b1fd5051589fffc5192818259bb9035c9d5f7497475e840506a8",
+     "bytes": 3828
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-agl-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-agl-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-agl-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-agl.json",
+     "sha256": "85c1e3345381bfcb9a3f2d51ed4fd42b45fb38e8c637c0112c4e58ab91ff2c0d",
+     "bytes": 7298
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-asl-handoff.json",
+     "sha256": "11df986d2f45544771547caaad857a4fa7c5dd0405c0d0cd579286490e857303",
+     "bytes": 3830
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-asl-inputs.json",
+     "sha256": "8bf6c9600128290a6ef11862b1c60f5493249ebfba98e99d0aee31d69076a819",
+     "bytes": 13552
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-asl-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-asl-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-asl.json",
+     "sha256": "c264a8f91be4a5d9904afd4e1942f26e497730006b2c4528f763916ba3fe3815",
+     "bytes": 7300
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-below-domain-handoff.json",
+     "sha256": "aa602bdb47931f95f56e25b78088ddb8c3c2654a029ba8de4cd1e5930aa16dd3",
+     "bytes": 3792
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-below-domain-inputs.json",
+     "sha256": "24ca9ae5910d3125e2ec03a764beb407d7e1f52dc587ebe920a3d9bf3ff09594",
+     "bytes": 13514
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-below-domain-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-below-domain-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-below-domain.json",
+     "sha256": "7911d5de46fe337e9792e18a3c52720a427d6e87a9e37a80b98299244b67d47d",
+     "bytes": 7226
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-northward-wind-handoff.json",
+     "sha256": "107ade9207288db56df2558a57b7efce509575b8e16b5329e5f9a8fbc12188fa",
+     "bytes": 3829
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-northward-wind-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-northward-wind-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-northward-wind-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-northward-wind.json",
+     "sha256": "678f227b92ab5d29e87ec97b7839c67e9725409bec4c2fd448aee021f5f2b96d",
+     "bytes": 7312
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-specific-humidity-handoff.json",
+     "sha256": "642bad8698ad4b5bf8b2193c56eb61b9df76111c4fbbb81da4456fe8ab69634a",
+     "bytes": 3839
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-specific-humidity-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-specific-humidity-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-specific-humidity-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-specific-humidity.json",
+     "sha256": "4a7ae8def4d39ecd5e282c3fd78d7d2637114eb3608f4c381332883c98a487a0",
+     "bytes": 7308
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-temperature-handoff.json",
+     "sha256": "8f81a73763cb6521de1161366f622f567dd136768c016dc2cbcf676dc9818945",
+     "bytes": 3819
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-temperature-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-temperature-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-temperature-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/model-temperature.json",
+     "sha256": "4ce80be27d6ee4a95d238bdb48c2f967f55be6a8ea9b7494ec1c7ad6fe76abed",
+     "bytes": 7252
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/report.json",
+     "sha256": "3cc0aa1ab77d7250590c117503642945aac91b97f43e024531045f7ef5deda60",
+     "bytes": 117888
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-class-handoff.json",
+     "sha256": "40a0f2ef45fbb2eec3c3971ba6dba366e85abb6b2b6448e06d5f0878bbf1708d",
+     "bytes": 790
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-class-inputs.json",
+     "sha256": "b72081817538e7020d6b59d0459a9cd111db3f1797c0ee4a284cf33734034e4c",
+     "bytes": 5265
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-class-source-0.json",
+     "sha256": "9ccc966acc83947f4355aead521e228d589a5e1d8325b31219ba7578e984d2e5",
+     "bytes": 5163
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-class.json",
+     "sha256": "f6550b92aa0a0cda2d461aa6b842707364e871fa4ed1cf2146eb35f9fe63159f",
+     "bytes": 4640
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-scalar-handoff.json",
+     "sha256": "ac628ba118345d1ca6259ec10c09c4a090485aa83f0fddbc74f4665e6e2d69f4",
+     "bytes": 778
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-scalar-inputs.json",
+     "sha256": "b72081817538e7020d6b59d0459a9cd111db3f1797c0ee4a284cf33734034e4c",
+     "bytes": 5265
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-scalar-source-0.json",
+     "sha256": "9ccc966acc83947f4355aead521e228d589a5e1d8325b31219ba7578e984d2e5",
+     "bytes": 5163
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/static-scalar.json",
+     "sha256": "01de7877482d05256a463fd9dc8ebd2d21972a24640f684d7bb6458ededd37c8",
+     "bytes": 2031
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-first-endpoint-handoff.json",
+     "sha256": "1a171ad38b38a5aa5b86b659fa0ee785cab75bdc2c1d28ece3d36d7a48234f6f",
+     "bytes": 1348
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-first-endpoint-inputs.json",
+     "sha256": "2c7cfe4598978f9bfff4d06c0e75f2da2f29e4b9899f0329b955e07dfb49abf8",
+     "bytes": 12612
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-first-endpoint-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-first-endpoint-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-first-endpoint-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-first-endpoint.json",
+     "sha256": "1a65dca1cafdb40aea4bce01c9f905fe1a42f39b3a953386fc576d779e1c327e",
+     "bytes": 3260
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-last-endpoint-handoff.json",
+     "sha256": "4030398246d86b41c70e08421fe2e1c0f17da8e92f44577d82a948c7607e8449",
+     "bytes": 1356
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-last-endpoint-inputs.json",
+     "sha256": "8ad559498a9dd49065ac3f777196c76f8e097bac18bab0d7f3a51f381d5577c7",
+     "bytes": 12615
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-last-endpoint-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-last-endpoint-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-last-endpoint-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-last-endpoint.json",
+     "sha256": "1b3e41e3dbc267cd2996962672fa7069e3c71ec2bebc4bd4aa14bced99ae1dec",
+     "bytes": 3267
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-later-bracket-handoff.json",
+     "sha256": "13dd15c6c2192c13ad5b634345090617f6bd5e1e9bb6aa6bf09743528ddafd3f",
+     "bytes": 1361
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-later-bracket-inputs.json",
+     "sha256": "14713f6d1d193e6eb13de2c3ca10261091bf8f2f56e392a2f99278a7d17c1488",
+     "bytes": 12615
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-later-bracket-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-later-bracket-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-later-bracket-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition-11.2-inputs/surface-later-bracket.json",
+     "sha256": "6e2949b946ee8881e4f841b2eace9a552aec2066bf74dc5b34db64fbc036f538",
+     "bytes": 3272
+    }
+   ]
+  },
+  "meteorology-composition": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test meteorology_composition -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 5.2,
+   "tests": {
+    "passed": 4,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/meteorology-composition.log",
+    "sha256": "81573b1763a29928723b572d81dbc82aafce3c07c7bc0deb3a5494d198e7ed27",
+    "bytes": 1284
+   },
+   "output_tail": [
+    "test test_meteorology_216_admitted_intervals_sample_positive_zero ... ok",
+    "test test_meteorology_composition_rejects_incompatible_inputs ... ok",
+    "test test_meteorology_encode_surface_has_no_host_completion ... ok",
+    "test test_meteorology_field_specific_composition_device_handoff ... ok",
+    "test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.82s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/center-w-handoff.json",
+     "sha256": "bb2c306625be700a603d393848715c9eb97136c1f6202c14e8d26803b78127b0",
+     "bytes": 4695
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/center-w-inputs.json",
+     "sha256": "6aa27e1b99e607d68526b4b590d8313d698ff44d7037554c1c979b7945aa19cd",
+     "bytes": 9572
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/center-w-source-0.json",
+     "sha256": "7d53b2a493780122a25dda99279f2ac6ef0a187add9ef383174321753826ee7f",
+     "bytes": 3424
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/center-w-source-1.json",
+     "sha256": "1c9f7aeac9b196d3d89d49d0e3abc7e3765431af628ad2500689ea5c26e11c33",
+     "bytes": 3441
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/center-w.json",
+     "sha256": "78d061214051c2e2c2b1f90c44ce143ed6f470e6f9b33c11fd6aee59014c5dc7",
+     "bytes": 8332
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/instantaneous-surface-handoff.json",
+     "sha256": "db2079c50045e16b6baba668a0653af339d6da0480e2edeff0ac429d8167cdbb",
+     "bytes": 1355
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/instantaneous-surface-inputs.json",
+     "sha256": "486b66f402f6f174d7873145f841e93f9526ad3595994ce6cce36645d3fb7e3c",
+     "bytes": 12615
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/instantaneous-surface-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/instantaneous-surface-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/instantaneous-surface-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/instantaneous-surface.json",
+     "sha256": "529892a1de3ebfa667580d1088f27185324dca09dd34fb9905c2459c2c465d98",
+     "bytes": 3266
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interface-w-handoff.json",
+     "sha256": "9291c53f94c878cc84f80b4daffe54d75d9744525288874b8b9883b4af594e77",
+     "bytes": 4899
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interface-w-inputs.json",
+     "sha256": "768233ea9edd7c11b52d6d5836f7819c9110e74206586b0686cb08d5062daff2",
+     "bytes": 9630
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interface-w-source-0.json",
+     "sha256": "63b001444acef16efa2a1f0ab74c2d5524891d154e91fee58003d30e33f65cfa",
+     "bytes": 3451
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interface-w-source-1.json",
+     "sha256": "08ea738370d9d004fb377793c37e810f08e1dcb746e253ae3fbed8a6d38f0325",
+     "bytes": 3469
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interface-w.json",
+     "sha256": "5133bd42bc3d009d2b3e98fa03fee024000bc86755359c2a4e5cf8054cce694b",
+     "bytes": 7804
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-delta-amount-handoff.json",
+     "sha256": "57ed4d3036334bf31de2aa98ef03fd56cd7bd8ef80d5a1f8e7b80c819a2014d2",
+     "bytes": 1597
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-delta-amount-inputs.json",
+     "sha256": "96d390e9c4e73a27e9a806dfe17e5bbce595283c899c37e4205a336b9b39dee0",
+     "bytes": 14224
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-delta-amount-source-0.json",
+     "sha256": "1e92f4ce2ca5e81d04a0fdc59fd68f77d7274315248d03e1f86b521c707c7d45",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-delta-amount-source-1.json",
+     "sha256": "af0d4248aa0dcbe94e3c9c3f38c184808b135fd60717ed710a05662614ac368d",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-delta-amount-source-2.json",
+     "sha256": "af25278aeec3bdfebcfa9c2a6fd6972d8f42ab40669467c302893cd22a907c2a",
+     "bytes": 4670
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-delta-amount.json",
+     "sha256": "30e9e8f14e1f179fdd451190b96dd4df8acdd0624a654c4dd79dc3ed5eaabc4a",
+     "bytes": 3426
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-leading-rate-handoff.json",
+     "sha256": "0b41a0e041922b8d83f03a55e8d5caa2dfbeb40d57174ad56731b55fa9c99b76",
+     "bytes": 1602
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-leading-rate-inputs.json",
+     "sha256": "1215ba289f89c99b849c72aa311f538b836d5f9a7c8ac8f824e639234ea07234",
+     "bytes": 14239
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-leading-rate-source-0.json",
+     "sha256": "1e92f4ce2ca5e81d04a0fdc59fd68f77d7274315248d03e1f86b521c707c7d45",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-leading-rate-source-1.json",
+     "sha256": "af0d4248aa0dcbe94e3c9c3f38c184808b135fd60717ed710a05662614ac368d",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-leading-rate-source-2.json",
+     "sha256": "af25278aeec3bdfebcfa9c2a6fd6972d8f42ab40669467c302893cd22a907c2a",
+     "bytes": 4670
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-leading-rate.json",
+     "sha256": "7d206f66612c71984ce33fed14a058d2d4abbdc30acb298999f673a7a2dd33fc",
+     "bytes": 3435
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-mean-flux-handoff.json",
+     "sha256": "70fc34414484aec95a9f8ec0b419499f83aad9ee6f40a6291df9cb901899deab",
+     "bytes": 877
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-mean-flux-inputs.json",
+     "sha256": "ef56d6a30c4b77bf38e02d0a680b82408227624dea817facd2b67dc4c83ed8a9",
+     "bytes": 4808
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-mean-flux-source-0.json",
+     "sha256": "04dcd154ab5d823963573302cfc2dd85d15f2f7c75ca4c2a19453525bd6c89b1",
+     "bytes": 4646
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-mean-flux.json",
+     "sha256": "5004514f5572e6bfebba35c6fee7b9f1a07aad00e6d8d064a61cabb41f83ba6d",
+     "bytes": 2185
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-reset-si-rate-handoff.json",
+     "sha256": "b74e20c2e781050249ef5cea6682b7ec37f61e7b3043330288ee6e12ffbd1397",
+     "bytes": 1609
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-reset-si-rate-inputs.json",
+     "sha256": "3b893060189c9ec7ca31c7a727c209317aeb264847ead6dd2a3ce2b713c7924d",
+     "bytes": 14226
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-reset-si-rate-source-0.json",
+     "sha256": "1e92f4ce2ca5e81d04a0fdc59fd68f77d7274315248d03e1f86b521c707c7d45",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-reset-si-rate-source-1.json",
+     "sha256": "af0d4248aa0dcbe94e3c9c3f38c184808b135fd60717ed710a05662614ac368d",
+     "bytes": 4680
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-reset-si-rate-source-2.json",
+     "sha256": "af25278aeec3bdfebcfa9c2a6fd6972d8f42ab40669467c302893cd22a907c2a",
+     "bytes": 4670
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-reset-si-rate.json",
+     "sha256": "3462e4e97ef9396932c32e784ff3939d26defcbf7ec536f56b1ad1e1bee36ecb",
+     "bytes": 3475
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-total-handoff.json",
+     "sha256": "ef4283980190692af930b5e5fe006bb83af60e6e307c3611b2a1103daa192246",
+     "bytes": 882
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-total-inputs.json",
+     "sha256": "bf2ecca6cfef57b81c8bc8897a0cb8643da4c3ce8085efde8b908657359af6db",
+     "bytes": 4813
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-total-source-0.json",
+     "sha256": "5372537fdad769892b4cd8817afe6a39236a316e46ec5e74432aec49fc904cf9",
+     "bytes": 4650
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/interval-total.json",
+     "sha256": "720ecd58b666948becde180b3c0ef11223704a708852fa9aaf0722eb175b2439",
+     "bytes": 2186
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-above-domain-handoff.json",
+     "sha256": "1533cb4d930e87ff12ad08c42e83a918197040c5b50613bcd97ea48e111b435b",
+     "bytes": 3801
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-above-domain-inputs.json",
+     "sha256": "9b0a54aefe3e4751c91e627cad23195a070c0fe2374c053a2d9899ea5a3627ab",
+     "bytes": 13523
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-above-domain-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-above-domain-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-above-domain.json",
+     "sha256": "b05771e4af804a4b1c4951f7accec55bb46571e5e7fb30418894822996c7728c",
+     "bytes": 7235
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-agl-handoff.json",
+     "sha256": "aa63edbf2016b1fd5051589fffc5192818259bb9035c9d5f7497475e840506a8",
+     "bytes": 3828
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-agl-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-agl-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-agl-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-agl.json",
+     "sha256": "85c1e3345381bfcb9a3f2d51ed4fd42b45fb38e8c637c0112c4e58ab91ff2c0d",
+     "bytes": 7298
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-asl-handoff.json",
+     "sha256": "11df986d2f45544771547caaad857a4fa7c5dd0405c0d0cd579286490e857303",
+     "bytes": 3830
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-asl-inputs.json",
+     "sha256": "8bf6c9600128290a6ef11862b1c60f5493249ebfba98e99d0aee31d69076a819",
+     "bytes": 13552
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-asl-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-asl-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-asl.json",
+     "sha256": "c264a8f91be4a5d9904afd4e1942f26e497730006b2c4528f763916ba3fe3815",
+     "bytes": 7300
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-below-domain-handoff.json",
+     "sha256": "aa602bdb47931f95f56e25b78088ddb8c3c2654a029ba8de4cd1e5930aa16dd3",
+     "bytes": 3792
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-below-domain-inputs.json",
+     "sha256": "24ca9ae5910d3125e2ec03a764beb407d7e1f52dc587ebe920a3d9bf3ff09594",
+     "bytes": 13514
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-below-domain-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-below-domain-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-below-domain.json",
+     "sha256": "7911d5de46fe337e9792e18a3c52720a427d6e87a9e37a80b98299244b67d47d",
+     "bytes": 7226
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-northward-wind-handoff.json",
+     "sha256": "107ade9207288db56df2558a57b7efce509575b8e16b5329e5f9a8fbc12188fa",
+     "bytes": 3829
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-northward-wind-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-northward-wind-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-northward-wind-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-northward-wind.json",
+     "sha256": "678f227b92ab5d29e87ec97b7839c67e9725409bec4c2fd448aee021f5f2b96d",
+     "bytes": 7312
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-specific-humidity-handoff.json",
+     "sha256": "642bad8698ad4b5bf8b2193c56eb61b9df76111c4fbbb81da4456fe8ab69634a",
+     "bytes": 3839
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-specific-humidity-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-specific-humidity-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-specific-humidity-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-specific-humidity.json",
+     "sha256": "4a7ae8def4d39ecd5e282c3fd78d7d2637114eb3608f4c381332883c98a487a0",
+     "bytes": 7308
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-temperature-handoff.json",
+     "sha256": "8f81a73763cb6521de1161366f622f567dd136768c016dc2cbcf676dc9818945",
+     "bytes": 3819
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-temperature-inputs.json",
+     "sha256": "e39f661d5aeacf9e80c7660adf205fc46cecec458594e228836094571b186952",
+     "bytes": 13550
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-temperature-source-0.json",
+     "sha256": "de13ada322e95ba90c9aa7234b0103fcd41b77c2745634352cc82944425840d9",
+     "bytes": 5409
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-temperature-source-1.json",
+     "sha256": "09bb498288760bfda88e5f120d883c86ffac00dc461c4f67146fbdf63561ede6",
+     "bytes": 5433
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/model-temperature.json",
+     "sha256": "4ce80be27d6ee4a95d238bdb48c2f967f55be6a8ea9b7494ec1c7ad6fe76abed",
+     "bytes": 7252
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/report.json",
+     "sha256": "3cc0aa1ab77d7250590c117503642945aac91b97f43e024531045f7ef5deda60",
+     "bytes": 117888
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-class-handoff.json",
+     "sha256": "40a0f2ef45fbb2eec3c3971ba6dba366e85abb6b2b6448e06d5f0878bbf1708d",
+     "bytes": 790
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-class-inputs.json",
+     "sha256": "b72081817538e7020d6b59d0459a9cd111db3f1797c0ee4a284cf33734034e4c",
+     "bytes": 5265
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-class-source-0.json",
+     "sha256": "9ccc966acc83947f4355aead521e228d589a5e1d8325b31219ba7578e984d2e5",
+     "bytes": 5163
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-class.json",
+     "sha256": "f6550b92aa0a0cda2d461aa6b842707364e871fa4ed1cf2146eb35f9fe63159f",
+     "bytes": 4640
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-scalar-handoff.json",
+     "sha256": "ac628ba118345d1ca6259ec10c09c4a090485aa83f0fddbc74f4665e6e2d69f4",
+     "bytes": 778
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-scalar-inputs.json",
+     "sha256": "b72081817538e7020d6b59d0459a9cd111db3f1797c0ee4a284cf33734034e4c",
+     "bytes": 5265
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-scalar-source-0.json",
+     "sha256": "9ccc966acc83947f4355aead521e228d589a5e1d8325b31219ba7578e984d2e5",
+     "bytes": 5163
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/static-scalar.json",
+     "sha256": "01de7877482d05256a463fd9dc8ebd2d21972a24640f684d7bb6458ededd37c8",
+     "bytes": 2031
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-first-endpoint-handoff.json",
+     "sha256": "1a171ad38b38a5aa5b86b659fa0ee785cab75bdc2c1d28ece3d36d7a48234f6f",
+     "bytes": 1348
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-first-endpoint-inputs.json",
+     "sha256": "2c7cfe4598978f9bfff4d06c0e75f2da2f29e4b9899f0329b955e07dfb49abf8",
+     "bytes": 12612
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-first-endpoint-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-first-endpoint-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-first-endpoint-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-first-endpoint.json",
+     "sha256": "1a65dca1cafdb40aea4bce01c9f905fe1a42f39b3a953386fc576d779e1c327e",
+     "bytes": 3260
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-last-endpoint-handoff.json",
+     "sha256": "4030398246d86b41c70e08421fe2e1c0f17da8e92f44577d82a948c7607e8449",
+     "bytes": 1356
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-last-endpoint-inputs.json",
+     "sha256": "8ad559498a9dd49065ac3f777196c76f8e097bac18bab0d7f3a51f381d5577c7",
+     "bytes": 12615
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-last-endpoint-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-last-endpoint-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-last-endpoint-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-last-endpoint.json",
+     "sha256": "1b3e41e3dbc267cd2996962672fa7069e3c71ec2bebc4bd4aa14bced99ae1dec",
+     "bytes": 3267
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-later-bracket-handoff.json",
+     "sha256": "13dd15c6c2192c13ad5b634345090617f6bd5e1e9bb6aa6bf09743528ddafd3f",
+     "bytes": 1361
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-later-bracket-inputs.json",
+     "sha256": "14713f6d1d193e6eb13de2c3ca10261091bf8f2f56e392a2f99278a7d17c1488",
+     "bytes": 12615
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-later-bracket-source-0.json",
+     "sha256": "b754e48109ac6d39fbf6a916e63a67bbd2ac3dabcf09550a6221d74ea7d1f8de",
+     "bytes": 4140
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-later-bracket-source-1.json",
+     "sha256": "3a85f361052c3905cd22478f0282e1fa558e9c6ebe06905be90ebeb1cc76e3a2",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-later-bracket-source-2.json",
+     "sha256": "86d9fae6de0b624faead1e09e952b23ebff7d9856dc5b1e1837fa5b494da657b",
+     "bytes": 4158
+    },
+    {
+     "retained_path": "target/issue-384/runs/meteorology-composition/surface-later-bracket.json",
+     "sha256": "6e2949b946ee8881e4f841b2eace9a552aec2066bf74dc5b34db64fbc036f538",
+     "bytes": 3272
+    }
+   ]
+  },
+  "meteorology-contract": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --test meteorology_contract -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 130.5,
+   "tests": {
+    "passed": 14,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/meteorology-contract.log",
+    "sha256": "8e395c661a222bc96128432f6a1797383547a242f1faa7e76463e1d7ade975af",
+    "bytes": 2152
+   },
+   "output_tail": [
+    "test canonical_serialized_bytes_are_preserved ... ok",
+    "test checked_in_real_data_fixture_validates_and_roundtrips ... ok",
+    "test checked_in_synthetic_fixture_validates_and_roundtrips ... ok",
+    "test exact_byte_fixture_identity_rejects_crlf_and_content_mutation ... ok",
+    "test real_data_fixture_provenance_metadata_is_present_and_consistent ... ok",
+    "test repository_policy_forces_lf_for_every_text_fixture_class ... ok",
+    "test terrain_following::test_terrain_following_bottom_first_columns_validate ... ok",
+    "test terrain_following::test_terrain_following_inconsistent_bindings_rejected ... ok",
+    "test terrain_following::test_terrain_following_invalid_columns_rejected ... ok",
+    "test terrain_following::test_terrain_following_invalid_coordinates_rejected ... ok",
+    "test terrain_following::test_terrain_following_invalid_volumes_rejected ... ok",
+    "test terrain_following::test_terrain_following_pinned_icon_columns_roundtrip_bit_identically ... ok",
+    "test terrain_following::test_terrain_following_wire_payload_requires_both_native_volumes ... ok",
+    "test test_meteorology_source_quantization_is_optional_validated_and_byte_stable ... ok",
+    "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.30s"
+   ],
+   "reports": []
+  },
+  "meteorology-resident-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test meteorology_resident -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 2.9,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/meteorology-resident-11.2-inputs.log",
+    "sha256": "d34984e591b825844e49ee357f5a3bd0abec68d1dfe0012a35f0aa424a3c2fba",
+    "bytes": 2231
+   },
+   "output_tail": [
+    "test test_resident_query_chain_device_status_and_per_lane_geometry ... #171 adapter GpuAdapterEvidence { name: \"NVIDIA GeForce MX150\", backend: \"vulkan\", device_type: \"discrete_gpu\", vendor_id: 4318, device_id: 7312, driver: \"NVIDIA\", driver_info: \"582.42\", adapter_class: HardwareGpu, software_fallback_requested: false }",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.92s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/meteorology-resident-11.2-inputs/report.json",
+     "sha256": "03e19a6a6eb8cdfc5ce2f8336cdba04d3c927995336f2088ec620ccb615ff1e6",
+     "bytes": 155130
+    }
+   ]
+  },
+  "meteorology-resident": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test meteorology_resident -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 3.0,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/meteorology-resident.log",
+    "sha256": "6240bda57325af05e73e915772c0bb305ef627a9813665501b44baec96a92e18",
+    "bytes": 2231
+   },
+   "output_tail": [
+    "test test_resident_query_chain_device_status_and_per_lane_geometry ... #171 adapter GpuAdapterEvidence { name: \"NVIDIA GeForce MX150\", backend: \"vulkan\", device_type: \"discrete_gpu\", vendor_id: 4318, device_id: 7312, driver: \"NVIDIA\", driver_info: \"582.42\", adapter_class: HardwareGpu, software_fallback_requested: false }",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.95s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/meteorology-resident/report.json",
+     "sha256": "03e19a6a6eb8cdfc5ce2f8336cdba04d3c927995336f2088ec620ccb615ff1e6",
+     "bytes": 155130
+    }
+   ]
+  },
+  "precipitation-members": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test precipitation_members_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 27.9,
+   "tests": {
+    "passed": 6,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/precipitation-members.log",
+    "sha256": "1d29719308b2c34758bedd03fbfe1c5e85c45c4e3fbf112b664bce23744076ea",
+    "bytes": 1450
+   },
+   "output_tail": [
+    "test test_precipitation_members_direct_branches_match_pinned_darain ... ok",
+    "test test_precipitation_members_fail_closed_matrix ... ok",
+    "test test_precipitation_members_genuine_darain_matches_pinned_oracle ... ok",
+    "test test_precipitation_members_genuine_input_equivalence_matches_deac_vals ... ok",
+    "test test_precipitation_members_genuine_production_replay_same_encoder ... ok",
+    "test test_precipitation_members_production_handoff_same_encoder ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.97s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/precipitation-members/direct-darain.json",
+     "sha256": "fbacaaac58d0a9e3b5774008dd51341d5da9dc1bd2ba4a98b2044838054bc70c",
+     "bytes": 15959
+    },
+    {
+     "retained_path": "target/issue-384/runs/precipitation-members/fail-closed.json",
+     "sha256": "f74815e9b1389c539a34a888ae2a9488003fd4b4314cf46818387a5a29dc09c2",
+     "bytes": 5590
+    },
+    {
+     "retained_path": "target/issue-384/runs/precipitation-members/genuine-darain.json",
+     "sha256": "393ca1bb84615674b06779da61ca953d7d4ce08b818371e16d3b0104d639c3c8",
+     "bytes": 60376
+    },
+    {
+     "retained_path": "target/issue-384/runs/precipitation-members/genuine-input-equivalence.json",
+     "sha256": "5cf6daba3aa39efdbdf8cd41f5f6f476db2bbd8fd4cfa019416e6ff8418524ab",
+     "bytes": 155976
+    },
+    {
+     "retained_path": "target/issue-384/runs/precipitation-members/genuine-production-replay-hardware_gpu.json",
+     "sha256": "23967d8757d0f7227962756ef925a4162939b271a8776171ffb21a8d6f30ba5f",
+     "bytes": 207873
+    },
+    {
+     "retained_path": "target/issue-384/runs/precipitation-members/production-handoff.json",
+     "sha256": "d9506d9c15a704122edfad18f968ef750838face6e5ee49eb038c4ac777375ca",
+     "bytes": 41950
+    }
+   ]
+  },
+  "recipe-input-identity": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python -c \"import json,subprocess as s; n=0\nfor d in ('contract-v2','contract-v2/vertical-column','w-production-oracle-v2'):\n  for p,b in json.load(open('fixtures/interpolation/'+d+'/recipe.json'))['inputs'].items():\n    if '/synthetic-' in p: assert s.check_output(['git','hash-object',p],text=True).strip()==b,p; n+=1\nassert n==6; print('OK recorded 11.2 recipe inputs equal the working bytes:',n)\" ",
+   "exit_code": 0,
+   "seconds": 2.3,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/recipe-input-identity.log",
+    "sha256": "a1c76332bd1e58135d3371440a715c2747287b0882cf581e2f8356b5803d38e5",
+    "bytes": 59
+   },
+   "output_tail": [
+    "OK recorded 11.2 recipe inputs equal the working bytes: 6"
+   ],
+   "reports": []
+  },
+  "reference-inventory-controls": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python -m unittest discover -s scripts -p test_reference_inventory.py",
+   "exit_code": 0,
+   "seconds": 126.2,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/reference-inventory-controls.log",
+    "sha256": "f8a2dc323d79566e3c0f9d4d7e0a4dae672431fe2b2af0b346dc6d3dcc2494e9",
+    "bytes": 152
+   },
+   "output_tail": [
+    "Ran 46 tests in 124.823s",
+    "OK"
+   ],
+   "reports": []
+  },
+  "reference-inventory": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python scripts/reference_inventory.py",
+   "exit_code": 0,
+   "seconds": 7.3,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/reference-inventory.log",
+    "sha256": "b6a95e68da7b7bca9357f917ba7f32501b58071868c1e3317046030e1df2c583",
+    "bytes": 242
+   },
+   "output_tail": [
+    "{\"classifications\": {\"ANALYTICAL_UNCHANGED\": 3, \"BLOCKED\": 2, \"HISTORICAL_ONLY\": 3, \"INDEPENDENT_REFERENCE_UNCHANGED\": 16, \"REGENERATE\": 40, \"REGENERATED\": 41, \"REQUIRES_CONTRACT\": 5}, \"families\": 110, \"scope_files\": 1013, \"status\": \"PASS\"}"
+   ],
+   "reports": []
+  },
+  "run-manifest-controls": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k OracleRunManifestTest.test_meteorology -v",
+   "exit_code": 0,
+   "seconds": 1.4,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/run-manifest-controls.log",
+    "sha256": "5b3f0f447089fd906f7e5a56d110f13b6c986d527ea476c80f2ad3542c3f61ef",
+    "bytes": 1036
+   },
+   "output_tail": [
+    "Ran 5 tests in 0.025s",
+    "OK"
+   ],
+   "reports": []
+  },
+  "shared-height-vector": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test shared_height_vector -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 20.3,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/shared-height-vector.log",
+    "sha256": "747fa5dba267f920382ce7f7470a85c05762e3d411e3d6575be2d64832da62ef",
+    "bytes": 1281
+   },
+   "output_tail": [
+    "test test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity ... SHARED-HEIGHT-UVW-QUERY-190 rows=90 adapter=AdapterInfo { name: \"NVIDIA GeForce MX150\", vendor: 4318, device: 7312, device_type: DiscreteGpu, driver: \"NVIDIA\", driver_info: \"582.42\", backend: Vulkan }",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.57s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/shared-height-vector/inputs.json",
+     "sha256": "71ab7c3f90bdec67a9db0547be542e16bc796880c88fe2ea71b00f79103c730c",
+     "bytes": 13472
+    },
+    {
+     "retained_path": "target/issue-384/runs/shared-height-vector/report.json",
+     "sha256": "9a1d82b57c693e91db2d4be304e17d84af1577deacce2c12bcafb86e65622b3b",
+     "bytes": 1110253
+    }
+   ]
+  },
+  "shared-height-w-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test shared_height_w_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 15.7,
+   "tests": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/shared-height-w-11.2-inputs.log",
+    "sha256": "f9ed61b245963cd9eca71506b6704945ca60fe7566497a6fd3e95b135f8a4b23",
+    "bytes": 1255
+   },
+   "output_tail": [
+    "test test_shared_w_every_fortran_control_row_and_retained_reuse ... INTERIOR-W-PREP-188 values=288 max_error=Some(1.9371509552001953e-7) adapter=NVIDIA GeForce MX150 software=false",
+    "test test_shared_w_fail_closed_inputs_context_lifetimes_and_status ... ok",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.07s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/shared-height-w-11.2-inputs/comparison.json",
+     "sha256": "e876f0e3a482f9e8008345decef3521d9146432283586a5bf8224a5a45c10f1e",
+     "bytes": 159419
+    },
+    {
+     "retained_path": "target/issue-384/runs/shared-height-w-11.2-inputs/inputs.json",
+     "sha256": "71ab7c3f90bdec67a9db0547be542e16bc796880c88fe2ea71b00f79103c730c",
+     "bytes": 13472
+    }
+   ]
+  },
+  "shared-height-w": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test shared_height_w_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 10.4,
+   "tests": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/shared-height-w.log",
+    "sha256": "0fc41f8b90dfb75e12c0f2f92a89697e15956397741058ef8679c69403a35236",
+    "bytes": 1254
+   },
+   "output_tail": [
+    "test test_shared_w_every_fortran_control_row_and_retained_reuse ... INTERIOR-W-PREP-188 values=288 max_error=Some(1.9371509552001953e-7) adapter=NVIDIA GeForce MX150 software=false",
+    "test test_shared_w_fail_closed_inputs_context_lifetimes_and_status ... ok",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.01s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/shared-height-w/comparison.json",
+     "sha256": "d85621611d240b00a18fa82c5d408a4156d3b6e43e0a99dce67f3eb0c9a264b5",
+     "bytes": 162713
+    },
+    {
+     "retained_path": "target/issue-384/runs/shared-height-w/inputs.json",
+     "sha256": "71ab7c3f90bdec67a9db0547be542e16bc796880c88fe2ea71b00f79103c730c",
+     "bytes": 13472
+    }
+   ]
+  },
+  "shared-height": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test shared_height_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 7.6,
+   "tests": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/shared-height.log",
+    "sha256": "a8d8f46ab9f62d247608690c7595fbf33b4fe2d8158f4e990674f18f64a943ab",
+    "bytes": 1266
+   },
+   "output_tail": [
+    "test test_shared_height_every_pinned_uv_row_and_reuse ... SHARED-HEIGHT-UV-184 compared_values=64 adapter=NVIDIA GeForce MX150 software=false",
+    "test test_shared_height_interior_above_native_top_copies_top ... ok",
+    "test test_shared_height_negative_inputs_and_ownership ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.36s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/shared-height/comparison.json",
+     "sha256": "6ee2496c1ffaaa9f1e6dff960e426d86bce3ed9f1925a00c6df42b789606b98c",
+     "bytes": 59243
+    },
+    {
+     "retained_path": "target/issue-384/runs/shared-height/inputs.json",
+     "sha256": "5c997fc9648c4f3b3a9545e67e05f5455560886856ad7f156e5a3126a11228db",
+     "bytes": 9929
+    }
+   ]
+  },
+  "surface-flux-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_B_REFERENCE=11.2 WGPU_BACKEND=vulkan cargo test --test surface_flux_temporal_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 13.6,
+   "tests": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/surface-flux-11.2-inputs.log",
+    "sha256": "92a07d543a9f861f6c4644b9fa6d2c09952f44e4f1447c6b7c2899f3dd2c78ab",
+    "bytes": 1256
+   },
+   "output_tail": [
+    "test test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field ... SURFACE-FLUX-TEMPORAL-120 fields=4 adapter=NVIDIA GeForce MX150 software=false",
+    "test test_surface_flux_temporal_gpu_rejects_unsupported_representations ... ok",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.95s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/surface-flux-11.2-inputs/inputs.json",
+     "sha256": "e79c419695fa41120e732cbfc05d3a657c7d0065c4d5ac9e31eb7699ca28bce5",
+     "bytes": 17174
+    },
+    {
+     "retained_path": "target/issue-384/runs/surface-flux-11.2-inputs/report.json",
+     "sha256": "8481172002a1ff92d4b3f7b669c2e03fd4fc82bf3259c0603da0a9ef5877d922",
+     "bytes": 198510
+    }
+   ]
+  },
+  "surface-flux": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan cargo test --test surface_flux_temporal_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 13.7,
+   "tests": {
+    "passed": 2,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/surface-flux.log",
+    "sha256": "dc68b0f17720ccd320453c1d39a9fe9de38b79450ed668dabb0862bdc2eee2d6",
+    "bytes": 1256
+   },
+   "output_tail": [
+    "test test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field ... SURFACE-FLUX-TEMPORAL-120 fields=4 adapter=NVIDIA GeForce MX150 software=false",
+    "test test_surface_flux_temporal_gpu_rejects_unsupported_representations ... ok",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.97s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/surface-flux/inputs.json",
+     "sha256": "e79c419695fa41120e732cbfc05d3a657c7d0065c4d5ac9e31eb7699ca28bce5",
+     "bytes": 17174
+    },
+    {
+     "retained_path": "target/issue-384/runs/surface-flux/report.json",
+     "sha256": "825b04ea5dcc22a984147684f2227bbfed9a07400116a0de02759529ac27e390",
+     "bytes": 201634
+    }
+   ]
+  },
+  "template-handoff-exec": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "python -c \"import sys; sys.path[:0]=['scripts/etex']\nimport audit_eta_w_handoff as e, numpy as np, datetime as d\nt=e.load(e.ROOT/'fixtures/vertical/synthetic-column-v1.json')\ns=e.snapshot(d.datetime(1994,10,23,15),np.r_[np.zeros(138),np.linspace(0,1,138)],np.array([1e5]),1,1,-2.,48.)\nk=lambda f:{a:b for a,b in f.items() if a not in('time','values','shape')}\nassert s['schema']==t['schema'] and [k(f) for f in s['fields']]==[k(f) for f in t['fields']]\nassert s['vertical_coordinate']['hybrid_b_interface']!=t['vertical_coordinate']['hybrid_b_interface']\nprint('OK template identity kept, coordinate replaced')\" ",
+   "exit_code": 0,
+   "seconds": 5.0,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/template-handoff-exec.log",
+    "sha256": "3310fd266430bffc25a39554cf282f131d8cc18b60db5d031757b6f7eaaf9e8f",
+    "bytes": 48
+   },
+   "output_tail": [
+    "OK template identity kept, coordinate replaced"
+   ],
+   "reports": []
+  },
+  "template-handoff-source": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "git grep -n -A2 -e synthetic-omega-interface-v1.json -e synthetic-column-v1.json -- scripts/etex/audit_eta_w_handoff.py scripts/corpus/m1_reference_11_2.py",
+   "exit_code": 0,
+   "seconds": 0.7,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/template-handoff-source.log",
+    "sha256": "fa81f008360fe410f8f4c124fcbeff3d4816653fedbdaf93837e32d86abcbbd0",
+    "bytes": 1405
+   },
+   "output_tail": [
+    "scripts/etex/audit_eta_w_handoff.py-283-    motion[\"values\"] = prepare_motion(prepared)",
+    "scripts/etex/audit_eta_w_handoff.py-284-    motion[\"provenance\"][\"source_id\"] = f\"fort.15:{digest(source / 'fort.15')}:{case}:full-grid\"",
+    "--",
+    "scripts/etex/audit_eta_w_handoff.py:317:    motion = load(ROOT / \"fixtures/vertical/synthetic-omega-interface-v1.json\")",
+    "scripts/etex/audit_eta_w_handoff.py-318-    motion[\"values\"] = prepare_motion(prepared, cell)",
+    "scripts/etex/audit_eta_w_handoff.py-319-    motion[\"provenance\"][\"source_id\"] = f\"fort.15:{digest(source / 'fort.15')}:{case}:{row}:{col}\""
+   ],
+   "reports": []
+  },
+  "temporal-interpolation": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --test temporal_interpolation -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 131.0,
+   "tests": {
+    "passed": 10,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/temporal-interpolation.log",
+    "sha256": "05d64554a707e51bc2f14df390c599f510b188f75c469a2c16bde887f3f8854b",
+    "bytes": 1875
+   },
+   "output_tail": [
+    "test test_temporal_build_comparison_report_synthetic_linear ... ok",
+    "test test_temporal_candidate_matches_frozen_oracle ... ok",
+    "test test_temporal_fail_closed_cases ... ok",
+    "test test_temporal_machine_readable_report_emits_required_fields ... ok",
+    "test test_temporal_report_binary_produces_machine_readable_reports ... ok",
+    "test test_temporal_sampling_basis_is_explicit_per_field ... ok",
+    "test test_temporal_scenario_fixture_matches_the_frozen_contract ... ok",
+    "test test_temporal_surface_flux_instantaneous_semantics_and_rejections ... ok",
+    "test test_temporal_synthetic_linear_matches_hand_computed ... ok",
+    "test test_temporal_wide_i64_timestamp_span_does_not_overflow ... ok",
+    "test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/temporal-interpolation/temporal-comparison-report.json",
+     "sha256": "ecce4b4340c51f0ff266d534d5bada0265529ba85cbb5ad0947e6125c1d306e1",
+     "bytes": 1129
+    }
+   ]
+  },
+  "temporal-report-synthetic-linear": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo run -q --bin temporal-interpolation-report -- fixtures/temporal/synthetic-linear-scenario.json target/issue-384/temporal-synthetic-linear-report.json",
+   "exit_code": 0,
+   "seconds": 9.8,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-384/runs/temporal-report-synthetic-linear.log",
+    "sha256": "9f170161d9fd7ea8e53e64ab2beb018991c60a03c5a2bf57095d4cd4e92904fe",
+    "bytes": 593
+   },
+   "output_tail": [
+    "468 |         let mut check_point =",
+    "    |             ----^^^^^^^^^^^",
+    "    |             |",
+    "    |             help: remove this `mut`",
+    "    |",
+    "    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/temporal-report-synthetic-linear/temporal-synthetic-linear-report.json",
+     "sha256": "4f204b5d7b6865d73402dfdebe2355cdc73bdaed489879a6bdddc0298c919c93",
+     "bytes": 4719
+    }
+   ]
+  },
+  "vertical-geometry-contract": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --test vertical_geometry_contract -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 15.2,
+   "tests": {
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/vertical-geometry-contract.log",
+    "sha256": "4746c399f062bd9f3573679154414c763e96e1e351f7825d221134f2afa68a3f",
+    "bytes": 1358
+   },
+   "output_tail": [
+    "test test_vertical_geometry_facade_matches_coefficient_first_identity ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+   ],
+   "reports": []
+  },
+  "vertical-gpu-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 WGPU_BACKEND=vulkan FLEXPART_GPU_REQUIRE_VERTICAL=1 cargo test --test vertical_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 16.2,
+   "tests": {
+    "passed": 24,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/vertical-gpu-11.2-inputs.log",
+    "sha256": "453914ccda4c777d584bc77c28b70fafcee121f8c8774be9117084556600d466",
+    "bytes": 2322
+   },
+   "output_tail": [
+    "test gpu_agl_asl_terrain_parity ... ok",
+    "test gpu_asl_below_terrain_clamps_to_lower ... ok",
+    "test gpu_asymmetric_nonlinear_exposes_index_bugs ... ok",
+    "test gpu_center_w_matches_cpu_runtime_motion ... ok",
+    "test gpu_direct_w_shortcut_would_fail_regression ... ok",
+    "test gpu_encode_composes_two_stages_without_intermediate_submit ... ok",
+    "test gpu_encode_sample_before_remap_still_encodes_but_readback_differs ... ok",
+    "test gpu_evidence_fails_closed ... ok",
+    "test gpu_model_boundaries_clamp_to_nearest ... ok",
+    "test gpu_model_evidence_proves_device_execution ... ok",
+    "test gpu_model_exact_level_returns_level_value ... ok",
+    "test gpu_model_interior_matches_hand_computed ... ok",
+    "test gpu_model_matches_71_real_era5_column ... ok",
+    "test gpu_model_matches_71_vertical_model_levels ... ok",
+    "test gpu_model_storage_ordering_parity ... ok",
+    "test gpu_rejects_invalid_geometry_and_shapes_fail_closed ... ok",
+    "test gpu_vector_components_sample_independently ... ok",
+    "test gpu_w_rejects_multicolumn_runtime ... ok",
+    "test gpu_w_two_stage_matches_80_pristine_oracle ... ok",
+    "test gpu_wgsl_arithmetic_determines_output ... ok",
+    "test test_vertical_evidence_malformed_batches_rejected ... ok",
+    "test test_vertical_evidence_non_finite_inputs_rejected ... ok",
+    "test test_vertical_w_decreasing_storage_matches_pristine_oracle ... ok",
+    "test test_vertical_w_remap_mismatched_shared_heights_rejected ... ok",
+    "test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.02s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/vertical-gpu-11.2-inputs/real-era5-etex-temperature-column.json",
+     "sha256": "af1019dec7c65f6bb52dfbc1f63a12734d65827b4e9b6afe6d801e6fc92c0cdf",
+     "bytes": 13847
+    },
+    {
+     "retained_path": "target/issue-384/runs/vertical-gpu-11.2-inputs/vertical-model-levels.json",
+     "sha256": "62c270009f8c74b52ef8cd5c8ff67194457c1642677e2b1928e8b73d2c34dd53",
+     "bytes": 16180
+    },
+    {
+     "retained_path": "target/issue-384/runs/vertical-gpu-11.2-inputs/w-production-synthetic.json",
+     "sha256": "0d2093d488efbb37a5d0871e0f63bfa244940e2de52b9256323b5ebc9659dd0c",
+     "bytes": 15187
+    }
+   ]
+  },
+  "vertical-gpu": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "WGPU_BACKEND=vulkan FLEXPART_GPU_REQUIRE_VERTICAL=1 cargo test --test vertical_gpu -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 33.4,
+   "tests": {
+    "passed": 24,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/vertical-gpu.log",
+    "sha256": "c4a72316c07b8fb5d13f5ed93edab8480753b51b111592f7b814e0f9a5106f80",
+    "bytes": 2428
+   },
+   "output_tail": [
+    "test gpu_agl_asl_terrain_parity ... ok",
+    "test gpu_asl_below_terrain_clamps_to_lower ... ok",
+    "test gpu_asymmetric_nonlinear_exposes_index_bugs ... ok",
+    "test gpu_center_w_matches_cpu_runtime_motion ... ok",
+    "test gpu_direct_w_shortcut_would_fail_regression ... ok",
+    "test gpu_encode_composes_two_stages_without_intermediate_submit ... ok",
+    "test gpu_encode_sample_before_remap_still_encodes_but_readback_differs ... ok",
+    "test gpu_evidence_fails_closed ... ok",
+    "test gpu_model_boundaries_clamp_to_nearest ... ok",
+    "test gpu_model_evidence_proves_device_execution ... ok",
+    "test gpu_model_exact_level_returns_level_value ... ok",
+    "test gpu_model_interior_matches_hand_computed ... ok",
+    "test gpu_model_matches_71_real_era5_column ... ok",
+    "test gpu_model_matches_71_vertical_model_levels ... ok",
+    "test gpu_model_storage_ordering_parity ... ok",
+    "test gpu_rejects_invalid_geometry_and_shapes_fail_closed ... ok",
+    "test gpu_vector_components_sample_independently ... ok",
+    "test gpu_w_rejects_multicolumn_runtime ... ok",
+    "test gpu_w_two_stage_matches_80_pristine_oracle ... ok",
+    "test gpu_wgsl_arithmetic_determines_output ... ok",
+    "test test_vertical_evidence_malformed_batches_rejected ... ok",
+    "test test_vertical_evidence_non_finite_inputs_rejected ... ok",
+    "test test_vertical_w_decreasing_storage_matches_pristine_oracle ... ok",
+    "test test_vertical_w_remap_mismatched_shared_heights_rejected ... ok",
+    "test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.28s"
+   ],
+   "reports": [
+    {
+     "retained_path": "target/issue-384/runs/vertical-gpu/real-era5-etex-temperature-column.json",
+     "sha256": "3459a6efc9e064e55528a11f38749d1d4c221de685f81767ed26dd356e082eab",
+     "bytes": 13847
+    },
+    {
+     "retained_path": "target/issue-384/runs/vertical-gpu/vertical-model-levels.json",
+     "sha256": "2ba457ae0e17b4b4873cb98468ca73f5a70ae838ef89f840e81d710df5b0e3dc",
+     "bytes": 16180
+    },
+    {
+     "retained_path": "target/issue-384/runs/vertical-gpu/w-production-synthetic.json",
+     "sha256": "059614a2e7e11a5705360fd05b57572d20a06bb2bb9df728bd896f77464fed62",
+     "bytes": 15187
+    }
+   ]
+  },
+  "w-production-oracle-11.2-inputs": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "FLEXPART_GPU_MET_A_REFERENCE=11.2 cargo test --test w_production_oracle -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 2.0,
+   "tests": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/w-production-oracle-11.2-inputs.log",
+    "sha256": "9292894a297ee9396d8545caef04b958bd46cccda543d80e74e31085a580fefe",
+    "bytes": 1230
+   },
+   "output_tail": [
+    "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... ok",
+    "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
+    "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+   ],
+   "reports": []
+  },
+  "w-production-oracle": {
+   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
+   "command": "cargo test --test w_production_oracle -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "seconds": 1.9,
+   "tests": {
+    "passed": 3,
+    "failed": 0,
+    "ignored": 0
+   },
+   "log": {
+    "retained_path": "target/issue-384/runs/w-production-oracle.log",
+    "sha256": "e7224ce60b67c6980e3207f7c16697e129a7c0bc6d4984abd241cacb5b9d56e2",
+    "bytes": 1230
+   },
+   "output_tail": [
+    "test test_w_production_oracle_contract_is_complete_and_not_equivalent ... ok",
+    "test test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit ... ok",
+    "test test_w_production_oracle_text_hashes_are_newline_independent ... ok",
+    "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+   ],
+   "reports": []
+  }
+ }
+}

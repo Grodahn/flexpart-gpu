@@ -183,7 +183,7 @@ until #326/#327 rebind them:
 | Successor | Planned consumers |
 | --- | --- |
 | `MET-SHH-118-V2` | 13 `rebind_artifact`: the #185/#184 GPU checks (`check_shared_height_gpu.py`, `check_shared_height_query.py`, `tests/support/shared_height.rs`), `test_shared_height_oracle.py`, ICON-EU vertical (`scripts/provider/icon_eu_vertical_231.py`, `tests/icon_eu_vertical_geometry.rs`) and seven transport-top consumers (`scripts/transport/check_transport_top.py`, `top_boundary_oracle.sh`, `flagged_top_boundary_oracle.sh`, `verify_top_boundary_oracle.py`, `verify_flagged_top_boundary_oracle.py` and the #322 11.2 drivers `top_boundary_oracle_11_2.sh`, `regenerate_top_boundary_11_2.py`) |
-| `MET-INTW-186-V2` | 4 `rebind_artifact` (`shared_height_oracle.sh`, `test_shared_advection_evidence.py`, `tests/shared_height_w_gpu.rs`, `tests/support/interior_w.rs`), 1 `rebuild_on_target` (`shared_advection_evidence.py` adapts the unchanged driver source) |
+| `MET-INTW-186-V2` | 6 `rebind_artifact` (`check_shared_height_vector.py` and `check_shared_height_w_gpu.py` (added by #377), `shared_height_oracle.sh`, `test_shared_advection_evidence.py`, `tests/shared_height_w_gpu.rs`, `tests/support/interior_w.rs`), 1 `rebuild_on_target` (`shared_advection_evidence.py` adapts the unchanged driver source) |
 | `MET-SFLUX-120-V2` | 4 `rebind_artifact` (`check_surface_flux_temporal_gpu.py`, its test, `test_surface_flux_temporal_oracle.py`, `tests/surface_flux_temporal_gpu.rs`) |
 
 Handoff details for #326:

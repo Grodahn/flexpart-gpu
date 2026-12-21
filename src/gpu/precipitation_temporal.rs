@@ -707,10 +707,21 @@ mod tests {
             "arithmetic_control",
         ))
         .expect("readback");
-        assert_eq!(
-            &values[..10],
-            &[9.75, 1.5, 84.75, 2.25, 159.75, 3.0, 234.75, 3.75, 309.75, 4.5]
-        );
+        // Pinned FLEXPART real(4) results. #119 compares this kernel with the
+        // frozen #71 policy, not bitwise: WGSL f32 division may be up to 2.5 ULP
+        // from the correctly rounded quotient (e.g. 1800/1200 -> 1.4999999).
+        let oracle = [
+            9.75, 1.5, 84.75, 2.25, 159.75, 3.0, 234.75, 3.75, 309.75, 4.5,
+        ];
+        for (index, (candidate, expected)) in values[..10].iter().zip(oracle).enumerate() {
+            assert!(
+                super::super::precipitation_members::member_matches_oracle(
+                    f64::from(*candidate),
+                    expected,
+                ),
+                "lane {index}: {candidate} vs oracle {expected}"
+            );
+        }
         assert!(super::super::precipitation_members::member_matches_oracle(
             f64::from(values[10]),
             f64::from(0.7_f32 / (1.0_f32 / 3.0_f32)),

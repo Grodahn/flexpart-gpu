@@ -76,9 +76,10 @@ the receipt alone never promotes an artifact.
 Limits: consumer discovery matches artifact path spellings, unique file or
 directory names, and per-family `match_tokens` such as case ids. A consumer
 that assembles a path at run time from fragments can go undetected unless its
-exact code is a reviewed `indirect_bindings` token. A shared name alone is not
-a consumer: tokens must identify an artifact, not a case label. The check proves coverage and
-identity, not scientific validity.
+exact code is a reviewed `indirect_bindings` token. Such files stay listed when
+they were declared by review. A file that only shares a name with a family and
+reads none of its artifacts is not a consumer; narrow the `match_tokens` then.
+The check proves coverage and identity, not scientific validity.
 
 The #323 successor contract, patch and complete execution receipts are tracked
 by STOCH-IDENTITY-050-V2 and CORPUS-REPEAT-009-V2 (#385). The historical 11.1 families and their

@@ -67,5 +67,6 @@ python scripts/reference_inventory.py
 ```
 
 Each row carries its own test command. Logs and full device reports stay under
-`target/issue-384/runs/` (#387 rows: `target/issue-387/runs/`); `evidence-384/` keeps the run records with their
-hashes and the adapter preflight.
+`target/issue-384/runs/` (#387 rows: `target/issue-387/runs/`);
+`evidence-384/` keeps the run records with their hashes and the adapter
+preflight.

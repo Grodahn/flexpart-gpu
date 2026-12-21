@@ -1,0 +1,170 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/accumulation/grib2-cp-units-v2/recipe.json": "08064ced85069eef0af2b4be7f720e910c66ecff62491a013e965dfa67a67ff1",
+      "fixtures/accumulation/grib2-cp-units-v2/view.json": "42aeb5397bf674217b512571469686d9603590bd440a6846949d67b2ea39bdba"
+    },
+    "outputs": {
+      "fixtures/accumulation/grib2-cp-units-evidence-v2.json": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588",
+      "fixtures/accumulation/grib2-cp-units-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/accumulation/grib2-cp-units-v2/checkout-after.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+      "fixtures/accumulation/grib2-cp-units-v2/checkout-before.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+      "fixtures/accumulation/grib2-cp-units-v2/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/accumulation/grib2-cp-units-v2/eccodes-version.txt": "bd793239c8c0126f615189e54a9c41dee54b6745248693d3e05dc8b2bba62750",
+      "fixtures/accumulation/grib2-cp-units-v2/hashes.txt": "5dcd88b24e65325f3cc0a8e0afcae99e0dd29bc351118a18ec76f731c0fcb2ea",
+      "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib1/EN23110112.grib": "cfbdc146b352623c6ee3fe5be61eb0b111395dcbbe28b5a33bca7f43d16e6098",
+      "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib1/EN23110206.grib": "5ac52961c8a1b3260b0a2d605f075a244bfb345883ddb9bc814c60b1a522ef49",
+      "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2-eccodes-2.50.0/EN23110112.grib": "440208d46573285538602f2e47cd996f3c5e04c1b6fd80f4474feefa3d48ad25",
+      "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2-eccodes-2.50.0/EN23110206.grib": "d394d212a5664ff97c8b8a5c4aafd96caf71910ed7dcb661deded06b48f51fe8",
+      "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2/EN23110112.grib": "c112a72ae4eaf9f4b758488a789a1d2ed67afe6792585c769dabc5c60799cd84",
+      "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2/EN23110206.grib": "2a807713f13b6b03588b25da01ea5ef234aadcefc0a7b4e828c741de8319e203",
+      "fixtures/accumulation/grib2-cp-units-v2/producer/producer-eccodes.txt": "88459d4399b4f1f1f4b86801c3a7a717f72fa222703434a1f174ce11a09aa3f9",
+      "fixtures/accumulation/grib2-cp-units-v2/producer/producer-image.txt": "f939d56af0acdfe281508944d25142c892ad67316a7abf27f9dc7e7060d1f5e7",
+      "fixtures/accumulation/grib2-cp-units-v2/producer/variant-image.txt": "95b1f3ae1f8aef4f360f4a39237d7bcbce380d3ee7e4509e88247248f06717a7",
+      "fixtures/accumulation/grib2-cp-units-v2/producer/variant-pip-freeze.txt": "e16ceca73b1bb33a049a0ecb6d0bffd57fa9209533f5d17eabd336578ecd099d",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110112-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110112-output.txt": "bb201614e74f5b9e4aa1358b61818b6ddcd691a2bfd8eb8aaef487e75d926b71",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110112-reader.log": "f65d66bcd2e57bf7f9e34718a5004dffab9c087773321ddcf626d9ccb3baf159",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110206-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110206-output.txt": "96b4e4a8f2d8660913426d4805238a344aedab05345960da8c1c00f3c95df3a8",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110206-reader.log": "f65d66bcd2e57bf7f9e34718a5004dffab9c087773321ddcf626d9ccb3baf159",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110112-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110112-output.txt": "c22dc80a6eb2ea6c1049a7dbea597ba1bed650766b8bfe1742d1c78bc776fb3a",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110112-reader.log": "3b259b6f1159c8abfd165ed82202686c55b8edc3614d3ec6b772a51828a5f5c3",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110206-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110206-output.txt": "300946a29431cf4dc8ef90c648bef2236d195ed0d066bc88773d25ba517e6c92",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110206-reader.log": "3b259b6f1159c8abfd165ed82202686c55b8edc3614d3ec6b772a51828a5f5c3",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110112-exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110112-reader.log": "3bfc35e098a3dbe5777bbdb581ae7aa61d324274b476239b69d98ec4ef5799e6",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110206-exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+      "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110206-reader.log": "eb7c5ce6ed97f8672f0ac12b959ebf97bdbbeff135504f8e5e511c8fe5d0985e"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-CP-211-V2",
+      "case_manifest_sha256": "08064ced85069eef0af2b4be7f720e910c66ecff62491a013e965dfa67a67ff1",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/accumulation/grib2-cp-units-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-20T21:44:41Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-CP-211-V2",
+      "case_manifest_sha256": "08064ced85069eef0af2b4be7f720e910c66ecff62491a013e965dfa67a67ff1",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "cc2be8049258ca59e5e488091527465002304b1b346f9314018feb343e2182e5",
+      "inputs_sha256": {
+        "fixtures/accumulation/grib2-cp-units-v2/recipe.json": "08064ced85069eef0af2b4be7f720e910c66ecff62491a013e965dfa67a67ff1",
+        "fixtures/accumulation/grib2-cp-units-v2/view.json": "42aeb5397bf674217b512571469686d9603590bd440a6846949d67b2ea39bdba"
+      },
+      "oracle_executable_sha256": "7a8fbd41be07d508b7338cc69ad7c96919f04304b6f01187cd718f0d0d836477",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/accumulation/grib2-cp-units-evidence-v2.json": "b23d8aba2ad4d04d2865d9ad7bd48d55f7d8a9dc1c6f266cd620977f1c820588",
+        "fixtures/accumulation/grib2-cp-units-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/accumulation/grib2-cp-units-v2/checkout-after.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+        "fixtures/accumulation/grib2-cp-units-v2/checkout-before.txt": "e4a55e93ca7f17941015d340e2577c5a14c91e8bc777e9affbba8a106f548e46",
+        "fixtures/accumulation/grib2-cp-units-v2/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/accumulation/grib2-cp-units-v2/eccodes-version.txt": "bd793239c8c0126f615189e54a9c41dee54b6745248693d3e05dc8b2bba62750",
+        "fixtures/accumulation/grib2-cp-units-v2/hashes.txt": "5dcd88b24e65325f3cc0a8e0afcae99e0dd29bc351118a18ec76f731c0fcb2ea",
+        "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib1/EN23110112.grib": "cfbdc146b352623c6ee3fe5be61eb0b111395dcbbe28b5a33bca7f43d16e6098",
+        "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib1/EN23110206.grib": "5ac52961c8a1b3260b0a2d605f075a244bfb345883ddb9bc814c60b1a522ef49",
+        "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2-eccodes-2.50.0/EN23110112.grib": "440208d46573285538602f2e47cd996f3c5e04c1b6fd80f4474feefa3d48ad25",
+        "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2-eccodes-2.50.0/EN23110206.grib": "d394d212a5664ff97c8b8a5c4aafd96caf71910ed7dcb661deded06b48f51fe8",
+        "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2/EN23110112.grib": "c112a72ae4eaf9f4b758488a789a1d2ed67afe6792585c769dabc5c60799cd84",
+        "fixtures/accumulation/grib2-cp-units-v2/prepared/prepared-grib2/EN23110206.grib": "2a807713f13b6b03588b25da01ea5ef234aadcefc0a7b4e828c741de8319e203",
+        "fixtures/accumulation/grib2-cp-units-v2/producer/producer-eccodes.txt": "88459d4399b4f1f1f4b86801c3a7a717f72fa222703434a1f174ce11a09aa3f9",
+        "fixtures/accumulation/grib2-cp-units-v2/producer/producer-image.txt": "f939d56af0acdfe281508944d25142c892ad67316a7abf27f9dc7e7060d1f5e7",
+        "fixtures/accumulation/grib2-cp-units-v2/producer/variant-image.txt": "95b1f3ae1f8aef4f360f4a39237d7bcbce380d3ee7e4509e88247248f06717a7",
+        "fixtures/accumulation/grib2-cp-units-v2/producer/variant-pip-freeze.txt": "e16ceca73b1bb33a049a0ecb6d0bffd57fa9209533f5d17eabd336578ecd099d",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110112-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110112-output.txt": "bb201614e74f5b9e4aa1358b61818b6ddcd691a2bfd8eb8aaef487e75d926b71",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110112-reader.log": "f65d66bcd2e57bf7f9e34718a5004dffab9c087773321ddcf626d9ccb3baf159",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110206-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110206-output.txt": "96b4e4a8f2d8660913426d4805238a344aedab05345960da8c1c00f3c95df3a8",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib1-EN23110206-reader.log": "f65d66bcd2e57bf7f9e34718a5004dffab9c087773321ddcf626d9ccb3baf159",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110112-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110112-output.txt": "c22dc80a6eb2ea6c1049a7dbea597ba1bed650766b8bfe1742d1c78bc776fb3a",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110112-reader.log": "3b259b6f1159c8abfd165ed82202686c55b8edc3614d3ec6b772a51828a5f5c3",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110206-exit.txt": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110206-output.txt": "300946a29431cf4dc8ef90c648bef2236d195ed0d066bc88773d25ba517e6c92",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-EN23110206-reader.log": "3b259b6f1159c8abfd165ed82202686c55b8edc3614d3ec6b772a51828a5f5c3",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110112-exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110112-reader.log": "3bfc35e098a3dbe5777bbdb581ae7aa61d324274b476239b69d98ec4ef5799e6",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110206-exit.txt": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+        "fixtures/accumulation/grib2-cp-units-v2/runs/grib2-eccodes-2.50.0-EN23110206-reader.log": "eb7c5ce6ed97f8672f0ac12b959ebf97bdbbeff135504f8e5e511c8fe5d0985e"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/accumulation/grib2-cp-units-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "7a8fbd41be07d508b7338cc69ad7c96919f04304b6f01187cd718f0d0d836477",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/accumulation/grib2-cp-units-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "bcffbeece693e18b58e65019f8f95554d75f6b7379f64dd1691c24c7647626ba",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

@@ -3,6 +3,16 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 precipitation references (#334)
+
+Re-executing the #202, #119 and #211 controlled inputs through unmodified
+FLEXPART 11.2 leaves the `numpf=1` member mapping and time sampling unchanged.
+11.2 no longer divides GRIB2 CP by 1000: for flex_extract 7.1.2 GRIB2 output
+converted by ecCodes 2.24.2 it stores CP at 1000 x the prepared mm/h. The
+#211 `/1000` handoff therefore no longer describes the 11.2 reference, and
+the 11.2 admission of that class is blocked on #346. No production
+calculation changes; see [the 321-C note](research/grib2-cp-units-11.2-334.md).
+
 ## FLEXPART 11.2 stochastic validation instrument (#323)
 
 The separate seedable validation executable selects and reports the initial

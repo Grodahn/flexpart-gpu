@@ -7,6 +7,11 @@
 //! the pinned references or the #71 tolerance policy drift apart, and it
 //! re-checks the decoded original-routine identities offline.
 //! Reproduction: docs/research/precipitation-interval-mapping-202.md.
+//!
+//! The #334 confirmation re-executes the same cases through unmodified
+//! FLEXPART 11.2 `interpol_rain`; its lock tests below keep the 11.1 decision
+//! in force only while the 11.2 rows stay identical to the 11.1 rows.
+//! Reproduction: scripts/precipitation/regenerate_met_c_11_2.sh (#334).
 
 use flexpart_gpu::meteorology::temporal::{DEFAULT_ABS_TOL, DEFAULT_REL_TOL};
 use serde_json::Value;
@@ -14,6 +19,13 @@ use sha2::{Digest, Sha256};
 
 const DECISION_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-v1.json";
 const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json";
+const CONFIRMATION_11_2_PATH: &str =
+    "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json";
+const EVIDENCE_11_2_PATH: &str =
+    "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json";
+/// Pinned SHA-256 of the canonical LF 11.2 confirmation; update deliberately.
+const CONFIRMATION_11_2_SHA256: &str =
+    "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86";
 /// Pinned SHA-256 of the canonical LF decision artifact; update deliberately.
 const DECISION_SHA256: &str = "7851210604855a7a7e39094603ad906cf654c103ca09a58a23c8eb812c8e78d5";
 /// Interval length of the declared `flex_extract` example (DTIME = 3 h).
@@ -329,5 +341,74 @@ fn test_precipitation_mapping_exact_interior_boundary_is_continuous() {
         for key in ["lsp", "cp"] {
             assert!(within_policy(number(left_row, key), number(right_row, key)));
         }
+    }
+}
+
+#[test]
+fn test_precipitation_mapping_11_2_confirmation_digest_is_pinned() {
+    assert_eq!(
+        sha256_hex(&read_canonical(CONFIRMATION_11_2_PATH)),
+        CONFIRMATION_11_2_SHA256,
+        "11.2 confirmation changed; review it and update the pinned digest"
+    );
+}
+
+#[test]
+fn test_precipitation_mapping_11_2_confirmation_keeps_decision_in_force() {
+    let confirmation = parse(CONFIRMATION_11_2_PATH);
+    assert_eq!(confirmation["status"], "CONFIRMED_UNCHANGED");
+    assert_eq!(confirmation["decision"]["path"], DECISION_PATH);
+    assert_eq!(confirmation["decision"]["sha256"], DECISION_SHA256);
+    assert_eq!(
+        confirmation["decision"]["verdict"],
+        parse(DECISION_PATH)["verdict"]
+    );
+    assert_eq!(confirmation["decision"]["remains_in_force"], true);
+    assert_eq!(confirmation["evidence"]["decoded"], EVIDENCE_11_2_PATH);
+    assert_eq!(
+        confirmation["evidence"]["decoded_sha256"]
+            .as_str()
+            .expect("decoded_sha256"),
+        sha256_hex(&read_canonical(EVIDENCE_11_2_PATH))
+    );
+    let target = pinned_commit("reference/flexpart-11.2.json");
+    assert_ne!(target, pinned_commit("reference/flexpart-11.1.json"));
+    assert_eq!(
+        confirmation["references"]["target"]["pinned_commit"],
+        target.as_str()
+    );
+    assert_eq!(
+        confirmation["references"]["historical"]["pinned_commit"],
+        pinned_commit("reference/flexpart-11.1.json").as_str()
+    );
+}
+
+#[test]
+fn test_precipitation_mapping_11_2_rows_equal_11_1_rows() {
+    let confirmation = parse(CONFIRMATION_11_2_PATH);
+    let historical = parse(EVIDENCE_PATH);
+    let target = parse(EVIDENCE_11_2_PATH);
+    for key in [
+        "interpol_rain_cases",
+        "rain_input_sha256",
+        "prepared_members_rrint0",
+        "member_vs_interval_means",
+        "tolerance_policy",
+    ] {
+        assert_eq!(target[key], historical[key], "11.2 {key} differs from 11.1");
+    }
+    let identities = confirmation["raw_output_identity"]
+        .as_object()
+        .expect("raw_output_identity");
+    assert_eq!(
+        identities.len(),
+        historical["interpol_rain_cases"]
+            .as_object()
+            .expect("cases")
+            .len()
+    );
+    for (case, identity) in identities {
+        assert_eq!(identity["identical"], true, "{case}");
+        assert_eq!(identity["v1_sha256"], identity["v2_sha256"], "{case}");
     }
 }

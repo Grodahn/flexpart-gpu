@@ -226,5 +226,9 @@ from test_regenerate_top_boundary_11_2 import TopBoundaryV3Tests  # noqa: E402
 sys.path.append(str(Path(__file__).resolve().parent / "corpus"))
 from test_m1_reference_11_2 import M1Reference112Tests  # noqa: E402
 
+# Discover the #334 precipitation 11.2 reference and negative controls the same way.
+sys.path.append(str(Path(__file__).resolve().parent / "precipitation"))
+from test_met_c_11_2 import MetC112NegativeControls, MetC112References  # noqa: E402
+
 if __name__ == "__main__":
     unittest.main()

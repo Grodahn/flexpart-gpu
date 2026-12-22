@@ -248,6 +248,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 ## Validation-provenance
 
 - #326 regression package: `python scripts/check_regression_ledger.py --package 344`; full campaign coverage: `python scripts/check_regression_ledger.py` (fails until all packages report); mutation controls: `python scripts/test_check_regression_ledger.py`. [Ledger structure and reproduction](../regression-326/README.md).
+- #326 closing consolidation: `python scripts/check_regression_consolidation.py` (locked packages, repeated checks, class and open owner of every remaining row, inventory coverage) and `python scripts/test_check_regression_consolidation.py`. [Report](../regression-326/consolidation.md). Coverage and triage only, not parity.
 
 Choose the artifact contract being changed.
 

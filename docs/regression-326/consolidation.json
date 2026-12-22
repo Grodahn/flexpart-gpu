@@ -1,0 +1,4577 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-consolidation",
+  "version": 1
+ },
+ "campaign": 326,
+ "parent": 316,
+ "consolidated_on": "2026-12-22",
+ "candidate_revision": "f3c54523622a2e463b22cda0935cbfdd3aad4b37",
+ "reference": {
+  "version": "11.2",
+  "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "manifest": {
+   "path": "reference/flexpart-11.2.json",
+   "sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2"
+  },
+  "environment": "Jammy (Ubuntu 22.04, ecCodes 2.24.2)",
+  "excluded_environments": [
+   {
+    "id": "resolute-eccodes-2.34.1",
+    "owner_issues": [
+     360,
+     361
+    ]
+   }
+  ]
+ },
+ "packages": [
+  {
+   "issue": 344,
+   "plan_sha256": "9fe806ceb49c366cff9e52d052370dd4fe7c797c6ffe112e474d93a57732f264",
+   "result_sha256": "adc09f040c7bb8d43ce4ff8921d90e8c762dd40531407bac3b37040b71a6f5c3"
+  },
+  {
+   "issue": 365,
+   "plan_sha256": "6bb1c8d3bc525dc77f8f1a9943f804af2be27e76413bdafb9e1e23eb5aa8388f",
+   "result_sha256": "8fa9adc542b2510ed481848d9ba687378b634437ee10c10cddc1713dfd3e9a1b"
+  },
+  {
+   "issue": 371,
+   "plan_sha256": "f11dc99b5ed7f2c684fa9670fd1a0a557301c7460da6876b7b4f7087c9d79aff",
+   "result_sha256": "78ca0a04d87b40cebb865707ba228b5687f8543c672ddd12cb253ca451bc645a"
+  },
+  {
+   "issue": 372,
+   "plan_sha256": "9c59a0ead52795e4efc7cc89316fb7d66f767e13c764811833116067b94bbf86",
+   "result_sha256": "216abaefd89267bb560f292d8d412d4439d6ccbf4c278a19a61b670ee76b1afc"
+  },
+  {
+   "issue": 373,
+   "plan_sha256": "97709b6cea57e4dba88b1164ef69f13cc87533cd5559d04f48446522c848e781",
+   "result_sha256": "a6b58db4d48773a80b3b4c72a21df5a70313b56ac9ecf59b5a750d4c299d97ad"
+  },
+  {
+   "issue": 376,
+   "plan_sha256": "ef6f7df9d0b585c4d9b7d7be258b601cba655730b321d6182acd55b1e65469eb",
+   "result_sha256": "d2c725c5e0d7e4abc9f733981273fcfe7c521366b469a753772e50ba1211bcee"
+  },
+  {
+   "issue": 384,
+   "plan_sha256": "22db8b334e1b3a67292e788d7a0b5ca53ea83f20fbd6fe613acd1f7e891d0c6b",
+   "result_sha256": "66f8f659405cab10afdafb7ffc3ab7845f45dc302f7aa59a364954f807239e45"
+  },
+  {
+   "issue": 385,
+   "plan_sha256": "ec58c412ac49e8323d4182d64710b8b0bbd4a0189bd34cd66a6cc4017a415a41",
+   "result_sha256": "5444de2e863dedbaf883bc595d323a55f2ebeaa46a4f66427792ead22612f459"
+  },
+  {
+   "issue": 386,
+   "plan_sha256": "d717778caa0907976cf93db3d077318817bca7f35990a3533e4d8bf91f75f5fc",
+   "result_sha256": "a3f13df012e19528df225fb79aa23deaf75b917763166e1627013b7d9ca2a342"
+  },
+  {
+   "issue": 397,
+   "plan_sha256": "d0d50cfdd3ca5f6d8e97b4eac26039c5a94d7d71e49a264a35b4a8100bedb420",
+   "result_sha256": "0153573363fc5b62b779e99343e9024ff43e671715a795f525d8bf723e09fdc0"
+  }
+ ],
+ "run_summary": {
+  "path": "docs/regression-326/evidence-326/runs.json",
+  "sha256": "ae41d6580ffd4b433d339b89b5b7872becf240415eabe218914e3e08b9aefe99"
+ },
+ "fixes": [
+  {
+   "issue": 380,
+   "commit": "bbca9fdd1bb7eaf484c75825ac32c930f22d3784",
+   "pull_request": 393
+  },
+  {
+   "issue": 391,
+   "commit": "ba43a3cdd75ea643309e420bc74924b8061e0fa8",
+   "pull_request": 401
+  },
+  {
+   "issue": 403,
+   "commit": "cd5335232b7ea3a1038acdeaec59e856618c4488",
+   "pull_request": 406
+  },
+  {
+   "issue": 404,
+   "commit": "c37a36682fd87379ec508bf61d584e78310bcc17",
+   "pull_request": 407
+  }
+ ],
+ "rechecks": [
+  {
+   "package": 373,
+   "family": "M1-SOURCE-ERA5",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "independent-source-bytes",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "source-rehash"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "fixture-generator-suite",
+   "fixed_by": [
+    380
+   ],
+   "recorded_verdict": "FAIL",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "metrics": {
+    "recorded": {
+     "tests": 110,
+     "failures": 10,
+     "errors": 2
+    },
+    "current": {
+     "tests": 121,
+     "failures": 0,
+     "errors": 0,
+     "expected_failures": 0,
+     "skipped": 0
+    }
+   }
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/test_benchmark_early.py",
+   "check": "workload-input-identity-suite",
+   "touched_by": [
+    403
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-benchmark-early"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "src/validation/case/release.rs",
+   "check": "case-schema-successor",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "cargo-validation-case"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SPECIES-V2",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "inert-species-input-identity",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "successor-input-equivalence-adv",
+    "reference-integrity"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SPECIES-V2",
+   "consumer": "src/validation/case/release.rs",
+   "check": "inert-species-contract",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "cargo-validation-case",
+    "successor-input-equivalence-adv"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SPECIES-V2",
+   "consumer": "src/validation/case/release.rs",
+   "check": "depositing-species-admission",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "current_verdict": "OUT_OF_SCOPE",
+   "run_ids": [
+    "reference-integrity",
+    "cargo-validation-case"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "BENCH-EARLY-V2-FP112",
+   "consumer": "scripts/test_benchmark_early.py",
+   "check": "original-only-workload-integrity",
+   "touched_by": [
+    403
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-benchmark-early",
+    "reference-integrity"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SYNTH-GRIB",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "generator-identity",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "synthetic-grib-pinned-runtime",
+    "successor-input-equivalence-adv"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SYNTH-GRIB",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "fixture-generator-suite",
+   "fixed_by": [
+    380
+   ],
+   "recorded_verdict": "FAIL",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "metrics": {
+    "recorded": {
+     "tests": 110,
+     "failures": 10,
+     "errors": 2
+    },
+    "current": {
+     "tests": 121,
+     "failures": 0,
+     "errors": 0,
+     "expected_failures": 0,
+     "skipped": 0
+    }
+   }
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SYNTH-GRIB",
+   "consumer": "scripts/test_benchmark_early.py",
+   "check": "generator-profile-suite",
+   "touched_by": [
+    403
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-benchmark-early"
+   ]
+  },
+  {
+   "package": 384,
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/test_benchmark_early.py",
+   "check": "provenance-tree-copy",
+   "touched_by": [
+    403
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "benchmark-provenance-copy",
+    "reference-inventory",
+    "unittest-reference-inventory-indirect"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "STOCH-IDENTITY-050-V2",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "seed-contract-selection",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "successor-input-equivalence-stochastic",
+    "successor-unregistered-negative"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-REPEAT-009-V2",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "fixture-generator-suite",
+   "fixed_by": [
+    380
+   ],
+   "recorded_verdict": "FAIL",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "metrics": {
+    "recorded": {
+     "tests": 110,
+     "failures": 10,
+     "errors": 2
+    },
+    "current": {
+     "tests": 121,
+     "failures": 0,
+     "errors": 0,
+     "expected_failures": 0,
+     "skipped": 0
+    }
+   }
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "fixture-generator-suite",
+   "fixed_by": [
+    380
+   ],
+   "recorded_verdict": "FAIL",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "metrics": {
+    "recorded": {
+     "tests": 110,
+     "failures": 10,
+     "errors": 2
+    },
+    "current": {
+     "tests": 121,
+     "failures": 0,
+     "errors": 0,
+     "expected_failures": 0,
+     "skipped": 0
+    }
+   }
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "fixture-generator-suite",
+   "fixed_by": [
+    380
+   ],
+   "recorded_verdict": "FAIL",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "metrics": {
+    "recorded": {
+     "tests": 110,
+     "failures": 10,
+     "errors": 2
+    },
+    "current": {
+     "tests": 121,
+     "failures": 0,
+     "errors": 0,
+     "expected_failures": 0,
+     "skipped": 0
+    }
+   }
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "fixture-generator-suite",
+   "fixed_by": [
+    380
+   ],
+   "recorded_verdict": "FAIL",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "metrics": {
+    "recorded": {
+     "tests": 110,
+     "failures": 10,
+     "errors": 2
+    },
+    "current": {
+     "tests": 121,
+     "failures": 0,
+     "errors": 0,
+     "expected_failures": 0,
+     "skipped": 0
+    }
+   }
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "src/validation/case/release.rs",
+   "check": "case-contract",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "PASS",
+   "current_verdict": "PASS",
+   "run_ids": [
+    "cargo-validation-case"
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "seed-contract-selection",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "BLOCKED",
+   "current_verdict": "BLOCKED",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "input-equivalence-etex-successor"
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "native-release-mass",
+   "touched_by": [
+    391,
+    404
+   ],
+   "recorded_verdict": "BLOCKED",
+   "current_verdict": "BLOCKED",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "etex-inputs-unchanged"
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "etex-case-contract",
+   "touched_by": [
+    380,
+    391,
+    404
+   ],
+   "recorded_verdict": "BLOCKED",
+   "current_verdict": "BLOCKED",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "etex-inputs-unchanged"
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "native-release-mass",
+   "touched_by": [
+    380,
+    391,
+    404
+   ],
+   "recorded_verdict": "BLOCKED",
+   "current_verdict": "BLOCKED",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "etex-inputs-unchanged"
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "restart-stage-inputs",
+   "touched_by": [
+    380,
+    391,
+    404
+   ],
+   "recorded_verdict": "BLOCKED",
+   "current_verdict": "BLOCKED",
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "input-equivalence-restart-successor"
+   ]
+  }
+ ],
+ "later_consumer_changes": [
+  {
+   "consumer": ".github/workflows/transport-top-oracle.yml",
+   "commits": [
+    "471345e16ddf6f2fb283b74451ce53a4e3d33574"
+   ],
+   "rows": [
+    {
+     "package": 344,
+     "family": "PHYS-TOP-213-V3",
+     "check": "qualified-original-and-historical-gates"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "#375 added one audit step. The recorded gates are unchanged."
+  },
+  {
+   "consumer": "scripts/agent_validation.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "paired-target-comparison"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-agent-validation"
+   ]
+  },
+  {
+   "consumer": "scripts/corpus/audit_corpus_inputs.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 385,
+     "family": "CORPUS-REPEAT-009-V2",
+     "check": "candidate-identity-audit"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-audit-corpus-inputs",
+    "successor-input-equivalence-stochastic"
+   ]
+  },
+  {
+   "consumer": "scripts/corpus/compare_corpus.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "equivalence-gate-fail-closed"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-audit-corpus-inputs",
+    "unittest-retained-original"
+   ]
+  },
+  {
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-CASE-277-V2",
+     "check": "case-320-admission"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "successor-input-equivalence"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-SYNTH-GRIB",
+     "check": "meteorology-identity"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "paired-input-equivalence"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "paired-input-equivalence-dry-007"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "paired-input-equivalence-wet-008"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-input-equivalence",
+    "successor-input-equivalence-adv",
+    "successor-input-equivalence-stochastic"
+   ]
+  },
+  {
+   "consumer": "scripts/corpus/m1_resolved_inputs.py",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-CASE-277-V2",
+     "check": "case-320-admission"
+    },
+    {
+     "package": 373,
+     "family": "M1-ETAW-264-V2",
+     "check": "eta-w-handoff-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-READER-266-V2",
+     "check": "reader-envelope-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-PETT-270-ORIG-V2",
+     "check": "probe-output-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-DEV-272-V2",
+     "check": "initializer-evidence-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-DEV-281-V2",
+     "check": "same-point-281-evidence-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-DEV-286-V2",
+     "check": "stage-local-x-286-evidence-binding"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #374 runs in evidence-373 repeated this consumer after the change, unset and with 11.2."
+  },
+  {
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "commits": [
+    "0fe2c9a5c7cc072f2fabbd06cf024824f4191a85",
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-CASE-277-V2",
+     "check": "11.2-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-PAIRED-288-V2",
+     "check": "11.2-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-IEQ-291-V2",
+     "check": "input-equivalence-verdict"
+    },
+    {
+     "package": 373,
+     "family": "M1-IEQ-291-V2",
+     "check": "11.2-binding"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "audit-suite-and-retained-original"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-MASS-PROOF-V2",
+     "check": "forward-mass-v2-audit"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-REPEAT-009-V2",
+     "check": "audit-suite"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "audit-suite"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-PBL-004-006-V2",
+     "check": "audit-suite"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "audit-suite"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-audit-corpus-inputs"
+   ]
+  },
+  {
+   "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "m1-preflight-suite"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-m1-oracle-preflight"
+   ]
+  },
+  {
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-IEQ-291-V2",
+     "check": "representation-differences"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #374 runs in evidence-373 repeated this consumer after the change, unset and with 11.2."
+  },
+  {
+   "consumer": "scripts/evaluate/evaluate_case.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "equivalence-gate-fail-closed"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-evaluate",
+    "unittest-retained-original"
+   ]
+  },
+  {
+   "consumer": "scripts/evaluate/test_invariants.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "invariant-contract-suite"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "invariant-contract-suite"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "invariant-contract-suite"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-invariants"
+   ]
+  },
+  {
+   "consumer": "scripts/interpolation/attribute_shared_height.py",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-DEV-272-V2",
+     "check": "initializer-evidence-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-GEOM-293-CMP-V2",
+     "check": "support-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-WIND-294-CMP-V2",
+     "check": "prepared-wind-evidence-binding"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #374 runs in evidence-373 repeated this consumer after the change, unset and with 11.2."
+  },
+  {
+   "consumer": "scripts/run-corpus.sh",
+   "commits": [
+    "af2d83a47fd76132a342876d80a797e246dfaf4b"
+   ],
+   "rows": [
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "target-selection-runner"
+    },
+    {
+     "package": 385,
+     "family": "STOCH-IDENTITY-050-V2",
+     "check": "target-seed-mode-runner"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-REPEAT-009-V2",
+     "check": "no-original-counterpart"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "target-original-runner"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-PBL-004-006-V2",
+     "check": "target-original-runner"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "target-original-runner"
+    },
+    {
+     "package": 397,
+     "family": "CORPUS-ETEX-MINI-013",
+     "check": "etex-original-route"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "runner-invalid-selection-negative",
+    "unittest-oracle-run-manifest"
+   ]
+  },
+  {
+   "consumer": "scripts/test_agent_validation.py",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 385,
+     "family": "CORPUS-REPEAT-009-V2",
+     "check": "unpaired-case-excluded"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "paired-target-suite"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "paired-target-suite"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-agent-validation"
+   ]
+  },
+  {
+   "consumer": "scripts/test_oracle_run_manifest.py",
+   "commits": [
+    "af2d83a47fd76132a342876d80a797e246dfaf4b"
+   ],
+   "rows": [
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "successor-receipt-suite"
+    },
+    {
+     "package": 384,
+     "family": "MET-SYNTH-ANALYTICAL",
+     "check": "schema-identity-bridge"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "receipt-suite"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-oracle-run-manifest"
+   ]
+  },
+  {
+   "consumer": "scripts/transport/check_transport_top.py",
+   "commits": [
+    "c8283476b054813c535948e5560795ac14092db6",
+    "f6124154a09b139dd1de6050f6f871b93a2b3810"
+   ],
+   "rows": [
+    {
+     "package": 344,
+     "family": "PHYS-TOP-180-V3",
+     "check": "paired-auditor"
+    },
+    {
+     "package": 344,
+     "family": "PHYS-TOP-213-V3",
+     "check": "paired-auditor"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #371 runs transport-top-* repeated all three driver modes and their audits after this change."
+  },
+  {
+   "consumer": "scripts/write_oracle_run_manifest.py",
+   "commits": [
+    "af2d83a47fd76132a342876d80a797e246dfaf4b"
+   ],
+   "rows": [
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "successor-receipt-binding"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-SPECIES-V2",
+     "check": "source-identity-binding"
+    },
+    {
+     "package": 384,
+     "family": "MET-SYNTH-ANALYTICAL",
+     "check": "schema-identity-read"
+    },
+    {
+     "package": 385,
+     "family": "STOCH-IDENTITY-050-V2",
+     "check": "seed-receipt-writer"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "original-receipts"
+    },
+    {
+     "package": 397,
+     "family": "CORPUS-ETEX-MINI-013",
+     "check": "original-run-receipt"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "unittest-oracle-run-manifest"
+   ]
+  },
+  {
+   "consumer": "src/bin/corpus-run.rs",
+   "commits": [
+    "7da0279f22d450258760fa343d3b1ca79f46659c"
+   ],
+   "rows": [
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "analytic-advection-hardware"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-REPEAT-009-V2",
+     "check": "candidate-bit-identity"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "candidate-ensemble"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "canonical-production-path"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "paired-scientific-parity"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "ensemble-statistical-agreement"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-PBL-004-006-V2",
+     "check": "candidate-ensemble"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-PBL-004-006-V2",
+     "check": "canonical-production-path"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-PBL-004-006-V2",
+     "check": "paired-scientific-parity"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-PBL-004-006-V2",
+     "check": "ensemble-statistical-agreement"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "candidate-ensemble"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "canonical-production-path"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "paired-scientific-parity-dry-007"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "paired-scientific-parity-wet-008"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "check": "ensemble-statistical-agreement"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-WIND-002-003-V2",
+     "check": "single-process-campaign"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "#379 added the admission of registered successors before dispatch. The execution of the corpus cases is unchanged; the unit tests pass (cargo-corpus-run-unit) and the hardware ensembles were not repeated."
+  },
+  {
+   "consumer": "src/gpu/meteorology/era5_forward_tests.rs",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-ETAW-264-V2",
+     "check": "eta-w-handoff-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-READER-266-V2",
+     "check": "reader-envelope-binding"
+    },
+    {
+     "package": 373,
+     "family": "M1-PETT-270-ORIG-V2",
+     "check": "forward-270-11.2-replay"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "#374 moved the parsing of the reference selection into a shared helper. The replay and its checks are unchanged; the hardware replay was not repeated."
+  },
+  {
+   "consumer": "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-TRAJ-280-V2",
+     "check": "same-point-281"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #374 runs in evidence-373 repeated this consumer after the change, unset and with 11.2."
+  },
+  {
+   "consumer": "src/gpu/meteorology/petterssen_x_hardware.rs",
+   "commits": [
+    "d4acf1445eb048623982f6f3642910106c79ec61"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-PETX-284-ORIG-V2",
+     "check": "stage-local-x-286"
+    },
+    {
+     "package": 373,
+     "family": "M1-DEV-286-V2",
+     "check": "stage-local-x-286"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #374 runs in evidence-373 repeated this consumer after the change, unset and with 11.2."
+  },
+  {
+   "consumer": "tests/meteorology_contract.rs",
+   "commits": [
+    "af2d83a47fd76132a342876d80a797e246dfaf4b"
+   ],
+   "rows": [
+    {
+     "package": 373,
+     "family": "M1-TRAJ-280-V2",
+     "check": "exact-byte-fixture-policy"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-ADV-001-V2",
+     "check": "byte-preserving-receipts"
+    },
+    {
+     "package": 376,
+     "family": "CORPUS-MASS-PROOF-V2",
+     "check": "forward-mass-v2-byte-policy"
+    },
+    {
+     "package": 376,
+     "family": "BENCH-EARLY-V2-FP112",
+     "check": "receipt-byte-policy"
+    },
+    {
+     "package": 384,
+     "family": "MET-SYNTH-ANALYTICAL",
+     "check": "canonical-schema-roundtrip"
+    },
+    {
+     "package": 386,
+     "family": "MET-ERA5-NATIVE-237",
+     "check": "canonical-real-slice"
+    },
+    {
+     "package": 386,
+     "family": "MET-ERA5-NATIVE-237",
+     "check": "provenance-oracle-reference"
+    }
+   ],
+   "disposition": "RECHECKED",
+   "run_ids": [
+    "cargo-meteorology-contract"
+   ]
+  },
+  {
+   "consumer": "tests/precipitation_member_mapping.rs",
+   "commits": [
+    "d00c25930e294bd6ba4e8e902b255a77f463410b"
+   ],
+   "rows": [
+    {
+     "package": 365,
+     "family": "MET-INTERP-071-V2",
+     "check": "audited-fixture-cases"
+    },
+    {
+     "package": 365,
+     "family": "MET-ACC-075-V2",
+     "check": "audited-rain-layer-case"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "The #372 runs precipitation_member_mapping-target and -historical repeated this test at its revision."
+  },
+  {
+   "consumer": "tests/settling_gpu.rs",
+   "commits": [
+    "5c850b1d993bc4bae29a80127c61b3ecc27d6f53"
+   ],
+   "rows": [
+    {
+     "package": 344,
+     "family": "PHYS-SETTLING-035-V2",
+     "check": "hardware-sphere"
+    },
+    {
+     "package": 344,
+     "family": "PHYS-SETTLING-035-V2",
+     "check": "production-air-state"
+    }
+   ],
+   "disposition": "RETAINED",
+   "reason": "Only the assertion for the historical 11.1 selection changed; the run settling-historical-retry covers it. The 11.2 hardware result is unaffected."
+  }
+ ],
+ "triage": [
+  {
+   "package": 344,
+   "family": "PHYS-SETTLING-035-V2",
+   "consumer": "tests/settling_gpu.rs",
+   "check": "production-air-state",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Production settling is not implemented and nonzero settling is rejected.",
+   "recorded_owner": 37,
+   "owner_issue": 37,
+   "related_issues": []
+  },
+  {
+   "package": 344,
+   "family": "PHYS-STOP-203-V2",
+   "consumer": "scripts/transport/check_settling_stop_contract.py",
+   "check": "nonzero-settling-lifecycle",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Production settling is not implemented and nonzero settling is rejected.",
+   "recorded_owner": 37,
+   "owner_issue": 37,
+   "related_issues": []
+  },
+  {
+   "package": 344,
+   "family": "PHYS-LEDGER-038-V2",
+   "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+   "check": "deposited-slot-reuse",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Reuse of a deposited particle slot has no contract or implementation yet.",
+   "recorded_owner": 345,
+   "owner_issue": 345,
+   "related_issues": []
+  },
+  {
+   "package": 344,
+   "family": "PHYS-DEPO-INV-114-V2",
+   "consumer": "tests/deposition_meteorology_inventory.rs",
+   "check": "dry-resistance",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The production dry-deposition resistance route is not implemented. The corrected 11.2 table is relevant for that implementation.",
+   "recorded_owner": 36,
+   "owner_issue": 36,
+   "related_issues": [
+    37
+   ]
+  },
+  {
+   "package": 344,
+   "family": "PHYS-DEPO-INV-114-V2",
+   "consumer": "tests/deposition_meteorology_inventory.rs",
+   "check": "wet-rates",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The production wet-deposition rate route is not implemented.",
+   "recorded_owner": 33,
+   "owner_issue": 33,
+   "related_issues": [
+    34
+   ]
+  },
+  {
+   "package": 344,
+   "family": "PHYS-DEPO-INV-114-V2",
+   "consumer": "tests/deposition_meteorology_inventory.rs",
+   "check": "numpf3",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "numpf=3 is rejected because its timestamp contract is undecided in both releases.",
+   "recorded_owner": 212,
+   "owner_issue": 212,
+   "related_issues": []
+  },
+  {
+   "package": 344,
+   "family": "PHYS-TOP-180-V3",
+   "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+   "check": "serial-library-suite",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 also ends with 0xc0000005 in the serial library test process. No FLEXPART reference takes part in the crash.",
+   "recorded_owner": 347,
+   "owner_issue": 347,
+   "related_issues": [
+    307
+   ]
+  },
+  {
+   "package": 344,
+   "family": "PHYS-DEPO-INV-114-V2",
+   "consumer": "tests/deposition_meteorology_inventory.rs",
+   "check": "coefficient-software-0-0",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 reproduces this isolated crash. The process ends before any comparison.",
+   "recorded_owner": 348,
+   "owner_issue": 348,
+   "related_issues": [
+    347
+   ]
+  },
+  {
+   "package": 344,
+   "family": "PHYS-DEPO-INV-114-V2",
+   "consumer": "tests/deposition_meteorology_inventory.rs",
+   "check": "coefficient-software-1-0",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 reproduces the crash of the same test in mode 0-0; this mode was not repeated on main. The process ends before any comparison.",
+   "recorded_owner": 348,
+   "owner_issue": 348,
+   "related_issues": [
+    347
+   ]
+  },
+  {
+   "package": 344,
+   "family": "PHYS-DEPO-INV-114-V2",
+   "consumer": "tests/deposition_meteorology_inventory.rs",
+   "check": "coefficient-software-0-1",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 reproduces the crash of the same test in mode 0-0; this mode was not repeated on main. The process ends before any comparison.",
+   "recorded_owner": 348,
+   "owner_issue": 348,
+   "related_issues": [
+    347
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": ".github/workflows/software-wgpu.yml",
+   "check": "target-ci-gate",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/audit_build_cache.py",
+   "check": "fresh-oracle-cache-binding",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/provider/icon_eu_precipitation_time.py",
+   "check": "target-build-binding",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "#321 is closed and decided (321-D) to keep this control as 11.1 evidence. The script therefore still pins 11.1. An ICON-EU time oracle for a provider route belongs to #32.",
+   "recorded_owner": 321,
+   "owner_issue": 327,
+   "related_issues": [
+    32
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": ".github/workflows/software-wgpu.yml",
+   "check": "target-ci-gate",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": "scripts/audit_build_cache.py",
+   "check": "fresh-oracle-cache-binding",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": "tests/w_production_oracle.rs",
+   "check": "real-data-w",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-ERA5-OMEGA-257-V2",
+   "consumer": "tests/era5_etex_decoder.rs",
+   "check": "native-omega-w-handoff",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 372,
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "fresh-matched-original",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 372,
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "ci-target-gate",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 372,
+   "family": "MET-CP-211-V2",
+   "consumer": "tests/grib2_cp_units.rs",
+   "check": "unresolved-classes",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "These GRIB2 CP classes are not qualified for 11.2 and are rejected.",
+   "recorded_owner": 357,
+   "owner_issue": 357,
+   "related_issues": []
+  },
+  {
+   "package": 372,
+   "family": "MET-CP-211-V2",
+   "consumer": "tests/grib2_cp_units.rs",
+   "check": "real-file-cp-decoding",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 372,
+   "family": "MET-RRINT-212",
+   "consumer": null,
+   "check": "numpf3-fail-closed",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "numpf=3 is rejected because its timestamp contract is undecided in both releases.",
+   "recorded_owner": 212,
+   "owner_issue": 212,
+   "related_issues": []
+  },
+  {
+   "package": 373,
+   "family": "M1-TRAJ-280-V2",
+   "consumer": "scripts/corpus/replay_m1_paired_production.py",
+   "check": "paired-trajectory-diagnostic",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only.",
+   "recorded_owner": 292,
+   "owner_issue": 292,
+   "related_issues": []
+  },
+  {
+   "package": 373,
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
+   "check": "prepared-v",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The 11.2 originals equal the 11.1 originals on every consumed surface. The same 2 shared-V exceedances exist against 11.1 after #314.",
+   "recorded_owner": 312,
+   "owner_issue": 312,
+   "related_issues": [
+    313
+   ]
+  },
+  {
+   "package": 373,
+   "family": "M1-PAIRED-288-V2",
+   "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
+   "check": "prepared-w-slope",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The 11.2 originals equal the 11.1 originals on every consumed surface. The same W exceedances (100 full, 90 X-slope, 54 Y-slope) exist against 11.1 after #314.",
+   "recorded_owner": 313,
+   "owner_issue": 313,
+   "related_issues": [
+    312
+   ]
+  },
+  {
+   "package": 373,
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+   "check": "input-equivalence-verdict",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "INPUT_MISMATCH follows from the prepared V and W exceedances, which are identical against 11.1 and 11.2.",
+   "recorded_owner": 313,
+   "owner_issue": 313,
+   "related_issues": [
+    312
+   ]
+  },
+  {
+   "package": 373,
+   "family": "M1-IEQ-291-V2",
+   "consumer": "scripts/corpus/test_m1_paired_production.py",
+   "check": "representation-differences",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only.",
+   "recorded_owner": 292,
+   "owner_issue": 292,
+   "related_issues": []
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/compare_oracle_repeatability.py",
+   "check": "original-repeatability",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Only one ADV-ANA-001-FP112 original is retained. #57 owns repeated original executions under the #49 criterion; #327 does not require them.",
+   "recorded_owner": 327,
+   "owner_issue": 57,
+   "related_issues": [
+    327
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/test_compare_oracle_repeatability.py",
+   "check": "original-repeatability-suite",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Only one ADV-ANA-001-FP112 original is retained. #57 owns repeated original executions under the #49 criterion; #327 does not require them.",
+   "recorded_owner": 327,
+   "owner_issue": 57,
+   "related_issues": [
+    327
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/test_ci_gate_report.py",
+   "check": "ci-gate-reference-selection-suite",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "paired-successor-scoring",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No acceptance gate is versioned for this paired case.",
+   "recorded_owner": 59,
+   "owner_issue": 59,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-REPEAT-009-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "canonical-production-path",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "recorded_owner": 117,
+   "owner_issue": 7,
+   "related_issues": [
+    132
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "paired-scientific-parity",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "recorded_owner": 7,
+   "owner_issue": 7,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "ensemble-statistical-agreement",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No ensemble statistic or margin is defined, so agreement was not evaluated.",
+   "recorded_owner": 58,
+   "owner_issue": 58,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "canonical-production-path",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "recorded_owner": 117,
+   "owner_issue": 64,
+   "related_issues": [
+    132
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "paired-scientific-parity",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "recorded_owner": 64,
+   "owner_issue": 64,
+   "related_issues": [
+    151
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "ensemble-statistical-agreement",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No ensemble statistic or margin is defined, so agreement was not evaluated.",
+   "recorded_owner": 58,
+   "owner_issue": 58,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "canonical-production-path",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "recorded_owner": 117,
+   "owner_issue": 37,
+   "related_issues": [
+    34,
+    132
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "paired-scientific-parity-dry-007",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "recorded_owner": 37,
+   "owner_issue": 37,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "paired-scientific-parity-wet-008",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The unequal species physics (candidate without dry deposition) is already declared by the 11.1 case WET-008. Input equivalence is also not demonstrated for either release.",
+   "recorded_owner": 34,
+   "owner_issue": 34,
+   "related_issues": [
+    37
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "ensemble-statistical-agreement",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No ensemble statistic or margin is defined, so agreement was not evaluated.",
+   "recorded_owner": 58,
+   "owner_issue": 58,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "paired-input-equivalence",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "recorded_owner": 7,
+   "owner_issue": 7,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "paired-input-equivalence-dry-007",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "recorded_owner": 37,
+   "owner_issue": 37,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "paired-input-equivalence-wet-008",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The unequal species physics (candidate without dry deposition) is already declared by the 11.1 case WET-008. Input equivalence is also not demonstrated for either release.",
+   "recorded_owner": 34,
+   "owner_issue": 34,
+   "related_issues": [
+    37
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "scripts/test_agent_validation.py",
+   "check": "paired-target-suite",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Since #379, agent_validation.py has an 11.2 mode for ADV-ANA-001 only and rejects stochastic successors. #60 owns the stochastic path; input equivalence is also open.",
+   "recorded_owner": 327,
+   "owner_issue": 60,
+   "related_issues": [
+    7,
+    327
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/test_agent_validation.py",
+   "check": "paired-target-suite",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Since #379, agent_validation.py has an 11.2 mode for ADV-ANA-001 only and rejects stochastic successors. #60 owns the stochastic path; input equivalence is also open.",
+   "recorded_owner": 327,
+   "owner_issue": 60,
+   "related_issues": [
+    37,
+    34,
+    327
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/agent_validation.py",
+   "check": "paired-target-comparison",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Since #379, agent_validation.py has an 11.2 mode for ADV-ANA-001 only and rejects stochastic successors. #60 owns the stochastic path; input equivalence is also open.",
+   "recorded_owner": 327,
+   "owner_issue": 60,
+   "related_issues": [
+    37,
+    34,
+    327
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "scripts/test_ci_gate_report.py",
+   "check": "ci-gate-reference-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "src/validation/case/document.rs",
+   "check": "paired-input-equivalence",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "recorded_owner": 151,
+   "owner_issue": 151,
+   "related_issues": [
+    64
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "src/bin/corpus-run.rs",
+   "check": "single-process-campaign",
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Seen once in a candidate-only process that reads no FLEXPART original. The cause is unknown and it was not tried on an older revision. #347 covers only the serial library tests, so #409 now owns it.",
+   "recorded_owner": 347,
+   "owner_issue": 409,
+   "related_issues": [
+    347,
+    307
+   ]
+  },
+  {
+   "package": 386,
+   "family": "MET-ERA5-NATIVE-237",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "target-ci-gate",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The CI and default routes still select 11.1. The 11.2 route is not activated yet; nothing was compared.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "MET-ERA5-NATIVE-237",
+   "consumer": "tests/era5_etex_decoder.rs",
+   "check": "native-omega-production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-AUDIT-230",
+   "consumer": "tests/icon_eu_provider_contract.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-VERT-231",
+   "consumer": "tests/icon_eu_vertical_geometry.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The runtime height derivation for the HHL coordinate is not implemented.",
+   "recorded_owner": 243,
+   "owner_issue": 243,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-PRECIP-232",
+   "consumer": "tests/icon_eu_precipitation_decision.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Component precipitation is not admitted.",
+   "recorded_owner": 240,
+   "owner_issue": 240,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-FLUX-233",
+   "consumer": "tests/icon_eu_flux_decision.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The GPU reconstruction of point values is not implemented.",
+   "recorded_owner": 303,
+   "owner_issue": 303,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-W-234",
+   "consumer": null,
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-PTIME-235",
+   "consumer": null,
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-PIFC-242",
+   "consumer": "tests/icon_eu_interface_pressure_decision.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-FLUXPT-244",
+   "consumer": "tests/icon_eu_flux_points_decision.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The GPU reconstruction of point values is not implemented.",
+   "recorded_owner": 303,
+   "owner_issue": 303,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-CDO-302",
+   "consumer": "tests/icon_eu_cdo_302_decision.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "IFS-OPEN-238",
+   "consumer": "tests/ifs_open_provider_contract.rs",
+   "check": "production-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "pending-corpus-status",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    327
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/audit_corpus_inputs.py",
+   "check": "corpus-input-audit",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    44
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/compare_corpus.py",
+   "check": "paired-original-comparison",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "seed-contract-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No 11.2 seed identity is admitted for the ETEX release window.",
+   "recorded_owner": 362,
+   "owner_issue": 362,
+   "related_issues": [
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "native-release-mass",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
+   "recorded_owner": 392,
+   "owner_issue": 392,
+   "related_issues": [
+    259,
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "paired-input-equivalence",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence or a qualified ETEX output is missing; no score was computed.",
+   "recorded_owner": 44,
+   "owner_issue": 44,
+   "related_issues": [
+    263,
+    392
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "native-release-mass",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
+   "recorded_owner": 392,
+   "owner_issue": 392,
+   "related_issues": [
+    259,
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "etex-case-contract",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "native-release-mass",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
+   "recorded_owner": 392,
+   "owner_issue": 392,
+   "related_issues": [
+    259,
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_input_equivalence.py",
+   "check": "not-demonstrated-gate",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence or a qualified ETEX output is missing; no score was computed.",
+   "recorded_owner": 44,
+   "owner_issue": 44,
+   "related_issues": [
+    263,
+    392
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/etex/test_shared_data_root.py",
+   "check": "mini-input-paths",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/evaluate/evaluate_case.py",
+   "check": "etex-evaluation",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    44
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/run-corpus.sh",
+   "check": "etex-original-route",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/run-etex.sh",
+   "check": "original-11.2-execution",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No 11.2 seed identity is admitted for the ETEX release window.",
+   "recorded_owner": 362,
+   "owner_issue": 362,
+   "related_issues": [
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/run-etex.sh",
+   "check": "native-release-mass",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
+   "recorded_owner": 392,
+   "owner_issue": 392,
+   "related_issues": [
+    259,
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/test_agent_validation.py",
+   "check": "focused-target-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/test_ci_gate_report.py",
+   "check": "pending-corpus-status",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/test_write_oracle_run_manifest_v1.py",
+   "check": "etex-artifact-partition",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/validate-etex.sh",
+   "check": "scaffold-reference",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    44
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/bin/etex-validation.rs",
+   "check": "scaffold-reference",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    44
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "tests/validation_etex.rs",
+   "check": "scaffold-reference",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    44
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/write_oracle_run_manifest.py",
+   "check": "original-run-receipt",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/document.rs",
+   "check": "successor-case-document",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/manifest.rs",
+   "check": "successor-case-manifest",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    44
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/meteorology.rs",
+   "check": "meteorology-transformation",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence or a qualified ETEX output is missing; no score was computed.",
+   "recorded_owner": 44,
+   "owner_issue": 44,
+   "related_issues": [
+    263,
+    392
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/oracle.rs",
+   "check": "oracle-seed-identity",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No 11.2 seed identity is admitted for the ETEX release window.",
+   "recorded_owner": 362,
+   "owner_issue": 362,
+   "related_issues": [
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/output.rs",
+   "check": "successor-output-windows",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/test_support.rs",
+   "check": "successor-case-registry",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "release-reference-binding",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "recorded_owner": 363,
+   "owner_issue": 363,
+   "related_issues": [
+    362,
+    327
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "native-release-mass",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
+   "recorded_owner": 392,
+   "owner_issue": 392,
+   "related_issues": [
+    259,
+    363
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "pending-corpus-status",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "RESTART-010 was never admitted and has no original in any release.",
+   "recorded_owner": 364,
+   "owner_issue": 364,
+   "related_issues": [
+    327
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/corpus/audit_corpus_inputs.py",
+   "check": "corpus-input-audit",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "RESTART-010 was never admitted and has no original in any release.",
+   "recorded_owner": 364,
+   "owner_issue": 364,
+   "related_issues": [
+    324
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "restart-stage-inputs",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "RESTART-010 was never admitted and has no original in any release.",
+   "recorded_owner": 364,
+   "owner_issue": 364,
+   "related_issues": [
+    324
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/test_agent_validation.py",
+   "check": "focused-target-selection",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "RESTART-010 was never admitted and has no original in any release.",
+   "recorded_owner": 364,
+   "owner_issue": 364,
+   "related_issues": [
+    324
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "tests/integration/corpus.rs",
+   "check": "blocked-status",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "RESTART-010 was never admitted and has no original in any release.",
+   "recorded_owner": 364,
+   "owner_issue": 364,
+   "related_issues": [
+    324
+   ]
+  },
+  {
+   "package": 397,
+   "family": "CORPUS-RESTART-010",
+   "consumer": "tests/integration/corpus.rs",
+   "check": "candidate-restart-continuation",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The candidate has no restart capability.",
+   "recorded_owner": 19,
+   "owner_issue": 19,
+   "related_issues": [
+    364
+   ]
+  },
+  {
+   "package": 397,
+   "family": "ETEX-OBS",
+   "consumer": "scripts/run-etex.sh",
+   "check": "model-observation-comparison",
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence or a qualified ETEX output is missing; no score was computed.",
+   "recorded_owner": 44,
+   "owner_issue": 44,
+   "related_issues": [
+    362,
+    363,
+    392
+   ]
+  },
+  {
+   "package": 397,
+   "family": "ETEX-OBS",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "source-term-unit-statement",
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
+   "recorded_owner": 392,
+   "owner_issue": 392,
+   "related_issues": [
+    259
+   ]
+  }
+ ],
+ "out_of_scope": [
+  {
+   "package": 344,
+   "family": "PHYS-TOP-180-V3",
+   "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+   "check": "scenario-8",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "COVERED_BY",
+   "basis": "#375 decided the Scenario 8 placement precision for 11.2.",
+   "recorded_owner": 325,
+   "owner_issue": null,
+   "related_issues": [],
+   "covered_by": [
+    {
+     "package": 373,
+     "family": "PHYS-PREC-204-V2",
+     "consumer": null,
+     "check": "scenario8-redecision"
+    }
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/etex/build_eta_w_geometry_oracle.sh",
+   "check": "target-build-binding",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/precipitation/member_mapping_oracle.sh",
+   "check": "target-build-binding",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": "tests/w_production_oracle.rs",
+   "check": "direct-sampling-equivalence",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "FINAL_DECISION",
+   "basis": "The 11.2 regeneration confirms the #80 decision that direct interface sampling is not equivalent to the original W. The supported four-control W route has its own passing row.",
+   "recorded_owner": 73,
+   "owner_issue": null,
+   "related_issues": [
+    73
+   ],
+   "covered_by": [
+    {
+     "package": 371,
+     "family": "MET-INTW-186-V2",
+     "consumer": "tests/shared_height_w_gpu.rs",
+     "check": "hardware-four-control"
+    }
+   ]
+  },
+  {
+   "package": 371,
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/flagged_top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 371,
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 371,
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/shared_height_oracle.sh",
+   "check": "historical-producer",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 372,
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "tests/precipitation_temporal_gpu.rs",
+   "check": "issue-306-attribution",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "The attribution of the earlier NVIDIA mismatch is still open. The repaired test passes.",
+   "recorded_owner": 306,
+   "owner_issue": 306,
+   "related_issues": []
+  },
+  {
+   "package": 373,
+   "family": "M1-READER-266-V2",
+   "consumer": "scripts/etex/retrieve_reader_precipitation.py",
+   "check": "provider-retrieval",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "FINAL_DECISION",
+   "basis": "#374 decided that this retrieval tool needs no 11.2 binding.",
+   "recorded_owner": 374,
+   "owner_issue": null,
+   "related_issues": [
+    374
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/stage_m1_wind_decision.py",
+   "check": "m1-tracer-reuse",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "COVERED_BY",
+   "basis": "The M1 package records this consumer.",
+   "recorded_owner": 373,
+   "owner_issue": null,
+   "related_issues": [],
+   "covered_by": [
+    {
+     "package": 373,
+     "family": "M1-CASE-277-V2",
+     "consumer": "scripts/corpus/stage_m1_wind_decision.py",
+     "check": "case-320-admission"
+    }
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+   "check": "m1-preflight-suite",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "COVERED_BY",
+   "basis": "The M1 package records this consumer.",
+   "recorded_owner": 373,
+   "owner_issue": null,
+   "related_issues": [],
+   "covered_by": [
+    {
+     "package": 373,
+     "family": "M1-READER-266-V2",
+     "consumer": "scripts/corpus/test_m1_oracle_preflight.py",
+     "check": "11.2-binding"
+    }
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/test_write_corpus_manifest_v1.py",
+   "check": "legacy-v1-writer-suite",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-SPECIES-V2",
+   "consumer": "src/validation/case/release.rs",
+   "check": "depositing-species-admission",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "COVERED_BY",
+   "basis": "The CORPUS-STOCH package records the depositing cases. Their parity rows are BLOCKED.",
+   "recorded_owner": 326,
+   "owner_issue": null,
+   "related_issues": [],
+   "covered_by": [
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-scientific-parity-dry-007"
+    },
+    {
+     "package": 385,
+     "family": "CORPUS-DEPO-007-008-V2",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-scientific-parity-wet-008"
+    }
+   ]
+  },
+  {
+   "package": 376,
+   "family": "BENCH-EARLY-V2-FP112",
+   "consumer": "src/bin/bench-canonical.rs",
+   "check": "paired-candidate-timing",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "No candidate timing series exists for the 11.2 workload. #199 holds the 11.1 benchmark contract, whose 11.2 follow-up #327 has to assign.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": [
+    199
+   ]
+  },
+  {
+   "package": 384,
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "MET-ERA5-NATIVE-237",
+   "consumer": "tests/meteorology_contract.rs",
+   "check": "provenance-oracle-reference",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical provenance field; only the decoder owner may change it.",
+   "recorded_owner": 32,
+   "owner_issue": 32,
+   "related_issues": []
+  },
+  {
+   "package": 386,
+   "family": "ICON-PTIME-235",
+   "consumer": null,
+   "check": "legacy-sampler-control-11.1",
+   "verdict": "OUT_OF_SCOPE",
+   "disposition": "OPEN_OWNER",
+   "basis": "Historical 11.1 producer, writer or control; #327 decides its place at activation.",
+   "recorded_owner": 327,
+   "owner_issue": 327,
+   "related_issues": []
+  }
+ ],
+ "owner_state_checked_on": "2026-12-22",
+ "owners": {
+  "7": {
+   "title": "RISK-03.3G-02: Align horizontal turbulence and plume spread with FLEXPART 11.1",
+   "state": "OPEN",
+   "next_step": "Establish WIND input equivalence, then score horizontal transport on the production path."
+  },
+  "19": {
+   "title": "SPIKE RISK-03.3G-14: Decide deferred parity scope with evidence and fail-closed boundaries",
+   "state": "OPEN",
+   "next_step": "Decide the scope of candidate restart."
+  },
+  "32": {
+   "title": "RISK-03.3G-10d: Build fail-closed operational meteorology decoding and real-file ingestion",
+   "state": "OPEN",
+   "next_step": "Add admitted decoders and vertical-motion preprocessing for real files."
+  },
+  "33": {
+   "title": "RISK-03.3G-05a: Validate FLEXPART 11.1 wet-deposition rates and cloud/phase semantics",
+   "state": "OPEN",
+   "next_step": "Provide wet-deposition rates from canonical meteorology."
+  },
+  "34": {
+   "title": "RISK-03.3G-05b: Integrate wet deposition in the production path and prove paired field parity",
+   "state": "OPEN",
+   "next_step": "Align the WET-008 species physics and integrate wet deposition."
+  },
+  "36": {
+   "title": "RISK-03.3G-06b: Validate dry-deposition resistance, land-surface mapping, and deposition velocity",
+   "state": "OPEN",
+   "next_step": "Port the dry-deposition resistance and tables with the corrected 11.2 values."
+  },
+  "37": {
+   "title": "RISK-03.3G-06c: Integrate settling and dry deposition in the production path and prove paired parity",
+   "state": "OPEN",
+   "next_step": "Integrate settling and dry deposition; establish DRY-007 input equivalence."
+  },
+  "44": {
+   "title": "RISK-03.3G-12b: Run reproducible ETEX-I model-vs-model and model-vs-observation validation",
+   "state": "OPEN",
+   "next_step": "Establish ETEX input equivalence, then compare with observations."
+  },
+  "57": {
+   "title": "RISK-03.3G-01V-i: Finalize attributable FLEXPART oracle ensemble execution",
+   "state": "OPEN",
+   "next_step": "Run and retain repeated 11.2 originals under the #49 criterion."
+  },
+  "58": {
+   "title": "RISK-03.3G-01V-j: Aggregate candidate/oracle ensembles and uncertainty",
+   "state": "OPEN",
+   "next_step": "Define and compute ensemble statistics."
+  },
+  "59": {
+   "title": "RISK-03.3G-01V-k: Apply predeclared scientific equivalence verdicts",
+   "state": "OPEN",
+   "next_step": "Version an acceptance gate for the paired deterministic case."
+  },
+  "60": {
+   "title": "RISK-03.3G-01V-l: Compose one-command end-to-end validation orchestration",
+   "state": "OPEN",
+   "next_step": "Provide the paired stochastic path for registered successors."
+  },
+  "64": {
+   "title": "RISK-03.3G-03d: Prove stable/neutral/unstable vertical-transport parity against FLEXPART 11.1",
+   "state": "OPEN",
+   "next_step": "Prove PBL vertical transport on the production path."
+  },
+  "151": {
+   "title": "VALIDATION/PBL: Establish #52 input equivalence for stable/neutral/unstable PBL corpus cases",
+   "state": "OPEN",
+   "next_step": "Establish input equivalence for the PBL cases."
+  },
+  "212": {
+   "title": "Resolve RRINT=1 / numpf=3 precipitation submember timestamp alignment in pinned FLEXPART 11.1",
+   "state": "OPEN",
+   "next_step": "Decide the numpf=3 timestamp alignment for the 11.2 pin."
+  },
+  "240": {
+   "title": "MET-INGEST-32-ICON-PRECIP-IMPL: Admit #232 ICON-EU GRIB2 component-sum LSP/CP records and bounded CCSDS decreases in #75/#90",
+   "state": "OPEN",
+   "next_step": "Admit ICON-EU component precipitation."
+  },
+  "243": {
+   "title": "MET-VERT-30-HHL: Derive #30 runtime height geometry from the schema-v2 HHL coordinate",
+   "state": "OPEN",
+   "next_step": "Derive runtime heights from the HHL coordinate."
+  },
+  "292": {
+   "title": "M1: Preregister an independent ERA5 trajectory precision validation contract",
+   "state": "OPEN",
+   "next_step": "Preregister a trajectory tolerance."
+  },
+  "303": {
+   "title": "MET-INGEST-32-ICON-FLUXPT-IMPL: GPU dapoly point values at #244-admitted ICON-EU boundaries",
+   "state": "OPEN",
+   "next_step": "Implement the GPU point-value reconstruction."
+  },
+  "306": {
+   "title": "NUM-REGRESSION: Attribute and resolve adapter-dependent precipitation temporal arithmetic failure",
+   "state": "OPEN",
+   "next_step": "Record the original mismatch and its first differing operation."
+  },
+  "312": {
+   "title": "M1 NUM-RESEARCH: Attribute prepared U/V remapping mismatches on the frozen #294 support",
+   "state": "OPEN",
+   "next_step": "Attribute the two remaining shared-V points."
+  },
+  "313": {
+   "title": "M1 NUM-RESEARCH: Attribute the X/Y W terrain-slope correction mismatches from #294",
+   "state": "OPEN",
+   "next_step": "Attribute the W slope-correction exceedances."
+  },
+  "327": {
+   "title": "ORACLE-11.2: Activate the migrated reference in validation, documentation and open contracts",
+   "state": "OPEN",
+   "next_step": "Activate 11.2 in CI and default routes; classify the historical producers."
+  },
+  "345": {
+   "title": "ORACLE-11.2 deposition: Establish particle-slot reuse mass accounting contract",
+   "state": "OPEN",
+   "next_step": "Define mass accounting when a deposited slot is reused."
+  },
+  "347": {
+   "title": "TECH-GPU-TEST: Attribute serial library test access violation entering transport-top matrix",
+   "state": "OPEN",
+   "next_step": "Attribute the serial library test crash."
+  },
+  "348": {
+   "title": "TECH-WGSL-TEST: Attribute DX12 WARP access violation in isolated deposition production boundary test",
+   "state": "OPEN",
+   "next_step": "Attribute the WARP crash of the deposition test."
+  },
+  "357": {
+   "title": "ORACLE-ENV C: Re-execute the GRIB2 CP producer/reader compatibility matrix",
+   "state": "OPEN",
+   "next_step": "Execute the remaining GRIB2 CP classes."
+  },
+  "362": {
+   "title": "ORACLE-11.2 RNG-ETEX: Qualify or reject the #323 seed instrument for the ETEX-MINI-013 timed vertically extended release",
+   "state": "OPEN",
+   "next_step": "Qualify or reject the seed instrument for the ETEX release."
+  },
+  "363": {
+   "title": "ORACLE-11.2 CORPUS-ETEX: Generate the ETEX-MINI-013 original-only 11.2 reference",
+   "state": "OPEN",
+   "next_step": "Generate the ETEX 11.2 original once #362 admits a seed; #392 decides the mass unit."
+  },
+  "364": {
+   "title": "ORACLE-11.2 CORPUS-RESTART: Decide admission of RESTART-010 as an original-only restart reference",
+   "state": "OPEN",
+   "next_step": "Decide the admission of RESTART-010."
+  },
+  "392": {
+   "title": "ETEX-MINI: Decide the native RELEASES mass unit and align its consumers (340000 vs 340 kg)",
+   "state": "OPEN",
+   "next_step": "Decide the native ETEX release mass unit."
+  },
+  "409": {
+   "title": "TECH-GPU: Attribute the corpus-run access violation when one process runs several realizations",
+   "state": "OPEN",
+   "next_step": "Reproduce and attribute the multi-realization crash."
+  }
+ },
+ "technical_failures": [
+  {
+   "issue": 305,
+   "state": "CLOSED",
+   "ledger_check": null,
+   "status": "Fixed by PR #341: the Criterion benchmarks compile again."
+  },
+  {
+   "issue": 306,
+   "state": "OPEN",
+   "ledger_check": {
+    "package": 372,
+    "family": "MET-PRECIP-TIME-119-V2",
+    "consumer": "tests/precipitation_temporal_gpu.rs",
+    "check": "issue-306-attribution"
+   },
+   "status": "The repaired test passes on hardware and WARP. The original mismatch is not attributed."
+  },
+  {
+   "issue": 307,
+   "state": "OPEN",
+   "ledger_check": null,
+   "status": "Parallel test processes can crash, on Windows and on Linux with llvmpipe. The campaign GPU runs were serial; no ledger row depends on parallel execution."
+  }
+ ],
+ "scientific_statement": {
+  "m1_accepted": false,
+  "parity_claimed": false,
+  "tolerances_changed": false,
+  "flexpart_executed": false
+ },
+ "summary": {
+  "families": {
+   "COVERED": 66,
+   "HISTORICAL_ONLY": 3,
+   "SUPERSEDED": 44
+  },
+  "consumer_pairs": 425,
+  "rows": 518,
+  "recorded_verdicts": {
+   "BLOCKED": 99,
+   "FAIL": 14,
+   "OUT_OF_SCOPE": 17,
+   "PASS": 388
+  },
+  "current_verdicts": {
+   "BLOCKED": 99,
+   "FAIL": 8,
+   "OUT_OF_SCOPE": 17,
+   "PASS": 394
+  },
+  "remaining_by_class": {
+   "MIGRATION_REGRESSION": 0,
+   "KNOWN_EXISTING_PROBLEM": 16,
+   "UNQUALIFIED_SCOPE": 91
+  },
+  "remaining_without_open_owner": 0,
+  "coverage": "PASS",
+  "scientific_status": "NONPASSING"
+ },
+ "coverage": [
+  {
+   "family": "M1-CASE-277",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-CASE-277-V2"
+   ]
+  },
+  {
+   "family": "M1-CASE-277-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 14,
+   "rows": 14,
+   "recorded": {
+    "PASS": 14
+   },
+   "current": {
+    "PASS": 14
+   }
+  },
+  {
+   "family": "M1-SOURCE-ERA5",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 21,
+   "rows": 21,
+   "recorded": {
+    "PASS": 21
+   },
+   "current": {
+    "PASS": 21
+   }
+  },
+  {
+   "family": "M1-ETAW-264",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-ETAW-264-V2"
+   ]
+  },
+  {
+   "family": "M1-ETAW-264-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 5,
+   "rows": 5,
+   "recorded": {
+    "PASS": 5
+   },
+   "current": {
+    "PASS": 5
+   }
+  },
+  {
+   "family": "M1-READER-266",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-READER-266-V2"
+   ]
+  },
+  {
+   "family": "M1-READER-266-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 7,
+   "rows": 7,
+   "recorded": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 6
+   },
+   "current": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 6
+   }
+  },
+  {
+   "family": "M1-INIT-272",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-INIT-272-V2"
+   ]
+  },
+  {
+   "family": "M1-INIT-272-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 1,
+   "rows": 1,
+   "recorded": {
+    "PASS": 1
+   },
+   "current": {
+    "PASS": 1
+   }
+  },
+  {
+   "family": "M1-GEOM-293-ORIG",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-GEOM-293-ORIG-V2"
+   ]
+  },
+  {
+   "family": "M1-GEOM-293-ORIG-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 1,
+   "rows": 1,
+   "recorded": {
+    "PASS": 1
+   },
+   "current": {
+    "PASS": 1
+   }
+  },
+  {
+   "family": "M1-WIND-294-ORIG",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-WIND-294-ORIG-V2"
+   ]
+  },
+  {
+   "family": "M1-WIND-294-ORIG-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 0,
+   "rows": 1,
+   "recorded": {
+    "PASS": 1
+   },
+   "current": {
+    "PASS": 1
+   }
+  },
+  {
+   "family": "M1-ATTR-311",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-ATTR-311-V2"
+   ]
+  },
+  {
+   "family": "M1-ATTR-311-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 2,
+   "rows": 2,
+   "recorded": {
+    "PASS": 2
+   },
+   "current": {
+    "PASS": 2
+   }
+  },
+  {
+   "family": "M1-PETT-270-ORIG",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-PETT-270-ORIG-V2"
+   ]
+  },
+  {
+   "family": "M1-PETT-270-ORIG-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 3,
+   "rows": 3,
+   "recorded": {
+    "PASS": 3
+   },
+   "current": {
+    "PASS": 3
+   }
+  },
+  {
+   "family": "M1-TRAJ-280",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-TRAJ-280-V2"
+   ]
+  },
+  {
+   "family": "M1-TRAJ-280-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 5,
+   "rows": 7,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 6
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 6
+   }
+  },
+  {
+   "family": "M1-PETX-284-ORIG",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-PETX-284-ORIG-V2"
+   ]
+  },
+  {
+   "family": "M1-PETX-284-ORIG-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 3,
+   "rows": 4,
+   "recorded": {
+    "PASS": 4
+   },
+   "current": {
+    "PASS": 4
+   }
+  },
+  {
+   "family": "M1-DEV-270",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-DEV-270-V2"
+   ]
+  },
+  {
+   "family": "M1-DEV-272",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-DEV-272-V2"
+   ]
+  },
+  {
+   "family": "M1-DEV-281",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-DEV-281-V2"
+   ]
+  },
+  {
+   "family": "M1-DEV-286",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-DEV-286-V2"
+   ]
+  },
+  {
+   "family": "M1-PAIRED-288",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-PAIRED-288-V2"
+   ]
+  },
+  {
+   "family": "M1-IEQ-291",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-IEQ-291-V2"
+   ]
+  },
+  {
+   "family": "M1-GEOM-293-CMP",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-GEOM-293-CMP-V2"
+   ]
+  },
+  {
+   "family": "M1-WIND-294-CMP",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "M1-WIND-294-CMP-V2"
+   ]
+  },
+  {
+   "family": "M1-FLP-314",
+   "classification": "HISTORICAL_ONLY",
+   "status": "HISTORICAL_ONLY"
+  },
+  {
+   "family": "MET-INTERP-071",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-INTERP-071-V2"
+   ]
+  },
+  {
+   "family": "MET-INTERP-071-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 365,
+   "consumers": 27,
+   "rows": 27,
+   "recorded": {
+    "BLOCKED": 4,
+    "OUT_OF_SCOPE": 2,
+    "PASS": 21
+   },
+   "current": {
+    "BLOCKED": 4,
+    "OUT_OF_SCOPE": 2,
+    "PASS": 21
+   }
+  },
+  {
+   "family": "MET-ACC-075",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-ACC-075-V2"
+   ]
+  },
+  {
+   "family": "MET-ACC-075-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 365,
+   "consumers": 3,
+   "rows": 3,
+   "recorded": {
+    "PASS": 3
+   },
+   "current": {
+    "PASS": 3
+   }
+  },
+  {
+   "family": "MET-WPROD-080",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-WPROD-080-V2"
+   ]
+  },
+  {
+   "family": "MET-WPROD-080-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 365,
+   "consumers": 9,
+   "rows": 11,
+   "recorded": {
+    "BLOCKED": 4,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 6
+   },
+   "current": {
+    "BLOCKED": 4,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 6
+   }
+  },
+  {
+   "family": "MET-ERA5-OMEGA-257",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-ERA5-OMEGA-257-V2"
+   ]
+  },
+  {
+   "family": "MET-ERA5-OMEGA-257-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 365,
+   "consumers": 2,
+   "rows": 3,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "MET-ERA5-NATIVE-237",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 11,
+   "rows": 15,
+   "recorded": {
+    "BLOCKED": 2,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 12
+   },
+   "current": {
+    "BLOCKED": 2,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 12
+   }
+  },
+  {
+   "family": "VERT-CALC-ETADOT",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 1,
+   "rows": 3,
+   "recorded": {
+    "PASS": 3
+   },
+   "current": {
+    "PASS": 3
+   }
+  },
+  {
+   "family": "MET-SHH-118",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-SHH-118-V2"
+   ]
+  },
+  {
+   "family": "MET-SHH-118-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 371,
+   "consumers": 13,
+   "rows": 13,
+   "recorded": {
+    "OUT_OF_SCOPE": 2,
+    "PASS": 11
+   },
+   "current": {
+    "OUT_OF_SCOPE": 2,
+    "PASS": 11
+   }
+  },
+  {
+   "family": "MET-INTW-186",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-INTW-186-V2"
+   ]
+  },
+  {
+   "family": "MET-INTW-186-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 371,
+   "consumers": 7,
+   "rows": 7,
+   "recorded": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 6
+   },
+   "current": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 6
+   }
+  },
+  {
+   "family": "MET-SFLUX-120",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-SFLUX-120-V2"
+   ]
+  },
+  {
+   "family": "MET-SFLUX-120-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 371,
+   "consumers": 4,
+   "rows": 4,
+   "recorded": {
+    "PASS": 4
+   },
+   "current": {
+    "PASS": 4
+   }
+  },
+  {
+   "family": "MET-PRECIP-MAP-202",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-PRECIP-MAP-202-V2"
+   ]
+  },
+  {
+   "family": "MET-PRECIP-MAP-202-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 372,
+   "consumers": 4,
+   "rows": 4,
+   "recorded": {
+    "PASS": 4
+   },
+   "current": {
+    "PASS": 4
+   }
+  },
+  {
+   "family": "MET-DARAIN-207",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 372,
+   "consumers": 8,
+   "rows": 8,
+   "recorded": {
+    "PASS": 8
+   },
+   "current": {
+    "PASS": 8
+   }
+  },
+  {
+   "family": "MET-PRECIP-TIME-119",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-PRECIP-TIME-119-V2"
+   ]
+  },
+  {
+   "family": "MET-PRECIP-TIME-119-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 372,
+   "consumers": 3,
+   "rows": 7,
+   "recorded": {
+    "BLOCKED": 2,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 4
+   },
+   "current": {
+    "BLOCKED": 2,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 4
+   }
+  },
+  {
+   "family": "MET-CP-211",
+   "classification": "REQUIRES_CONTRACT",
+   "status": "SUPERSEDED",
+   "successors": [
+    "MET-CP-211-V2"
+   ]
+  },
+  {
+   "family": "MET-CP-211-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 372,
+   "consumers": 1,
+   "rows": 4,
+   "recorded": {
+    "BLOCKED": 2,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 2,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "MET-RRINT-212",
+   "classification": "BLOCKED",
+   "status": "COVERED",
+   "package": 372,
+   "consumers": 0,
+   "rows": 1,
+   "recorded": {
+    "BLOCKED": 1
+   },
+   "current": {
+    "BLOCKED": 1
+   }
+  },
+  {
+   "family": "MET-GRIBPACK-216",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 372,
+   "consumers": 5,
+   "rows": 5,
+   "recorded": {
+    "PASS": 5
+   },
+   "current": {
+    "PASS": 5
+   }
+  },
+  {
+   "family": "ICON-AUDIT-230",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 10,
+   "rows": 12,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 11
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 11
+   }
+  },
+  {
+   "family": "ICON-VERT-231",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 6,
+   "rows": 9,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 8
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 8
+   }
+  },
+  {
+   "family": "ICON-PRECIP-232",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 1,
+   "rows": 3,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "ICON-FLUX-233",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 4,
+   "rows": 6,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 5
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 5
+   }
+  },
+  {
+   "family": "ICON-W-234",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 0,
+   "rows": 3,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "ICON-PTIME-235",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 0,
+   "rows": 4,
+   "recorded": {
+    "BLOCKED": 1,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "ICON-PIFC-242",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 1,
+   "rows": 3,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "ICON-FLUXPT-244",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 2,
+   "rows": 5,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 4
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 4
+   }
+  },
+  {
+   "family": "ICON-CDO-302",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 3,
+   "rows": 5,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 4
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 4
+   }
+  },
+  {
+   "family": "IFS-OPEN-238",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 386,
+   "consumers": 2,
+   "rows": 4,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 3
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 3
+   }
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "classification": "ANALYTICAL_UNCHANGED",
+   "status": "COVERED",
+   "package": 384,
+   "consumers": 33,
+   "rows": 36,
+   "recorded": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 35
+   },
+   "current": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 35
+   }
+  },
+  {
+   "family": "PHYS-SETTLING-035",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-SETTLING-035-V2"
+   ]
+  },
+  {
+   "family": "PHYS-TOP-180",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-TOP-180-V3"
+   ]
+  },
+  {
+   "family": "PHYS-TOP-213",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-TOP-213-V3"
+   ]
+  },
+  {
+   "family": "PHYS-STOP-203",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-STOP-203-V2"
+   ]
+  },
+  {
+   "family": "PHYS-PREC-204",
+   "classification": "REQUIRES_CONTRACT",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-PREC-204-V2"
+   ]
+  },
+  {
+   "family": "PHYS-LEDGER-038",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-LEDGER-038-V2"
+   ]
+  },
+  {
+   "family": "PHYS-LEDGER-ANALYTICAL",
+   "classification": "ANALYTICAL_UNCHANGED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 2,
+   "rows": 2,
+   "recorded": {
+    "PASS": 2
+   },
+   "current": {
+    "PASS": 2
+   }
+  },
+  {
+   "family": "PHYS-DEPO-INV-114",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "PHYS-DEPO-INV-114-V2"
+   ]
+  },
+  {
+   "family": "STOCH-IDENTITY-050",
+   "classification": "REQUIRES_CONTRACT",
+   "status": "SUPERSEDED",
+   "successors": [
+    "STOCH-IDENTITY-050-V2"
+   ]
+  },
+  {
+   "family": "STOCH-IDENTITY-050-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 385,
+   "consumers": 11,
+   "rows": 11,
+   "recorded": {
+    "PASS": 11
+   },
+   "current": {
+    "PASS": 11
+   }
+  },
+  {
+   "family": "CORPUS-REPEAT-009",
+   "classification": "REQUIRES_CONTRACT",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-REPEAT-009-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-REPEAT-009-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 385,
+   "consumers": 13,
+   "rows": 13,
+   "recorded": {
+    "BLOCKED": 1,
+    "FAIL": 1,
+    "PASS": 11
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 12
+   }
+  },
+  {
+   "family": "CORPUS-ADV-001",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-ADV-001-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-ADV-001-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 376,
+   "consumers": 35,
+   "rows": 36,
+   "recorded": {
+    "BLOCKED": 5,
+    "FAIL": 1,
+    "OUT_OF_SCOPE": 3,
+    "PASS": 27
+   },
+   "current": {
+    "BLOCKED": 5,
+    "OUT_OF_SCOPE": 3,
+    "PASS": 28
+   }
+  },
+  {
+   "family": "CORPUS-WIND-002-003",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-WIND-002-003-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-WIND-002-003-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 385,
+   "consumers": 30,
+   "rows": 34,
+   "recorded": {
+    "BLOCKED": 6,
+    "FAIL": 2,
+    "PASS": 26
+   },
+   "current": {
+    "BLOCKED": 6,
+    "FAIL": 1,
+    "PASS": 27
+   }
+  },
+  {
+   "family": "CORPUS-PBL-004-006",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-PBL-004-006-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-PBL-004-006-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 385,
+   "consumers": 8,
+   "rows": 12,
+   "recorded": {
+    "BLOCKED": 6,
+    "FAIL": 1,
+    "PASS": 5
+   },
+   "current": {
+    "BLOCKED": 6,
+    "PASS": 6
+   }
+  },
+  {
+   "family": "CORPUS-DEPO-007-008",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-DEPO-007-008-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-DEPO-007-008-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 385,
+   "consumers": 13,
+   "rows": 18,
+   "recorded": {
+    "BLOCKED": 9,
+    "FAIL": 1,
+    "PASS": 8
+   },
+   "current": {
+    "BLOCKED": 9,
+    "PASS": 9
+   }
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "classification": "BLOCKED",
+   "status": "COVERED",
+   "package": 397,
+   "consumers": 5,
+   "rows": 6,
+   "recorded": {
+    "BLOCKED": 6
+   },
+   "current": {
+    "BLOCKED": 6
+   }
+  },
+  {
+   "family": "CORPUS-MASS-PROOF",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-MASS-PROOF-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-MASS-PROOF-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 376,
+   "consumers": 2,
+   "rows": 2,
+   "recorded": {
+    "PASS": 2
+   },
+   "current": {
+    "PASS": 2
+   }
+  },
+  {
+   "family": "CORPUS-SPECIES",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "CORPUS-SPECIES-V2"
+   ]
+  },
+  {
+   "family": "CORPUS-SPECIES-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 376,
+   "consumers": 3,
+   "rows": 4,
+   "recorded": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 3
+   },
+   "current": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 3
+   }
+  },
+  {
+   "family": "CORPUS-SYNTH-GRIB",
+   "classification": "ANALYTICAL_UNCHANGED",
+   "status": "COVERED",
+   "package": 376,
+   "consumers": 7,
+   "rows": 7,
+   "recorded": {
+    "FAIL": 1,
+    "PASS": 6
+   },
+   "current": {
+    "PASS": 7
+   }
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "classification": "REQUIRES_CONTRACT",
+   "status": "COVERED",
+   "package": 397,
+   "consumers": 25,
+   "rows": 30,
+   "recorded": {
+    "BLOCKED": 30
+   },
+   "current": {
+    "BLOCKED": 30
+   }
+  },
+  {
+   "family": "ETEX-OBS",
+   "classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+   "status": "COVERED",
+   "package": 397,
+   "consumers": 4,
+   "rows": 6,
+   "recorded": {
+    "BLOCKED": 2,
+    "PASS": 4
+   },
+   "current": {
+    "BLOCKED": 2,
+    "PASS": 4
+   }
+  },
+  {
+   "family": "BENCH-EARLY-V2",
+   "classification": "REGENERATE",
+   "status": "SUPERSEDED",
+   "successors": [
+    "BENCH-EARLY-V2-FP112"
+   ]
+  },
+  {
+   "family": "BENCH-EARLY-V2-FP112",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 376,
+   "consumers": 3,
+   "rows": 3,
+   "recorded": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 2
+   },
+   "current": {
+    "OUT_OF_SCOPE": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "BENCH-EARLY-HIST",
+   "classification": "HISTORICAL_ONLY",
+   "status": "HISTORICAL_ONLY"
+  },
+  {
+   "family": "BENCH-LEGACY-HIST",
+   "classification": "HISTORICAL_ONLY",
+   "status": "HISTORICAL_ONLY"
+  },
+  {
+   "family": "PHYS-SETTLING-035-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 4,
+   "rows": 6,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 5
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 5
+   }
+  },
+  {
+   "family": "PHYS-TOP-180-V3",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 3,
+   "rows": 7,
+   "recorded": {
+    "FAIL": 1,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 5
+   },
+   "current": {
+    "FAIL": 1,
+    "OUT_OF_SCOPE": 1,
+    "PASS": 5
+   }
+  },
+  {
+   "family": "PHYS-TOP-213-V3",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 3,
+   "rows": 5,
+   "recorded": {
+    "PASS": 5
+   },
+   "current": {
+    "PASS": 5
+   }
+  },
+  {
+   "family": "PHYS-STOP-203-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 1,
+   "rows": 2,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 1
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 1
+   }
+  },
+  {
+   "family": "PHYS-PREC-204-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 0,
+   "rows": 1,
+   "recorded": {
+    "PASS": 1
+   },
+   "current": {
+    "PASS": 1
+   }
+  },
+  {
+   "family": "PHYS-LEDGER-038-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 1,
+   "rows": 3,
+   "recorded": {
+    "BLOCKED": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "PASS": 2
+   }
+  },
+  {
+   "family": "PHYS-DEPO-INV-114-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 344,
+   "consumers": 1,
+   "rows": 10,
+   "recorded": {
+    "BLOCKED": 3,
+    "FAIL": 3,
+    "PASS": 4
+   },
+   "current": {
+    "BLOCKED": 3,
+    "FAIL": 3,
+    "PASS": 4
+   }
+  },
+  {
+   "family": "M1-DEV-270-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 0,
+   "rows": 1,
+   "recorded": {
+    "PASS": 1
+   },
+   "current": {
+    "PASS": 1
+   }
+  },
+  {
+   "family": "M1-DEV-272-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 3,
+   "rows": 3,
+   "recorded": {
+    "PASS": 3
+   },
+   "current": {
+    "PASS": 3
+   }
+  },
+  {
+   "family": "M1-DEV-281-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 2,
+   "rows": 2,
+   "recorded": {
+    "PASS": 2
+   },
+   "current": {
+    "PASS": 2
+   }
+  },
+  {
+   "family": "M1-DEV-286-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 3,
+   "rows": 4,
+   "recorded": {
+    "PASS": 4
+   },
+   "current": {
+    "PASS": 4
+   }
+  },
+  {
+   "family": "M1-GEOM-293-CMP-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 4,
+   "rows": 4,
+   "recorded": {
+    "PASS": 4
+   },
+   "current": {
+    "PASS": 4
+   }
+  },
+  {
+   "family": "M1-WIND-294-CMP-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 3,
+   "rows": 3,
+   "recorded": {
+    "PASS": 3
+   },
+   "current": {
+    "PASS": 3
+   }
+  },
+  {
+   "family": "M1-PAIRED-288-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 6,
+   "rows": 8,
+   "recorded": {
+    "FAIL": 2,
+    "PASS": 6
+   },
+   "current": {
+    "FAIL": 2,
+    "PASS": 6
+   }
+  },
+  {
+   "family": "M1-IEQ-291-V2",
+   "classification": "REGENERATED",
+   "status": "COVERED",
+   "package": 373,
+   "consumers": 2,
+   "rows": 4,
+   "recorded": {
+    "BLOCKED": 1,
+    "FAIL": 1,
+    "PASS": 2
+   },
+   "current": {
+    "BLOCKED": 1,
+    "FAIL": 1,
+    "PASS": 2
+   }
+  }
+ ]
+}

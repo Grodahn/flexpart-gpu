@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 1015,
-    "tracked_scope_sha256": "58629d68fe775748b5689b677fdb1f7e50575b176a6187b2f2049ac0be72ed96",
+    "tracked_scope_files": 1017,
+    "tracked_scope_sha256": "2dd96b9e22432d3296e6b8d11ee1d2c367e49f127e7a1f98455d3928ec7d61ce",
     "amendments": [
       {
         "issue": 322,
@@ -74,6 +74,11 @@
         "issue": 375,
         "base_commit": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
         "change": "Added the REGENERATED successor family PHYS-PREC-204-V2 (docs/research/transport-precision-11.2-375.md and its decision record) and declared the #375 decision tool as consumer of the 11.2 top-boundary and M1 reference families; updated docs/research/flexpart-11.2-physics-322.md and the regenerated fixtures/oracle-11.2/physics-index-v1.json; refreshed the scope receipt for exactly those files."
+      },
+      {
+        "issue": 355,
+        "base_commit": "ac4e6406aedacda52aa0c0b00b5adb2c801afb18",
+        "change": "Added infrastructure entry ORACLE-ENV-MODERNIZATION-PROPOSAL (docs/research/oracle-environment-modernization.md and its version matrix); refreshed the scope receipt for exactly those added files."
       }
     ]
   },
@@ -11023,6 +11028,16 @@
       "owner_issue": 335,
       "revision_bound": true,
       "reason": "Shared pristine and instrument build receipts, finite #335 original-only campaign index and captured negative controls."
+    },
+    {
+      "id": "ORACLE-ENV-MODERNIZATION-PROPOSAL",
+      "paths": [
+        "docs/research/oracle-environment-modernization.md",
+        "docs/research/oracle-environment-modernization-v1.json"
+      ],
+      "owner_issue": 355,
+      "revision_bound": false,
+      "reason": "#355 version research and proposed environment matrix for #356-#359. Research and handoff record, not a reference value: no environment is built, no FLEXPART or flex_extract run is claimed and no default changes."
     }
   ],
   "work_packages": [

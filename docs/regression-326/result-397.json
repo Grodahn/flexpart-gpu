@@ -35,7 +35,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "bound_manifest": "reference/flexpart-11.1.json",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-ci-gate-report": 3
     },
     "run_exit_codes": {
@@ -210,7 +210,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "successor_registered": false,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-generate-fortran-fixtures": 113
     },
     "run_exit_codes": {
@@ -288,7 +288,7 @@
     "native_over_declared": 1000.0,
     "unit_decision": "UNDECIDED",
     "rendered_mass": 340.0,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-generate-fortran-fixtures": 113
     },
     "run_exit_codes": {
@@ -529,7 +529,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-generate-fortran-fixtures": 113
     },
     "run_exit_codes": {
@@ -604,7 +604,7 @@
     "declared_mass_kg": 340,
     "native_over_declared": 1000.0,
     "unit_decision": "UNDECIDED",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-generate-fortran-fixtures": 113
     },
     "run_exit_codes": {
@@ -679,7 +679,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-input-equivalence": 26
     },
     "run_exit_codes": {
@@ -731,7 +731,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-shared-data-root": 6
     },
     "run_exit_codes": {
@@ -784,7 +784,7 @@
    "metrics": {
     "default_manifest": "reference/flexpart-11.1.json",
     "scored": false,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-evaluate": 42,
      "unittest-etex-comparison": 4
     },
@@ -1034,7 +1034,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "refused": true,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-agent-validation": 80
     },
     "run_exit_codes": {
@@ -1087,7 +1087,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-ci-gate-report": 3
     },
     "run_exit_codes": {
@@ -1138,7 +1138,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-manifest-v1": 13
     },
     "run_exit_codes": {
@@ -1240,7 +1240,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "reference_kind": "fixture_scaffold",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-etex-validation-bin": 2
     },
     "run_exit_codes": {
@@ -1295,7 +1295,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "reference_kind": "fixture_scaffold",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-etex-fixture-only": 1
     },
     "run_exit_codes": {
@@ -1350,7 +1350,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "receipt_present": false,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-manifest": 155,
      "unittest-manifest-v1": 13
     },
@@ -1404,7 +1404,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -1455,7 +1455,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -1507,7 +1507,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -1559,7 +1559,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -1610,7 +1610,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -1661,7 +1661,7 @@
    },
    "verdict": "BLOCKED",
    "metrics": {
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -1717,7 +1717,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "bound_manifest": "reference/flexpart-11.1.json",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-reference-environment": 6
     },
     "run_exit_codes": {
@@ -1773,7 +1773,7 @@
     "declared_mass_kg": 340,
     "native_over_declared": 1000.0,
     "unit_decision": "UNDECIDED",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-reference-environment": 6
     },
     "run_exit_codes": {
@@ -1866,7 +1866,7 @@
     "corpus_status": "blocked",
     "IPIN": "0",
     "LOUTRESTART": null,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-ci-gate-report": 3
     },
     "run_exit_codes": {
@@ -2046,7 +2046,7 @@
     "corpus_status": "blocked",
     "IPIN": "0",
     "LOUTRESTART": null,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-generate-fortran-fixtures": 113
     },
     "run_exit_codes": {
@@ -2136,7 +2136,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "refused": true,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "unittest-agent-validation": 80
     },
     "run_exit_codes": {
@@ -2228,7 +2228,7 @@
     "corpus_status": "blocked",
     "IPIN": "0",
     "LOUTRESTART": null,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-corpus-blocked": 1
     },
     "run_exit_codes": {
@@ -2318,7 +2318,7 @@
    "verdict": "BLOCKED",
    "metrics": {
     "restart_api": false,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-corpus-blocked": 1
     },
     "run_exit_codes": {
@@ -2564,7 +2564,7 @@
    "verdict": "PASS",
    "metrics": {
     "guard": "derived_reference_with_dataset_path_is_rejected",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-validation-lib": 128
     },
     "run_exit_codes": {
@@ -2620,7 +2620,7 @@
    "verdict": "PASS",
    "metrics": {
     "artifacts_unchanged": 4,
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-reference-environment": 6
     },
     "run_exit_codes": {
@@ -2668,7 +2668,7 @@
     "published_mass_kg": 340,
     "documented_native_unit": "g",
     "unit_decision": "UNDECIDED",
-    "consumer_tests_passed": {
+    "consumer_tests_run": {
      "rs-reference-environment": 6
     },
     "run_exit_codes": {

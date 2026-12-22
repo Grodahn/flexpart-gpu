@@ -135,8 +135,8 @@ pub use langevin_fused::{
 // The production path uses langevin_fused + separate advection/deposition.
 // Kept for reference and testing only.
 pub use adapter::{
-    is_software_adapter_requested_from_env, GpuAdapterOptions, SOFTWARE_ADAPTER_ENV,
-    SOFTWARE_ADAPTER_ENV_ALIAS,
+    is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
+    InvalidBackendSelector, BACKEND_ENV, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
 };
 pub use particle_step::{
     dispatch_particle_step_gpu, encode_particle_step_gpu, encode_particle_step_gpu_persistent,
@@ -222,6 +222,18 @@ pub use workgroup::{
 pub enum GpuError {
     #[error("no suitable GPU adapter found (try setting WGPU_BACKEND)")]
     NoAdapter,
+    /// Kept apart from [`Self::NoAdapter`] so that callers which tolerate a
+    /// host without a GPU do not tolerate an unmet explicit request.
+    #[error(
+        "no suitable GPU adapter on the requested backend `{requested}` \
+         (software fallback requested: {software_fallback}); no other backend was tried"
+    )]
+    BackendUnavailable {
+        requested: String,
+        software_fallback: bool,
+    },
+    #[error(transparent)]
+    InvalidBackendSelector(#[from] InvalidBackendSelector),
     #[error("failed to request GPU device: {0}")]
     DeviceRequest(#[from] wgpu::RequestDeviceError),
     #[error("shader compilation failed: {message}")]
@@ -264,7 +276,8 @@ pub struct GpuContext {
 impl GpuContext {
     /// Initialize the GPU: request adapter, device, and queue.
     ///
-    /// Respects `WGPU_BACKEND` env var for backend selection and
+    /// Opens only the backends named by the `WGPU_BACKEND` env var (all when it
+    /// is unset or `auto`) and respects
     /// `FLEXPART_GPU_SOFTWARE` / `WGPU_FORCE_FALLBACK_ADAPTER` for requesting
     /// the software fallback adapter. The fallback path still executes the
     /// real WGSL compute shaders; it is not a CPU replacement. Timings
@@ -273,8 +286,10 @@ impl GpuContext {
     ///
     /// # Errors
     ///
-    /// Returns [`GpuError::NoAdapter`] if no suitable adapter is found or
-    /// [`GpuError::DeviceRequest`] when device creation fails.
+    /// Returns [`GpuError::InvalidBackendSelector`] for an unknown backend name,
+    /// [`GpuError::BackendUnavailable`] when an explicitly requested backend has
+    /// no suitable adapter, [`GpuError::NoAdapter`] when automatic selection
+    /// finds none, or [`GpuError::DeviceRequest`] when device creation fails.
     pub async fn new() -> Result<Self, GpuError> {
         Self::with_options(GpuAdapterOptions::from_env()).await
     }
@@ -286,22 +301,26 @@ impl GpuContext {
     ///
     /// # Errors
     ///
-    /// Returns [`GpuError::NoAdapter`] if no suitable adapter is found or
-    /// [`GpuError::DeviceRequest`] when device creation fails.
+    /// Returns [`GpuError::InvalidBackendSelector`] for an unknown backend name,
+    /// [`GpuError::BackendUnavailable`] when an explicitly requested backend has
+    /// no suitable adapter, [`GpuError::NoAdapter`] when automatic selection
+    /// finds none, or [`GpuError::DeviceRequest`] when device creation fails.
     pub async fn with_options(options: GpuAdapterOptions) -> Result<Self, GpuError> {
-        if let Some(backend) = options.backend_override.as_deref() {
-            if backend == "auto" {
-                std::env::remove_var("WGPU_BACKEND");
-            } else {
-                std::env::set_var("WGPU_BACKEND", backend);
-            }
-        }
-        let instance = wgpu::Instance::default();
-
-        let adapter = instance
+        let selector = BackendSelector::resolve(options.backend_override.as_deref())?;
+        let adapter = selector
+            .create_instance()
             .request_adapter(&options.to_request_adapter_options())
             .await
-            .ok_or(GpuError::NoAdapter)?;
+            .ok_or_else(|| {
+                if selector.is_automatic() {
+                    GpuError::NoAdapter
+                } else {
+                    GpuError::BackendUnavailable {
+                        requested: selector.canonical().to_string(),
+                        software_fallback: options.force_software_fallback,
+                    }
+                }
+            })?;
 
         let adapter_info = adapter.get_info();
         if options.force_software_fallback {

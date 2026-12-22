@@ -1025,7 +1025,9 @@ mod tests {
         // A 64-byte binding fits each 48-byte field plane, but not the 144-byte
         // packed source. A small real device limit avoids a huge allocation fixture.
         let options = crate::gpu::GpuAdapterOptions::from_env();
-        let instance = wgpu::Instance::default();
+        let selector = crate::gpu::BackendSelector::resolve(options.backend_override.as_deref())
+            .expect("valid backend selector");
+        let instance = selector.create_instance();
         let adapter =
             pollster::block_on(instance.request_adapter(&options.to_request_adapter_options()))
                 .expect("resident source-limit gate requires WGSL");

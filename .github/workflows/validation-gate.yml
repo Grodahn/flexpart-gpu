@@ -85,6 +85,10 @@ jobs:
           cargo test --lib > target/ci-gate/rust-lib.log 2>&1
           python3 scripts/check_ci_test_coverage.py --library-log target/ci-gate/rust-lib.log
 
+      - name: Prove explicit backend selection (#427)
+        working-directory: flexpart-gpu
+        run: cargo test --test backend_selection -- --nocapture --test-threads=1
+
       - name: Preserve validation case serialized contract
         working-directory: flexpart-gpu
         run: cargo test --test validation_case_contract

@@ -207,6 +207,7 @@
   ".github/workflows/validation-gate.yml": [
    "cargo test --lib",
    "cargo test --lib gpu::meteorology::advection_production_tests::test_shared_vector -- --nocapture --test-threads=1",
+   "cargo test --test backend_selection -- --nocapture --test-threads=1",
    "cargo test --test config_contract",
    "cargo test --test integration vertical_runtime",
    "cargo test --test meteorology_contract",
@@ -585,6 +586,10 @@
       [
        "Run full Rust library test suite",
        "fbcae79b868e32d143b61a7cde7a22c27129269f039954472ccc72bec972beb9"
+      ],
+      [
+       "Prove explicit backend selection (#427)",
+       "d5cbee3debb5a0dc5bab41b67dfe735a8e3b8ae65f592492ff153dfa2b2c17ce"
       ],
       [
        "Preserve validation case serialized contract",

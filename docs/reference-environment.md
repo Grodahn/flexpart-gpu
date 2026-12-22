@@ -41,7 +41,9 @@ nothing builds or executes that profile.
 - the [open findings](open-findings.json) list every known `FAIL` and `BLOCKED`
   result with its open owner issue;
 - the [qualification](reference-qualification.json) records the decision on the
-  environment, its restrictions and the admitted GRIB input classes.
+  environment, its restrictions and the admitted GRIB input classes. The check
+  requires its nine receipts at their canonical paths and derives the identities
+  and the accepted and rejected classes from them.
 
 After an intended change of a reference file, run it with `--write` and review
 the changed family hash.

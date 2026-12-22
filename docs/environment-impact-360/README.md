@@ -77,12 +77,9 @@ definitions, and no probe here leaves a residual effect to isolate.
 
 ## Remaining work
 
-The remaining follow-ups touch disjoint files and can run in parallel.
-
-| Issue | Claim | Needed before | Main files |
-| --- | --- | --- | --- |
-| [#414](https://github.com/Grodahn/flexpart-gpu/issues/414) | Modern images and 11.2 original in CI | #361, #327 | one new workflow |
-| [#415](https://github.com/Grodahn/flexpart-gpu/issues/415), done [below](#recipes-without-a-jammy-image-415) | M1 and MET-C recipes run without a Jammy image | archiving Jammy | the two recipes, observer image |
+All follow-ups of this record are done: #413 (admission, PR 418), #414 (GitHub
+Actions, PR 417) and #415 (recipes without a Jammy image, PR 419). The
+[#361 qualification](../environment-qualification-361/README.md) uses them.
 
 Existing owners keep #212, #362, #363, #364, #392 and #199. No further
 regeneration issue is justified by the evidence.
@@ -97,7 +94,7 @@ regeneration issue is justified by the evidence.
    candidate comparison consumes has changed, so no comparison is repeated.
    `ledger_package` and `consumers` link each family to the closed #326 ledger.
 3. **Before approval.** The #413 admission is recorded in the matrix and
-   `STOCH-IDENTITY-050-V2` is `VERIFIED_UNCHANGED`. Merge #414.
+   `STOCH-IDENTITY-050-V2` is `VERIFIED_UNCHANGED`. #414 is merged.
 4. **GRIB2 classes for #346 and #32.** Accept only flex_extract 7.1.2 GRIB2
    written and read with ecCodes 2.34.1. Reject every other pair, as decided in
    the [#357 matrix](../../fixtures/accumulation/grib2-compatibility-matrix-v1.json).

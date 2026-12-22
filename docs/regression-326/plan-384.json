@@ -71,6 +71,13 @@
   },
   {
    "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/test_benchmark_early.py",
+   "check": "provenance-tree-copy",
+   "level": "test_infrastructure",
+   "policy": "Text SHA-256 of the copied manifest-named column (CRLF read as LF); unchanged copy admitted, stale cited source rejected"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
    "consumer": "scripts/test_oracle_run_manifest.py",
    "check": "schema-identity-bridge",
    "level": "test_infrastructure",

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// Oracle turbulence/integration formulation selection (Issue #67).
 ///
 /// FLEXPART derives two coupled behaviours from the COMMAND `ctl` value
-/// (pinned oracle, reference/flexpart-11.1.json at commit c70586c):
+/// (v11.1 line numbers, commit c70586c):
 ///
 /// - the dispersion method (`readoptions_mod.f90:786-795`): `ctl > 0` selects
 ///   the adaptive particle-timestep method (`method=1`, `mintime=minstep`);
@@ -126,7 +126,7 @@ impl ValidationCaseManifest {
     }
 
     /// Enforces the Issue #67 `ctl` contract for the pinned oracle
-    /// (reference/flexpart-11.1.json):
+    /// (v11.1 line numbers):
     ///
     /// - `ctl` must be finite;
     /// - `ctl = 0` is a division by zero: the oracle computes `ctl = 1./ctl`

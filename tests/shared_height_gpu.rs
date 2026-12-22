@@ -128,10 +128,9 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
     ctx.queue.submit(Some(encoder.finish()));
     let report = oracle();
     let provenance = &report["provenance"];
-    let (reference, _) = fixture::selected_oracle();
     assert_eq!(
         provenance["pinned_commit"],
-        reference.pinned_commit().as_str()
+        flexpart_gpu::reference::routine_report::pinned_commit().as_str()
     );
     assert_eq!(provenance["checkout_clean"], true);
     let mut rows = Vec::new();

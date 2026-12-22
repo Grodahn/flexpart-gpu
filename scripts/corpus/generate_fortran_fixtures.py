@@ -53,6 +53,7 @@ FORTRAN_OUT = CORPUS / "fortran"
 FORWARD_MASS_MAPPING = "MASS_kg = mass_kg (forward mass mode)"
 MASS_CONSISTENCY_TOLERANCE_REL = 1e-6
 
+# Frozen label of the predecessor cases: the 11.2 successors are bound to their bytes.
 ORACLE_EXECUTION_PROFILE_ID = "flexpart-11.1-single-thread"
 ORACLE_EXECUTION_PROFILE_VERSION = 1
 ORACLE_EXECUTION_PROFILE_PATH = "reference/flexpart-11.1.json"

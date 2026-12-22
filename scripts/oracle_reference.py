@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Resolve the pinned FLEXPART reference (#317, activated by #327).
+"""Resolve the pinned FLEXPART reference (#317, #327).
 
-``active`` is the project default: FLEXPART 11.2 in the registered modern
-environment. ``target`` names the frozen #318 release manifest of the same
-source pin; receipts made with its Ubuntu 22.04 toolchain stay bound to it.
-``historical`` replays an explicitly named older release.
+The project has one reference: FLEXPART 11.2 in the registered environment.
+Build, execution and artifact verification stay with their own owners.
 
-Identity selection only: build, execution and artifact verification remain
-with their existing owners. No environment-driven or implicit fallback.
+``release_pin`` names the frozen release manifest of the same source pin, which
+the environment derives from. It only verifies retained receipts that predate
+named environments; no runner builds or executes it.
 """
 
 from __future__ import annotations
@@ -15,17 +14,20 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 from dataclasses import dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "reference/flexpart-selection.json"
-REGISTRY_FIELDS = {"schema_version", "active_version", "active_environment", "target_version",
-                   "historical_versions"}
-# Execution entry points accept this name for the frozen #318 toolchain, whose
-# manifest predates named environments. It is never a default.
-RELEASE_ENVIRONMENT = "jammy-eccodes-2.24.2"
+REGISTRY_FIELDS = {"schema_version", "version", "environment"}
+# Selections of earlier project versions. Ignoring one would silently run the
+# active reference under a name that asked for another.
+RETIRED_VARIABLES = ("ORACLE_REFERENCE", "ORACLE_ENVIRONMENT", "FLEXPART_GPU_MET_A_REFERENCE",
+                     "FLEXPART_GPU_MET_B_REFERENCE", "FLEXPART_GPU_MET_C_REFERENCE",
+                     "FLEXPART_GPU_SETTLING_REFERENCE", "FLEXPART_GPU_TRANSPORT_TOP_REFERENCE",
+                     "FLEXPART_270_REFERENCE", "FLEXPART_272_REFERENCE")
 ENVIRONMENTS = "reference/environments"
 ENVIRONMENT_SCHEMA = {"id": "flexpart-gpu.oracle-environment", "version": 1}
 ENVIRONMENT_FIELDS = frozenset({"schema", "environment", "base_manifest", "toolchain"})
@@ -66,25 +68,18 @@ def _is_version(value):
 class ReferenceSelection:
     """A resolved source pin, not a certificate of successful execution."""
 
-    mode: str
     version: str
     pinned_commit: str
     manifest_path: Path
     manifest_sha256: str
-    active_version: str
-    target_version: str
     environment: str | None = None
 
     def as_dict(self):
         record = {
-            "mode": self.mode,
             "version": self.version,
             "pinned_commit": self.pinned_commit,
             "manifest_path": str(self.manifest_path),
             "manifest_sha256": self.manifest_sha256,
-            "active_version": self.active_version,
-            "target_version": self.target_version,
-            "migration_pending": self.active_version != self.target_version,
             "status": "REFERENCE_IDENTITY_ONLY",
         }
         if self.environment is not None:
@@ -135,91 +130,37 @@ def profile_environment(profile_id):
     return environment or None
 
 
-def resolve_reference(mode, *, version=None, environment=None, root=ROOT):
-    """Resolve active, target, or an explicitly named historical version.
-
-    Validate every registered pin, even when only one is selected. SHA values
-    live in the per-release manifests, not in this selector or its registry.
-    ``active`` always carries the registered environment. ``target`` without
-    ``environment`` is the frozen #318 release manifest.
-    """
+def release_pin(*, root=ROOT):
+    """Return the frozen release manifest, for verifying retained receipts only."""
     root = Path(root).resolve()
     registry, _ = _read_object(root / REGISTRY)
     if (set(registry) != REGISTRY_FIELDS
             or type(registry["schema_version"]) is not int
-            or registry["schema_version"] != 2):
+            or registry["schema_version"] != 3
+            or not _is_version(registry["version"])):
         raise ReferenceSelectionError("unsupported reference selection registry")
-    active = registry["active_version"]
-    target = registry["target_version"]
-    historical = registry["historical_versions"]
-    if (not _is_version(active) or not _is_version(target)
-            or not isinstance(historical, list)
-            or not all(_is_version(item) for item in historical)
-            or len(set(historical)) != len(historical)):
-        raise ReferenceSelectionError("invalid registered reference versions")
-    if {active, target} & set(historical):
-        raise ReferenceSelectionError("the active or target version cannot be historical")
-    pins = {}
-    commits = set()
-    for item in sorted({active, target, *historical}):
-        path = root / "reference" / f"flexpart-{item}.json"
-        pin, digest = _read_object(path)
-        commit = pin.get("pinned_commit")
-        if (pin.get("name") != "FLEXPART" or pin.get("version") != item
-                or pin.get("pinned_tag") != f"v{item}"
-                or pin.get("upstream_repository") != "https://gitlab.phaidra.org/flexpart/flexpart"
-                or not isinstance(commit, str)
-                or re.fullmatch(r"[0-9a-f]{40}", commit) is None
-                or commit in commits):
-            raise ReferenceSelectionError(f"invalid or ambiguous reference pin: {path}")
-        commits.add(commit)
-        pins[item] = (commit, path, digest)
-    if mode == "historical":
-        if version not in historical:
-            raise ReferenceSelectionError("historical mode requires a registered historical version")
-        selected = version
-    elif mode in ("active", "target"):
-        if version is not None:
-            raise ReferenceSelectionError("explicit version is only allowed in historical mode")
-        selected = active if mode == "active" else target
-    else:
-        raise ReferenceSelectionError(f"unknown reference selection: {mode}")
-    commit, path, digest = pins[selected]
-    selection = ReferenceSelection(mode, selected, commit, path, digest, active, target)
-    # Validated for every mode, so a broken default cannot hide behind a replay.
-    default_commit, default_path, default_digest = pins[active]
-    default = _select_environment(
-        root, ReferenceSelection("active", active, default_commit, default_path, default_digest, active, target),
-        registry["active_environment"])
-    if mode == "active":
-        if environment not in (None, default.environment):
-            raise ReferenceSelectionError(f"the active environment is {default.environment}, not {environment!r}")
-        return default
-    if environment is not None:
-        return _select_environment(root, selection, environment)
-    return selection
+    version = registry["version"]
+    path = root / "reference" / f"flexpart-{version}.json"
+    pin, digest = _read_object(path)
+    commit = pin.get("pinned_commit")
+    if (pin.get("name") != "FLEXPART" or pin.get("version") != version
+            or pin.get("pinned_tag") != f"v{version}"
+            or pin.get("upstream_repository") != "https://gitlab.phaidra.org/flexpart/flexpart"
+            or not isinstance(commit, str)
+            or re.fullmatch(r"[0-9a-f]{40}", commit) is None):
+        raise ReferenceSelectionError(f"invalid reference pin: {path}")
+    return ReferenceSelection(version, commit, path, digest)
 
 
-def resolve_execution(reference=None, *, version=None, environment=None, root=ROOT):
-    """Resolve what an execution entry point builds and runs.
-
-    Without a selection, and for ``target`` without an environment, this is the
-    active reference. ``RELEASE_ENVIRONMENT`` names the frozen #318 toolchain.
-    """
-    if reference == "historical":
-        return resolve_reference("historical", version=version, environment=environment, root=root)
-    if reference not in (None, "active", "target"):
-        raise ReferenceSelectionError(f"unknown reference selection: {reference}")
-    active = resolve_reference("active", version=version, root=root)
-    if environment is None:
-        return active
-    if environment == RELEASE_ENVIRONMENT:
-        if reference != "target":
-            raise ReferenceSelectionError(f"{RELEASE_ENVIRONMENT} requires the explicit target reference")
-        return resolve_reference("target", root=root)
-    if reference == "target":
-        return resolve_reference("target", environment=environment, root=root)
-    return resolve_reference("active", environment=environment, root=root)
+def resolve_reference(*, root=ROOT):
+    """Return the active reference: the release pin in the registered environment."""
+    retired = [name for name in RETIRED_VARIABLES if os.environ.get(name)]
+    if retired:
+        raise ReferenceSelectionError(f"{', '.join(retired)} no longer selects a reference; unset it")
+    root = Path(root).resolve()
+    release = release_pin(root=root)
+    registry, _ = _read_object(root / REGISTRY)
+    return _select_environment(root, release, registry["environment"])
 
 
 def require_identity(selection, *, version, pinned_commit):
@@ -266,22 +207,14 @@ def require_run_reference(selection, document):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", nargs="?", default="active", choices=("active", "target", "historical", "execution"),
-                        help="default: active; execution resolves like the runners, "
-                             f"where only {RELEASE_ENVIRONMENT} leaves the active environment")
-    parser.add_argument("--version", help="explicit version for historical replay")
-    parser.add_argument("--environment", help="explicit oracle environment, e.g. resolute-eccodes-2.34.1")
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--expected-version")
     parser.add_argument("--expected-commit")
     parser.add_argument("--check-run-manifest", type=Path)
     parser.add_argument("--format", choices=("json", "manifest-path", "commit"), default="json")
     args = parser.parse_args()
     try:
-        if args.mode == "execution":
-            selection = resolve_execution("target", version=args.version, environment=args.environment)
-        else:
-            selection = resolve_reference(args.mode, version=args.version, environment=args.environment)
+        selection = resolve_reference()
         if args.expected_version is not None or args.expected_commit is not None:
             require_identity(selection, version=args.expected_version,
                              pinned_commit=args.expected_commit)

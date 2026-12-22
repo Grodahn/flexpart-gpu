@@ -89,10 +89,10 @@ From the repository root with FLEXPART_DATA_ROOT configured:
 
 ~~~bash
 python scripts/corpus/audit_corpus_inputs.py --reference-successor WIND-UNI-002-FP112
-bash scripts/run-corpus.sh oracle WIND-UNI-002 --reference target
-bash scripts/run-corpus.sh oracle WIND-UNI-002-FP112 --reference target --seedable-mode default
-bash scripts/run-corpus.sh oracle WIND-UNI-002-FP112 --reference target --seedable-mode identity 1
-bash scripts/run-corpus.sh oracle WIND-UNI-002-FP112 --reference target --seedable-mode reject 81
+bash scripts/run-corpus.sh oracle WIND-UNI-002
+bash scripts/run-corpus.sh oracle WIND-UNI-002-FP112 --seedable-mode default
+bash scripts/run-corpus.sh oracle WIND-UNI-002-FP112 --seedable-mode identity 1
+bash scripts/run-corpus.sh oracle WIND-UNI-002-FP112 --seedable-mode reject 81
 python scripts/check_corpus_stochastic_11_2.py
 python scripts/test_check_corpus_stochastic_11_2.py
 python scripts/reference_inventory.py

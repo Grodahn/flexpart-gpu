@@ -8,7 +8,7 @@ remapping proofs or change any production Rust/WGSL behavior.
 ## Authority and traced ownership
 
 All source locations refer to the clean revision selected by
-[`reference/flexpart-11.1.json`](../../reference/flexpart-11.1.json),
+[`reference/flexpart-11.1.json`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/reference/flexpart-11.1.json),
 `c70586c2b7f5258850705325881c61f557ea9bd8`. The experiment hashes every tracked
 archived source other than the build-stamped, unlinked normal `FLEXPART.f90` main.
 The inspected `advance_mod.f90` SHA-256 is
@@ -37,7 +37,7 @@ and ETA paths are not promoted to accepted production routes by this result.
 
 The [driver](../../scripts/transport/top_boundary_oracle.f90) calls the actual
 initializer/native-height routine, private `pushpartdown`, and public `advance`.
-It uses the unchanged [#118 input](../../fixtures/interpolation/shared-height-v1/input.txt).
+It uses the unchanged [#118 input](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/interpolation/shared-height-v1/input.txt).
 One independent synthetic run copies the initial selected thermodynamic profile
 to both columns/members as an equal-height control; the other uses all four
 original profiles. Within either run, the initializer is called only for member 1.
@@ -72,8 +72,8 @@ Turbulence, dry deposition, nests and restart are disabled.
 
 There are **24 private-boundary cases and 72 public-advance cases**, plus eight
 geometry records. The full raw rows and decoded observations are retained in
-[the fixture](../../fixtures/transport/top-boundary-v1/report.json) and
-[raw output](../../fixtures/transport/top-boundary-v1/output.txt).
+[the fixture](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/transport/top-boundary-v1/report.json) and
+[raw output](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/transport/top-boundary-v1/output.txt).
 
 | Direct observation | Executed result |
 | --- | --- |
@@ -96,51 +96,9 @@ not hidden behind a new tolerance.
 
 ## Reproduction and audit
 
-Use the existing `flexpart-fortran:latest` image from
-[`docker/Dockerfile.fortran`](../../docker/Dockerfile.fortran) and an independent
-clean checkout of the pinned reference, with LF tracked bytes:
-
-```text
-python scripts/transport/run_top_boundary_oracle.py --checkout <pristine-flexpart> --output-dir target/top-first
-python scripts/transport/run_top_boundary_oracle.py --checkout <pristine-flexpart> --output-dir target/top-second
-python scripts/transport/compare_top_boundary_builds.py --first target/top-first --second target/top-second --output target/top-pair.json
-python scripts/transport/test_top_boundary_oracle.py
-```
-
-The launcher resolves and executes an immutable image ID, mounts the pin
-read-only, archives tracked sources into a new scratch tree, and uses the
-manifest's full `FC=gfortran eta=no arch=x86-64 -j4` build and single-thread OMP
-environment. It reuses #80's original link/cache helper. The driver is compiled
-at `-O0 -fopenmp -mcmodel=large`; all reference routines remain at the pinned
-`-O3` profile. No upstream source is edited. Upstream's timestamp edit to the
-scratch normal main is excluded from linking, as in #118/#186.
-
-Private access uses `objcopy --globalize-symbol` on the scratch `advance_mod.o`.
-The original object is retained; .text bytes must remain identical, and repeating
-that one operation on the original must reproduce the **entire** linked object.
-ELF symbol-table reordering makes inverse localization an unsuitable byte test.
-Both ELF inventories/disassemblies, original/exported object hashes, every linked
-object and the executable remain in each run's build directory. GNU `-O3` inlines
-the private correction and boundary actions into public `advance`; the audit
-therefore verifies the actual public sampler/advanced short sampler/settling
-call instructions rather than claiming nonexistent private call instructions.
-It also verifies driver calls and the original-object linker binding.
-
-Each run checks pristine revision/status before and after execution; retains
-input/raw output, compile/run logs, compiler, image, manifest/profile, all
-unmodified archived source hashes, tool/driver hashes, executable hashes and
-decoded records. The paired auditor checks all retained artifacts and requires
-distinct scratch-build origins. Two relocated copies of one build do not pass.
-The frozen [paired proof](../../fixtures/transport/top-boundary-v1/reproducibility.json)
-retains both inventories. Fixed-image raw output and decoded observations must
-reproduce **exactly**. This is regression reproducibility, not a newly invented
-scientific error tolerance. `--record` only records inspected evidence; it never
-reports regression PASS. Missing baseline/evidence, changed sources, nonfinite,
-duplicate or missing rows, failed linkage, absent actual settling or missing
-direction/epoch coverage fail closed.
-
-The [dedicated CI gate](../../.github/workflows/transport-top-oracle.yml) rebuilds
-and checks two fresh executions and retains artifacts even on failure.
+`python scripts/gate_oracle.py originals` runs the driver against the 11.2 objects and requires
+the output of [top-boundary-v3](../../fixtures/transport/top-boundary-v3/);
+`python scripts/transport/top_boundary_fixture.py` audits it offline. The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/transport-top-180.md).
 
 ## Finite GPU follow-up contract
 

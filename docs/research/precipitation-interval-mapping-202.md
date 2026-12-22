@@ -10,7 +10,7 @@ historical handoff, not current implementation status.
 Inspected from main revision `79442a3` on 2026-10-27.
 
 Machine-readable decision: [precipitation-member-mapping-v1.json](../../fixtures/accumulation/precipitation-member-mapping-v1.json).
-Decoded evidence: [precipitation-member-mapping-evidence-v1.json](../../fixtures/accumulation/precipitation-member-mapping-evidence-v1.json).
+Decoded evidence: [precipitation-member-mapping-evidence-v1.json](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/accumulation/precipitation-member-mapping-evidence-v1.json).
 Regression lock: [tests/precipitation_member_mapping.rs](../../tests/precipitation_member_mapping.rs).
 
 This builds on the consumer-side audit in draft
@@ -28,7 +28,7 @@ production-parity claim.**
 
 | Reference | Pin | Role |
 | --- | --- | --- |
-| FLEXPART 11.1 ([manifest](../../reference/flexpart-11.1.json)) | `c70586c2b7f5258850705325881c61f557ea9bd8`, `eta=no`, `numpf=1` | Reader, memory rotation, `interpol_rain` |
+| FLEXPART 11.1 ([manifest](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/reference/flexpart-11.1.json)) | `c70586c2b7f5258850705325881c61f557ea9bd8`, `eta=no`, `numpf=1` | Reader, memory rotation, `interpol_rain` |
 | flex_extract 7.1.2 ([manifest](../../reference/flex-extract.json)) | `e0005c99ac81d12faa45a8ff799debbd592b0dc0` | ECMWF preparation of LSP/CP members |
 
 The flex_extract pin is the repository's existing preprocessing reference.
@@ -156,25 +156,8 @@ the duplicate branch (`dt=1, dt2=1, dtt=1/3`) returns `3·r(T_last)`.
 | 140400, 151200 | 151200 | 0.777328, 0.134616 | 0.134616 | 0.403847 |
 | 151200, 151200 | 151200 | 0.134616, 0.134616 | 0.134616 | 0.403847 |
 
-Reproduction:
-
-```bash
-docker run --rm -v <repo>:/workspace/flexpart-gpu -v <flex_extract clone>:/workspace/flex_extract:ro --entrypoint python3 flex-extract:latest -I /workspace/flexpart-gpu/scripts/precipitation/flex_extract_member_trace.py --flex-extract-git /workspace/flex_extract --out /workspace/flexpart-gpu/target/issue-202/flex-extract
-```
-
-```bash
-docker run --rm -v <repo>:/workspace/flexpart-gpu -v <clean FLEXPART pin>:/workspace/flexpart:ro --entrypoint bash flexpart-fortran:latest /workspace/flexpart-gpu/scripts/precipitation/member_mapping_oracle.sh /workspace/flexpart-gpu/target/issue-202/flex-extract /workspace/flexpart-gpu/target/issue-202/oracle
-```
-
-```bash
-python -I scripts/precipitation/decode_member_mapping_evidence.py --trace target/issue-202/flex-extract/flex-extract-trace.json --oracle target/issue-202/oracle --out fixtures/accumulation/precipitation-member-mapping-evidence-v1.json
-```
-
-Raw trace, flux GRIB, oracle outputs, build logs and checkout records are kept
-locally under `target/issue-202/`. They are not CI artifacts. Their hashes are
-in the decision artifact. Images: `flex-extract`
-`sha256:717f14df…`, `flexpart-fortran` `sha256:324bb63d…`.
-Compiler: gfortran 11.4.0. ecCodes 2.24.2.
+The 11.2 pin gives the same rows ([confirmation](../../fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json));
+`python scripts/gate_oracle.py originals` runs the driver again. The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/precipitation-interval-mapping-202.md).
 
 Not executed: full `readwind_ecmwf` on a complete FLEXPART input file. The
 prepared GRIB keys were decoded with the same ecCodes keys that the reader

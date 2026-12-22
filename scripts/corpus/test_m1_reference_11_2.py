@@ -2,120 +2,133 @@
 """Admission and negative controls for the #320 FLEXPART 11.2 M1 reference.
 
 Runs against the committed fixture only (no FLEXPART_DATA_ROOT): the handoff
-must admit the 11.2 selection, re-derive its support from the 11.2 trace and
-reject a wrong reference, a missing member/level/stencil cell and mixed
-artifacts.
+must be admitted, its support re-derived from the original trace, and a
+missing member, level or stencil cell, mixed artifacts and a relabelled run
+manifest rejected.
 """
 
-import copy
 import json
-import struct
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
+import decode_m1_reference_11_2 as decode
 import m1_reference_11_2 as reference
 
-FIXTURE = reference.ROOT / "fixtures/etex/m1-reference-11.2-v1"
+FIXTURE = reference.FIXTURE
 
 
-def binary32(value):
-    """IEEE binary32 round-to-nearest without numpy, which the CI interpreter lacks."""
-    return struct.unpack("<f", struct.pack("<f", value))[0]
+def write(path, value):
+    path.write_bytes(reference.json_bytes(value))
 
 
-class M1Reference112Tests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.selection = reference.target_selection()
-
-    def test_m1_reference_handoff_admits_published_fixture(self):
-        self.assertEqual(FIXTURE, reference.FIXTURE)
-        handoff = reference.verify_handoff(FIXTURE, self.selection)
-        self.assertEqual(handoff["reference"]["pinned_commit"], self.selection.pinned_commit)
+class HandoffTests(unittest.TestCase):
+    def test_published_handoff_is_admitted(self):
+        handoff = reference.verify_handoff(FIXTURE)
         self.assertEqual(handoff["scientific_m1_verdict"], "NOT_EVALUATED")
         self.assertIsNone(handoff["tolerances"])
         self.assertEqual(handoff["consumers"]["292"]["tolerances"], "NOT_PROVIDED")
 
-    def test_m1_reference_negative_controls_are_rejected(self):
-        recorded = reference.load(FIXTURE / "negative-controls.json")
-        observed = reference.negative_controls(FIXTURE, self.selection)
-        self.assertEqual(set(observed), set(recorded))
-        for name, result in observed.items():
-            self.assertEqual(result["state"], "REJECTED", name)
-            self.assertEqual(result["message"], recorded[name]["message"], name)
+    def test_changed_fixtures_are_rejected(self):
+        first, *_, last = reference.M1_MEMBERS
 
-    def test_m1_reference_support_is_rederived_from_11_2_trace(self):
-        support = reference.load(FIXTURE / "geometry/support.json")
-        heights = reference.load(FIXTURE / "initializer/heights.json")
-        geometry = {m: row["original_geometry_sha256"] for m, row in support["members"].items()}
-        trace = (FIXTURE / "trajectory/frozen-trace.txt").read_text(encoding="utf-8")
-        self.assertEqual(reference.derive_support(trace, heights, geometry), support)
-        self.assertEqual(support["query_count"], {"original": 128})
-        for row in support["members"].values():
-            self.assertEqual(row["bilinear_cells"], reference.WIND_PROBE_COLUMNS)
+        def edit(name, change):
+            def apply(fixture):
+                value = reference.load(fixture / name)
+                change(value)
+                write(fixture / name, value)
+            return apply
 
-    def test_m1_reference_support_rejects_truncated_trace(self):
-        support = reference.load(FIXTURE / "geometry/support.json")
-        heights = reference.load(FIXTURE / "initializer/heights.json")
-        geometry = {m: row["original_geometry_sha256"] for m, row in support["members"].items()}
-        lines = (FIXTURE / "trajectory/frozen-trace.txt").read_text(encoding="utf-8").splitlines()
-        with self.assertRaises(ValueError):
-            reference.derive_support("\n".join(lines[:-1]), heights, geometry)
+        def mixed_traces(fixture):
+            shutil.copyfile(fixture / "petterssen/oracle.txt", fixture / "attribution/trace.txt")
 
-    @mock.patch.object(reference, "numpy_float32", binary32)
-    def test_m1_reference_preflight_rejects_changed_command_semantics(self):
-        case = reference.load(reference.ROOT / "fixtures/corpus/cases/M1-ERA5-DET-277.json")
-        namelists = {name: reference.parse_namelist(
-            (FIXTURE / f"trajectory/namelists/{name}.namelist").read_text(encoding="utf-8"))
-            for name in reference.NAMELISTS}
-        rows = reference.replay.index_trace(
-            json.loads(line) for line in
-            (FIXTURE / "trajectory/frozen-trace.txt").read_text(encoding="utf-8").splitlines())
-        semantics = reference.preflight(case, namelists, rows, [])
-        self.assertEqual(set(semantics["namelist_checks"].values()), {"PASS"})
-        self.assertEqual(semantics["reader_members_sampled"], list(reference.M1_MEMBERS))
-        for group, key, value in (("COMMAND", "LTURBULENCE", "1"), ("RELEASES", "MASS", "15.0000000"),
-                                  ("COMMAND", "LSYNCTIME", "600")):
-            changed = copy.deepcopy(namelists)
-            section = "RELEASE" if group == "RELEASES" else group
-            changed[group][section][key] = value
-            with self.assertRaisesRegex(ValueError, "semantics differ from #277"):
-                reference.preflight(case, changed, rows, [])
+        controls = {
+            "wrong reference": (edit("handoff.json", lambda h: h["reference"].update(pinned_commit="c" * 40)),
+                                "wrong FLEXPART reference"),
+            "relabelled run manifest": (edit("run-manifest.json", lambda m: m["oracle"].update(pinned_commit="c" * 40)),
+                                        "does not attest the 11.2 reference"),
+            "missing member": (edit("geometry/support.json", lambda s: s["members"].pop(last)), "missing support member"),
+            "missing level": (edit("initializer/heights.json", lambda h: h["heights_agl_m"].pop()),
+                              "missing or inconsistent shared-target level"),
+            "missing stencil cell": (edit("geometry/support.json", lambda s: s["members"][first]["bilinear_cells"].pop()),
+                                     "support stencil does not match"),
+            "foreign support": (edit("geometry/support.json", lambda s: s.update(case_id="M1-ERA5-DET-277")),
+                                "support is not the versioned"),
+            "mixed artifacts": (mixed_traces, "run manifest does not bind"),
+            "unrecorded change": (mixed_traces, "handoff artifact set or hashes differ"),
+        }
+        for name, (change, message) in controls.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as scratch:
+                fixture = Path(scratch) / FIXTURE.name
+                shutil.copytree(FIXTURE, fixture)
+                change(fixture)
+                if name != "unrecorded change":
+                    handoff = reference.load(fixture / "handoff.json")
+                    handoff["artifacts"] = reference.fixture_artifacts(fixture)
+                    handoff["run_manifest_sha256"] = handoff["artifacts"]["run-manifest.json"]
+                    write(fixture / "handoff.json", handoff)
+                with self.assertRaisesRegex(ValueError, message):
+                    reference.verify_handoff(fixture)
 
-    def test_m1_reference_byte_identity_facts_are_current(self):
-        recorded = reference.load(FIXTURE / "provenance/byte-identity-11.1.json")
-        self.assertEqual(recorded, reference.byte_identity(FIXTURE))
-
-    def test_m1_reference_successor_case_keeps_frozen_277(self):
+    def test_canonical_case_binds_the_published_case(self):
         case = reference.load(FIXTURE / "case.json")
-        frozen = reference.load(reference.FROZEN_RECEIPT)
-        self.assertEqual(reference.digest(reference.ROOT / frozen["case_path"]), frozen["case_sha256"])
-        self.assertEqual(case["supersedes"]["case_sha256"], frozen["case_sha256"])
-        self.assertEqual(case["physical_options_sha256"], frozen["staged_options_sha256"])
+        self.assertEqual(case["canonical_manifest"], reference.canonical_case())
         self.assertEqual(case["execution_profile"], reference.PROFILE)
-        self.assertNotIn("missing_contracts", case)
-        self.assertEqual(case["canonical_manifest"], reference.canonical_successor_case())
-        self.assertEqual(reference.load(reference.ROOT / reference.CANONICAL_CASE)["case_id"], case["case_id"])
-
-    def test_m1_reference_binary32_matches_numpy_float32(self):
-        try:
-            import numpy
-        except ImportError:
-            self.skipTest("numpy unavailable; the substitution is only exercised in CI")
-        for value in (10.0, 0.1, 1e-7, 3.4028235e38, 49.99999999, -12.345678901):
-            self.assertEqual(binary32(value), float(numpy.float32(value)))
-
-    def test_m1_reference_canonical_successor_rejects_changed_physics(self):
         canonical = reference.load(reference.ROOT / reference.CANONICAL_CASE)
+        self.assertEqual(canonical["case_id"], case["case_id"])
         canonical["release"]["inventory"]["quantity_kg"] += 1
         with tempfile.TemporaryDirectory() as scratch:
             changed = Path(scratch) / "changed.json"
             changed.write_text(json.dumps(canonical), encoding="utf-8")
             with mock.patch.object(reference, "CANONICAL_CASE", str(changed)):
-                with self.assertRaisesRegex(ValueError, "differs from the frozen #277 manifest"):
-                    reference.canonical_successor_case()
+                with self.assertRaisesRegex(ValueError, "successor case identity"):
+                    reference.verify_handoff(FIXTURE)
+
+
+class SupportTests(unittest.TestCase):
+    def setUp(self):
+        self.support = reference.load(FIXTURE / "geometry/support.json")
+        self.heights = reference.load(FIXTURE / "initializer/heights.json")
+        self.geometry = {m: row["original_geometry_sha256"] for m, row in self.support["members"].items()}
+        self.trace = (FIXTURE / "trajectory/frozen-trace.txt").read_text(encoding="utf-8")
+
+    def test_support_is_rederived_from_the_original_trace(self):
+        self.assertEqual(reference.derive_support(self.trace, self.heights, self.geometry), self.support)
+        self.assertEqual(self.support["query_count"], {"original": 128})
+
+    def test_support_rejects_a_truncated_trace(self):
+        with self.assertRaises(ValueError):
+            reference.derive_support("\n".join(self.trace.splitlines()[:-1]), self.heights, self.geometry)
+
+
+class TraceTests(unittest.TestCase):
+    """The #280 stage, branch and ground contract of the decoded trace."""
+
+    @staticmethod
+    def rows(name):
+        rows = map(json.loads, (FIXTURE / "trajectory" / name).read_text(encoding="utf-8").splitlines())
+        return {(row["itime"], row["ipart"], row["stage"]): row for row in rows}
+
+    def test_retained_traces_pass_the_stage_contract(self):
+        rows = self.rows("frozen-trace.txt")
+        decode.check_trace(rows, decode.TIMES, decode.PARTICLES)
+        decode.check_trace(self.rows("ground-trace.txt"), (0,), range(1, 4))
+        decision = reference.load(FIXTURE / "trajectory/decision.json")
+        for key, stage in (("predictor_min_m_agl", "predictor_raw_pbl"), ("corrector_min_m_agl", "corrector_raw")):
+            self.assertEqual(decision[key], min(r["position"]["z"] for r in rows.values() if r["stage"] == stage))
+        self.assertNotEqual(decision["checks"]["paired_trajectory"], "PASS")
+
+    def test_missing_stage_and_wrong_bracket_are_rejected(self):
+        rows = self.rows("frozen-trace.txt")
+        key = (900, 1, "endpoint")
+        actual = rows.pop(key)
+        with self.assertRaisesRegex(ValueError, "coverage"):
+            decode.check_trace(rows, decode.TIMES, decode.PARTICLES)
+        rows[key] = {**actual, "member_times_s": [1800, 12600]}
+        with self.assertRaisesRegex(ValueError, "bracket"):
+            decode.check_trace(rows, decode.TIMES, decode.PARTICLES)
 
 
 if __name__ == "__main__":

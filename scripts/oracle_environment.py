@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Qualify an additive oracle environment and its original-only evidence (#358).
+"""Qualify the reference environment and its original-only evidence (#358).
 
 An environment (``reference/environments/<id>.json``) replaces the toolchain of
 a pinned FLEXPART release. Selection, image lock, build cache and execution stay
@@ -9,7 +9,6 @@ with their existing owners. This module adds what they do not measure:
   NetCDF, ecCodes library, definitions, tools and Python bindings;
 * ``require_environment_build`` requires that a build receipt links exactly the
   recorded libraries and a single ecCodes;
-* ``compare`` writes the diagnostic comparison with the retained #318 run;
 * ``verify`` re-checks the committed evidence offline.
 
 This is build and execution evidence. It is not scientific acceptance, input
@@ -32,10 +31,6 @@ from oracle_reference import require_run_reference, resolve_reference  # noqa: E
 
 ROOT = Path(__file__).resolve().parents[1]
 CASE = "ADV-ANA-001"
-HISTORICAL_RUN = "fixtures/corpus/proofs/flexpart-11.2-execution-v1/run_manifest.json"
-# The #324 successor retains the native bytes of the same physical case, so the
-# decoded #318 values can be compared without the shared data root.
-HISTORICAL_SUMMARY = "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/oracle_summary.json"
 
 # Runs inside the image. Absent tools are reported as null, never skipped.
 INSPECTOR = r'''
@@ -145,7 +140,6 @@ def sha256(path: Path) -> str:
 
 
 def environment_manifest(selection) -> dict:
-    require(selection.environment is not None, "an explicit oracle environment is required")
     return json.loads(selection.manifest_path.read_bytes())
 
 
@@ -188,8 +182,24 @@ def require_environment_build(selection, build: dict) -> None:
     require(eccodes == expected, f"unexpected ecCodes libraries are linked: {sorted(eccodes ^ expected)}")
 
 
+def committed_build(environment: str) -> Path:
+    """Return the build receipt of the qualified original in an environment."""
+    return ROOT / f"fixtures/corpus/proofs/flexpart-11.2-{environment}-v1/build.json"
+
+
+def require_committed_products(selection, build: dict) -> None:
+    """Require every compiled byte and linked library of the qualified original.
+
+    A rebuild has its own receipt: it records the build scripts and the log.
+    """
+    receipt = json.loads(committed_build(selection.environment).read_bytes())
+    for field in ("oracle_executable_sha256", "artifacts_sha256", "linked_libraries"):
+        changed = differences(receipt[field], build[field])
+        require(not changed, f"build product differs from the qualified {field}: {changed}")
+
+
 def qualify(selection) -> dict:
-    """Inspect the locked image and run the live wrong-environment controls."""
+    """Inspect the locked image and require that foreign definitions are rejected."""
     from oracle_ci_images import locked_image
 
     manifest = environment_manifest(selection)
@@ -198,13 +208,9 @@ def qualify(selection) -> dict:
     observed = inspect_image(image["image_id"], manifest)
     changed = differences(expected, observed)
     require(not changed, f"image differs from the recorded environment: {changed}")
-    controls = {}
     foreign = inspect_image(image["image_id"], manifest, settings={"ECCODES_DEFINITION_PATH": "/usr/share"})
-    controls["foreign_definitions_path"] = differences(expected, foreign)
-    historical = locked_image(ROOT, "fortran", pull=False)
-    controls["historical_image"] = differences(expected, inspect_image(historical["image_id"], manifest))
-    require("eccodes/definitions_path" in controls["foreign_definitions_path"]
-            and "gfortran" in controls["historical_image"], "a wrong-environment control was accepted")
+    rejected = differences(expected, foreign)
+    require("eccodes/definitions_path" in rejected, "a foreign definitions path was accepted")
     return {
         "schema": {"id": "flexpart-gpu.oracle-environment-inspection", "version": 1},
         "environment": selection.environment,
@@ -212,44 +218,7 @@ def qualify(selection) -> dict:
         "image": {"reference": image["reference"], "config_id": image["config_id"],
                   "dockerfile_sha256": image["dockerfile_sha256"]},
         "identity": observed,
-        "rejected_controls": {name: {"differing_fields": fields} for name, fields in controls.items()},
-    }
-
-
-def compare_historical(evidence: Path) -> dict:
-    """Compare one run with #318 by native bytes and decoded values; no verdict."""
-    current = json.loads((evidence / "run_manifest.json").read_bytes())
-    historical = json.loads((ROOT / HISTORICAL_RUN).read_bytes())
-    summaries = {"environment": json.loads((evidence / "oracle_summary.json").read_bytes()),
-                 "historical": json.loads((ROOT / HISTORICAL_SUMMARY).read_bytes())}
-    sections = {}
-    for section in ("inputs", "outputs"):
-        ours, theirs = current["artifacts"][section], historical["artifacts"][section]
-        sections[section] = {
-            "identical": sorted(name for name in ours if theirs.get(name) == ours[name]),
-            "different": sorted(name for name in ours if name in theirs and theirs[name] != ours[name]),
-            "only_environment": sorted(set(ours) - set(theirs)),
-            "only_historical": sorted(set(theirs) - set(ours)),
-        }
-    outputs = historical["artifacts"]["outputs"]
-    native = {name: digest for name, digest in summaries["historical"]["raw_sha256"].items()
-              if name.startswith("grid_conc_")}
-    require(native and all(outputs[f"{CASE}/raw/{name}"] == digest for name, digest in native.items()),
-            "the decoded historical summary does not describe the #318 concentrations")
-    fractions = [summary["mass_proportional_fractions"] for summary in summaries.values()]
-    require(len(fractions[0]) == len(fractions[1]) > 0, "decoded grids have different shapes")
-    fields = ("release_mass_kg", "center_of_mass", "vertical_profile_native", "first_slice", "last_slice")
-    return {
-        "schema": {"id": "flexpart-gpu.oracle-environment-comparison", "version": 1},
-        "status": "DIAGNOSTIC_NO_EQUIVALENCE_CLAIM",
-        "case_id": CASE,
-        "environment_run_id": current["run_id"],
-        "historical_run_id": historical["run_id"],
-        "artifacts": sections,
-        "decoded": {
-            **{name: {source: summary[name] for source, summary in summaries.items()} for name in fields},
-            "largest_mass_fraction_difference": max(abs(a - b) for a, b in zip(*fractions)),
-        },
+        "rejected_controls": {"foreign_definitions_path": {"differing_fields": rejected}},
     }
 
 
@@ -294,8 +263,6 @@ def verify(directory: Path, selection) -> dict:
                 and (path.parent.name == "raw" or path.name in (
                     "fortran.log", "oracle_summary.json", "runtime_profile.json"))}
     require(retained == execution["outputs_sha256"], "retained native or decoded output differs from the receipt")
-    require(compare_historical(directory) == json.loads((directory / "comparison-318.json").read_bytes()),
-            "diagnostic comparison is stale")
     return {"environment": selection.environment, "status": "ORIGINAL_ONLY_EVIDENCE_VERIFIED",
             "image": record["reference"], "build_cache_key": build["identity"]["cache_key"],
             "oracle_executable_sha256": build["oracle_executable_sha256"], "run_id": run["run_id"]}
@@ -307,13 +274,12 @@ def write_json(path: Path, document: dict) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("inspect", "qualify", "compare", "verify"))
-    parser.add_argument("--environment", required=True)
+    parser.add_argument("action", choices=("inspect", "qualify", "verify"))
     parser.add_argument("--image", help="inspect: local image to measure before it is locked")
-    parser.add_argument("--evidence", type=Path, help="run directory or committed evidence directory")
+    parser.add_argument("--evidence", type=Path, help="verify: evidence directory")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
-    selection = resolve_reference("target", environment=args.environment, root=ROOT)
+    selection = resolve_reference(root=ROOT)
     if args.action == "inspect":
         if not args.image:
             parser.error("inspect requires --image")
@@ -323,7 +289,7 @@ def main() -> None:
     else:
         if args.evidence is None:
             parser.error(f"{args.action} requires --evidence")
-        result = compare_historical(args.evidence) if args.action == "compare" else verify(args.evidence, selection)
+        result = verify(args.evidence, selection)
     if args.output:
         write_json(args.output, result)
     else:

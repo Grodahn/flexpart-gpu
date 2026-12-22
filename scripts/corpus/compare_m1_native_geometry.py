@@ -1,29 +1,24 @@
-#!/usr/bin/env python3
 """Compare the native #30 geometry supplied to the frozen M1 production path."""
 
-import argparse
 from collections import defaultdict
 import csv
 import io
 import math
-from pathlib import Path
-import shutil
 import sys
 import zipfile
 
 import numpy as np
 
-from m1_geometry_support import FIXTURE, HANDOFF_SELECTION, frozen_support, replay
 import m1_resolved_inputs as resolved
+import m1_trajectory as replay
 
-sys.path[:0] = [str(replay.ROOT / "scripts" / name) for name in ("etex", "vertical")]
+sys.path[:0] = [str(resolved.ROOT / "scripts" / name) for name in ("etex", "vertical")]
 import check_reader_envelope as reader
 from compare_oracle_column import (
     HEIGHT_ABS_TOL_M, HEIGHT_REL_TOL, PRESSURE_ABS_TOL_PA, PRESSURE_REL_TOL,
 )
 
-ORACLE_EXECUTABLE = "44c1ddff0e61bdbdf9d19c3d450bc297249b5fc234f659fffbd292dc7af02adc"
-PIN = "c70586c2b7f5258850705325881c61f557ea9bd8"
+SUPPORT = resolved.REFERENCE / "geometry/support.json"
 GRID_SHAPE = (41, 65)
 POLICIES = {
     "source_pressure": {"owner": "#266", "rule": "exact independently decoded parameter 134 rounded to binary32"},
@@ -56,7 +51,7 @@ def original_stream(path):
     return ps, terrain, omega, pc, zc, pi, zi
 
 
-def candidate_identities(candidate, device, support_path, schema="flexpart-gpu.m1-candidate-geometry-observation.v1"):
+def candidate_identities(candidate, device, schema="flexpart-gpu.m1-candidate-geometry-observation.v1"):
     """Join the actual #30 objects and uploads to the archived resident input identities."""
     replay.require(candidate["schema"] == schema
                    and candidate["adapter"] == device["adapter"]
@@ -64,7 +59,7 @@ def candidate_identities(candidate, device, support_path, schema="flexpart-gpu.m
                    and candidate["target"]["height_sha256"] == device["target"]["height_sha256"]
                    and candidate["target"]["status"] == device["target"]["status"],
                    "candidate observation identity")
-    replay.check_hash(support_path, candidate["support_sha256"])
+    resolved.check_hash(SUPPORT, candidate["support_sha256"])
     replay.require(set(candidate["members"]) == set(replay.MEMBERS), "candidate geometry member inventory")
     for step_index, step in enumerate(device["steps"]):
         members = replay.MEMBERS[step_index // 2:step_index // 2 + 2]
@@ -87,22 +82,8 @@ def candidate_identities(candidate, device, support_path, schema="flexpart-gpu.m
                                f"{member}: candidate geometry/motion upload does not belong to #288")
 
 
-def frozen_observation_hashes(args, candidate=None):
-    """Lock the retained raw Fortran and selected runtime values, excluding run-local handles."""
-    manifest = replay.load(FIXTURE / "handoff.json")
-    reference = FIXTURE / "comparison.json"
-    replay.check_hash(reference, manifest["artifacts"]["comparison.json"])
-    locked = replay.load(reference)["members"]
-    for member in replay.MEMBERS:
-        replay.check_hash(args.oracle_dir / f"{member}.geometry.f32", locked[member]["original_raw_geometry_sha256"])
-        if candidate is None:
-            continue
-        replay.require(columns_digest(candidate["members"][member]) == locked[member]["candidate_columns_sha256"],
-                       f"{member}: candidate geometry values changed from the retained observation")
-
-
 def columns_digest(observation):
-    return replay.provenance.hash_bytes(replay.provenance.canonical_json(observation["columns"]))
+    return resolved.provenance.hash_bytes(resolved.provenance.canonical_json(observation["columns"]))
 
 
 def check_column(center, interfaces, ps, terrain):
@@ -126,7 +107,7 @@ def datum_and_sources(args, member, spec, ps, terrain, omega):
     rain = args.rain / f"flux{member}"
     slots = args.reader / member / "complete.float32"
     for path in (fort15, surface, rain, slots, args.reader / member / "complete.grib"):
-        replay.check_hash(path, source[path.name])
+        resolved.check_hash(path, source[path.name])
     analysis = next(time for time in reader.ANALYSES if reader.stamp(time) == member)
     fields, pv = reader.decode_inputs(fort15, rain, surface, analysis)
     reader.compare(fields, pv, slots)
@@ -195,7 +176,7 @@ def summarize(rows):
             "largest": largest}
 
 
-def compare(args, support, candidate, basis):
+def compare(args, support, candidate, basis, original_probe):
     statistics = defaultdict(list)
     points = args.output / "points.zip"
     with (zipfile.ZipFile(points, "x", compression=zipfile.ZIP_DEFLATED) as archive,
@@ -219,11 +200,11 @@ def compare(args, support, candidate, basis):
     summary = {key: summarize(rows) for key, rows in statistics.items()}
     return {
         "schema": "flexpart-gpu.m1-native-geometry-comparison.v1",
-        "case_id": replay.CASE_ID,
+        "case_id": basis["case_id"],
         "state": "INPUT_MISMATCH" if any(summary[q]["outside"] for q in QUANTITIES) else "EQUIVALENT",
         "paired": basis,
-        "support_sha256": replay.provenance.digest(FIXTURE / "support.json"),
-        "points_sha256": replay.provenance.digest(points),
+        "support_sha256": resolved.provenance.digest(SUPPORT),
+        "points_sha256": resolved.provenance.digest(points),
         "source_pressure_motion": "same hash-verified fort.15: 134 Pa and 77 Pa/s (positive pressure-increasing)",
         "shared_initializer": {"owner": "#272", "height_sha256": candidate["target"]["height_sha256"],
                                "status": candidate["target"]["status"]},
@@ -237,77 +218,15 @@ def compare(args, support, candidate, basis):
         },
         "members": {member: {
             "original_reader": spec["source"]["sources_sha256"],
-            "original_raw_geometry_sha256": replay.provenance.digest(args.oracle_dir / f"{member}.geometry.f32"),
+            "original_raw_geometry_sha256": resolved.provenance.digest(args.oracle_dir / f"{member}.geometry.f32"),
             "candidate_geometry_identity": candidate["members"][member]["source"]["geometry_identity"],
             "candidate_columns_sha256": columns_digest(candidate["members"][member]),
             "candidate_uv_upload_sha256": candidate["members"][member]["source"]["input_sha256"],
             "candidate_w_upload_sha256": candidate["members"][member]["w"]["interface_input_sha256"],
         } for member, spec in support["members"].items()},
-        "original_probe": {"pin": PIN, "executable_sha256": ORACLE_EXECUTABLE,
-                           "source_lf_sha256": replay.provenance.hash_bytes(
-                               (replay.ROOT / "scripts/etex/m1_geometry_oracle.f90").read_text(
-                                   encoding="utf-8").encode())},
+        "original_probe": original_probe,
         "candidate_probe": {"executable_sha256": candidate["executable_sha256"], "adapter": candidate["adapter"],
-                            "raw_sha256": replay.provenance.digest(args.candidate)},
+                            "raw_sha256": resolved.provenance.digest(args.candidate),
+                            "revision": basis["candidate_revision"]},
         "statistics": summary,
     }
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    resolved.add_arguments(parser)
-    for name in ("oracle-dir", "candidate", "output"):
-        parser.add_argument(f"--{name}", type=Path, required=True)
-    args = resolved.offline_paths(parser, parser.parse_args())
-    args.m1_paired_dir = args.m1_paired_dir or replay.ETEX / "m1-paired-production-v1"
-    if args.output == FIXTURE:
-        parser.error("use a fresh output directory")
-    args.output.mkdir(parents=True, exist_ok=False)
-    try:
-        support_path = FIXTURE / "support.json"
-        support = replay.load(support_path)
-        replay.require(support == frozen_support(args.m1_paired_dir), "preregistered support changed or incomplete")
-        candidate_execution, oracle, device, repeat, trace, basis = resolved.verified_pair(
-            replay.CASE, args.m1_paired_dir, args)
-        replay.require(replay.same_device_result(device, repeat), "candidate repeat changed")
-        _, grids, _, _ = resolved.verified_members(args, candidate_execution, oracle, device["input"])
-        resolved.coverage_evidence(device, trace, args)
-        resolved.grid_evidence(replay.load(replay.CASE), device, grids, trace)
-        candidate = replay.load(args.candidate)
-        candidate_identities(candidate, device, support_path)
-        replay.check_hash(args.oracle_dir / "m1-geometry-oracle", ORACLE_EXECUTABLE)
-        frozen_observation_hashes(args, candidate)
-        report = compare(args, support, candidate, basis)
-    except resolved.EVIDENCE_ERRORS as error:
-        replay.write_json(args.output / "comparison.json", {
-            "schema": "flexpart-gpu.m1-native-geometry-comparison.v1", "case_id": replay.CASE_ID,
-            "state": "BLOCKED", "reason": str(error),
-        })
-        return 2
-    publish(args.output, report)
-    return 0 if report["state"] == "EQUIVALENT" else 3
-
-
-def publish(output, report):
-    replay.write_json(output / "comparison.json", report)
-    shutil.copyfile(FIXTURE / "support.json", output / "support.json")
-    replay.write_json(output / "handoff.json", {
-        "schema": "flexpart-gpu.m1-native-geometry-handoff.v1",
-        "case_id": replay.CASE_ID,
-        "geometry_state": report["state"],
-        "artifacts": {
-            "support.json": report["support_sha256"],
-            "comparison.json": replay.provenance.digest(output / "comparison.json"),
-            "points.zip": report["points_sha256"],
-        },
-        "selection": HANDOFF_SELECTION,
-        "limitations": [
-            "Regional mother non-ETA path for the frozen case and three named analyses only.",
-            "Initializer search and the 138-slot shared target use separate #272 evidence.",
-            "Prepared winds, geometric W values, slope corrections and PBL wind mapping belong to #294.",
-        ],
-    })
-
-
-if __name__ == "__main__":
-    sys.exit(main())

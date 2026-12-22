@@ -26,37 +26,27 @@ const TIMESTAMPS: [&str; 5] = [
     "19941024001500",
     "19941024003000",
 ];
-/// The #284 fixed-scale hardware result; the fixed control is compared to its rows.
-const FIXED_SCALE_284_REPORT: &[u8] =
-    include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/hardware-report.json");
 /// The #325 replay of both routes against 11.2, including the same fixed-scale control.
 const REPLAY_325_REPORT: &[u8] =
     include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/candidate/petterssen-x-286.json");
 
-/// Retained fixed-scale evidence of the selected release: whole report and its control rows.
+/// Retained fixed-scale evidence: whole report and its control rows.
 ///
-/// 11.2 admits the report through the #325 handoff, which binds the #320 reference.
-fn retained_fixed_scale(frozen: &FrozenDisplacement) -> (&'static [u8], Value, Value) {
-    let Some(reference_handoff) = frozen.handoff else {
-        let report: Value = serde_json::from_slice(FIXED_SCALE_284_REPORT).unwrap();
-        let rows = report["rows"].clone();
-        return (FIXED_SCALE_284_REPORT, report, rows);
-    };
-    frozen
-        .reference
-        .admit_rebaseline(
-            include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
-            include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
-            reference_handoff,
-        )
-        .unwrap()
-        .require_artifact("candidate/petterssen-x-286.json", REPLAY_325_REPORT)
-        .unwrap();
+/// The report is admitted through the #325 handoff, which binds the #320 reference.
+fn retained_fixed_scale() -> (Value, Value) {
+    m1::admit_rebaseline(
+        include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
+        include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
+        DISPLACEMENT.handoff,
+    )
+    .unwrap()
+    .require_artifact("candidate/petterssen-x-286.json", REPLAY_325_REPORT)
+    .unwrap();
     let report: Value = serde_json::from_slice(REPLAY_325_REPORT).unwrap();
     let control = &report["fixed_scale_control"];
     assert_eq!(control["x_scaling"], "fixed_run_scale");
     let rows = control["rows"].clone();
-    (REPLAY_325_REPORT, report, rows)
+    (report, rows)
 }
 const SHADERS: [(&str, &[u8]); 4] = [
     (
@@ -305,7 +295,7 @@ async fn replay_all(
     scaling: ForwardXDisplacementScaling,
     adapter: &mut Option<GpuAdapterEvidence>,
 ) -> Vec<Value> {
-    let (steps, calls) = oracle_inputs(frozen_displacement());
+    let (steps, calls) = oracle_inputs(&DISPLACEMENT);
     let mut rows = Vec::new();
     for (index, step) in steps.iter().enumerate() {
         let (device, pair) =
@@ -327,8 +317,7 @@ fn max_error(rows: &[Value], stage: usize) -> f64 {
 
 /// The unchanged #284 route must still exceed the budget; bitwise reuse is diagnostic.
 fn fixed_scale_control(rows: &[Value], adapter: &GpuAdapterEvidence) -> Value {
-    let frozen = frozen_displacement();
-    let (_, previous, previous_rows) = retained_fixed_scale(frozen);
+    let (previous, previous_rows) = retained_fixed_scale();
     let same_adapter = serde_json::to_value(adapter).unwrap()
         == previous["gpu_execution_evidence"]["execution"]["adapter"];
     let reproduced = rows
@@ -343,13 +332,12 @@ fn fixed_scale_control(rows: &[Value], adapter: &GpuAdapterEvidence) -> Value {
         failing > 0,
         "fixed-scale control no longer reproduces the #284 divergence"
     );
-    let owner = frozen.reference.select("284", "325");
     let mut control = json!({"x_scaling":"fixed_run_scale","rows":rows,
         "max_absolute_error_grid_intervals":{"predictor":max_error(rows, 0),"corrector":max_error(rows, 1)},
         "failing_increments":failing,"state":"FAIL"});
-    control[format!("same_adapter_as_{owner}")] = json!(same_adapter);
-    control[format!("reproduces_{owner}_bitwise")] = json!(reproduced.iter().all(|equal| *equal));
-    control[format!("gpu_dx_bitwise_equal_to_{owner}")] = json!(reproduced);
+    control["same_adapter_as_325"] = json!(same_adapter);
+    control["reproduces_325_bitwise"] = json!(reproduced.iter().all(|equal| *equal));
+    control["gpu_dx_bitwise_equal_to_325"] = json!(reproduced);
     control
 }
 
@@ -382,13 +370,13 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
     );
     report["output_sha256"] = json!(sha256_hex(&serde_json::to_vec(&rows).unwrap()));
     report["rows"] = json!(rows);
-    let frozen = frozen_displacement();
+    let frozen = DISPLACEMENT;
     let observation: Value = serde_json::from_slice(frozen.observation_provenance).unwrap();
     let shaders = SHADERS.map(|(name, bytes)| (name, sha256_hex(bytes)));
     report["shader_hashes"] = json!(shaders);
     GpuCalculationEvidence {
         schema: crate::gpu::GpuEvidenceSchema::default(),
-        case_id: frozen.reference.case_id().into(),
+        case_id: m1::CASE_ID.into(),
         candidate: GpuCandidateEvidence {
             implementation_id: "resident-petterssen-stage-local-latitude-x-displacement".into(),
             revision: report["candidate_revision"].as_str().unwrap().into(),
@@ -403,11 +391,8 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: format!(
-                "{} advance_mod::update_xy",
-                frozen.reference.release_label()
-            ),
-            revision: frozen.reference.pinned_commit(),
+            implementation_id: "FLEXPART-11.2 advance_mod::update_xy".into(),
+            revision: pinned_commit(),
             executable_sha256: observation["executable_sha256"].as_str().unwrap().into(),
             output_sha256: OBSERVATIONS_SHA256.into(),
         }),
@@ -416,31 +401,14 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
 }
 
 #[test]
-fn test_m1_retained_fixed_scale_evidence_binds_each_release() {
-    for (frozen, case_id) in [
-        (&DISPLACEMENT_11_1, "M1-ERA5-DET-277"),
-        (&DISPLACEMENT_11_2, "M1-ERA5-DET-320"),
-    ] {
-        assert_eq!(frozen.reference.case_id(), case_id);
-        // The hardware gate replays exactly the update_xy observations of its release.
-        let observations = frozen.reference.select(
-            "fixtures/etex/m1-petterssen-x-v1/update-xy.txt",
-            "fixtures/etex/m1-reference-11.2-v1/petterssen-x/update-xy.txt",
-        );
-        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        assert_eq!(
-            fs::read(root.join(observations)).unwrap(),
-            frozen.observations
-        );
-        let (bytes, report, rows) = retained_fixed_scale(frozen);
-        let evidence = &report["gpu_execution_evidence"];
-        assert_eq!(
-            evidence["execution"]["adapter"]["adapter_class"],
-            "hardware_gpu"
-        );
-        assert_eq!(rows.as_array().unwrap().len(), 8);
-        assert!(!bytes.is_empty());
-    }
+fn test_m1_retained_fixed_scale_evidence_is_bound_hardware_evidence() {
+    let (report, rows) = retained_fixed_scale();
+    let evidence = &report["gpu_execution_evidence"];
+    assert_eq!(
+        evidence["execution"]["adapter"]["adapter_class"],
+        "hardware_gpu"
+    );
+    assert_eq!(rows.as_array().unwrap().len(), 8);
 }
 
 #[test]
@@ -459,27 +427,22 @@ fn test_m1_frozen_petterssen_x_displacement() {
         .output()
         .unwrap();
     assert!(revision.status.success());
-    let frozen = frozen_displacement();
+    let frozen = DISPLACEMENT;
     let mut report = json!({
         "schema":{"id":"flexpart-gpu.m1-petterssen-x","version":2},
         "x_scaling":"stage_local_latitude",
         "candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "replay_test_sha256":sha256_hex(include_bytes!("petterssen_x_hardware.rs")),
-        "inputs":{"frozen_fixture_validator_sha256":sha256_hex(include_bytes!("petterssen_x_tests.rs")),"case_sha256":sha256_hex(frozen.case),"trace_sha256":sha256_hex(frozen.trace),"trace_manifest_sha256":sha256_hex(frozen.trace_manifest),
-            "oracle_manifest_sha256":sha256_hex(frozen.oracle_manifest),"observation_provenance_sha256":sha256_hex(frozen.observation_provenance),"observations_sha256":OBSERVATIONS_SHA256,
+        "inputs":{"frozen_fixture_validator_sha256":sha256_hex(include_bytes!("petterssen_x_tests.rs")),"case_sha256":sha256_hex(frozen.case),"trace_sha256":sha256_hex(frozen.trace),"trace_manifest_sha256":sha256_hex(frozen.manifest),
+            "oracle_manifest_sha256":sha256_hex(frozen.manifest),"observation_provenance_sha256":sha256_hex(frozen.observation_provenance),"observations_sha256":OBSERVATIONS_SHA256,
             "release_lat_deg":RELEASE_LAT,"grid_origin_deg":[GRID.xlon0,GRID.ylat0],
             "grid_spacing_deg":[GRID.dx,GRID.dy],"grid_shape":[GRID.nx,GRID.ny],"dt_s":DT},
         "absolute_tolerance_grid_intervals":TOLERANCE,
     });
-    let retained = frozen
-        .reference
-        .select("fixed_scale_284_report_sha256", "replay_325_report_sha256");
-    report["inputs"][retained] = json!(sha256_hex(retained_fixed_scale(frozen).0));
-    if let Some(reference_handoff) = frozen.handoff {
-        report["inputs"]["reference_version"] = json!(frozen.reference.version());
-        report["inputs"]["reference_handoff_sha256"] = json!(sha256_hex(reference_handoff));
-    }
+    report["inputs"]["replay_325_report_sha256"] = json!(sha256_hex(REPLAY_325_REPORT));
+    report["inputs"]["reference_version"] = json!(m1::VERSION);
+    report["inputs"]["reference_handoff_sha256"] = json!(sha256_hex(frozen.handoff));
     let outcome = catch_unwind(AssertUnwindSafe(|| {
         let evidence = pollster::block_on(compare(&mut report));
         evidence.validate().unwrap();

@@ -11,11 +11,10 @@ import hashlib
 import json
 from pathlib import Path
 import struct
-import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE = ROOT / 'fixtures/accumulation/precipitation-darain-oracle-v1.json'
-REFERENCE_11_1 = 'reference/flexpart-11.1.json'
+REFERENCE = 'reference/flexpart-11.2.json'
 POSITIONS = [(x, y) for y in range(3) for x in range(3)] + [(0.25, 0.75), (1.25, 0.5), (0.5, 1.5)]
 
 
@@ -89,18 +88,14 @@ def prepare(directory, device=None):
     (directory / 'inputs.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 
-def decode(directory, output, oracle_directory=None, reference_manifest=REFERENCE_11_1,
-           source_directory=None):
-    """Decode one original run; the defaults reproduce the 11.1 v1 fixture layout.
+def decode(directory, output, oracle_directory, source_directory):
+    """Decode one original run against the pinned reference.
 
-    ``reference_manifest`` names the FLEXPART pin the run must have used and
-    ``source_directory`` the directory holding the linked routine sources
-    (``<run>/build/upstream`` for the 11.1 scratch build). The #334 11.2
-    successor passes ``reference/flexpart-11.2.json`` and the probe view.
+    ``source_directory`` holds the linked routine sources of the probe view.
     """
-    pin = json.loads((ROOT / reference_manifest).read_text())['pinned_commit']
+    pin = json.loads((ROOT / REFERENCE).read_text())['pinned_commit']
     manifest = json.loads((directory / 'inputs.json').read_text())
-    run = oracle_directory or directory / 'oracle'
+    run = oracle_directory
     for case in manifest:
         path = run / 'runs' / f"rain-{case['id']}-output.txt"
         case['raw_input'] = (directory / 'rain-inputs' / f"rain-{case['id']}.txt").read_text()
@@ -116,7 +111,7 @@ def decode(directory, output, oracle_directory=None, reference_manifest=REFERENC
               'darain_oracle_sha256': digest(ORACLE),
               'flexpart_revision': pin,
               'flex_extract_revision': json.loads((ROOT / 'reference/flex-extract.json').read_text())['pinned_commit'],
-              'source_sha256': {p: digest(Path(source_directory or run / 'build/upstream') / p) for p in
+              'source_sha256': {p: digest(source_directory / p) for p in
                                 ('interpol_mod.f90', 'getfields_mod.f90', 'windfields_mod.f90', 'wetdepo_mod.f90', 'par_mod.f90')},
               'harness_sha256': {p: digest(ROOT / 'scripts/interpolation' / p) for p in
                                  ('direct_oracle.sh', 'direct_interpolation_oracle.f90')},
@@ -128,45 +123,9 @@ def decode(directory, output, oracle_directory=None, reference_manifest=REFERENC
     return report
 
 
-def run(directory, checkout, output, device_report=None, oracle_directory=None):
-    """Reuse the original #202 scratch-build and unchanged direct oracle harness."""
-    device = json.loads(device_report.read_text()) if device_report else None
-    prepare(directory, device)
-    oracle_directory = oracle_directory or directory / 'oracle'
-    container_path = lambda p: '/workspace/flexpart-gpu/' + p.resolve().relative_to(ROOT).as_posix()
-    image = json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['execution_profile']['docker']['image']
-    image_id = subprocess.check_output(['docker', 'image', 'inspect', image, '--format', '{{.Id}}'], text=True).strip()
-    command = ['docker', 'run', '--rm', '-v', f'{ROOT.as_posix()}:/workspace/flexpart-gpu',
-               '-v', f'{checkout.resolve().as_posix()}:/workspace/flexpart:ro',
-               '-w', '/workspace/flexpart-gpu', '--entrypoint', 'bash', image_id,
-               'scripts/precipitation/member_mapping_oracle.sh', container_path(directory), container_path(oracle_directory)]
-    log = directory / 'container.log'
-    with log.open('w') as stream:
-        subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, check=True)
-    result = decode(directory, output, oracle_directory)
-    result['image_id'] = image_id
-    if device:
-        result['device_report_sha256'] = digest(device_report)
-        result['candidate'] = device['candidate']
-    output.write_text(json.dumps(result, indent=2, allow_nan=False) + '\n', encoding='utf-8', newline='\n')
-    print(json.dumps({'state': 'PASS', 'original_output': str(output), 'log': str(log)}))
-
-
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('mode', choices=('prepare', 'decode', 'run'))
+    parser.add_argument('mode', choices=('prepare',))
     parser.add_argument('directory', type=Path)
-    parser.add_argument('--device-report', type=Path)
-    parser.add_argument('--output', type=Path)
-    parser.add_argument('--checkout', type=Path)
-    parser.add_argument('--oracle-directory', type=Path)
-    parser.add_argument('--reference-manifest', default=REFERENCE_11_1)
-    parser.add_argument('--source-directory', type=Path)
     args = parser.parse_args()
-    if args.mode == 'prepare':
-        prepare(args.directory, json.loads(args.device_report.read_text()) if args.device_report else None)
-    elif args.mode == 'decode':
-        decode(args.directory, args.output, args.oracle_directory, args.reference_manifest,
-               args.source_directory)
-    else:
-        run(args.directory, args.checkout, args.output, args.device_report, args.oracle_directory)
+    prepare(args.directory)

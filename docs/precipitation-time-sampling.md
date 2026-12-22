@@ -15,8 +15,8 @@ CanonicalGpuField::upload -> #90 interval rates -> #207 point members
 
 ## Scientific contract
 
-Authority: unchanged FLEXPART 11.1
-`c70586c2b7f5258850705325881c61f557ea9bd8`, `eta=no`, `numpf=1`, regional
+Authority: unchanged FLEXPART 11.2
+`d511c8cf8877a7fd1e57c48308706d0930687a62`, `eta=no`, `numpf=1`, regional
 geometry. The [#202 decision](research/precipitation-interval-mapping-202.md),
 [#207 handoff](precipitation-members.md) and [#216 admission](accumulation-contract.md#same-run-decreases-from-grib-packing-216)
 remain authoritative upstream.
@@ -90,7 +90,7 @@ between stages and no CPU fallback.
 
 ## Validation and retained evidence
 
-[Original fixture](../fixtures/interpolation/precipitation-temporal-v1.json):
+[Original fixture](../fixtures/interpolation/precipitation-temporal-v2.json):
 the existing [unchanged rain driver](../scripts/interpolation/direct_interpolation_oracle.f90)
 linked through [direct_oracle.sh](../scripts/interpolation/direct_oracle.sh),
 using real4-rounded observed #207 oracle members. All 13 genuine memory

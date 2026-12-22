@@ -30,7 +30,6 @@ ETEX_PROFILE="${ETEX_PROFILE:-full}"
 #   status       Show current pipeline status
 #
 # The original is the active reference (FLEXPART 11.2, resolute-eccodes-2.34.1).
-# ORACLE_REFERENCE=historical replays FLEXPART 11.1.
 #
 # Prerequisites:
 #   - Python 3 with eccodes, numpy, xarray, gcsfs and zarr

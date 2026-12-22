@@ -113,14 +113,9 @@ python scripts/transport/check_transport_top.py --report target/ci-gate/transpor
 python scripts/transport/test_check_transport_top.py
 ```
 
-Qualified 11.2 original evidence is audited offline with `python scripts/transport/regenerate_top_boundary_11_2.py --audit`. Historical 11.1 original executions use the unchanged #180 launcher and paired auditor. Select the historical candidate fixture explicitly with `FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.1` when running the device matrix, use the historical pristine checkout, and pass `--reference 11.1` to the comparison:
-
-```text
-python scripts/transport/run_top_boundary_oracle.py --checkout <pristine-pin> --output-dir target/top-first
-python scripts/transport/run_top_boundary_oracle.py --checkout <pristine-pin> --output-dir target/top-second
-python scripts/transport/compare_top_boundary_builds.py --first target/top-first --second target/top-second --output target/top-pair.json
-python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --oracle-run target/top-first --software --reference 11.1
-```
+The original evidence is audited offline with
+`python scripts/transport/top_boundary_fixture.py`; `python scripts/gate_oracle.py originals`
+produces it again.
 
 Reports retain source snapshots/runtimes, exact prepared source/target and
 normalization identities, device target/status, shader/source/executable hashes,
@@ -150,7 +145,7 @@ they are not complete-timestep or complete-FLEXPART trajectory parity evidence.
 
 Software CI audits all three configurations and mutation regressions. The
 technical gate pairs actual device results with a freshly verified original
-build; the existing transport-top workflow independently reproduces two builds.
+build.
 Hardware evidence must come from a real recorded adapter. Missing/skipped runs
 are not passing evidence. #198 must remain open if its required accepted-route
 evidence is incomplete; this implementation claims no complete FLEXPART parity.
@@ -161,7 +156,7 @@ Provenance marker: **GPT6.1 Sol**.
 For the complete #214 device acceptance, audit both adapter classes together:
 
 ```text
-python scripts/transport/check_transport_top.py --report <software-report> --software --hardware-report <hardware-report> --oracle-run <fresh-v1-run> --reference 11.1
+python scripts/transport/check_transport_top.py --report <software-report> --software --hardware-report <hardware-report>
 cargo run --example check_gpu_evidence -- <software-fixture-comparison.json>
 ```
 

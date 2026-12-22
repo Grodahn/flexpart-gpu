@@ -15,7 +15,7 @@ study and not an M1 verdict. No tolerance is introduced.
 The target selection (#317) resolves FLEXPART 11.2 at
 `d511c8cf8877a7fd1e57c48308706d0930687a62` with profile
 `flexpart-11.2-single-thread` v1. All original code comes from the #318 cache
-entry `922efdd4…24e5`. `oracle_release_build.py prepare --reference target`
+entry `922efdd4…24e5`. The build tool
 reported `REUSED`; no FLEXPART build or download was repeated. Before use, every
 cached object and the executable (`3bf6d793…2f8`) is rehashed against the
 #318 receipt. The pristine v11.2 checkout stays clean before and after every
@@ -28,8 +28,9 @@ Two executables run the model:
 | #318 pristine `FLEXPART` | qualified `-O3 … -march=x86-64 -fopenmp` | Pristine run and repeat (#53 oracle executions) |
 | Observation build of the same pinned source | the qualified flags with `-O0` and `-g` only, asserted for every compile line | Untraced observation run, #280 GDB trace, ground controls, #284 update-xy |
 
-The observation image adds only GDB 12.1 to the locked #318 image
-([Dockerfile](../../scripts/corpus/m1_reference_11_2_observer.Dockerfile)).
+The published run used GDB 12.1 on the former toolchain image. The active recipe adds GDB
+to the locked environment image ([Dockerfile](../../scripts/corpus/m1_reference_11_2_observer_resolute.Dockerfile))
+and reproduces every published original (#415).
 
 ## Probes execute the unchanged 11.2 routines
 
@@ -136,23 +137,13 @@ reference, profile and case; `tolerances` is explicitly absent.
 ## Reproduction
 
 ```bash
-python scripts/oracle_release_build.py prepare --reference target \
-    --status-output target/oracle-11.2/build-status.json   # REUSED
-docker build -t flexpart-320-observer:11.2 \
-    -f scripts/corpus/m1_reference_11_2_observer.Dockerfile scripts/corpus
-FLEXPART_DATA_ROOT=D:/Dev/FLEXPART-GPU \
-ORACLE_11_2_SOURCE=$FLEXPART_DATA_ROOT/Target/oracle-cache/sources/flexpart-11.2 \
-ETA_W_HANDOFF=<#264 typed snapshot/motion handoff directory> \
-    bash scripts/corpus/m1_reference_11_2_run.sh "$FLEXPART_DATA_ROOT/Target/issue-320/run-4"
-python scripts/corpus/m1_reference_11_2.py publish --run "$FLEXPART_DATA_ROOT/Target/issue-320/run-4" \
-    --build-status target/oracle-11.2/build-status.json --source "$ORACLE_11_2_SOURCE" \
-    --observer-image <image id> --decoder-image <image id>
+export FLEXPART_DATA_ROOT=<shared data root> ORACLE_11_2_SOURCE=<pristine v11.2 checkout>
+bash scripts/corpus/m1_reference_11_2_run.sh "$FLEXPART_DATA_ROOT/Target/<new run>"
 python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_ROOT"
 python -m unittest discover -s scripts/corpus -p test_m1_reference_11_2.py
 ```
 
-Publishing refuses an existing fixture directory and a run whose recipe or
-probe sources changed after staging.
+The driver executes every original stage again and compares it with the published files.
 
 ## Blockers and limits
 

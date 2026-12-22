@@ -1,22 +1,16 @@
 #!/usr/bin/env python3
 """Fail-closed regression checks for the #120 direct oracle evidence consumer."""
 
-import contextlib
-import io
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import met_b_reference
 import prepare_surface_flux_temporal_oracle as oracle
-from run_surface_flux_temporal_oracle import main as launch
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / met_b_reference.choose('fixtures/interpolation/surface-flux-temporal-v1',
-                                        'fixtures/interpolation/surface-flux-temporal-v2')
+FIXTURE = ROOT / 'fixtures/interpolation/surface-flux-temporal-v2'
 
 
 def tampered(transform):
@@ -38,8 +32,7 @@ class SurfaceFluxOracleEvidenceTests(unittest.TestCase):
         oracle.validate_declaration()
         self.assertEqual((FIXTURE / 'input.txt').read_text(encoding='utf-8'), oracle.input_text())
         records = oracle.audit(*oracle.decode_output(FIXTURE / 'output.txt'))
-        frozen = met_b_reference.validate_report(
-            json.loads((FIXTURE / 'report.json').read_text(encoding='utf-8')), family='MET-SFLUX-120-V2')
+        frozen = json.loads((FIXTURE / 'report.json').read_text(encoding='utf-8'))
         self.assertEqual(len(records), 4 * 77)
         self.assertEqual(records, frozen['records'])
         sshf = [r for r in records if r['flexpart_variable'] == 'sshf']
@@ -71,16 +64,6 @@ class SurfaceFluxOracleEvidenceTests(unittest.TestCase):
         with patch.dict(oracle.FIELDS[0], {'values': values}):
             with self.assertRaisesRegex(ValueError, 'both signs'):
                 oracle.validate_declaration()
-
-    def test_missing_call_edge_fails(self):
-        with self.assertRaisesRegex(ValueError, 'nm evidence lacks'):
-            oracle.verify_call_edges('', '<MAIN__>:\n movabs $0x10,%r11\n lea x # 10 <a>', ['missing'])
-
-    def test_launcher_rejects_output_outside_target(self):
-        argv = ['run', '--checkout', str(ROOT), '--flex-extract', str(ROOT), '--output-dir', str(ROOT)]
-        with patch.object(sys, 'argv', argv), contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises((SystemExit, ValueError)):
-                launch()
 
 
 if __name__ == '__main__':

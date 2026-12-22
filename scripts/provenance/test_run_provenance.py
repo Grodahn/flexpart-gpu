@@ -75,7 +75,7 @@ def _build_manifest(directory: Path, *, oracle_kind="pristine-oracle",
         candidate_build=candidate_build,
         candidate_executable_sha256=provenance.digest(candidate_exe),
         oracle_kind=oracle_kind,
-        oracle_revision="c70586c2b7f5258850705325881c61f557ea9bd8",
+        oracle_revision="d511c8cf8877a7fd1e57c48308706d0930687a62",
         oracle_executable_sha256=provenance.digest(oracle_exe),
         oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1},
         oracle_strategy=strategy,
@@ -89,11 +89,11 @@ def _build_manifest(directory: Path, *, oracle_kind="pristine-oracle",
         candidate_build=candidate_build,
         candidate_executable_sha256=provenance.digest(candidate_exe),
         oracle_kind=oracle_kind,
-        oracle_revision="c70586c2b7f5258850705325881c61f557ea9bd8",
+        oracle_revision="d511c8cf8877a7fd1e57c48308706d0930687a62",
         oracle_executable_sha256=provenance.digest(oracle_exe),
         oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1},
         oracle_strategy=strategy,
-        cpu_runtime="flexpart-11.1-single-thread",
+        cpu_runtime="flexpart-11.2-single-thread",
         inputs_sha256={input_path.name: provenance.digest(input_path)},
         outputs_sha256={oracle_output.name: provenance.digest(oracle_output)},
     )
@@ -103,14 +103,14 @@ def _build_manifest(directory: Path, *, oracle_kind="pristine-oracle",
                    "executable_sha256": provenance.digest(candidate_exe),
                    "build": candidate_build},
         oracle={"kind": oracle_kind,
-                "pinned_commit": "c70586c2b7f5258850705325881c61f557ea9bd8",
+                "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
                 "worktree_dirty": False,
                 "executable_sha256": provenance.digest(oracle_exe),
                 "execution_profile": {"id": provenance.ORACLE_PROFILE_ID,
                                       "version": 1},
                 "strategy": strategy},
         runtime={"adapter": "test-adapter",
-                 "cpu_runtime": "flexpart-11.1-single-thread"},
+                 "cpu_runtime": "flexpart-11.2-single-thread"},
         executions=[candidate_execution, oracle_execution],
         base=str(directory),
         run_dir=str(directory / "runs" / "demo"),
@@ -253,7 +253,7 @@ class MixedRevisionTest(unittest.TestCase):
                 oracle_kind="pristine-oracle",
                 oracle_executable_sha256="a" * 64,
                 oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1},
-                cpu_runtime="flexpart-11.1-single-thread",
+                cpu_runtime="flexpart-11.2-single-thread",
                 inputs_sha256={"COMMAND": "b" * 64},
                 outputs_sha256={"header": "c" * 64})
             second = provenance.build_execution_record(
@@ -261,7 +261,7 @@ class MixedRevisionTest(unittest.TestCase):
                 oracle_kind="pristine-oracle",
                 oracle_executable_sha256="d" * 64,
                 oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1},
-                cpu_runtime="flexpart-11.1-single-thread",
+                cpu_runtime="flexpart-11.2-single-thread",
                 inputs_sha256={"COMMAND": "b" * 64},
                 outputs_sha256={"header2": "e" * 64})
             with self.assertRaisesRegex(
@@ -413,11 +413,6 @@ class ExecutionIdentityTest(unittest.TestCase):
         first = provenance.candidate_build_identity("revision", "a" * 64)
         second = provenance.candidate_build_identity("revision", "b" * 64)
         self.assertNotEqual(first["identity_sha256"], second["identity_sha256"])
-
-    def test_legacy_manifest_never_silently_reinterpreted(self):
-        with self.assertRaisesRegex(
-                provenance.ProvenanceError, "cannot be silently reinterpreted"):
-            provenance.migrate_legacy_manifest({"status": "old"})
 
 
 class HardeningTest(unittest.TestCase):

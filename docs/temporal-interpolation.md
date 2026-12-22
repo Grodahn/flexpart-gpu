@@ -143,7 +143,7 @@ rejected. The canonical metadata cannot detect that mislabeling.
   same shape) and calls genuine `find_grid_indices`, `find_grid_distances`,
   `find_time_vars`, `hor_interpol_4d` and `temporal_interpolation`. Linked call
   edges, sources, pins and artifacts are hashed. Frozen raw/decoded evidence:
-  [`surface-flux-temporal-v1`](../fixtures/interpolation/surface-flux-temporal-v1/report.json),
+  [`surface-flux-temporal-v2`](../fixtures/interpolation/surface-flux-temporal-v2/report.json),
   308 records over 3 snapshots and 4x3 nodes. Coverage spans first, interior,
   exact-interior and last times plus 5 fractional positions. The technical
   validation gate rebuilds the oracle fresh and fails unless its raw input,

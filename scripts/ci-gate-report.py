@@ -18,7 +18,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from oracle_reference import resolve_execution
+from oracle_reference import resolve_reference
 
 SCHEMA_VERSION = "1.0"
 GATE_ID = "ci-technical-gate"
@@ -151,7 +151,7 @@ def main():
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    selection = resolve_execution(root=project_root)
+    selection = resolve_reference(root=project_root)
     oracle_manifest = selection.manifest_path.relative_to(project_root.resolve()).as_posix()
 
     oracle_git = git_revision(args.oracle_checkout)

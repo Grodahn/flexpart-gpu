@@ -34,10 +34,7 @@ import run_provenance as provenance
 
 CASES = REPO / "fixtures" / "corpus" / "cases"
 CONTRACT = inv.load_contract()
-# The corpus cases used here are the frozen 11.1 manifests, so these tests name
-# their reference explicitly. The project default is FLEXPART 11.2 (#327).
-HISTORICAL_ORACLE_MANIFEST = REPO / "reference" / "flexpart-11.1.json"
-ORACLE_MANIFEST = evaluate_case.load_oracle_manifest(str(HISTORICAL_ORACLE_MANIFEST))
+ORACLE_MANIFEST = evaluate_case.load_oracle_manifest(evaluate_case.DEFAULT_ORACLE_MANIFEST)
 PINNED = ORACLE_MANIFEST["pinned_commit"]
 
 # ADV-ANA-001 analytic expectation, independent of any evaluator code:
@@ -52,9 +49,16 @@ M_PER_DEG_LON = M_PER_DEG_LAT * math.cos(math.radians(ADV_LAT0))
 # Independent fixture builders
 # ---------------------------------------------------------------------------
 
+def load_case(name):
+    """A corpus case in the profile of the active reference, under its short predecessor id."""
+    case = json.loads((CASES / f"{name}-FP112.json").read_text(encoding="utf-8"))
+    case["case_id"] = name
+    return case
+
+
 def adv_case(particles=4):
     """ADV-ANA-001 with a small particle count and a 2x2x2 output grid."""
-    case = json.loads((CASES / "ADV-ANA-001.json").read_text(encoding="utf-8"))
+    case = load_case("ADV-ANA-001")
     case["release"]["particle_count"] = particles
     case["release"]["mass_kg_per_particle"] = 1
     case["release"]["inventory"]["quantity_kg"] = particles
@@ -63,13 +67,13 @@ def adv_case(particles=4):
 
 
 def dry_case():
-    case = json.loads((CASES / "DRY-007.json").read_text(encoding="utf-8"))
+    case = load_case("DRY-007")
     case["release"]["inventory"]["quantity_kg"] = 1
     return case
 
 
 def stochastic_case(case_id="STOCH-001", count=3):
-    case = json.loads((CASES / "WIND-UNI-002.json").read_text(encoding="utf-8"))
+    case = load_case("WIND-UNI-002")
     case["case_id"] = case_id
     case["release"]["particle_count"] = 4
     case["release"]["mass_kg_per_particle"] = 0.25
@@ -248,7 +252,7 @@ def args_for(case_path, seeds, **overrides):
     import argparse
     defaults = {
         "thresholds": str(evaluate_case.DEFAULT_THRESHOLDS),
-        "oracle_manifest": str(HISTORICAL_ORACLE_MANIFEST),
+        "oracle_manifest": str(evaluate_case.DEFAULT_ORACLE_MANIFEST),
         "run_manifest": None, "input_equivalence_report": None, "oracle_checkout": None,
         "oracle_executable": None, "oracle_seed": None, "oracle_seed_controllable": False,
         "candidate_log": None, "candidate_executable": None, "candidate_revision": None,
@@ -274,7 +278,7 @@ def v1_manifest(root, case_path, candidate_outputs, oracle_outputs=(), *, seed_i
             outputs_sha256={Path(path).name: provenance.digest(path)}, **common))
     if oracle_outputs:
         executions.append(provenance.build_execution_record(
-            role="oracle", case=case, realization={}, cpu_runtime="flexpart-11.1-single-thread",
+            role="oracle", case=case, realization={}, cpu_runtime="flexpart-11.2-single-thread",
             inputs_sha256={"COMMAND": "c" * 64},
             outputs_sha256={Path(p).name: provenance.digest(p) for p in oracle_outputs},
             **common))
@@ -293,7 +297,7 @@ def v1_manifest(root, case_path, candidate_outputs, oracle_outputs=(), *, seed_i
 
 def input_equivalence_report(root, verdict="INPUT_EQUIVALENT"):
     import input_equivalence as ie
-    case = json.loads((CASES / "ADV-ANA-001.json").read_text(encoding="utf-8"))
+    case = load_case("ADV-ANA-001")
     report = ie.build_report("ADV-ANA-001", case, REPO / "fixtures" / "corpus" / "fortran"
                              / "ADV-ANA-001")
     if verdict != "INPUT_EQUIVALENT":
@@ -907,8 +911,7 @@ class ReferenceIdentityTest(unittest.TestCase):
     """A report may only name the FLEXPART release its case and run belong to (#379)."""
 
     TARGET = json.loads((REPO / "reference/flexpart-11.2.json").read_text(encoding="utf-8"))
-    HISTORICAL = json.loads(
-        (REPO / "reference/flexpart-11.1.json").read_text(encoding="utf-8"))
+    FOREIGN = dict(TARGET, pinned_commit="c" * 40, execution_profile={"id": "foreign", "version": 1})
 
     def _check(self, case_id, oracle_manifest, recorded=None):
         case = json.loads((REPO / f"fixtures/corpus/cases/{case_id}.json").read_text(
@@ -926,19 +929,16 @@ class ReferenceIdentityTest(unittest.TestCase):
         self.assertEqual(default, self.TARGET)
 
     def test_matching_release_is_accepted(self):
-        for case_id, manifest in (("ADV-ANA-001-FP112", self.TARGET),
-                                  ("ADV-ANA-001", self.HISTORICAL)):
-            self._check(case_id, manifest)
-            self._check(case_id, manifest, {"pinned_commit": manifest["pinned_commit"]})
-            self._check(case_id, manifest, {"commit": manifest["pinned_commit"]})
+        pin = self.TARGET["pinned_commit"]
+        for recorded in (None, {"pinned_commit": pin}, {"commit": pin}):
+            self._check("ADV-ANA-001-FP112", self.TARGET, recorded)
 
     def test_mixed_release_is_rejected(self):
-        target, historical = self.TARGET["pinned_commit"], self.HISTORICAL["pinned_commit"]
+        # The predecessor case keeps the retired profile as an immutable label.
         for case_id, manifest, recorded in (
-                ("ADV-ANA-001-FP112", self.HISTORICAL, None),
+                ("ADV-ANA-001-FP112", self.FOREIGN, None),
                 ("ADV-ANA-001", self.TARGET, None),
-                ("ADV-ANA-001-FP112", self.TARGET, {"pinned_commit": historical}),
-                ("ADV-ANA-001", self.HISTORICAL, {"pinned_commit": target}),
+                ("ADV-ANA-001-FP112", self.TARGET, {"pinned_commit": "c" * 40}),
                 ("ADV-ANA-001-FP112", self.TARGET, {})):
             with self.subTest(case_id=case_id, recorded=recorded), \
                     self.assertRaises(inv.InvariantGateError) as ctx:
@@ -1040,7 +1040,7 @@ class CommandLineTest(unittest.TestCase):
         output = root / "report.json"
         completed = subprocess.run(
             [sys.executable, str(HERE / "evaluate_case.py"), "--case", "corpus-seeds",
-             "--oracle-manifest", str(HISTORICAL_ORACLE_MANIFEST),
+             "--oracle-manifest", str(evaluate_case.DEFAULT_ORACLE_MANIFEST),
              "--output", str(output)] + extra, capture_output=True, text=True)
         return completed.returncode, json.loads(output.read_text(encoding="utf-8"))
 

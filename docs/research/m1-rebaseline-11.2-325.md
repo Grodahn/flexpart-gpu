@@ -39,9 +39,8 @@ Software adapters, wgpu validation and particle compaction were disabled:
 | `era5_forward_tests.rs` | #270 forward replay (`FLEXPART_270_REFERENCE=11.2`) | 1 |
 | `m1_paired_production.rs` | #288 uninterrupted production trajectory | 2 |
 
-Only the #272 and #270 harnesses gained an explicit opt-in reference
-selection: their reports carry the oracle identity. The default remains 11.1, so
-historical replays are unchanged. The other harnesses keep their compile-time
+The reports of the #272 and #270 harnesses carry the oracle identity; in this run it was
+selected explicitly, today 11.2 is the only one. In this run the other harnesses kept their compile-time
 #277/#280 input locks. Those locks only admit original inputs.
 [`lock-identity-325.json`](../../fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json)
 proves that each locked byte string, or each consumed value, equals its #320
@@ -49,8 +48,8 @@ proves that each locked byte string, or each consumed value, equals its #320
 update-xy records, the initializer output lock, the Petterssen heights and U/V,
 the #264 handoff cases, the #266 reader lineage, the staged options, the
 observation support cells and the physical case declaration. Every verdict
-below is recomputed from the 11.2 bytes. Rebinding the harnesses themselves to
-the 11.2 fixtures is the #327 handoff (`planned_consumers` in the inventory).
+below is recomputed from the 11.2 bytes. The harnesses are now bound to the 11.2
+fixtures directly.
 
 ## Field comparisons against 11.2
 

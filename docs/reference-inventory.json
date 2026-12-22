@@ -1,0 +1,1052 @@
+{
+ "schema": "flexpart-gpu.reference-inventory.v2",
+ "reference": {
+  "flexpart": "11.2",
+  "environment": "resolute-eccodes-2.34.1",
+  "flex_extract": "7.1.2"
+ },
+ "history": "Families, consumers and migration decisions up to the cutover: docs/reference-inventory-v1.json at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
+ "families": [
+  {
+   "id": "M1-CASE-277",
+   "title": "FLEXPART 11.2 successor case M1-ERA5-DET-320, preflight, handoff and #53 receipt",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+    "fixtures/etex/m1-reference-11.2-v1/case.json",
+    "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
+    "fixtures/etex/m1-reference-11.2-v1/handoff.json",
+    "fixtures/etex/m1-reference-11.2-v1/negative-controls.json",
+    "fixtures/etex/m1-reference-11.2-v1/run-manifest.json",
+    "fixtures/etex/m1-reference-11.2-v1/provenance/"
+   ],
+   "sha256": "4d47e919b8d938407abc5124fc285c072760c66fb4595fd18b48b158ef18fbbd",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-SOURCE-ERA5",
+   "title": "Shared ERA5/ETEX native source bytes and retrieval requests",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/etex/native-mini/"
+   ],
+   "sha256": "ab3264291e1a4c1cac42a07f72282c88b5528d2346065430571f282d760d734a",
+   "comparison": "Byte identity (SHA-256) of the retrieved GRIB members."
+  },
+  {
+   "id": "M1-ETAW-264",
+   "title": "FLEXPART 11.2 original direct eta/W geometry columns (#264 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-reference-11.2-v1/eta-w/"
+   ],
+   "sha256": "ff9a049c1a57ebfb3f366456279e74a70196f99557d0ef620de9acbec7b67dbf",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-READER-266",
+   "title": "FLEXPART 11.2 original reader envelope (#266 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/reader-envelope-v1/",
+    "scripts/etex/era5_reader_oracle.f90",
+    "fixtures/etex/m1-reference-11.2-v1/reader/"
+   ],
+   "sha256": "93cca7e9c40175d76162ed33e77b5de449aee1e5835713c4c9223cc300a4f984",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-INIT-272",
+   "title": "FLEXPART 11.2 original shared-height initializer column (#272 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/interpolation/shared_height_initializer_oracle.f90",
+    "fixtures/etex/m1-reference-11.2-v1/initializer/"
+   ],
+   "sha256": "8f0d04ca84ba879fff7eafdb3aef69299c766272003f5de45ce745b15e3d1a77",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-GEOM-293-ORIG",
+   "title": "FLEXPART 11.2 original M1 geometry support and cells (#293 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/etex/m1_geometry_oracle.f90",
+    "fixtures/etex/m1-reference-11.2-v1/geometry/"
+   ],
+   "sha256": "904530df18df979efce76857e4e5cccb357ecf39e7292fd324b0da1cd166c18d",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-WIND-294-ORIG",
+   "title": "FLEXPART 11.2 original prepared wind columns (#294 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/etex/m1_prepared_wind_oracle.f90",
+    "fixtures/etex/m1-reference-11.2-v1/prepared-wind/"
+   ],
+   "sha256": "0561b5182f2e3550542e78ac9570e2dc7f58b9eae0c5cfe6b3987f81e782ac39",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-ATTR-311",
+   "title": "FLEXPART 11.2 original shared-height attribution (#311 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/interpolation/shared_height_attribution_oracle.f90",
+    "fixtures/etex/m1-reference-11.2-v1/attribution/"
+   ],
+   "sha256": "5ebec884f182a84af190d0ce43b50340cb4f4fd98577e871e9de8b849e680e43",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-PETT-270-ORIG",
+   "title": "FLEXPART 11.2 original Petterssen probe outputs (#270 recipe)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/interpolation/era5_petterssen_oracle.f90",
+    "fixtures/etex/m1-reference-11.2-v1/petterssen/"
+   ],
+   "sha256": "f892b532b70dc53544ce8d731db84a52376415359ec449256e6bf4c91fc68828",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-TRAJ-280",
+   "title": "FLEXPART 11.2 original M1 trajectory, stage traces and native export (#280 recipe)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-reference-11.2-v1/trajectory/"
+   ],
+   "sha256": "3b33cef7b2124b9721414bcd4d97956134cd0a2ec09b64ad6f77d79b79131a58",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-PETX-284-ORIG",
+   "title": "FLEXPART 11.2 original Petterssen update-xy observation (#284 recipe)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-reference-11.2-v1/petterssen-x/"
+   ],
+   "sha256": "352fb45b903a79113bcedcffbdd0595d0326ce5dc9578c557605db23cb7af2f0",
+   "comparison": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison."
+  },
+  {
+   "id": "M1-DEV-270",
+   "title": "ERA5 production Petterssen hardware replay against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/forward-270.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/forward-325.json"
+   ],
+   "sha256": "21ba26414bbd7b7cf1535ebd74cd930bdea9dedd192eb9cae3467833e253fd5d",
+   "comparison": "Preregistered per-component bounds recorded in the comparison."
+  },
+  {
+   "id": "M1-DEV-272",
+   "title": "Shared-height initializer hardware comparison against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/initializer-272.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/initializer-272-observation.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/initializer-325.json"
+   ],
+   "sha256": "52691a091d126aafbb35e78276cdd7989c69462d5c5bf5d4cc85bb990204fb4c",
+   "comparison": "Exact/ulp policy recorded in the comparison."
+  },
+  {
+   "id": "M1-DEV-281",
+   "title": "Same-point canonical wind sampling against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/same-point-281.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/same-point-325.json"
+   ],
+   "sha256": "151cc7a60fc2802940e080ba098f595ae83b611f02b63f44d4463bb82e9cc3b2",
+   "comparison": "Preregistered per-component limit from #281."
+  },
+  {
+   "id": "M1-DEV-286",
+   "title": "Stage-local regional X increments against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/petterssen-x-286.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/petterssen-x-325.json"
+   ],
+   "sha256": "133cc31c4a5872519b95bef3f325941217ad79858f2ef295cdc10f91bd28f51f",
+   "comparison": "Preregistered absolute bound 3e-6 grid intervals per increment (#284/#286)."
+  },
+  {
+   "id": "M1-PAIRED-288",
+   "title": "Uninterrupted M1 production trajectory and rebaseline provenance against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/trajectory-288.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/trajectory-288-repeat.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/execution.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/trajectory-325.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/impact-314-325.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/gpu-evidence-325.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"
+   ],
+   "sha256": "bbf4113c633995fbf11b09c8cf1a5608f1fa13fe84cf5c21e101efeb5e13e2d4",
+   "comparison": "Diagnostic residuals plus existing mass rule; no trajectory acceptance threshold (#292)."
+  },
+  {
+   "id": "M1-IEQ-291",
+   "title": "M1-ERA5-DET-320 input-equivalence verdict bound to FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json"
+   ],
+   "sha256": "94d47bb1877c8077d75a85b7a091b09b5f60a93c236e84875ff0dd5382c66254",
+   "comparison": "#52 verdict vocabulary; INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays until proven."
+  },
+  {
+   "id": "M1-GEOM-293-CMP",
+   "title": "Native pressure/height geometry comparison against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/geometry-293.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/native-geometry/"
+   ],
+   "sha256": "d32214f06aa170dbe628e562a0d53d6eb2dee2027b817cb3de407a401736abc3",
+   "comparison": "Per-scalar owning policies recorded by #293."
+  },
+  {
+   "id": "M1-WIND-294-CMP",
+   "title": "Prepared U/V/W comparison against FLEXPART 11.2",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-candidate.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-repeat-candidate.json",
+    "fixtures/etex/m1-rebaseline-11.2-v1/comparison/prepared-wind/"
+   ],
+   "sha256": "d556585c07dbad3505a1bf6fcdda777eebbc0362466ee670eb071f7a2d2aa73b",
+   "comparison": "Per-field policies recorded by #294; #312/#313 attribution remains separate."
+  },
+  {
+   "id": "MET-INTERP-071",
+   "title": "FLEXPART 11.2 direct interpolation and vertical-column routine oracle (contract-v2)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/temporal/oracle-temporal-bilinear/",
+    "scripts/interpolation/direct_interpolation_oracle.f90",
+    "scripts/vertical/direct_oracle_driver.f90",
+    "scripts/vertical/oracle_column.f90",
+    "fixtures/interpolation/contract-v2.json",
+    "fixtures/interpolation/contract-v2.provenance.json",
+    "fixtures/interpolation/contract-v2/",
+    "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json",
+    "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json"
+   ],
+   "sha256": "48c50520375e0ae02766c3499c652e30a5ead5bd97ec0d49b9d3508995610626",
+   "comparison": "Per-case tolerances inside contract-v2.json and the temporal scenario; goldens equal the raw outputs (check_original_fixtures.py)."
+  },
+  {
+   "id": "MET-ACC-075",
+   "title": "FLEXPART 11.2 accumulation contract golden sample (contract-v2)",
+   "kind": "generated_fixture",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/accumulation/contract-v2.json",
+    "fixtures/accumulation/contract-v2.provenance.json"
+   ],
+   "sha256": "6b8c1ed099fe622c97b6089f37041edabec012e198c45d616b75c1b1626a3dd4",
+   "comparison": "tolerance_relative inside the fixture."
+  },
+  {
+   "id": "MET-WPROD-080",
+   "title": "FLEXPART 11.2 production W sampling oracle (w-production-oracle-v2)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/interpolation/w_production_oracle.f90",
+    "fixtures/interpolation/w-production-oracle-v2.json",
+    "fixtures/interpolation/w-production-oracle-v2/"
+   ],
+   "sha256": "5088192f26356b3ace03b3c50286e82a1d504bf7a24f32c8164ce006b937b0b8",
+   "comparison": "Tolerances inside the fixture (maximum absolute difference in m/s)."
+  },
+  {
+   "id": "MET-ERA5-OMEGA-257",
+   "title": "FLEXPART 11.2 ERA5 native omega reader crosswalk decision (v2)",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/meteorology/era5-etex-native-omega-v2.decision.json",
+    "fixtures/meteorology/era5-etex-native-omega-v2/",
+    "scripts/meteorology/grib2_param_dispatch_oracle.f90"
+   ],
+   "sha256": "85651c99fbd767cb3f6377f1debad1b486caf51aa6e41d43e0004008ff712cf8",
+   "comparison": "Exact source-line crosswalk and exact dispatch slot; no numerical policy."
+  },
+  {
+   "id": "MET-ERA5-NATIVE-237",
+   "title": "ERA5/ETEX native decoder value fixtures",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/era5-etex-native-v1.json",
+    "fixtures/meteorology/era5-etex-native-v1.provenance.json",
+    "fixtures/meteorology/era5-etex-native-v1.value-digests.json",
+    "fixtures/meteorology/era5-etex-native-lnsp-v1.snapshot-digests.json",
+    "fixtures/meteorology/era5-etex-native-lnsp-v1.value-digests.json",
+    "fixtures/meteorology/era5-etex-native-omega-v1.value-digests.json"
+   ],
+   "sha256": "8ea80f81b910ccfd41696c6622c94fbaf4c88d16ee282563af83e5ca8618a397",
+   "comparison": "Exact value digests."
+  },
+  {
+   "id": "VERT-CALC-ETADOT",
+   "title": "flex_extract calc_etadot L137 column oracle",
+   "kind": "independent_flex_extract",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/vertical/calc-etadot-l137-v1.json"
+   ],
+   "sha256": "1631579ba5325c85dbf4ee7bb20b9fe12e28fee03d1e623b81cb32f6db007cd9",
+   "comparison": "Tolerances inside the fixture."
+  },
+  {
+   "id": "MET-SHH-118",
+   "title": "FLEXPART 11.2 shared metric-height U/V and boundary-W oracle (shared-height-v2)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/interpolation/shared_height_oracle.f90",
+    "fixtures/interpolation/shared-height-v2/"
+   ],
+   "sha256": "31a29d53b5e35c98ffe5686a04e3f93e4b54d343573f3b45a79da7e29991b956",
+   "comparison": "#80 velocity policy inside report.json; the report is re-derived from the raw output (check_original_fixtures.py)."
+  },
+  {
+   "id": "MET-INTW-186",
+   "title": "FLEXPART 11.2 interior-column W slope oracle (interior-w-v2)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/interpolation/interior-w-v1/",
+    "scripts/interpolation/interior_w_oracle.f90",
+    "fixtures/interpolation/interior-w-v2/"
+   ],
+   "sha256": "7d9d6181837424e1e84af0ea9ab4fb59c5a65a9c37c53104da9f4b1d239d644a",
+   "comparison": "#80 velocity policy inside report.json; the report is re-derived from the raw output (check_original_fixtures.py)."
+  },
+  {
+   "id": "MET-SFLUX-120",
+   "title": "FLEXPART 11.2 surface-flux time eligibility oracle (surface-flux-temporal-v2)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/interpolation/surface_flux_temporal_oracle.f90",
+    "fixtures/interpolation/surface-flux-temporal-v2/"
+   ],
+   "sha256": "6e72bafb887ac1c26a2bc497de0c2a9237d807ae5c0915e941dc91a251510c50",
+   "comparison": "#74/#89 temporal policy inside report.json; the report is re-derived from the raw output (check_original_fixtures.py)."
+  },
+  {
+   "id": "MET-PRECIP-MAP-202",
+   "title": "FLEXPART 11.2 confirmation of the precipitation member mapping (v2 evidence)",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/accumulation/precipitation-member-mapping-v1.json",
+    "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+    "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+    "fixtures/accumulation/precipitation-member-mapping-v2/"
+   ],
+   "sha256": "56d15867f29343036e626bcb3a89d7a68624fae1e120e37d65923cc4075dacc9",
+   "comparison": "Exact raw-output identity; decision vocabulary of the member mapping."
+  },
+  {
+   "id": "MET-DARAIN-207",
+   "title": "flex_extract darain member oracle",
+   "kind": "independent_flex_extract",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/accumulation/precipitation-darain-oracle-v1.json"
+   ],
+   "sha256": "7f90dd92c005fa85479cc6f12ea1544cb1e059dcc82bea3b4b318c56bb424811",
+   "comparison": "tolerance_policy inside the fixture."
+  },
+  {
+   "id": "MET-PRECIP-TIME-119",
+   "title": "FLEXPART 11.2 precipitation time-sampling original replay (v2)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/interpolation/precipitation-temporal-v2.json",
+    "fixtures/interpolation/precipitation-temporal-v2/"
+   ],
+   "sha256": "446be1b67dda711df2d03affd0e15fbb815e28f4f413725576c0008e9ae3126b",
+   "comparison": "Per-quantity tolerances recorded in the fixture; the adapter-dependent failure #306 stays separate."
+  },
+  {
+   "id": "MET-CP-211",
+   "title": "FLEXPART 11.2 GRIB2 convective precipitation units decision (v2)",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/accumulation/grib2-cp-units-v2.json",
+    "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+    "fixtures/accumulation/grib2-cp-units-v2/",
+    "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json"
+   ],
+   "sha256": "74e1ba19333031468db9e72debca0c077c4e9d8775c5231087427cd620d702eb",
+   "comparison": "Exact unit decision derived from the decoded rows; #71 policy only for row equality."
+  },
+  {
+   "id": "MET-RRINT-212",
+   "title": "RRINT=1 / numpf=3 submember alignment",
+   "kind": "source_decision",
+   "basis": "no 11.2 original",
+   "paths": [],
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "comparison": "None; consumers reject numpf=3 fail-closed.",
+   "open": [
+    {
+     "owner": 212,
+     "reason": "The reader stops on RRINT 1 input (numpf=3)."
+    }
+   ]
+  },
+  {
+   "id": "MET-GRIBPACK-216",
+   "title": "GRIB-packing accumulation decrease admission",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+    "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+    "fixtures/accumulation/precipitation-202-accumulated-grib/"
+   ],
+   "sha256": "4dbeb29eec007e5cd4911bfcd79ff02f539d33ace65c0f5c16b10e14169a6ef6",
+   "comparison": "Packing-derived bound; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-AUDIT-230",
+   "title": "ICON-EU provider feasibility audit",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-audit-v1/"
+   ],
+   "sha256": "4e154989382f330141f846f5128d113d0e7c5dcd79952e8c4337e1da8943e0da",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-VERT-231",
+   "title": "ICON-EU vertical geometry decision",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-vertical-231-v1/"
+   ],
+   "sha256": "ef35aca07b24ebd0b733e4309157503b3b68e95ab159060092ba0cfadcadaec4",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-PRECIP-232",
+   "title": "ICON-EU GRIB2 precipitation admission",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-precipitation-232/"
+   ],
+   "sha256": "df0b75b4ac855ae1ec6ea7ed2f66faa21a79bd3783bba96fca11e34f34addfd6",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-FLUX-233",
+   "title": "ICON-EU averaged surface fluxes",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-flux-233-v1/"
+   ],
+   "sha256": "8d6a32b02b023b49c057550402c74274bb8496b42b6eacb20088a7ecdebc6815",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-W-234",
+   "title": "ICON-EU vertical-motion decision",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-w-234-v1/"
+   ],
+   "sha256": "7d7d89748f671781c5f24be897dc6383e07399454052990aca1d41a7480ed5fd",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-PTIME-235",
+   "title": "ICON-EU precipitation forcing time",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-precipitation-time-v1/"
+   ],
+   "sha256": "22914b8e3793b93b93d742412e23152e425da2adc41de7c275fed09e477992d9",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-PIFC-242",
+   "title": "ICON-EU interface pressure decision",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-interface-pressure-242-v1/"
+   ],
+   "sha256": "1c7259b0d6ffed42c921dce346264018e17551b03a42eaa3c30bd300d3eaafa4",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-FLUXPT-244",
+   "title": "ICON-EU flux point values from pinned dapoly",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-flux-points-244-v1/"
+   ],
+   "sha256": "9b6539e5663895719446d9464f605a86a85d377e2afa79dc3bf97cbe92b5ad86",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "ICON-CDO-302",
+   "title": "ICON-EU native product via external CDO",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/icon-eu-cdo-302-v1/"
+   ],
+   "sha256": "d2fcd7d03ac65be95654367ac85c725e9b775ea12bae4bb3b467ecde8d124b09",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "IFS-OPEN-238",
+   "title": "IFS deterministic Open Data provider audit",
+   "kind": "independent_provider",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/ifs-open-audit-v1/"
+   ],
+   "sha256": "38d770a39a06de5ac9b06d2cb8577d522e20a94f51f2a46fb81b8377d735b6be",
+   "comparison": "Decision locks inside the fixture; no FLEXPART tolerance."
+  },
+  {
+   "id": "MET-SYNTH-ANALYTICAL",
+   "title": "Synthetic canonical meteorology and vertical columns",
+   "kind": "analytical",
+   "basis": "analytical",
+   "paths": [
+    "fixtures/meteorology/synthetic-v1.json",
+    "fixtures/vertical/synthetic-column-v1.json",
+    "fixtures/vertical/eta-dot-synthetic-v1.json",
+    "fixtures/vertical/synthetic-omega-interface-v1.json",
+    "fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json",
+    "fixtures/temporal/synthetic-linear-scenario.json",
+    "fixtures/temporal/synthetic-linear/"
+   ],
+   "sha256": "da128da1edcfe09cfb3b601acdb0778826214454ce0747965759b775be94d067",
+   "comparison": "Analytical tolerances in the consuming tests."
+  },
+  {
+   "id": "PHYS-SETTLING-035",
+   "title": "Spherical settling velocity routine oracle on FLEXPART 11.2",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/settling/canonical-vectors-v2.json",
+    "fixtures/settling/oracle-v2.json",
+    "fixtures/settling/oracle-output-v2.txt",
+    "fixtures/settling/sampling-probe-v2.txt",
+    "fixtures/settling/sampling-semantics-v2.json",
+    "fixtures/settling/oracle-v2-run-manifest.json",
+    "fixtures/settling/oracle-v2-reproducibility.json"
+   ],
+   "sha256": "f67fafe55b47dc32434a7ec1557822a1977457d6d1a4f67be98a64ef1a402d97",
+   "comparison": "Relative/absolute bounds of the consumer contract; exact raw bytes for regeneration."
+  },
+  {
+   "id": "PHYS-TOP-180",
+   "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (direct #180 experiment and shared run evidence)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/transport/top_boundary_oracle.f90",
+    "fixtures/transport/top-boundary-v3/direct-180/",
+    "fixtures/transport/top-boundary-v3/input.txt",
+    "fixtures/transport/top-boundary-v3/manifest.json",
+    "fixtures/transport/top-boundary-v3/reproducibility.json",
+    "fixtures/transport/top-boundary-v3/comparison-11.1.json",
+    "fixtures/transport/top-boundary-v3/run_manifest.json"
+   ],
+   "sha256": "d654765025b83807a87b2d18e53e205b5c9a1391e27cfb3b0a6b194d7d33b086",
+   "comparison": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity."
+  },
+  {
+   "id": "PHYS-TOP-213",
+   "title": "Direct and flagged transport upper-boundary oracle on FLEXPART 11.2 (flagged #213 experiment)",
+   "kind": "direct_routine_oracle",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "scripts/transport/flagged_top_boundary_oracle.f90",
+    "scripts/transport/flagged_top_observer.f90",
+    "fixtures/transport/top-boundary-v3/flagged-213/"
+   ],
+   "sha256": "12edf44a0f0f1e698d1b2f73ca0b2fb5b13cb8e1ba1097780e6a2632f68a6888",
+   "comparison": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity."
+  },
+  {
+   "id": "PHYS-STOP-203",
+   "title": "Settling flag and sticky-stop contract matrix re-traced to FLEXPART 11.2",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/settling-stop-203-matrix-v2.json"
+   ],
+   "sha256": "29918439e3cec6aec28675827f513e08a987f0b8e20e7728cd9d70214e992d83",
+   "comparison": "Contract matrix; no numerical tolerance."
+  },
+  {
+   "id": "PHYS-PREC-204",
+   "title": "Petterssen placement precision decision on FLEXPART 11.2",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/research/transport-precision-11.2-375/"
+   ],
+   "sha256": "2625697718ca64ca660f30b766decb9f47613a51cb81713b21b7161fd092498c",
+   "comparison": "Conditional placement comparison recorded in the #204 decision; no trajectory acceptance (#292)."
+  },
+  {
+   "id": "PHYS-LEDGER-038",
+   "title": "Forward mass-ledger source crosswalk re-traced to FLEXPART 11.2",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/mass-ledger/reference-v2.json"
+   ],
+   "sha256": "a7f55a2d5ff3aab5e169169b38879d50a3fed489793243ce2227f602f1ac3473",
+   "comparison": "absolute_tolerance_kg/relative_tolerance inside the fixture."
+  },
+  {
+   "id": "PHYS-LEDGER-ANALYTICAL",
+   "title": "Forward mass-ledger analytical records",
+   "kind": "analytical",
+   "basis": "analytical",
+   "paths": [
+    "fixtures/mass-ledger/dry-v1.json",
+    "fixtures/mass-ledger/exit-v1.json",
+    "fixtures/mass-ledger/injection-v1.json",
+    "fixtures/mass-ledger/mixed-v1.json",
+    "fixtures/mass-ledger/wet-v1.json"
+   ],
+   "sha256": "1bffd6f0f6516cd75ce1a67e9bd31fab59700934bb93887d8eff96110c1a90ee",
+   "comparison": "Ledger tolerances from PHYS-LEDGER-038."
+  },
+  {
+   "id": "PHYS-DEPO-INV-114",
+   "title": "Deposition meteorology consumer inventory re-traced to FLEXPART 11.2",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/deposition/meteorology-consumer-inventory-v2.json"
+   ],
+   "sha256": "b1bb1744aa63f60ca9716f560247fdce8f542a9f1e0f31bdaf84eb320bf17cf3",
+   "comparison": "Inventory statuses; no numerical tolerance."
+  },
+  {
+   "id": "STOCH-IDENTITY-050",
+   "title": "Original stochastic identity and seed-only instrument (FLEXPART 11.2)",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "reference/oracle-stochastic-identity-11.2-v1.json",
+    "reference/flexpart-11.2-seedable.patch"
+   ],
+   "sha256": "10309e75800dd6df58b632404b1d48ee1f55ae6e382a85049678a0814a211d57",
+   "comparison": "Exact seed identity and applied initial state; exact logical repeatability (NetCDF history attribute excluded)."
+  },
+  {
+   "id": "CORPUS-REPEAT-009",
+   "title": "FLEXPART 11.2 oracle-side repeatability characterization for the candidate-only case REPEAT-009",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/cases/REPEAT-009.json",
+    "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/"
+   ],
+   "sha256": "f7de723f4a4c8250eba84dbe69cce709702e5d557fe1f318d59e2baff2f65e7d",
+   "comparison": "Bit-identical candidate repeat; original side exact logical repeatability only. The two are never compared with each other."
+  },
+  {
+   "id": "CORPUS-ADV-001",
+   "title": "ADV-ANA-001 deterministic full-executable case (FLEXPART 11.2 successor ADV-ANA-001-FP112)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/cases/ADV-ANA-001.json",
+    "fixtures/corpus/fortran/ADV-ANA-001/",
+    "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+    "fixtures/corpus/proofs/corpus-11.2-v1/"
+   ],
+   "sha256": "865baddc82d4132d73750c7f441f00526a9e829253bc275aa9fc8e667d9d76b2",
+   "comparison": "Analytical advection expectation plus corpus thresholds.json diagnostics; no oracle-vs-candidate parity gate is versioned (thresholds.json oracle_parity_note)."
+  },
+  {
+   "id": "CORPUS-WIND-002-003",
+   "title": "Uniform and sheared wind turbulent corpus cases (FLEXPART 11.2)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/cases/WIND-UNI-002.json",
+    "fixtures/corpus/cases/WIND-SHEAR-003.json",
+    "fixtures/corpus/fortran/WIND-UNI-002/",
+    "fixtures/corpus/fortran/WIND-SHEAR-003/",
+    "fixtures/corpus/cases/WIND-UNI-002-FP112.json",
+    "fixtures/corpus/cases/WIND-SHEAR-003-FP112.json",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-SHEAR-003/"
+   ],
+   "sha256": "a04a48c3e8b958ed2c9192fa934231c625228d71d22abd2331cdc9c0df8015c6",
+   "comparison": "Original reference integrity and exact logical repeatability; fixtures/corpus/thresholds.json only as diagnostics."
+  },
+  {
+   "id": "CORPUS-PBL-004-006",
+   "title": "Stable/neutral/unstable PBL corpus cases (FLEXPART 11.2)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/cases/PBL-STABLE-004.json",
+    "fixtures/corpus/cases/PBL-NEUTRAL-005.json",
+    "fixtures/corpus/cases/PBL-UNSTABLE-006.json",
+    "fixtures/corpus/fortran/PBL-STABLE-004/",
+    "fixtures/corpus/fortran/PBL-NEUTRAL-005/",
+    "fixtures/corpus/fortran/PBL-UNSTABLE-006/",
+    "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
+    "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
+    "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-STABLE-004/",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-NEUTRAL-005/",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-UNSTABLE-006/"
+   ],
+   "sha256": "8d8000d4d097e785ba27b3ab147ba0c726b15fb5ba5338728cc225e366a104e7",
+   "comparison": "Original reference integrity and exact logical repeatability; fixtures/corpus/thresholds.json only as diagnostics."
+  },
+  {
+   "id": "CORPUS-DEPO-007-008",
+   "title": "Dry and wet deposition corpus cases (FLEXPART 11.2)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/cases/DRY-007.json",
+    "fixtures/corpus/cases/WET-008.json",
+    "fixtures/corpus/fortran/DRY-007/",
+    "fixtures/corpus/fortran/WET-008/",
+    "fixtures/corpus/cases/DRY-007-FP112.json",
+    "fixtures/corpus/cases/WET-008-FP112.json",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/DRY-007/",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WET-008/"
+   ],
+   "sha256": "9a5f55bfd74ed214e0d6d917fe3715660b699579a88d2f7412d012652485353f",
+   "comparison": "Original reference integrity and exact logical repeatability; fixtures/corpus/thresholds.json only as diagnostics."
+  },
+  {
+   "id": "CORPUS-RESTART-010",
+   "title": "Restart corpus case (oracle-only note)",
+   "kind": "full_executable",
+   "basis": "no 11.2 original",
+   "paths": [
+    "fixtures/corpus/fortran/RESTART-010/"
+   ],
+   "sha256": "ba817e916b4fe2f07ee228bf2698d60253a19b1f3da80aac77c959e69c28c0ed",
+   "comparison": "None (blocked).",
+   "open": [
+    {
+     "owner": 364,
+     "reason": "No 11.2 original exists; its admission is undecided."
+    }
+   ]
+  },
+  {
+   "id": "CORPUS-MASS-PROOF",
+   "title": "Forward release-mass original executable proof (FLEXPART 11.2, forward-mass-v2)",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/proofs/forward-mass-v2/"
+   ],
+   "sha256": "ea59492f08d28f707d0e2c31654a453602e484a1ddc5e5a67012eba9ce0ae055",
+   "comparison": "Exact mass identity."
+  },
+  {
+   "id": "CORPUS-SPECIES",
+   "title": "FLEXPART 11.2 upstream SPECIES source identities",
+   "kind": "input_definition",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "reference/species-physics/species-024-inert-v1.json",
+    "reference/species-physics/species-040-dry-constant-v1.json",
+    "reference/species-physics/species-040-wet-aerosol-v1.json",
+    "reference/species-physics/flexpart-11.2-sources-v2.json"
+   ],
+   "sha256": "50dd215e2aabf9ee429b7726932b49b1acba7767ab2f0ff857a90e33f22eb7dd",
+   "comparison": "Exact byte identity."
+  },
+  {
+   "id": "CORPUS-SYNTH-GRIB",
+   "title": "Synthetic oracle GRIB meteorology profile",
+   "kind": "analytical",
+   "basis": "analytical",
+   "paths": [
+    "reference/oracle-meteorology/synthetic-grib-v1.json"
+   ],
+   "sha256": "8d9a41370156a0e84d562a9292d2c86a4a2234992fe92110973318aac6f01be4",
+   "comparison": "Exact generator identity."
+  },
+  {
+   "id": "CORPUS-ETEX-MINI-013",
+   "title": "ETEX mini real-weather full-executable case",
+   "kind": "full_executable",
+   "basis": "no 11.2 original",
+   "paths": [
+    "fixtures/corpus/cases/ETEX-MINI-013.json",
+    "fixtures/etex/mini/",
+    "fixtures/etex/real/",
+    "fixtures/etex/scaffold/"
+   ],
+   "sha256": "e8301207fc5796fa0e599c5a2592b8a6a413e177c6b1771db1eeb56f23fb40e3",
+   "comparison": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
+   "open": [
+    {
+     "owner": 392,
+     "reason": "The mass unit of the case is undecided."
+    },
+    {
+     "owner": 362,
+     "reason": "No 11.2 seed identity is admitted for the release window."
+    },
+    {
+     "owner": 363,
+     "reason": "No 11.2 original exists."
+    }
+   ]
+  },
+  {
+   "id": "ETEX-OBS",
+   "title": "ETEX-I tracer measurements",
+   "kind": "observational",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/etex/data/",
+    "fixtures/etex/PROVENANCE.md"
+   ],
+   "sha256": "4c713af80861f06fa841844728c93be8bad8db76a7bbeda5724ba676b7b45d2b",
+   "comparison": "Observation comparison owned by #44."
+  },
+  {
+   "id": "BENCH-EARLY-V2",
+   "title": "Early benchmark original-only FLEXPART 11.2 workload and receipts",
+   "kind": "benchmark",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/benchmarks/early-11.1-v2.json",
+    "fixtures/benchmarks/early-11.2-oracle-v1.json",
+    "fixtures/benchmarks/early-11.2-oracle-v1-receipts/"
+   ],
+   "sha256": "bc76c0b646a2350527487408b123b979950ca92a1437c4e4eb5cfa73b99259ee",
+   "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; no paired speedup.",
+   "open": [
+    {
+     "owner": 199,
+     "reason": "No 11.2 candidate timing series exists; the published wall times are measurements of the former toolchain."
+    }
+   ]
+  },
+  {
+   "id": "REF-PINS",
+   "title": "Pinned FLEXPART release and the selected reference.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "reference/flexpart-11.2.json",
+    "reference/flexpart-selection.json"
+   ],
+   "sha256": "8649e5f1aef15b2677d9e33c7033fb4606440e26ddcebd120022ab7ce3e562fe"
+  },
+  {
+   "id": "ORACLE-11-2-EXECUTION-RECEIPT",
+   "title": "#318 pristine 11.2 build receipt and ADV-ANA-001 execution qualification (ORACLE_EXECUTION_QUALIFIED).",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/flexpart-11.2-execution-v1/"
+   ],
+   "sha256": "960dd273215c20758ffffee53825b9f5319ce9bf36b5204b0e7c0c5c82f3fda4"
+  },
+  {
+   "id": "REF-FLEX-EXTRACT-PIN",
+   "title": "Pinned flex_extract release.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "reference/flex-extract.json"
+   ],
+   "sha256": "855f239bbba792c7e16c757372bd8b2a83c51b802a95531795115001a393068a"
+  },
+  {
+   "id": "CANDIDATE-IDENTITIES",
+   "title": "Candidate physics profile and real-weather identity schema; candidate/identity contracts, not FLEXPART-derived values.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "reference/candidate-physics/",
+    "reference/oracle-meteorology/real-weather-manifest-v1.json"
+   ],
+   "sha256": "5b3d304869984d006aab7885a4177e6f85bacd8eb83a89720b864fb6db8f2b53"
+  },
+  {
+   "id": "COMPARISON-POLICIES",
+   "title": "Comparison policies referenced by the families.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "evaluation/",
+    "fixtures/corpus/thresholds.json"
+   ],
+   "sha256": "f9406cad2c97a94e763d75d89f66f492cdabeda6a2acf88ee4be0d7ab5d24d6c"
+  },
+  {
+   "id": "CORPUS-INDEX",
+   "title": "Corpus index and notes.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/corpus.json",
+    "fixtures/corpus/README.md",
+    "fixtures/corpus/cases/MIGRATION_NOTES.md"
+   ],
+   "sha256": "61b80f6eeb989eec3f07aa6be9541b85261c03ca6fc7f915c8a39a8602ba4792"
+  },
+  {
+   "id": "REFACTOR-TRANSCRIPTS",
+   "title": "Behavior and identity transcripts of refactors; no scientific reference values.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "tests/fixtures/"
+   ],
+   "sha256": "20a88b80019b47c4d7d49e1b79e1e284d4d11aa093a33b88e687c292561f85e4"
+  },
+  {
+   "id": "ORACLE-11-2-CORPUS-STOCHASTIC-BUILD-RECEIPTS",
+   "title": "Shared pristine and instrument build receipts, finite #335 original-only campaign index and captured negative controls.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/pristine-build.json",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/instrument-build.json",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json",
+    "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/controls/"
+   ],
+   "sha256": "f53be277a23018caad8bb56b887d1801c17e6209877275e69d5d05097401be9d"
+  },
+  {
+   "id": "ORACLE-ENV-RESOLUTE-ECCODES-2-34-1",
+   "title": "Manifest, build and ADV-ANA-001 execution receipts of the reference environment (#358).",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/",
+    "reference/environments/"
+   ],
+   "sha256": "a24c780be385bc5648181ae70603a5961eda75033b9830204d470ca0afeb5325"
+  },
+  {
+   "id": "ORACLE-GRIB2-COMPATIBILITY-MATRIX-357",
+   "title": "GRIB2 producer/reader decisions per exact ecCodes identity (#357).",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/accumulation/grib2-compatibility-matrix-evidence-v1.json",
+    "fixtures/accumulation/grib2-compatibility-matrix-v1.json"
+   ],
+   "sha256": "6063b893595e7293e7ab9457e400b8576ac8d00f1de06fcb04169225399021c9"
+  },
+  {
+   "id": "FLEX-EXTRACT-RESOLUTE-ECCODES-2-34-1",
+   "title": "Execution receipts of flex_extract 7.1.2 in the reference environment (#359).",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/"
+   ],
+   "sha256": "d877b698687fe69eaa245492e494f5430d35916abfdb21cec26bd0373aa340f5"
+  },
+  {
+   "id": "ORACLE-CORPUS-ENVIRONMENT-413",
+   "title": "Admission of the seed instrument in the reference environment (#413).",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/corpus-environment-413-v1/"
+   ],
+   "sha256": "3140d17cfceb7c9c36859ccf2328e108e2a4c51a2dd4c21b1f2e60e622ced821"
+  },
+  {
+   "id": "ORACLE-ENVIRONMENT-PROBES-360",
+   "title": "Routine, M1, corpus and GRIB2 reader probes of the originals in both toolchains (#360): the evidence that the environment reproduces the 11.2 fixtures.",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/environment-probes-360-v1.json"
+   ],
+   "sha256": "c966ffa996516306a8d2d311e076efe5f2437de384f8c4d31b2cb526ea2dda83"
+  }
+ ],
+ "retired_reference_names": {
+  "docker/Dockerfile.flex-extract-resolute": "Byte-bound recipe of the locked image; the comment names the former recipe.",
+  "docker/Dockerfile.fortran-resolute": "Byte-bound recipe of the locked image; the comment names the former recipe.",
+  "scripts/evaluate/test_distributional.py": "Negative control: an oracle of the retired release is rejected.",
+  "scripts/precipitation/check_genuine_production_replay.py": "The #202 member decision names this release; its 11.2 confirmation is a separate file.",
+  "scripts/provider/test_icon_eu_w_234.py": "The sealed #234 decision records the release it was traced against.",
+  "scripts/reference_inventory.py": "This check.",
+  "scripts/test_flex_extract_environment.py": "Negative control: the retired selection is rejected.",
+  "scripts/test_gate_oracle.py": "Negative control: the retired selection is rejected.",
+  "scripts/test_oracle_ci_images.py": "Negative control: the retired selection is rejected.",
+  "scripts/test_oracle_environment.py": "Negative control: the retired selection is rejected.",
+  "scripts/test_oracle_reference.py": "Negative control: the retired selection is rejected.",
+  "scripts/test_reference_inventory.py": "Negative control of this check.",
+  "scripts/test_run_corpus_shell.sh": "Negative control: the retired selection is rejected.",
+  "src/meteorology/vertical_sampling.rs": "Ported-from citation: the quoted line numbers belong to this release.",
+  "src/release/allocation.rs": "Ported-from citation: the quoted line numbers belong to this release.",
+  "src/shaders/vertical_remap_w.wgsl": "Ported-from citation: the quoted line numbers belong to this release.",
+  "tests/icon_eu_interface_pressure_decision.rs": "The sealed #242 decision records the release it was traced against.",
+  "tests/icon_eu_vertical_geometry.rs": "The sealed #231 decision records the release it was traced against.",
+  "tests/meteorology_contract.rs": "The sealed ERA5 provenance file records this release."
+ }
+}

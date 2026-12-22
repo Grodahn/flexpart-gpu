@@ -194,30 +194,7 @@ Follow-up boundaries:
 
 ## Reproduction
 
-Run the offline lock from the repository with
-`python -I scripts/provider/test_icon_eu_precipitation_time.py`. For a fresh
-reference run, use the repository's Fortran image, mount the two original
-repositories read-only, and work from a clean pinned FLEXPART checkout.
-The flex_extract source is read directly from its pinned Git object. The
-following Linux shell commands use an unused replay directory under target.
-
-```bash
-image=$(docker image inspect flexpart-fortran:latest --format '{{.Id}}')
-docker run --rm -v "$PWD:/workspace/flexpart-gpu" \
-  -v "$FLEX_EXTRACT:/workspace/flex_extract:ro" -v "$FLEXPART:/workspace/flexpart:ro" \
-  -w /workspace/flexpart-gpu --entrypoint bash "$image" -ec '
-    d=/workspace/flexpart-gpu/target/issue-235/reproduction
-    python3 -I scripts/provider/icon_eu_precipitation_time.py prepare "$d" /workspace/flex_extract
-    bash scripts/precipitation/member_mapping_oracle.sh "$d" "$d/oracle"
-    python3 -I scripts/provider/icon_eu_precipitation_time.py finish "$d" "$d/evidence.json" "$1"
-  ' replay "$image"
-```
-
-Compare scientific rows, input hashes and source hashes with the committed
-transcript. The report generator checks the prepared case against the exact
-driver input and verifies the bytes recorded in the original harness
-checksum log. Build and image fingerprints describe the particular execution
-environment. A second fresh scratch build reproduced all scientific evidence
-and original input/output bytes. Only the compiled executable hash differed.
+`python -I scripts/provider/test_icon_eu_precipitation_time.py` checks the committed evidence.
+The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/icon-eu-precipitation-time-235.md).
 
 Provenance: GPT-6 Sol.

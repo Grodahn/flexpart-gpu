@@ -261,4 +261,4 @@ not a runtime dependency. The relationship:
 - Independent implementations (Fortran vs Rust+WGSL).
 - Validation by comparing outputs on identical inputs.
 - Known architectural differences are documented in
-  [validation-report.md](validation-report.md).
+  [evaluation.md](evaluation.md).

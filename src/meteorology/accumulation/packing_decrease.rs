@@ -1,8 +1,7 @@
 //! #216 `ADMIT_BOUNDED` classification of same-run accumulation decreases (#219).
 //!
 //! Normative decision: `fixtures/accumulation/grib-packing-decrease-decision-v1.json`
-//! (`decision`), `docs/research/grib-packing-accumulation-216.md` and the reference
-//! predicate `scripts/precipitation/grib_packing_decision.py::classify`, whose
+//! (`decision`) and `docs/research/grib-packing-accumulation-216.md`, whose
 //! rejection order [`classify_packing_decrease`] keeps check for check. Nothing here
 //! widens the decision: no tolerance, no epsilon, no GRIB2 or `D != 0` rule.
 //!
@@ -16,9 +15,8 @@
 //! admit iff d < 0, (R, E, D)_prev != (R, E, D)_cur, and -d < B (strict)
 //! ```
 //!
-//! `d` and `B` are evaluated exactly on dyadic rationals, as in the Python
-//! (`fractions.Fraction`) and Rust (`tests/grib_packing_decision.rs`) reference
-//! implementations, so the strict comparison has no rounding ambiguity.
+//! `d` and `B` are evaluated exactly on dyadic rationals, as in the
+//! reference implementation `tests/grib_packing_decision.rs`, so the strict comparison has no rounding ambiguity.
 //! `ulp_f32(c)` is the spacing of `f32` values in the binade of `c`
 //! (`2^-149` for zero and subnormals). It equals the reference's
 //! "next larger `f32` minus `c`" for every finite value except `f32::MAX`, where

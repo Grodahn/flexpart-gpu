@@ -94,9 +94,9 @@ from pathlib import Path
 root = Path(sys.argv[1])
 sys.path.insert(0, str(root / "scripts"))
 from oracle_ci_images import load_lock, locked_image
-from oracle_reference import resolve_execution
+from oracle_reference import resolve_reference
 
-selection = resolve_execution(root=root)
+selection = resolve_reference(root=root)
 image = locked_image(root, "flex_extract", pull=False, environment=selection.environment)
 print(image["image_id"])
 print(image["reference"])

@@ -2,8 +2,8 @@
 
 Issue #38 owns the inventory identity, transfer ownership and observation
 boundaries for forward FLEXPART-GPU point releases. The scientific authority is
-FLEXPART 11.1, revision `c70586c2b7f5258850705325881c61f557ea9bd8`. The
-[reference crosswalk](../fixtures/mass-ledger/reference-v1.json) records immutable
+FLEXPART 11.2, revision `d511c8cf8877a7fd1e57c48308706d0930687a62`. The
+[reference crosswalk](../fixtures/mass-ledger/reference-v2.json) records immutable
 Git blob identities and line anchors. The [run schema](../schemas/mass-ledger-v1.schema.json)
 and [Rust audit](../src/validation/mass_ledger.rs) implement the stable-species
 evidence contract. The production driver admits the stable release and horizontal-exit subset described below.
@@ -164,7 +164,7 @@ Their production replay requires the above handoffs.
 
 Run `cargo test --test mass_ledger` for injection-only, wet-only, dry-only,
 exit-only and coupled two-species analytical records plus invalid inputs. Run
-`python scripts/check_mass_ledger_reference.py --repository <FLEXPART repository>`
+`python scripts/check_mass_ledger_reference.py --checkout <pristine-flexpart>`
 to check the frozen anchors directly against the Git object at the pin. The
 source check establishes source identity, while the Rust tests establish the
 analytical accounting behavior. Real-device production acceptance separately

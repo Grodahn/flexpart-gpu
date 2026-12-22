@@ -2,8 +2,7 @@
 """Integrity and negative controls for the #325 M1 rebaseline against FLEXPART 11.2.
 
 Runs against committed fixtures only (no FLEXPART_DATA_ROOT, no GPU): the
-published fixture must verify, every harness lock must equal its #320 artifact,
-the comparison rules must flag an exceedance or a foreign original value, and a
+published fixture must verify, the comparison rules must flag an exceedance or a foreign original value, and a
 tampered fixture must be rejected.
 """
 
@@ -38,23 +37,6 @@ class HarnessDriverTests(unittest.TestCase):
         self.assertEqual(set(names), set(rebaseline.HARNESS_OUTPUTS))
         for name in ("trajectory-288-repeat", "wind-294-repeat"):
             self.assertIn(name, names)
-
-
-@unittest.skipUnless(NUMPY, "the comparison module needs numpy")
-class LockIdentityTests(unittest.TestCase):
-    def test_rebaseline_harness_locks_equal_their_11_2_artifacts(self):
-        rows = compare.harness_locks()
-        self.assertGreaterEqual(len(rows), 10)
-        self.assertTrue(all(row["identical"] for row in rows))
-
-    def test_rebaseline_harness_locks_reject_a_foreign_trace(self):
-        original = compare.digest
-
-        def foreign(path):
-            return "0" * 64 if Path(path).name == "frozen-trace.txt" else original(path)
-        with mock.patch.object(compare, "digest", foreign):
-            with self.assertRaisesRegex(rebaseline.RebaselineError, "frozen-trace"):
-                compare.harness_locks()
 
 
 @unittest.skipUnless(NUMPY, "the comparison module needs numpy")

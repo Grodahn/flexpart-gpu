@@ -6,8 +6,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-from shared_advection_evidence import device, control_input, verify_control_sources
-import met_b_reference
+from shared_advection_evidence import FIXTURE, device, control_input, verify_control_sources
 from prepare_interior_w_oracle import decode_input
 
 class EvidenceTests(unittest.TestCase):
@@ -90,12 +89,10 @@ class EvidenceTests(unittest.TestCase):
 
     def control(self):
         inputs = json.loads(self.path.with_name('inputs.json').read_text())
-        parent = Path(met_b_reference.choose('fixtures/interpolation/interior-w-v1',
-                                             'fixtures/interpolation/interior-w-v2'))
-        raw, _ = control_input(parent, self.report)
+        raw, _ = control_input(FIXTURE, self.report)
         path = self.path.with_name('control.txt')
         path.write_bytes(b'\n'.join(raw.splitlines()[:99]) + b'\n' +
-                         b'\n'.join((parent/'input.txt').read_bytes().splitlines()[99:]) + b'\n')
+                         b'\n'.join((FIXTURE/'input.txt').read_bytes().splitlines()[99:]) + b'\n')
         return inputs, decode_input(path)
 
     def test_complete_independent_control_inputs(self):

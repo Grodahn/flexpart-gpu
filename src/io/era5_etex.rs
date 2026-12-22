@@ -51,8 +51,6 @@ pub enum DecodeError {
     Canonical(#[from] crate::meteorology::ContractError),
     #[error("cannot process decoder provenance: {0}")]
     Serialization(#[from] serde_json::Error),
-    #[error("invalid omega decision reference selection: {0}")]
-    ReferenceSelection(#[from] crate::reference::met_a::MetAReferenceError),
 }
 
 use crate::meteorology::Snapshot;

@@ -351,7 +351,7 @@ def main():
         raise ValueError("pinned-routine oracle requires --oracle-provenance")
 
     scientific_scope = (
-        "hybrid pressure, FLEXPART-11.1 hypsometric model-level heights"
+        "hybrid pressure, FLEXPART-11.2 hypsometric model-level heights"
         + (
             ", and pressure vertical velocity (omega) to geometric m/s via pinmconv"
             if candidate_motion is not None else ""
@@ -360,7 +360,7 @@ def main():
     report = {
         "schema": "flexpart-gpu.vertical-column-comparison.v1",
         "status": "PASS" if overall else "FAIL",
-        "scientific_scope": scientific_scope + ", FLEXPART-11.1 W/interface geometric heights",
+        "scientific_scope": scientific_scope + ", FLEXPART-11.2 W/interface geometric heights",
         "source_snapshot": {
             "path": str(args.source_snapshot),
             "sha256": sha256(args.source_snapshot),
@@ -389,7 +389,7 @@ def main():
             "wzlev_contract_verified": True,
             "note": (
                 "Normative: the focused driver is linked against the object files "
-                "from the pinned pristine full FLEXPART 11.1 build and calls "
+                "from the pinned pristine full FLEXPART 11.2 build and calls "
                 "verttransform_mod::verttransform_ecmwf_heights directly; "
                 "windfields_mod supplies the routine's real module state."
                 if oracle["execution_mode"] == "pinned_routine"

@@ -9,14 +9,14 @@ import unittest
 
 import check_corpus_stochastic_11_2 as checks
 import oracle_seedable_release as seedable
-from oracle_reference import resolve_reference
+from oracle_reference import release_pin
 from write_oracle_run_manifest import require_seedable_case, require_successor_case
 from corpus.audit_corpus_inputs import audit_reference_successor
 
 
 class StochasticHandoffTests(unittest.TestCase):
     def setUp(self):
-        self.selection = resolve_reference("target", root=checks.ROOT)
+        self.selection = release_pin(root=checks.ROOT)
         self.shared = Path(os.environ["FLEXPART_DATA_ROOT"])
         self.proof = checks.ROOT / checks.PROOF
 
@@ -39,7 +39,8 @@ class StochasticHandoffTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             for name in (seedable.CONTRACT, "reference/flexpart-11.2-seedable.patch",
-                         "reference/flexpart-11.2.json", "fixtures/corpus/corpus.json",
+                         "reference/flexpart-11.2.json", "reference/flexpart-selection.json",
+                         "fixtures/corpus/corpus.json",
                          f"fixtures/corpus/cases/{case}.json",
                          f"fixtures/corpus/cases/{successor}.json"):
                 dest = root / name

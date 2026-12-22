@@ -221,6 +221,8 @@ else
   log_info "Step 2/6: verify/rebuild the qualified original build..."
   CLEAN_ARGS=()
   if [ "${CLEAN_ORACLE}" = "1" ]; then CLEAN_ARGS+=(--clean); fi
+  # CI compiled this build in the toolchain step; a second build is a cache defect.
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then CLEAN_ARGS+=(--expect REUSED); fi
   if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/oracle_ci_images.py" fortran \
     --checkout "${ORACLE_CHECKOUT}" "${CLEAN_ARGS[@]}"; then
     fail "Preparing the original build failed; full logs: target/oracle-cache/"
@@ -242,12 +244,13 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 2b. Direct routines of this build reproduce every committed 11.2 fixture.
+# 2b. Qualified toolchains, and direct routines that reproduce every fixture.
 # ---------------------------------------------------------------------------
 # One build serves #30, #71, #80, #118, #186, #120, #119, #202, #213 and the
 # settling vectors. The later candidate checks read the committed fixtures, so
 # no consumer needs an original of its own. Steps 2d and 2e keep their numbers.
 VERTICAL_DIR="${OUTPUT_DIR}/vertical-column"
+ENVIRONMENT_DIR="${OUTPUT_DIR}/reference-environment"
 ORIGINALS_DIR="${OUTPUT_DIR}/originals"
 # Holds the linkable view; the matched #119/#197/#227 replays reuse it.
 ORIGINALS_WORK="${PROJECT_ROOT}/target/oracle-gate"
@@ -255,8 +258,13 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
   if [ ! -d "${FLEXEXTRACT_CHECKOUT}" ]; then
     fail "The precipitation originals need the pinned flex_extract checkout at ${FLEXEXTRACT_CHECKOUT}"
   fi
+  rm -rf "${ENVIRONMENT_DIR}" "${ORIGINALS_DIR}" "${ORIGINALS_WORK}" "${VERTICAL_DIR}" "${OUTPUT_DIR}/default-corpus"
+  log_info "Step 2b/6: compare both locked toolchains with their qualification receipts..."
+  if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" environment --retained "${ENVIRONMENT_DIR}" 2>&1 \
+    | tee "${OUTPUT_DIR}/reference-environment.log"; then
+    fail "A locked toolchain differs from its qualification receipt"
+  fi
   log_info "Step 2b/6: reproduce the committed ${ORACLE_VERSION} fixtures with fresh original routines..."
-  rm -rf "${ORIGINALS_DIR}" "${ORIGINALS_WORK}" "${VERTICAL_DIR}" "${OUTPUT_DIR}/default-corpus"
   if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" originals --work "${ORIGINALS_WORK}" \
     --flex-extract-checkout "${FLEXEXTRACT_CHECKOUT}" --retained "${ORIGINALS_DIR}" 2>&1 \
     | tee "${OUTPUT_DIR}/originals.log"; then
@@ -269,7 +277,7 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
   fi
   log_info "Step 2b/6: run ADV-ANA-001 through the default corpus route..."
   if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" corpus \
-    --retained "${OUTPUT_DIR}/default-corpus" 2>&1 | tee "${OUTPUT_DIR}/default-corpus.log"; then
+    --environment-receipt "${ENVIRONMENT_DIR}/environment.json" --retained "${OUTPUT_DIR}/default-corpus" 2>&1 | tee "${OUTPUT_DIR}/default-corpus.log"; then
     fail "The default corpus route does not reproduce the qualified original"
   fi
 fi
@@ -369,7 +377,6 @@ print("vertical-sampling comparison reports: PASS")
   fail "Vertical-sampling comparison report validation failed"
 fi
 
-# ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 # 3. Prove a real software-WGPU adapter (fail-closed, no skip allowed).
 # ---------------------------------------------------------------------------
@@ -527,6 +534,8 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
     --artifact "${ORIGINALS_DIR}/met-a/vertical-column/routine-oracle-provenance.json" \
     --artifact "${OUTPUT_DIR}/vertical-column/real-comparison-report.json" \
     --artifact "${OUTPUT_DIR}/vertical-column/real-conformance-comparison-report.json" \
+    --artifact "${ENVIRONMENT_DIR}/environment.json" \
+    --artifact "${ENVIRONMENT_DIR}/images.json" \
     --artifact "${ORIGINALS_DIR}/summary.json" \
     --artifact "${ORIGINALS_DIR}/view.json" \
     --artifact "${ORIGINALS_DIR}/met-a/interpolation/contract-v2.json" \
@@ -547,6 +556,7 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
     --artifact "${OUTPUT_DIR}/flex-extract-oracle/real-era5-137/comparison-report.json" \
     --candidate-artifact "${CANDIDATE_OUTPUT}" \
     --candidate-artifact "${CANDIDATE_LOG}" \
+    --oracle-artifact "${ENVIRONMENT_DIR}" \
     --oracle-artifact "${ORIGINALS_DIR}" \
     --oracle-artifact "${OUTPUT_DIR}/default-corpus" \
     --oracle-artifact "${OUTPUT_DIR}/flex-extract-oracle/real-era5-137/oracle-run" \

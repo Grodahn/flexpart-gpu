@@ -2,22 +2,74 @@
 """Audit the finite #323 experiment using actual #318/#53 run receipts."""
 import argparse
 import copy
-import hashlib
 import json
 from pathlib import Path
 import re
 import subprocess
-import sys
 
 import oracle_release_build as release
 import oracle_seedable_release as seedable
-from oracle_reference import resolve_reference, require_run_reference
+from oracle_reference import release_pin, require_run_reference
 from write_oracle_run_manifest import provenance, validate_runtime_profile, tree_hashes, release_container
-from corpus.compare_oracle_repeatability import compare_numbers, summarize_differences
 
 
 def read(path):
     return json.loads(path.read_bytes())
+
+
+def compare_numbers(baseline, current, path, differences):
+    if baseline is None and current is None:
+        return
+    if isinstance(baseline, bool) or isinstance(current, bool):
+        if baseline is not current and baseline != current:
+            differences.append({"field": path, "baseline": baseline, "current": current,
+                                "abs_diff": None, "rel_diff": None, "kind": "bool"})
+        return
+    if isinstance(baseline, (int, float)) and isinstance(current, (int, float)):
+        b = float(baseline)
+        c = float(current)
+        if b != c:
+            abs_diff = abs(c - b)
+            denom = max(abs(b), abs(c))
+            rel_diff = abs_diff / denom if denom else None
+            differences.append({"field": path, "baseline": baseline, "current": current,
+                                "abs_diff": abs_diff, "rel_diff": rel_diff, "kind": "number"})
+        return
+    if isinstance(baseline, list) and isinstance(current, list):
+        if len(baseline) != len(current):
+            differences.append({"field": path, "baseline": f"len {len(baseline)}",
+                                "current": f"len {len(current)}", "abs_diff": None,
+                                "rel_diff": None, "kind": "length"})
+            return
+        for i, (b, c) in enumerate(zip(baseline, current)):
+            compare_numbers(b, c, f"{path}[{i}]", differences)
+        return
+    if isinstance(baseline, dict) and isinstance(current, dict):
+        for key in sorted(set(baseline) | set(current)):
+            if key not in baseline:
+                differences.append({"field": f"{path}.{key}", "baseline": None,
+                                    "current": current[key], "abs_diff": None,
+                                    "rel_diff": None, "kind": "added"})
+            elif key not in current:
+                differences.append({"field": f"{path}.{key}", "baseline": baseline[key],
+                                    "current": None, "abs_diff": None,
+                                    "rel_diff": None, "kind": "removed"})
+            else:
+                compare_numbers(baseline[key], current[key], f"{path}.{key}" if path else key, differences)
+        return
+    if baseline != current:
+        differences.append({"field": path, "baseline": baseline, "current": current,
+                            "abs_diff": None, "rel_diff": None, "kind": "value"})
+
+
+def summarize_differences(differences):
+    abs_vals = [d["abs_diff"] for d in differences if isinstance(d.get("abs_diff"), (int, float))]
+    rel_vals = [d["rel_diff"] for d in differences if isinstance(d.get("rel_diff"), (int, float))]
+    return {
+        "differing_fields": len(differences),
+        "max_abs_diff": max(abs_vals) if abs_vals else None,
+        "max_rel_diff": max(rel_vals) if rel_vals else None,
+    }
 
 
 def compare(left, right):
@@ -138,7 +190,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     project = Path(__file__).resolve().parents[1]
-    selection = resolve_reference("target", root=project)
+    selection = release_pin(root=project)
     data, _ = seedable.contract(project, selection)
     root = (release.shared_cache(project).parent / "corpus" / "oracle-releases").resolve()
     pristine = {}

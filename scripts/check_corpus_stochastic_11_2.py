@@ -10,7 +10,7 @@ import sys
 import audit_oracle_stochastic_11_2 as qualification
 import oracle_release_build as release
 import oracle_seedable_release as seedable
-from oracle_reference import resolve_reference
+from oracle_reference import release_pin
 from check_corpus_reference_11_2 import audit_shared_inputs
 from corpus.audit_corpus_inputs import audit_reference_successor
 from write_oracle_run_manifest import provenance, digest, require_seedable_case
@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROOF = Path("fixtures/corpus/proofs/corpus-stochastic-11.2-v1")
 CASES = ("WIND-UNI-002", "WIND-SHEAR-003", "PBL-STABLE-004",
          "PBL-NEUTRAL-005", "PBL-UNSTABLE-006", "DRY-007", "WET-008")
+# oracle_seedable_release.py at 9634d1b0, which built the retained campaign instrument.
+CAMPAIGN_BUILDER_SHA256 = "dbdafedee67d1b4416be0346dc62acb0b5721fb47f9c6fde151a06c2e122de08"
 
 
 def labels(contract, repetitions):
@@ -168,6 +170,7 @@ def builds_for(root, selection, shared, archive_directory):
         raise ValueError("qualified build cache missing, stale or wrong revision")
     expected_identity = seedable.instrument_identity(
         root, selection, pristine_dir / "build.json", pristine)
+    expected_identity["builder_sha256"] = CAMPAIGN_BUILDER_SHA256
     seedable.validate_instrument(instrument_dir, expected_identity, pristine)
     return pristine, instrument, pristine_sha, instrument_sha
 
@@ -180,7 +183,7 @@ def main():
     if args.shared_root is None:
         parser.error("FLEXPART_DATA_ROOT is required")
     shared = args.shared_root.resolve()
-    selection = resolve_reference("target", root=ROOT)
+    selection = release_pin(root=ROOT)
     contract, _ = seedable.contract(ROOT, selection)
     archive = ROOT / PROOF
     report_path = archive / "report.json"
@@ -286,7 +289,7 @@ def verify_handoff(root, shared):
     directories = {case: {label: (shared / run["shared_directory"]).resolve()
                           for label, run in entry["runs"].items()}
                    for case, entry in report["cases"].items()}
-    if report != audit_campaign(root, resolve_reference("target", root=root), shared.resolve(),
+    if report != audit_campaign(root, release_pin(root=root), shared.resolve(),
                                 archive, directories):
         raise ValueError("stale or substituted campaign report")
     return report

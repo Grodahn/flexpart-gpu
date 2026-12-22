@@ -48,10 +48,9 @@ a green corpus smoke test must never override that audit.
 
 ## Provenance
 
-The default original run is `scripts/run-corpus.sh oracle CASE_ID` on FLEXPART 11.2;
-the default pair is `python scripts/agent_validation.py --check comparison`.
-`scripts/run-corpus.sh all --reference historical --version 11.1` replays the
-11.1 corpus. It writes raw candidate and oracle outputs under
+The original run is `scripts/run-corpus.sh oracle CASE_ID` on FLEXPART 11.2;
+the paired check is `python scripts/agent_validation.py --check comparison`.
+`scripts/run-corpus.sh all` writes raw candidate and oracle outputs under
 `target/corpus/`, machine-readable comparisons under
 `target/corpus/comparison_report.json`, and provenance under
 `target/corpus/run_manifest.json` (input/output hashes, oracle commit,

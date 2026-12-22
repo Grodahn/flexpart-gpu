@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build and run the issue #80 pristine FLEXPART 11.1 eta=no W production oracle.
+# Build and run the issue #80 pristine FLEXPART eta=no W production oracle.
 set -euo pipefail
 
 BUILD="${1:?usage: w_production_oracle.sh <build-dir> <input-file> <output-file>}"
@@ -16,9 +16,7 @@ if [ -z "${objects}" ]; then
   exit 1
 fi
 
-compile_driver() {
-  set -euo pipefail
-  (
+(
   cd "${BUILD}"
   gfortran -O0 -I"${ORACLE_SRC}" -fopenmp -mcmodel=large -c "${DRIVER}" \
     -o w-production-oracle-driver.o
@@ -39,16 +37,7 @@ compile_driver() {
     objdump -d --disassemble=MAIN__ w-production-oracle
     objdump -d --disassemble=__interpol_mod_MOD_interpol_wind w-production-oracle
   } > w-production-oracle.call-sites
-  )
-}
-export BUILD ORACLE_SRC DRIVER objects
-export -f compile_driver
-python3 /workspace/flexpart-gpu/scripts/oracle_build_cache.py cached-command \
-  --metadata "${BUILD}/build.json" --input "${BASH_SOURCE[0]}" --input "${DRIVER}" \
-  --artifact "${BINARY}" --artifact "${BUILD}/w-production-oracle-driver.o" \
-  --artifact "${BUILD}/w-production-oracle.link-map" --artifact "${BUILD}/compiler-identity.txt" \
-  --artifact "${BUILD}/linked-objects.txt" --artifact "${BUILD}/w-production-oracle.nm" \
-  --artifact "${BUILD}/w-production-oracle.call-sites" --command bash -c compile_driver
+)
 
 grep -q '__verttransform_mod_MOD_verttransform_ecmwf_heights' "${BUILD}/w-production-oracle.nm"
 grep -q '__verttransform_mod_MOD_verttransform_ecmwf_windfields' "${BUILD}/w-production-oracle.nm"

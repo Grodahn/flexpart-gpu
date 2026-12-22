@@ -7,7 +7,7 @@ This is `PHYS-PREC-204-V2`, the 11.2 successor of `PHYS-PREC-204`. The 11.1
 decision and its bytes stay valid for 11.1.
 
 Artifact: [`scenario-8.json`](transport-precision-11.2-375/scenario-8.json).
-Lock: `python scripts/transport/decide_placement_precision_11_2.py --audit`.
+Lock: `python scripts/transport/check_placement_precision.py`.
 
 The decision adds no tolerance and changes no production code. It is not a
 trajectory acceptance (#292) and not an M1 acceptance. FLEXPART was not built
@@ -16,7 +16,7 @@ or run.
 ## Rule
 
 The rule is executed, not restated: the tool calls `differences` from
-[`extract_top_trajectory.py`](../../scripts/transport/extract_top_trajectory.py),
+[`extract_top_trajectory.py`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/scripts/transport/extract_top_trajectory.py),
 the check that produced the #204 record. The SHA-256 of that file and of the
 #204 note are locked, so the limits, the admitted envelope and the fate
 assertions cannot change without a new decision.
@@ -90,20 +90,8 @@ Run the matrix on a hardware adapter, then decide into a new file. The auditor
 requires a report of the current revision, or of the one named in
 `FLEXPART_GPU_CANDIDATE_REVISION`.
 
-```bash
-A=target/issue-375
-FLEXPART_GPU_BACKEND=vulkan WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 \
-FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 \
-FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 \
-FLEXPART_GPU_TRANSPORT_TOP_EVIDENCE="$PWD/$A/hardware" \
-  cargo test --locked --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1
-python scripts/transport/check_transport_top.py --report "$A/hardware/report.json" --hardware
-python scripts/transport/decide_placement_precision_11_2.py --hardware "$A/hardware/report.json" --output "$A/scenario-8.json"
-python scripts/transport/test_decide_placement_precision_11_2.py
-```
-
-`--software <report.json>` adds a software WGSL adapter to the same decision.
+The retained run is audited by `python scripts/transport/check_placement_precision.py`. The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/transport-precision-11.2-375.md).
 The audit rebuilds the original side from the fixtures and applies the rule
 again to every recorded device state. Raw device reports and logs are retained
 under `$FLEXPART_DATA_ROOT/Target/issue-375/`; the
-[ledger evidence](../regression-326/evidence-373/runs.json) holds their hashes.
+[ledger evidence](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/regression-326/evidence-373/runs.json) holds their hashes.

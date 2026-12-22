@@ -17,9 +17,9 @@ pub const ORACLE_STOCHASTIC_CONTRACT_PATH: &str = "reference/oracle-stochastic-i
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum OracleKind {
-    /// Unmodified FLEXPART 11.1 at pinned commit, no seed control.
+    /// Unmodified FLEXPART at pinned commit, no seed control.
     PristineOracle,
-    /// Patched FLEXPART 11.1 with validation-only RNG initialization.
+    /// Patched FLEXPART with validation-only RNG initialization.
     SeedableValidationOracle,
 }
 

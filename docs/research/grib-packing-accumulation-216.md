@@ -14,7 +14,7 @@ Raw input: [the four #202 GRIB files](../../fixtures/accumulation/precipitation-
 stored as `<trace name>.grib` (SHA-256 equal to `accumulated_input_sha256` of the
 #202 evidence, which keys them by trace name).
 Regression lock: [tests/grib_packing_decision.rs](../../tests/grib_packing_decision.rs).
-Generator: [grib_packing_decision.py](../../scripts/precipitation/grib_packing_decision.py).
+Generator: [grib_packing_decision.py](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/scripts/precipitation/grib_packing_decision.py).
 
 Validation level: original-source analysis plus exact bit-level decoding with three
 decoders (ecCodes, a stdlib Python parser, a Rust parser). **No GPU execution, no
@@ -242,13 +242,7 @@ only on that replay (see #219's closing gate), not on this decision.
 ## Reproduction
 
 ```bash
-docker run --rm -v <repo>/fixtures/accumulation/precipitation-202-accumulated-grib:/workspace/grib:ro -v <repo>/scripts/precipitation:/workspace/scripts:ro -v <repo>/fixtures/accumulation:/workspace/out --entrypoint python3 flex-extract:latest -I /workspace/scripts/grib_packing_decision.py eccodes-keys --grib-dir /workspace/grib --out /workspace/out/grib-packing-eccodes-keys-v1.json
-```
-
-```bash
-python -I scripts/precipitation/grib_packing_decision.py build --repo . --revision <commit> --out fixtures/accumulation/grib-packing-decrease-decision-v1.json
-```
-
-```bash
 cargo test --test grib_packing_decision
 ```
+
+The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/grib-packing-accumulation-216.md).

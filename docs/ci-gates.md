@@ -8,7 +8,7 @@ The software workflow now runs independent `gpu-meteorology` and
 The required final check remains **`software-wgpu`**, runs even after upstream
 failure/cancellation/skip, and verifies downloaded current-run scientific evidence,
 positive test execution, step outcomes, adapter and content/source identities.
-See [ownership, frozen mapping, negative tests and diagnosis](software-wgpu-parallel.md).
+See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 
 ## 1. What runs in CI today versus locally
 
@@ -41,24 +41,20 @@ The technical job pulls the locked Linux/amd64 images of the active environment
 binds a registry manifest digest and its config digest to the Dockerfile hash.
 Missing images, mismatched identities and stale Dockerfile hashes fail the gate.
 
-One build of the unmodified FLEXPART 11.2 serves the whole job. It must equal the
-committed #358 receipt in every object, module and linked library, so each run is
-also an independent reproduction of that build. The #119, #197 and #227 replays
-link against the same verified view. `transport-top-oracle.yml` compiles nothing;
-it audits the frozen fixtures and the settling-stop contract.
+One build of the unmodified FLEXPART 11.2 serves the whole job. The toolchain step
+must compile it (`--expect REBUILT`), and the gate must then reuse it
+(`--expect REUSED`). It must equal the committed receipt in every object, module and
+linked library, so each run is also an independent reproduction of that build. The
+#119, #197 and #227 replays link against the same verified view.
 
-[`modern-oracle.yml`](../.github/workflows/modern-oracle.yml) is the path-filtered
-qualification of the environment itself
-([scope](reference-environment.md#execution-on-github-actions-414)).
-The Jammy lock, `docker/oracle-ci-images.json`, is used only by explicit
-historical or `jammy-eccodes-2.24.2` selections. See the
-[selection contract](reference-environment.md#reference-selection).
-
-The frozen CI contracts (`ci-test-coverage-before.json`,
-`software-wgpu-before.json`) still describe the 11.1 workflows and stay unchanged.
-[`ci-contract.json`](reference-cutover-327/ci-contract.json) lists each block that
-#327 replaced. Both audits map the workflows back through that list, so any other
-change fails.
+The step `Audit the committed reference evidence` checks the inventory, the open
+findings, the qualification, the M1 receipts, the transport-top fixtures, the
+settling-stop contract and the placement decision against the pinned source.
+`check_corpus_reference_11_2.py` and `check_corpus_stochastic_11_2.py` need the raw
+native outputs of the shared data root and therefore run only locally.
+[`run_offline_tests.py`](../scripts/run_offline_tests.py) runs every offline Python
+suite; its table names the few suites that need device evidence or `numpy` and
+ecCodes.
 
 ## 2. Small deterministic CI gate
 
@@ -247,14 +243,8 @@ traceable to one concrete run via `GITHUB_RUN_ID`/`GITHUB_SHA` (or
   (`verify.log`, `oracle-build-run.log`, `run-provenance.json`,
   `oracle-json/{snapshot,motion,oracle}.json`, `candidate.json`,
   `comparison-report.json`).
-- `interpolation/contract-v1.json`, `interpolation/contract-v1.provenance.json`,
-  `interpolation/oracle-build/interpolation-oracle.compiler-version.txt`,
-  `interpolation/oracle-build/interpolation-oracle.linked-objects.txt`, direct
-  oracle outputs (including `horizontal-geographic-interior.out`) and
-  `interpolation/reproducibility-check.log`.
-- `w-production-oracle/w-production-oracle-v1.json`, raw oracle input/output,
-  compiler and linked-object identities, `nm` symbols, extracted call sites,
-  linker cross-reference map, fixture-validation log, and reproducibility log.
+- `originals/`: raw outputs, build logs and receipts of the direct-routine
+  originals of step 2b.
 - `gpu-preflight.json`, `gpu-preflight.log`, `sw-wgpu-advection.log`.
 - `candidate-run.log`, `candidate-output.json`,
   `candidate-output-check.log`, `candidate-executable.sha256` (when built).
@@ -334,13 +324,10 @@ taken over here):
 
 ## 6. Technical gates versus scientific parity
 
-Build preparation uses the shared #92/#176 verified oracle cache. To force a
-complete reproducibility rebuild, add `--clean` to `scripts/ci-gate.sh`.
-The manual technical workflow's `cache_audit` option runs complete cold, warm
-and forced-clean gates with separate retained evidence; normal PR coverage is
-unchanged. Cargo archives contain only compilation dependencies and checksum
-metadata; required tests, adapters, scientific outputs and provenance execute
-freshly after restoration. See [build reuse and measurements](build-cache-audit.md).
+To compare a complete recompilation with the retained build, add `--clean` to
+`scripts/ci-gate.sh`. Cargo archives contain only compilation dependencies and
+checksum metadata; tests, scientific outputs and provenance are always produced
+again ([build cache](reference-environment.md#build-cache)).
 
 - `TECHNICAL_PASS` means plumbing works: the oracle is pinned and builds,
   the software adapter executes real WGSL, the analytical displacement is
@@ -355,3 +342,42 @@ freshly after restoration. See [build reuse and measurements](build-cache-audit.
   `fixtures/etex/mini/input-equivalence-thresholds.json` is explicitly
   limited to technical decoding tolerances, not parity. No new scientific
   thresholds are introduced here.
+
+## 7. CI contract and software WGSL evidence
+
+[`ci-contract.json`](ci-contract.json) is the one reviewed contract of all
+workflows. It has two parts:
+
+- Hashes of every trigger block, job header and step, and of `scripts/ci-gate.sh`.
+  An unreviewed CI edit fails. After an intended edit, run
+  `python scripts/ci_contract.py --write` and review the changed hashes.
+- Obligations, which no tool rewrites: test commands per workflow, driver and
+  library tests, active check commands and retained artifacts per domain.
+  [`check_ci_test_coverage.py`](../scripts/check_ci_test_coverage.py) checks them
+  against the workflows before the hashes are compared.
+
+Every forward driver test runs in all four configurations; only the source-order
+test, which reads no device, runs once per compaction-0 command. A driver test that
+is added later is required automatically.
+
+| Compaction | Validation | Selection | Log in `target/ci-gate/` |
+| --- | --- | --- | --- |
+| 0 | 0 (fused Hanna and Langevin) | forward and backward | `timeloop-production.log` |
+| 0 | 1 (separated) | forward | `timeloop-validation.log` |
+| 1 | 0 | forward without source order | `hanna-forward-1-0.log` |
+| 1 | 1 | forward without source order | `hanna-forward-1-1.log` |
+
+`software-wgpu.yml` runs the independent jobs `gpu-meteorology` and
+`gpu-transport-physics` on Lavapipe.
+[`software_wgpu_evidence.py`](../scripts/software_wgpu_evidence.py) seals each job
+into `manifest.json`. The manifest binds the candidate and checked-out source, run and
+attempt, the contract hash, the outcome of every step with an `id`, executed-test
+counts, adapter, and the hash of each retained file. The required check `software-wgpu`
+runs with `if: always()`. It downloads the bundles of its own run, verifies the
+hashes, repeats the inline scientific assertions and report validators against the
+current checkout, and rejects failed, cancelled, skipped or stale jobs.
+
+If a seal fails, its message names the missing stage, report or condition. If the
+aggregate fails, inspect `software-wgpu-aggregate.json` and the domain manifests
+before you rerun tests. This is functional software-WGSL evidence, not a hardware
+performance or parity claim.

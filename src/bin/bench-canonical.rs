@@ -7,11 +7,11 @@
 //! the existing #30 normalization. It never builds the legacy #173 bracket, never uses
 //! the legacy diagnostic timestep and never substitutes a CPU calculation.
 //!
-//! The historical `early-11.1-v1` series is immutable and is rejected here: its
-//! native center-W fixture fails closed on the migrated production drivers.
+//! `early-11.1-v2` is the stable identity of this candidate scenario. Its paired
+//! original is `early-11.2-oracle-v1`; #199 owns the paired regeneration.
 #![warn(clippy::all, clippy::pedantic)]
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use flexpart_gpu::{
     config::ReleaseConfig,
     coords::{dx_meters_at_latitude, GridDomain},
@@ -50,8 +50,6 @@ use std::{path::Path, sync::Arc, time::Instant};
 const MANIFEST_SCHEMA: &str = "flexpart-gpu.early-benchmark.v2";
 const SERIES: &str = "early-11.1-v2";
 const REPORT_SCHEMA: &str = "flexpart-gpu.canonical-benchmark-run.v2";
-/// Historical series: immutable records only, never a destination for new runs.
-const HISTORICAL_SERIES: &str = "stage-a-pre-197-pre-198";
 /// #184/#188 resident completion status; every other value is a failure.
 const PREPARED_STATUS_COMPLETE: u32 = 2;
 /// Original regional `eps = nxmax/3.e5` scaled by `100.` (`advance_mod.f90:879,893`).
@@ -131,9 +129,6 @@ struct ReleaseInput {
 
 /// Accept only the exact v2 series and its admitted existing production selections.
 fn parse_manifest(document: &Value) -> Result<Scenario> {
-    if document["series"] == HISTORICAL_SERIES {
-        bail!("early-11.1-v1 is an immutable historical series; it cannot receive new results");
-    }
     ensure!(
         document["schema"] == MANIFEST_SCHEMA && document["series"] == SERIES,
         "manifest is not the {SERIES} series"
@@ -876,7 +871,6 @@ mod tests {
     };
 
     const MANIFEST: &str = include_str!("../../fixtures/benchmarks/early-11.1-v2.json");
-    const V1_MANIFEST: &str = include_str!("../../fixtures/benchmarks/early-11.1-v1.json");
 
     fn manifest() -> Value {
         serde_json::from_str(MANIFEST).expect("versioned v2 manifest")
@@ -923,12 +917,8 @@ mod tests {
     }
 
     #[test]
-    fn test_bench_canonical_manifest_rejects_v1_mixing_and_unadmitted_selections() {
-        let v1: Value = serde_json::from_str(V1_MANIFEST).expect("historical v1 manifest");
-        let error = parse_manifest(&v1).err().expect("v1 rejected").to_string();
-        assert!(error.contains("immutable historical"), "{error}");
+    fn test_bench_canonical_manifest_rejects_unadmitted_selections() {
         for (pointer, value) in [
-            ("/series", json!(HISTORICAL_SERIES)),
             ("/series", json!("early-11.1-v3")),
             ("/schema", json!("flexpart-gpu.early-benchmark.v1")),
             ("/candidate/transport/mode", json!("standard")),
@@ -1017,7 +1007,7 @@ mod tests {
         stale.source_snapshot_sha256 = "0".repeat(64);
         assert!(load_sources(&stale, start).is_err());
         let mut substituted = s.clone();
-        substituted.source_snapshot = "fixtures/benchmarks/early-11.1-v1.json".into();
+        substituted.source_snapshot = "fixtures/benchmarks/early-11.2-oracle-v1.json".into();
         assert!(load_sources(&substituted, start).is_err());
         assert_eq!(text_sha256(b"a\r\nb\n"), text_sha256(b"a\nb\n"));
         assert_ne!(text_sha256(b"a\rb\n"), text_sha256(b"a\nb\n"));

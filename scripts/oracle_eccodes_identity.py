@@ -10,7 +10,6 @@ rejects anything but the identity in ``reference/environments/<id>.json``.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 from pathlib import Path
 import shutil
@@ -78,12 +77,12 @@ def verify(record: dict, manifest: dict) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--environment", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("executables", nargs="+")
     args = parser.parse_args()
-    manifest = environment_manifest(resolve_reference("target", environment=args.environment))
-    record = {"environment": args.environment,
+    selection = resolve_reference()
+    manifest = environment_manifest(selection)
+    record = {"environment": selection.environment,
               **measure(args.executables, manifest["toolchain"]["forbidden_packages"])}
     try:
         verify(record, manifest)

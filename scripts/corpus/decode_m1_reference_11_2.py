@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Decode the #320 FLEXPART 11.2 trajectory executions (original-only).
 
-Reuses the unchanged #280 trace parser, stage/branch checks and native NetCDF
-particle decoder. Every decoded file is bound by SHA-256 so the host-side
-publisher can verify that it consumes exactly these bytes. Needs netCDF4.
+Parses the #280 stage trace, checks its branches and decodes the native NetCDF
+particles. Every decoded file is bound by SHA-256 so the host-side comparison
+can verify that it consumes exactly these bytes. Needs netCDF4.
 """
 
 import argparse
@@ -11,14 +11,71 @@ import hashlib
 import json
 from pathlib import Path
 
-from netCDF4 import Dataset
-
-import report_m1_wind_decision as wind
-
+TIMES = (0, 900, 1800, 2700)
+PARTICLES = range(1, 17)
+STAGES = ("current_pbl", "predictor_raw_pbl", "endpoint", "corrector_raw", "final")
+NATIVE_PARTICLES = "partoutput_19941023233000_init.nc"
 PRISTINE_MODES = ("pristine", "pristine-repeat")
 OBSERVATION_MODES = ("observation", "trace", "update-xy")
 GROUND_EXPECTED = ((0, 0, 10, 10, 10), (-0.03125, -0.03125, -18.125, 18.125, 18.125),
                    (0, -0.03125, 10, 10, 4.0625))
+
+
+def require(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def trace(directory):
+    raw = b"".join(line[len(b"M1_TRACE "):] + b"\n"
+                   for line in (directory / "gdb.log").read_bytes().splitlines()
+                   if line.startswith(b"M1_TRACE "))
+    rows = {}
+    for line in raw.splitlines():
+        row = json.loads(line)
+        key = row["itime"], row["ipart"], row["stage"]
+        require(key not in rows, f"duplicate row: {key}")
+        rows[key] = row
+    return raw, rows
+
+
+def check_trace(rows, times, particles):
+    require(set(rows) == {(t, p, s) for t in times for p in particles for s in STAGES},
+            "trace stage, time or particle coverage is incomplete")
+    for t in times:
+        members = [-9000, 1800] if t < 1800 else [1800, 12600]
+        for p in particles:
+            current, predictor, endpoint, corrector, final = (rows[t, p, s] for s in STAGES)
+            height = current["pbl"]["h"]
+            require(current["position"]["z"] <= height
+                    and height == max(map(max, current["hmix_corners_m"])), "invalid PBL branch")
+            require(current["grid"] == endpoint["grid"] == 0
+                    and current["member_times_s"] == endpoint["member_times_s"] == members
+                    and endpoint["sample_time_s"] == t + 900, "invalid grid/time bracket")
+            raw_z = predictor["position"]["z"]
+            corrected_z = corrector["position"]["z"]
+            require(endpoint["position"]["z"] == (min(height, -raw_z) if raw_z < 0 else raw_z)
+                    and final["position"]["z"] == (min(height, -corrected_z)
+                                                    if corrected_z < 0 else corrected_z)
+                    and final["nstop"] is False, "invalid lower boundary or stop state")
+
+
+def native_particles(directory):
+    from netCDF4 import Dataset
+
+    with Dataset(directory / "output" / NATIVE_PARTICLES) as ds:
+        require(ds["time"].units == "seconds since 1994-10-23 23:30"
+                and ds["time"][:].tolist() == [1800, 3600]
+                and ds["particle"][:].tolist() == list(PARTICLES), "native particle/time identity")
+        result = {}
+        for name, units in (("lon", "degrees_east"), ("lat", "degrees_north"),
+                            ("z", "meters"), ("m001", "kg")):
+            var = ds[name]
+            values = var[:]
+            require(var.units == units and var.dimensions == ("particle", "time")
+                    and not values.mask.any(), f"invalid native {name} field")
+            result[name] = values.tolist()
+        return result
 
 
 def digest(path):
@@ -40,6 +97,8 @@ def plain(value):
 
 def totals(path):
     """Every variable of the native totals.nc as plain JSON values."""
+    from netCDF4 import Dataset
+
     with Dataset(path) as ds:
         variables = {}
         for name, var in ds.variables.items():
@@ -57,30 +116,30 @@ def decode(trajectory):
     native = {}
     for mode in PRISTINE_MODES + OBSERVATION_MODES + ("ground",):
         directory = trajectory / mode
-        wind.require((directory / "exit-code.txt").read_text().strip() == "0", f"{mode} did not exit 0")
-        native[mode] = wind.native_particles(directory)
+        require((directory / "exit-code.txt").read_text().strip() == "0", f"{mode} did not exit 0")
+        native[mode] = native_particles(directory)
         for path in sorted((directory / "output").iterdir()):
             hashes[f"{mode}/output/{path.name}"] = digest(path)
         for name in ("stdout.log", "stderr.log", "gdb.log", "exit-code.txt", "staged.sha256"):
             if (directory / name).is_file():
                 hashes[f"{mode}/{name}"] = digest(directory / name)
-    frozen_raw, rows = wind.trace(trajectory / "trace")
-    wind.check_trace(rows, wind.TIMES, wind.PARTICLES)
-    ground_raw, ground = wind.trace(trajectory / "ground")
-    wind.check_trace(ground, (0,), range(1, 4))
+    frozen_raw, rows = trace(trajectory / "trace")
+    check_trace(rows, TIMES, PARTICLES)
+    ground_raw, ground = trace(trajectory / "ground")
+    check_trace(ground, (0,), range(1, 4))
     controls = []
     for lane, expected in enumerate(GROUND_EXPECTED, 1):
-        current, predictor, endpoint, _, final = (ground[0, lane, stage] for stage in wind.STAGES)
+        current, predictor, endpoint, _, final = (ground[0, lane, stage] for stage in STAGES)
         observed = (current["applied_wind_m_s"][2], endpoint["applied_wind_m_s"][2],
                     predictor["position"]["z"], endpoint["position"]["z"], final["position"]["z"])
-        wind.require(observed == expected, f"ground control {lane} did not hit its intended path")
+        require(observed == expected, f"ground control {lane} did not hit its intended path")
         controls.append(list(observed))
-    wind.require(all(row["sampled_wind_m_s"] == row["applied_wind_m_s"] for row in rows.values()
-                     if "sampled_wind_m_s" in row), "frozen wind changed by the tracer")
-    for time in wind.TIMES:
-        for stage in wind.STAGES:
+    require(all(row["sampled_wind_m_s"] == row["applied_wind_m_s"] for row in rows.values()
+            if "sampled_wind_m_s" in row), "frozen wind changed by the tracer")
+    for time in TIMES:
+        for stage in STAGES:
             sample = rows[time, 1, stage]
-            wind.require(all({**rows[time, lane, stage], "ipart": 1} == sample for lane in wind.PARTICLES),
+            require(all({**rows[time, lane, stage], "ipart": 1} == sample for lane in PARTICLES),
                          "point-release lanes differ")
     reference = native["pristine"]
     identity = {mode: native[mode] == reference for mode in PRISTINE_MODES + OBSERVATION_MODES}

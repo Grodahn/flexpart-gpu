@@ -6,12 +6,11 @@ Rust and WGSL, using `wgpu` for portable GPU compute. Its goal is to make
 scientifically validated atmospheric dispersion practical on GPUs across
 vendors while preserving a reproducible connection to the original model.
 
-The project's default reference is **FLEXPART 11.2** (upstream release `v11.2`,
+The project's only reference is **FLEXPART 11.2** (upstream release `v11.2`,
 pinned at [`d511c8cf`](https://gitlab.phaidra.org/flexpart/flexpart/-/commit/d511c8cf8877a7fd1e57c48308706d0930687a62))
-in the toolchain environment `resolute-eccodes-2.34.1`
-([cutover record](docs/reference-cutover-327/README.md)). FLEXPART 11.1 remains
-available only as an explicitly selected historical replay, and its evidence is
-preserved as 11.1 evidence.
+in the toolchain environment `resolute-eccodes-2.34.1`, with flex_extract 7.1.2
+as preprocessor ([reference environment](docs/reference-environment.md)). Evidence
+for the former 11.1 reference is available only in the Git history.
 
 This is an independent, unofficial project. It is not affiliated with or
 endorsed by the official FLEXPART development team.
@@ -27,17 +26,15 @@ physics, scientific outputs, release validation and production-scale execution.
 
 | Area | Current state |
 | --- | --- |
-| Reference and validation | FLEXPART 11.2 is the default for selectors, runners, fixture consumers and CI. The regression campaign is complete but not passing: open scientific obligations keep their owner issues. |
+| Reference and validation | FLEXPART 11.2 is the one reference of every runner, fixture and CI gate. The regression campaign is complete but not passing: open scientific obligations keep their owner issues. |
 | Real meteorology | Real ERA5 decoding, hybrid vertical geometry, and shared-height wind preparation are implemented for the bounded M1 profile. Additional operational input profiles require separate qualification. |
 | Deterministic transport | The GPU production driver has been compared with 11.2 on a frozen real-ERA5 case. Prepared-wind discrepancies and the independent trajectory acceptance contract remain open. |
 | Additional physics | GPU turbulence, settling, deposition, decay and related execution paths exist at different levels of integration and validation. Full process-level equivalence and production closure are not established. |
 | Scientific outputs and validation | Species-resolved output, release/source-term and loss-reservoir contracts remain in progress. Final ETEX-I and radionuclide validation is pending. |
 | Performance and scaling | Preliminary replicated benchmark campaigns exist. Equivalent full-physics workloads, the production hardware envelope and VRAM-budgeted particle cohorts remain future work. |
 
-Track the current reference migration in [#316](https://github.com/Grodahn/flexpart-gpu/issues/316),
-the regression campaign in [#326](https://github.com/Grodahn/flexpart-gpu/issues/326),
-the [default-reference cutover](docs/reference-cutover-327/README.md) in [#327](https://github.com/Grodahn/flexpart-gpu/issues/327)
-and M1 in [#263](https://github.com/Grodahn/flexpart-gpu/issues/263).
+Open scientific FAIL and BLOCKED results are listed with their owner issues in the
+[open findings](docs/open-findings.json). Track M1 in [#263](https://github.com/Grodahn/flexpart-gpu/issues/263).
 
 ### Selected reproducible evidence
 
@@ -58,13 +55,11 @@ and M1 in [#263](https://github.com/Grodahn/flexpart-gpu/issues/263).
   flex_extract 7.1.2 / ecCodes 2.24.2 encoding combination read by FLEXPART
   11.2. The affected input class is not admitted for 11.2 pending an explicit
   compatibility decision; the original oracle is unchanged.
-- **Performance:** the [early 11.1 benchmark series](docs/benchmarks/early-11.1-v2-20261215.md)
-  records real GPU and original executable timings. The measured workloads
-  are not equivalent, so these results do not establish a speedup.
+- **Performance:** no paired timing series against 11.2 exists yet, so no
+  speedup is claimed ([#199](https://github.com/Grodahn/flexpart-gpu/issues/199)).
 
-The [reference inventory](docs/reference-inventory-v1.json) and
-[regression ledger](docs/regression-326/README.md) distinguish regenerated
-original evidence, actual candidate comparisons and unresolved obligations.
+The [reference inventory](docs/reference-inventory.json) assigns every reference
+file to one family and locks its bytes.
 
 ## Goals and architecture
 
@@ -141,7 +136,6 @@ Inspect the reference selection (requires Python 3):
 
 ```bash
 python scripts/oracle_reference.py
-python scripts/oracle_reference.py historical --version 11.1
 ```
 
 Build and run the pinned **11.2 original** on an existing synthetic corpus
@@ -177,8 +171,7 @@ The current development priorities are:
    characterize the production-scale workload and hardware envelope.
 
 See [ROADMAP.md](ROADMAP.md) for the broader milestone plan and the issue
-tracker for current acceptance obligations. Historical 11.1 references
-remain available; they are not silently promoted to 11.2 evidence.
+tracker for current acceptance obligations.
 
 ## Contributing
 

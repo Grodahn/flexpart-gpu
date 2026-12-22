@@ -8,8 +8,8 @@ introduced or changed, and #292 keeps the scientific trajectory contract.
 Subcommands
 
 * ``stage``   admits the #320 handoff (rehashing the data-root outputs) and builds
-  read-only views of the 11.2 original outputs in the layout the unchanged
-  candidate harnesses read. Views are hard links/junctions, never copies.
+  read-only views of the 11.2 original outputs in the layout the candidate
+  harnesses read. Views are hard links/junctions, never copies.
 * ``execute`` runs the existing candidate harnesses on the hardware adapter:
   #272 initializer, #293 native geometry, #294 prepared wind (run and repeat),
   #281 same-point winds, #286 stage-local X, #270 forward replay and the
@@ -17,11 +17,6 @@ Subcommands
 * ``compare`` recomputes every comparison against the 11.2 original bytes with
   the existing policies and publishes the versioned fixture.
 * ``verify``  re-checks the committed fixture offline (CI).
-
-The candidate harnesses keep their compile-time #277/#280 input locks. Those
-locks only admit candidate inputs; ``compare`` proves that every locked byte
-string equals the corresponding #320 11.2 artifact before using a harness
-observation, and all verdicts here are computed against the 11.2 originals.
 """
 
 from __future__ import annotations
@@ -113,7 +108,7 @@ def admitted_reference(root):
     import m1_reference_11_2 as reference
 
     try:
-        handoff = reference.verify_handoff(REFERENCE_FIXTURE, reference.target_selection(), data_root=root)
+        handoff = reference.verify_handoff(REFERENCE_FIXTURE, data_root=root)
     except ValueError as error:
         raise RebaselineError(f"#320 handoff rejected: {error}") from error
     verdict = "ADMITTED_WITH_DATA_ROOT_REHASH"
@@ -236,20 +231,18 @@ def harness_environment(output, staged, name):
         "FLEXPART_281_READER": staged["inputs"]["reader"],
     }
     specific = {
-        "initializer-272": {"FLEXPART_272_REFERENCE": "11.2",
-                            "FLEXPART_272_ORACLE": str(output / "views/initializer"),
+        "initializer-272": {"FLEXPART_272_ORACLE": str(output / "views/initializer"),
                             "FLEXPART_272_HANDOFF": staged["inputs"]["handoff"],
                             "FLEXPART_272_MEMBERS": staged["inputs"]["members"],
                             "FLEXPART_272_REPORT": str(candidate / "initializer-272.json"),
                             "FLEXPART_311_CANDIDATE": str(candidate / "initializer-272-observation.json")},
-        "geometry-293": {"FLEXPART_293_SUPPORT": str(ROOT / "fixtures/etex/m1-native-geometry-v1/support.json"),
+        "geometry-293": {"FLEXPART_293_SUPPORT": str(REFERENCE_FIXTURE / "geometry/support.json"),
                          "FLEXPART_293_CANDIDATE": str(candidate / "geometry-293.json")},
         "wind-294": {"FLEXPART_294_CANDIDATE": str(candidate / "wind-294")},
         "wind-294-repeat": {"FLEXPART_294_CANDIDATE": str(candidate / "wind-294-repeat")},
         "same-point-281": {"FLEXPART_281_REPORT": str(candidate / "same-point-281.json")},
         "petterssen-x-286": {"FLEXPART_286_REPORT": str(candidate / "petterssen-x-286.json")},
-        "forward-270": {"FLEXPART_270_REFERENCE": "11.2",
-                        "FLEXPART_270_REPORT": str(candidate / "forward-270.json")},
+        "forward-270": {"FLEXPART_270_REPORT": str(candidate / "forward-270.json")},
         "trajectory-288": {"FLEXPART_288_ORIGINAL": str(output / "views/trajectory"),
                            "FLEXPART_288_REPORT": str(candidate / "trajectory-288.json")},
         "trajectory-288-repeat": {"FLEXPART_288_ORIGINAL": str(output / "views/trajectory"),
@@ -430,10 +423,8 @@ def compare(args):
 
 
 def publish(output, fixture, staged, executions, verdict, paths, case, basis, rebase):
-    import replay_m1_paired_production as replay  # noqa: F401
     candidate = output / "candidate"
     views = output / "views"
-    locks = rebase.harness_locks()
     trace, particles = rebase.reference_trace(), rebase.reference_native()
     device = load(candidate / "trajectory-288.json")
     comparisons = fixture / "comparison"
@@ -449,15 +440,12 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
     results["native_geometry"], evidence["native_geometry"] = rebase.compare_geometry(
         paths, candidate, device, comparisons / "native-geometry", basis)
     results["prepared_wind"], evidence["prepared_wind"] = rebase.compare_prepared_wind(
-        paths, candidate, device, same_point, comparisons / "native-geometry", comparisons / "prepared-wind", basis)
+        paths, candidate, device, comparisons / "native-geometry", comparisons / "prepared-wind", basis)
     results["trajectory"], _ = rebase.compare_trajectory(candidate, trace, particles, same_point)
-    results["impact_314"] = rebase.impact_of_314(results)
 
     # Leaf names carry the issue so the inventory can bind them without over-matching.
-    for name in ("initializer", "same_point", "petterssen_x", "forward", "trajectory", "impact_314"):
+    for name in ("initializer", "same_point", "petterssen_x", "forward", "trajectory"):
         write_json(comparisons / f"{name.replace('_', '-')}-325.json", results[name])
-    write_json(comparisons / "lock-identity-325.json", {"schema": "flexpart-gpu.m1-rebaseline-lock-identity.v1",
-                                                    "rows": locks})
     write_json(comparisons / "gpu-evidence-325.json", evidence)
     reports = fixture / "candidate"
     for name in CANDIDATE_REPORTS:
@@ -493,12 +481,10 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
                "Candidate records are the hardware harness executions; #272 runs a separate test binary and is "
                "recorded as a validation execution with its own build identity.",
                "Oracle and validation records are the unchanged #320 11.2 executions that produced the compared "
-               "original bytes.",
-               "The harnesses admitted original inputs through their #277/#280 compile-time locks; "
-               "comparison/lock-identity-325.json proves each locked byte string equals its #320 artifact."])
+               "original bytes."])
     provenance.verify_manifest_integrity(manifest)
     import oracle_reference
-    oracle_reference.require_run_reference(oracle_reference.resolve_reference("target"), manifest)
+    oracle_reference.require_run_reference(oracle_reference.release_pin(), manifest)
     provenance.write_run_manifest(manifest, fixture / "run-manifest.json")
 
     candidate_record = next(row for row in records if row["realization"]["harness"] == "trajectory-288")
@@ -566,7 +552,7 @@ def verify(args):
     require(actual == handoff["artifacts"], "fixture artifacts differ from handoff.json")
     manifest = provenance.load_manifest(fixture / "run-manifest.json")
     provenance.verify_manifest_integrity(manifest)
-    oracle_reference.require_run_reference(oracle_reference.resolve_reference("target"), manifest)
+    oracle_reference.require_run_reference(oracle_reference.release_pin(), manifest)
     require(manifest["attribution"]["state"] == "VERIFIED" and manifest["cases"][0]["case_id"] == CASE_ID,
             "run manifest attribution or case")
     reference = load(REFERENCE_FIXTURE / "run-manifest.json")
@@ -588,8 +574,6 @@ def verify(args):
     require(report["verdict"] != audit.VERDICT_EQUIVALENT or all(
         row["state"] == "PASS" for name, row in summary["surfaces"].items() if name != "trajectory"),
         "INPUT_EQUIVALENT despite a failing field surface")
-    locks = load(fixture / "comparison/lock-identity-325.json")["rows"]
-    require(locks and all(row["identical"] for row in locks), "lock identity table")
     print(json.dumps({"state": "VERIFIED", "input_equivalence": report["verdict"]}))
     return 0
 

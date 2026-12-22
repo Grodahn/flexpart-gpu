@@ -19,7 +19,7 @@ A production-ready forward-dispersion worker must have:
 4. validated turbulence, convection, deposition, settling, decay, and mass
    accounting;
 5. conservative, species-resolved concentration/deposition outputs;
-6. reproducible comparison against pinned FLEXPART 11.1 inputs and outputs;
+6. reproducible comparison against pinned FLEXPART 11.2 inputs and outputs;
 7. pre-registered ETEX-I and radionuclide validation evidence;
 8. characterized determinism, precision, performance, hardware support, and
    memory limits;
@@ -122,7 +122,7 @@ to single-GPU VRAM, and performance claims are reproducible.
 
 ## Principles that apply across all milestones
 
-- FLEXPART 11.1 remains the pinned normative model oracle where parity is claimed.
+- FLEXPART 11.2 is the pinned normative model oracle where parity is claimed.
 - Scientific contracts precede performance optimization.
 - Production scientific arithmetic is GPU-first where technically practical.
 - No silent CPU fallback may satisfy a GPU production acceptance criterion.

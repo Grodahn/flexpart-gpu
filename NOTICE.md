@@ -7,7 +7,7 @@ The scientific concepts, physical schemes, and part of the algorithmic structure
 originate from the upstream FLEXPART project.
 
 This repository is an independent and unofficial effort and is not affiliated with,
-or endorsed by, the official FLEXPART development team. FLEXPART 11.1 is used as a
+or endorsed by, the official FLEXPART development team. FLEXPART 11.2 is used as a
 reference oracle for explicitly scoped compatibility and validation work; this does
 not imply that the project as a whole has achieved scientific parity with upstream.
 

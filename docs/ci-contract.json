@@ -1,0 +1,650 @@
+{
+ "schema": "flexpart-gpu.ci-contract.v1",
+ "artifacts": {
+  "gpu-meteorology": [
+   "target/ci-gate/accumulation-gpu.log",
+   "target/ci-gate/accumulation-gpu/*.json",
+   "target/ci-gate/canonical-timeloop-meteorology.log",
+   "target/ci-gate/canonical-timeloop-meteorology/*.json",
+   "target/ci-gate/gpu-preflight.json",
+   "target/ci-gate/gpu-preflight.log",
+   "target/ci-gate/horizontal-gpu.log",
+   "target/ci-gate/interior-w-gpu.log",
+   "target/ci-gate/interior-w-gpu/*.json",
+   "target/ci-gate/meteorology-composition.log",
+   "target/ci-gate/meteorology-composition/*.json",
+   "target/ci-gate/meteorology-resident-corner.log",
+   "target/ci-gate/meteorology-resident.log",
+   "target/ci-gate/meteorology-resident/*.json",
+   "target/ci-gate/precipitation-members-gpu.log",
+   "target/ci-gate/precipitation-members-unit.log",
+   "target/ci-gate/precipitation-members/*.json",
+   "target/ci-gate/precipitation-resident-unit.log",
+   "target/ci-gate/precipitation-resident.log",
+   "target/ci-gate/precipitation-resident/*.json",
+   "target/ci-gate/precipitation-temporal-unit.log",
+   "target/ci-gate/precipitation-temporal.log",
+   "target/ci-gate/precipitation-temporal/*.json",
+   "target/ci-gate/shared-height-gpu.log",
+   "target/ci-gate/shared-height-gpu/*.json",
+   "target/ci-gate/shared-height-query.log",
+   "target/ci-gate/shared-height-query/*.json",
+   "target/ci-gate/shared-height-vector.log",
+   "target/ci-gate/shared-height-vector/*.json",
+   "target/ci-gate/surface-flux-temporal-gpu.log",
+   "target/ci-gate/surface-flux-temporal-gpu/*.json",
+   "target/ci-gate/temporal-gpu.log",
+   "target/ci-gate/vertical-gpu.log",
+   "target/ci-gate/vertical-gpu/*.json",
+   "target/horizontal-gpu-evidence.json",
+   "target/temporal-gpu-evidence.json"
+  ],
+  "gpu-transport-physics": [
+   "target/ci-gate/corpus-subset.log",
+   "target/ci-gate/deposition-inventory.log",
+   "target/ci-gate/deposition-meteorology-*.log",
+   "target/ci-gate/deposition-meteorology/*-report.json",
+   "target/ci-gate/dry-prefix.log",
+   "target/ci-gate/gpu-preflight.json",
+   "target/ci-gate/gpu-preflight.log",
+   "target/ci-gate/hanna-forward-*.log",
+   "target/ci-gate/hanna-prefix.log",
+   "target/ci-gate/langevin.log",
+   "target/ci-gate/pbl-diagnostics.log",
+   "target/ci-gate/pbl-options.log",
+   "target/ci-gate/resident-advection-*.log",
+   "target/ci-gate/resident-advection-production/*.json",
+   "target/ci-gate/settling-gpu.log",
+   "target/ci-gate/shared-advection/**/*.json",
+   "target/ci-gate/sw-wgpu-advection.log",
+   "target/ci-gate/timeloop-production.log",
+   "target/ci-gate/timeloop-validation.log",
+   "target/ci-gate/transport-route.log",
+   "target/ci-gate/transport-top/**/*.json",
+   "target/ci-gate/wet-prefix.log",
+   "target/settling-gpu-evidence.json"
+  ]
+ },
+ "driver_tests": {
+  "forward_timeloop": [
+   "test_forward_timeloop_deferred_readback_preserves_gpu_output_and_cached_host_mass",
+   "test_forward_timeloop_dry_deposition_multiple_active_and_full_capacity",
+   "test_forward_timeloop_mixed_deposition_multiple_active_and_full_capacity",
+   "test_forward_timeloop_operator_call_order_is_preserved",
+   "test_forward_timeloop_optional_spatial_sort_reorders_particle_slots",
+   "test_forward_timeloop_preparation_errors_preserve_release_and_retry_state",
+   "test_forward_timeloop_synthetic_uniform_wind_is_deterministic",
+   "test_forward_timeloop_transport_precedes_deposition_and_reports_precede_advance"
+  ],
+  "backward_timeloop": [
+   "test_backward_config_requires_receptor",
+   "test_backward_timeloop_receptor_release_and_source_collection"
+  ]
+ },
+ "library_tests": {
+  "meteorology::field::tests": [
+   "meteorology::field::tests::advection_requirement_is_wind_only",
+   "meteorology::field::tests::documentation_detailed_matrix_covers_every_canonical_field",
+   "meteorology::field::tests::documentation_field_spec_matrix_matches_contract",
+   "meteorology::field::tests::field_specs_are_unique_and_define_all_p0_requirements",
+   "meteorology::field::tests::pbl_turbulence_requirement_is_machine_readable"
+  ],
+  "meteorology::snapshot::tests": [
+   "meteorology::snapshot::tests::accumulation_reset_after_interval_start_fails_closed",
+   "meteorology::snapshot::tests::accumulation_reset_before_interval_start_fails_closed",
+   "meteorology::snapshot::tests::ambiguous_accumulation_fails_closed",
+   "meteorology::snapshot::tests::dynamic_field_rejects_static_time_semantics",
+   "meteorology::snapshot::tests::dynamic_fields_must_share_valid_time_and_calendar",
+   "meteorology::snapshot::tests::exactly_global_x_coverage_is_periodic",
+   "meteorology::snapshot::tests::flux_accumulation_must_be_normalized_before_canonical_boundary",
+   "meteorology::snapshot::tests::grid_extending_beyond_pole_fails_closed",
+   "meteorology::snapshot::tests::hybrid_coordinate_requires_actual_surface_pressure_field",
+   "meteorology::snapshot::tests::inconsistent_hybrid_metadata_fails_closed",
+   "meteorology::snapshot::tests::land_use_fractions_require_13_normalized_classes",
+   "meteorology::snapshot::tests::missing_field_fails_closed",
+   "meteorology::snapshot::tests::missing_hybrid_surface_pressure_dependency_fails_closed",
+   "meteorology::snapshot::tests::negative_hybrid_interface_pressure_fails_closed",
+   "meteorology::snapshot::tests::non_periodic_grid_crossing_longitude_seam_fails_closed",
+   "meteorology::snapshot::tests::non_precip_state_rejects_interval_total_semantics",
+   "meteorology::snapshot::tests::scalar_face_staggering_fails_closed",
+   "meteorology::snapshot::tests::scalar_interface_staggering_fails_closed",
+   "meteorology::snapshot::tests::serialization_roundtrip_preserves_contract",
+   "meteorology::snapshot::tests::shape_mismatch_fails_closed",
+   "meteorology::snapshot::tests::specific_humidity_above_one_fails_closed",
+   "meteorology::snapshot::tests::static_ancillary_requires_static_time_semantics",
+   "meteorology::snapshot::tests::synthetic_advection_snapshot_validates",
+   "meteorology::snapshot::tests::unit_mismatch_fails_closed",
+   "meteorology::snapshot::tests::unknown_calendar_fails_deserialization",
+   "meteorology::snapshot::tests::vertical_velocity_interface_staggering_is_supported",
+   "meteorology::snapshot::tests::wind_u_x_face_staggering_is_supported",
+   "meteorology::snapshot::tests::wind_u_y_face_staggering_fails_closed"
+  ],
+  "meteorology::vertical::": [
+   "meteorology::vertical::eta_dot::tests::eta_dot_output_composes_with_flexpart_geometry_consumers",
+   "meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_canonical_semantics_fail_closed",
+   "meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_finite_inputs_and_bad_coefficients_fail_closed",
+   "meteorology::vertical::eta_dot::tests::eta_dot_rejects_non_hybrid_coordinates_fail_closed",
+   "meteorology::vertical::eta_dot::tests::eta_dot_transform_matches_pinned_calc_etadot_formula_hand_check",
+   "meteorology::vertical::interfaces::tests::derived_asl_geometry_overflow_fails_closed",
+   "meteorology::vertical::model_levels::tests::exact_height_reconstruction_requires_flexpart_surface_thermodynamics",
+   "meteorology::vertical::model_levels::tests::flexpart_hypsometric_near_isothermal_branch_matches_analytic_solution",
+   "meteorology::vertical::model_levels::tests::height_reconstruction_is_independent_of_storage_direction",
+   "meteorology::vertical::motion::tests::ambiguous_native_vertical_motion_semantics_fail_closed",
+   "meteorology::vertical::motion::tests::center_staggered_omega_fails_closed_without_flexpart_oracle",
+   "meteorology::vertical::motion::tests::eta_dot_interface_staggering_fails_closed",
+   "meteorology::vertical::motion::tests::eta_dot_production_path_remains_fail_closed_after_validation",
+   "meteorology::vertical::motion::tests::geometric_vertical_motion_is_identity_with_explicit_upward_semantics",
+   "meteorology::vertical::motion::tests::native_vertical_motion_wrong_shape_fails_closed",
+   "meteorology::vertical::motion::tests::non_finite_native_vertical_motion_fails_closed",
+   "meteorology::vertical::pressure::tests::hybrid_pressure_uses_local_surface_pressure_and_declared_ordering",
+   "meteorology::vertical::pressure::tests::hybrid_surface_interface_must_match_actual_local_surface_pressure",
+   "meteorology::vertical::provenance::tests::provenance_hashes_change_when_transform_inputs_change",
+   "meteorology::vertical::provenance::tests::vertical_motion_provenance_records_source_and_output_staggering",
+   "meteorology::vertical::runtime::tests::runtime_view_rejects_internal_corrupt_derived_shape",
+   "meteorology::vertical::terrain::tests::agl_asl_conversion_is_column_local_and_handles_below_sea_level_terrain",
+   "meteorology::vertical::terrain::tests::asl_below_local_terrain_fails_closed",
+   "meteorology::vertical::terrain::tests::release_and_height_reference_arithmetic_overflow_fails_closed"
+  ],
+  "meteorology::vertical_sampling::tests": [
+   "meteorology::vertical_sampling::tests::ambiguous_reference_and_bad_shapes_fail_closed",
+   "meteorology::vertical_sampling::tests::asl_requests_resolve_through_local_terrain",
+   "meteorology::vertical_sampling::tests::center_linear_profile_reproduces_hand_computed_values",
+   "meteorology::vertical_sampling::tests::center_vertical_motion_is_sourced_from_runtime_transform",
+   "meteorology::vertical_sampling::tests::interface_vertical_motion_matches_frozen_issue_80_production_oracle",
+   "meteorology::vertical_sampling::tests::malformed_physical_column_fails_closed",
+   "meteorology::vertical_sampling::tests::model_level_primitive_matches_flexpart_oracle",
+   "meteorology::vertical_sampling::tests::real_era5_temperature_column_matches_flexpart_oracle",
+   "meteorology::vertical_sampling::tests::unsupported_geometric_interface_motion_fails_closed"
+  ]
+ },
+ "required_checks": [
+  "python3 scripts/check_ci_test_coverage.py --log target/ci-gate/timeloop-production.log --compaction 0 --validation 0 --backward",
+  "python3 scripts/check_ci_test_coverage.py --log target/ci-gate/timeloop-validation.log --compaction 0 --validation 1",
+  "python3 scripts/check_ci_test_coverage.py --log \"$log\" --compaction 1 --validation \"$validation\"",
+  "python3 scripts/check_ci_test_coverage.py --library-log target/ci-gate/rust-lib.log",
+  "grep -q \"DRY-PREFIX-135\"",
+  "grep -q \"DRY-BOUNDS-135\"",
+  "grep -q \"WET-BOUNDS-138\"",
+  "grep -q \"WET-PREFIX-138: .*capacity=8 active=$active\"",
+  "grep -q \"HANNA-PREFIX-139: .*capacity=8 active=$active substeps=$substeps\"",
+  "grep -q \"HANNA-BOUNDS-139\""
+ ],
+ "required_tests": {
+  ".github/workflows/software-wgpu.yml": [
+   "cargo test --lib gpu::deposition::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib gpu::hanna::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib gpu::langevin::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1",
+   "cargo test --lib gpu::meteorology::deposition_production_tests -- --nocapture --test-threads=1",
+   "cargo test --lib gpu::meteorology::resident::tests -- --nocapture --test-threads=1",
+   "cargo test --lib gpu::pbl::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib gpu::wet_deposition::tests -- --test-threads=1 --nocapture",
+   "cargo test --lib precipitation_members",
+   "cargo test --lib precipitation_resident -- --test-threads=1",
+   "cargo test --lib precipitation_temporal -- --test-threads=1",
+   "cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1",
+   "cargo test --test accumulation_gpu -- --nocapture",
+   "cargo test --test canonical_timeloop_meteorology -- --nocapture --test-threads=1",
+   "cargo test --test deposition_meteorology_inventory",
+   "cargo test --test horizontal_gpu -- --nocapture",
+   "cargo test --test integration corpus_ -- --nocapture",
+   "cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact --nocapture",
+   "cargo test --test meteorology_composition -- --test-threads=1",
+   "cargo test --test meteorology_resident -- --nocapture --test-threads=1",
+   "cargo test --test pbl_options_contract -- --nocapture",
+   "cargo test --test precipitation_members_gpu -- --test-threads=1 --nocapture",
+   "cargo test --test precipitation_resident_gpu -- --test-threads=1",
+   "cargo test --test precipitation_temporal_gpu -- --test-threads=1",
+   "cargo test --test settling_gpu -- --nocapture",
+   "cargo test --test shared_height_gpu -- --test-threads=1 --nocapture",
+   "cargo test --test shared_height_query -- --nocapture --test-threads=1",
+   "cargo test --test shared_height_vector -- --nocapture --test-threads=1",
+   "cargo test --test shared_height_w_gpu -- --test-threads=1 --nocapture",
+   "cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture",
+   "cargo test --test temporal_gpu test_gpu_vs_oracle_parity -- --exact --nocapture",
+   "cargo test --test vertical_gpu -- --nocapture --test-threads=1"
+  ],
+  ".github/workflows/validation-gate.yml": [
+   "cargo test --lib",
+   "cargo test --lib gpu::meteorology::advection_production_tests::test_shared_vector -- --nocapture --test-threads=1",
+   "cargo test --test config_contract",
+   "cargo test --test integration vertical_runtime",
+   "cargo test --test meteorology_contract",
+   "cargo test --test precipitation_resident_gpu -- --test-threads=1",
+   "cargo test --test precipitation_temporal_gpu -- --test-threads=1",
+   "cargo test --test release_allocation",
+   "cargo test --test validation_case_contract",
+   "cargo test --test vertical_geometry_contract"
+  ],
+  "scripts/ci-gate.sh": [
+   "cargo test --lib meteorology::vertical_sampling::tests",
+   "cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact --nocapture",
+   "cargo test --test integration vertical_sampling",
+   "cargo test --test interpolation_contract",
+   "cargo test --test w_production_oracle"
+  ]
+ },
+ "gate_script_sha256": "ec6fb1e970bf1f63431e7c6cf4181bc538f6dd1a4e6e059ddd89335acab951b5",
+ "workflows": {
+  ".github/workflows/agent-navigation.yml": {
+   "preamble": "3adb4a4b4958dc0b06f6f620c29cac6090cd336595d1c8d1fcddafd6abb8cc8f",
+   "jobs": {
+    "navigation": {
+     "header": "27c45e97af6678c69b69f00e07ed796f03b699ad498dd24c27bc4c21bfbd847c",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630"
+      ],
+      [
+       "uses: actions/setup-python@v5",
+       "0fe50204291cbcadc5856bd39e17bd590411dd06b07f28fb2bc51f7cfebb4d1f"
+      ],
+      [
+       "Reject navigation path and command-target drift",
+       "763ea897bc1ce74bfa5d73935f7037b3ed5f67fdc35ce65bf34470bef3967cae"
+      ],
+      [
+       "Test fail-closed navigation checks",
+       "893d26f960e8fd0bdf9f9a9e962e2537eb83fe818076e2d16056c1661303f6ee"
+      ]
+     ]
+    }
+   }
+  },
+  ".github/workflows/era5-etex-decoder.yml": {
+   "preamble": "367eb0794d2a9da4ee72d5f70f294fb0151eb7b7b5a22fc34f949a1b1f363209",
+   "jobs": {
+    "offline-decoder": {
+     "header": "bf73b4b9853dae354ad4b14dbc41ed33c086a37d0652ad463b5aa019ea90e703",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630"
+      ],
+      [
+       "uses: dtolnay/rust-toolchain@stable",
+       "8a4695a98cd5a06057659ea5ba5a7b1979d7a2635965521cc32478f0798359aa"
+      ],
+      [
+       "Install native ecCodes and independent Python bindings",
+       "225a84ff323c2d7b450f4448625b1e287700b75c48e74d5694d7923b7a8a1fda"
+      ],
+      [
+       "Recompute model, omega and surface-pressure digests from checked-in GRIB",
+       "10646f510247f5b2d63bef5501026904d42a4894df50167a3d40170a4a50ceaa"
+      ],
+      [
+       "Test verified snapshots and fail-closed controls",
+       "5da8c23d5137c2735ad5fe262bbfd060a1876d88c0f57f90f3da7e905b22cff6"
+      ]
+     ]
+    }
+   }
+  },
+  ".github/workflows/extended-validation.yml": {
+   "preamble": "d52c0ae83b3402db0ec77ca74673fbc0c80fdc677bd78386ebdfbf1bf65c9a18",
+   "jobs": {
+    "extended-corpus": {
+     "header": "5e0283b847b0bd48e46796d95d19ddf440a0e2557f2139c199916f730feac2f2",
+     "steps": [
+      [
+       "Checkout candidate",
+       "2810480c92a6e42aa9b5bddef758191f903dbdbf9359fc22fcc772b3d06923dd"
+      ],
+      [
+       "Install Rust toolchain",
+       "45681662b5238974b48e6d8eb692bb4a3ad547134fa9e3526708f488a3ec2ba0"
+      ],
+      [
+       "Install Lavapipe (software Vulkan)",
+       "42db18be2b911219da25d9722bb9524168fc4bec50fb09bac5f6871399777d4b"
+      ],
+      [
+       "Load the locked toolchain and build the active reference",
+       "fbdae4fb6b7b337a7d2c97ec7273e157da5ec55400abfa3e3579ce99e54bf57c"
+      ],
+      [
+       "Run extended corpus profile (manual only)",
+       "3cd15dcbb7c25b9244e71487f440348b2ee46a622ada67d3dd62095a57502892"
+      ],
+      [
+       "Upload extended artifacts",
+       "2d5b1463e16681269db4097226588b8ce7b2f37e9d8657188bc565286b1ab014"
+      ]
+     ]
+    }
+   }
+  },
+  ".github/workflows/software-wgpu.yml": {
+   "preamble": "482b541ab7ba5fbd1528f4984780a014eb0bbe27529e70cffc55debcef3fe528",
+   "jobs": {
+    "gpu-meteorology": {
+     "header": "e23ea14b6c90a233ece5870ba458990184febd539e88dfa8654ffbb9715594ef",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630"
+      ],
+      [
+       "Install Rust toolchain",
+       "97988d726d5e50cf2c3492f6222527bb55a0d88767b45c4bf168d7b8f6edbd14"
+      ],
+      [
+       "Identify runner image for Cargo cache",
+       "45fa9875321ccd19153e7dca769bafa4100484bdff25ce2908b79f83debf1c5c"
+      ],
+      [
+       "Restore trusted Cargo compilation cache",
+       "402cbd2992e80b62efec80ae4dfff7204b0929c8d786569545b0bea82aca337f"
+      ],
+      [
+       "Verify restored Cargo compilation bytes",
+       "fb297de8c1321edb1ba827589b63838117f4b7a19ca3a26e0b2240aba7c8277d"
+      ],
+      [
+       "Audit CI test coverage and fail-closed checks",
+       "ccaef0e6a443772a2466334b7f9315d6e19f5640f54f21f055634a0b0401aa49"
+      ],
+      [
+       "Install Lavapipe",
+       "7b83bdc4ffa0e420a03618aecfb062838557aa502756a4a510e46bff7c040418"
+      ],
+      [
+       "Prove H2D, WGSL arithmetic, D2H, and adapter provenance",
+       "d0a60f954c9aff076542b08cc958b401958f0f747b3438f6337982f2799d65cb"
+      ],
+      [
+       "Prove shared-height U/V preparation against the pinned fixture",
+       "2931cb0d43170eaa11945b3af71ee219fc92d9ba731b9d8f0a4059e833198341"
+      ],
+      [
+       "Prove shared-height U/V canonical query adoption",
+       "44baa6bd9468033d845622a440fece21089c1884a65893ab23c2475bf7cda0a8"
+      ],
+      [
+       "Prove normalized interface W preparation and independent slopes (#188)",
+       "0e9aa709c8efaf201d637c78d760adc73075ee888cb8858e3aa3a9a2e80fa2ce"
+      ],
+      [
+       "Prove complete shared-height U/V/W canonical queries (#190)",
+       "bcfb2fe721a74f769b31678e64521f38897f138222da1bf08b7aefa8a000b765"
+      ],
+      [
+       "Prove approved instantaneous surface-flux time sampling (#120)",
+       "2c3ac6382500909c8d170b82bd1a6eef30af195bc723a4b40172a707072f7916"
+      ],
+      [
+       "Prove reconstructed precipitation temporal sampling (#119)",
+       "be46650a24773c54c93365361e4daaf9cb1512bca6a0529ab997335dfdb9a3e5"
+      ],
+      [
+       "Prove pair-shared resident precipitation sampling (#227)",
+       "f99189d5fcb4587e6c7cd88b0f728a7e832386cb41a1f06b90fdcf118df4f5d8"
+      ],
+      [
+       "Prove accumulated-field GPU oracle parity",
+       "cf1a160b753548931889a488722f9735209fef7eca27f4bd29b9e784a96acb9e"
+      ],
+      [
+       "Prove numpf=1 precipitation member reconstruction against pinned darain (#207)",
+       "da3767769a8b234d47879fbf1b6e3c33b5a855e6e8c5fb409ddbb464d9fe90fd"
+      ],
+      [
+       "Prove temporal interpolation against the pinned FLEXPART oracle",
+       "a86ec57d65a90ae8e885049c13860c081e2001e6346264f08b4db7cda92ace72"
+      ],
+      [
+       "Prove canonical vertical GPU sampling against the pinned oracles",
+       "fd5137470a47e59a51886959e3d7d708223e78807e6dee88f001102d21778761"
+      ],
+      [
+       "Prove horizontal interpolation against the pinned FLEXPART oracle",
+       "99017fcc7fcb4c8f3342414ac7affc9ac60594469ea854c03ec8ecf1958493ac"
+      ],
+      [
+       "Prove resident particle meteorology queries and fatal-batch gating",
+       "b7938082831dd8eec6815be6b72f2f3ceee3e45fade075bc68d9d59debc46236"
+      ],
+      [
+       "Prove field-specific canonical meteorology composition",
+       "b3c4809f60668f7b41dbf9617b1044f51547ac7e6d65e47832b925a6b30c84df"
+      ],
+      [
+       "Prove canonical driver input and resident resource readiness (#173)",
+       "b64b2120e4a384f616a6c2587a019cd4eae7fe392e6338dd1f6e6fe98fddd074"
+      ],
+      [
+       "Record dependency cache checksums",
+       "62c4da869cde9c3377f755628613a22c6953646810962819f87dc0c3452355d9"
+      ],
+      [
+       "Seal current-run domain evidence",
+       "b017b4c33d41b58d50eccbdb436a70bbb607e459880ddf7516ca9daf18b574f7"
+      ],
+      [
+       "Upload gpu-meteorology evidence",
+       "86853205c2ea9b1a3f83446cd9f9945ba432f3d4bf118039ea4899831d871d45"
+      ]
+     ]
+    },
+    "gpu-transport-physics": {
+     "header": "e23ea14b6c90a233ece5870ba458990184febd539e88dfa8654ffbb9715594ef",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630"
+      ],
+      [
+       "Install Rust toolchain",
+       "97988d726d5e50cf2c3492f6222527bb55a0d88767b45c4bf168d7b8f6edbd14"
+      ],
+      [
+       "Identify runner image for Cargo cache",
+       "45fa9875321ccd19153e7dca769bafa4100484bdff25ce2908b79f83debf1c5c"
+      ],
+      [
+       "Restore trusted Cargo compilation cache",
+       "402cbd2992e80b62efec80ae4dfff7204b0929c8d786569545b0bea82aca337f"
+      ],
+      [
+       "Verify restored Cargo compilation bytes",
+       "fb297de8c1321edb1ba827589b63838117f4b7a19ca3a26e0b2240aba7c8277d"
+      ],
+      [
+       "Install Lavapipe",
+       "7b83bdc4ffa0e420a03618aecfb062838557aa502756a4a510e46bff7c040418"
+      ],
+      [
+       "Prove H2D, WGSL arithmetic, D2H, and adapter provenance",
+       "d0a60f954c9aff076542b08cc958b401958f0f747b3438f6337982f2799d65cb"
+      ],
+      [
+       "Run required software WGSL advection smoke test",
+       "02ca68fb960eff8d1c6a0d9eec7c7cd941ef9982d192133d362db32189d6c122"
+      ],
+      [
+       "Prove settling against the pinned FLEXPART routines",
+       "87250bb1b476b4a5e3673eef80b98bc06f812598aed3e8fa65203fe6902c7491"
+      ],
+      [
+       "Preserve shared PBL options and GPU diagnostics (#147)",
+       "b12e50316510354b2869907bf1abf810fcb5348d27fd0f90e79afd8326f3ccb2"
+      ],
+      [
+       "Preserve simulation timestep order and output boundaries (#126)",
+       "779f18833b428e2efa538ff0c8717b43c7f7a23f456d1e677062c337b6298401"
+      ],
+      [
+       "Prove dry-deposition capacity/prefix handoff (#135)",
+       "586aa6551ffcd633bc0cf407e6d62cf5c6af598f2ccd7d3e716342851b3755f7"
+      ],
+      [
+       "Prove wet-deposition capacity/prefix handoff (#138)",
+       "3b2db82a11c7ce13c6f0b1067bd12293272f06ad93b4f52eee922e4238105189"
+      ],
+      [
+       "Prove separated Hanna-Langevin capacity/prefix handoff (#139)",
+       "157b42c37420434ada35def8e2b94e6844b849984ec5b0de0cfa58f72f04c4e1"
+      ],
+      [
+       "Run corpus deterministic subset (Issue #6, point 2)",
+       "923fb11cfcf187b9841fb39a30b954837368d160be92611075b4e3368ceaeb77"
+      ],
+      [
+       "Prove canonical forward and backward production advection",
+       "3ca9296a76a98a806af3a9fd8bf2d59d419b7fa8adba9c9dd23c6e5a7059e760"
+      ],
+      [
+       "Audit complete prepared-vector production drivers (#197)",
+       "84c64b258c15b8681bd0abfbd3ce63a654d8d14ee5d6d620701709d04e3ea06a"
+      ],
+      [
+       "Audit original transport-top action in production drivers (#198)",
+       "8b0d5c5c7ebad117080876b6da5d79495de969e54b5a906e2855c95889d5c950"
+      ],
+      [
+       "Prove canonical deposition consumer boundary (#114)",
+       "8c66e6e34ca05443d12a780f7714bff47809d203b2a0e0296e79d6a0e4a7ccda"
+      ],
+      [
+       "Record dependency cache checksums",
+       "62c4da869cde9c3377f755628613a22c6953646810962819f87dc0c3452355d9"
+      ],
+      [
+       "Seal current-run domain evidence",
+       "26b765fc20df7d152edb26fe0dddf083f969b400e552eaccff42a295c2967227"
+      ],
+      [
+       "Upload gpu-transport-physics evidence",
+       "c096d9172a4466aefed6f2cbfe75eebaf6c16ef2bca9e853ac6a8123e344eacc"
+      ]
+     ]
+    },
+    "software-wgpu": {
+     "header": "0f9de5567250ac4b79ba2ed10262ab3b4e77cb370393ae6c019e68409e33a454",
+     "steps": [
+      [
+       "uses: actions/checkout@v4",
+       "a4e983baed45310c3783c9bd7a642d03ac5f8f3beb4e495762b513909634b630"
+      ],
+      [
+       "Download current-run isolated evidence",
+       "702958f73ccf28cf8640e4724436259ab03a99bb327cf48ec7f9acddfba68619"
+      ],
+      [
+       "Validate all required results and evidence",
+       "e88b60ad99aeb4fc5bd13160cce7c22fc35a607d46ebfa982b4ec8daa228d7e1"
+      ],
+      [
+       "Upload aggregate report",
+       "1072a98fb6883311851f2f0847c2677a64f6bf9ec535d3bd91fcf5ae18118c01"
+      ]
+     ]
+    }
+   }
+  },
+  ".github/workflows/validation-gate.yml": {
+   "preamble": "620012a794d2c36a2ec23218119c0e453ad105e6ff9daf1c5c916991aeaafaaa",
+   "jobs": {
+    "technical-gate": {
+     "header": "88df95a03e3bd577da0b0b2323f2c168184ccd9da7cacfa10acacc4b807e4c93",
+     "steps": [
+      [
+       "Checkout candidate",
+       "2810480c92a6e42aa9b5bddef758191f903dbdbf9359fc22fcc772b3d06923dd"
+      ],
+      [
+       "Install Rust toolchain",
+       "89844028e9db42fc8bb7c24d89f716604974e5050c54986e923fb38a4c7e6a09"
+      ],
+      [
+       "Identify runner image for Cargo cache",
+       "45fa9875321ccd19153e7dca769bafa4100484bdff25ce2908b79f83debf1c5c"
+      ],
+      [
+       "Restore trusted Cargo compilation cache",
+       "b05c2a2795acceb6d58d8cf4d339ce70a2c77d9c6179d5af35986966aa98b7e2"
+      ],
+      [
+       "Verify restored Cargo compilation bytes",
+       "a4be9c2b4143650463724c46e3221a02802586c21355839e032b130316186c8c"
+      ],
+      [
+       "Run the offline Python suites",
+       "70f9ce365446a92c0b8b92840995f96ff5ebce40c7988b0a343a8d311f4bc17c"
+      ],
+      [
+       "Check Rust formatting",
+       "5c744a97c48359c21a5c3d00a682b47e141356c8fbbc161242021e7fca91d951"
+      ],
+      [
+       "Install Lavapipe (software Vulkan)",
+       "42db18be2b911219da25d9722bb9524168fc4bec50fb09bac5f6871399777d4b"
+      ],
+      [
+       "Run full Rust library test suite",
+       "fbcae79b868e32d143b61a7cde7a22c27129269f039954472ccc72bec972beb9"
+      ],
+      [
+       "Preserve validation case serialized contract",
+       "a22200e8fff7f66f145ce3002ad8e84752bd8faa5adda6e596d400c9e3820f7d"
+      ],
+      [
+       "Preserve configuration facade and parser behavior",
+       "d07c6eb157506f40b34d0f60c4b509930db4a78164cc1dc53343e32c71d26249"
+      ],
+      [
+       "Prove cohort-independent release allocation contract (#169)",
+       "13fc584739bbbd7d581e7069245274bc0550cff26c5b45b35901f73115ae4de3"
+      ],
+      [
+       "Run canonical meteorology contract tests",
+       "45ce5decd9f9dd15ee1433bd6e56819771d419c4d2e9ac18175599dadaee3d97"
+      ],
+      [
+       "Fetch the pinned original of the active reference",
+       "75c768eaabca426884aca838fb5b745d52247f0db7b28c281f736e29098e4270"
+      ],
+      [
+       "Audit the committed reference evidence",
+       "90e5a6a39d81bb17b3ae48944b296708eb30f8e74efddbd5387dd8a37b88fb69"
+      ],
+      [
+       "Clone pinned flex_extract 7.1.2 oracle",
+       "7716c71fb807ec5b77fb8fa2cb9ccb24d441a036383753f32b9e9b103608ed0e"
+      ],
+      [
+       "Load the locked toolchains and compile the original",
+       "d1781bf8a3ce8b7b8f7493155285574ed4a8586704cd023706cc2712531d196f"
+      ],
+      [
+       "Run small deterministic technical gate",
+       "298c16084d054c18d15d80ab2f0961d3a2d99c459842070f6c54b67886e5204e"
+      ],
+      [
+       "Replay real production-driver samples through genuine #186 routines (#197)",
+       "7038936a370b8ee62cabff1236686e27240c6b46d1d7ef51e4773a1d3a4d976b"
+      ],
+      [
+       "Compare precipitation temporal sampling with fresh original inputs (#119)",
+       "6a1da10e65d6b1a1daa36ca4b7324ee05eea0f60420f695b9347b9d3223011c0"
+      ],
+      [
+       "Compare resident precipitation sampling with fresh original inputs (#227)",
+       "9c21a3b6c271a6d953358dab856c5fd6825f7ea40bf2ab4e19c64d8addb3c4ce"
+      ],
+      [
+       "Record dependency cache checksums",
+       "d2d0e0e03fa387e3beec02e120796d07aa2d17b14788e5528e8608bc2a4eccab"
+      ],
+      [
+       "Upload gate artifacts (reports, logs, manifests)",
+       "2dbc688cd399c224ff8488c12220935ce663ba00f174a4503b2c65bf0b567b33"
+      ]
+     ]
+    }
+   }
+  }
+ }
+}

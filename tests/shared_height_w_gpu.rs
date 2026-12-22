@@ -2,21 +2,15 @@
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::*, *};
-use flexpart_gpu::reference::met_b::{load_selected_report, MetBReference};
+use flexpart_gpu::reference::routine_report::{self, load_report};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
+/// The frozen #186 report.
 fn oracle() -> Value {
-    selected_oracle().1
-}
-
-/// The selected #186 report with its release (`FLEXPART_GPU_MET_B_REFERENCE`).
-fn selected_oracle() -> (MetBReference, Value) {
-    load_selected_report(
-        "fixtures/interpolation/interior-w-v1/report.json",
+    load_report(
         "fixtures/interpolation/interior-w-v2/report.json",
         "MET-INTW-186-V2",
-        "FLEXPART_GPU_INTERIOR_W_ORACLE",
     )
 }
 
@@ -468,7 +462,6 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
         assert!(pollster::block_on(ctx.device.pop_error_scope()).is_none());
     }
     let provenance = &report["provenance"];
-    let (reference, _) = selected_oracle();
     let evidence = GpuCalculationEvidence {
         schema: GpuEvidenceSchema::default(),
         case_id: "INTERIOR-W-PREP-188".into(),
@@ -493,13 +486,10 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
         oracle: Some(PinnedOracleEvidence {
             implementation_id: format!(
                 "{} genuine #186 four-control SHARED",
-                reference.release_label()
+                routine_report::RELEASE_LABEL
             ),
-            revision: reference.pinned_commit(),
-            executable_sha256: reference
-                .executable_sha256(&report, "build/w-production-oracle")
-                .unwrap()
-                .into(),
+            revision: routine_report::pinned_commit(),
+            executable_sha256: provenance["executable_sha256"].as_str().unwrap().into(),
             output_sha256: provenance["artifacts_sha256"]["output.txt"]
                 .as_str()
                 .unwrap()

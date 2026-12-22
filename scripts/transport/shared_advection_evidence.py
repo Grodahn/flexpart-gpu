@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Audit #197 real drivers and replay their exact queries through #186's genuine binary.
 
-The replay rebuilds the unchanged #186 driver against the pinned original
-objects of the selected release (``FLEXPART_GPU_MET_B_REFERENCE``, #371):
-11.2 (default) uses a ``scripts/oracle_routine_probe.py view`` as
-``--oracle-run``: a build of the active environment bound to its committed
-receipt (#327), or the #318 build recorded by the #333 ``interior-w-v2``
-fixture. 11.1 uses a retained fresh #186 run directory.
+The replay rebuilds the unchanged #186 driver against the objects of the verified
+reference build. ``--oracle-run`` is a ``scripts/oracle_routine_probe.py view``
+bound to the committed build receipt (#327).
 """
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -21,10 +19,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/interpolation'))
 sys.path.insert(0, str(ROOT / 'scripts'))
-from compare_interior_w_builds import verified_run
-import met_b_reference
+from check_original_fixtures import IMPLEMENTATION, verified_report
 import oracle_routine_probe as probe
-from oracle_reference import resolve_execution
+from oracle_reference import resolve_reference
 from check_shared_height_gpu import require
 from check_shared_height_w_gpu import equivalent
 
@@ -183,58 +180,34 @@ def verify_control_sources(inputs, decoded):
                 require(f32(motion['values'][z*9+column]) == f32(c['center_t_q_u_v_interface_omega'][3-z][4]), 'native omega control')
 
 
-# The 11.2 replay reads only the #333 successor; 11.1 reads the retained run.
-TARGET_INTERIOR_W = ROOT / 'fixtures/interpolation/interior-w-v2'
+FIXTURE = ROOT / 'fixtures/interpolation/interior-w-v2'
 
 
-def target_original(view):
-    """Bind a probe view to a qualified 11.2 build before linking against it."""
-    named = json.loads((view / 'view.json').read_text())['reference'].get('environment')
-    record = probe.load_view(view, named)
-    frozen = met_b_reference.validate_report(json.loads((TARGET_INTERIOR_W / 'report.json').read_text()),
-                                             '11.2', 'MET-INTW-186-V2')
-    provenance, build = frozen['provenance'], record['build']
-    if named is not None:
-        require(named == resolve_execution(root=ROOT).environment, 'view is not of the active environment')
-        probe.require_committed_build(record, named)
-        # Input, routines and call edges stay those of the fixture; its build facts do not apply here.
-        for key in ('executable_sha256', 'artifacts_sha256', 'retained_run_evidence_sha256', 'run_manifest'):
-            provenance.pop(key)
-        provenance.update(docker_image_id=build['docker_image_id'], environment=named,
-                          reference_manifest=record['reference']['manifest'],
-                          build_cache_key=build['cache_key'], build_receipt_sha256=build['receipt_sha256'],
-                          linked_objects_sha256={name: record['objects_sha256'][name]
-                                                 for name in provenance['linked_objects_sha256']})
-        return frozen, named
-    require(build['cache_key'] == provenance['build_cache_key'] and
-            build['receipt_sha256'] == provenance['build_receipt_sha256'] and
-            build['docker_image_id'] == provenance['docker_image_id'], 'view is not the #333 qualified build')
-    require(all(record['objects_sha256'].get(name) == value
-                for name, value in provenance['linked_objects_sha256'].items()),
-            'view objects differ from the #333 linked objects')
-    return frozen, None
+def bound_original(view):
+    """The verified #186 report with the build identity of the view it is linked against."""
+    record = probe.load_view(view)
+    environment = resolve_reference(root=ROOT).environment
+    require(record['reference'].get('environment') == environment, 'view is not of the reference environment')
+    probe.require_committed_build(record, environment)
+    build = record['build']
+    original = copy.deepcopy(verified_report('interior-w'))
+    provenance = original['provenance']
+    # Input, routines and call edges stay those of the fixture; its build facts do not apply here.
+    for key in ('executable_sha256', 'artifacts_sha256', 'retained_run_evidence_sha256', 'run_manifest', 'compiler'):
+        provenance.pop(key)
+    provenance.update(docker_image_id=build['docker_image_id'], environment=environment,
+                      reference_manifest=record['reference']['manifest'],
+                      build_cache_key=build['cache_key'], build_receipt_sha256=build['receipt_sha256'],
+                      linked_objects_sha256={name: record['objects_sha256'][name]
+                                             for name in provenance['linked_objects_sha256']})
+    return original
 
 
-def check_compiler(original, reported, environment):
-    """A fixture run repeats its compiler line; an environment names the qualified version."""
-    if environment is None:
-        require(reported == original['provenance']['compiler'], 'compiler identity')
-        return
-    probe.require_compiler(reported, json.loads(probe.qualified_receipt(environment).read_text()))
-    original['provenance']['compiler'] = reported
-
-
-def replay(path, parent, software=False, hardware=False, execute=True):
-    """Execute/revalidate #186's existing linked binary without a new sampler or build."""
+def replay(path, view, software=False, hardware=False, execute=True):
+    """Execute/revalidate the genuine #186 driver without a new sampler or FLEXPART build."""
     report, inputs = device(path, software, hardware)
-    target = met_b_reference.selected() == '11.2'
-    if target:
-        original, environment = target_original(parent)
-        fixture, objects = TARGET_INTERIOR_W, probe.CONTAINER_VIEW + '/src'
-    else:
-        environment = None
-        original, fixture, objects = verified_run(parent), parent, '/oracle/build/upstream'
-    raw, requests = control_input(fixture, report)
+    original = bound_original(view)
+    raw, requests = control_input(FIXTURE, report)
     directory = path.parent / 'oracle-replay'
     directory.mkdir(exist_ok=True)
     input_path, output_path = directory / 'input.txt', directory / 'output.txt'
@@ -243,29 +216,15 @@ def replay(path, parent, software=False, hardware=False, execute=True):
     require(harness.count(needle) == 1, 'unrecognized genuine #186 harness')
     adapted = harness.replace(needle, '    if (k==-1) then\n      z=fraction\n    else if (k==0) then')
     harness_path = directory / 'interior_w_driver.f90'
-    if execute and target:
+    if execute:
         harness_path.write_text(adapted)
         input_path.write_bytes(raw)
         probe_root = probe.CONTAINER_OUTPUT
-        code = probe.run_probe(parent, directory, [
+        code = probe.run_probe(view, directory, [
             'env', f'DRIVER={probe_root}/interior_w_driver.f90', 'bash',
             f'{probe.CONTAINER_REPOSITORY}/scripts/interpolation/w_production_oracle.sh',
-            f'{probe_root}/build', f'{probe_root}/input.txt', f'{probe_root}/output.txt'], environment)
-        require(code == 0, '11.2 genuine #186 replay failed')
-    elif execute:
-        harness_path.write_text(adapted)
-        input_path.write_bytes(raw)
-        image = original['provenance']['docker_image_id']
-        command = ['docker', 'run', '--rm', '-v', f'{parent.resolve().as_posix()}:/oracle:ro',
-                   '-v', f'{ROOT.as_posix()}:/workspace/flexpart-gpu:ro',
-                   '-v', f'{directory.resolve().as_posix()}:/replay', '-w', '/replay',
-                   '-e','ORACLE_SRC=/oracle/build/upstream','-e','DRIVER=/replay/interior_w_driver.f90']
-        for key, value in original['provenance']['build_profile']['runtime_environment'].items():
-            command += ['-e', key + '=' + str(value)]
-        command += [image, 'bash', '/workspace/flexpart-gpu/scripts/interpolation/w_production_oracle.sh',
-                    '/replay/build','/replay/input.txt','/replay/output.txt']
-        with (directory / 'run.log').open('wb') as stream:
-            subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, check=True)
+            f'{probe_root}/build', f'{probe_root}/input.txt', f'{probe_root}/output.txt'])
+        require(code == 0, 'genuine #186 replay failed')
     require(harness_path.read_text() == adapted, 'changed query-plumbing adapter')
     from prepare_w_production_oracle import verify_call_edges
     build = directory / 'build'
@@ -274,14 +233,16 @@ def replay(path, parent, software=False, hardware=False, execute=True):
     links = (build/'w-production-oracle.link-map').read_text()
     require(re.search(r'^__verttransform_mod_MOD_verttransform_init\s+[^\n]*verttransform_mod.o\n'
                       r'\s+w-production-oracle-driver.o$', links, re.M), 'initializer binding')
-    linked = sorted(re.findall(r'^LOAD ' + re.escape(objects) + r'/([^/\s]+\.o)$', links, re.M))
+    linked = sorted(re.findall(r'^LOAD ' + re.escape(probe.CONTAINER_VIEW) + r'/src/([^/\s]+\.o)$', links, re.M))
     require(linked == list(original['provenance']['linked_objects_sha256']), 'exact unchanged pinned object linkage')
-    check_compiler(original, (build/'compiler-identity.txt').read_text().strip(), environment)
+    compiler = (build/'compiler-identity.txt').read_text().strip()
+    probe.require_compiler(compiler, json.loads(probe.committed_build(original['provenance']['environment']).read_text()))
+    original['provenance']['compiler'] = compiler
     require(input_path.read_bytes() == raw, 'replay input bytes')
     # Bind all candidate canonical lanes to the independent genuine input, not just hashes.
     from prepare_interior_w_oracle import decode_input
     temp = directory / 'source-control.txt'
-    temp.write_bytes(b'\n'.join(raw.splitlines()[:99]) + b'\n' + b'\n'.join((fixture / 'input.txt').read_bytes().splitlines()[99:]) + b'\n')
+    temp.write_bytes(b'\n'.join(raw.splitlines()[:99]) + b'\n' + b'\n'.join((FIXTURE / 'input.txt').read_bytes().splitlines()[99:]) + b'\n')
     decoded = decode_input(temp)
     verify_control_sources(inputs, decoded)
     rows = [line.split() for line in output_path.read_text().splitlines() if line.startswith('QUERY full ')]
@@ -316,7 +277,7 @@ def replay(path, parent, software=False, hardware=False, execute=True):
                      'revision':report['candidate_revision'], 'input_sha256':report['input_sha256'],
                      'shader_sha256':digest(json.dumps(report['shader_hashes'],sort_keys=True,separators=(',',':')).encode())},
         'execution':{'status':'passed','calculation_path':'wgsl_device','adapter':adapters[0],'failure':None,'skip_reason':None},
-        'oracle':{'implementation_id':met_b_reference.release_label()+' genuine #186 invariant-top QUERY control',
+        'oracle':{'implementation_id':IMPLEMENTATION+' genuine #186 invariant-top QUERY control',
                   'revision':original['provenance']['pinned_commit'],
                   'executable_sha256':digest((build/'w-production-oracle').read_bytes()),
                   'output_sha256':digest(output_path.read_bytes())},

@@ -162,7 +162,7 @@ array for the independently checked 65 × 41 × 137 volume. The API
 does not construct a #30 `NativeVerticalMotion` or expose a canonical
 geometric W field. Each result retains the analysis time, raw source and
 request SHA-256, PV identity, binary32 value digest and hash of the
-[decision record](../fixtures/meteorology/era5-etex-native-omega-v1.decision.json).
+[decision record](../fixtures/meteorology/era5-etex-native-omega-v2.decision.json).
 The decision pins the source commits, Git blobs, SHA-256 of the canonical
 source bytes and line ranges. The #253 snapshot payload contains the five
 canonical fields.

@@ -1,4 +1,4 @@
-# Forward RELEASES mass in FLEXPART 11.1
+# Forward RELEASES mass in FLEXPART
 
 For a non-domain-filling forward run with `LDIRECT=1` and `IND_SOURCE=1`,
 the native RELEASES `MASS` is the total species inventory in kilograms.
@@ -31,32 +31,13 @@ unit and source-semantics evidence.
 
 ## Replay and retained evidence
 
-[Machine-readable report](../../fixtures/corpus/proofs/forward-mass-v1/report.json),
-[corrected native NetCDF](../../fixtures/corpus/proofs/forward-mass-v1/corrected/partoutput_20240101000000_init.nc)
-and [historical-scale native NetCDF](../../fixtures/corpus/proofs/forward-mass-v1/legacy/partoutput_20240101000000_init.nc).
+[Machine-readable report](../../fixtures/corpus/proofs/forward-mass-v2/report.json) and the native
+outputs of the corrected and the historical-scale control in the same directory.
 Each NetCDF has a companion native binary `header`. The report records
 the pristine revision, image, compiler and executable SHA-256, the case
 and consumed input hashes, native output hashes and numerical results.
-Remaining output files and complete run logs are produced by the replay.
-
-With Docker, a pristine pinned checkout at `$FLEXPART_DIR`, and Python
-with `netCDF4` installed, run from the repository root:
-
-```bash
-export FLEXPART_DIR=/absolute/path/to/pinned/flexpart
-python scripts/agent_validation.py --check oracle --case ADV-ANA-001
-python scripts/corpus/prove_forward_release_mass.py \
-  --oracle-checkout "$FLEXPART_DIR" --output-dir target/forward-mass-proof
-python scripts/corpus/test_input_equivalence.py
-```
-
-The replay reuses the gate's oracle executable, meteorology and options.
-It selects periodic particle output (`IPOUT=1`) and enables `MASS` in
-`PARTOPTIONS`. Both controls use these same output settings. Native output
-is retained as written. The postconditions compare exact particle counts,
-masses, sample times and the binary header inventory. Build and output
-hashes identify the retained run. Build paths and runtime metadata can
-affect file bytes, so the numeric checks also run on each replay.
+`python scripts/check_corpus_reference_11_2.py` checks the retained proof, and
+`python scripts/corpus/test_input_equivalence.py` the inventory audit.
 
 ## Impact on prior evidence
 
@@ -71,9 +52,6 @@ affect file bytes, so the numeric checks also run on each replay.
   and DRY-007/WET-008 comparisons and their ADV-ANA-001 inert calibration.
   Earlier within-oracle repeatability remains evidence for the historical
   inputs. Shape-normalized diagnostics can mask the inventory mismatch.
-- The frozen [Stage A benchmark](../benchmarks/early-11.1-stage-a-20261021.md)
-  records its historical inputs. Its scientific verdict remains
-  `NON_COMPARABLE`. Rerun any benchmark used to compare equal inventories.
 - The #52 scoring gate rejects reports that used the obsolete mass conversion.
   #28 still owns release sampling and injection parity. The synthetic
   check supplies the mass-unit prerequisite for [M1 #263](https://github.com/Grodahn/flexpart-gpu/issues/263).

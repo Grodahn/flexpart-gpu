@@ -75,26 +75,16 @@ geometry. The production method always uses both physical factors.
 
 ```text
 python scripts/interpolation/test_interior_w_oracle.py
-python scripts/interpolation/run_shared_height_oracle.py --interior-w --checkout <pristine-flexpart> --output-dir target/interior-w-first
-python scripts/interpolation/run_shared_height_oracle.py --interior-w --checkout <pristine-flexpart> --output-dir target/interior-w-second
-python scripts/interpolation/compare_interior_w_builds.py --first target/interior-w-first --second target/interior-w-second --output target/interior-w-reproducibility.json
+python scripts/gate_oracle.py originals --help
 ```
 
-Set `FLEXPART_GPU_INTERIOR_W_ORACLE=target/interior-w-first/report.json` to compare
-to the freshly rebuilt oracle. Run `cargo test --test shared_height_w_gpu --
+The gate produces the original output again and requires it to equal
+[`interior-w-v2`](../fixtures/interpolation/interior-w-v2/report.json). Run `cargo test --test shared_height_w_gpu --
 --nocapture --test-threads=1`, followed by
 `python scripts/interpolation/check_shared_height_w_gpu.py target/ci-gate/interior-w-gpu/comparison.json --hardware`.
 Use `FLEXPART_GPU_SOFTWARE=1` and `--software` for a real software-WGSL adapter.
 Missing devices fail the test; they cannot produce passing evidence.
 `FLEXPART_GPU_INTERIOR_W_EVIDENCE` chooses a separate evidence directory.
-
-`FLEXPART_GPU_MET_B_REFERENCE` selects the #186 release for the device test and
-the auditor alike; use the same value for both. Unset or `11.1` keeps the
-two-build verification of `interior-w-v1`. `11.2` verifies `interior-w-v2`
-against its #53 run manifests, the qualified #318 objects and its two
-independent builds ([selection](../scripts/interpolation/interior_w_reference.py)).
-A record that carries any identity of the other release is rejected. The
-regeneration commands above are the 11.1 route.
 
 Evidence includes exact serialized source/native/U/V/grid/target preimages, native
 interface lanes, raw device W and U/V, target bytes, all direct references,
@@ -104,7 +94,7 @@ and the shared-target identity, and requires the supported #184 target selection
 rule. Mutation tests reject absent/corrupt rows, directions, provenance and execution.
 Full logs remain with the owning run. The software CI adds this test/validator to
 #177's meteorology domain and immutable aggregate evidence; the technical gate
-also uses its two freshly reproduced direct oracle builds.
+also reproduces the direct oracle output.
 
 Unsupported routes remain center-W, raw omega/eta-dot, ASL target conversion,
 unbracketed strict interior targets, initializer fallback/restarts/nests,

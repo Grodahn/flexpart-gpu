@@ -1,33 +1,27 @@
 //! Shared canonical inputs for the direct #118 U/V device fixtures.
 use flexpart_gpu::gpu::PinnedOracleEvidence;
 use flexpart_gpu::meteorology::Snapshot;
-use flexpart_gpu::reference::met_b::{load_selected_report, MetBReference};
+use flexpart_gpu::reference::routine_report::{self, load_report};
 use serde_json::{json, Value};
 
+/// The frozen #118 report.
 pub fn oracle() -> Value {
-    selected_oracle().1
-}
-
-/// The selected #118 report with its release (`FLEXPART_GPU_MET_B_REFERENCE`).
-pub fn selected_oracle() -> (MetBReference, Value) {
-    load_selected_report(
-        "fixtures/interpolation/shared-height-v1/report.json",
+    load_report(
         "fixtures/interpolation/shared-height-v2/report.json",
         "MET-SHH-118-V2",
-        "FLEXPART_GPU_SHARED_HEIGHT_ORACLE",
     )
 }
 
-/// Pinned oracle identity of the selected #118 report for device evidence.
+/// Pinned oracle identity of the frozen #118 report for device evidence.
 #[allow(dead_code)]
 pub fn oracle_evidence(description: &str) -> PinnedOracleEvidence {
-    let (reference, report) = selected_oracle();
+    let report = oracle();
     let provenance = &report["provenance"];
     PinnedOracleEvidence {
-        implementation_id: format!("{} {description}", reference.release_label()),
-        revision: reference.pinned_commit(),
-        executable_sha256: reference
-            .executable_sha256(&report, "build/w-production-oracle")
+        implementation_id: format!("{} {description}", routine_report::RELEASE_LABEL),
+        revision: routine_report::pinned_commit(),
+        executable_sha256: provenance["executable_sha256"]
+            .as_str()
             .expect("oracle executable digest")
             .into(),
         output_sha256: provenance["artifacts_sha256"]["output.txt"]

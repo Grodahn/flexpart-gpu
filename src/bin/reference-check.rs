@@ -20,8 +20,7 @@ Options:
   --checkout <dir>   Reference checkout directory to verify.
   --manifest <file>  Manifest file (default: the active reference,
                      reference/environments/resolute-eccodes-2.34.1.json;
-                     use reference/flexpart-11.1.json for the historical replay and
-                     reference/flex-extract.json for the flex_extract oracle).
+                     use reference/flex-extract.json for the flex_extract oracle).
   -h, --help         Show this help
 ";
 

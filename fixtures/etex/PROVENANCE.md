@@ -68,7 +68,7 @@ mini concentration metrics remain diagnostic, not a scientific parity claim.
 ## Reference outputs (not bundled)
 
 FLEXPART Fortran oracle outputs are produced at validation time by the pinned
-reference environment (`reference/flexpart-11.1.json`,
+reference environment (`reference/flexpart-11.2.json`,
 `docs/reference-environment.md`) and are never stored as fixtures.
 
 ## Guard rails
@@ -78,6 +78,6 @@ reference environment (`reference/flexpart-11.1.json`,
   stay explicitly labeled `fixture_scaffold`.
 - The `scaffold/` directory holds synthetic plumbing fixtures only and must
   not be cited as ETEX evidence.
-- `scripts/run-etex.sh all` requires both the pinned FLEXPART 11.1 run and the
+- `scripts/run-etex.sh all` requires both the pinned FLEXPART 11.2 run and the
   WGSL candidate run. Missing output or incomplete time coverage is an error.
   The paired report is diagnostic and cannot by itself establish parity.

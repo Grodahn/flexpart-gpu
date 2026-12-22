@@ -1,53 +1,42 @@
 #!/usr/bin/env python3
-"""Qualify the unchanged flex_extract 7.1.2 release on a modern environment (#359).
+"""Re-check the retained qualification of the flex_extract 7.1.2 producer (#359).
 
-``run`` executes ``flex_extract_probe.py`` in the locked producer image and
-repeats the ``calc_etadot`` stage in the locked Jammy image of #70.
-``publish`` retains the compact evidence and derives the route list for #360.
-``verify`` re-checks that evidence offline.
+The evidence was made by ``flex_extract_probe.py`` in the locked producer
+image, with one ``calc_etadot`` control in the image of #70. The check needs no
+Docker, network or data root. The technical gate executes the ``precipitation``
+stage again on every run (``gate_oracle.py originals``).
 
 A route is QUALIFIED only when every one of its checks holds; the checks use the
 fixtures and tolerances of the issues that own them. This is evidence about the
-flex_extract producer. It is not parity of the whole preprocessor, does not
-execute a FLEXPART reader and rebinds no consumer.
+flex_extract producer. It is not parity of the whole preprocessor and does not
+execute a FLEXPART reader.
 """
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
-import os
 from pathlib import Path
-import shutil
-import subprocess
 import sys
 
-from oracle_ci_images import load_lock, locked_image
+from oracle_ci_images import load_lock
 from oracle_environment import (ROOT, OracleEnvironmentError, differences, environment_manifest,
-                                inspect_image, require, resolve_reference, sha256, write_json)
+                                require, resolve_reference, sha256)
 
+EVIDENCE = ROOT / "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1"
 RELEASE_COMMIT = "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
 EMOSLIB_ARCHIVE_SHA256 = "dba6a62a400db851636c87751ee7fbd5f058ff0ede65f664c9d030a8c3b4b4d5"
+# Image of the #70 executable, used only for the control stage of the retained run.
+CONTROL_IMAGE = "sha256:a3ef188360d4941e231a41b8e667171e6fbbe2a5c3d97e2b2e2e49c17b64cd37"
 STAGES = ("build", "etadot", "precipitation", "reanalysis")
 ANALYSES = ("run-23-15", "run-23-18", "run-23-21", "run-24-00", "run-24-03", "run-24-06")
-CONSUMED = (  # Repository files that determine the runs.
+# Repository files that determined the retained runs and must stay unchanged.
+# darain_member_oracle.py is not listed: the gate executes its current bytes.
+CONSUMED = (
     "scripts/flex_extract_probe.py",
     "scripts/vertical/prepare_real_era5_etadot_oracle.py",
     "scripts/precipitation/flex_extract_member_trace.py",
-    "scripts/precipitation/darain_member_oracle.py",
     "scripts/etex/prepare_reader_precipitation.py",
 )
-# Native files kept in the repository; the complete run stays in the data root.
-NATIVE = {
-    "native/calc_etadot-build.log": "build/build.log",
-    "native/linker-minimal.f90": "build/linker/minimal.f90",
-    "native/installation-example.fort.15": "etadot/etadot/installation-example/fort.15",
-    "native/installation-example.log": "etadot/etadot/installation-example/calc-etadot.log",
-    "native/grib2-rrint1.CONTROL": "reanalysis/reanalysis/grib2-rrint1/CONTROL",
-    "native/grib2-rrint1.EA18120112": "reanalysis/reanalysis/grib2-rrint1/output/EA18120112",
-    "native/grib2-rrint0.CONTROL": "reanalysis/reanalysis/grib2-rrint0/CONTROL",
-    "native/grib2-rrint0.EA18120112": "reanalysis/reanalysis/grib2-rrint0/output/EA18120112",
-}
 INVARIANT = [27, 28, 160, 244]  # Copied by flex_extract with their 00 UTC date.
 REANALYSIS_LIMITS = [
     "Eight analyses of 2018-12-01 on 6x6 points and model levels 130-137, with the CONTROL_EA5 "
@@ -69,66 +58,24 @@ def text_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_text(encoding="utf-8").encode()).hexdigest()
 
 
-def execute(selection, checkout: Path, data_root: Path, output: Path) -> None:
-    """Run all stages without network access and with read-only sources and data."""
-    manifest = environment_manifest(selection)
-    images = {"modern": locked_image(ROOT, "flex_extract", pull=False, environment=selection.environment),
-              "historical": locked_image(ROOT, "flex_extract", pull=False)}
-    output.mkdir(parents=True)
-
-    def stage(name, toolchain):
-        directory = name if toolchain == "modern" else f"{name}-{toolchain}"
-        command = ["docker", "run", "--rm", "--network", "none"]
-        for source, target in ((ROOT, "/workspace/flexpart-gpu:ro"), (checkout, "/workspace/flex_extract:ro"),
-                               (data_root, "/workspace/data:ro"), (output, "/workspace/out")):
-            command += ["-v", f"{source.resolve().as_posix()}:{target}"]
-        command += [images[toolchain]["image_id"], "python3",
-                    "/workspace/flexpart-gpu/scripts/flex_extract_probe.py", name,
-                    "--checkout", "/workspace/flex_extract", "--out", f"/workspace/out/{directory}",
-                    "--toolchain", toolchain, "--data-root", "/workspace/data"]
-        with (output / f"{directory}.log").open("w") as log:
-            status = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT).returncode
-        require(status == 0, f"stage {directory} failed, see {output / directory}.log")
-        return directory
-
-    with ThreadPoolExecutor(5) as pool:
-        futures = [pool.submit(stage, name, "modern") for name in STAGES]
-        futures.append(pool.submit(stage, "etadot", "historical"))
-        names = [future.result() for future in futures]
-    records = {key: {name: images[key][name] for name in ("reference", "config_id", "dockerfile_sha256")}
-               for key in images}
-    write_json(output / "environment.json", {
-        "schema": {"id": "flexpart-gpu.flex-extract-environment", "version": 1},
-        "environment": selection.environment,
-        "environment_manifest_sha256": selection.manifest_sha256,
-        "images": records,
-        "identity": inspect_image(images["modern"]["image_id"], manifest),
-    })
-    write_json(output / "run.json", {
-        "schema": {"id": "flexpart-gpu.flex-extract-run", "version": 1},
-        "consumed_sha256": {name: text_sha256(ROOT / name) for name in CONSUMED},
-        "stages": {name: load(output / name / "result.json") for name in names},
-    })
-
-
 def require_toolchain(selection, inspection: dict, run: dict) -> None:
     """Reject evidence of another image, release, library or build."""
     manifest = environment_manifest(selection)
     record = load_lock(ROOT, selection.environment)["images"]["flex_extract"]
-    historical = load_lock(ROOT)["images"]["flex_extract"]
     require(inspection["environment"] == selection.environment
             and inspection["environment_manifest_sha256"] == selection.manifest_sha256,
             "evidence belongs to another environment")
-    for name, expected in (("modern", record), ("historical", historical)):
-        image = inspection["images"][name]
-        require(image == {key: expected[key] for key in image} and "reference" in image,
-                f"evidence was made with another {name} image")
+    image = inspection["images"]["modern"]
+    require(image == {key: record[key] for key in image} and "reference" in image,
+            "evidence was made with another producer image")
+    require(inspection["images"]["historical"]["config_id"] == CONTROL_IMAGE,
+            "evidence was made with another control image")
     # The producer adds Genshi, so only the package list may differ from #358.
     changed = differences(manifest["toolchain"]["identity"], inspection["identity"])
     require(set(changed) <= {"packages/count", "packages/sha256"},
             f"producer image differs from the environment: {changed}")
     require(set(run["stages"]) == {*STAGES, "etadot-historical"}, "a stage is missing")
-    require(run["consumed_sha256"] == {name: text_sha256(ROOT / name) for name in CONSUMED},
+    require(all(run["consumed_sha256"].get(name) == text_sha256(ROOT / name) for name in CONSUMED),
             "a consumed script changed after the run")
     executables = set()
     for name, stage in run["stages"].items():
@@ -315,22 +262,6 @@ def retained_hashes(run: dict) -> dict:
     return expected
 
 
-def publish(selection, output: Path, evidence: Path) -> None:
-    run, inspection = load(output / "run.json"), load(output / "environment.json")
-    require_toolchain(selection, inspection, run)
-    routes = derive_routes(run)
-    evidence.mkdir(parents=True)
-    (evidence / "native").mkdir()
-    for target, source in NATIVE.items():
-        shutil.copyfile(output / source, evidence / target)
-    for name in ("environment.json", "run.json"):
-        shutil.copyfile(output / name, evidence / name)
-    write_json(evidence / "routes.json", routes)
-    write_json(evidence / "files.json", {
-        path.relative_to(evidence).as_posix(): sha256(path)
-        for path in sorted(evidence.rglob("*")) if path.is_file()})
-
-
 def verify(selection, evidence: Path) -> dict:
     """Re-check committed evidence without Docker, network or the data root."""
     files = {path.relative_to(evidence).as_posix(): sha256(path)
@@ -350,26 +281,10 @@ def verify(selection, evidence: Path) -> dict:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=("run", "publish", "verify"))
-    parser.add_argument("--environment", required=True)
-    parser.add_argument("--checkout", type=Path, help="run: clean flex_extract 7.1.2 checkout")
-    parser.add_argument("--data-root", type=Path, default=os.environ.get("FLEXPART_DATA_ROOT"))
-    parser.add_argument("--output", type=Path, help="run, publish: complete run directory")
-    parser.add_argument("--evidence", type=Path, help="publish, verify: compact evidence directory")
+    parser.add_argument("evidence", type=Path, nargs="?", default=EVIDENCE)
     args = parser.parse_args()
-    needed = {"run": ("checkout", "data_root", "output"), "publish": ("output", "evidence"),
-              "verify": ("evidence",)}[args.action]
-    missing = [name for name in needed if getattr(args, name) is None]
-    if missing:
-        parser.error(f"{args.action} requires {', '.join('--' + name.replace('_', '-') for name in missing)}")
-    selection = resolve_reference("target", environment=args.environment, root=ROOT)
     try:
-        if args.action == "run":
-            execute(selection, args.checkout, args.data_root, args.output)
-        elif args.action == "publish":
-            publish(selection, args.output, args.evidence)
-        else:
-            print(json.dumps(verify(selection, args.evidence), indent=2))
+        print(json.dumps(verify(resolve_reference(root=ROOT), args.evidence), indent=2))
     except OracleEnvironmentError as error:
         sys.exit(f"flex_extract qualification failed: {error}")
 

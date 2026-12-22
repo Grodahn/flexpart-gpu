@@ -10,46 +10,30 @@ use crate::{
     },
     meteorology::SignConvention,
     particles::{Particle, ParticleInit},
-    reference::m1::AdmittedRun,
+    reference::{
+        m1::{self, AdmittedRun},
+        routine_report::pinned_commit,
+    },
 };
 
 const MIDNIGHT: i64 = EPOCHS[1];
 const RELEASE_EPOCH: i64 = MIDNIGHT - 1800;
-/// Frozen original evidence of one FLEXPART release; a replay never mixes two.
+/// Frozen FLEXPART 11.2 original evidence (#320).
 #[derive(Clone, Copy)]
 struct FrozenOriginal {
-    reference: M1Reference,
-    case_path: &'static str,
     case: &'static [u8],
     trace: &'static [u8],
     decision: &'static [u8],
     manifest: &'static [u8],
-    /// #320 handoff; the 11.1 receipts predate it.
-    handoff: Option<&'static [u8]>,
+    handoff: &'static [u8],
     preflight: &'static [u8],
     eta_w_handoff: &'static [u8],
     reader_comparison: &'static [u8],
-    probe: &'static ProbeReference,
+    probe_output_lock: &'static str,
 }
 
-const FROZEN_11_1: FrozenOriginal = FrozenOriginal {
-    reference: M1Reference::Historical11_1,
-    case_path: "fixtures/corpus/cases/M1-ERA5-DET-277.json",
-    case: include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-277.json"),
-    trace: include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/frozen-trace.txt"),
-    decision: include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/decision.json"),
-    manifest: include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/run-manifest.json"),
-    handoff: None,
-    preflight: include_bytes!("../../../fixtures/etex/m1-oracle-preflight-v1.json"),
-    eta_w_handoff: include_bytes!("../../../fixtures/etex/eta-w-handoff-v1/handoff-manifest.json"),
-    reader_comparison: include_bytes!("../../../fixtures/etex/reader-envelope-v1/comparison.json"),
-    // Lock `fixtures/etex/petterssen-v1/oracle-outputs.sha256.txt`.
-    probe: &PROBE_REFERENCE_11_1,
-};
-
-const FROZEN_11_2: FrozenOriginal = FrozenOriginal {
-    reference: M1Reference::Target11_2,
-    case_path: "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+const FROZEN_CASE_PATH: &str = "fixtures/corpus/cases/M1-ERA5-DET-320.json";
+const FROZEN: FrozenOriginal = FrozenOriginal {
     case: include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-320.json"),
     trace: include_bytes!(
         "../../../fixtures/etex/m1-reference-11.2-v1/trajectory/frozen-trace.txt"
@@ -58,9 +42,7 @@ const FROZEN_11_2: FrozenOriginal = FrozenOriginal {
         "../../../fixtures/etex/m1-reference-11.2-v1/trajectory/decision.json"
     ),
     manifest: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"),
-    handoff: Some(include_bytes!(
-        "../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"
-    )),
+    handoff: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"),
     preflight: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json"),
     eta_w_handoff: include_bytes!(
         "../../../fixtures/etex/m1-reference-11.2-v1/eta-w/handoff-manifest.json"
@@ -68,15 +50,8 @@ const FROZEN_11_2: FrozenOriginal = FrozenOriginal {
     reader_comparison: include_bytes!(
         "../../../fixtures/etex/m1-reference-11.2-v1/reader/comparison.json"
     ),
-    probe: &PROBE_REFERENCE_11_2,
+    probe_output_lock: PROBE_OUTPUT_LOCK,
 };
-
-/// Explicit release selection shared with the #270 replay; unset selects 11.2.
-fn frozen_original() -> &'static FrozenOriginal {
-    M1Reference::from_env()
-        .unwrap_or_else(|error| panic!("{error}"))
-        .select(&FROZEN_11_1, &FROZEN_11_2)
-}
 
 const FIELDS: [FieldId; 3] = [FieldId::WindU, FieldId::WindV, FieldId::VerticalVelocity];
 const SIGNS: [SignConvention; 3] = [
@@ -125,65 +100,32 @@ fn ensure(condition: bool, reason: &str) -> Result<(), String> {
 impl FrozenOriginal {
     /// Admit every compile-time receipt offline before any input or device is touched.
     fn admit(&self) -> Result<AdmittedOriginal, String> {
-        let run = self
-            .reference
-            .admit_run(self.case, self.manifest, self.handoff)
+        let run = m1::admit_run(self.case, self.manifest, self.handoff)
             .map_err(|error| error.to_string())?;
-        let bound = |historical: &str, target: &str, bytes: &[u8]| {
-            run.require_output(("trace", historical), target, bytes)
-                .map_err(|error| format!("{target}: {error}"))
-        };
-        bound(
-            "frozen-trace.txt",
-            "trajectory/frozen-trace.txt",
-            self.trace,
-        )?;
-        bound("decision.json", "trajectory/decision.json", self.decision)?;
+        for (name, bytes) in [
+            ("trajectory/frozen-trace.txt", self.trace),
+            ("trajectory/decision.json", self.decision),
+        ] {
+            run.require_output(name, bytes)
+                .map_err(|error| format!("{name}: {error}"))?;
+        }
         ensure(
             json_bytes(self.decision)["checks"]["input_equivalence"]
                 == "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
             "original decision claims input equivalence",
         )?;
-        ensure(
-            self.probe.revision == self.reference.pinned_commit(),
-            "probe lock belongs to another release",
-        )?;
+        ensure(PROBE_REVISION == pinned_commit(), "probe lock pin")?;
         let preflight = json_bytes(self.preflight);
         let eta_w_handoff = json_bytes(self.eta_w_handoff);
         let reader = json_bytes(self.reader_comparison);
-        match self.reference {
-            M1Reference::Historical11_1 => {
-                ensure(
-                    preflight["case_sha256"] == sha256_hex(self.case)
-                        && preflight["pinned_reference"]["commit"]
-                            == self.reference.pinned_commit(),
-                    "#277 preflight identity",
-                )?;
-                for (path, bytes) in [
-                    (
-                        "fixtures/etex/eta-w-handoff-v1/handoff-manifest.json",
-                        self.eta_w_handoff,
-                    ),
-                    (
-                        "fixtures/etex/reader-envelope-v1/comparison.json",
-                        self.reader_comparison,
-                    ),
-                ] {
-                    require_hash(bytes, &preflight["prior_evidence_sha256"][path])
-                        .map_err(|error| format!("{path}: {error}"))?;
-                }
-            }
-            M1Reference::Target11_2 => {
-                self.admit_target_lineage(&run, &preflight, &eta_w_handoff, &reader)?;
-            }
-        }
+        self.admit_lineage(&run, &preflight, &eta_w_handoff, &reader)?;
         ensure(
             eta_w_handoff["pressure_representation"] == "same_fort15_parameter_134_pa",
             "pressure representation",
         )?;
         ensure(reader["state"] == "PASS", "reader comparison state")?;
         let execution = run
-            .execution("trace", "trajectory/trace")
+            .execution("trajectory/trace")
             .map_err(|error| error.to_string())?
             .clone();
         for case in &CASES[..3] {
@@ -207,8 +149,8 @@ impl FrozenOriginal {
         })
     }
 
-    /// The #320 receipts are bound by its handoff instead of the #277 preflight.
-    fn admit_target_lineage(
+    /// Bind the remaining #320 receipts through its handoff.
+    fn admit_lineage(
         &self,
         run: &AdmittedRun,
         preflight: &Value,
@@ -221,42 +163,38 @@ impl FrozenOriginal {
             ("reader/comparison.json", self.reader_comparison),
             (
                 "petterssen/oracle-outputs.sha256.txt",
-                self.probe.output_lock.as_bytes(),
+                self.probe_output_lock.as_bytes(),
             ),
         ] {
-            run.require_output(("trace", name), name, bytes)
+            run.require_output(name, bytes)
                 .map_err(|error| format!("{name}: {error}"))?;
         }
         ensure(
             preflight["state"] == "ORIGINAL_EXECUTED"
-                && preflight["successor_case_id"] == self.reference.case_id()
-                && preflight["reference"]["version"] == self.reference.version()
-                && preflight["reference"]["commit"] == self.reference.pinned_commit()
-                && reader["flexpart_reference"] == self.reference.version()
+                && preflight["successor_case_id"] == m1::CASE_ID
+                && preflight["reference"]["version"] == m1::VERSION
+                && preflight["reference"]["commit"] == pinned_commit()
+                && reader["flexpart_reference"] == m1::VERSION
                 && eta_w_handoff["original_reader_comparison_sha256"]
                     == sha256_hex(self.reader_comparison),
             "#320 preflight, reader or eta-W identity",
         )
     }
 
-    /// Recorded paired input status; selecting 11.2 keeps the #325 mismatch.
+    /// Recorded paired input status; the #325 audit is an `INPUT_MISMATCH`.
     fn paired_input_equivalence(&self) -> String {
-        let Some(reference_handoff) = self.handoff else {
-            return "INPUT_EQUIVALENCE_NOT_DEMONSTRATED".into();
-        };
         let audit =
             include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json");
-        self.reference
-            .admit_rebaseline(
-                include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
-                include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
-                reference_handoff,
-            )
-            .unwrap()
-            .require_artifact("input-equivalence.json", audit)
-            .unwrap();
+        m1::admit_rebaseline(
+            include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
+            include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
+            self.handoff,
+        )
+        .unwrap()
+        .require_artifact("input-equivalence.json", audit)
+        .unwrap();
         let audit = json_bytes(audit);
-        assert_eq!(audit["case_id"], self.reference.case_id());
+        assert_eq!(audit["case_id"], m1::CASE_ID);
         assert_eq!(audit["verdict"], "INPUT_MISMATCH");
         audit["verdict"].as_str().unwrap().to_owned()
     }
@@ -352,10 +290,7 @@ fn admit_sources(
         let case = CASES[index];
         let sources = &preflight["original_reader_members"][case];
         let staged = &inputs[case]["sources_sha256"];
-        // The #320 preflight names the consumed envelope only; #277 named all sources.
-        if frozen.reference == M1Reference::Historical11_1 {
-            assert_eq!(*staged, *sources);
-        }
+        // The #320 preflight names the consumed envelope only.
         for (name, expected) in sources.as_object().unwrap() {
             assert_eq!(staged[name], *expected, "{case} {name}");
         }
@@ -388,8 +323,7 @@ fn admit_sources(
     .is_err());
 
     let hashes: BTreeMap<_, _> = frozen
-        .probe
-        .output_lock
+        .probe_output_lock
         .lines()
         .map(|line| {
             let (hash, name) = line.split_once("  ").unwrap();
@@ -423,10 +357,8 @@ fn admit_sources(
         "reader_uv_sha256":CASES[..3].iter().map(|case| hashes[format!("{case}.uv.f32").as_str()]).collect::<Vec<_>>(),
         "height_reference_sha256":hashes["oracle.txt"]
     });
-    if let Some(reference_handoff) = frozen.handoff {
-        report["input"]["reference_version"] = json!(frozen.reference.version());
-        report["input"]["reference_handoff_sha256"] = json!(sha256_hex(reference_handoff));
-    }
+    report["input"]["reference_version"] = json!(m1::VERSION);
+    report["input"]["reference_handoff_sha256"] = json!(sha256_hex(frozen.handoff));
 
     (members, reference_heights)
 }
@@ -519,7 +451,7 @@ async fn prepare_shared_height(
 }
 
 async fn replay(report: &mut Value) {
-    let frozen = frozen_original();
+    let frozen = &FROZEN;
     let queries = frozen_queries(frozen);
     let (members, reference_heights) = admit_sources(report, frozen);
     let ctx = &GpuContext::new().await.unwrap();
@@ -789,7 +721,7 @@ fn gpu_evidence(report: &Value) -> GpuCalculationEvidence {
         oracle: Some(PinnedOracleEvidence {
             implementation_id: format!(
                 "{} adv_in_pbl and interpol_wind_short",
-                frozen_original().reference.release_label()
+                crate::reference::routine_report::RELEASE_LABEL
             ),
             revision: field("oracle_revision"),
             executable_sha256: report["input"]["original_executable_sha256"]
@@ -829,12 +761,12 @@ fn test_era5_frozen_original_winds_on_resident_gpu() {
     let mut shader_hashes = shaders();
     shader_hashes
         .retain(|name, _| !name.starts_with("advection_") && !name.starts_with("forward_mass_"));
-    let frozen = frozen_original();
-    let mut report = json!({"schema":"flexpart-gpu.era5-frozen-wind-281.v1","case_id":frozen.reference.case_id(),
+    let frozen = &FROZEN;
+    let mut report = json!({"schema":"flexpart-gpu.era5-frozen-wind-281.v1","case_id":m1::CASE_ID,
         "candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "replay_source_sha256":sha256_hex(include_bytes!("era5_frozen_wind_tests.rs")),
-        "oracle_revision":frozen.reference.pinned_commit(),"paired_input_equivalence":frozen.paired_input_equivalence(),
+        "oracle_revision":pinned_commit(),"paired_input_equivalence":frozen.paired_input_equivalence(),
         "shader_sha256":shader_hashes,"wind_abs_m_s":WIND_ABS_M_S,"wind_rel":WIND_REL,
         "queries":[],"brackets":[]});
     let result = catch_unwind(AssertUnwindSafe(|| pollster::block_on(replay(&mut report))));
@@ -874,47 +806,30 @@ fn test_era5_frozen_original_winds_on_resident_gpu() {
 }
 
 #[test]
-fn test_era5_frozen_originals_admit_each_release_separately() {
-    for (frozen, equivalence) in [
-        (&FROZEN_11_1, "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"),
-        (&FROZEN_11_2, "INPUT_MISMATCH"),
-    ] {
-        frozen.admit().unwrap();
-        assert_eq!(frozen_queries(frozen).len(), 8);
-        assert_eq!(frozen.paired_input_equivalence(), equivalence);
-    }
+fn test_era5_frozen_original_admits_one_run() {
+    FROZEN.admit().unwrap();
+    assert_eq!(frozen_queries(&FROZEN).len(), 8);
+    assert_eq!(FROZEN.paired_input_equivalence(), "INPUT_MISMATCH");
 }
 
 #[test]
-fn test_era5_frozen_originals_reject_mixed_or_changed_receipts() {
-    type Mutation = fn(&mut FrozenOriginal, &FrozenOriginal);
-    let mutations: [(&str, Mutation); 10] = [
-        ("case", |frozen, other| frozen.case = other.case),
-        ("decision", |frozen, other| frozen.decision = other.decision),
-        ("manifest", |frozen, other| frozen.manifest = other.manifest),
-        ("handoff", |frozen, other| frozen.handoff = other.handoff),
-        ("preflight", |frozen, other| {
-            frozen.preflight = other.preflight;
-        }),
-        ("eta-W", |frozen, other| {
-            frozen.eta_w_handoff = other.eta_w_handoff;
-        }),
-        ("reader", |frozen, other| {
-            frozen.reader_comparison = other.reader_comparison;
-        }),
-        ("probe", |frozen, other| frozen.probe = other.probe),
-        ("release", |frozen, other| {
-            frozen.reference = other.reference;
-        }),
-        // The original traces are byte-identical, so only changed bytes can differ.
-        ("trace", |frozen, _| frozen.trace = &frozen.trace[1..]),
+fn test_era5_frozen_original_rejects_changed_receipts() {
+    type Mutation = fn(&mut FrozenOriginal);
+    let mutations: [(&str, Mutation); 9] = [
+        ("case", |frozen| frozen.case = b"{}"),
+        ("decision", |frozen| frozen.decision = b"{}"),
+        ("manifest", |frozen| frozen.manifest = b"{}"),
+        ("handoff", |frozen| frozen.handoff = b"{}"),
+        ("preflight", |frozen| frozen.preflight = b"{}"),
+        ("eta-W", |frozen| frozen.eta_w_handoff = b"{}"),
+        ("reader", |frozen| frozen.reader_comparison = b"{}"),
+        ("probe", |frozen| frozen.probe_output_lock = "changed"),
+        ("trace", |frozen| frozen.trace = &frozen.trace[1..]),
     ];
-    for (frozen, other) in [(FROZEN_11_1, FROZEN_11_2), (FROZEN_11_2, FROZEN_11_1)] {
-        for (name, mutate) in mutations {
-            let mut mixed = frozen;
-            mutate(&mut mixed, &other);
-            assert!(mixed.admit().is_err(), "{name} must fail closed");
-        }
+    for (name, mutate) in mutations {
+        let mut changed = FROZEN;
+        mutate(&mut changed);
+        assert!(changed.admit().is_err(), "{name} must fail closed");
     }
 }
 

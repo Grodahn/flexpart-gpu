@@ -14,29 +14,21 @@ use std::collections::{BTreeMap, BTreeSet};
 use flexpart_gpu::meteorology::accumulation::{
     validate_interval_sequence, AccumulatedObservation, AccumulationError,
 };
-use flexpart_gpu::reference::met_c::{self, MetCReference};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 const DECISION_PATH: &str = "fixtures/accumulation/grib-packing-decrease-decision-v1.json";
 const ECCODES_KEYS_PATH: &str = "fixtures/accumulation/grib-packing-eccodes-keys-v1.json";
 const MAPPING_DECISION_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-v1.json";
-/// #202 decoded evidence whose digest the frozen #216 decision consumed (11.1 run).
-const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json";
-/// #334 decoded evidence of the 11.2 run (`FLEXPART_GPU_MET_C_REFERENCE=11.2`, #372).
-const EVIDENCE_11_2_PATH: &str =
-    "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json";
+/// #202 decoded evidence of the FLEXPART 11.2 run (#334).
+const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json";
+/// SHA-256 of the 11.1 evidence the frozen #216 decision consumed. #334 proved
+/// its rows identical to [`EVIDENCE_PATH`]; the file is in Git at `9634d1b0`.
+const CONSUMED_EVIDENCE_SHA256: &str =
+    "039637b50647cd7dcd96be050fe5ebca1c026db9c948ee965bc1d7ad6848eeed";
 /// #334 confirmation that keeps the #202 decision in force for 11.2.
-const CONFIRMATION_11_2_PATH: &str =
+const CONFIRMATION_PATH: &str =
     "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json";
-/// Decoded rows the #216 decision consumes; #334 must keep them unchanged on 11.2.
-const CONSUMED_EVIDENCE_KEYS: [&str; 5] = [
-    "accumulated_input_sha256",
-    "prepared_members_rrint0",
-    "runtime",
-    "interpol_rain_cases",
-    "tolerance_policy",
-];
 const ORACLE_PATH: &str = "fixtures/accumulation/precipitation-darain-oracle-v1.json";
 const GRIB_DIR: &str = "fixtures/accumulation/precipitation-202-accumulated-grib";
 /// Committed as `<#202 trace name>.grib` (repository binary-fixture policy); the
@@ -93,22 +85,12 @@ fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-/// The explicitly selected MET-C release (#372); unset selects 11.2.
-fn met_c_reference() -> MetCReference {
-    MetCReference::from_env().expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2")
-}
-
-/// Decoded #202 evidence of the selected release.
+/// Decoded #202 evidence on FLEXPART 11.2.
 ///
-/// The #216 decision is frozen on the 11.1 evidence. Under the 11.2 selection
-/// it stays the consumed identity only while the #334 confirmation keeps the
-/// #202 decision in force and the 11.2 rows that #216 consumes equal the 11.1
-/// rows; the 11.2 evidence then supplies the rows.
-fn selected_evidence() -> Value {
-    if met_c_reference() == MetCReference::Historical11_1 {
-        return parse(EVIDENCE_PATH);
-    }
-    let confirmation = parse(CONFIRMATION_11_2_PATH);
+/// It supplies the #216 rows only while the #334 confirmation keeps the #202
+/// decision in force.
+fn confirmed_evidence() -> Value {
+    let confirmation = parse(CONFIRMATION_PATH);
     assert_eq!(text(&confirmation, "status"), "CONFIRMED_UNCHANGED");
     assert_eq!(
         text(&confirmation["decision"], "path"),
@@ -122,18 +104,12 @@ fn selected_evidence() -> Value {
         confirmation["decision"]["remains_in_force"],
         Value::Bool(true)
     );
-    let target_path = EVIDENCE_11_2_PATH;
-    assert_eq!(text(&confirmation["evidence"], "decoded"), target_path);
+    assert_eq!(text(&confirmation["evidence"], "decoded"), EVIDENCE_PATH);
     assert_eq!(
         text(&confirmation["evidence"], "decoded_sha256"),
-        sha256_hex(read_canonical(target_path).as_bytes())
+        sha256_hex(read_canonical(EVIDENCE_PATH).as_bytes())
     );
-    let historical = parse(EVIDENCE_PATH);
-    let target = parse(target_path);
-    for key in CONSUMED_EVIDENCE_KEYS {
-        assert_eq!(target[key], historical[key], "11.2 {key} differs from 11.1");
-    }
-    target
+    parse(EVIDENCE_PATH)
 }
 
 /// Prefix marking a JSON number kept as its source text by [`parse`].
@@ -736,7 +712,6 @@ fn test_grib_packing_decision_digest_and_inputs_are_pinned() {
     let consumed = &decision["consumed"];
     for (key, path) in [
         ("mapping_decision_sha256", MAPPING_DECISION_PATH),
-        ("mapping_evidence_sha256", EVIDENCE_PATH),
         ("darain_oracle_sha256", ORACLE_PATH),
         ("eccodes_keys_sha256", ECCODES_KEYS_PATH),
     ] {
@@ -746,23 +721,19 @@ fn test_grib_packing_decision_digest_and_inputs_are_pinned() {
             "{key}"
         );
     }
-    let evidence = parse(EVIDENCE_PATH);
     assert_eq!(
-        text(consumed, "raw_trace_sha256"),
-        text(&evidence, "trace_sha256")
+        text(consumed, "mapping_evidence_sha256"),
+        CONSUMED_EVIDENCE_SHA256
     );
-    if met_c_reference() == MetCReference::Target11_2 {
-        // #334 re-executed the trace; only its relocated log paths differ.
-        let confirmation = parse(CONFIRMATION_11_2_PATH);
-        assert_eq!(
-            text(
-                &confirmation["input_identity"]["traces"]["issue-202"],
-                "relocated_trace_sha256"
-            ),
-            text(consumed, "raw_trace_sha256")
-        );
-    }
-    let evidence = selected_evidence();
+    // #334 re-executed the trace; only its relocated log paths differ.
+    assert_eq!(
+        text(
+            &parse(CONFIRMATION_PATH)["input_identity"]["traces"]["issue-202"],
+            "relocated_trace_sha256"
+        ),
+        text(consumed, "raw_trace_sha256")
+    );
+    let evidence = confirmed_evidence();
     assert_eq!(text(consumed, "eccodes_version"), "2.24.2");
     assert_eq!(text(&evidence["runtime"], "eccodes"), "2.24.2");
     for (name, bytes) in grib_files() {
@@ -785,37 +756,27 @@ fn test_grib_packing_pins_match_reference_manifests() {
     let decision = parse(DECISION_PATH);
     let references = &decision["references"];
     let flex_extract = parse("reference/flex-extract.json");
-    let flexpart = parse("reference/flexpart-11.1.json");
     assert_eq!(
         text(&references["flex_extract"], "pinned_commit"),
         text(&flex_extract, "pinned_commit")
     );
+    // #372 crosswalk: the decision cites the reader clip at 11.1
+    // `windfields_mod.f90:2335-2348`. FLEXPART 11.2 `readwind_ecmwf` keeps the
+    // same `lt.0. -> 0.` clip at lines 2152-2173 of the blob #334 recorded.
+    let confirmation = parse(CONFIRMATION_PATH);
+    let target = &confirmation["references"]["target"];
     assert_eq!(
-        text(&references["flexpart"], "pinned_commit"),
-        text(&flexpart, "pinned_commit")
+        text(target, "pinned_commit"),
+        text(&parse("reference/flexpart-11.2.json"), "pinned_commit")
     );
-    if met_c_reference() == MetCReference::Target11_2 {
-        // #372 crosswalk: the frozen 11.1 reader-clip anchor maps to the same
-        // `lt.0. -> 0.` clip in the 11.2 blob that #334 recorded.
-        let confirmation = parse(CONFIRMATION_11_2_PATH);
-        let target = &confirmation["references"]["target"];
-        assert_eq!(
-            text(target, "pinned_commit"),
-            text(
-                &parse(met_c::MetCReference::Target11_2.manifest_path()),
-                "pinned_commit"
-            )
-        );
-        assert_eq!(
-            text(&target["blobs"], "src/windfields_mod.f90"),
-            met_c::WINDFIELDS_MOD_BLOB_11_2
-        );
-        assert_eq!(
-            text(&references["flexpart"], "precipitation_reader_clip"),
-            "src/windfields_mod.f90:2335-2348"
-        );
-        assert!(met_c::PRECIPITATION_READER_CLIP_11_2.starts_with("src/windfields_mod.f90:"));
-    }
+    assert_eq!(
+        text(&target["blobs"], "src/windfields_mod.f90"),
+        "2bcb60895dabd2aa4cdc416927005f55504d212d"
+    );
+    assert_eq!(
+        text(&references["flexpart"], "precipitation_reader_clip"),
+        "src/windfields_mod.f90:2335-2348"
+    );
     let oracle = parse(ORACLE_PATH);
     assert_eq!(
         references["flex_extract"]["blobs"]["Source/Python/Mods/disaggregation.py"],
@@ -877,7 +838,7 @@ fn test_grib_packing_rust_decoder_matches_eccodes_and_artifact() {
 #[test]
 fn test_grib_packing_encoder_inputs_reproduce_every_packed_integer() {
     let messages = grib_messages();
-    let evidence = selected_evidence();
+    let evidence = confirmed_evidence();
     let mut bases: Vec<i64> = messages.iter().map(|m| m.reference_s).collect();
     bases.sort_unstable();
     bases.dedup();

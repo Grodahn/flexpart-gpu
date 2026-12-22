@@ -104,18 +104,10 @@ struct Parameter {
 }
 
 const OMEGA_PARAM_ID: i64 = 135;
-/// #257 omega decision bound by the explicit #365 MET-A selection.
-///
-/// 11.1 binds the immutable v1 crosswalk. 11.2 binds the #332 v2 decision,
-/// whose executed `grib2_to_grib1_param` dispatch keeps `REQUIRES_PREPROCESSING`.
-fn omega_decision() -> Result<&'static [u8], DecodeError> {
-    Ok(crate::reference::met_a::MetAReference::from_env()?.select(
-        include_bytes!("../../../fixtures/meteorology/era5-etex-native-omega-v1.decision.json")
-            .as_slice(),
-        include_bytes!("../../../fixtures/meteorology/era5-etex-native-omega-v2.decision.json")
-            .as_slice(),
-    ))
-}
+/// #257 omega decision on FLEXPART 11.2 (#332), whose executed
+/// `grib2_to_grib1_param` dispatch keeps `REQUIRES_PREPROCESSING`.
+const OMEGA_DECISION: &[u8] =
+    include_bytes!("../../../fixtures/meteorology/era5-etex-native-omega-v2.decision.json");
 
 const PARAMETERS: [Parameter; 5] = [
     Parameter {
@@ -364,7 +356,7 @@ fn decode_model_analysis(
             "vertical_staggering": VerticalStaggering::LevelCenter,
             "epoch": epoch,
             "handoff": omega_handoff,
-            "decision_sha256": sha256(omega_decision()?),
+            "decision_sha256": sha256(OMEGA_DECISION),
             "volume_f32_le_sha256": format!("{:x}", omega_hash.finalize())
         },
         "payload": {

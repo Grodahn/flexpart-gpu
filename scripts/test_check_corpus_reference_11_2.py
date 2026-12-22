@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from check_corpus_reference_11_2 import (ROOT, HANDOFF, audit_blocked_family, audit_completion,
-                                         audit_receipt, resolve_reference)
+from check_corpus_reference_11_2 import (corpus_families, ROOT, HANDOFF, audit_blocked_family, audit_completion,
+                                         audit_receipt, release_pin)
 
 CASE = ROOT / "fixtures/corpus/cases/ADV-ANA-001-FP112.json"
 PROOF = ROOT / "fixtures/corpus/proofs/corpus-11.2-v1"
@@ -19,7 +19,7 @@ class ReferenceIntegrityTests(unittest.TestCase):
         self.evidence = Path(directory.name) / CASE.stem
         shutil.copytree(PROOF / CASE.stem, self.evidence)
         self.receipt = self.evidence / "run_manifest.json"
-        self.selection = resolve_reference("target", root=ROOT)
+        self.selection = release_pin(root=ROOT)
 
     def verify(self):
         return audit_receipt(self.receipt, self.selection, self.evidence,
@@ -65,8 +65,7 @@ class BlockedRoutingTests(unittest.TestCase):
 
     def setUp(self):
         self.handoff = json.loads((ROOT / HANDOFF).read_bytes())
-        inventory = json.loads((ROOT / "docs/reference-inventory-v1.json").read_bytes())
-        self.inventory = {family["id"]: family for family in inventory["families"]}
+        self.inventory = corpus_families(ROOT)
         corpus = json.loads((ROOT / "fixtures/corpus/corpus.json").read_bytes())
         self.cases = {case["id"] for case in corpus["cases"]}
 
@@ -77,10 +76,7 @@ class BlockedRoutingTests(unittest.TestCase):
         audit_blocked_family(ROOT, family, self.handoff["issue"], self.cases, self.inventory[family["id"]])
 
     def test_retained_blocked_rows_are_routed(self):
-        expected = {fid for fid, family in self.inventory.items()
-                    if family["migration_owner"] == self.handoff["issue"]
-                    and family["classification"] in {"BLOCKED", "REQUIRES_CONTRACT"}
-                    and family["blockers"]}
+        expected = {fid for fid, family in self.inventory.items() if family["basis"] == "no 11.2 original"}
         self.assertTrue(expected)
         self.assertEqual({family["id"] for family in self.blocked()}, expected)
         for family in self.blocked():

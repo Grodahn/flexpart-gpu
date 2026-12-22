@@ -2,9 +2,7 @@
 //!
 //! Compares the existing #89 blend and the existing #76 #87 -> #89 composition
 //! against direct pinned FLEXPART routines evaluated on the fields' memory
-//! slots: 11.1 (`fixtures/interpolation/surface-flux-temporal-v1`) or, under
-//! `FLEXPART_GPU_MET_B_REFERENCE=11.2`, the #333 successor
-//! (`fixtures/interpolation/surface-flux-temporal-v2`). Real device
+//! slots (`fixtures/interpolation/surface-flux-temporal-v2`). Real device
 //! execution is mandatory; absent adapters never pass by skipping.
 
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
@@ -27,7 +25,7 @@ use flexpart_gpu::meteorology::temporal::{
 use flexpart_gpu::meteorology::{
     Calendar, Field, FieldId, SignConvention, Snapshot, TemporalKind, Unit,
 };
-use flexpart_gpu::reference::met_b::{load_selected_report, MetBReference};
+use flexpart_gpu::reference::routine_report::{self, load_report};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -38,13 +36,11 @@ fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-/// The selected #120 report with its release (`FLEXPART_GPU_MET_B_REFERENCE`).
-fn selected_oracle() -> (MetBReference, Value) {
-    load_selected_report(
-        "fixtures/interpolation/surface-flux-temporal-v1/report.json",
+/// The frozen #120 report.
+fn oracle() -> Value {
+    load_report(
         "fixtures/interpolation/surface-flux-temporal-v2/report.json",
         "MET-SFLUX-120-V2",
-        "FLEXPART_GPU_SURFACE_FLUX_ORACLE",
     )
 }
 
@@ -221,11 +217,11 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
     let ctx = pollster::block_on(GpuContext::new()).expect("#120 device execution cannot skip");
     let kernel = TemporalInterpolationKernel::new(&ctx).unwrap();
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
-    let (reference, report) = selected_oracle();
+    let report = oracle();
     let provenance = &report["provenance"];
     assert_eq!(
         provenance["pinned_commit"],
-        reference.pinned_commit().as_str()
+        routine_report::pinned_commit().as_str()
     );
     assert_eq!(provenance["checkout_clean"], true);
     let snapshots = snapshots(&report);
@@ -393,13 +389,10 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
             oracle: Some(PinnedOracleEvidence {
                 implementation_id: format!(
                     "{} hor_interpol + temporal_interpolation on memory slots",
-                    reference.release_label()
+                    routine_report::RELEASE_LABEL
                 ),
-                revision: reference.pinned_commit(),
-                executable_sha256: reference
-                    .executable_sha256(&report, "build/surface-flux-temporal-oracle")
-                    .unwrap()
-                    .into(),
+                revision: routine_report::pinned_commit(),
+                executable_sha256: provenance["executable_sha256"].as_str().unwrap().into(),
                 output_sha256: provenance["artifacts_sha256"]["output.txt"]
                     .as_str()
                     .unwrap()
@@ -444,7 +437,7 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
         "software_adapter": ctx.is_software_adapter(),
         "validation_level": format!(
             "paired direct pinned FLEXPART {} routines on memory slots; not consumer parity",
-            reference.version()
+            routine_report::RELEASE_VERSION
         ),
         "comparison_policy": {"owner": "#74/#89", "absolute": DEFAULT_ABS_TOL, "relative": DEFAULT_REL_TOL},
         "shader_sha256": {"horizontal": horizontal_shader_sha256(),
@@ -477,7 +470,7 @@ fn with_field(snapshot: &Snapshot, id: FieldId, edit: impl Fn(&mut Field)) -> Sn
 #[test]
 fn test_surface_flux_temporal_gpu_rejects_unsupported_representations() {
     let ctx = pollster::block_on(GpuContext::new()).expect("#120 device execution cannot skip");
-    let (_, report) = selected_oracle();
+    let report = oracle();
     let snapshots = snapshots(&report);
     let [s0, s1, s2] = [&snapshots[0], &snapshots[1], &snapshots[2]];
     for id in INSTANTANEOUS_SURFACE_FLUX_FIELDS {

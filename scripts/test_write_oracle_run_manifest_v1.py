@@ -7,10 +7,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "provenance"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import run_provenance as provenance
 from write_oracle_run_manifest import (
     _partition_output_artifacts,
-    resolve_oracle_strategy,
     synthetic_case_binding,
 )
 
@@ -29,30 +27,6 @@ class SyntheticCaseBindingTest(unittest.TestCase):
         second = synthetic_case_binding("DEMO-001", {"COMMAND": "a" * 64})
         self.assertEqual(first["case_manifest_sha256"],
                          second["case_manifest_sha256"])
-
-
-class ResolveOracleStrategyTest(unittest.TestCase):
-    def test_pristine_without_identity_is_accepted(self):
-        self.assertIsNone(
-            resolve_oracle_strategy(provenance.ORACLE_PRISTINE, None))
-
-    def test_pristine_with_identity_rejected(self):
-        with self.assertRaisesRegex(ValueError, "must not carry"):
-            resolve_oracle_strategy(provenance.ORACLE_PRISTINE, 5)
-
-    def test_seedable_with_identity_returns_strategy(self):
-        strategy = resolve_oracle_strategy(provenance.ORACLE_SEEDABLE, 5)
-        self.assertEqual(strategy["strategy"], provenance.ORACLE_STRATEGY_ID)
-        self.assertEqual(strategy["version"],
-                         provenance.ORACLE_STRATEGY_VERSION)
-
-    def test_seedable_without_identity_rejected_fail_closed(self):
-        with self.assertRaisesRegex(ValueError, "require"):
-            resolve_oracle_strategy(provenance.ORACLE_SEEDABLE, None)
-
-    def test_unknown_kind_rejected(self):
-        with self.assertRaisesRegex(ValueError, "unknown oracle kind"):
-            resolve_oracle_strategy("generic-oracle", None)
 
 
 class PartitionOutputArtifactsTest(unittest.TestCase):

@@ -24,8 +24,8 @@ import run_provenance as provenance
 from oracle_build_cache import atomic_json
 import oracle_release_build as release
 from oracle_ci_images import lock_path, locked_image
-from oracle_environment import require_environment_build
-from oracle_reference import require_run_reference, resolve_reference
+from oracle_environment import committed_build, require_committed_products, require_environment_build
+from oracle_reference import release_pin, require_run_reference, resolve_reference
 import oracle_seedable_release as seedable
 
 
@@ -253,29 +253,6 @@ def synthetic_case_binding(case_label, input_sha256):
     }
 
 
-def resolve_oracle_strategy(oracle_kind, oracle_requested_identity):
-    """Resolve the #50 oracle strategy reference, failing closed."""
-    if oracle_kind == provenance.ORACLE_PRISTINE:
-        if oracle_requested_identity is not None:
-            raise ValueError(
-                "pristine-oracle runs must not carry "
-                "--oracle-requested-identity")
-        return None
-    if oracle_kind == provenance.ORACLE_SEEDABLE:
-        if oracle_requested_identity is None:
-            raise ValueError(
-                "seedable-validation-oracle runs require "
-                "--oracle-requested-identity; a seedable run without a "
-                "requested identity is rejected instead of silently "
-                "falling back to default mode")
-        return {
-            "strategy": provenance.ORACLE_STRATEGY_ID,
-            "version": provenance.ORACLE_STRATEGY_VERSION,
-            "contract_path": "reference/oracle-stochastic-identity.json",
-        }
-    raise ValueError(f"unknown oracle kind: {oracle_kind!r}")
-
-
 def make_manifest(args):
     reference = json.loads(Path(args.oracle_manifest).read_text(encoding="utf-8"))
     oracle = git_state(args.oracle_checkout)
@@ -341,10 +318,6 @@ def make_manifest(args):
     realization: dict = {}
     if args.seed is not None:
         realization["candidate_seed"] = args.seed
-    if args.oracle_requested_identity is not None:
-        realization["requested_identity"] = str(args.oracle_requested_identity)
-    oracle_strategy = resolve_oracle_strategy(
-        args.oracle_kind, args.oracle_requested_identity)
     candidate_build = provenance.candidate_build_identity(
         candidate_state.get("commit"), candidate_exe_sha)
     has_case_binding = v1_cases[0]["case_manifest_sha256"] != "0" * 64
@@ -360,11 +333,10 @@ def make_manifest(args):
         candidate_revision=candidate_state.get("commit"),
         candidate_build=candidate_build,
         candidate_executable_sha256=candidate_exe_sha,
-        oracle_kind=args.oracle_kind,
+        oracle_kind=provenance.ORACLE_PRISTINE,
         oracle_revision=reference.get("pinned_commit"),
         oracle_executable_sha256=oracle_exe_sha,
         oracle_profile=dict(oracle_profile),
-        oracle_strategy=oracle_strategy,
         runtime_adapter=report["adapter"],
         inputs_sha256=dict(report["input_sha256"]),
         outputs_sha256=candidate_outputs,
@@ -372,15 +344,14 @@ def make_manifest(args):
     oracle_execution = provenance.build_execution_record(
         role="oracle",
         case=effective_case,
-        realization=dict(realization) if args.oracle_kind == provenance.ORACLE_SEEDABLE else {},
+        realization={},
         candidate_revision=candidate_state.get("commit"),
         candidate_build=candidate_build,
         candidate_executable_sha256=candidate_exe_sha,
-        oracle_kind=args.oracle_kind,
+        oracle_kind=provenance.ORACLE_PRISTINE,
         oracle_revision=reference.get("pinned_commit"),
         oracle_executable_sha256=oracle_exe_sha,
         oracle_profile=dict(oracle_profile),
-        oracle_strategy=oracle_strategy,
         runtime_adapter=None,
         cpu_runtime=oracle_profile["id"],
         inputs_sha256=dict(report["input_sha256"]),
@@ -393,11 +364,10 @@ def make_manifest(args):
         candidate_revision=candidate_state.get("commit"),
         candidate_build=candidate_build,
         candidate_executable_sha256=candidate_exe_sha,
-        oracle_kind=args.oracle_kind,
+        oracle_kind=provenance.ORACLE_PRISTINE,
         oracle_revision=reference.get("pinned_commit"),
         oracle_executable_sha256=oracle_exe_sha,
         oracle_profile=dict(oracle_profile),
-        oracle_strategy=oracle_strategy,
         runtime_adapter="validation-provenance-writer-v1",
         inputs_sha256=dict(report["input_sha256"]),
         outputs_sha256=validation_outputs,
@@ -422,15 +392,13 @@ def make_manifest(args):
             "build": candidate_build,
         },
         oracle={
-            "kind": args.oracle_kind,
+            "kind": provenance.ORACLE_PRISTINE,
             "pinned_commit": reference.get("pinned_commit", ""),
             "worktree_dirty": oracle.get("worktree_dirty"),
             "executable_sha256": oracle_exe_sha,
             "execution_profile": dict(oracle_profile),
-            "strategy": oracle_strategy,
-            "requested_identity": (int(args.oracle_requested_identity)
-                                   if args.oracle_requested_identity is not None
-                                   else None),
+            "strategy": None,
+            "requested_identity": None,
             "patch_sha256": None,
         },
         runtime={"adapter": report["adapter"],
@@ -482,7 +450,7 @@ def qualified_meteo(project, fixture, image, environment=None):
     inputs = {path.relative_to(project).as_posix(): digest(path)
               for path in (generator, args_file, profile)}
     key = hashlib.sha256(json.dumps([image, inputs], sort_keys=True).encode()).hexdigest()
-    directory = release.shared_cache(project) / (f"meteo-{environment}" if environment else "meteo") / key
+    directory = release.shared_cache(project) / f"meteo-{environment}" / key
     with release.publication_lock(directory.with_suffix(".lock")):
         receipt = directory / "meteo.json"
         if not directory.exists():
@@ -528,8 +496,9 @@ ENVIRONMENT_ADMISSION = "docs/corpus-stochastic-environment-admission-11.2-v1.js
 def require_instrument_environment(project, selection, metadata=None, build=None, instrument=None):
     """Bind the selected instrument to its pristine parent and explicit environment admission."""
     _, patch = seedable.contract(project, selection)
-    if build is not None and build["identity"]["reference_manifest_sha256"] != selection.manifest_sha256:
-        raise ValueError("seedable pristine build belongs to another environment")
+    if build is not None:
+        require_environment_build(selection, build)
+        require_committed_products(selection, build)
     if instrument is not None:
         identity = instrument["identity"]
         if (identity["pristine_build_sha256"] != digest(metadata)
@@ -538,8 +507,6 @@ def require_instrument_environment(project, selection, metadata=None, build=None
                 or identity["contract_sha256"] != digest(project / seedable.CONTRACT)
                 or identity["patch_sha256"] != digest(patch)):
             raise ValueError("seedable instrument belongs to another parent build or contract")
-    if selection.environment is None:
-        return
     admission = json.loads((project / ENVIRONMENT_ADMISSION).read_bytes())
     expected = {
         "schema": "flexpart-gpu.oracle-seedable-environment-admission.v1",
@@ -550,11 +517,12 @@ def require_instrument_environment(project, selection, metadata=None, build=None
         "qualification_issue": 360,
     }
     if build is not None:
-        expected.update(pristine_build_sha256=digest(metadata),
-                        pristine_executable_sha256=build["oracle_executable_sha256"])
+        expected["pristine_executable_sha256"] = build["oracle_executable_sha256"]
     if instrument is not None:
         expected["instrument_executable_sha256"] = instrument["oracle_executable_sha256"]
-    if any(admission.get(key) != value for key, value in expected.items()):
+    # The admission names the committed receipt; a rebuild must equal its products.
+    if (any(admission.get(key) != value for key, value in expected.items())
+            or admission["pristine_build_sha256"] != digest(committed_build(selection.environment))):
         raise ValueError("seedable instrument is not qualified for this environment or build")
 
 
@@ -571,14 +539,13 @@ def require_successor_case(project, case, fixture_case, selection):
         raise ValueError("unregistered or ambiguous reference successor")
     predecessor = json.loads((project / f"fixtures/corpus/cases/{fixture_case}.json").read_bytes())
     successor = json.loads((project / expected["manifest"]).read_bytes())
-    manifest = selection.manifest_path
+    # Case files name the release manifest that every environment derives from.
+    base = release_pin(root=project)
+    manifest = base.manifest_path
     if selection.environment:
-        base = resolve_reference("target", root=project)
-        declared = json.loads(manifest.read_bytes())["base_manifest"]
-        if declared != {"path": base.manifest_path.relative_to(project).as_posix(),
-                        "sha256": base.manifest_sha256}:
+        declared = json.loads(selection.manifest_path.read_bytes())["base_manifest"]
+        if declared != {"path": manifest.relative_to(project).as_posix(), "sha256": base.manifest_sha256}:
             raise ValueError("successor environment has a foreign base manifest")
-        manifest = base.manifest_path
     profile = json.loads(manifest.read_bytes())["execution_profile"]
     predecessor["case_id"] = case
     predecessor["execution_profile"] = {"id": profile["id"], "version": profile["version"],
@@ -612,10 +579,8 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
         paths += [project / "fixtures/corpus/corpus.json",
                   project / f"fixtures/corpus/cases/{fixture.name}.json",
                   project / "reference/species-physics/flexpart-11.2-sources-v2.json"]
-    if selection.environment:
-        paths += [resolve_reference("target", root=project).manifest_path,
-                  lock_path(project, selection.environment),
-                  project / "scripts/oracle_environment.py"]
+    paths += [release_pin(root=project).manifest_path, lock_path(project, selection.environment),
+              project / "scripts/oracle_environment.py"]
     return {
         **{f"{case}/repository/{p.relative_to(project).as_posix()}": digest(p) for p in paths},
         **{f"{case}/repository/{name}": sha for name, sha in meteo_inputs.items()},
@@ -628,7 +593,7 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
 
 def qualified_corpus(args):
     project = Path(__file__).resolve().parents[1]
-    selection = resolve_reference("target", environment=args.environment, root=project)
+    selection = resolve_reference(root=project)
     if args.seedable_mode:
         require_instrument_environment(project, selection)
     checkout = release.selected_checkout(project, selection, args.oracle_checkout)
@@ -673,8 +638,7 @@ def qualified_corpus(args):
             or identity["source"] != source_before
             or not release.valid_release(metadata.parent, identity)):
         raise ValueError("qualified corpus run requires the selected verified build")
-    if selection.environment:
-        require_environment_build(selection, build)
+    require_environment_build(selection, build)
     build_dir = metadata.parent
     instrument = None
     if mode:
@@ -701,8 +665,7 @@ def qualified_corpus(args):
         inputs[f"{case}/instrument/build.json"] = digest(build_dir / "build.json")
         inputs[f"{case}/instrument/contract.json"] = digest(project / seedable.CONTRACT)
         inputs[f"{case}/instrument/patch"] = instrument["identity"]["patch_sha256"]
-        if selection.environment:
-            inputs[f"{case}/instrument/environment_admission.json"] = digest(project / ENVIRONMENT_ADMISSION)
+        inputs[f"{case}/instrument/environment_admission.json"] = digest(project / ENVIRONMENT_ADMISSION)
         if fixture_case != "WIND-UNI-002":
             inputs[f"{case}/instrument/admission.json"] = digest(
                 project / "docs/corpus-stochastic-admissions-11.2-v1.json")
@@ -779,7 +742,7 @@ exec /oracle-build/FLEXPART
     case_identity = provenance.case_manifest_identity(str(project / case_path))
     case_identity["manifest_path"] = case_path
     base = f"target/corpus/oracle-releases/{selection.version}" + (
-        "-seedable" if instrument else "") + (f"-{selection.environment}" if selection.environment else "")
+        "-seedable" if instrument else "") + f"-{selection.environment}"
     executable = (instrument or build)["oracle_executable_sha256"]
     cpu_runtime = status["docker_image_id"]
     oracle_profile = runtime["execution_profile"]
@@ -811,9 +774,8 @@ exec /oracle-build/FLEXPART
         "exit_code": result.returncode, "executable": "/oracle-build/FLEXPART",
         "runtime": runtime,
         "instrument_build_sha256": digest(build_dir / "build.json") if instrument else None,
+        "environment": selection.environment,
     }
-    if selection.environment:
-        report["execution_receipt"]["environment"] = selection.environment
     require_run_reference(selection, report)
     provenance.verify_manifest_integrity(report)
     payload = (json.dumps(report, indent=2) + "\n").encode()
@@ -831,7 +793,6 @@ def main():
         parser.add_argument("--run-directory", type=Path, required=True)
         parser.add_argument("--evidence", type=Path, required=True)
         parser.add_argument("--oracle-checkout", type=Path)
-        parser.add_argument("--environment")
         parser.add_argument("--seedable-mode", choices=["default", "identity", "reject"])
         parser.add_argument("--seed")
         qualified_corpus(parser.parse_args())
@@ -869,16 +830,6 @@ def main():
              "case-manifest hash binding. When omitted the v1 overlay "
              "records an explicit PARTIAL gap instead of inventing one.")
     parser.add_argument(
-        "--oracle-kind", default=provenance.ORACLE_PRISTINE,
-        choices=[provenance.ORACLE_PRISTINE, provenance.ORACLE_SEEDABLE],
-        help="Oracle execution kind from the #50 contract (pristine-oracle "
-             "vs seedable-validation-oracle; never collapsed).")
-    parser.add_argument(
-        "--oracle-requested-identity", default=None,
-        help="Requested seedable identity (FLEXPART_VALIDATION_SEED value) "
-             "for seedable-validation-oracle runs; must be provided for "
-             "seedable-validation-oracle runs and omitted for pristine runs.")
-    parser.add_argument(
         "--candidate-artifact", action="append", default=[],
         help="Output artifact produced by the candidate execution; may be repeated")
     parser.add_argument(
@@ -890,7 +841,6 @@ def main():
     args = parser.parse_args()
     if not args.input or not args.artifact:
         parser.error("at least one --input and --artifact are required")
-    resolve_oracle_strategy(args.oracle_kind, args.oracle_requested_identity)
     report = make_manifest(args)
     output = Path(args.output)
     payload = (json.dumps(report, indent=2) + "\n").encode("utf-8")

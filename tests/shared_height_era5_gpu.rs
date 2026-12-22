@@ -21,44 +21,12 @@ const NX: usize = 65;
 const NY: usize = 41;
 const LEVELS: usize = 138;
 
-/// Pinned original whose `verttransform_init` outputs the opt-in run compares.
-///
-/// #272 recorded the historical FLEXPART 11.1 outputs; #325 replays the same
-/// device path against the #320 FLEXPART 11.2 regeneration. The selection only
-/// changes the oracle identity and its output lock, never the comparison policy.
-struct OracleReference {
-    version: &'static str,
-    revision: &'static str,
-    implementation_id: &'static str,
-    output_lock: &'static str,
-}
-
-const REFERENCE_11_1: OracleReference = OracleReference {
-    version: "11.1",
-    revision: "c70586c2b7f5258850705325881c61f557ea9bd8",
-    implementation_id: "FLEXPART 11.1 verttransform_init",
-    output_lock: include_str!(
-        "../fixtures/interpolation/shared-height-initializer-v1/oracle-output.sha256.txt"
-    ),
-};
-
-const REFERENCE_11_2: OracleReference = OracleReference {
-    version: "11.2",
-    revision: "d511c8cf8877a7fd1e57c48308706d0930687a62",
-    implementation_id: "FLEXPART 11.2 verttransform_init",
-    output_lock: include_str!(
-        "../fixtures/etex/m1-reference-11.2-v1/initializer/oracle-output.sha256.txt"
-    ),
-};
-
-/// Reference selection; unset binds 11.2 and the 11.1 replay is explicit.
-fn oracle_reference() -> &'static OracleReference {
-    match std::env::var("FLEXPART_272_REFERENCE").as_deref() {
-        Ok("11.1") => &REFERENCE_11_1,
-        Err(std::env::VarError::NotPresent) | Ok("11.2") => &REFERENCE_11_2,
-        other => panic!("unsupported FLEXPART_272_REFERENCE {other:?}; use 11.1 or 11.2"),
-    }
-}
+/// Pinned original whose `verttransform_init` outputs the opt-in run compares (#320, #325).
+const ORACLE_VERSION: &str = "11.2";
+const ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+const ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART 11.2 verttransform_init";
+const ORACLE_OUTPUT_LOCK: &str =
+    include_str!("../fixtures/etex/m1-reference-11.2-v1/initializer/oracle-output.sha256.txt");
 
 fn env_path(name: &str) -> PathBuf {
     std::env::var_os(name)
@@ -173,12 +141,11 @@ fn test_shared_height_era5_matches_original_initializer() {
     let oracle_inputs = read_json(&oracle.join("inputs.json"));
     let member_inputs = read_json(&members.join("members.json"));
     let handoff_lock: Value = serde_json::from_str(include_str!(
-        "../fixtures/etex/eta-w-handoff-v1/handoff-manifest.json"
+        "../fixtures/etex/m1-reference-11.2-v1/eta-w/handoff-manifest.json"
     ))
     .unwrap();
     assert_eq!(oracle_inputs["source"], handoff_lock["cases"][CASES[0]]);
-    let reference = oracle_reference();
-    for line in reference.output_lock.lines() {
+    for line in ORACLE_OUTPUT_LOCK.lines() {
         let (expected, name) = line.split_once("  ").unwrap();
         assert_eq!(sha256_hex(&fs::read(oracle.join(name)).unwrap()), expected);
     }
@@ -442,8 +409,8 @@ fn test_shared_height_era5_matches_original_initializer() {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: reference.implementation_id.into(),
-            revision: reference.revision.into(),
+            implementation_id: ORACLE_IMPLEMENTATION_ID.into(),
+            revision: ORACLE_REVISION.into(),
             executable_sha256,
             output_sha256,
         }),
@@ -460,7 +427,7 @@ fn test_shared_height_era5_matches_original_initializer() {
         "#272 compared {} levels on {} with maximum absolute error {:?} m",
         LEVELS, adapter.name, evidence.comparison.max_absolute_error
     );
-    let report = json!({"state":"PASS","oracle_reference_version":reference.version,
+    let report = json!({"state":"PASS","oracle_reference_version":ORACLE_VERSION,
         "gpu_evidence":evidence,"cases":results,"original_inputs":oracle_inputs,
         "fortran_artifacts_sha256":run_hashes,"member_inputs":member_inputs,"member_statuses":member_statuses,
         "sources":sources.each_ref().map(SharedHeightSource::identity),"canonical_queries":sampled,

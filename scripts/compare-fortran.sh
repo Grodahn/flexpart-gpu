@@ -22,7 +22,6 @@ set -euo pipefail
 #   scripts/compare-fortran.sh compose perf
 #
 # The original is the active reference (FLEXPART 11.2, resolute-eccodes-2.34.1).
-# ORACLE_REFERENCE=historical replays FLEXPART 11.1.
 # ---------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

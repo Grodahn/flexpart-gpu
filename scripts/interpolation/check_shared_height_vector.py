@@ -9,13 +9,13 @@ from pathlib import Path
 import re
 import struct
 import subprocess
-from interior_w_reference import require_release_identity, verified_oracle
+import sys
 from check_shared_height_w_gpu import equivalent, close
 from check_shared_height_gpu import require, require_f32_values
 
 ROOT=Path(__file__).resolve().parents[2]
-HISTORICAL_ORACLE = 'fixtures/interpolation/interior-w-v1/report.json'
-TARGET_ORACLE = 'fixtures/interpolation/interior-w-v2/report.json'
+sys.path.insert(0, str(ROOT / 'scripts'))
+from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
 SHADERS=('shared_height_uv','shared_height_w_remap','interior_w_slope','shared_height_query_status',
     'resident_query_adapter','horizontal_interpolation','vertical_sample','temporal_interpolation',
     'particle_query','resident_status_reset','resident_sample_status','resident_fixture_consumer')
@@ -29,7 +29,7 @@ def digest(data):
 
 def check(path,software=False,hardware=False):
     """Reject missing, stale, skipped or scientifically incomplete evidence."""
-    oracle=verified_oracle(HISTORICAL_ORACLE, TARGET_ORACLE)
+    oracle=verified_report('interior-w')
     report=json.loads(path.read_text())
     evidence=report['evidence'];record=report
     inputs_bytes=path.with_name('inputs.json').read_bytes();inputs=json.loads(inputs_bytes)
@@ -54,7 +54,7 @@ def check(path,software=False,hardware=False):
     require(adapter['adapter_class']==('software_wgsl' if adapter['device_type']=='cpu' else 'hardware_gpu'),'adapter classification')
     require(not software or adapter['adapter_class']=='software_wgsl','required software adapter')
     require(not hardware or adapter['adapter_class']=='hardware_gpu','required hardware adapter')
-    require_release_identity(report['oracle_provenance'],evidence['oracle'],oracle,'genuine #186 full QUERY')
+    require_oracle_identity(report['oracle_provenance'],evidence['oracle'],oracle,'genuine #186 full QUERY')
     queries=[]
     for query in oracle['scientific']['queries']:
         if query['key'][0]=='full':

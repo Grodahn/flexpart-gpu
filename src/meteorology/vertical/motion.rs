@@ -192,7 +192,7 @@ pub(super) fn normalize_vertical_motion(
         NativeVerticalMotionKind::PressureVelocityOmega => match native_motion.vertical_staggering {
             VerticalStaggering::LevelCenter => {
                 return Err(VerticalTransformError::InvalidNativeVerticalMotion {
-                    reason: "center-staggered pressure velocity is not enabled without a pinned FLEXPART 11.1 oracle; supply interface/W-staggered omega instead",
+                    reason: "center-staggered pressure velocity is not enabled without a pinned FLEXPART oracle; supply interface/W-staggered omega instead",
                 });
             }
             VerticalStaggering::LevelInterface => (

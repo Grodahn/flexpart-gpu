@@ -21,13 +21,11 @@ use flexpart_gpu::gpu::{
     HORIZONTAL_GPU_IMPLEMENTATION_ID, HORIZONTAL_GPU_REPORT_SCHEMA_ID,
     HORIZONTAL_ORACLE_OUTPUT_SHA256_GEOGRAPHIC, HORIZONTAL_ORACLE_OUTPUT_SHA256_INTERIOR,
     HORIZONTAL_ORACLE_OUTPUT_SHA256_PERIODIC, HORIZONTAL_ORACLE_REVISION,
-    HORIZONTAL_TARGET_ORACLE_REVISION,
 };
 use flexpart_gpu::meteorology::{
     horizontal::{sample_horizontal, sample_horizontal_geographic},
     HorizontalGrid, HorizontalStaggering, LongitudeDomain, SchemaIdentity,
 };
-use flexpart_gpu::reference::met_a::MetAReference;
 use serde_json::Value;
 use std::path::Path;
 use std::process::Command;
@@ -611,18 +609,6 @@ fn test_gpu_non_finite_field_and_longitude_convention_fail_closed() {
     ));
 }
 
-/// Explicit #365 MET-A reference selection; invalid values fail the test.
-fn selected_reference() -> MetAReference {
-    MetAReference::from_env().expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-}
-
-fn selected_revision() -> &'static str {
-    selected_reference().select(
-        HORIZONTAL_ORACLE_REVISION,
-        HORIZONTAL_TARGET_ORACLE_REVISION,
-    )
-}
-
 #[test]
 fn test_gpu_vs_oracle_parity_with_evidence() {
     let Some(ctx) = try_gpu_context() else {
@@ -631,27 +617,19 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
     };
     let kernel = HorizontalInterpolationKernel::new(&ctx).expect("horizontal pipeline");
 
-    // Authoritative oracle identity: pinned revision plus per-case output digests
-    // of the explicitly selected #365 reference (unset selects 11.2).
-    let reference = selected_reference();
-    let contract: Value = serde_json::from_str(reference.select(
-        include_str!("../fixtures/interpolation/contract-v1.json"),
-        include_str!("../fixtures/interpolation/contract-v2.json"),
-    ))
-    .expect("parse interpolation contract");
-    let provenance: Value = serde_json::from_str(reference.select(
-        include_str!("../fixtures/interpolation/contract-v1.provenance.json"),
-        include_str!("../fixtures/interpolation/contract-v2.provenance.json"),
+    // Authoritative oracle identity: pinned revision plus per-case output digests.
+    let contract: Value =
+        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v2.json"))
+            .expect("parse interpolation contract");
+    let provenance: Value = serde_json::from_str(include_str!(
+        "../fixtures/interpolation/contract-v2.provenance.json"
     ))
     .expect("parse interpolation provenance");
     assert_eq!(
         provenance["pinned_commit"].as_str(),
-        Some(selected_revision())
+        Some(HORIZONTAL_ORACLE_REVISION)
     );
-    assert_eq!(
-        provenance["oracle"]["version"].as_str(),
-        Some(reference.version())
-    );
+    assert_eq!(provenance["oracle"]["version"].as_str(), Some("11.2"));
     assert_eq!(
         provenance["linked_flexpart"]["linked_object_set_sha256"].as_str(),
         Some(flexpart_gpu::gpu::HORIZONTAL_ORACLE_EXECUTABLE_SHA256)
@@ -747,13 +725,13 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
         for (index, golden) in golden_queries.iter().enumerate() {
             let oracle_indices = golden["INDICES"].as_array().expect("INDICES");
             let oracle_indices = [
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[0]).expect("ix")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[0]).expect("ix")
                     as usize,
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[1]).expect("jy")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[1]).expect("jy")
                     as usize,
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[2]).expect("ixp")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[2]).expect("ixp")
                     as usize,
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[3]).expect("jyp")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[3]).expect("jyp")
                     as usize,
             ];
             let oracle_weights = golden["WEIGHTS"].as_array().expect("WEIGHTS");
@@ -846,13 +824,13 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
         for (index, golden) in golden_queries.iter().enumerate() {
             let oracle_indices = golden["INDICES"].as_array().expect("INDICES");
             let oracle_indices = [
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[0]).expect("ix")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[0]).expect("ix")
                     as usize,
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[1]).expect("jy")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[1]).expect("jy")
                     as usize,
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[2]).expect("ixp")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[2]).expect("ixp")
                     as usize,
-                flexpart_gpu::reference::met_a::integral_json_u64(&oracle_indices[3]).expect("jyp")
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[3]).expect("jyp")
                     as usize,
             ];
             let oracle_weights = golden["WEIGHTS"].as_array().expect("WEIGHTS");
@@ -934,7 +912,7 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
         );
         assert_eq!(
             row.gpu_evidence.oracle.as_ref().expect("oracle").revision,
-            selected_revision()
+            HORIZONTAL_ORACLE_REVISION
         );
     }
 

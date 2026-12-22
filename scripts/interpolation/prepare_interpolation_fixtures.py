@@ -3,7 +3,7 @@
 
 Writes the FLEXPART direct-oracle input files (`target/interpolation/`), runs the
 pinned oracle binary for each sampling case, parses the versioned output, and packs
-inputs + golden values into `fixtures/interpolation/contract-v1.json` with a
+inputs + golden values into `fixtures/interpolation/contract-v2.json` with a
 provenance sibling.
 
 Usage:
@@ -12,9 +12,9 @@ Usage:
       --output-dir target/interpolation/oracle-output \
       --binary target/interpolation/oracle-build/interpolation-oracle \
       --oracle-checkout <path to pinned FLEXPART checkout> \
-      --reference-manifest reference/flexpart-11.1.json \
+      --reference-manifest reference/flexpart-11.2.json \
       --real-vertical-routine-oracle-output target/ci-gate/vertical-column/real-routine-oracle-output.txt \
-      --out-fixture fixtures/interpolation/contract-v1.json
+      --out-fixture fixtures/interpolation/contract-v2.json
 
 Pass --offline (with pre-generated oracle-output files) to skip re-running the oracle.
 """
@@ -743,15 +743,15 @@ def build_real_data_sample(real_sampling_case: dict) -> dict:
             "extraction_source_sha256": sha256(repo_root / extraction_path),
             "ci_gate_step": "2b",
             "pinned_oracle_evidence": (
-                "target/ci-gate/vertical-column/real-comparison-report.json"
+                "fixtures/interpolation/contract-v2/vertical-column/real-routine-oracle-output.txt"
             ),
             "fixture_provenance_evidence": (
-                "target/ci-gate/vertical-column/real-column-fixture-provenance.json"
+                "fixtures/interpolation/contract-v2/vertical-column/real-column-fixture-provenance.json"
             ),
         },
         "scope": (
             "Checked-in real ERA5/ETEX source column used by #29 and transformed/"
-            "validated by #30 against the pinned FLEXPART 11.1 direct routine oracle. "
+            "validated by #30 against the pinned FLEXPART 11.2 direct routine oracle. "
             "#71 samples the real temperature profile on #30's pinned FLEXPART AGL "
             "geometry through find_z_level_meters/find_vert_vars/vert_interpol. "
             "Provider decoding and vertical-transform ownership remain in #29/#30."
@@ -955,7 +955,7 @@ def main() -> None:
                 "driver_compile_link": build_metadata["driver_compile_link"],
             },
             "fixture_artifact": {
-                "path": "fixtures/interpolation/contract-v1.json",
+                "path": "fixtures/interpolation/contract-v2.json",
                 "hash_kind": "normalized_canonical_json_sha256",
                 "sha256": canonical_json_sha256(args.out_fixture),
             },
@@ -976,7 +976,7 @@ def main() -> None:
                 "sha256": sha256(repo_root / "scripts/vertical/extract_real_etex_column.py"),
             },
             "reference_manifest": {
-                "path": "reference/flexpart-11.1.json",
+                "path": "reference/flexpart-11.2.json",
                 "sha256": sha256(args.reference_manifest),
             },
             "linked_flexpart": {
@@ -1016,7 +1016,7 @@ def main() -> None:
             "real_vertical_source": real_sampling_case["source_oracle"],
             "real_data_samples": real_data_samples,
             "scope": (
-                "The driver links the pristine pinned FLEXPART 11.1 interpolation "
+                "The driver links the pristine pinned FLEXPART 11.2 interpolation "
                 "modules. The geographic case intentionally composes "
                 "point_mod::coordtrafo with the horizontal interpolation primitives "
                 "as an oracle exercise path. Production behavior is crosswalked as "
@@ -1033,7 +1033,7 @@ def main() -> None:
                 "as its vertical geometry/value source. The real #29 ERA5/ETEX "
                 "temperature column is paired with #30's pinned FLEXPART level-height "
                 "output and sampled by the same #71 vertical routines. Golden values "
-                "in contract-v1.json are direct interpolation-oracle outputs."
+                "in contract-v2.json are direct interpolation-oracle outputs."
             ),
         }
         args.out_provenance.parent.mkdir(parents=True, exist_ok=True)

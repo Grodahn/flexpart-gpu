@@ -1,24 +1,18 @@
 #!/usr/bin/env python3
 """Emit and audit the direct #120 surface-flux temporal oracle evidence.
 
-The authoritative values are produced by pinned FLEXPART 11.1 routines in
+The authoritative values are produced by the pinned FLEXPART routines in
 ``surface_flux_temporal_oracle.f90``. This module only writes the declared
-input, decodes raw Fortran output, checks coverage and provenance, and records
-the canonical sign mapping. Its diagnostic recomputations never replace the
+input, decodes raw Fortran output, checks coverage and records the canonical
+sign mapping. Its diagnostic recomputations never replace the
 Fortran values.
 """
 
 import argparse
-import json
 import math
-import os
-import re
 import struct
 from pathlib import Path
 
-from prepare_w_production_oracle import canonical_text_sha256, git, sha256
-
-SCHEMA = {'id': 'flexpart-gpu.surface-flux-temporal-oracle', 'version': 1}
 GRID_NX, GRID_NY = 4, 3
 SNAPSHOT_TIMES_S = [0, 10800, 21600]
 # Reuse the #74/#89 temporal comparison policy; #120 adds no tolerance.
@@ -78,25 +72,6 @@ PAIRS = [
     {'snapshots': (1, 2), 'node_times_s': [10800, 14400, 21600],
      'fractional': [(10800, 0.25, 0.5), (14400, 2.75, 0.125), (21600, 1.625, 1.375)]},
 ]
-
-# Source-level crosswalk owned by the #120 decision (docs/temporal-interpolation.md).
-SOURCE_TRACE = {
-    'flexpart_revision_files': ['src/windfields_mod.f90', 'src/getfields_mod.f90',
-                                'src/interpol_mod.f90', 'src/drydepo_mod.f90'],
-    'flex_extract_files': ['Source/Python/Classes/EcFlexpart.py', 'Source/Python/Mods/disaggregation.py'],
-    'preprocessing': 'flex_extract EcFlexpart.deacc_fluxes (EcFlexpart.py:1123-1143) de-accumulates '
-                     'J/m2 or N m-2 s by /3600/dtime, then disaggregation.dapoly '
-                     '(disaggregation.py:62-103) reconstructs a point value at the central '
-                     'boundary of four intervals and writes it with stepRange 0 at that validity time '
-                     '(EcFlexpart.py:1180-1211); period-edge records are not reconstructions (1193-1250)',
-    'reader': 'readwind_ecmwf stores values unscaled per memory slot (windfields_mod.f90:2351-2386); '
-              'SSR < 0 is clipped to 0; EWSS/NSSS remain locals and form sfcstress (2543-2579); '
-              'missing fluxes trigger the pbl_profile fallback (2583-2609)',
-    'consumer': 'calcpar(memind(n)) consumes values at memtime(n) only (getfields_mod.f90:976-1067); '
-                'derived ustar/wstar/oli (interpol_mod.f90:706-737), hmix (1119-1158) and vdep '
-                '(drydepo_mod.f90:805-814) are interpolated in time',
-    'original_production_temporal_interpolation_of_field': False,
-}
 
 
 def require(condition, message):
@@ -232,128 +207,18 @@ def audit(pairs, rows):
     return records
 
 
-def verify_call_edges(nm_text, call_sites_text, edges):
-    """Prove MAIN__ calls each pinned routine in the linked large-model binary."""
-    symbols = {t[2]: int(t[0], 16) for t in (line.split() for line in nm_text.splitlines()) if len(t) == 3}
-    marker = '<MAIN__>:'
-    start = call_sites_text.find(marker)
-    require(start >= 0, 'call-site evidence lacks MAIN__')
-    body = call_sites_text[start:]
-    base_immediate = re.search(r'movabs \$0x([0-9a-f]+),%r11', body)
-    base_anchor = re.search(r'lea\s+[^#]+# ([0-9a-f]+) <', body)
-    require(base_immediate is not None and base_anchor is not None, 'cannot resolve call base')
-    call_base = int(base_immediate.group(1), 16) + int(base_anchor.group(1), 16)
-    evidence = []
-    for callee in edges:
-        require(callee in symbols, f'nm evidence lacks {callee}')
-        displacement = (symbols[callee] - call_base) % (1 << 64)
-        pattern = rf'movabs \$0x{displacement:x},%rax(?:(?!movabs).){{0,500}}?call\s+\*%rax'
-        require(re.search(pattern, body, re.DOTALL) is not None, f'linked executable lacks MAIN__ -> {callee}')
-        evidence.append({'caller': 'MAIN__', 'callee': callee, 'callee_address': f'0x{symbols[callee]:x}',
-                         'verified_in_linked_executable': True})
-    return evidence
-
-
+# Routines that the linked driver must call.
 CALL_EDGES = ['__interpol_mod_MOD_find_grid_indices', '__interpol_mod_MOD_find_grid_distances',
               '__interpol_mod_MOD_find_time_vars', '__interpol_mod_MOD_hor_interpol_4d',
               '__interpol_mod_MOD_temporal_interpolation']
-RESEARCH_SOURCES = ['scripts/interpolation/surface_flux_temporal_oracle.f90',
-                    'scripts/interpolation/surface_flux_temporal_oracle.sh',
-                    'scripts/interpolation/run_surface_flux_temporal_oracle.py',
-                    'scripts/interpolation/prepare_surface_flux_temporal_oracle.py',
-                    'scripts/oracle_build_cache.py', 'reference/flexpart-11.1.json',
-                    'reference/flex-extract.json']
-FLEXPART_SOURCES = ['src/windfields_mod.f90', 'src/getfields_mod.f90', 'src/interpol_mod.f90',
-                    'src/drydepo_mod.f90', 'src/com_mod.f90', 'src/par_mod.f90', 'src/makefile_gfortran']
-
-
-def report(checkout, flex_extract, run):
-    root = Path(__file__).resolve().parents[2]
-    manifest = json.loads((root / 'reference/flexpart-11.1.json').read_text())
-    extract_manifest = json.loads((root / 'reference/flex-extract.json').read_text())
-    require(git(checkout, 'rev-parse', 'HEAD') == manifest['pinned_commit'], 'wrong pinned revision')
-    require(not git(checkout, 'status', '--porcelain'), 'dirty authoritative checkout')
-    require(git(flex_extract, 'rev-parse', 'HEAD') == extract_manifest['pinned_commit'],
-            'wrong pinned flex_extract revision')
-    require(not git(flex_extract, 'status', '--porcelain'), 'dirty flex_extract checkout')
-    validate_declaration()
-    require((run / 'input.txt').read_text(encoding='utf-8') == input_text(), 'input differs from declaration')
-    pairs, rows = decode_output(run / 'output.txt')
-    records = audit(pairs, rows)
-    edges = verify_call_edges((run / 'build/surface-flux-temporal-oracle.nm').read_text(),
-                              (run / 'build/surface-flux-temporal-oracle.call-sites').read_text(), CALL_EDGES)
-    image_id = os.environ.get('RESEARCH_IMAGE_ID', '')
-    require(re.fullmatch(r'sha256:[0-9a-f]{64}', image_id) is not None, 'missing resolved Docker image identity')
-    for source in FLEXPART_SOURCES:
-        require(canonical_text_sha256(checkout / source) ==
-                canonical_text_sha256(run / 'build/upstream' / Path(source).name),
-                f'linked routine source changed: {source}')
-    linked = (run / 'build/linked-objects.txt').read_text().splitlines()
-    require(linked == sorted(set(linked)) and len(linked) > 3 and 'FLEXPART.o' not in linked,
-            'invalid linked upstream object inventory')
-    artifacts = ['input.txt', 'output.txt', 'full-build.log', 'driver-build-run.log',
-                 'build/surface-flux-temporal-oracle', 'build/surface-flux-temporal-oracle-driver.o',
-                 'build/surface-flux-temporal-oracle.nm', 'build/surface-flux-temporal-oracle.call-sites',
-                 'build/surface-flux-temporal-oracle.link-map', 'build/linked-objects.txt',
-                 'build/compiler-identity.txt']
-    return {
-        'schema': SCHEMA, 'issue': 120,
-        'validation_level': 'direct_pinned_routines_on_field_memory_slots',
-        'comparison_policy': {'owner': 'issue #74/#89 temporal default', 'absolute': ABSOLUTE_TOLERANCE,
-                              'relative': RELATIVE_TOLERANCE,
-                              'formula': 'abs(a-b) <= absolute OR abs(a-b) <= relative*max(abs(a),abs(b))'},
-        'grid': {'nx': GRID_NX, 'ny': GRID_NY, 'storage_order': 'x_fastest'},
-        'snapshot_times_s': SNAPSHOT_TIMES_S,
-        'fields': [{k: v for k, v in f.items() if k != 'values'} | {
-            'flexpart_values_per_snapshot': f['values'],
-            'canonical_values_per_snapshot': [[f['flexpart_to_canonical_factor'] * v for v in s]
-                                              for s in f['values']]} for f in FIELDS],
-        'source_trace': SOURCE_TRACE,
-        'records': records,
-        'provenance': {
-            'pinned_commit': manifest['pinned_commit'], 'checkout_clean': True,
-            'flex_extract_pinned_commit': extract_manifest['pinned_commit'], 'flex_extract_checkout_clean': True,
-            'flex_extract_sources_sha256': {p: canonical_text_sha256(flex_extract / p)
-                                            for p in SOURCE_TRACE['flex_extract_files']},
-            'compiler': (run / 'build/compiler-identity.txt').read_text().strip(),
-            'docker_image_id': image_id, 'build_profile': manifest['execution_profile'],
-            'driver_flags': ['-O0', '-fopenmp', '-mcmodel=large'],
-            'sources_sha256': {s: canonical_text_sha256(checkout / s) for s in FLEXPART_SOURCES},
-            'research_sources_sha256': {p: canonical_text_sha256(root / p) for p in RESEARCH_SOURCES},
-            'linked_objects_sha256': {p: sha256(run / 'build/upstream' / p) for p in linked},
-            'artifacts_sha256': {p: sha256(run / p) for p in artifacts},
-            'verified_call_edges': edges}}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--emit-input', type=Path)
-    parser.add_argument('--checkout', type=Path)
-    parser.add_argument('--flex-extract', type=Path)
-    parser.add_argument('--run', type=Path)
-    parser.add_argument('--expected', type=Path)
+    parser.add_argument('--emit-input', type=Path, required=True)
     args = parser.parse_args()
-    if args.emit_input:
-        validate_declaration()
-        args.emit_input.write_text(input_text(), encoding='utf-8', newline='\n')
-        return
-    require(None not in (args.checkout, args.flex_extract, args.run, args.expected), 'missing audit arguments')
-    result = report(args.checkout, args.flex_extract, args.run)
-    (args.run / 'report.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
-    # Executable hashes belong to each run; raw scientific output and stable
-    # source identities must reproduce the frozen fixture exactly.
-    frozen = args.expected / 'report.json'
-    require(frozen.exists(), 'frozen evidence absent; inspect report and freeze it explicitly')
-    expected = json.loads(frozen.read_text(encoding='utf-8'))
-    for key in ('records', 'fields', 'grid', 'snapshot_times_s', 'source_trace', 'comparison_policy'):
-        require(result[key] == expected[key], f'frozen decoded evidence changed: {key}')
-    for key in ('pinned_commit', 'flex_extract_pinned_commit', 'flex_extract_sources_sha256',
-                'sources_sha256', 'research_sources_sha256'):
-        require(result['provenance'][key] == expected['provenance'][key], f'provenance changed: {key}')
-    require(sha256(args.run / 'output.txt') == sha256(args.expected / 'output.txt'), 'raw output changed')
-    require(sha256(args.run / 'input.txt') == sha256(args.expected / 'input.txt'), 'raw input changed')
-    print(json.dumps({'state': 'PASS', 'records': len(result['records']),
-                      'report': str(args.run / 'report.json')}))
+    validate_declaration()
+    args.emit_input.write_text(input_text(), encoding='utf-8', newline='\n')
 
 
 if __name__ == '__main__':

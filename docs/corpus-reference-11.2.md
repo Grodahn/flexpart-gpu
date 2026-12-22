@@ -1,9 +1,8 @@
 # FLEXPART 11.2 original corpus handoff (#324)
 
 The [versioned handoff](corpus-reference-11.2-v1.json) covers all eleven #324
-families from the [locked #319 inventory](reference-inventory-v1.json).
-It is the original-only input list for #326. The current legacy corpus
-remains explicitly replayable through its existing 11.1 entry.
+families from the #319 inventory; the [current inventory](reference-inventory.json)
+locks their files. It is the original-only input list for paired comparisons.
 
 ## Executed references
 
@@ -62,8 +61,7 @@ or whose owners differ from the inventory blockers.
   draws are interleaved with the turbulence `ran3` draws
   (`advance_mod.f90:160`). The #323 qualification and the #335 admissions
   cover only instantaneous, zero-extent point releases, so this profile
-  has unqualified RNG. Also, `scripts/run-etex.sh` resolves only
-  `reference/flexpart-11.1.json`. #362 owns the seed-instrument
+  has unqualified RNG. #362 owns the seed-instrument
   admission (qualify or reject). #363 owns the version-aware original-only
   runner and the `ETEX-MINI-013-FP112` successor. The inventory
   classifies the family as REQUIRES_CONTRACT, so #363 can register a
@@ -83,17 +81,17 @@ The independent ETEX observation data and analytical synthetic GRIB profile
 remain unchanged. M1 belongs to #320, REPEAT-009 to #323, and the legacy
 unexecuted large workloads to #116.
 
-## Handoff to #326
+## Handoff
 
 The `completion` block of the [handoff](corpus-reference-11.2-v1.json) is
-the finite #326 input list. The checker requires it to match the family
+finite. The checker requires it to match the family
 states exactly.
 
-| State | Families | #326 treatment |
+| State | Families | Treatment |
 | --- | --- | --- |
 | GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
 | UNCHANGED | CORPUS-SYNTH-GRIB, ETEX-OBS | Keep the existing analytical/independent references |
-| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363), CORPUS-RESTART-010 (#364) | Record as BLOCKED with these owners; never PASS |
+| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363, #392), CORPUS-RESTART-010 (#364) | Record as BLOCKED with these owners; never PASS |
 
 The outside-scope rows (M1 #320, REPEAT-009 #323, DECAY-011/CONV-012,
 #116 workloads) are listed with their owners. Benchmark timing is
@@ -102,28 +100,18 @@ paired verdict, threshold or input-equivalence result.
 
 ## Reproduction and integrity
 
-Run from the repository root with the shared data root set and the qualified
-#318 cache available. Use a fresh output directory for each invocation.
+Run from the repository root with the shared data root set:
 
 ```bash
-bash scripts/run-corpus.sh oracle ADV-ANA-001-FP112 --reference target
-python scripts/corpus/prove_forward_release_mass.py --qualified-run PATH_TO_NEW_CORPUS_RUN --output-dir target/forward-mass-11.2
-python scripts/benchmark_early.py --oracle-only-target --output /absolute/path/to/new-benchmark-run
+bash scripts/run-corpus.sh oracle ADV-ANA-001-FP112
 python scripts/check_corpus_reference_11_2.py --shared-root "$FLEXPART_DATA_ROOT"
 python scripts/test_check_corpus_reference_11_2.py
 python scripts/reference_inventory.py
 ```
 
-The mass proof uses the existing netCDF4 Python dependency. The integrity
+The integrity
 check includes the shared original options, weather, native/decode hashes,
 receipt identities and finite case coverage, with missing or wrong revision,
 missing metadata and stale or missing native/decoded output rejected.
 A successful integrity check establishes the retained reference set only;
 the historical threshold contracts and future paired verdicts are untouched.
-
-Local verification retained under `target/issue-324/` includes the
-reference/benchmark/provenance tests, Cargo formatting, Clippy, 124 case
-unit tests and the public case serialization contract. The legacy fixture
-generator suite exhibits the same ten failed assertions and two errors on
-the unchanged #318 baseline and the final branch. The explicit new successor
-passes its schema check. Full GPU/candidate comparison runs are outside #324.

@@ -31,8 +31,7 @@ class RunnerTests(unittest.TestCase):
     def test_every_domain_profile_has_explicit_commands(self):
         expected = {
             "meteorology-resident": (["resident"], ["resident", "resident-corners"]),
-            "transport-advection": (["advection"], ["advection", "paired-target"]),
-            "transport-advection-historical": (["paired"], ["paired"]),
+            "transport-advection": (["advection"], ["advection", "paired"]),
             "simulation": (["preflight", "order"], ["preflight", "forward", "forward-validation", "backward"]),
             "validation-provenance": (["wrapper"], ["wrapper", "input-audit", "manifest", "provenance", "case", "case-facade"]),
         }
@@ -65,12 +64,11 @@ class RunnerTests(unittest.TestCase):
             "backward": "cargo test --test backward_timeloop -- --nocapture --test-threads=1",
             "wrapper": "PYTHON scripts/test_agent_validation.py",
             "input-audit": "PYTHON scripts/corpus/test_audit_corpus_inputs.py",
-            "manifest": "PYTHON scripts/corpus/test_write_corpus_manifest_v1.py",
+            "manifest": "PYTHON scripts/test_write_oracle_run_manifest_v1.py",
             "provenance": "PYTHON scripts/provenance/test_run_provenance.py",
             "case": "cargo test --lib validation::case:: -- --nocapture --test-threads=1",
             "case-facade": "cargo test --test validation_case_contract -- --nocapture --test-threads=1",
-            "paired-target": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --output-dir {run}/paired-target",
-            "paired": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference historical --output-dir {run}/paired",
+            "paired": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --output-dir {run}/paired",
         }
         for domain, profiles in runner.selections().items():
             for level, stages in profiles.items():
@@ -229,93 +227,9 @@ class RunnerTests(unittest.TestCase):
             source.write_text("{}")
             self.assertNotEqual(retained.read_bytes(), source.read_bytes())
 
-    def paired_fixture(self, dirty=False):
-        provenance = runner.provenance
-        paired = self.run / "paired"
-        paired.mkdir(exist_ok=True)
-        (self.run / "reference").mkdir(exist_ok=True)
-        pin, revision = "b" * 40, "a" * 40
-        (self.run / "reference/flexpart-11.1.json").write_text(json.dumps({"pinned_commit": pin}))
-        case_path = paired / "ADV-ANA-001.json"
-        case_path.write_text('{"schema_version":2,"case_id":"ADV-ANA-001"}')
-        seed = paired / "seed_000.json"
-        seed.write_text('{"seed_index":0}')
-        header = paired / "header"
-        header.write_bytes(b"oracle-output")
-        report_path = paired / "comparison-report.json"
-        report = {"status": "DIAGNOSTIC_NO_PARITY_VERDICT", "cases": {"ADV-ANA-001": {
-            "status": "implemented", "seeds": [{"seed_index": 0}],
-            "candidate_files": {str(seed): provenance.digest(seed)},
-            "oracle_files": {str(header): provenance.digest(header)},
-            "oracle_budget": {"status": "closed"}}}}
-        report_path.write_text(json.dumps(report))
-        case = provenance.case_manifest_identity(case_path)
-        build = provenance.candidate_build_identity(revision, "c" * 64)
-        common = {"case": case, "realization": {}, "candidate_revision": revision,
-            "candidate_build": build, "candidate_executable_sha256": "c" * 64,
-            "oracle_kind": provenance.ORACLE_PRISTINE, "oracle_revision": pin,
-            "oracle_executable_sha256": "d" * 64,
-            "oracle_profile": {"id": provenance.ORACLE_PROFILE_ID, "version": 1},
-            "inputs_sha256": {report_path.name: provenance.digest(report_path), case_path.name: provenance.digest(case_path)}}
-        executions = [
-            provenance.build_execution_record(role="candidate", runtime_adapter="fixture-adapter",
-                outputs_sha256={seed.name: provenance.digest(seed)}, **common),
-            provenance.build_execution_record(role="oracle", cpu_runtime="flexpart-11.1-single-thread",
-                outputs_sha256={header.name: provenance.digest(header)}, **common),
-        ]
-        manifest = provenance.create_run_manifest(cases=[case],
-            candidate={"revision": revision, "worktree_dirty": dirty, "executable_sha256": "c" * 64, "build": build},
-            oracle={"kind": provenance.ORACLE_PRISTINE, "pinned_commit": pin, "worktree_dirty": False,
-                "executable_sha256": "d" * 64, "execution_profile": common["oracle_profile"]},
-            runtime={"adapter": "fixture-adapter", "cpu_runtime": "flexpart-11.1-single-thread"},
-            executions=executions, base=str(paired))
-        manifest_path = paired / "run-manifest.json"
-        manifest_path.write_text(json.dumps(manifest))
-        summary = {"schema": "flexpart-gpu.agent-validation-summary.v1", "state": "PASS", "check": "comparison", "case_id": "ADV-ANA-001",
-            "candidate": {"revision": revision}, "oracle": {"pinned_commit": pin}, "scientific_verdict": report["status"],
-            "stages": [{"stage": name, "exit_code": 0} for name in ("candidate", "oracle", "input-audit", "comparison", "manifest")],
-            "summary": str(paired / "summary.json"), "evidence": [str(report_path), str(manifest_path)]}
-        (paired / "summary.json").write_text(json.dumps(summary))
-        return summary, report, manifest
-
-    def test_paired_success_consumes_existing_verdict_and_identity(self):
-        with mock.patch.object(runner, "REPO", self.run):
-            summary, _report, _manifest = self.paired_fixture()
-            paired = self.run / "paired"
-            result = self.execute(kind="paired")
-            self.assertEqual(result["state"], "PASS")
-            self.assertEqual(result["scientific_verdict"], summary["scientific_verdict"])
-            self.assertEqual(result["stages"][0]["evidence"]["provenance_state"], "VERIFIED")
-            for field, value in (("stages", []), ("evidence", []), ("oracle", {"pinned_commit": "wrong"}), ("scientific_verdict", "PARITY")):
-                (paired / "summary.json").write_text(json.dumps(dict(summary, **{field: value})))
-                self.assertEqual(self.execute(kind="paired")["state"], "ERROR")
-            (paired / "summary.json").write_text("{")
-            self.assertEqual(self.execute(code=37, kind="paired")["exit_code"], 37)
-
-    def test_paired_rejects_nonempty_malformed_reports_and_manifests(self):
-        with mock.patch.object(runner, "REPO", self.run):
-            for filename in ("comparison-report.json", "run-manifest.json"):
-                self.paired_fixture()
-                (self.run / "paired" / filename).write_text('{"existing":"evidence"}')
-                with self.subTest(filename=filename):
-                    self.assertEqual(self.execute(kind="paired")["state"], "ERROR")
-            self.paired_fixture()
-            (self.run / "paired/header").write_bytes(b"substituted oracle output")
-            self.assertEqual(self.execute(kind="paired")["state"], "ERROR")
-            self.paired_fixture()
-            (self.run / "paired/seed_000.json").unlink()
-            self.assertEqual(self.execute(kind="paired")["state"], "ERROR")
-
-    def test_paired_keeps_dirty_checkout_attribution_explicitly_partial(self):
-        with mock.patch.object(runner, "REPO", self.run):
-            self.paired_fixture(dirty=True)
-            result = self.execute(kind="paired")
-            self.assertEqual(result["state"], "PASS")
-            self.assertEqual(result["stages"][0]["evidence"]["provenance_state"], "PARTIAL")
-
-    def paired_target_fixture(self):
+    def paired_fixture(self):
         """Bind a synthetic candidate seed to the retained 11.2 original without a GPU."""
-        paired = self.run / "paired-target"
+        paired = self.run / "paired"
         shutil.rmtree(paired, ignore_errors=True)
         case_id, revision = "ADV-ANA-001-FP112", "a" * 40
         retained_original.stage(runner.REPO, case_id, paired / "oracle")
@@ -335,42 +249,41 @@ class RunnerTests(unittest.TestCase):
                 paired / "candidate", seed, [equivalence, report])
         (paired / "run-manifest.json").write_text(json.dumps(manifest))
         summary = {"schema": "flexpart-gpu.agent-validation-summary.v1", "state": "PASS", "check": "comparison",
-            "reference": "target", "predecessor_case_id": "ADV-ANA-001", "case_id": case_id,
+            "predecessor_case_id": "ADV-ANA-001", "case_id": case_id,
             "candidate": {"revision": revision}, "oracle": {"pinned_commit": manifest["oracle"]["pinned_commit"]},
             "scientific_verdict": "DIAGNOSTIC_NO_PARITY_VERDICT",
-            "evaluation": runner.agent_validation.target_evaluation(paired, case_id),
+            "evaluation": runner.agent_validation.paired_evaluation(paired, case_id),
             "stages": [{"stage": name, "exit_code": 0} for name, _ in
-                runner.agent_validation.target_commands_for(case_id, report)],
+                runner.agent_validation.comparison_commands_for(case_id, report)],
             "summary": str(paired / "summary.json"), "evidence": [str(report)]}
         (paired / "summary.json").write_text(json.dumps(summary))
         return paired, summary
 
-    def test_paired_target_accepts_only_the_bound_11_2_pair(self):
-        paired, summary = self.paired_target_fixture()
-        result = self.execute(kind="paired-target")
+    def test_paired_accepts_only_the_bound_11_2_pair(self):
+        paired, summary = self.paired_fixture()
+        result = self.execute(kind="paired")
         self.assertEqual(result["state"], "PASS", result["stages"][0])
         self.assertEqual(result["stages"][0]["evidence"]["provenance_state"], "VERIFIED")
-        historical = json.loads((runner.REPO / "reference/flexpart-11.1.json").read_text())["pinned_commit"]
-        for field, value in (("reference", "historical"), ("case_id", "ADV-ANA-001"),
-                ("oracle", {"pinned_commit": historical}), ("scientific_verdict", "PARITY"),
+        for field, value in (("predecessor_case_id", "WIND-UNI-002"), ("case_id", "ADV-ANA-001"),
+                ("oracle", {"pinned_commit": "b" * 40}), ("scientific_verdict", "PARITY"),
                 ("stages", summary["stages"][:-1]), ("evaluation", {"paired_scoring": "ELIGIBLE"})):
             with self.subTest(field=field):
                 (paired / "summary.json").write_text(json.dumps(dict(summary, **{field: value})))
-                self.assertEqual(self.execute(kind="paired-target")["state"], "ERROR")
+                self.assertEqual(self.execute(kind="paired")["state"], "ERROR")
 
-    def test_paired_target_rejects_substituted_artifacts(self):
+    def test_paired_rejects_substituted_artifacts(self):
         case_id = "ADV-ANA-001-FP112"
         for relative in (f"oracle/{case_id}/raw/header", f"candidate/{case_id}/seed_000.json",
                 "comparison-report.json", "input-equivalence.json", "run-manifest.json"):
             with self.subTest(relative=relative):
-                paired, _summary = self.paired_target_fixture()
+                paired, _summary = self.paired_fixture()
                 with (paired / relative).open("ab") as stream:
                     stream.write(b" ")
                 if relative == "run-manifest.json":
                     manifest = json.loads((paired / relative).read_bytes())
                     manifest["oracle"]["pinned_commit"] = "b" * 40
                     (paired / relative).write_text(json.dumps(manifest))
-                self.assertEqual(self.execute(kind="paired-target")["state"], "ERROR")
+                self.assertEqual(self.execute(kind="paired")["state"], "ERROR")
 
     def test_forward_profiles_override_inherited_validation_mode(self):
         stages = runner.selections()["simulation"]["domain"][1:3]
@@ -415,9 +328,8 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(emitted["terminal_bytes"], len(output.getvalue().encode()))
 
     def test_paired_delegation_and_malformed_evidence(self):
-        stage = runner.selections()["transport-advection-historical"]["domain"][0]
+        stage = runner.selections()["transport-advection"]["domain"][1]
         self.assertEqual(stage.command[1:6], ("scripts/agent_validation.py", "--check", "comparison", "--case", "ADV-ANA-001"))
-        self.assertEqual(stage.command[6:8], ("--reference", "historical"))
         self.assertIn(self.execute(kind="paired")["state"], ("ERROR", "BLOCKED"))
         path = self.run / "paired/summary.json"
         path.parent.mkdir()

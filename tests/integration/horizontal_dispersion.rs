@@ -2,8 +2,7 @@
 //!
 //! These tests check a standalone horizontal update against discrete
 //! Ornstein-Uhlenbeck theory. They do not exercise the fused production
-//! trajectory or establish parity with FLEXPART 11.1. See the status and
-//! remaining validation work in docs/validation-report.md.
+//! trajectory or establish parity with FLEXPART.
 
 use flexpart_gpu::gpu::{
     advect_particles_gpu_with_sampling, update_particles_turbulence_langevin_gpu,

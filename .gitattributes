@@ -105,6 +105,7 @@ docs/regression-326/** text eol=lf
 docs/regression-326/evidence-*/** -text !eol whitespace=cr-at-eol
 # #360 matrix, probe receipt and the files they hash.
 docs/environment-impact-360/** text eol=lf
+docs/environment-qualification-361/** text eol=lf
 
 # #333 binds the object lists of the independent interior-W 11.2 builds in
 # their #53 run manifests.

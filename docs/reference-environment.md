@@ -373,8 +373,15 @@ execution evidence, not candidate parity.
 
 No admitted 11.2 reference changes under this environment and no fixture needs
 regeneration before the cutover. The [report](environment-impact-360/README.md)
-gives the evidence, the open admissions (#413, #414), the M1 and MET-C recipes
-that run without a Jammy image (#415) and the handoff to #361. The default environment is unchanged.
+gives the evidence, the #413 admission and the M1 and MET-C recipes that run
+without a Jammy image (#415).
+
+### Qualification for the cutover (#361)
+
+`resolute-eccodes-2.34.1` is qualified with restrictions as the reference
+environment for #327. The [record](environment-qualification-361/README.md) lists
+the admitted input classes, the open obligations and what #327 has to do. The
+default environment is unchanged until #327.
 
 ### flex_extract 7.1.2 producer (#359)
 

@@ -1,0 +1,414 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.environment-qualification",
+    "version": 1
+  },
+  "issue": 361,
+  "parent": 354,
+  "handoff_issue": 327,
+  "decided_on": "2026-12-22",
+  "decision": "QUALIFIED_WITH_RESTRICTIONS",
+  "decision_basis": "Maintainer direction in #354 and #361. The decision admits the environment as the 11.2 reference toolchain for the classes below. It changes no default and accepts no candidate result.",
+  "environment": {
+    "id": "resolute-eccodes-2.34.1",
+    "flexpart": {
+      "version": "11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "flex_extract": {
+      "version": "7.1.2",
+      "commit": "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
+    },
+    "execution_profile": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+    "images": {
+      "fortran": {
+        "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+        "config_id": "sha256:f8728bfb3e2c19c15f0ce34307f477eccfe1d61e81be89523d624a73a4d18634"
+      },
+      "flex_extract": {
+        "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc",
+        "config_id": "sha256:5340e82ef83c15408212f3bae6512d41483c80ddcbe7f6db4eceaae534a7e086"
+      }
+    },
+    "pristine_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+    "seed_instrument_executable_sha256": "b3f64c303ae4efe8af4ff1039cd72dbe154dcf3f88c953a29c007169c98cfc79"
+  },
+  "receipts": {
+    "environment_manifest": {
+      "path": "reference/environments/resolute-eccodes-2.34.1.json",
+      "sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98"
+    },
+    "image_lock": {
+      "path": "docker/oracle-ci-images.resolute-eccodes-2.34.1.json",
+      "sha256": "1e96c7a1f32bc770ff73479342c00998297f681847d4c822d88ae7edd31577ef"
+    },
+    "reference_pin": {
+      "path": "reference/flexpart-11.2.json",
+      "sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2"
+    },
+    "impact_matrix": {
+      "path": "docs/environment-impact-360/matrix.json",
+      "sha256": "5cf379d16b4c0f85c0b6702bc67b5f7b72e5583503404b7130fa87e347957b06"
+    },
+    "impact_probes": {
+      "path": "docs/environment-impact-360/probes.json",
+      "sha256": "48f74cc31d6f46f20033cd2f586027a9acd88dca0248f928e2f18c07382fdd63"
+    },
+    "recipes_415": {
+      "path": "docs/environment-impact-360/recipes-415.json",
+      "sha256": "ce7901043b20e923ec902a25502abdd0669e9cfd79c50d8bef0a148a939a4ad4"
+    },
+    "grib2_matrix_357": {
+      "path": "fixtures/accumulation/grib2-compatibility-matrix-v1.json",
+      "sha256": "a047abca204b9137aa85ba6e6ae75f8c5e5510c804ccc9ea6e1f4a0bba47c8ee"
+    },
+    "build_358": {
+      "path": "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json",
+      "sha256": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809"
+    },
+    "routes_359": {
+      "path": "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/routes.json",
+      "sha256": "7d46ee61221826e455a85cb002d98987a43f60dcb33f182e803a558cc12e5afd"
+    },
+    "seed_admission_413": {
+      "path": "docs/corpus-stochastic-environment-admission-11.2-v1.json",
+      "sha256": "e6bc292a744eb4eb2f3b1687506d75fdca0a59d119a26c84640285e9dee60d0a"
+    },
+    "seed_runs_413": {
+      "path": "fixtures/corpus/proofs/corpus-environment-413-v1/report.json",
+      "sha256": "3f4fd1227418650d0eb3a821d068c7d869549d9437493a3ac4f99bbb1560971f"
+    },
+    "regression_326": {
+      "path": "docs/regression-326/consolidation.json",
+      "sha256": "152f89d2bdc1cf848f04e01c9fcda0aeac26e1fecbacc870f3cc45c492ebe95c"
+    },
+    "ci_comparison_414": {
+      "path": "docs/environment-qualification-361/ci-comparison.json",
+      "sha256": "1541fcc50f7b70fd5fd9c02a8abf194d0674336ca9a52a5efb5dcf0f909cf8a1"
+    }
+  },
+  "successor_coverage": {
+    "families": 113,
+    "active": 66,
+    "not_active": 47,
+    "decisions": {
+      "BLOCKED": 2,
+      "INDEPENDENT_UNCHANGED": 17,
+      "REGENERATE": 1,
+      "REQUIRES_CONTRACT": 1,
+      "VERIFIED_UNCHANGED": 45
+    },
+    "not_admitted": [
+      {
+        "family": "BENCH-EARLY-V2-FP112",
+        "decision": "REGENERATE",
+        "owner_issue": 199,
+        "effect": "Native output is unchanged. The published wall times stay Jammy measurements."
+      },
+      {
+        "family": "CORPUS-ETEX-MINI-013",
+        "decision": "REQUIRES_CONTRACT",
+        "owner_issue": 392,
+        "related_issues": [
+          362,
+          363
+        ],
+        "effect": "No 11.2 original exists."
+      },
+      {
+        "family": "CORPUS-RESTART-010",
+        "decision": "BLOCKED",
+        "owner_issue": 364,
+        "effect": "No 11.2 original exists."
+      },
+      {
+        "family": "MET-RRINT-212",
+        "decision": "BLOCKED",
+        "owner_issue": 212,
+        "effect": "The reader stops on RRINT 1 input (numpf=3)."
+      }
+    ]
+  },
+  "regression_handoff": {
+    "mode": "REUSED",
+    "new_candidate_runs": 0,
+    "reason": "No original byte that a candidate comparison consumes changed, and the candidate is the same source as at the consolidation.",
+    "consolidated_at": "f3c54523622a2e463b22cda0935cbfdd3aad4b37",
+    "qualified_at": "0b2ad3408a22c201920146599972b992fbf509f3",
+    "identical_git_objects": {
+      "src": "485a4a6c64e346bc89df0091105430bd71acf618",
+      "benches": "3222b036eaeca6e87bd72ce59dec1174dac9c176",
+      "Cargo.toml": "ccddebe9db146857a0f1b9a854da193db3c50a59",
+      "Cargo.lock": "8dafe1ea14e65e89cb798a4227576a44111e1b96",
+      "fixtures/etex": "c8e92efff20b7fe0d2629f1cff3ca7e1da180fe6"
+    },
+    "scientific_status": "NONPASSING",
+    "verdicts": {
+      "BLOCKED": 99,
+      "FAIL": 8,
+      "OUT_OF_SCOPE": 17,
+      "PASS": 394
+    },
+    "migration_regressions": 0,
+    "later_consumer_changes": [
+      {
+        "consumers": [
+          "scripts/test_oracle_run_manifest.py"
+        ],
+        "changed_by": [
+          326,
+          357,
+          359,
+          360,
+          361,
+          413,
+          415
+        ],
+        "effect": "Discovery of the new offline tests and the #413 admission controls.",
+        "checks": [
+          "scripts/test_oracle_run_manifest.py"
+        ]
+      },
+      {
+        "consumers": [
+          "scripts/run-corpus.sh",
+          "scripts/write_oracle_run_manifest.py"
+        ],
+        "changed_by": [
+          413
+        ],
+        "effect": "Original runner and receipts only.",
+        "checks": [
+          "scripts/test_oracle_run_manifest.py",
+          "scripts/test_run_corpus_shell.sh"
+        ]
+      },
+      {
+        "consumers": [
+          "scripts/corpus/m1_reference_11_2.py",
+          "scripts/corpus/m1_reference_11_2_original.sh"
+        ],
+        "changed_by": [
+          415
+        ],
+        "effect": "Original recipe only.",
+        "checks": [
+          "scripts/corpus/test_m1_reference_11_2.py",
+          "scripts/modern_recipe_receipt.py"
+        ]
+      },
+      {
+        "consumers": [
+          "scripts/precipitation/regenerate_met_c_11_2.sh",
+          "scripts/precipitation/check_met_c_11_2.py"
+        ],
+        "changed_by": [
+          415
+        ],
+        "effect": "Original recipe and its frozen-script check only.",
+        "checks": [
+          "scripts/precipitation/test_met_c_11_2.py",
+          "scripts/modern_recipe_receipt.py"
+        ]
+      },
+      {
+        "consumers": [
+          "tests/meteorology_contract.rs"
+        ],
+        "changed_by": [
+          359
+        ],
+        "effect": "Line-ending rule for the new proof directory.",
+        "checks": [
+          "tests/meteorology_contract.rs"
+        ]
+      }
+    ],
+    "owner_updates": [
+      {
+        "package": 372,
+        "family": "MET-CP-211-V2",
+        "consumer": "tests/grib2_cp_units.rs",
+        "check": "unresolved-classes",
+        "verdict": "BLOCKED",
+        "recorded_owner": 357,
+        "owner_issue": 32,
+        "reason": "#357 is closed. The classes it did not decide stay rejected; #32 owns the fail-closed ingestion and any later admission request."
+      }
+    ]
+  },
+  "input_classes": {
+    "rule": "Exact producer and reader identity. A missing, unknown or mixed identity is rejected. No conversion makes a rejected class admissible.",
+    "related_issues": [
+      32,
+      346
+    ],
+    "accepted": [
+      {
+        "id": "fe712-grib1",
+        "producer_eccodes": "2.24.2",
+        "reader_eccodes": "2.34.1",
+        "receipt": "grib2_matrix_357",
+        "limit": "The #211 classes. #359 reproduces the #202/#207 and #266 prepared GRIB1 files byte for byte in the modern producer."
+      },
+      {
+        "id": "fe712-grib2-eccodes-2.34.1",
+        "producer_eccodes": "2.34.1",
+        "reader_eccodes": "2.34.1",
+        "receipt": "grib2_matrix_357",
+        "limit": "LSP, CP, SD and TCC of class od."
+      },
+      {
+        "id": "fe712-grib2-eccodes-2.34.1-ea-rrint0",
+        "producer_eccodes": "2.34.1",
+        "reader_eccodes": "2.34.1",
+        "receipt": "impact_probes",
+        "limit": "The 21 observed fields of eight analyses on 6x6 points. Cloud water is not verified. Parts of the input are controlled values (#359)."
+      }
+    ],
+    "rejected": [
+      {
+        "id": "fe712-grib2-eccodes-2.24.2",
+        "status": "REJECTED",
+        "owner_issue": 32,
+        "reason": "The file holds CP 1000 times too large, for either reader (#346)."
+      },
+      {
+        "id": "fe712-grib2-eccodes-2.34.1-reader-2.24.2",
+        "status": "REJECTED",
+        "owner_issue": 32,
+        "reason": "Mixed pair. The Jammy reader stops."
+      },
+      {
+        "id": "fe712-grib2-rrint1-numpf3",
+        "status": "BLOCKED",
+        "owner_issue": 212,
+        "reason": "The reader stops: set numpf=3."
+      },
+      {
+        "id": "fe712-grib2-eccodes-2.25-to-2.30",
+        "status": "UNRESOLVED",
+        "owner_issue": 32,
+        "reason": "Not executed."
+      },
+      {
+        "id": "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31",
+        "status": "UNRESOLVED",
+        "owner_issue": 32,
+        "reason": "Only the exact pair 2.34.1/2.34.1 is executed."
+      },
+      {
+        "id": "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2",
+        "status": "UNRESOLVED",
+        "owner_issue": 32,
+        "reason": "The Jammy reader stops (#334)."
+      },
+      {
+        "id": "non-flex-extract-grib2",
+        "status": "UNRESOLVED",
+        "owner_issue": 32,
+        "reason": "No original producer. Re-encoding with grib_filter 2.34.1 fails the upstream regression."
+      }
+    ]
+  },
+  "ci": {
+    "workflow": ".github/workflows/modern-oracle.yml",
+    "execution": {
+      "run_id": 51114602074,
+      "url": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51114602074",
+      "head": "fabffc076676eaebdbc64fe25a91ce0ed3b571ba",
+      "conclusion": "success",
+      "artifact_sha256": "872814aa3ed3c0c0b79771a8a0c6f5d4727dafd6578c333797229454ae8c8e1b",
+      "event": "pull_request",
+      "git_tree": "e82cb9de4545dc487fd4eaea314025545b1add42",
+      "git_tree_of": "0b2ad3408a22c201920146599972b992fbf509f3",
+      "comparison": "ci_comparison_414",
+      "artifact_expires_on": "2027-03-22"
+    },
+    "negative_controls": [
+      {
+        "run_id": 51107126234,
+        "url": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51107126234",
+        "head": "4e5c34e59b5462a7dc505bd87783f391843d7f8b",
+        "conclusion": "failure",
+        "artifact_sha256": "04bb1f2a80083826716aed2ef0b3e63523df7c1b7db6424f1abf53a30906b7ce",
+        "event": "workflow_dispatch",
+        "control": "unknown-digest",
+        "rejected_by": "docker pull of the unknown digest"
+      },
+      {
+        "run_id": 51107134177,
+        "url": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51107134177",
+        "head": "4e5c34e59b5462a7dc505bd87783f391843d7f8b",
+        "conclusion": "failure",
+        "artifact_sha256": "bc742845245d9f17e22f78b144c730f88d4b67c8386c0d26c1290f55860cdffd",
+        "event": "workflow_dispatch",
+        "control": "foreign-image",
+        "rejected_by": "pulled Oracle image identity mismatch for fortran"
+      }
+    ],
+    "executed_on_github_actions": [
+      "identity of both images",
+      "pristine 11.2 build",
+      "ADV-ANA-001",
+      "flex_extract darain route"
+    ],
+    "executed_on_the_workstation_only": [
+      "seed instrument and -FP112 cases (#413)",
+      "M1 and MET-C recipes (#415)",
+      "corpus, routine and EA reader probes (#360)",
+      "GRIB2 matrix (#357)",
+      "calc_etadot and prepare_flexpart routes (#359)"
+    ]
+  },
+  "selector_controls": {
+    "mixed_environment": [
+      [
+        "scripts/test_oracle_environment.py",
+        "test_run_receipts_cannot_cross_environments"
+      ],
+      [
+        "scripts/test_oracle_environment.py",
+        "test_mixed_or_second_eccodes_rejects"
+      ],
+      [
+        "scripts/test_oracle_run_manifest.py",
+        "test_seed_instrument_environment_admission_rejects_cross_profile_builds"
+      ]
+    ],
+    "wrong_definitions": [
+      [
+        "scripts/test_oracle_environment.py",
+        "test_mixed_definitions_image_or_stale_build_reject"
+      ]
+    ],
+    "missing_artifacts": [
+      [
+        "scripts/test_oracle_environment.py",
+        "test_missing_or_substituted_native_output_rejects"
+      ],
+      [
+        "scripts/test_oracle_reference.py",
+        "test_missing_pin_does_not_fall_back"
+      ]
+    ]
+  },
+  "cutover": {
+    "owner_issue": 327,
+    "required": [
+      "Select 11.2 with this environment as the default in the reference selector and in run-corpus, the CI gates, the workflows and the cache configuration.",
+      "Resolve the rows assigned to #327 in the #326 consolidation (17 BLOCKED, 9 OUT_OF_SCOPE).",
+      "Leave the environment manifest unchanged. The #413 admission, the build and every run receipt bind its hash, so the default belongs in the selector.",
+      "Decide which modern checks gate every pull request. modern-oracle.yml runs only for listed paths and on manual dispatch."
+    ],
+    "after_activation": "Remove 11.1 and Jammy from the active project in a separate cleanup. No permanent compatibility and no archive. Compact provenance that active 11.2 evidence reads stays."
+  },
+  "scientific_statement": {
+    "parity_claimed": false,
+    "m1_accepted": false,
+    "tolerances_changed": false,
+    "default_reference_changed": false,
+    "flexpart_executed_here": false,
+    "gpu_executed_here": false
+  }
+}

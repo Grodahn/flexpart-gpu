@@ -2326,7 +2326,9 @@
       "paths": [
         ".github/workflows/"
       ],
-      "families": []
+      "families": [],
+      "status": "COMPLETED",
+      "pull_request": 417
     },
     {
       "issue": 415,
@@ -2338,7 +2340,9 @@
         "scripts/corpus/m1_reference_11_2_observer_resolute.Dockerfile",
         "scripts/precipitation/regenerate_met_c_11_2.sh"
       ],
-      "families": []
+      "families": [],
+      "status": "COMPLETED",
+      "pull_request": 419
     }
   ],
   "scientific_statement": {

@@ -270,6 +270,8 @@ def check_not_active(root, matrix, inventory):
 def check_follow_ups(matrix):
     issues = {item["issue"]: item for item in matrix["follow_ups"]}
     require(len(issues) == len(matrix["follow_ups"]), "duplicate follow-up")
+    require(all(item["status"] == "OPEN" or (item["status"] == "COMPLETED" and item["pull_request"])
+                for item in issues.values()), "follow-up is neither open nor completed by a pull request")
     linked = defaultdict(list)
     for entry in matrix["families"]:
         if "follow_up" in entry:

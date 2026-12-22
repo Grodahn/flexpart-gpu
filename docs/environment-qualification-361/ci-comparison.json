@@ -1,0 +1,51 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.modern-oracle-ci-comparison",
+    "version": 1
+  },
+  "environment": "resolute-eccodes-2.34.1",
+  "status": "EQUAL",
+  "claim": "original build and execution on this machine; no candidate parity",
+  "build": {
+    "expected_products": 87,
+    "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+    "differences": []
+  },
+  "execution": {
+    "native_sha256": {
+      "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+      "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+      "grid_conc_20240101003000_001": "9fc3d9a24ed81635cc067dd7de9d7aab87d6597cce7db75c6a6fbc30b2e597e9",
+      "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+      "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+      "header_txt_releases": "00afe8e0d6e5f2265d05122911359bb3698cdea60e5083862d46dfc5d1e8f0f2",
+      "grid_conc_20240101010000_001": "3c7c5632e05398c14dedf5e0e6d6f25d8dfedc35b5a842f8bc964f34966fe2c5",
+      "RELEASES.namelist": "1403838536b3ad7197481faca76bd6adcd8a19e615deb2c6da6807d96d0daba1",
+      "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+      "header": "1a8a2052a3fa21eb78766d8b9e886cfc5748d99150e6b567cda139239f1a5a32",
+      "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+      "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020"
+    },
+    "netcdf_sha256_not_compared": {
+      "partoutput_20240101000000_init.nc": "8ef80f2034ce4a7c8e9ea407882e1863ae1961475c415f142d54e050ed24e6e6",
+      "totals.nc": "1bbcf060a9d0354c4e029f65f05017308d59fa5b8a04207e676d27d3bb59f9ce"
+    },
+    "differences": []
+  },
+  "receipts": {
+    "verified": {
+      "environment": "resolute-eccodes-2.34.1",
+      "status": "ORIGINAL_ONLY_EVIDENCE_VERIFIED",
+      "image": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+      "build_cache_key": "51ca38e4181221788ea7eca38f8827d82de19defc1b13c99fb8f8f04070d70c0",
+      "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+      "run_id": "3bc7574aefb108533759070a14c2ce96e65242820c3acc3ae4761e5c71077dad"
+    },
+    "differences": []
+  },
+  "flex_extract": {
+    "darain_calls": 26,
+    "rrint1_trace_sha256_not_compared": "ba84969cc7b04ef3f51afd251ee69269d73b451d8401e5d9f5f43533c363c45a",
+    "differences": []
+  }
+}

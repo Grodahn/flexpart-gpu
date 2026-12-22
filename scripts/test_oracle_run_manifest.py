@@ -291,6 +291,7 @@ from test_m1_reference_11_2 import M1Reference112Tests  # noqa: E402
 from test_check_regression_ledger import RegressionLedgerTests  # noqa: E402
 from test_check_regression_consolidation import RegressionConsolidationTests  # noqa: E402
 from test_check_environment_impact import EnvironmentImpactTests  # noqa: E402
+from test_check_environment_qualification import EnvironmentQualificationTests  # noqa: E402
 from test_modern_recipe_receipt import ModernRecipeReceiptTests  # noqa: E402
 
 # Discover the #333 (321-B) 11.2 reference integrity and negative controls the same way.

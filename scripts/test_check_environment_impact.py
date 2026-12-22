@@ -134,6 +134,9 @@ class EnvironmentImpactTests(unittest.TestCase):
         self.matrix = copy.deepcopy(self.committed)
         self.matrix["follow_ups"][0]["families"].append("STOCH-IDENTITY-050-V2")
         self.rejects("follow-up families differ", impact.check_follow_ups, self.matrix)
+        self.matrix = copy.deepcopy(self.committed)
+        self.matrix["follow_ups"][0]["pull_request"] = None
+        self.rejects("completed by a pull request", impact.check_follow_ups, self.matrix)
 
     def test_official_admission_receipt_rejects_missing_or_changed_runs(self):
         receipts = copy.deepcopy(self.receipts)

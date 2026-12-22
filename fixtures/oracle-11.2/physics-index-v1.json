@@ -205,7 +205,7 @@
         "receipt_sha256": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9"
       },
       "artifacts_sha256": {
-        "docs/research/transport-precision-11.2-375.md": "2fd82dfb137e7ea4fd17893245368f82f09fd0e052673ac2e3a5079140065349",
+        "docs/research/transport-precision-11.2-375.md": "5c848a404efcdf9d0786367e2456117e57008477cbe72448386ca476067089f9",
         "docs/research/transport-precision-11.2-375/scenario-8.json": "0bb2c6f3d37251ede5ba5aa31502b763691324bf388e98d05af0929de29a3067"
       },
       "audit": "python scripts/transport/decide_placement_precision_11_2.py --audit",

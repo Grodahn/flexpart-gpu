@@ -40,8 +40,9 @@ They do not hold U, which #204 read with a debugger on 11.1. Repeating that
 trace would be a new original run, and an 11.1 value must not stand in for an
 11.2 operand. The tool instead inverts the binary32 displacement of
 `advance_mod.f90:431,751,792-793` and collects every U pair that reproduces
-the observed binary64 X positions. The displacement is monotone in U, so the
-set is complete. Each row has exactly two pairs, one binary32 step apart, and
+the observed binary64 X positions. The qualified build targets plain x86-64,
+which has no fused multiply-add, so each operation rounds separately. The
+displacement is monotone in U, so the set is complete. Each row has exactly two pairs, one binary32 step apart, and
 the rule must hold for both. The 11.1 pair lies in the set in all eight rows;
 the record keeps this comparison as a diagnostic only.
 

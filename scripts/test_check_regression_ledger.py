@@ -168,6 +168,43 @@ class RegressionLedgerTests(unittest.TestCase):
         for record in (record for records in preserved.values() for record in records):
             ledger.artifact(ledger.ROOT, {"path": record["artifact"], "sha256": record["sha256"]})
 
+    def test_committed_corpus_remaining_package_completes_the_campaign(self):
+        """#397: ETEX mini and restart stay blocked, observations stay independent and unchanged."""
+        campaign = ledger.check()
+        self.assertEqual((campaign["coverage"], campaign["scientific_status"]), ("PASS", "NONPASSING"))
+        self.assertIn(397, campaign["packages"])
+        directory = ledger.ROOT / "docs/regression-326"
+        actual = ledger.read(directory / "result-397.json")
+        rows = actual["rows"]
+        blocked = sorted({r["family"] for r in rows} - {"ETEX-OBS"})
+        self.assertEqual(len(blocked), 2)
+        self.assertEqual({r["verdict"] for r in rows if r["family"] in blocked}, {"BLOCKED"})
+        self.assertEqual({r["original"]["version"] for r in rows if r["family"] in blocked}, {"11.1"})
+        self.assertEqual({r["original"]["version"] for r in rows if r["family"] == "ETEX-OBS"}, {"none"})
+        owners = {r["triage"]["owner_issue"] for r in rows if r["triage"]}
+        self.assertLessEqual({362, 363, 364, 392}, owners)
+        mass = [r for r in rows if r["check"] == "native-release-mass"]
+        self.assertEqual(len(mass), 5)
+        self.assertTrue(all(r["verdict"] == "BLOCKED" and r["triage"]["owner_issue"] == 392
+                            and r["metrics"]["unit_decision"] == "UNDECIDED" for r in mass))
+        inventory = ledger.read(ledger.ROOT / "docs/reference-inventory-v1.json")
+        families = {f["id"]: f for f in inventory["families"]}
+        plan = {ledger.obligation_key(c): c for c in ledger.read(directory / "plan-397.json")["obligations"]}
+        runs = ledger.read(ledger.ROOT / actual["run_summary"]["path"])["runs"]
+        for family in blocked:
+            row = next(r for r in rows if r["family"] == family)
+            for patch, reason in (({}, "historical original cannot pass"),
+                                  ({"version": "11.2"}, "wrong original version")):
+                relabelled = {**row, "verdict": "PASS", "triage": None,
+                              "original": {**row["original"], **patch}}
+                with self.subTest(family=family, patch=patch), self.assertRaisesRegex(ValueError, reason):
+                    ledger.validate_row(ledger.ROOT, relabelled, plan[ledger.obligation_key(row)],
+                                        families[family], runs)
+        handoff = ledger.read(ledger.ROOT / "docs/corpus-reference-11.2-v1.json")["families"]
+        expected = next(f for f in handoff if f["id"] == "ETEX-OBS")["sha256"]
+        records = next(r for r in rows if r["check"] == "observation-records")["original"]["artifacts"]
+        self.assertEqual({a["path"]: a["sha256"] for a in records}, expected)
+
     def test_other_package_is_required_for_campaign(self):
         second = copy.deepcopy(self.family)
         second["id"] = "OTHER"

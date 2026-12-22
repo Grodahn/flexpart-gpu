@@ -1,0 +1,2705 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.regression-ledger",
+  "version": 1
+ },
+ "campaign": 326,
+ "issue": 397,
+ "candidate_revisions": [
+  "d3dccb0ec813b2a1a8cb078f579c37e165549c49"
+ ],
+ "plan_sha256": "d0d50cfdd3ca5f6d8e97b4eac26039c5a94d7d71e49a264a35b4a8100bedb420",
+ "run_summary": {
+  "path": "docs/regression-326/evidence-397/runs.json",
+  "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+ },
+ "rows": [
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "pending-corpus-status",
+   "level": "test_infrastructure",
+   "policy": "The gate report lists the case as pending and never as PASS",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "bound_manifest": "reference/flexpart-11.1.json",
+    "consumer_tests_passed": {
+     "unittest-ci-gate-report": 3
+    },
+    "run_exit_codes": {
+     "unittest-ci-gate-report": 0,
+     "release-bindings": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The gate also reports the 11.1 selection.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     327
+    ]
+   },
+   "run_ids": [
+    "unittest-ci-gate-report",
+    "release-bindings"
+   ],
+   "reproduce": "python scripts/test_ci_gate_report.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/audit_corpus_inputs.py",
+   "check": "corpus-input-audit",
+   "level": "source_contract",
+   "policy": "The corpus audit verifies the original and candidate inputs of the case",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "etex_checks_executed": 0,
+    "run_exit_codes": {
+     "audit-corpus-inputs": 1
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The audit skips ETEX-MINI-013 by name, so its exit status carries no information about this case.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     44
+    ]
+   },
+   "run_ids": [
+    "audit-corpus-inputs"
+   ],
+   "reproduce": "python scripts/corpus/audit_corpus_inputs.py --fixtures fixtures/corpus"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/compare_corpus.py",
+   "check": "paired-original-comparison",
+   "level": "paired_original",
+   "policy": "Diagnostic comparison of candidate and 11.2 original output",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "report_status": "DIAGNOSTIC_NO_PARITY_VERDICT",
+    "scored": false,
+    "run_exit_codes": {
+     "compare-corpus-etex": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The comparison only points to run-etex.sh and scores nothing.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "compare-corpus-etex"
+   ],
+   "reproduce": "python scripts/corpus/compare_corpus.py --candidate-dir target/issue-397/empty --case ETEX-MINI-013 --output target/issue-397/compare-etex.json && cat target/issue-397/compare-etex.json"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "seed-contract-selection",
+   "level": "source_contract",
+   "policy": "Registered successors validate only with an admitted 11.2 seed strategy; unregistered successors are refused",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "successor_registered": false,
+    "consumer_tests_passed": {
+     "unittest-generate-fortran-fixtures": 113
+    },
+    "run_exit_codes": {
+     "input-equivalence-etex-successor": 1,
+     "unittest-generate-fortran-fixtures": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 stochastic seed admission",
+    "reason": "The #323 seed instrument and the #335 admissions cover instantaneous zero-extent point releases only. The ETEX release is a 16:00-03:40 UTC window with 5-15 m extent at LSYNCTIME=900, so no 11.2 seed identity is admitted.",
+    "owner_issue": 362,
+    "related_issues": [
+     363
+    ]
+   },
+   "run_ids": [
+    "input-equivalence-etex-successor",
+    "unittest-generate-fortran-fixtures"
+   ],
+   "reproduce": "python scripts/corpus/input_equivalence.py --reference-successor ETEX-MINI-013-FP112"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+   "check": "native-release-mass",
+   "level": "source_contract",
+   "policy": "Native RELEASES MASS and the declared inventory use one decided unit (#392); no unit is assumed here",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "native_mass": 340000.0,
+    "declared_mass_kg": 340,
+    "native_over_declared": 1000.0,
+    "unit_decision": "UNDECIDED",
+    "rendered_mass": 340.0,
+    "consumer_tests_passed": {
+     "unittest-generate-fortran-fixtures": 113
+    },
+    "run_exit_codes": {
+     "reference-state": 0,
+     "unittest-generate-fortran-fixtures": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "input_mismatch",
+    "first_stage": "native release mass unit",
+    "reason": "Native MASS is 340000 and the case declares 340 kg. #259 proved kg for an instantaneous forward release, which would make this input 340000 kg; the unit is not decided for the ETEX window release. The renderer writes 340 for this case; the checked-in RELEASES carries 340000.",
+    "owner_issue": 392,
+    "related_issues": [
+     259,
+     363
+    ]
+   },
+   "run_ids": [
+    "reference-state",
+    "unittest-generate-fortran-fixtures"
+   ],
+   "reproduce": "python docs/regression-326/evidence-397/collect.py target/issue-397/measurements.json docs/regression-326/evidence-397/reference-state.json"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "paired-input-equivalence",
+   "level": "source_contract",
+   "policy": "Existing #52 audit; only INPUT_EQUIVALENT admits scoring",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "unresolved_fields": [
+     "release.species_inventory",
+     "species_physics_contract",
+     "meteorology.identity",
+     "meteorology.coverage",
+     "meteorology.candidate_transformation",
+     "meteorology.oracle_transformation",
+     "domain_grid",
+     "vertical_coordinate",
+     "representation_differences"
+    ],
+    "run_exit_codes": {
+     "etex-input-equivalence": 0,
+     "input-equivalence-etex-successor": 1
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/etex-input-equivalence.json",
+     "sha256": "19c3ab45795bc645a66bd768174b761164753fc4b36f2e34e0bda8c1c5adc3b6"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "#52 input equivalence",
+    "reason": "The #52 audit reports INPUT_EQUIVALENCE_NOT_DEMONSTRATED for ETEX-MINI-013. Meteorology transformations, domain grid, vertical coordinate, species contract and release inventory are unresolved.",
+    "owner_issue": 44,
+    "related_issues": [
+     263,
+     392
+    ]
+   },
+   "run_ids": [
+    "etex-input-equivalence",
+    "input-equivalence-etex-successor"
+   ],
+   "reproduce": "python scripts/corpus/input_equivalence.py --case ETEX-MINI-013 --output target/issue-397/etex-input-equivalence.json --summary target/issue-397/etex-input-equivalence.txt"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/input_equivalence.py",
+   "check": "native-release-mass",
+   "level": "source_contract",
+   "policy": "Native RELEASES MASS and the declared inventory use one decided unit (#392); no unit is assumed here",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "native_mass": 340000.0,
+    "declared_mass_kg": 340,
+    "native_over_declared": 1000.0,
+    "unit_decision": "UNDECIDED",
+    "field_status": "not_demonstrated",
+    "run_exit_codes": {
+     "etex-input-equivalence": 0,
+     "reference-state": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/etex-input-equivalence.json",
+     "sha256": "19c3ab45795bc645a66bd768174b761164753fc4b36f2e34e0bda8c1c5adc3b6"
+    }
+   ],
+   "triage": {
+    "classification": "input_mismatch",
+    "first_stage": "native release mass unit",
+    "reason": "Native MASS is 340000 and the case declares 340 kg. #259 proved kg for an instantaneous forward release, which would make this input 340000 kg; the unit is not decided for the ETEX window release. The audit keeps release.species_inventory NOT_DEMONSTRATED, while audit_input_equivalence.py divides MASS by 1000 and reports agreement.",
+    "owner_issue": 392,
+    "related_issues": [
+     259,
+     363
+    ]
+   },
+   "run_ids": [
+    "etex-input-equivalence",
+    "reference-state"
+   ],
+   "reproduce": "python scripts/corpus/input_equivalence.py --case ETEX-MINI-013 --output target/issue-397/etex-input-equivalence.json --summary target/issue-397/etex-input-equivalence.txt"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "etex-case-contract",
+   "level": "test_infrastructure",
+   "policy": "The generator suite binds the case to its 11.2 successor",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "unittest-generate-fortran-fixtures": 113
+    },
+    "run_exit_codes": {
+     "unittest-generate-fortran-fixtures": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The suite checks only the 11.1 case contract.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "unittest-generate-fortran-fixtures"
+   ],
+   "reproduce": "python scripts/corpus/test_generate_fortran_fixtures.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "native-release-mass",
+   "level": "test_infrastructure",
+   "policy": "Native RELEASES MASS and the declared inventory use one decided unit (#392); no unit is assumed here",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "native_mass": 340000.0,
+    "declared_mass_kg": 340,
+    "native_over_declared": 1000.0,
+    "unit_decision": "UNDECIDED",
+    "consumer_tests_passed": {
+     "unittest-generate-fortran-fixtures": 113
+    },
+    "run_exit_codes": {
+     "unittest-generate-fortran-fixtures": 0,
+     "reference-state": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "input_mismatch",
+    "first_stage": "native release mass unit",
+    "reason": "Native MASS is 340000 and the case declares 340 kg. #259 proved kg for an instantaneous forward release, which would make this input 340000 kg; the unit is not decided for the ETEX window release. The suite pins both values so that neither changes before the decision.",
+    "owner_issue": 392,
+    "related_issues": [
+     259,
+     363
+    ]
+   },
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "reference-state"
+   ],
+   "reproduce": "python scripts/corpus/test_generate_fortran_fixtures.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/corpus/test_input_equivalence.py",
+   "check": "not-demonstrated-gate",
+   "level": "test_infrastructure",
+   "policy": "The suite requires a demonstrated equivalence before scoring",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "consumer_tests_passed": {
+     "unittest-input-equivalence": 26
+    },
+    "run_exit_codes": {
+     "unittest-input-equivalence": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "#52 input equivalence",
+    "reason": "The #52 audit reports INPUT_EQUIVALENCE_NOT_DEMONSTRATED for ETEX-MINI-013. The suite asserts this verdict and the refusal to score.",
+    "owner_issue": 44,
+    "related_issues": [
+     263,
+     392
+    ]
+   },
+   "run_ids": [
+    "unittest-input-equivalence"
+   ],
+   "reproduce": "python scripts/corpus/test_input_equivalence.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/etex/test_shared_data_root.py",
+   "check": "mini-input-paths",
+   "level": "test_infrastructure",
+   "policy": "The runner path contract covers an 11.2 original-only selection",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "unittest-shared-data-root": 6
+    },
+    "run_exit_codes": {
+     "unittest-shared-data-root": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The suite covers input paths of the 11.1 runner only.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "unittest-shared-data-root"
+   ],
+   "reproduce": "python scripts/etex/test_shared_data_root.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/evaluate/evaluate_case.py",
+   "check": "etex-evaluation",
+   "level": "paired_original",
+   "policy": "Paired evaluation bound to an 11.2 original; ETEX input audit consumed as recorded",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "default_manifest": "reference/flexpart-11.1.json",
+    "scored": false,
+    "consumer_tests_passed": {
+     "unittest-evaluate": 42,
+     "unittest-etex-comparison": 4
+    },
+    "run_exit_codes": {
+     "unittest-evaluate": 0,
+     "unittest-etex-comparison": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The ETEX path defaults to the 11.1 manifest and stays diagnostic.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     44
+    ]
+   },
+   "run_ids": [
+    "unittest-evaluate",
+    "unittest-etex-comparison"
+   ],
+   "reproduce": "python scripts/evaluate/test_evaluate.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/run-corpus.sh",
+   "check": "etex-original-route",
+   "level": "paired_original",
+   "policy": "The corpus runner offers an 11.2 original of the case",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "route_available": false,
+    "run_exit_codes": {
+     "release-bindings": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The runner accepts only its synthetic case list and leaves ETEX to run-etex.sh.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "release-bindings"
+   ],
+   "reproduce": "git grep -nE 'reference/flexpart-11\\.[12]\\.json' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/run-etex.sh scripts/run-corpus.sh scripts/ci-gate.sh scripts/ci-gate-report.py scripts/write_oracle_run_manifest.py scripts/evaluate/evaluate_case.py scripts/corpus/generate_fortran_fixtures.py tests/integration/reference_environment.rs"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/run-etex.sh",
+   "check": "original-11.2-execution",
+   "level": "paired_original",
+   "policy": "Original-only 11.2 execution under an admitted seed strategy",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "bound_manifest": "reference/flexpart-11.1.json",
+    "local_run_outputs_present": false,
+    "run_exit_codes": {
+     "release-bindings": 0,
+     "etex-status": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 stochastic seed admission",
+    "reason": "The #323 seed instrument and the #335 admissions cover instantaneous zero-extent point releases only. The ETEX release is a 16:00-03:40 UTC window with 5-15 m extent at LSYNCTIME=900, so no 11.2 seed identity is admitted. run-etex.sh also resolves only reference/flexpart-11.1.json.",
+    "owner_issue": 362,
+    "related_issues": [
+     363
+    ]
+   },
+   "run_ids": [
+    "release-bindings",
+    "etex-status"
+   ],
+   "reproduce": "git grep -nE 'reference/flexpart-11\\.[12]\\.json' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/run-etex.sh scripts/run-corpus.sh scripts/ci-gate.sh scripts/ci-gate-report.py scripts/write_oracle_run_manifest.py scripts/evaluate/evaluate_case.py scripts/corpus/generate_fortran_fixtures.py tests/integration/reference_environment.rs"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/run-etex.sh",
+   "check": "native-release-mass",
+   "level": "source_contract",
+   "policy": "Native RELEASES MASS and the declared inventory use one decided unit (#392); no unit is assumed here",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     },
+     {
+      "path": "fixtures/etex/mini/config/AGECLASSES",
+      "sha256": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7"
+     },
+     {
+      "path": "fixtures/etex/mini/config/COMMAND",
+      "sha256": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a"
+     },
+     {
+      "path": "fixtures/etex/mini/config/OUTGRID",
+      "sha256": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/etex/mini/config/RELEASES",
+      "sha256": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "native_mass": 340000.0,
+    "declared_mass_kg": 340,
+    "native_over_declared": 1000.0,
+    "unit_decision": "UNDECIDED",
+    "run_exit_codes": {
+     "reference-state": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "input_mismatch",
+    "first_stage": "native release mass unit",
+    "reason": "Native MASS is 340000 and the case declares 340 kg. #259 proved kg for an instantaneous forward release, which would make this input 340000 kg; the unit is not decided for the ETEX window release. The runner copies this RELEASES to the original, gives the candidate 340 kg, and its audit step divides MASS by 1000.",
+    "owner_issue": 392,
+    "related_issues": [
+     259,
+     363
+    ]
+   },
+   "run_ids": [
+    "reference-state"
+   ],
+   "reproduce": "python docs/regression-326/evidence-397/collect.py target/issue-397/measurements.json docs/regression-326/evidence-397/reference-state.json"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/test_agent_validation.py",
+   "check": "focused-target-selection",
+   "level": "test_infrastructure",
+   "policy": "The focused runner refuses cases without a retained 11.2 original",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "refused": true,
+    "consumer_tests_passed": {
+     "unittest-agent-validation": 80
+    },
+    "run_exit_codes": {
+     "agent-validation-etex-target": 2,
+     "unittest-agent-validation": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The refusal is the expected result until then.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "agent-validation-etex-target",
+    "unittest-agent-validation"
+   ],
+   "reproduce": "python scripts/agent_validation.py --check comparison --case ETEX-MINI-013 --reference target"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/test_ci_gate_report.py",
+   "check": "pending-corpus-status",
+   "level": "test_infrastructure",
+   "policy": "Pending cases never count as PASS",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "unittest-ci-gate-report": 3
+    },
+    "run_exit_codes": {
+     "unittest-ci-gate-report": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The suite asserts the pending status.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "unittest-ci-gate-report"
+   ],
+   "reproduce": "python scripts/test_ci_gate_report.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/test_write_oracle_run_manifest_v1.py",
+   "check": "etex-artifact-partition",
+   "level": "test_infrastructure",
+   "policy": "ETEX original and candidate artifacts of an 11.2 run are partitioned",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "unittest-manifest-v1": 13
+    },
+    "run_exit_codes": {
+     "unittest-manifest-v1": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The suite uses 11.1 path names and synthetic hashes, not run output.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "unittest-manifest-v1"
+   ],
+   "reproduce": "python scripts/test_write_oracle_run_manifest_v1.py -v"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/validate-etex.sh",
+   "check": "scaffold-reference",
+   "level": "test_infrastructure",
+   "policy": "The harness compares against a real ETEX original instead of the synthetic scaffold",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/scaffold/validation_fixture.json",
+      "sha256": "18e465dff565967d0f3528b019b834c0adfbbc9e8f67d40769dce9b220a7c170"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "reference_kind": "fixture_scaffold",
+    "run_exit_codes": {
+     "scaffold-bindings": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The consumer reads only the synthetic scaffold, which PROVENANCE.md excludes as ETEX evidence. The GPU pipeline mode was not run.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     44
+    ]
+   },
+   "run_ids": [
+    "scaffold-bindings"
+   ],
+   "reproduce": "git grep -nE 'scaffold|fixture-only' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/validate-etex.sh src/bin/etex-validation.rs tests/validation_etex.rs"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/bin/etex-validation.rs",
+   "check": "scaffold-reference",
+   "level": "test_infrastructure",
+   "policy": "The harness compares against a real ETEX original instead of the synthetic scaffold",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/scaffold/validation_fixture.json",
+      "sha256": "18e465dff565967d0f3528b019b834c0adfbbc9e8f67d40769dce9b220a7c170"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "reference_kind": "fixture_scaffold",
+    "consumer_tests_passed": {
+     "rs-etex-validation-bin": 2
+    },
+    "run_exit_codes": {
+     "rs-etex-validation-bin": 0,
+     "scaffold-bindings": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The consumer reads only the synthetic scaffold, which PROVENANCE.md excludes as ETEX evidence. The GPU pipeline mode was not run.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     44
+    ]
+   },
+   "run_ids": [
+    "rs-etex-validation-bin",
+    "scaffold-bindings"
+   ],
+   "reproduce": "cargo test --locked --bin etex-validation"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "tests/validation_etex.rs",
+   "check": "scaffold-reference",
+   "level": "test_infrastructure",
+   "policy": "The harness compares against a real ETEX original instead of the synthetic scaffold",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/scaffold/validation_fixture.json",
+      "sha256": "18e465dff565967d0f3528b019b834c0adfbbc9e8f67d40769dce9b220a7c170"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "reference_kind": "fixture_scaffold",
+    "consumer_tests_passed": {
+     "rs-validation-etex-fixture-only": 1
+    },
+    "run_exit_codes": {
+     "rs-validation-etex-fixture-only": 0,
+     "scaffold-bindings": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The consumer reads only the synthetic scaffold, which PROVENANCE.md excludes as ETEX evidence. The GPU pipeline mode was not run.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     44
+    ]
+   },
+   "run_ids": [
+    "rs-validation-etex-fixture-only",
+    "scaffold-bindings"
+   ],
+   "reproduce": "cargo test --locked --test validation_etex -- etex_fixture_only_metrics_are_deterministic"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "scripts/write_oracle_run_manifest.py",
+   "check": "original-run-receipt",
+   "level": "source_contract",
+   "policy": "A #53 receipt binds the ETEX original to its release",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "receipt_present": false,
+    "consumer_tests_passed": {
+     "unittest-manifest": 155,
+     "unittest-manifest-v1": 13
+    },
+    "run_exit_codes": {
+     "unittest-manifest": 0,
+     "unittest-manifest-v1": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. There is no 11.2 ETEX execution to receipt.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "unittest-manifest",
+    "unittest-manifest-v1"
+   ],
+   "reproduce": "python scripts/test_oracle_run_manifest.py"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/document.rs",
+   "check": "successor-case-document",
+   "level": "source_contract",
+   "policy": "The case schema loads the registered 11.2 successor",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. Only the 11.1 case document exists and loads.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/manifest.rs",
+   "check": "successor-case-manifest",
+   "level": "source_contract",
+   "policy": "The case manifest validates the registered 11.2 successor",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. Source containment stays waived for the 11.1 case.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     44
+    ]
+   },
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/meteorology.rs",
+   "check": "meteorology-transformation",
+   "level": "source_contract",
+   "policy": "Candidate and original meteorology of the case are equivalent",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "#52 input equivalence",
+    "reason": "The #52 audit reports INPUT_EQUIVALENCE_NOT_DEMONSTRATED for ETEX-MINI-013. 137 hybrid levels with etadot and 16 fixed AGL levels with omega-derived W remain different representations.",
+    "owner_issue": 44,
+    "related_issues": [
+     263,
+     392
+    ]
+   },
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/oracle.rs",
+   "check": "oracle-seed-identity",
+   "level": "source_contract",
+   "policy": "The case declares an admitted 11.2 seed identity",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 stochastic seed admission",
+    "reason": "The #323 seed instrument and the #335 admissions cover instantaneous zero-extent point releases only. The ETEX release is a 16:00-03:40 UTC window with 5-15 m extent at LSYNCTIME=900, so no 11.2 seed identity is admitted. The case still declares the 11.1 pristine default without a strategy.",
+    "owner_issue": 362,
+    "related_issues": [
+     363
+    ]
+   },
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/output.rs",
+   "check": "successor-output-windows",
+   "level": "source_contract",
+   "policy": "Output windows are bound to an 11.2 original",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The 10800/10800/900 s windows are checked for the 11.1 case only.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "src/validation/case/test_support.rs",
+   "check": "successor-case-registry",
+   "level": "source_contract",
+   "policy": "The checked-in case list contains the 11.2 successor",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/cases/ETEX-MINI-013.json",
+      "sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The list contains ETEX-MINI-013 only.",
+    "owner_issue": 363,
+    "related_issues": [
+     362
+    ]
+   },
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "release-reference-binding",
+   "level": "test_infrastructure",
+   "policy": "The reference-environment test binds the ETEX profile to 11.2",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/real/config/RELEASES",
+      "sha256": "ab964913a6ee035686b2e5dfd528d4a8edc0333fe43831b7a6759e774fbb1252"
+     },
+     {
+      "path": "fixtures/etex/scaffold/validation_fixture.json",
+      "sha256": "18e465dff565967d0f3528b019b834c0adfbbc9e8f67d40769dce9b220a7c170"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "bound_manifest": "reference/flexpart-11.1.json",
+    "consumer_tests_passed": {
+     "rs-reference-environment": 6
+    },
+    "run_exit_codes": {
+     "rs-reference-environment": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "11.2 original reference",
+    "reason": "No FLEXPART 11.2 original of ETEX-MINI-013 exists: no successor case, no version-aware original-only runner, and the #362 seed admission is open. The test pins the 11.1 manifest.",
+    "owner_issue": 363,
+    "related_issues": [
+     362,
+     327
+    ]
+   },
+   "run_ids": [
+    "rs-reference-environment"
+   ],
+   "reproduce": "cargo test --locked --test integration -- reference_environment"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "native-release-mass",
+   "level": "test_infrastructure",
+   "policy": "Native RELEASES MASS and the declared inventory use one decided unit (#392); no unit is assumed here",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/real/config/RELEASES",
+      "sha256": "ab964913a6ee035686b2e5dfd528d4a8edc0333fe43831b7a6759e774fbb1252"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "native_mass": 340000.0,
+    "declared_mass_kg": 340,
+    "native_over_declared": 1000.0,
+    "unit_decision": "UNDECIDED",
+    "consumer_tests_passed": {
+     "rs-reference-environment": 6
+    },
+    "run_exit_codes": {
+     "rs-reference-environment": 0,
+     "reference-state": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "input_mismatch",
+    "first_stage": "native release mass unit",
+    "reason": "Native MASS is 340000 and the case declares 340 kg. #259 proved kg for an instantaneous forward release, which would make this input 340000 kg; the unit is not decided for the ETEX window release. The test requires MASS = 3.4000E+05 in the full profile and describes it as 340 kg.",
+    "owner_issue": 392,
+    "related_issues": [
+     259,
+     363
+    ]
+   },
+   "run_ids": [
+    "rs-reference-environment",
+    "reference-state"
+   ],
+   "reproduce": "cargo test --locked --test integration -- reference_environment"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "pending-corpus-status",
+   "level": "test_infrastructure",
+   "policy": "The gate report lists the case as pending and never as PASS",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/AGECLASSES",
+      "sha256": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/COMMAND",
+      "sha256": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json",
+      "sha256": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO.txt",
+      "sha256": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt",
+      "sha256": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/OUTGRID",
+      "sha256": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RELEASES",
+      "sha256": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt",
+      "sha256": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024",
+      "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "corpus_status": "blocked",
+    "IPIN": "0",
+    "LOUTRESTART": null,
+    "consumer_tests_passed": {
+     "unittest-ci-gate-report": 3
+    },
+    "run_exit_codes": {
+     "unittest-ci-gate-report": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "restart reference admission",
+    "reason": "RESTART-010 was never admitted and has no original output in any release. Only IPIN=0 first-stage inputs exist; the continuation options, restart file contract and re-seeded RNG state are undefined. The gate also reports the 11.1 selection.",
+    "owner_issue": 364,
+    "related_issues": [
+     327
+    ]
+   },
+   "run_ids": [
+    "unittest-ci-gate-report"
+   ],
+   "reproduce": "python scripts/test_ci_gate_report.py -v"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/corpus/audit_corpus_inputs.py",
+   "check": "corpus-input-audit",
+   "level": "source_contract",
+   "policy": "The corpus audit verifies an admitted restart case",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/AGECLASSES",
+      "sha256": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/COMMAND",
+      "sha256": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json",
+      "sha256": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO.txt",
+      "sha256": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt",
+      "sha256": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/OUTGRID",
+      "sha256": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RELEASES",
+      "sha256": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt",
+      "sha256": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024",
+      "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "corpus_status": "blocked",
+    "IPIN": "0",
+    "LOUTRESTART": null,
+    "restart_checks_executed": 0,
+    "run_exit_codes": {
+     "audit-corpus-inputs": 1,
+     "compare-corpus-restart": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "restart reference admission",
+    "reason": "RESTART-010 was never admitted and has no original output in any release. Only IPIN=0 first-stage inputs exist; the continuation options, restart file contract and re-seeded RNG state are undefined. The audit skips blocked cases, so its exit status carries no information about this one.",
+    "owner_issue": 364,
+    "related_issues": [
+     324
+    ]
+   },
+   "run_ids": [
+    "audit-corpus-inputs",
+    "compare-corpus-restart"
+   ],
+   "reproduce": "python scripts/corpus/audit_corpus_inputs.py --fixtures fixtures/corpus"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+   "check": "restart-stage-inputs",
+   "level": "test_infrastructure",
+   "policy": "Both restart stages are rendered from an admitted contract",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/AGECLASSES",
+      "sha256": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/COMMAND",
+      "sha256": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json",
+      "sha256": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO.txt",
+      "sha256": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt",
+      "sha256": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/OUTGRID",
+      "sha256": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RELEASES",
+      "sha256": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt",
+      "sha256": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024",
+      "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "corpus_status": "blocked",
+    "IPIN": "0",
+    "LOUTRESTART": null,
+    "consumer_tests_passed": {
+     "unittest-generate-fortran-fixtures": 113
+    },
+    "run_exit_codes": {
+     "unittest-generate-fortran-fixtures": 0,
+     "input-equivalence-restart-successor": 1
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "restart reference admission",
+    "reason": "RESTART-010 was never admitted and has no original output in any release. Only IPIN=0 first-stage inputs exist; the continuation options, restart file contract and re-seeded RNG state are undefined. The suite covers the first stage and its note only.",
+    "owner_issue": 364,
+    "related_issues": [
+     324
+    ]
+   },
+   "run_ids": [
+    "unittest-generate-fortran-fixtures",
+    "input-equivalence-restart-successor"
+   ],
+   "reproduce": "python scripts/corpus/test_generate_fortran_fixtures.py -v"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "consumer": "scripts/test_agent_validation.py",
+   "check": "focused-target-selection",
+   "level": "test_infrastructure",
+   "policy": "The focused runner refuses cases without a retained 11.2 original",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/AGECLASSES",
+      "sha256": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/COMMAND",
+      "sha256": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json",
+      "sha256": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO.txt",
+      "sha256": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt",
+      "sha256": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/OUTGRID",
+      "sha256": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RELEASES",
+      "sha256": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt",
+      "sha256": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024",
+      "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "refused": true,
+    "consumer_tests_passed": {
+     "unittest-agent-validation": 80
+    },
+    "run_exit_codes": {
+     "agent-validation-restart-target": 2,
+     "unittest-agent-validation": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "restart reference admission",
+    "reason": "RESTART-010 was never admitted and has no original output in any release. Only IPIN=0 first-stage inputs exist; the continuation options, restart file contract and re-seeded RNG state are undefined. The refusal is the expected result until a reference is admitted.",
+    "owner_issue": 364,
+    "related_issues": [
+     324
+    ]
+   },
+   "run_ids": [
+    "agent-validation-restart-target",
+    "unittest-agent-validation"
+   ],
+   "reproduce": "python scripts/agent_validation.py --check comparison --case RESTART-010 --reference target"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "consumer": "tests/integration/corpus.rs",
+   "check": "blocked-status",
+   "level": "test_infrastructure",
+   "policy": "The corpus index keeps the case blocked with a verifiable cause",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/AGECLASSES",
+      "sha256": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/COMMAND",
+      "sha256": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json",
+      "sha256": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO.txt",
+      "sha256": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt",
+      "sha256": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/OUTGRID",
+      "sha256": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RELEASES",
+      "sha256": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt",
+      "sha256": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024",
+      "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "corpus_status": "blocked",
+    "IPIN": "0",
+    "LOUTRESTART": null,
+    "consumer_tests_passed": {
+     "rs-corpus-blocked": 1
+    },
+    "run_exit_codes": {
+     "rs-corpus-blocked": 0,
+     "corpus-reference-11-2": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "restart reference admission",
+    "reason": "RESTART-010 was never admitted and has no original output in any release. Only IPIN=0 first-stage inputs exist; the continuation options, restart file contract and re-seeded RNG state are undefined. The test asserts the blocked status.",
+    "owner_issue": 364,
+    "related_issues": [
+     324
+    ]
+   },
+   "run_ids": [
+    "rs-corpus-blocked",
+    "corpus-reference-11-2"
+   ],
+   "reproduce": "cargo test --locked --test integration -- corpus_blocked_cases_stay_blocked"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "consumer": "tests/integration/corpus.rs",
+   "check": "candidate-restart-continuation",
+   "level": "production_path",
+   "policy": "The candidate continues a saved particle state",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "11.1",
+    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/AGECLASSES",
+      "sha256": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/COMMAND",
+      "sha256": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json",
+      "sha256": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO.txt",
+      "sha256": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt",
+      "sha256": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/OUTGRID",
+      "sha256": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RECEPTORS",
+      "sha256": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RELEASES",
+      "sha256": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt",
+      "sha256": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70"
+     },
+     {
+      "path": "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024",
+      "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "restart_api": false,
+    "consumer_tests_passed": {
+     "rs-corpus-blocked": 1
+    },
+    "run_exit_codes": {
+     "restart-api-search": 0,
+     "rs-corpus-blocked": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_capability",
+    "first_stage": "candidate restart capability",
+    "reason": "The candidate has no particle-state serialization or continuation. Its only restart field rejects restart modes in the settling route.",
+    "owner_issue": 19,
+    "related_issues": [
+     364
+    ]
+   },
+   "run_ids": [
+    "restart-api-search",
+    "rs-corpus-blocked"
+   ],
+   "reproduce": "git grep -niE 'restart|IPIN' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- src/simulation src/particles src/bin"
+  },
+  {
+   "family": "ETEX-OBS",
+   "consumer": "scripts/etex/parse_measurements.py",
+   "check": "observation-records",
+   "level": "source_contract",
+   "policy": "Every DATEM source record and station is parsed unchanged; exact equality",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/PROVENANCE.md",
+      "sha256": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+     },
+     {
+      "path": "fixtures/etex/data/meas-t1.txt",
+      "sha256": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b"
+     },
+     {
+      "path": "fixtures/etex/data/readme.txt",
+      "sha256": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30"
+     },
+     {
+      "path": "fixtures/etex/data/stations.txt",
+      "sha256": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "source_records": 3105,
+    "parsed_records": 3105,
+    "source_stations": 168,
+    "parsed_stations": 168,
+    "max_concentration_pg_m3": 12570.0,
+    "run_exit_codes": {
+     "parse-measurements": 0,
+     "reference-state": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "parse-measurements",
+    "reference-state"
+   ],
+   "reproduce": "python scripts/etex/parse_measurements.py --data-dir fixtures/etex/data --output target/issue-397/measurements.json"
+  },
+  {
+   "family": "ETEX-OBS",
+   "consumer": "scripts/run-etex.sh",
+   "check": "observation-input-binding",
+   "level": "source_contract",
+   "policy": "The runner reads the unchanged observation files; hashes equal the #324 handoff",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/PROVENANCE.md",
+      "sha256": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+     },
+     {
+      "path": "fixtures/etex/data/meas-t1.txt",
+      "sha256": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b"
+     },
+     {
+      "path": "fixtures/etex/data/readme.txt",
+      "sha256": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30"
+     },
+     {
+      "path": "fixtures/etex/data/stations.txt",
+      "sha256": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "artifacts_unchanged": 4,
+    "data_dir": "fixtures/etex/data",
+    "run_exit_codes": {
+     "observation-bindings": 0,
+     "reference-state": 0,
+     "corpus-reference-11-2": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "observation-bindings",
+    "reference-state",
+    "corpus-reference-11-2"
+   ],
+   "reproduce": "git grep -nE 'DATA_DIR|parse_measurements|meas-t1' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/run-etex.sh"
+  },
+  {
+   "family": "ETEX-OBS",
+   "consumer": "scripts/run-etex.sh",
+   "check": "model-observation-comparison",
+   "level": "production_path",
+   "policy": "Pre-registered model-versus-observation comparison owned by #44",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/PROVENANCE.md",
+      "sha256": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+     },
+     {
+      "path": "fixtures/etex/data/meas-t1.txt",
+      "sha256": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b"
+     },
+     {
+      "path": "fixtures/etex/data/readme.txt",
+      "sha256": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30"
+     },
+     {
+      "path": "fixtures/etex/data/stations.txt",
+      "sha256": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "comparison_run": false,
+    "run_exit_codes": {
+     "etex-status": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "missing_prerequisite",
+    "first_stage": "qualified ETEX model output",
+    "reason": "No qualified ETEX output exists to compare: the 11.2 original, input equivalence and release mass are open. The 11.1 mini run recorded in docs/scientific-changelog.md is diagnostic, and its outputs are not retained.",
+    "owner_issue": 44,
+    "related_issues": [
+     362,
+     363,
+     392
+    ]
+   },
+   "run_ids": [
+    "etex-status"
+   ],
+   "reproduce": "ETEX_PROFILE=mini bash scripts/run-etex.sh status"
+  },
+  {
+   "family": "ETEX-OBS",
+   "consumer": "src/validation/mod.rs",
+   "check": "dataset-independence-guard",
+   "level": "source_contract",
+   "policy": "A candidate-derived reference cannot claim the observation dataset",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/PROVENANCE.md",
+      "sha256": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+     },
+     {
+      "path": "fixtures/etex/data/meas-t1.txt",
+      "sha256": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b"
+     },
+     {
+      "path": "fixtures/etex/data/readme.txt",
+      "sha256": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30"
+     },
+     {
+      "path": "fixtures/etex/data/stations.txt",
+      "sha256": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "guard": "derived_reference_with_dataset_path_is_rejected",
+    "consumer_tests_passed": {
+     "rs-validation-lib": 128
+    },
+    "run_exit_codes": {
+     "rs-validation-lib": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "rs-validation-lib"
+   ],
+   "reproduce": "cargo test --locked --lib -- validation::case validation::tests"
+  },
+  {
+   "family": "ETEX-OBS",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "observation-provenance",
+   "level": "source_contract",
+   "policy": "Observation format and documented independence are unchanged",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/PROVENANCE.md",
+      "sha256": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+     },
+     {
+      "path": "fixtures/etex/data/meas-t1.txt",
+      "sha256": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b"
+     },
+     {
+      "path": "fixtures/etex/data/readme.txt",
+      "sha256": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30"
+     },
+     {
+      "path": "fixtures/etex/data/stations.txt",
+      "sha256": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "artifacts_unchanged": 4,
+    "consumer_tests_passed": {
+     "rs-reference-environment": 6
+    },
+    "run_exit_codes": {
+     "rs-reference-environment": 0,
+     "reference-state": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "rs-reference-environment",
+    "reference-state"
+   ],
+   "reproduce": "cargo test --locked --test integration -- reference_environment"
+  },
+  {
+   "family": "ETEX-OBS",
+   "consumer": "tests/integration/reference_environment.rs",
+   "check": "source-term-unit-statement",
+   "level": "source_contract",
+   "policy": "The documented native MASS unit of the source term is decided (#392)",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/etex/PROVENANCE.md",
+      "sha256": "99c9eeccbc40661066aeeb48c6b9e4fa4fb96a8b3810697e31dfcf87ebc59c6d"
+     }
+    ]
+   },
+   "verdict": "BLOCKED",
+   "metrics": {
+    "published_mass_kg": 340,
+    "documented_native_unit": "g",
+    "unit_decision": "UNDECIDED",
+    "consumer_tests_passed": {
+     "rs-reference-environment": 6
+    },
+    "run_exit_codes": {
+     "reference-state": 0,
+     "rs-reference-environment": 0
+    }
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-397/runs.json",
+     "sha256": "6d426a582e2b0e67b8be0002710629bc827596ec486d320988c188a3bb9121fd"
+    },
+    {
+     "path": "docs/regression-326/evidence-397/reference-state.json",
+     "sha256": "5b58005bc13c85cdb3a6b2fe385016e4fcb9fc04786f5acfda97cb7c74d2602b"
+    }
+   ],
+   "triage": {
+    "classification": "input_mismatch",
+    "first_stage": "native release mass unit",
+    "reason": "PROVENANCE.md states that FLEXPART MASS is in grams, which conflicts with the kg result of #259 for instantaneous forward releases. The published 340 kg and the measurements are unaffected.",
+    "owner_issue": 392,
+    "related_issues": [
+     259
+    ]
+   },
+   "run_ids": [
+    "reference-state",
+    "rs-reference-environment"
+   ],
+   "reproduce": "python docs/regression-326/evidence-397/collect.py target/issue-397/measurements.json docs/regression-326/evidence-397/reference-state.json"
+  }
+ ]
+}

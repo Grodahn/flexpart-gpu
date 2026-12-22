@@ -1,0 +1,573 @@
+{
+ "campaign": 326,
+ "issue": 397,
+ "schema_version": 1,
+ "candidate_revisions": [
+  "d3dccb0ec813b2a1a8cb078f579c37e165549c49"
+ ],
+ "runs": {
+  "parse-measurements": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/etex/parse_measurements.py --data-dir fixtures/etex/data --output target/issue-397/measurements.json",
+   "exit_code": 0,
+   "seconds": 2.3,
+   "log": {
+    "retained_path": "target/issue-397/runs/parse-measurements.log",
+    "sha256": "fa1fe055c857c5cb79aa608f42ad4850af23605c0f7e8debbaa62065a0879446",
+    "bytes": 218
+   },
+   "output_tail": [
+    "Parsing ETEX-1 measurement data...",
+    "  168 stations loaded",
+    "  3105 measurement records parsed",
+    "  Detection rate: 30.3%",
+    "  Max: 12570 pg/m� at station 8021 (1994-10-23 21:00)",
+    "Wrote target/issue-397/measurements.json"
+   ]
+  },
+  "reference-state": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python docs/regression-326/evidence-397/collect.py target/issue-397/measurements.json docs/regression-326/evidence-397/reference-state.json",
+   "exit_code": 0,
+   "seconds": 3.1,
+   "log": {
+    "retained_path": "target/issue-397/runs/reference-state.log",
+    "sha256": "81ef76cff28ce15da6206c5c8ce18a0d48d57a84dadceb7deb273ef24ed779e7",
+    "bytes": 57
+   },
+   "output_tail": [
+    "{\"status\": \"PASS\", \"families\": 3, \"observations\": 3105}"
+   ]
+  },
+  "corpus-reference-11-2": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/check_corpus_reference_11_2.py",
+   "exit_code": 0,
+   "seconds": 57.8,
+   "log": {
+    "retained_path": "target/issue-397/runs/corpus-reference-11-2.log",
+    "sha256": "f76122e71eace9d8f5b99595bd5a495df5edcce4841af2ce58d5fa4f9e40c436",
+    "bytes": 243
+   },
+   "output_tail": [
+    "{\"blocked\": [\"CORPUS-ETEX-MINI-013\", \"CORPUS-RESTART-010\"], \"blocked_owners\": {\"CORPUS-ETEX-MINI-013\": [362, 363], \"CORPUS-RESTART-010\": [364]}, \"families\": 11, \"ready_for_successor\": [], \"scope\": \"reference integrity only\", \"state\": \"PASS\"}"
+   ]
+  },
+  "reference-inventory": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/reference_inventory.py",
+   "exit_code": 0,
+   "seconds": 3.8,
+   "log": {
+    "retained_path": "target/issue-397/runs/reference-inventory.log",
+    "sha256": "c43e00cdf16955fec57cedc8bdf5dfaa03f48c32399b850e9526039f81dbbabf",
+    "bytes": 242
+   },
+   "output_tail": [
+    "{\"classifications\": {\"ANALYTICAL_UNCHANGED\": 3, \"BLOCKED\": 2, \"HISTORICAL_ONLY\": 3, \"INDEPENDENT_REFERENCE_UNCHANGED\": 16, \"REGENERATE\": 40, \"REGENERATED\": 43, \"REQUIRES_CONTRACT\": 5}, \"families\": 112, \"scope_files\": 1013, \"status\": \"PASS\"}"
+   ]
+  },
+  "etex-input-equivalence": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/input_equivalence.py --case ETEX-MINI-013 --output target/issue-397/etex-input-equivalence.json --summary target/issue-397/etex-input-equivalence.txt",
+   "exit_code": 0,
+   "seconds": 0.7,
+   "log": {
+    "retained_path": "target/issue-397/runs/etex-input-equivalence.log",
+    "sha256": "a4779e55c09c09aba719cae141bfb6fd69b3749381e3b5a891ba74a10ff61005",
+    "bytes": 4386
+   },
+   "output_tail": [
+    "  [not_demonstrated] meteorology.oracle_transformation: Real-weather candidate/oracle transformations differ scientifically (candidate={'description': 'ERA5 native 137 hybrid levels -> 16 fixed AGL levels (10-20000m); omega-derived w (Pa/s -> m/s); 0.25 deg regular lat/lon preparation; temporal inte",
+    "  [not_demonstrated] domain_grid: Real-weather runtime domain equivalence is unverified. Declared: 'Candidate meteorology and Oracle GRIB use the same 0.25 deg regular lat/lon source grid (65x41 points, -8..8 deg lon and 43..53 deg lat). Concentration comparison uses the separate 64x40 OUTGRID decla",
+    "  [not_demonstrated] vertical_coordinate: Real-weather runtime vertical-coordinate equivalence is unverified. Declared: vertical='Candidate meteorology: 16 fixed AGL levels [10,50,100,200,400,600,900,1300,1800,2500,3500,5000,7000,10000,14000,20000] m; Oracle meteorology: 137 native ERA5 hybrid model",
+    "  [not_demonstrated] representation_differences: Case declares known input-equivalence limitations [{'code': 'INPUT_EQUIVALENCE_NOT_DEMONSTRATED', 'description': 'Existing ETEX evidence has not demonstrated candidate/oracle input equivalence; #52 must emit the authoritative gate verdict before parit",
+    "Report: target/issue-397/etex-input-equivalence.json",
+    "Summary: target/issue-397/etex-input-equivalence.txt"
+   ]
+  },
+  "unittest-input-equivalence": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/test_input_equivalence.py -v",
+   "exit_code": 0,
+   "seconds": 1.0,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-input-equivalence.log",
+    "sha256": "b97aff77fc3caae86612a091966ff328fa4582c17068e73372b9535e342ccb38",
+    "bytes": 3524
+   },
+   "output_tail": [
+    "test_declared_species_physics_difference_is_not_demonstrated (__main__.RepresentationDifferenceTest.test_declared_species_physics_difference_is_not_demonstrated) ... ok",
+    "test_lsynctime_mismatch_yields_mismatch (__main__.TimestepMismatchTest.test_lsynctime_mismatch_yields_mismatch) ... ok",
+    "test_release_height_mismatch_yields_mismatch (__main__.VerticalReferenceMismatchTest.test_release_height_mismatch_yields_mismatch) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 26 tests in 0.418s",
+    "OK"
+   ]
+  },
+  "unittest-generate-fortran-fixtures": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/test_generate_fortran_fixtures.py -v",
+   "exit_code": 0,
+   "seconds": 3.1,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-generate-fortran-fixtures.log",
+    "sha256": "319c8690558d0b0045e1726220295e942b23901ec7e609a6037ed6634d8ed6a2",
+    "bytes": 18678
+   },
+   "output_tail": [
+    "wrote preflight-verified $TMP\\tmpehvu7ix9\\fortran\\PBL-UNSTABLE-006",
+    "wrote preflight-verified $TMP\\tmpehvu7ix9\\fortran\\DRY-007",
+    "wrote preflight-verified $TMP\\tmpehvu7ix9\\fortran\\WET-008",
+    "wrote preflight-verified $TMP\\tmpehvu7ix9\\fortran\\RESTART-010",
+    "Fortran corpus fixtures generated and input-equal to case JSON.",
+    "wrote preflight-verified $TMP\\tmp_68lhlru\\fortran\\ADV-ANA-001"
+   ]
+  },
+  "unittest-shared-data-root": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/etex/test_shared_data_root.py -v",
+   "exit_code": 0,
+   "seconds": 35.7,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-shared-data-root.log",
+    "sha256": "48ff4d73b485e6718d9224426a7fbc97de7555f7fc0883dd323f11d7ac15d942",
+    "bytes": 1040
+   },
+   "output_tail": [
+    "test_two_checkouts_share_download_and_prepare_but_keep_local_outputs (__main__.SharedDataRootTests.test_two_checkouts_share_download_and_prepare_but_keep_local_outputs) ... ok",
+    "test_unset_root_retains_local_full_and_mini_uses_pinned_paths (__main__.SharedDataRootTests.test_unset_root_retains_local_full_and_mini_uses_pinned_paths) ... ok",
+    "test_writer_collision_cannot_expose_or_overwrite_staging (__main__.SharedDataRootTests.test_writer_collision_cannot_expose_or_overwrite_staging) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 6 tests in 35.194s",
+    "OK"
+   ]
+  },
+  "unittest-etex-comparison": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/etex/test_oracle_comparison.py -v",
+   "exit_code": 0,
+   "seconds": 0.9,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-etex-comparison.log",
+    "sha256": "a8f5ae83645469bc0250759fb90014ce2019af65bfb6b155ee9b6b82d848dfb1",
+    "bytes": 589
+   },
+   "output_tail": [
+    "test_end_to_end_pair_uses_both_model_fields (__main__.EtexComparisonTest.test_end_to_end_pair_uses_both_model_fields) ... ok",
+    "test_gpu_output_rejects_incomplete_window_and_field (__main__.EtexComparisonTest.test_gpu_output_rejects_incomplete_window_and_field) ... ok",
+    "test_station_mean_weights_complete_windows (__main__.EtexComparisonTest.test_station_mean_weights_complete_windows) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 4 tests in 0.121s",
+    "OK"
+   ]
+  },
+  "unittest-evaluate": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/evaluate/test_evaluate.py -v",
+   "exit_code": 0,
+   "seconds": 3.2,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-evaluate.log",
+    "sha256": "e72b7c0fb64d1a4390cb1522adb9f112c12415ec4e7d7dbd420ac59835bdc355",
+    "bytes": 5054
+   },
+   "output_tail": [
+    "test_v1_manifest_without_artifacts_does_not_label_verified (__main__.V1ProvenanceTest.test_v1_manifest_without_artifacts_does_not_label_verified) ... ok",
+    "test_matching_windows (__main__.WindowAlignmentTest.test_matching_windows) ... ok",
+    "test_mismatched_samples_fail (__main__.WindowAlignmentTest.test_mismatched_samples_fail) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 42 tests in 2.459s",
+    "OK"
+   ]
+  },
+  "unittest-agent-validation": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/test_agent_validation.py -v",
+   "exit_code": 0,
+   "seconds": 178.5,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-agent-validation.log",
+    "sha256": "a832c8af28e36e73489b3145356b5300e0fb0c6a90e864c54c489e70777c4511",
+    "bytes": 12022
+   },
+   "output_tail": [
+    "test_other_cases_have_no_retained_deterministic_original (corpus.test_retained_original.RetainedOriginalTest.test_other_cases_have_no_retained_deterministic_original) ... ok",
+    "test_stage_copies_the_verified_original_once (corpus.test_retained_original.RetainedOriginalTest.test_stage_copies_the_verified_original_once) ... ok",
+    "test_successor_input_equivalence_uses_the_predecessor_fixture (corpus.test_retained_original.RetainedOriginalTest.test_successor_input_equivalence_uses_the_predecessor_fixture) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 80 tests in 175.873s",
+    "OK"
+   ]
+  },
+  "unittest-ci-gate-report": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/test_ci_gate_report.py -v",
+   "exit_code": 0,
+   "seconds": 2.7,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-ci-gate-report.log",
+    "sha256": "e6241e7265ffa40d646a76bb35bc3c057befad4ba3625df8ab7c1f58baa5e204",
+    "bytes": 467
+   },
+   "output_tail": [
+    "test_allowlisted_cases_do_not_claim_science (__main__.CiGateReportTest.test_allowlisted_cases_do_not_claim_science) ... ok",
+    "test_pending_corpus_cases_are_never_pass (__main__.CiGateReportTest.test_pending_corpus_cases_are_never_pass) ... ok",
+    "test_report_never_claims_scientific_parity (__main__.CiGateReportTest.test_report_never_claims_scientific_parity) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 3 tests in 2.172s",
+    "OK"
+   ]
+  },
+  "unittest-manifest-v1": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/test_write_oracle_run_manifest_v1.py -v",
+   "exit_code": 0,
+   "seconds": 0.8,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-manifest-v1.log",
+    "sha256": "be0f5b91fa71bf57051b8f1cea980887d976f94ba89c9a0c9269c74c798246ed",
+    "bytes": 1859
+   },
+   "output_tail": [
+    "test_unknown_kind_rejected (__main__.ResolveOracleStrategyTest.test_unknown_kind_rejected) ... ok",
+    "test_same_content_produces_identical_binding (__main__.SyntheticCaseBindingTest.test_same_content_produces_identical_binding) ... ok",
+    "test_same_paths_different_bytes_produce_different_bindings (__main__.SyntheticCaseBindingTest.test_same_paths_different_bytes_produce_different_bindings) ... ok",
+    "----------------------------------------------------------------------",
+    "Ran 13 tests in 0.056s",
+    "OK"
+   ]
+  },
+  "unittest-manifest": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/test_oracle_run_manifest.py",
+   "exit_code": 0,
+   "seconds": 51.2,
+   "log": {
+    "retained_path": "target/issue-397/runs/unittest-manifest.log",
+    "sha256": "5af827110ffd3f6260cb774f6f1ea4716b499455ab893c5c58ac180d83e84de4",
+    "bytes": 273
+   },
+   "output_tail": [
+    ".....................................................................s.....................................................................................",
+    "----------------------------------------------------------------------",
+    "Ran 155 tests in 49.295s",
+    "OK (skipped=1)"
+   ]
+  },
+  "audit-corpus-inputs": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/audit_corpus_inputs.py --fixtures fixtures/corpus",
+   "exit_code": 1,
+   "seconds": 0.5,
+   "log": {
+    "retained_path": "target/issue-397/runs/audit-corpus-inputs.log",
+    "sha256": "8f70bb1c80e4ce30c4d6a76f31beb0306f13caf61768f05f1486169b90301a88",
+    "bytes": 115078
+   },
+   "output_tail": [
+    "  - WET-008 input-equivalence species_physics_contract: not_demonstrated: Species contract species_040_wet_aerosol_v1 declares different candidate/oracle physics {'dry_deposition': False, 'wet_deposition': True, 'decay': False}/{'dry_deposition': True, 'wet_deposition': True, 'decay': False}; equiva",
+    "  - WET-008 input-equivalence meteorology.candidate_transformation: not_demonstrated: Pinned candidate/oracle profiles declare different grid, vertical, thermodynamic, or surface representations while the case enables meteorology-sensitive physics; no independent equivalence evidence is supplied. de",
+    "  - WET-008 input-equivalence meteorology.oracle_transformation: not_demonstrated: Pinned candidate/oracle profiles declare different grid, vertical, thermodynamic, or surface representations while the case enables meteorology-sensitive physics; no independent equivalence evidence is supplied. decla",
+    "  - WET-008 input-equivalence domain_grid: not_demonstrated: Candidate domain 32x32x8 and oracle synthetic 32x32x12 global grid differ while meteorology-sensitive physics is enabled; no independent equivalence mapping is supplied. Declared: 'Candidate uses the local case domain; Oracle synthetic met",
+    "  - WET-008 input-equivalence vertical_coordinate: not_demonstrated: Candidate fixed AGL wind levels [50, 100, 500, 1000, 2000, 5000, 10000, 20000] and oracle pinned 12-level hybrid-eta coordinate differ while meteorology-sensitive physics is enabled; no independent equivalence mapping is supplied. ",
+    "  - WET-008 input-equivalence representation_differences: not_demonstrated: Synthetic candidate/oracle representation differences are pinned but not demonstrated equivalent for enabled meteorology-sensitive physics (horizontal='Candidate uses the local case domain; Oracle synthetic meteorology uses "
+   ],
+   "nonzero_reason": "43 findings of the synthetic cases recorded by #385; no ETEX or restart check exists in this audit"
+  },
+  "compare-corpus-etex": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/compare_corpus.py --candidate-dir target/issue-397/empty --case ETEX-MINI-013 --output target/issue-397/compare-etex.json && cat target/issue-397/compare-etex.json",
+   "exit_code": 0,
+   "seconds": 0.3,
+   "log": {
+    "retained_path": "target/issue-397/runs/compare-corpus-etex.log",
+    "sha256": "9fd757c3eb4212db5a4a0fe8ef39ecdb720917b742e2c532a4e3e0107baf55b5",
+    "bytes": 397
+   },
+   "output_tail": [
+    "    \"ETEX-MINI-013\": {",
+    "      \"status\": \"implemented\",",
+    "      \"note\": \"Covered by scripts/run-etex.sh mini; see target/etex/mini/.\"",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "compare-corpus-restart": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/compare_corpus.py --candidate-dir target/issue-397/empty --case RESTART-010 --output target/issue-397/compare-restart.json && cat target/issue-397/compare-restart.json",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "log": {
+    "retained_path": "target/issue-397/runs/compare-corpus-restart.log",
+    "sha256": "4716e2dc5e1ca6f8aa47213617201f025b7ad11edaf6889ee400f87a254016d2",
+    "bytes": 633
+   },
+   "output_tail": [
+    "    \"RESTART-010\": {",
+    "      \"status\": \"blocked\",",
+    "      \"blocked_by\": \"Candidate has no particle-state serialize/restore or timestep-continuation API (verified: no restart symbol in src/simulation/timeloop.rs at the corpus base commit). The Fortran oracle supports restart via IPIN/LOUTRESTART and restart_mod.f90, so no equivalent two-program restar",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "agent-validation-etex-target": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/agent_validation.py --check comparison --case ETEX-MINI-013 --reference target",
+   "exit_code": 2,
+   "seconds": 0.3,
+   "log": {
+    "retained_path": "target/issue-397/runs/agent-validation-etex-target.log",
+    "sha256": "57129c4e7fdf9671231d44fb9d3a3d7ddc5c38f7e6d0460e427fa918e853e1b1",
+    "bytes": 450
+   },
+   "output_tail": [
+    "usage: agent_validation.py [-h] [--check {oracle,comparison}] [--case CASE_ID]",
+    "                           [--reference {historical,target}] [--clean]",
+    "                           [--verbose] [--output-dir OUTPUT_DIR]",
+    "agent_validation.py: error: case 'ETEX-MINI-013' is not supported by the paired synthetic corpus runner; choose one of: ADV-ANA-001, DRY-007, PBL-NEUTRAL-005, PBL-STABLE-004, PBL-UNSTABLE-006, WET-008, WIND-SHEAR-003, WIND-UNI-002"
+   ],
+   "nonzero_reason": "unsupported case refused at argument validation"
+  },
+  "agent-validation-restart-target": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/agent_validation.py --check comparison --case RESTART-010 --reference target",
+   "exit_code": 2,
+   "seconds": 0.3,
+   "log": {
+    "retained_path": "target/issue-397/runs/agent-validation-restart-target.log",
+    "sha256": "5218dd88c7ea706ef96cbe86e87d8b130c73b1b1189e93e81b92224b81e9451f",
+    "bytes": 448
+   },
+   "output_tail": [
+    "usage: agent_validation.py [-h] [--check {oracle,comparison}] [--case CASE_ID]",
+    "                           [--reference {historical,target}] [--clean]",
+    "                           [--verbose] [--output-dir OUTPUT_DIR]",
+    "agent_validation.py: error: case 'RESTART-010' is not supported by the paired synthetic corpus runner; choose one of: ADV-ANA-001, DRY-007, PBL-NEUTRAL-005, PBL-STABLE-004, PBL-UNSTABLE-006, WET-008, WIND-SHEAR-003, WIND-UNI-002"
+   ],
+   "nonzero_reason": "unsupported case refused at argument validation"
+  },
+  "input-equivalence-etex-successor": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/input_equivalence.py --reference-successor ETEX-MINI-013-FP112",
+   "exit_code": 1,
+   "seconds": 0.6,
+   "log": {
+    "retained_path": "target/issue-397/runs/input-equivalence-etex-successor.log",
+    "sha256": "cc0c6505a9cae59265654f9a4f860357af6ee24491ddf3e958fe56f3e2d4996e",
+    "bytes": 90
+   },
+   "output_tail": [
+    "input-equivalence successor refused: ETEX-MINI-013-FP112: no unique registered successor"
+   ],
+   "nonzero_reason": "unregistered 11.2 successor refused"
+  },
+  "input-equivalence-restart-successor": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/corpus/input_equivalence.py --reference-successor RESTART-010-FP112",
+   "exit_code": 1,
+   "seconds": 0.6,
+   "log": {
+    "retained_path": "target/issue-397/runs/input-equivalence-restart-successor.log",
+    "sha256": "497b12af655c6e3000f9f310c101424c5aa4842292bb5fa32bad5dfbffd3925d",
+    "bytes": 88
+   },
+   "output_tail": [
+    "input-equivalence successor refused: RESTART-010-FP112: no unique registered successor"
+   ],
+   "nonzero_reason": "unregistered 11.2 successor refused"
+  },
+  "etex-status": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "ETEX_PROFILE=mini bash scripts/run-etex.sh status",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "log": {
+    "retained_path": "target/issue-397/runs/etex-status.log",
+    "sha256": "8ffd7ad45151fb9cb63907128c3c3e9d0f30dc82bad400654db3a6b5e8e81143",
+    "bytes": 684
+   },
+   "output_tail": [
+    "  [--]  Measurements parsed",
+    "  [--]  Fortran FLEXPART run",
+    "  [--]  GPU run",
+    "  [--]  Comparison report",
+    "  [--]  Input equivalence audit",
+    "  [--]  Run provenance manifest"
+   ]
+  },
+  "release-bindings": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "git grep -nE 'reference/flexpart-11\\.[12]\\.json' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/run-etex.sh scripts/run-corpus.sh scripts/ci-gate.sh scripts/ci-gate-report.py scripts/write_oracle_run_manifest.py scripts/evaluate/evaluate_case.py scripts/corpus/generate_fortran_fixtures.py tests/integration/reference_environment.rs",
+   "exit_code": 0,
+   "seconds": 0.1,
+   "log": {
+    "retained_path": "target/issue-397/runs/release-bindings.log",
+    "sha256": "d9f82fc2f579f96e6bbf234e7cbf72b4e79bd12d59c519c0717e215afe10ecab",
+    "bytes": 4966
+   },
+   "output_tail": [
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-corpus.sh:902:      --oracle-manifest /workspace/flexpart-gpu/reference/flexpart-11.1.json \\",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-corpus.sh:1042:    --oracle-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:226:    local manifest=\"${PROJECT_ROOT}/reference/flexpart-11.1.json\"",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:386:    pinned=\"$(sed -n 's/^[[:space:]]*\"pinned_commit\": *\"\\([0-9a-f]*\\)\".*/\\1/p' \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" | head -1)\"",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:413:        --oracle-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:421:        --oracle-manifest \"${PROJECT_ROOT}/reference/flexpart-11.1.json\" \\"
+   ]
+  },
+  "observation-bindings": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "git grep -nE 'DATA_DIR|parse_measurements|meas-t1' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/run-etex.sh",
+   "exit_code": 0,
+   "seconds": 0.1,
+   "log": {
+    "retained_path": "target/issue-397/runs/observation-bindings.log",
+    "sha256": "4d197af3db91151c6c66690b7745adb245308df1f268869d621a73fc841e2c8f",
+    "bytes": 1016
+   },
+   "output_tail": [
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:199:        log_error \"ETEX measurement data not found at ${DATA_DIR}/meas-t1.txt\"",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:203:    \"${HOST_PYTHON}\" \"${PROJECT_ROOT}/scripts/etex/parse_measurements.py\" \\",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:204:        --data-dir \"${DATA_DIR}\" \\",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:431:        --input \"${DATA_DIR}\" \\",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:460:    check_file \"${DATA_DIR}/meas-t1.txt\"                        \"ETEX measurements (DATEM)\"",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:scripts/run-etex.sh:461:    check_file \"${DATA_DIR}/stations.txt\"                        \"ETEX stations (DATEM)\""
+   ]
+  },
+  "scaffold-bindings": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "git grep -nE 'scaffold|fixture-only' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- scripts/validate-etex.sh src/bin/etex-validation.rs tests/validation_etex.rs",
+   "exit_code": 0,
+   "seconds": 0.1,
+   "log": {
+    "retained_path": "target/issue-397/runs/scaffold-bindings.log",
+    "sha256": "2e816ca548f166acb5986e111069a52e518aeacd3e6c96e99f267c4b7c09a784",
+    "bytes": 1451
+   },
+   "output_tail": [
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/bin/etex-validation.rs:39:            fixture: PathBuf::from(\"fixtures/etex/scaffold/validation_fixture.json\"),",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/bin/etex-validation.rs:57:        \"fixture-only\" => Ok(EtexRunMode::FixtureOnly),",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/bin/etex-validation.rs:59:            \"invalid mode `{other}` (expected `pipeline` or `fixture-only`)\"",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/bin/etex-validation.rs:182:            \"fixture-only\".to_string(),",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:tests/validation_etex.rs:9:    PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"fixtures/etex/scaffold/validation_fixture.json\")",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:tests/validation_etex.rs:27:        .expect(\"fixture-only run succeeds\");"
+   ]
+  },
+  "restart-api-search": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "git grep -niE 'restart|IPIN' d3dccb0ec813b2a1a8cb078f579c37e165549c49 -- src/simulation src/particles src/bin",
+   "exit_code": 0,
+   "seconds": 0.1,
+   "log": {
+    "retained_path": "target/issue-397/runs/restart-api-search.log",
+    "sha256": "8d9bfa973058d253f4b7cc96b7253b79815c24bfa7904c91cb5e5f229e579da0",
+    "bytes": 781
+   },
+   "output_tail": [
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/simulation/timeloop/settling.rs:22:    /// Original IPIN; restart modes are not supported.",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/simulation/timeloop/settling.rs:23:    pub restart: i32,",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/simulation/timeloop/settling.rs:208:        if config.mquasilag != 0 || config.domain_fill != 0 || config.restart != 0 {",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/simulation/timeloop/settling.rs:210:                \"MQUASILAG/domain-fill/restart settling route\",",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/simulation/timeloop/settling.rs:218:            config.restart,",
+    "d3dccb0ec813b2a1a8cb078f579c37e165549c49:src/simulation/timeloop/settling.rs:330:                2 => invalid.restart = 3,"
+   ]
+  },
+  "rs-validation-lib": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "cargo test --locked --lib -- validation::case validation::tests",
+   "exit_code": 0,
+   "seconds": 1.9,
+   "log": {
+    "retained_path": "target/issue-397/runs/rs-validation-lib.log",
+    "sha256": "1e41f8306bbd8c6c29a30ced2c7061a78d3e663789bc79c25500cd54927e301d",
+    "bytes": 14191
+   },
+   "output_tail": [
+    "test validation::case::stochastic::tests::oracle_kind_parsing ... ok",
+    "test validation::case::stochastic::tests::target_strategy_is_bound_to_profile_and_finite_identity_range ... ok",
+    "test validation::case::stochastic::tests::oracle_seed_state_fields_cannot_be_omitted ... ok",
+    "test validation::case::stochastic::tests::oracle_repetitions_are_required_without_default ... ok",
+    "test validation::case::stochastic::tests::direct_serde_deserialization_requires_nullable_oracle_state_fields ... ok",
+    "test result: ok. 128 passed; 0 failed; 0 ignored; 0 measured; 432 filtered out; finished in 0.17s"
+   ]
+  },
+  "rs-reference-environment": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "cargo test --locked --test integration -- reference_environment",
+   "exit_code": 0,
+   "seconds": 19.4,
+   "log": {
+    "retained_path": "target/issue-397/runs/rs-reference-environment.log",
+    "sha256": "7adeb394642484680bfa5e84c8e436a281fa764818aa9894b9a08ce131ac3299",
+    "bytes": 1624
+   },
+   "output_tail": [
+    "test reference_environment::test_bundled_manifest_pins_flexpart_11_1_oracle ... ok",
+    "test reference_environment::test_scaffold_fixture_stays_synthetic_without_dataset_claim ... ok",
+    "test reference_environment::test_derived_reference_with_dataset_fails_closed_without_gpu ... ok",
+    "test reference_environment::test_measurement_fixture_uses_independent_station_format ... ok",
+    "test reference_environment::test_provenance_documents_independence ... ok",
+    "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 37 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-corpus-blocked": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "cargo test --locked --test integration -- corpus_blocked_cases_stay_blocked",
+   "exit_code": 0,
+   "seconds": 1.7,
+   "log": {
+    "retained_path": "target/issue-397/runs/rs-corpus-blocked.log",
+    "sha256": "0a1ae7cd0feb87ac791edad98ff3169689938fccfc5227dedf28762b4959bceb",
+    "bytes": 1034
+   },
+   "output_tail": [
+    "warning: `flexpart-gpu` (lib) generated 2 warnings (run `cargo fix --lib -p flexpart-gpu` to apply 2 suggestions)",
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.02s",
+    "     Running tests\\integration.rs (target\\debug\\deps\\integration-34b61829e5df5ab0.exe)",
+    "running 1 test",
+    "test corpus::corpus_blocked_cases_stay_blocked ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 42 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-validation-etex-fixture-only": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "cargo test --locked --test validation_etex -- etex_fixture_only_metrics_are_deterministic",
+   "exit_code": 0,
+   "seconds": 1.7,
+   "log": {
+    "retained_path": "target/issue-397/runs/rs-validation-etex-fixture-only.log",
+    "sha256": "0f34dbfe2d7a121c07b3ed70bedf85cf7421872f5ae2d742df6afa13e3976d45",
+    "bytes": 1043
+   },
+   "output_tail": [
+    "warning: `flexpart-gpu` (lib) generated 2 warnings (run `cargo fix --lib -p flexpart-gpu` to apply 2 suggestions)",
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.03s",
+    "     Running tests\\validation_etex.rs (target\\debug\\deps\\validation_etex-8850e9b0cc5d61f4.exe)",
+    "running 1 test",
+    "test etex_fixture_only_metrics_are_deterministic ... ok",
+    "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.01s"
+   ]
+  },
+  "rs-etex-validation-bin": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "cargo test --locked --bin etex-validation",
+   "exit_code": 0,
+   "seconds": 1.8,
+   "log": {
+    "retained_path": "target/issue-397/runs/rs-etex-validation-bin.log",
+    "sha256": "567282aaf9f7fdc21ef48045d17468db317114d472eb1d373b5784fd09435516",
+    "bytes": 1077
+   },
+   "output_tail": [
+    "    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.01s",
+    "     Running unittests src\\bin\\etex-validation.rs (target\\debug\\deps\\etex_validation-ccb6a339d97b05ab.exe)",
+    "running 2 tests",
+    "test tests::parse_defaults ... ok",
+    "test tests::parse_fixture_only_mode ... ok",
+    "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+   ]
+  }
+ }
+}

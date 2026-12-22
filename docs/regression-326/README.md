@@ -527,3 +527,64 @@ boundary is accepted for decimal spacings such as 0.1 degrees (#391). No
 checked-in case is affected. The repair also uncovered the undecided ETEX mini
 `MASS` value (340000 against 340 kg), owned by #392. This is test
 infrastructure evidence and makes no parity claim.
+
+## CORPUS-REMAINING package result (#397)
+
+#397 records the last three uncovered families: `CORPUS-ETEX-MINI-013` (25
+consumers), `CORPUS-RESTART-010` (5) and `ETEX-OBS` (4). Neither model was run,
+nothing was retrieved or regenerated, and the inventory is unchanged.
+
+`python scripts/check_regression_ledger.py --package 397` passes coverage with
+4 PASS and 38 BLOCKED rows. With this package the global check covers every
+inventoried consumer for the first time. The scientific aggregate remains
+NONPASSING, and #326 stays open.
+
+| Family | Result |
+| --- | --- |
+| `CORPUS-ETEX-MINI-013` | 30 BLOCKED. No 11.2 original exists |
+| `CORPUS-RESTART-010` | 6 BLOCKED. The case was never admitted and has no original in any release |
+| `ETEX-OBS` | 4 PASS, 2 BLOCKED. Observations are byte-identical to the #324 handoff |
+
+The ETEX and restart consumer tests pass offline. That is recorded in the row
+metrics only: these tests check the 11.1 case, the pending status or a refusal,
+not an 11.2 reference. A PASS on an 11.1 family is rejected by the checker.
+
+| Open obligation | Owner |
+| --- | --- |
+| 11.2 seed admission for the timed, vertically extended ETEX release | #362 |
+| ETEX successor case, version-aware original-only runner and original output | #363 |
+| Restart admission (stage-2 options, file contract, RNG state) | #364 |
+| Native ETEX release mass unit | #392 |
+| ETEX input equivalence and the comparison with observations | #44 |
+| Candidate restart capability | #19 |
+
+**ETEX release mass (#392).** Native `MASS` is 340000 and the case declares
+340 kg. #259 proved kilograms for an instantaneous forward release, which would
+make this input 340000 kg. `audit_input_equivalence.py` divides by 1000 and
+reports agreement, the #52 audit keeps the field `NOT_DEMONSTRATED`, and
+`PROVENANCE.md` states grams. The rows record the conflict and do not decide it.
+Any 11.1 ETEX concentration result is affected until #392 is decided.
+
+**Observations.** All 3105 source records and 168 stations are parsed without
+change. The published 340 kg and the measurements do not depend on the native
+unit. `PROVENANCE.md` calls the measurement file `mea95t1.txt`; the file is
+`meas-t1.txt`. The document is part of the hashed reference and is not edited.
+
+Limits:
+
+- `audit_corpus_inputs.py` skips both blocked cases by name. Its exit status
+  carries no information about them. Its 43 findings belong to the synthetic
+  cases recorded by #385.
+- The only paired ETEX mini evidence is the 11.1 diagnostic in the
+  [scientific changelog](../scientific-changelog.md). Its outputs are not
+  retained, so no row uses its numbers.
+- The GPU pipeline mode of the synthetic ETEX scaffold was not run.
+- The global check failed on Windows checkouts because two `reference/` JSON
+  files of the #376 rows are checked out as CRLF. The checker now hashes
+  `reference/` JSON independently of line endings, as it already did for
+  Fortran and research files. Forcing LF by attribute would break the retained
+  #335 receipts, which bind the CRLF bytes of `synthetic-grib-v1.json`.
+
+`evidence-397/collect.py` rebuilds `reference-state.json` from the committed
+files and the parsed observations. Full logs stay in the local
+`target/issue-397/runs/` and are bound by hash.

@@ -169,5 +169,6 @@ that the pair-shared, particle-scale resident layout needs a new lane-parallel
 kernel. [#227](precipitation-resident-sampling.md) implements it on #171 lanes,
 bitwise equal to this batch API, which stays unchanged. No production wet-deposition consumer of these
 rates exists yet (#33/#34). Cloud-mask
-physics, deposition rates (#33), numpf=3 (#212), provider decoding (#32) and
+physics, deposition rates (#33), numpf=3
+([`MISALIGNED`, #212](research/rrint1-numpf3-timing-11.2-212.md)), provider decoding (#32) and
 full wet-deposition/FLEXPART parity are outside this change.

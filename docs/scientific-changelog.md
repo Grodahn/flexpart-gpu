@@ -3,6 +3,14 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## RRINT=1 member timing in FLEXPART 11.2 (#212)
+
+With `numpf=3`, FLEXPART 11.2 uses the RRINT=1 members of flex_extract 7.1.2 one
+meteorological interval too late in forward runs. In backward runs their order
+inside each interval is reversed. RRINT=1 input stays rejected. The RRINT=0 path,
+production calculations and tolerances do not change; see
+[the #212 note](research/rrint1-numpf3-timing-11.2-212.md).
+
 ## Retired FLEXPART 11.1 and Jammy references
 
 FLEXPART 11.2 in `resolute-eccodes-2.34.1` is the only reference. The 11.1 fixtures,

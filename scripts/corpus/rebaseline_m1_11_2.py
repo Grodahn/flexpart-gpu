@@ -17,6 +17,9 @@ Subcommands
 * ``compare`` recomputes every comparison against the 11.2 original bytes with
   the existing policies and publishes the versioned fixture.
 * ``verify``  re-checks the committed fixture offline (CI).
+
+``stage --issue`` attributes a later rerun, for example #422, to its own issue. The
+rerun is published beside the #325 fixture, which never changes.
 """
 
 from __future__ import annotations
@@ -202,7 +205,7 @@ def stage(args):
     entries["trajectory/frozen"] = junction(run / "inputs/trajectory", views / "trajectory" / "frozen")
 
     write_json(output / "stage.json", {
-        "schema": "flexpart-gpu.m1-rebaseline-stage.v1", "issue": ISSUE, "case_id": CASE_ID,
+        "schema": "flexpart-gpu.m1-rebaseline-stage.v1", "issue": args.issue, "case_id": CASE_ID,
         "reference": handoff["reference"], "reference_verdict": verdict,
         "reference_handoff_sha256": digest(REFERENCE_FIXTURE / "handoff.json"),
         "data_root_run": RUN_320, "views": entries,
@@ -425,6 +428,7 @@ def compare(args):
 def publish(output, fixture, staged, executions, verdict, paths, case, basis, rebase):
     candidate = output / "candidate"
     views = output / "views"
+    issue = staged["issue"]
     trace, particles = rebase.reference_trace(), rebase.reference_native()
     device = load(candidate / "trajectory-288.json")
     comparisons = fixture / "comparison"
@@ -445,8 +449,8 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
 
     # Leaf names carry the issue so the inventory can bind them without over-matching.
     for name in ("initializer", "same_point", "petterssen_x", "forward", "trajectory"):
-        write_json(comparisons / f"{name.replace('_', '-')}-325.json", results[name])
-    write_json(comparisons / "gpu-evidence-325.json", evidence)
+        write_json(comparisons / f"{name.replace('_', '-')}-{issue}.json", results[name])
+    write_json(comparisons / f"gpu-evidence-{issue}.json", evidence)
     reports = fixture / "candidate"
     for name in CANDIDATE_REPORTS:
         target = reports / name.replace("/candidate.json", "-candidate.json")
@@ -464,7 +468,7 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
     records, build, library = execution_records(output, staged, executions, device, case)
     compare_record = provenance.build_execution_record(
         role="validation", case=case, candidate_revision=executions["candidate_source"]["revision"],
-        realization={"mode": "rebaseline/compare", "issue": ISSUE},
+        realization={"mode": "rebaseline/compare", "issue": issue},
         inputs_sha256={**{f"candidate/{name}": digest(candidate / name) for name in CANDIDATE_REPORTS},
                        "recipe/scripts/corpus/rebaseline_m1_11_2.py": digest(Path(__file__)),
                        "recipe/scripts/corpus/m1_rebaseline_11_2_compare.py":
@@ -477,7 +481,7 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
                    "executable_sha256": library, "build": build},
         oracle=reference_manifest["oracle"], runtime={"adapter": ADAPTER},
         base="FLEXPART_DATA_ROOT", run_dir=output.relative_to(data_root().resolve()).as_posix(),
-        notes=["#325 rebaseline of the production GPU M1 route against FLEXPART 11.2 (#320).",
+        notes=[f"#{issue} rebaseline of the production GPU M1 route against FLEXPART 11.2 (#320).",
                "Candidate records are the hardware harness executions; #272 runs a separate test binary and is "
                "recorded as a validation execution with its own build identity.",
                "Oracle and validation records are the unchanged #320 11.2 executions that produced the compared "
@@ -489,14 +493,14 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
 
     candidate_record = next(row for row in records if row["realization"]["harness"] == "trajectory-288")
     equivalence = rebase.input_equivalence(paths, device, trace, candidate_record, results, basis | {
-        "run_manifest_sha256": digest(fixture / "run-manifest.json")})
+        "run_manifest_sha256": digest(fixture / "run-manifest.json")}, issue)
     write_json(fixture / "input-equivalence.json", equivalence)
-    summary = summarize(results, equivalence, verdict)
+    summary = summarize(results, equivalence, verdict, issue)
     write_json(fixture / "summary.json", summary)
     artifacts = {path.relative_to(fixture).as_posix(): digest(path)
                  for path in sorted(fixture.rglob("*")) if path.is_file()}
     write_json(fixture / "handoff.json", {
-        "schema": "flexpart-gpu.m1-rebaseline-11.2-handoff.v1", "issue": ISSUE, "case_id": CASE_ID,
+        "schema": "flexpart-gpu.m1-rebaseline-11.2-handoff.v1", "issue": issue, "case_id": CASE_ID,
         "reference": staged["reference"], "reference_verdict": verdict,
         "scientific_m1_verdict": "NOT_ACCEPTED", "evidence_level": "paired FLEXPART-11.2 oracle field checks "
         "and production-path diagnostic trajectory on real hardware",
@@ -506,7 +510,7 @@ def publish(output, fixture, staged, executions, verdict, paths, case, basis, re
     return 0
 
 
-def summarize(results, equivalence, verdict):
+def summarize(results, equivalence, verdict, issue):
     """The machine-readable answer table: one row per comparison surface."""
     rows = {}
     for name in ("initializer", "same_point", "petterssen_x", "forward"):
@@ -529,7 +533,7 @@ def summarize(results, equivalence, verdict):
                           "max_horizontal_m_by_step": [s["horizontal_m"]["max"] for s in trajectory["statistics_by_step"]],
                           "first_observed_difference": trajectory["first_observed_difference"],
                           "verdicts": trajectory["verdicts"]}
-    return {"schema": "flexpart-gpu.m1-rebaseline-11.2-summary.v1", "issue": ISSUE, "case_id": CASE_ID,
+    return {"schema": "flexpart-gpu.m1-rebaseline-11.2-summary.v1", "issue": issue, "case_id": CASE_ID,
             "reference_version": "11.2", "reference_pin": PIN_11_2, "reference_verdict": verdict,
             "surfaces": rows, "input_equivalence": {
                 "verdict": equivalence["verdict"],
@@ -589,6 +593,7 @@ def main(argv=None):
     staging.add_argument("--handoff", type=Path, required=True, help="#264 typed snapshot/motion handoff")
     staging.add_argument("--members", type=Path, required=True, help="#270 staged candidate members")
     staging.add_argument("--reader", type=Path, required=True, help="#266 reader-review-4 envelopes")
+    staging.add_argument("--issue", type=int, default=ISSUE, help="issue that owns this rerun")
     running = commands.add_parser("execute")
     running.add_argument("--output", type=Path, required=True)
     running.add_argument("--resume", action="store_true", help="skip harnesses that already passed")

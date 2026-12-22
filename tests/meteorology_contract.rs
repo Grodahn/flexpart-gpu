@@ -606,6 +606,59 @@ fn canonical_serialized_bytes_are_preserved() {
     }
 }
 
+/// #422: rounding through binary64 leaves every committed snapshot fixture unchanged.
+#[test]
+fn test_committed_snapshot_fixtures_keep_their_binary32_samples() {
+    #[derive(Deserialize)]
+    struct DirectField {
+        values: Vec<f32>,
+    }
+    #[derive(Deserialize)]
+    struct DirectSnapshot {
+        fields: Vec<DirectField>,
+    }
+    fn json_files(directory: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in fs::read_dir(directory).expect("fixture directory") {
+            let path = entry.expect("fixture entry").path();
+            if path.is_dir() {
+                json_files(&path, found);
+            } else if path
+                .extension()
+                .is_some_and(|extension| extension == "json")
+            {
+                found.push(path);
+            }
+        }
+    }
+
+    let mut paths = Vec::new();
+    json_files(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures"),
+        &mut paths,
+    );
+    let (mut snapshots, mut samples, mut changed) = (0, 0, Vec::new());
+    for path in paths {
+        let bytes = fs::read(&path).expect("read fixture");
+        let Ok(admitted) = serde_json::from_slice::<Snapshot>(&bytes) else {
+            continue;
+        };
+        let direct: DirectSnapshot = serde_json::from_slice(&bytes).expect("direct samples");
+        snapshots += 1;
+        for (field, direct) in admitted.fields.iter().zip(&direct.fields) {
+            assert_eq!(field.values.len(), direct.values.len());
+            for (index, (new, old)) in field.values.iter().zip(&direct.values).enumerate() {
+                samples += 1;
+                if new.to_bits() != old.to_bits() {
+                    changed.push(format!("{}: {:?}[{index}]", path.display(), field.id));
+                }
+            }
+        }
+    }
+    println!("{snapshots} snapshots, {samples} samples");
+    assert_eq!(snapshots, 9, "committed snapshot inventory changed");
+    assert_eq!(changed, Vec::<String>::new());
+}
+
 #[path = "support/grib202.rs"]
 mod grib202;
 

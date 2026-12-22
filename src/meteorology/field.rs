@@ -4,7 +4,7 @@
 //! staggering and physical value domains; it performs no sampling.
 
 use super::{ContractError, FieldTime, SourceQuantization, VerticalStaggering};
-use serde::{Deserialize, Serialize};
+use serde::{de::Error as _, Deserialize, Deserializer, Serialize};
 use std::collections::BTreeSet;
 
 /// Number of land-use fractions in the pinned FLEXPART 11.1 dry-deposition contract.
@@ -466,6 +466,7 @@ pub struct Field {
     pub horizontal_staggering: HorizontalStaggering,
     pub vertical_staggering: VerticalStaggering,
     pub time: FieldTime,
+    #[serde(deserialize_with = "deserialize_samples")]
     pub values: Vec<f32>,
     /// Optional original-source quantization provenance (#219).
     ///
@@ -474,6 +475,35 @@ pub struct Field {
     /// synthesized from canonical values.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_quantization: Option<SourceQuantization>,
+}
+
+/// One field sample, read as binary64 and then rounded once to binary32.
+///
+/// FLEXPART 11.2 decodes GRIB samples to binary64 and stores them in default-real
+/// arrays (`windfields_mod::readwind_ecmwf`), as does the native ERA5 decoder.
+/// Rounding the decimal text directly to binary32 can select the other neighbor
+/// where the binary64 value is an exact tie (#312, #422).
+struct Sample(f32);
+
+impl<'de> Deserialize<'de> for Sample {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = f64::deserialize(deserializer)?;
+        // The conversion rounds to nearest, ties to even; overflow becomes infinite.
+        #[allow(clippy::cast_possible_truncation)]
+        let sample = value as f32;
+        if sample.is_finite() {
+            Ok(Self(sample))
+        } else {
+            Err(D::Error::custom(format_args!(
+                "field sample {value:e} is outside the binary32 range"
+            )))
+        }
+    }
+}
+
+fn deserialize_samples<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Vec<f32>, D::Error> {
+    let samples = Vec::<Sample>::deserialize(deserializer)?;
+    Ok(samples.into_iter().map(|Sample(value)| value).collect())
 }
 
 /// Selects fields that must exist for a declared physics consumer.
@@ -605,6 +635,75 @@ mod tests {
         match serde_json::to_value(value).expect("serialize contract enum") {
             serde_json::Value::String(value) => value,
             _ => panic!("contract enum must serialize as a string"),
+        }
+    }
+
+    fn admit(text: &str) -> Result<u32, serde_json::Error> {
+        deserialize_samples(&mut serde_json::Deserializer::from_str(&format!(
+            "[{text}]"
+        )))
+        .map(|values| values[0].to_bits())
+    }
+
+    #[test]
+    fn test_field_samples_tie_decimal_rounds_through_binary64_to_even() {
+        // #312 specific humidity: an exact binary64 tie whose text lies below the tie.
+        let text = "4.0726597489992855e-06";
+        assert_eq!(admit(text).unwrap(), 0x3688_a7e2);
+        assert_eq!(
+            serde_json::from_str::<f32>(text).unwrap().to_bits(),
+            0x3688_a7e1
+        );
+        // Exact ties around 1.0 go to the even word, downwards and upwards.
+        for (value, expected) in [
+            (1.0 + f64::from(f32::EPSILON) * 0.5, 0x3f80_0000),
+            (1.0 + f64::from(f32::EPSILON) * 1.5, 0x3f80_0002),
+        ] {
+            assert_eq!(admit(&format!("{value:?}")).unwrap(), expected);
+            assert_eq!(
+                admit(&format!("{:?}", -value)).unwrap(),
+                expected | 0x8000_0000
+            );
+        }
+        // The binary64 neighbors of a tie are not ties.
+        let tie = 1.0 + f64::from(f32::EPSILON) * 0.5;
+        assert_eq!(admit(&format!("{:?}", tie.next_up())).unwrap(), 0x3f80_0001);
+        assert_eq!(
+            admit(&format!("{:?}", tie.next_down())).unwrap(),
+            0x3f80_0000
+        );
+    }
+
+    #[test]
+    fn test_field_samples_outside_binary32_range_are_rejected() {
+        // The first binary64 value that rounds to binary32 infinity is the tie above MAX.
+        let overflow = f64::from(f32::MAX) + 2_f64.powi(103);
+        assert_eq!(
+            admit(&format!("{:?}", overflow.next_down())).unwrap(),
+            f32::MAX.to_bits()
+        );
+        for text in [
+            format!("{overflow:?}"),
+            format!("-{overflow:?}"),
+            "1e39".into(),
+            "1e400".into(),
+            "null".into(),
+        ] {
+            assert!(admit(&text).is_err(), "{text} must not be admitted");
+        }
+    }
+
+    #[test]
+    fn test_field_samples_small_and_integer_text_keep_their_value() {
+        for (text, expected) in [
+            ("0", 0),
+            ("-0.0", 0x8000_0000),
+            ("101325", 101_325_f32.to_bits()),
+            ("1e-45", 1),
+            ("1e-60", 0),
+            ("1.1754943508222875e-38", f32::MIN_POSITIVE.to_bits()),
+        ] {
+            assert_eq!(admit(text).unwrap(), expected, "{text}");
         }
     }
 

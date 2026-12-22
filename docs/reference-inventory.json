@@ -247,6 +247,18 @@
    "comparison": "Per-field policies recorded by #294; #312/#313 attribution remains separate."
   },
   {
+   "id": "M1-VREMAP-312",
+   "title": "Attribution of the two prepared V exceedances against FLEXPART 11.2 (#312)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-v-remap-312-v1/",
+    "scripts/etex/v_remap_312/original_matrix.f90"
+   ],
+   "sha256": "6c7420bf9d316131ac3643346780b1b0e9193424c651798e09f2c883ca382922",
+   "comparison": "Factor matrix under the unchanged #184 rule, recomputed from the raw observations (v_remap_312/attribute.py verify); attribution only, no parity claim."
+  },
+  {
    "id": "MET-INTERP-071",
    "title": "FLEXPART 11.2 direct interpolation and vertical-column routine oracle (contract-v2)",
    "kind": "direct_routine_oracle",

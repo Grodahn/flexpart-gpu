@@ -35,6 +35,7 @@ ELSEWHERE = {
     "scripts/etex/test_oracle_comparison.py": LOCAL,
     "scripts/etex/test_reader_envelope_provenance.py": LOCAL,
     "scripts/etex/test_shared_data_root.py": LOCAL,
+    "scripts/etex/v_remap_312/test_attribute.py": LOCAL,
     "scripts/provider/test_icon_eu_precipitation_time.py": LOCAL,
     "scripts/provider/test_icon_eu_vertical_231.py": LOCAL,
     "scripts/provider/test_ifs_open_audit.py": LOCAL,

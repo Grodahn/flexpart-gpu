@@ -11,6 +11,20 @@ import numpy as np
 
 from compare_oracle_observations import Window, compare, gpu_windows, station_mean
 from parse_measurements import parse_measurements
+from test_release_mass import proof, write_paired_inputs
+
+RELEASE_HEADER = """ # information on release points
+ # numpoint
+ 1
+ # for numpoint:
+ 0 42300 1
+ -2.0 48.058 -2.0 48.058 5.0 15.0
+ 10000 1
+ ETEX1_PMCH
+ {mass}
+ {mass}
+ {mass}
+"""
 
 
 class EtexComparisonTest(unittest.TestCase):
@@ -30,16 +44,18 @@ class EtexComparisonTest(unittest.TestCase):
                 "numzgrid, outheight\n1 100\n"
                 "interval, averaging, sampling\n10800 10800 900\n")
             (fortran / "dates").write_text("19941023190000\n")
+            releases = fortran / "header_txt_releases"
+            releases.write_text(RELEASE_HEADER.format(mass=340.0))
             binary = (record([10800], "i")
                       + record([0], "i") + record([], "i")
                       + record([0], "i") + record([], "f")
                       + record([0], "i") + record([], "i")
                       + record([0], "i") + record([], "f")
                       + record([1], "i") + record([4], "i")
-                      + record([1], "i") + record([100.0], "f"))
+                      + record([1], "i") + record([0.1], "f"))
             (fortran / "grid_conc_19941023190000_001").write_bytes(binary)
             measurements = root / "observations.json"
-            measurements.write_text(json.dumps({"measurements": [{
+            measurements.write_text(json.dumps({"release": {"mass_kg": 340.0}, "measurements": [{
                 "station": 1, "start_time": "1994-10-23 16:00",
                 "end_time": "1994-10-23 19:00", "lon": -1.5, "lat": 48.5,
                 "concentration_pg_m3": 25.0}]}))
@@ -58,10 +74,21 @@ class EtexComparisonTest(unittest.TestCase):
             result = compare(measurements, gpu, fortran,
                              gpu_log=gpu_log, fortran_log=fortran_log)
             self.assertEqual(result["paired_observation_count"], 1)
-            self.assertEqual(result["fortran_vs_observations"]["bias_pg_m3"], 0.0)
+            self.assertAlmostEqual(result["fortran_vs_observations"]["bias_pg_m3"], 0.0, places=5)
             self.assertNotEqual(result["gpu_vs_observations"]["bias_pg_m3"], 0.0)
             self.assertEqual(len(result["input_sha256"]["fortran_concentration_files"]), 1)
             self.assertIn("WARP", result["gpu_adapter"])
+            releases.write_text(RELEASE_HEADER.format(mass=340000.0))
+            with self.assertRaisesRegex(ValueError, "release of 340000 kg, expected 340 kg"):
+                compare(measurements, gpu, fortran)
+
+    def test_equal_mass_gives_equal_station_values(self):
+        with tempfile.TemporaryDirectory() as directory:
+            observations, candidate = write_paired_inputs(Path(directory))
+            result = compare(observations, candidate, proof.PROOF / "declared/output")
+        native = result["pairs"][0]["fortran_pg_m3"]
+        self.assertGreater(native, 1000.0)
+        self.assertAlmostEqual(result["pairs"][0]["gpu_pg_m3"] / native, 1.0, places=5)
 
     def test_datem_duration_is_hhmm(self):
         with tempfile.TemporaryDirectory() as directory:

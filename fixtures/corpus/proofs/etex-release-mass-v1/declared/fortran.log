@@ -1,0 +1,116 @@
+ Welcome to FLEXPART Version 11.0 (2023-07-11)
+ Git: d511c8cf8877a7fd1e57c48308706d0930687a62
+ FLEXPART is free software released under the GNU General Public License.
+ FLEXPART is running with METER coordinates.
+ WARNING: SURF_ONLY in COMMAND will be deprecated and renamed SFC_ONLY
+ Continuing with SURF_ONLY...
+ WARNING: Executable compiled using NetCDF libraries, but BINARY output is requested. If this was unintended, please add 8 to IOUT or set LOUTNETCDF=1 in the COMMAND file.
+ WARNING: FILE COMMAND LRECOUTSTEP not provided,
+ value of LOUTSTEP will be used if RECEPTORS are
+ required.
+ WARNING: FILE COMMAND LRECOUTAVER not provided,
+ value of LOUTAVER will be used if RECEPTORS are
+ required.
+ WARNING: FILE COMMAND LRECOUTSTEP not provided,
+ value of LOUTSAMPLE will be used if RECEPTORS are
+ required.
+              ----------------               
+  INFORMATION: SUBGRIDSCALE TERRAIN EFFECT IS
+  NOT PARAMETERIZED DURING THIS SIMULATION.  
+              ----------------               
+ Switch for LCM output LCMOUTPUT =  F
+ ECMWF metdata detected
+ NXSHIFT is set to          17
+ grid dim:          33          32          13          13          12          13
+ Vertical levels in ECMWF data:      13     13
+
+ Mother domain:
+  Longitude range: -168.75000 to  191.25000   Grid distance:   11.25000
+  Latitude range :  -90.00000 to   90.00000   Grid distance:    5.80645
+
+ INFORMATION: Convection only calculated up to    75.0000000      hPa
+ FLEXPART WARNING read_satellite_info: no satellite file found
+  #### FLEXPART WARNING: File RECEPTORS cannot be opened #### 
+  #### in directory ./options/ #### 
+  #### continuing without RECEPTOR output #### 
+ Releasepoints :            1
+ reading SPECIES          24
+ Particle shape SPHERE for particle          24
+ readspecies: preactions =                                                   
+ Reaction rates for AIRTRACER :
+  
+ SPECIES:  24  AIRTRACER   (GAS) 
+   Wet removal for gases      is turned: OFF 
+   Dry deposition for gases   is turned: OFF 
+   Below-cloud scavenging: OFF
+   In-cloud scavenging: OFF
+ Particles released (numpartmax):        10000
+ Total mass released: 3.4000000E+02
+ Allocating fields for global output (x,y):           64          40
+ totals: species = AIRTRACER
+ Concentrations are calculated using kernel
+ Simulated     0.0 hours (            0 s),             0 particles
+ Time:            0 seconds. Total spawned:           0 alive:           0 terminated:           0
+ Write header, nspec,numpart,totpart:            1           0       10000
+ Allocating        10000  particles           0           0           0
+ Finished allocation
+ Time:          900 seconds. Total spawned:         106 alive:         106 terminated:           0
+ Time:         1800 seconds. Total spawned:         319 alive:         319 terminated:           0
+ Time:         2700 seconds. Total spawned:         531 alive:         531 terminated:           0
+ Time:         3600 seconds. Total spawned:         744 alive:         744 terminated:           0
+ Time:         4500 seconds. Total spawned:         957 alive:         957 terminated:           0
+ Time:         5400 seconds. Total spawned:        1170 alive:        1170 terminated:           0
+ Time:         6300 seconds. Total spawned:        1382 alive:        1382 terminated:           0
+ Time:         7200 seconds. Total spawned:        1595 alive:        1595 terminated:           0
+ Time:         8100 seconds. Total spawned:        1808 alive:        1808 terminated:           0
+ Time:         9000 seconds. Total spawned:        2021 alive:        2021 terminated:           0
+ Time:         9900 seconds. Total spawned:        2234 alive:        2234 terminated:           0
+ Time:        10800 seconds. Total spawned:        2446 alive:        2446 terminated:           0
+        10800 Seconds simulated:          2659 Particles:    Uncertainty:   0.000  0.000  0.000
+ Time:        11700 seconds. Total spawned:        2659 alive:        2659 terminated:           0
+ Time:        12600 seconds. Total spawned:        2872 alive:        2872 terminated:           0
+ Time:        13500 seconds. Total spawned:        3085 alive:        3085 terminated:           0
+ Time:        14400 seconds. Total spawned:        3297 alive:        3297 terminated:           0
+ Time:        15300 seconds. Total spawned:        3510 alive:        3510 terminated:           0
+ Time:        16200 seconds. Total spawned:        3723 alive:        3723 terminated:           0
+ Time:        17100 seconds. Total spawned:        3936 alive:        3936 terminated:           0
+ Time:        18000 seconds. Total spawned:        4148 alive:        4148 terminated:           0
+ Time:        18900 seconds. Total spawned:        4361 alive:        4361 terminated:           0
+ Time:        19800 seconds. Total spawned:        4574 alive:        4574 terminated:           0
+ Time:        20700 seconds. Total spawned:        4787 alive:        4787 terminated:           0
+ Time:        21600 seconds. Total spawned:        5000 alive:        5000 terminated:           0
+        21600 Seconds simulated:          5212 Particles:    Uncertainty:   0.000  0.000  0.000
+ Time:        22500 seconds. Total spawned:        5212 alive:        5212 terminated:           0
+ Time:        23400 seconds. Total spawned:        5425 alive:        5425 terminated:           0
+ Time:        24300 seconds. Total spawned:        5638 alive:        5638 terminated:           0
+ Time:        25200 seconds. Total spawned:        5851 alive:        5851 terminated:           0
+ Time:        26100 seconds. Total spawned:        6063 alive:        6063 terminated:           0
+ Time:        27000 seconds. Total spawned:        6276 alive:        6276 terminated:           0
+ Time:        27900 seconds. Total spawned:        6489 alive:        6489 terminated:           0
+ Time:        28800 seconds. Total spawned:        6702 alive:        6702 terminated:           0
+ Time:        29700 seconds. Total spawned:        6914 alive:        6914 terminated:           0
+ Time:        30600 seconds. Total spawned:        7127 alive:        7127 terminated:           0
+ Time:        31500 seconds. Total spawned:        7340 alive:        7340 terminated:           0
+ Time:        32400 seconds. Total spawned:        7553 alive:        7553 terminated:           0
+        32400 Seconds simulated:          7765 Particles:    Uncertainty:   0.000  0.000  0.000
+ Time:        33300 seconds. Total spawned:        7765 alive:        7765 terminated:           0
+ Time:        34200 seconds. Total spawned:        7978 alive:        7978 terminated:           0
+ Time:        35100 seconds. Total spawned:        8191 alive:        8191 terminated:           0
+ Time:        36000 seconds. Total spawned:        8404 alive:        8404 terminated:           0
+ Time:        36900 seconds. Total spawned:        8617 alive:        8617 terminated:           0
+ Time:        37800 seconds. Total spawned:        8829 alive:        8829 terminated:           0
+ Time:        38700 seconds. Total spawned:        9042 alive:        9042 terminated:           0
+ Time:        39600 seconds. Total spawned:        9255 alive:        9255 terminated:           0
+ Time:        40500 seconds. Total spawned:        9468 alive:        9468 terminated:           0
+ Time:        41400 seconds. Total spawned:        9680 alive:        9680 terminated:           0
+ Time:        42300 seconds. Total spawned:        9893 alive:        9893 terminated:           0
+ Time:        43200 seconds. Total spawned:       10000 alive:       10000 terminated:           0
+        43200 Seconds simulated:         10000 Particles:    Uncertainty:   0.000  0.000  0.000
+ mass                           3.40000018E-02
+ Alive:        10000 Total spawned:        10000 Terminated:            0
+ Read wind fields:   0.281250000      seconds
+ Timemanager:   0.937500000      seconds,first timestep:   0.210937500     seconds
+ Write particle files:   0.117187500      seconds
+ Total running time:    1.46093750      seconds
+ tps,io,tot:   0.181640625       7.96874985E-02   1.46093750    
+ CONGRATULATIONS: YOU HAVE SUCCESSFULLY COMPLETED A FLEXPART MODEL RUN!

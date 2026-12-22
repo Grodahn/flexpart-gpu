@@ -17,10 +17,12 @@ import argparse
 import json
 import math
 import os
-import struct
 from datetime import datetime
 
 import numpy as np
+
+from compare_etex_fortran_obs import read_grid_conc, require_release_mass
+from io_gpu import PG_PER_KG
 
 R_EARTH = 6_371_000.0
 
@@ -55,7 +57,7 @@ def gpu_mass_to_concentration(mass_flat, nx, ny, nz, dx_deg, dy_deg, xlon0, ylat
         for ix in range(nx):
             flat = (ix * ny + iy) * nz + 0  # surface level (kz=0)
             if flat < len(mass):
-                conc_2d[iy, ix] = mass[flat] * 1e12 / vol  # kg → pg/m³
+                conc_2d[iy, ix] = mass[flat] * PG_PER_KG / vol
 
     return conc_2d
 
@@ -117,65 +119,6 @@ def compute_metrics(obs, mod_vals):
         "obs_max": round(float(obs_max), 4),
         "mod_max": round(float(np.max(mod_vals)), 4),
     }
-
-
-# --- Fortran reader (reuse from compare_etex_fortran_obs.py) ---
-
-def read_fortran_record(data, offset, dtype="i"):
-    rec_len = struct.unpack_from("<i", data, offset)[0]
-    offset += 4
-    n = rec_len // 4
-    if n > 0:
-        fmt = f"<{n}i" if dtype == "i" else f"<{n}f"
-        vals = list(struct.unpack_from(fmt, data, offset))
-    else:
-        vals = []
-    offset += rec_len + 4
-    return vals, offset
-
-
-def read_fortran_grid_conc(path, nx, ny, nz):
-    """Read FLEXPART sparse binary grid_conc → (ny, nx, nz)."""
-    with open(path, "rb") as f:
-        data = f.read()
-    if len(data) < 20:
-        return np.zeros((ny, nx, nz), dtype=np.float32)
-
-    offset = 0
-    _, offset = read_fortran_record(data, offset, "i")
-    for _ in range(2):  # wet + dry
-        _, offset = read_fortran_record(data, offset, "i")
-        _, offset = read_fortran_record(data, offset, "i")
-        _, offset = read_fortran_record(data, offset, "i")
-        _, offset = read_fortran_record(data, offset, "f")
-
-    _, offset = read_fortran_record(data, offset, "i")
-    indices, offset = read_fortran_record(data, offset, "i")
-    _, offset = read_fortran_record(data, offset, "i")
-    values, offset = read_fortran_record(data, offset, "f")
-
-    total_size = (nz + 1) * ny * nx
-    grid_flat = np.zeros(total_size, dtype=np.float32)
-
-    val_idx = 0
-    for run_idx in range(len(indices)):
-        run_start = indices[run_idx]
-        pos = run_start
-        expected_positive = (run_idx % 2 == 0)
-        while val_idx < len(values):
-            v = values[val_idx]
-            if (v > 0) != expected_positive:
-                break
-            if 0 <= pos < total_size:
-                grid_flat[pos] = abs(v)
-            pos += 1
-            val_idx += 1
-
-    grid = np.zeros((ny, nx, nz), dtype=np.float32)
-    for kz in range(1, nz + 1):
-        level = grid_flat[kz * nx * ny: (kz + 1) * nx * ny].reshape((ny, nx))
-        grid[:, :, kz - 1] = level
-    return grid
 
 
 def main():
@@ -276,6 +219,7 @@ def main():
         header_path = os.path.join(args.fortran_output, "header_txt")
         dates_path = os.path.join(args.fortran_output, "dates")
         if os.path.exists(header_path) and os.path.exists(dates_path):
+            require_release_mass(args.fortran_output, meas_data["release"]["mass_kg"])
             with open(header_path) as f:
                 header_lines = [l.strip() for l in f.readlines()]
 
@@ -303,7 +247,7 @@ def main():
                 if not os.path.exists(conc_file):
                     continue
 
-                grid_f = read_fortran_grid_conc(
+                grid_f = read_grid_conc(
                     conc_file, f_info["nx"], f_info["ny"], f_info["nz"])
                 surface_f = grid_f[:, :, 0]
 
@@ -341,7 +285,7 @@ def main():
                     gpu_ts["concentration_mass_kg"], nx, ny, nz,
                     dx, dy, xlon0, ylat0, outheights)
 
-                grid_f = read_fortran_grid_conc(
+                grid_f = read_grid_conc(
                     conc_file, f_info["nx"], f_info["ny"], f_info["nz"])
                 surface_f = grid_f[:, :, 0]
 

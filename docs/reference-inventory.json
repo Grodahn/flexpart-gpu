@@ -821,6 +821,17 @@
    "comparison": "Exact mass identity."
   },
   {
+   "id": "PHYS-RELEASE-MASS-392",
+   "title": "Unit and amount of the timed ETEX release mass, original executable proof with synthetic weather",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/proofs/etex-release-mass-v1/"
+   ],
+   "sha256": "aacb182f27a53ef03414187ef2f1a67a600117e8519f416bf01ab36be9928c3f",
+   "comparison": "Relative 1e-6 for particle mass and 1e-3 for grid mass; no ETEX reference and no paired comparison."
+  },
+  {
    "id": "CORPUS-SPECIES",
    "title": "FLEXPART 11.2 upstream SPECIES source identities",
    "kind": "input_definition",
@@ -856,13 +867,9 @@
     "fixtures/etex/real/",
     "fixtures/etex/scaffold/"
    ],
-   "sha256": "e8301207fc5796fa0e599c5a2592b8a6a413e177c6b1771db1eeb56f23fb40e3",
+   "sha256": "7b209be8c71a92338e01e5c01a18f4366d807acea3d8843999bd28b9ff83fedc",
    "comparison": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
    "open": [
-    {
-     "owner": 392,
-     "reason": "The mass unit of the case is undecided."
-    },
     {
      "owner": 362,
      "reason": "No 11.2 seed identity is admitted for the release window."
@@ -882,7 +889,7 @@
     "fixtures/etex/data/",
     "fixtures/etex/PROVENANCE.md"
    ],
-   "sha256": "4c713af80861f06fa841844728c93be8bad8db76a7bbeda5724ba676b7b45d2b",
+   "sha256": "93314597a9d2985c69199f856c1f0397de388a0a74487d7d106f42dc517dd14a",
    "comparison": "Observation comparison owned by #44."
   },
   {

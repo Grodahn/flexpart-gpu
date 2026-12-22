@@ -11,6 +11,19 @@ inside each interval is reversed. RRINT=1 input stays rejected. The RRINT=0 path
 production calculations and tolerances do not change; see
 [the #212 note](research/rrint1-numpf3-timing-11.2-212.md).
 
+## Native ETEX release mass in kilograms (#392)
+
+FLEXPART 11.2 reads the `MASS` of the timed ETEX release in kilograms. The ETEX mini and
+real configurations change from `3.4000E+05` to `3.4000E+02`, the published 340 kg. The
+ETEX comparisons read native `grid_conc` as ng/m³ instead of pg/m³ and reject output of a
+release that is not 340 kg. They also scale the candidate mass by 1e15 pg/kg instead of
+1e12, which made its station values 1,000 times too small. The candidate already released
+340 kg; no production calculation, shader, tolerance or verdict changes.
+
+ETEX original runs before this change used `3.4000E+05`, including the two ETEX mini runs
+of 2026-09-16 below. These records stay as written. See
+[the proof and the affected evidence](science/forward-release-mass.md#timed-etex-release-392).
+
 ## Retired FLEXPART 11.1 and Jammy references
 
 FLEXPART 11.2 in `resolute-eccodes-2.34.1` is the only reference. The 11.1 fixtures,

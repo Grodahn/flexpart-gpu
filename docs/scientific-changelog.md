@@ -9,12 +9,26 @@ shaders, physics kernels, or advection logic must add an entry here.
 **Files**: `src/meteorology/field.rs`
 
 `Field::values` now rounds each decimal sample to binary64 and then to binary32. This
-gives the words of the 11.2 GRIB reader and of the native ERA5 decoder. Before, the text was rounded
-directly to binary32, which selected the other neighbor at exact binary64 ties.
+gives the words of the 11.2 GRIB reader and of the native ERA5 decoder. Before, the
+text was rounded directly to binary32, which selected the other neighbor at exact
+binary64 ties.
 On the three M1 analyses this changes 91,114 specific-humidity samples by one ULP
 and no other field. All nine committed snapshot fixtures keep every sample.
 Serialized bytes, schema, shaders and tolerances are unchanged. See
 [the paired result](research/m1-json-rounding-422.md).
+
+## Native ETEX release mass in kilograms (#392)
+
+FLEXPART 11.2 reads the `MASS` of the timed ETEX release in kilograms. The ETEX mini and
+real configurations change from `3.4000E+05` to `3.4000E+02`, the published 340 kg. The
+ETEX comparisons read native `grid_conc` as ng/m³ instead of pg/m³ and reject output of a
+release that is not 340 kg. They also scale the candidate mass by 1e15 pg/kg instead of
+1e12, which made its station values 1,000 times too small. The candidate already released
+340 kg; no production calculation, shader, tolerance or verdict changes.
+
+ETEX original runs before this change used `3.4000E+05`, including the two ETEX mini runs
+of 2026-09-16 below. These records stay as written. See
+[the proof and the affected evidence](science/forward-release-mass.md#timed-etex-release-392).
 
 ## Retired FLEXPART 11.1 and Jammy references
 

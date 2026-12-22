@@ -1,0 +1,212 @@
+{
+  "schema": "flexpart-gpu.etex-release-mass-proof.v1",
+  "native_mass_unit": "kg",
+  "scope": "Unit and amount of the native release mass; no ETEX reference, no seed identity, no parity.",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+  "executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+  "build_receipt_sha256": "8c20f2e9ec1c4be424655cd712ab041ba7df06fa3f2093eaab72f65a468847da",
+  "docker_image_id": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+  "runtime": {
+    "OMP_NUM_THREADS": "1",
+    "OMP_THREAD_LIMIT": "1",
+    "OMP_DYNAMIC": "FALSE",
+    "OMP_NESTED": "FALSE",
+    "OMP_MAX_ACTIVE_LEVELS": "1",
+    "OMP_SCHEDULE": "static",
+    "OMP_PROC_BIND": "FALSE",
+    "OMP_WAIT_POLICY": "PASSIVE"
+  },
+  "weather": {
+    "arguments": [
+      "--u-wind",
+      "0.5",
+      "--v-wind",
+      "0",
+      "--sshf",
+      "40",
+      "--blh",
+      "800"
+    ],
+    "days": [
+      [
+        "19941023",
+        "21"
+      ],
+      [
+        "19941024",
+        "6"
+      ]
+    ],
+    "generator_sha256": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+    "sha256": {
+      "AVAILABLE": "5a954b3b5e33cc7ac5ea2cd084cde4af2492bd63d7a41e6adbd74c941bc1aaa4",
+      "EN1994102300": "d07eb346c4400a5ad090b4e67b13c26f7100f5f5f4bb56a946af00f812ef64bf",
+      "EN1994102303": "8f81e3809299ce4b995d4dfbad924e504829380d4cb9222fc8198082bef39a14",
+      "EN1994102306": "1e3be5bf68492ff9f6573e22ef55861155c5846b9f4d7f68777d5be5e6188d00",
+      "EN1994102309": "9ba8ea723bbb61cc290cd51ccb4f44d9ebc28ce3de7c435d126ac19d8180437b",
+      "EN1994102312": "d552a4784525ef070bc3c816454365a8b2fb52829959cec5916c1ff54a718d8f",
+      "EN1994102315": "15e49206862fce15c7d08f05229c40383b0b1ee2c426e1efafa46407752256ad",
+      "EN1994102318": "293575c4980a179b9beaa4fda667b01e165b5102535db21d0da3b22a55c3b529",
+      "EN1994102321": "293cc2d879c8494dce311a8fd0229a23b7b07f899ca2bb97b4592dc310e4d28f",
+      "EN1994102400": "3aa46ea51a9c8c69c6a6a6805668f2cbda074da946db21a2f1b39badda6449e7",
+      "EN1994102403": "ffe051c28d39436947bbb222fb59baa6149785e41fbb20e2ac4277abd5e02451",
+      "EN1994102406": "68022a65fda0762ef7733972c86d94bd037c822dc1eafe4ee0a2bf57dccde7c8"
+    }
+  },
+  "changed_options": {
+    "COMMAND": {
+      "NXSHIFT": "17"
+    },
+    "PARTOPTIONS": "only MASS is written"
+  },
+  "runs": {
+    "declared": {
+      "exit_code": 0,
+      "options_sha256": {
+        "AGECLASSES": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7",
+        "COMMAND": "a3344c0de8c9ce694b3d42e27d696f5d70e59f704e85d3106658c6f0ce519ec3",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b",
+        "PARTOPTIONS": "4c70e98ddb8ba01f44789eed1bd9ef9f57c7ca43016e4ddc96c35675b61ca52c",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "c323589c4cb52dd3442842a4a5b2b803c0bcdc22988742c78a443a7743c54e01",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "f87d92163c8f7724daf4c65129529ed4e543f99fb4b90cd00002919fd8d88f87"
+      },
+      "output_sha256": {
+        "COMMAND.namelist": "c18a5e270fe0db38dd79872bfbd094db17acb0857c7b54f0c6b1e372657e56f9",
+        "dates": "68cf344f9f4cee0c6d9ea3f588b5e78775217d7bab91b6ea9ffd607d199e0446",
+        "factor_drygrid": "15d9d0fd0c7eb211034abf06afff704e461852bf5c1205c8ba3738356fcfdf49",
+        "grid_conc_19941023190000_001": "ff2910a493519c695e2893990de6f75847534cb6947efc1ccfcfc9ba1a280668",
+        "grid_conc_19941023220000_001": "bad11c74bf7a801fd7252acc25619f6e029ce0f2ca5c1a7906d2ac4550ce63c4",
+        "grid_conc_19941024010000_001": "768c55dcc4021b4cdb1b7b52bacc8d152c737d822d2c3d4c3ed41ea072d7cf32",
+        "grid_conc_19941024040000_001": "7140d3526db01026543711b51f6bac3cbfffd6c9959b5c1f552c83c3ebece47f",
+        "header": "5cb07f9ed9452120457009157a9ce6a5e0bc7eb35c1a7525132c1e062cdecc24",
+        "header_txt": "c96433789db988fa84e1429d7315e0c00bd445ddbb86d7682fc6632a84358e48",
+        "header_txt_releases": "a0b770b8a5e823b897119f779436be4bee63ce6da599313fe55a9c8f1d658dca",
+        "OUTGRID.namelist": "2e9cf3a803defd2b7c2f15dda198a07adbdd279eabfdd8f4e857c35b5ef37a4e",
+        "PARTOPTIONS.namelist": "3ffe395308093ee96b17928d16941e27023976b8273ae6f8d9695c8a1ff2a091",
+        "partoutput_19941023160000_init.nc": "f092f8f45e3cf863a4640e8e921263eec5ec14407da5471438015d553e2e36c9",
+        "RELEASES.namelist": "6a9e797517824ce8106bec9939d3cf23d595a0cc75b2364d270489ea1e07b6a5",
+        "SPECIES_024.namelist": "e477635b37c108b3a790eb274618a58a857c24c0539d416b19711c75291456dd",
+        "totals.nc": "45a46e098cebbf9cb68ef8ac93e5bd762d04ee566d878b82c5e0c192a20552eb"
+      },
+      "log_sha256": "57399acddfb9018b27f6bb9a25ac372cf85ed8df2d6af6d767660cf0d5d49f92",
+      "particle_mass": {
+        "variable": "m001",
+        "unit": "kg",
+        "count": 10000,
+        "minimum": 0.03400000184774399,
+        "maximum": 0.03400000184774399,
+        "total": 340.0000184774399
+      },
+      "observation": {
+        "release_header": {
+          "start_s": 0,
+          "end_s": 42300,
+          "particles": 10000,
+          "mass_kg": 340.0
+        },
+        "released_particles": 10000,
+        "windows": [
+          {
+            "end": "19941023190000",
+            "released_mean_mass": 47.00358333333333,
+            "grid_mass_over_1e12": 47.00500017107418
+          },
+          {
+            "end": "19941023220000",
+            "released_mean_mass": 133.81408333333334,
+            "grid_mass_over_1e12": 133.81744205806797
+          },
+          {
+            "end": "19941024010000",
+            "released_mean_mass": 220.62175,
+            "grid_mass_over_1e12": 220.62648041045333
+          },
+          {
+            "end": "19941024040000",
+            "released_mean_mass": 306.67858333333334,
+            "grid_mass_over_1e12": 306.6846707211209
+          }
+        ]
+      }
+    },
+    "historical": {
+      "exit_code": 0,
+      "options_sha256": {
+        "AGECLASSES": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7",
+        "COMMAND": "a3344c0de8c9ce694b3d42e27d696f5d70e59f704e85d3106658c6f0ce519ec3",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b",
+        "PARTOPTIONS": "4c70e98ddb8ba01f44789eed1bd9ef9f57c7ca43016e4ddc96c35675b61ca52c",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "2815ad108608417b7509b5f6a337bf89c353602b7f15ce02d9db49d559c05e29",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "f87d92163c8f7724daf4c65129529ed4e543f99fb4b90cd00002919fd8d88f87"
+      },
+      "output_sha256": {
+        "COMMAND.namelist": "c18a5e270fe0db38dd79872bfbd094db17acb0857c7b54f0c6b1e372657e56f9",
+        "dates": "68cf344f9f4cee0c6d9ea3f588b5e78775217d7bab91b6ea9ffd607d199e0446",
+        "factor_drygrid": "15d9d0fd0c7eb211034abf06afff704e461852bf5c1205c8ba3738356fcfdf49",
+        "grid_conc_19941023190000_001": "51eb6714e189f952a42bde8955156d445ec0036843c6d2d7e4aabc846f597f31",
+        "grid_conc_19941023220000_001": "c4dbca6333797c1f7403e9f768f66f341b354cceb799311186526381328180a6",
+        "grid_conc_19941024010000_001": "b40d6aa77fffd42b88d6e3f24b0fb7113d7a006062cce7c60dd2bfefa2484625",
+        "grid_conc_19941024040000_001": "90ac5e2f42eca0b5ac8f3397b385e8416811e66e9edbb1994d124227c6318225",
+        "header": "c9b3cc53d6b2005bc9969f23d66ed3e255848667c8d6c379988e9a75811dfc61",
+        "header_txt": "c96433789db988fa84e1429d7315e0c00bd445ddbb86d7682fc6632a84358e48",
+        "header_txt_releases": "de1275def202be32d8bd0bb193c56aeeb0f6df18745aad450b0d6c01bcae9f85",
+        "OUTGRID.namelist": "2e9cf3a803defd2b7c2f15dda198a07adbdd279eabfdd8f4e857c35b5ef37a4e",
+        "PARTOPTIONS.namelist": "3ffe395308093ee96b17928d16941e27023976b8273ae6f8d9695c8a1ff2a091",
+        "partoutput_19941023160000_init.nc": "6503f7254b8807158bb11e17f413193d1e76611a28be27a13347f65e8a09caa7",
+        "RELEASES.namelist": "4d465e5c9acf4781c1306f2696ca7c9c42da33a4b79e51fa27c06820ba60aa67",
+        "SPECIES_024.namelist": "e477635b37c108b3a790eb274618a58a857c24c0539d416b19711c75291456dd",
+        "totals.nc": "c4ab020e4d28787835317aad3455342bc75b29fc0d1815bddccda904817cff1b"
+      },
+      "log_sha256": "0ff8f3b27168b3ee6fe41c97494e1e862dc585e9a1ba6f88c2cf0ad61feb5563",
+      "particle_mass": {
+        "variable": "m001",
+        "unit": "kg",
+        "count": 10000,
+        "minimum": 34.0,
+        "maximum": 34.0,
+        "total": 340000.0
+      },
+      "observation": {
+        "release_header": {
+          "start_s": 0,
+          "end_s": 42300,
+          "particles": 10000,
+          "mass_kg": 340000.0
+        },
+        "released_particles": 10000,
+        "windows": [
+          {
+            "end": "19941023190000",
+            "released_mean_mass": 47003.58333333333,
+            "grid_mass_over_1e12": 47004.99685075825
+          },
+          {
+            "end": "19941023220000",
+            "released_mean_mass": 133814.08333333334,
+            "grid_mass_over_1e12": 133817.43632795484
+          },
+          {
+            "end": "19941024010000",
+            "released_mean_mass": 220621.75,
+            "grid_mass_over_1e12": 220626.4637857146
+          },
+          {
+            "end": "19941024040000",
+            "released_mean_mass": 306678.5833333334,
+            "grid_mass_over_1e12": 306684.64980903745
+          }
+        ]
+      }
+    }
+  }
+}

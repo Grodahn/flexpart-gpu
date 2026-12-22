@@ -127,7 +127,7 @@ def scenario_audit(manifest, config_dir, thresholds):
         ("release_lat2", float(release["LAT2"]), src["lat"]),
         ("release_z_min_m", float(release["Z1"]), src["z_min"]),
         ("release_z_max_m", float(release["Z2"]), src["z_max"]),
-        ("release_mass_kg", float(release["MASS"]) / 1000, src["mass_kg"]),
+        ("release_mass_kg", float(release["MASS"]), src["mass_kg"]),
         ("particle_count", int(release["PARTS"]), src["particle_count"]),
         ("output_interval_s", int(command["LOUTSTEP"]), output["interval_seconds"]),
         ("output_average_s", int(command["LOUTAVER"]), output["interval_seconds"]),
@@ -153,6 +153,11 @@ def scenario_audit(manifest, config_dir, thresholds):
     checks["fortran_forward_direction"] = {
         "status": "PASS" if int(command["LDIRECT"]) == 1 else "FAIL",
         "oracle": int(command["LDIRECT"]), "candidate": "forward"}
+    # Native MASS is the total in kg only in this mode (docs/science/forward-release-mass.md).
+    mass_mode = {key: int(command[key]) for key in ("LDIRECT", "IND_SOURCE", "MDOMAINFILL")}
+    checks["fortran_forward_mass_mode"] = {
+        "status": "PASS" if mass_mode == {"LDIRECT": 1, "IND_SOURCE": 1, "MDOMAINFILL": 0} else "FAIL",
+        "oracle": mass_mode, "candidate": "release mass in kg"}
     checks["fortran_agl_release"] = {
         "status": "PASS" if int(release["ZKIND"]) == 1 else "FAIL",
         "oracle": int(release["ZKIND"]), "candidate": "AGL"}

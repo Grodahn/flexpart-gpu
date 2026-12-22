@@ -9,7 +9,7 @@
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
   "FAIL": 7,
-  "BLOCKED": 84
+  "BLOCKED": 78
  },
  "owners": {
   "7": "Establish WIND input equivalence, then score horizontal transport on the production path.",
@@ -36,9 +36,8 @@
   "347": "Attribute the serial library test crash.",
   "348": "Attribute the WARP crash of the deposition test.",
   "362": "Qualify or reject the seed instrument for the ETEX release.",
-  "363": "Generate the ETEX 11.2 original once #362 admits a seed; #392 decides the mass unit.",
+  "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
   "364": "Decide the admission of RESTART-010.",
-  "392": "Decide the native ETEX release mass unit.",
   "409": "Reproduce and attribute the multi-realization crash.",
   "424": "Reproduce the pinned logf in the hypsometric height integration."
  },
@@ -420,8 +419,7 @@
    "related_issues": [
     263,
     362,
-    363,
-    392
+    363
    ]
   },
   {
@@ -833,48 +831,6 @@
    "related_issues": [
     324,
     327
-   ]
-  },
-  {
-   "owner": 392,
-   "verdict": "BLOCKED",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "The conflict between native MASS 340000 and the declared 340 kg is part of the 11.1 case files.",
-   "checks": [
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/corpus/generate_fortran_fixtures.py",
-     "check": "native-release-mass"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/corpus/input_equivalence.py",
-     "check": "native-release-mass"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
-     "check": "native-release-mass"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/run-etex.sh",
-     "check": "native-release-mass"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "tests/integration/reference_environment.rs",
-     "check": "native-release-mass"
-    },
-    {
-     "family": "ETEX-OBS",
-     "consumer": "tests/integration/reference_environment.rs",
-     "check": "source-term-unit-statement"
-    }
-   ],
-   "related_issues": [
-    259,
-    363
    ]
   }
  ]

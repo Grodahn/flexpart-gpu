@@ -324,6 +324,8 @@ class EtexMiniTest(unittest.TestCase):
         ids = [f["field_id"] for f in report["fields"]]
         for required in IE.REQUIRED_FIELD_IDS:
             self.assertIn(required, ids)
+        # The native release equals the declared 340 kg (#392).
+        self.assertEqual(field_status(report, IE.FIELD_RELEASE_SPECIES_INVENTORY), "equivalent")
         # Known blockers are explicit, not silently normalized.
         self.assertEqual(
             field_status(report, IE.FIELD_REPRESENTATION_DIFFERENCES), "not_demonstrated"
@@ -334,6 +336,23 @@ class EtexMiniTest(unittest.TestCase):
         # Downstream scoring must refuse this report.
         with self.assertRaises(IE.InputEquivalenceError):
             IE.require_input_equivalent(report)
+
+
+    def test_thousandfold_etex_mass_is_a_mismatch(self):
+        case_id = "ETEX-MINI-013"
+        for factor in (1000, 0.001):
+            with self.subTest(factor=factor), tempfile.TemporaryDirectory() as temp:
+                folder = Path(temp) / case_id
+                shutil.copytree(oracle_dir_for(case_id), folder)
+                releases = folder / "RELEASES"
+                updated, _ = IE.GEN.set_namelist_key(
+                    releases.read_text(encoding="utf-8"), "MASS", f"{340 * factor:.4E}")
+                releases.write_text(updated, encoding="utf-8")
+                report = IE.build_report(case_id, load_case(case_id), folder)
+                self.assertEqual(report["verdict"], IE.VERDICT_MISMATCH)
+                self.assertEqual(field_status(report, IE.FIELD_RELEASE_SPECIES_INVENTORY), "mismatch")
+                with self.assertRaises(IE.InputEquivalenceError):
+                    IE.require_input_equivalent(report)
 
 
 class DownstreamGateTest(unittest.TestCase):

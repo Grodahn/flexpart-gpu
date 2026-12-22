@@ -225,7 +225,7 @@ pub enum GpuError {
     /// Kept apart from [`Self::NoAdapter`] so that callers which tolerate a
     /// host without a GPU do not tolerate an unmet explicit request.
     #[error(
-        "requested backend `{requested}` has no suitable adapter \
+        "no suitable GPU adapter on the requested backend `{requested}` \
          (software fallback requested: {software_fallback}); no other backend was tried"
     )]
     BackendUnavailable {

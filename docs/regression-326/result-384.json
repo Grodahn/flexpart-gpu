@@ -6,14 +6,56 @@
  "campaign": 326,
  "issue": 384,
  "candidate_revisions": [
-  "87b85399774227b37d9ec054af53c3ca8e90b863"
+  "87b85399774227b37d9ec054af53c3ca8e90b863",
+  "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561"
  ],
- "plan_sha256": "42a48191bb65f664667adcdcfafab80519b419c934ed76974acde223ec134c78",
+ "plan_sha256": "f02cf47670c31a5d5fbf4493a1a0bb5d35883f91c9cafcd316034ab71280309a",
  "run_summary": {
   "path": "docs/regression-326/evidence-384/runs.json",
-  "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+  "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
  },
  "rows": [
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/benchmark_early.py",
+   "check": "manifest-source-binding",
+   "level": "source_contract",
+   "policy": "Text SHA-256 of the manifest-named column (CRLF read as LF) and exact JSON values at the declared pointers; stale hashes rejected",
+   "candidate_revision": "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/vertical/synthetic-column-v1.json",
+      "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "family_artifacts_read": [
+     "fixtures/vertical/synthetic-column-v1.json"
+    ],
+    "run_exit_codes": {
+     "benchmark-source-binding": 0
+    },
+    "proves": "The benchmark manifest binds the column by path and hash, and the cited vertical coordinate is read from it. No benchmark timing or numerical claim.",
+    "paired_flexpart_validation": false
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-384/runs.json",
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "benchmark-source-binding"
+   ],
+   "reproduce": "python -m unittest discover -s scripts -p test_benchmark_early.py -k BenchmarkTests.test_provenance -v"
+  },
   {
    "family": "MET-SYNTH-ANALYTICAL",
    "consumer": "scripts/ci-gate.sh",
@@ -62,7 +104,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -115,7 +157,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": {
@@ -166,7 +208,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -217,7 +259,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -275,7 +317,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -327,7 +369,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -378,7 +420,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -436,7 +478,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -479,7 +521,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -487,6 +529,96 @@
     "run-manifest-controls"
    ],
    "reproduce": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k OracleRunManifestTest.test_meteorology -v"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/write_oracle_run_manifest.py",
+   "check": "schema-identity-read",
+   "level": "source_contract",
+   "policy": "Schema id/version and SHA-256 read from the fixture; missing or malformed fixture rejected",
+   "candidate_revision": "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/meteorology/synthetic-v1.json",
+      "sha256": "0d43b2249e862ecb8310c0a98b0a28751a45e8bed36e6debb12e3289ef52294a"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "family_artifacts_read": [
+     "fixtures/meteorology/synthetic-v1.json"
+    ],
+    "run_exit_codes": {
+     "run-manifest-writer": 0
+    },
+    "proves": "The writer takes the canonical schema identity from the fixture and fails closed. No numerical claim.",
+    "paired_flexpart_validation": false
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-384/runs.json",
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "run-manifest-writer"
+   ],
+   "reproduce": "python -m unittest discover -s scripts -p test_oracle_run_manifest.py -k OracleRunManifestTest.test_meteorology -v"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/bin/bench-canonical.rs",
+   "check": "manifest-source-binding",
+   "level": "source_contract",
+   "policy": "Text SHA-256 of the manifest-named column (CRLF read as LF); stale hash and substituted file rejected",
+   "candidate_revision": "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+   "original": {
+    "version": "none",
+    "revision": null,
+    "receipt": null,
+    "artifacts": [
+     {
+      "path": "fixtures/vertical/synthetic-column-v1.json",
+      "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+     }
+    ]
+   },
+   "verdict": "PASS",
+   "metrics": {
+    "family_artifacts_read": [
+     "fixtures/vertical/synthetic-column-v1.json"
+    ],
+    "run_exit_codes": {
+     "bench-canonical-source-binding": 0
+    },
+    "tests": {
+     "bench-canonical-source-binding": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+     }
+    },
+    "proves": "The benchmark binary admits only the hashed column and replaces its field values with the declared scenario values. Host check; no device or timing claim.",
+    "paired_flexpart_validation": false,
+    "device_execution": false
+   },
+   "evidence": [
+    {
+     "path": "docs/regression-326/evidence-384/runs.json",
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
+    }
+   ],
+   "triage": null,
+   "run_ids": [
+    "bench-canonical-source-binding"
+   ],
+   "reproduce": "cargo test --bin bench-canonical test_bench_canonical_sources_bind_declared_inputs_and_reject_stale_identity -- --nocapture --test-threads=1"
   },
   {
    "family": "MET-SYNTH-ANALYTICAL",
@@ -563,7 +695,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -640,7 +772,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -708,7 +840,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -774,7 +906,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -827,7 +959,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -902,7 +1034,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -952,7 +1084,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -977,88 +1109,6 @@
     "software_fallback_requested": false
    },
    "execution": "wgsl_device"
-  },
-  {
-   "family": "MET-SYNTH-ANALYTICAL",
-   "consumer": "tests/horizontal_interpolation.rs",
-   "check": "no-artifact-read",
-   "level": "source_contract",
-   "policy": "Inventory token only: the case id synthetic-linear is a plane 7 + 2x + 3y built in the test",
-   "candidate_revision": "87b85399774227b37d9ec054af53c3ca8e90b863",
-   "original": {
-    "version": "none",
-    "revision": null,
-    "receipt": null,
-    "artifacts": [
-     {
-      "path": "fixtures/meteorology/synthetic-v1.json",
-      "sha256": "0d43b2249e862ecb8310c0a98b0a28751a45e8bed36e6debb12e3289ef52294a"
-     },
-     {
-      "path": "fixtures/vertical/synthetic-column-v1.json",
-      "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
-     },
-     {
-      "path": "fixtures/vertical/eta-dot-synthetic-v1.json",
-      "sha256": "d0382db70a6a1013ec3b5b278a195829ed77237cb7a9a0295ec2ba100d89efcc"
-     },
-     {
-      "path": "fixtures/vertical/synthetic-omega-interface-v1.json",
-      "sha256": "ba16aef700d7fb36b2f82775d40ce69c4cf3e4dbf0dc024c3816da515dcddb22"
-     },
-     {
-      "path": "fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json",
-      "sha256": "30a6a0e7201286b73eddba7d792b133ab3a49460a3d0d213ab88fc5e8c1594b8"
-     },
-     {
-      "path": "fixtures/temporal/synthetic-linear-scenario.json",
-      "sha256": "d4cd1b6eb9dec34da649bab28d9611d74e76976ae9989d96333803c310e950b4"
-     },
-     {
-      "path": "fixtures/temporal/synthetic-linear/t0.json",
-      "sha256": "f2ac5aa2984f51f99861e5c0307b7d1d80d97e80d25f434aef3f1f4a0de98523"
-     },
-     {
-      "path": "fixtures/temporal/synthetic-linear/t1800.json",
-      "sha256": "aa7a6801bf752fe6568c3e131d0538a5bda6e5974daa0418e18cd0c3ca5083be"
-     },
-     {
-      "path": "fixtures/temporal/synthetic-linear/t3600.json",
-      "sha256": "73bdee8222e2f256baaf880ce1199862815597a82f0e94ed7969a5627b129d05"
-     }
-    ]
-   },
-   "verdict": "PASS",
-   "metrics": {
-    "family_artifacts_read": [],
-    "run_exit_codes": {
-     "horizontal-interpolation": 0
-    },
-    "tests": {
-     "horizontal-interpolation": {
-      "passed": 3,
-      "failed": 0,
-      "ignored": 0
-     }
-    },
-    "proves": "No artifact of this family is read. The host plane passes under the existing tolerance; the inventory match is by name.",
-    "paired_verdict_owned_by": [
-     "365/MET-INTERP-071-V2/tests/horizontal_interpolation.rs"
-    ],
-    "paired_flexpart_validation": false,
-    "device_execution": false
-   },
-   "evidence": [
-    {
-     "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
-    }
-   ],
-   "triage": null,
-   "run_ids": [
-    "horizontal-interpolation"
-   ],
-   "reproduce": "cargo test --test horizontal_interpolation -- --nocapture --test-threads=1"
   },
   {
    "family": "MET-SYNTH-ANALYTICAL",
@@ -1105,7 +1155,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -1169,7 +1219,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -1235,7 +1285,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -1301,7 +1351,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1368,7 +1418,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -1427,7 +1477,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1498,7 +1548,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1574,7 +1624,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1649,7 +1699,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -1703,7 +1753,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1773,7 +1823,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1849,7 +1899,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -1935,7 +1985,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -1990,7 +2040,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,
@@ -2055,7 +2105,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     },
     {
      "path": "docs/regression-326/evidence-384/gpu-preflight-hardware.json",
@@ -2136,7 +2186,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-384/runs.json",
-     "sha256": "9ace34b6146ba1fa04ec7879c82351d1e66492ab56cb0bbb1907c5310034eb3d"
+     "sha256": "5b9b88ffc1017a4b3c6d8bcb851a07c25870ebac0ff194fc87aecf13ba18223b"
     }
    ],
    "triage": null,

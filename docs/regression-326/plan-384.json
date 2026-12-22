@@ -8,6 +8,13 @@
  "obligations": [
   {
    "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/benchmark_early.py",
+   "check": "manifest-source-binding",
+   "level": "source_contract",
+   "policy": "Text SHA-256 of the manifest-named column (CRLF read as LF) and exact JSON values at the declared pointers; stale hashes rejected"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
    "consumer": "scripts/ci-gate.sh",
    "check": "analytical-input-replay",
    "level": "source_contract",
@@ -71,6 +78,20 @@
   },
   {
    "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/write_oracle_run_manifest.py",
+   "check": "schema-identity-read",
+   "level": "source_contract",
+   "policy": "Schema id/version and SHA-256 read from the fixture; missing or malformed fixture rejected"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "src/bin/bench-canonical.rs",
+   "check": "manifest-source-binding",
+   "level": "source_contract",
+   "policy": "Text SHA-256 of the manifest-named column (CRLF read as LF); stale hash and substituted file rejected"
+  },
+  {
+   "family": "MET-SYNTH-ANALYTICAL",
    "consumer": "src/gpu/meteorology/advection_production_tests.rs",
    "check": "closed-form-displacement",
    "level": "production_path",
@@ -122,13 +143,6 @@
    "level": "production_path",
    "policy": "Closed-form linear time blend of uniform winds; vertical model policy abs 1e-6 + rel 1e-4, unchanged",
    "hardware_required": true
-  },
-  {
-   "family": "MET-SYNTH-ANALYTICAL",
-   "consumer": "tests/horizontal_interpolation.rs",
-   "check": "no-artifact-read",
-   "level": "source_contract",
-   "policy": "Inventory token only: the case id synthetic-linear is a plane 7 + 2x + 3y built in the test"
   },
   {
    "family": "MET-SYNTH-ANALYTICAL",

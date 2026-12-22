@@ -1,0 +1,296 @@
+{
+  "schema": "flexpart-gpu.v-remap-312-run.v1",
+  "case_id": "M1-ERA5-DET-320",
+  "reference": {
+    "version": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "environment": "resolute-eccodes-2.34.1",
+    "build_cache_key": "f17b2930e3b98d00d6adcc7fd3e95d1c27e61fe62bc6fb06ae79005bcf76ac78",
+    "docker_image_id": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "toolchain": [
+      "GNU Fortran (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+      "ldd (Ubuntu GLIBC 2.43-2ubuntu2.8) 2.43"
+    ],
+    "flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+    "traced_output_identical_to_pristine": true,
+    "fused_instructions_in_original_object": 0,
+    "files_sha256": {
+      "pristine/oracle": "e903021d3bfb7c6b3041863caa48169475d28680d113cdc5fbe94f7ed5a14ea9",
+      "traced/oracle": "4e0437688dacf0b101c95a820d036db77a77f736e6783c680adc26f29b832332",
+      "pristine/1994102321.original-matrix.f32": "11dc09c9616e7d0d5869129ebcd782c1b72e71545c37ee9adcc27fc047dfe65a",
+      "pristine/1994102400.original-matrix.f32": "3c6e6b1ae72f9e62447df0c6379ad3bc54f4cba82c0b6fb9c16d27903899207a",
+      "pristine/1994102403.original-matrix.f32": "c4abaaba566d6b5d8546b2abbe9e33fe36a57b16ee8823e5df64d88fb1713ae4",
+      "trace.txt": "cea8bf79aa03fe875da4a47751c7e726131c927ae08f700c369c7f822fbfe128",
+      "traced/verttransform_mod.f90": "96b407819a8eb5b18e59f2a246fc1597ff8cbab2487875e6b6fcbbd5c9399c96",
+      "/cache/artifacts/verttransform_mod.o": "d65ddcff406cd0616a90d02d3633efd1de913e49a175f3faa0c69de8ff41fdaa"
+    }
+  },
+  "candidate": {
+    "baseline_revision": "9634d1b08de0d4544953db4d21bc9520ac7339a1",
+    "baseline_executable_sha256": "871ee085b33c1c75fabb838971ce06e210e9a0b3fa8c2c33fe4bb8fcf49bb9bd",
+    "baseline_adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+    },
+    "baseline_shader_sha256": {
+      "shared_height_uv": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3"
+    },
+    "devices": {
+      "hardware": {
+        "adapter": {
+          "adapter_class": "hardware_gpu",
+          "backend": "vulkan",
+          "device_id": 7312,
+          "device_type": "discrete_gpu",
+          "driver": "NVIDIA",
+          "driver_info": "582.42",
+          "name": "NVIDIA GeForce MX150",
+          "software_fallback_requested": false,
+          "vendor_id": 4318
+        },
+        "executable_sha256": "0fab7efec0f70d2e8df11901c63043693a0c69c6bdab59baabd516343210efe0",
+        "members_sha256": [
+          "a5f5e3d46a982adbfaf9d18310421d66ec29cdf8029fcdd35ec32c596d65b57a",
+          "fcecac751fe54e963c7af41bccec3d3eea4325d730ca9ac8027ad36745efa43c",
+          "331ae8ff1ea0d38086785645a755ccab4ab2c01f095ad843c2feca58332e3d50"
+        ],
+        "operands_sha256": "e367d580edbe84eb338582f7a533eee8aece2d42f26e354d47cad2069eaa35ad",
+        "outputs_sha256": {
+          "heights.f32": "63dfa7f9bd1f03629e9e29ddd89cc0b510c8ac305a55e24648229112e31974a2",
+          "narrowed-q.f32": "42c867724a10a544c196024d8f315c6b99026f6e25e85c93b03ef9e47942b01e",
+          "parsed-q.f32": "235f62eaf417981b9a162afad9dc717fde83be93fb8b9e426301fb5e378638fb",
+          "parsed-t.f32": "7489172457e70fdfa134c366223a65a9c7a91460cc062c16a52d874ee042a7a4",
+          "production-uv.f32": "2c22d9de9625200e59bcf554b5bda6a523cd518227ea7a88d247b507cf7f581e",
+          "stages.u32": "58249f572dcbb25df52c776d18d57aeb94a2b4a5173605ca68d874e52d85dd51",
+          "targets.f32": "649ab38fb8ca3ebb46cc99f2997ca25ddeb6d9152c246fe4bf79e6955cc846e4"
+        },
+        "repeat_dispatch_identical": true,
+        "schema": "flexpart-gpu.v-remap-312-device.v1",
+        "shader_sha256": {
+          "shared_height_uv": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3",
+          "stages": "9c5644134af33517694580776971039553f2ab27ab975e903f7cfc7619894b1b"
+        }
+      },
+      "software": {
+        "adapter": {
+          "adapter_class": "software_wgsl",
+          "backend": "dx12",
+          "device_id": 140,
+          "device_type": "cpu",
+          "driver": "10.0.26100.10248",
+          "driver_info": "",
+          "name": "Microsoft Basic Render Driver",
+          "software_fallback_requested": true,
+          "vendor_id": 5140
+        },
+        "executable_sha256": "0fab7efec0f70d2e8df11901c63043693a0c69c6bdab59baabd516343210efe0",
+        "members_sha256": [
+          "a5f5e3d46a982adbfaf9d18310421d66ec29cdf8029fcdd35ec32c596d65b57a",
+          "fcecac751fe54e963c7af41bccec3d3eea4325d730ca9ac8027ad36745efa43c",
+          "331ae8ff1ea0d38086785645a755ccab4ab2c01f095ad843c2feca58332e3d50"
+        ],
+        "operands_sha256": "e367d580edbe84eb338582f7a533eee8aece2d42f26e354d47cad2069eaa35ad",
+        "outputs_sha256": {
+          "heights.f32": "63dfa7f9bd1f03629e9e29ddd89cc0b510c8ac305a55e24648229112e31974a2",
+          "narrowed-q.f32": "42c867724a10a544c196024d8f315c6b99026f6e25e85c93b03ef9e47942b01e",
+          "parsed-q.f32": "235f62eaf417981b9a162afad9dc717fde83be93fb8b9e426301fb5e378638fb",
+          "parsed-t.f32": "7489172457e70fdfa134c366223a65a9c7a91460cc062c16a52d874ee042a7a4",
+          "production-uv.f32": "d2a668aef1f2046cc35ec35f2cb195df2c50ec17972ca7538ff14b315bae725c",
+          "stages.u32": "a9466f7c4d488d2f28b9c35c05dbddf06105ca2cbaba3a845d8e2c6ba2827fef",
+          "targets.f32": "649ab38fb8ca3ebb46cc99f2997ca25ddeb6d9152c246fe4bf79e6955cc846e4"
+        },
+        "repeat_dispatch_identical": true,
+        "schema": "flexpart-gpu.v-remap-312-device.v1",
+        "shader_sha256": {
+          "shared_height_uv": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3",
+          "stages": "9c5644134af33517694580776971039553f2ab27ab975e903f7cfc7619894b1b"
+        }
+      }
+    },
+    "device_repeat_identical": true
+  },
+  "json_narrowing_census": {
+    "1994102321": {
+      "dewpoint2m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "orography": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "specific_humidity": {
+        "differing": 32019,
+        "max_ulp": 1,
+        "values": 365105
+      },
+      "surface_pressure": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "temperature": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "temperature2m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "wind_u": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "wind_u10m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "wind_v": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "wind_v10m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      }
+    },
+    "1994102400": {
+      "dewpoint2m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "orography": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "specific_humidity": {
+        "differing": 27513,
+        "max_ulp": 1,
+        "values": 365105
+      },
+      "surface_pressure": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "temperature": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "temperature2m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "wind_u": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "wind_u10m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "wind_v": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "wind_v10m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      }
+    },
+    "1994102403": {
+      "dewpoint2m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "orography": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "specific_humidity": {
+        "differing": 31582,
+        "max_ulp": 1,
+        "values": 365105
+      },
+      "surface_pressure": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "temperature": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "temperature2m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "wind_u": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "wind_u10m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      },
+      "wind_v": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 365105
+      },
+      "wind_v10m": {
+        "differing": 0,
+        "max_ulp": 0,
+        "values": 2665
+      }
+    }
+  },
+  "fixture_325_handoff_sha256": "88d76d0b5f16f7fa28290478ff0eacc1e0e23491b641bb92414a63b52cda0c2d",
+  "observations_sha256": {
+    "baseline/1994102321.candidate.f32": "188732eee42c8bc530f9d945faa3352987f9f3967d63aaa0abe76bd21028b513",
+    "baseline/1994102400.candidate.f32": "429252587415b16f79154ac605054ffe155cdcd455725c344b840e53845d35dc",
+    "baseline/1994102403.candidate.f32": "d90120c734e59f7792f5136babd9cc3a658de4ac93a6eac0d15d07503899e71e",
+    "device-warp/production-uv.f32": "d2a668aef1f2046cc35ec35f2cb195df2c50ec17972ca7538ff14b315bae725c",
+    "device-warp/stages.u32": "90064894edd01daca3019668fd0643ee883c7034d10cd49126121c93ad32e0a6",
+    "device/heights.f32": "63dfa7f9bd1f03629e9e29ddd89cc0b510c8ac305a55e24648229112e31974a2",
+    "device/narrowed-q.f32": "42c867724a10a544c196024d8f315c6b99026f6e25e85c93b03ef9e47942b01e",
+    "device/parsed-q.f32": "235f62eaf417981b9a162afad9dc717fde83be93fb8b9e426301fb5e378638fb",
+    "device/parsed-t.f32": "7489172457e70fdfa134c366223a65a9c7a91460cc062c16a52d874ee042a7a4",
+    "device/production-uv.f32": "2c22d9de9625200e59bcf554b5bda6a523cd518227ea7a88d247b507cf7f581e",
+    "device/stages.u32": "0a5d40e25082865d1345b9456ca248aa61df2918c786553482a993c3406082a0",
+    "device/targets.f32": "649ab38fb8ca3ebb46cc99f2997ca25ddeb6d9152c246fe4bf79e6955cc846e4",
+    "original/1994102321.original-matrix.f32": "11dc09c9616e7d0d5869129ebcd782c1b72e71545c37ee9adcc27fc047dfe65a",
+    "original/1994102400.original-matrix.f32": "3c6e6b1ae72f9e62447df0c6379ad3bc54f4cba82c0b6fb9c16d27903899207a",
+    "original/1994102403.original-matrix.f32": "c4abaaba566d6b5d8546b2abbe9e33fe36a57b16ee8823e5df64d88fb1713ae4",
+    "original/trace.txt": "6949863b1aa4fd2f61d0fd31ef008a8d181c77c5d9e3046aa279410310619b97"
+  }
+}

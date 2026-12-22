@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 1360,
-    "tracked_scope_sha256": "7593d49d0e8fd9a89103bd33dfebff0ab1efe7b05c4fa8ec09b6dcc6d8c9c246",
+    "tracked_scope_files": 1362,
+    "tracked_scope_sha256": "9199a89e77317fc62b8cbacb83244b4359a27df53a4bce138b054dadee261077",
     "amendments": [
       {
         "issue": 322,
@@ -94,6 +94,11 @@
         "issue": 359,
         "base_commit": "f3c54523622a2e463b22cda0935cbfdd3aad4b37",
         "change": "Added infrastructure entry FLEX-EXTRACT-RESOLUTE-ECCODES-2-34-1 (fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/) and declared the #359 producer qualification as consumer of the compared flex_extract evidence; added the --discard-sframe correction to docs/research/oracle-environment-modernization.md; refreshed the scope receipt for exactly those files."
+      },
+      {
+        "issue": 413,
+        "base_commit": "ae6292681fc3fb407fd4a78392e7c7b0473447f7",
+        "change": "Added infrastructure entry ORACLE-CORPUS-ENVIRONMENT-413 for the modern runner admission and compact original-only evidence; declared the #413 replay and checks as historical reference consumers and refreshed the scope receipt for exactly the two new proof files."
       }
     ]
   },
@@ -7311,6 +7316,10 @@
         {
           "path": "src/validation/case/stochastic.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_environment_413.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact seed identity and applied initial state; exact logical repeatability (NetCDF history attribute excluded).",
@@ -7558,6 +7567,10 @@
         {
           "path": "scripts/test_oracle_seedable_release.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_run_manifest.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Bit-identical candidate repeat; original side exact logical repeatability only. The two are never compared with each other.",
@@ -7812,6 +7825,10 @@
         {
           "path": "tests/config_contract/release_spec.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_environment_413.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics.",
@@ -7925,6 +7942,10 @@
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_corpus_environment_413.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics; no oracle-vs-candidate parity gate is versioned (thresholds.json oracle_parity_note).",
@@ -8329,6 +8350,14 @@
         {
           "path": "scripts/probe_environment_impact.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/check_corpus_environment_413.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_run_corpus_shell.sh",
+          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -8393,6 +8422,14 @@
         {
           "path": "src/validation/case/stochastic.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_run_corpus_shell.sh",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
@@ -11300,6 +11337,16 @@
       "owner_issue": 359,
       "revision_bound": false,
       "reason": "#359 qualification of the unchanged flex_extract 7.1.2 producer on the #358 environment: build and execution receipts, comparison with the retained #70/#202/#207/#264/#266 producer evidence, and the route list for #360. Execution infrastructure, not a regenerated reference; existing consumers keep the Jammy producer."
+    },
+    {
+      "id": "ORACLE-CORPUS-ENVIRONMENT-413",
+      "paths": [
+        "docs/corpus-stochastic-environment-admission-11.2-v1.json",
+        "fixtures/corpus/proofs/corpus-environment-413-v1/"
+      ],
+      "owner_issue": 413,
+      "revision_bound": true,
+      "reason": "Versioned #413 original-execution admission receipts and comparisons for the unchanged #323 instrument and registered 11.2 corpus successors under the modern #358 environment."
     }
   ],
   "work_packages": [

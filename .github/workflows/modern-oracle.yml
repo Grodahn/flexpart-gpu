@@ -1,0 +1,136 @@
+name: Modern reference environment
+
+# #414: prove that a GitHub-hosted runner can pull the locked
+# resolute-eccodes-2.34.1 images and build and execute the unmodified
+# FLEXPART 11.2 original. Separate from the existing gates and defaults.
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/modern-oracle.yml
+      - docker/Dockerfile.fortran-resolute
+      - docker/Dockerfile.flex-extract-resolute
+      - docker/oracle-ci-images.resolute-eccodes-2.34.1.json
+      - docs/environment-impact-360/probes.json
+      - fixtures/accumulation/precipitation-darain-oracle-v1.json
+      - fixtures/corpus/fortran/ADV-ANA-001/**
+      - fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/**
+      - fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/**
+      - reference/environments/resolute-eccodes-2.34.1.json
+      - reference/flex-extract.json
+      - reference/flexpart-11.2.json
+      - scripts/flex_extract_probe.py
+      - scripts/generate_synthetic_grib.py
+      - scripts/modern_oracle_ci.py
+      - scripts/oracle_build_cache.py
+      - scripts/oracle_ci_images.py
+      - scripts/oracle_environment.py
+      - scripts/oracle_reference.py
+      - scripts/oracle_release_build.py
+      - scripts/precipitation/darain_member_oracle.py
+      - scripts/precipitation/flex_extract_member_trace.py
+      - scripts/run-corpus.sh
+      - scripts/test_modern_oracle_ci.py
+      - scripts/write_oracle_run_manifest.py
+  workflow_dispatch:
+    inputs:
+      negative_control:
+        description: "Falsify the Fortran digest in the runner's checkout; the run must fail"
+        type: choice
+        options: [none, unknown-digest, foreign-image]
+        default: none
+
+permissions: {}
+
+env:
+  ORACLE_ENVIRONMENT: resolute-eccodes-2.34.1
+  EVIDENCE: target/modern-oracle
+
+jobs:
+  modern-oracle:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the comparison and its rejections
+        run: |
+          mkdir -p "$EVIDENCE"
+          { lscpu; free -h; df -h /; docker version; } | tee "$EVIDENCE/runner.txt"
+          python3 scripts/test_modern_oracle_ci.py
+      - name: Falsify the locked digest (negative control only)
+        if: github.event_name == 'workflow_dispatch' && inputs.negative_control != 'none'
+        env:
+          CONTROL: ${{ inputs.negative_control }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(f"docker/oracle-ci-images.{os.environ['ORACLE_ENVIRONMENT']}.json")
+          lock = json.loads(path.read_bytes())
+          image = lock["images"]["fortran"]
+          image["reference"] = {
+              "unknown-digest": image["reference"].split("@")[0] + "@sha256:" + "0" * 64,
+              "foreign-image": json.loads(Path("docker/oracle-ci-images.json").read_bytes())
+                               ["images"]["fortran"]["reference"],
+          }[os.environ["CONTROL"]]
+          path.write_text(json.dumps(lock, indent=2) + "\n")
+          print("negative control:", os.environ["CONTROL"], image["reference"])
+          PY
+      - name: Pull both locked images with the workflow token
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          python3 scripts/modern_oracle_ci.py images --environment "$ORACLE_ENVIRONMENT" --output "$EVIDENCE/images.json"
+          # Also pulls the Jammy image, which the toolchain check must reject.
+          python3 scripts/oracle_environment.py qualify --environment "$ORACLE_ENVIRONMENT" --output "$EVIDENCE/environment.json"
+          df -h / | tee -a "$EVIDENCE/runner.txt"
+      - name: Clone the pristine pins
+        run: |
+          python3 scripts/oracle_release_build.py fetch-release
+          pinned=$(python3 -c 'import json; print(json.load(open("reference/flex-extract.json"))["pinned_commit"])')
+          git clone https://gitlab.phaidra.org/flexpart/flex_extract.git target/flex_extract
+          git -C target/flex_extract checkout "$pinned"
+          test -z "$(git -C target/flex_extract status --porcelain)"
+      - name: Build the unmodified FLEXPART 11.2
+        run: |
+          python3 scripts/oracle_release_build.py verify-release | tee "$EVIDENCE/source-before.json"
+          python3 scripts/oracle_ci_images.py fortran --reference target --environment "$ORACLE_ENVIRONMENT" \
+            --checkout target/oracle-cache/sources/flexpart-11.2 --status-output "$EVIDENCE/build-status.json"
+          python3 scripts/oracle_release_build.py verify-release | tee "$EVIDENCE/source-after.json"
+          cp "$(dirname "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["metadata"])' "$EVIDENCE/build-status.json")")"/build.{json,log} "$EVIDENCE/"
+      - name: Execute the original ADV-ANA-001
+        run: |
+          bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target --environment "$ORACLE_ENVIRONMENT"
+          runs=(target/corpus/oracle-releases/11.2-"$ORACLE_ENVIRONMENT"/run.*/oracle/ADV-ANA-001)
+          test "${#runs[@]}" -eq 1
+          cp -r "${runs[0]}" "$EVIDENCE/ADV-ANA-001"
+      - name: Execute the flex_extract darain route
+        run: |
+          image=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["images"]["flex_extract"]["image_id"])' "$EVIDENCE/images.json")
+          mkdir "$EVIDENCE/flex-extract"
+          docker run --rm --network none \
+            -v "$PWD:/workspace/flexpart-gpu:ro" -v "$PWD/target/flex_extract:/workspace/flex_extract:ro" \
+            -v "$PWD/$EVIDENCE/flex-extract:/workspace/out" "$image" \
+            python3 /workspace/flexpart-gpu/scripts/flex_extract_probe.py precipitation \
+            --checkout /workspace/flex_extract --out /workspace/out/precipitation
+      - name: "Compare with the #358, #359 and #360 evidence"
+        run: |
+          python3 scripts/modern_oracle_ci.py compare --environment "$ORACLE_ENVIRONMENT" \
+            --evidence "$EVIDENCE" --output "$EVIDENCE/comparison.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modern-oracle-${{ github.run_id }}-${{ github.run_attempt }}
+          path: target/modern-oracle/
+          if-no-files-found: error
+          retention-days: 90

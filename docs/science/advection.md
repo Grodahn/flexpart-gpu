@@ -105,8 +105,9 @@ legacy diagnostics retain their old one-alpha behavior. Existing repository
 horizontal clamping and vertical/turbulence coupling are preserved for supported
 geometry; they are not a claim of all FLEXPART boundary/stochastic behavior.
 Different native column/member tops are admitted through complete preparation;
-replacing the run target remains rejected. Scenario-8 trajectory precision has no
-approved comparison policy (#204); no trajectory tolerance is introduced.
+replacing the run target remains rejected. Scenario 8 has only the conditional
+one-step placement comparison of #204, [retained for FLEXPART 11.2](../research/transport-precision-11.2-375.md)
+(#375); no trajectory tolerance is introduced (#292).
 Both production drivers consume #190's complete prepared shared-height U/V/W
 vector; their source preparation, identity and evidence contract is in
 [shared advection](../shared-advection.md).

@@ -85,10 +85,10 @@ handoff](oracle-stochastic-identity-11.2.md).
 | --- | --- | --- |
 | REGENERATE | 40 | A versioned 11.2 successor is required; the 11.1 artifact stays immutable |
 | INDEPENDENT_REFERENCE_UNCHANGED | 16 | flex_extract, provider or observation evidence; valid only while the listed FLEXPART consumer families keep their semantics |
-| REQUIRES_CONTRACT | 5 | #211 GRIB2 CP units, #204 trajectory precision, stochastic identity (#49/#50), REPEAT-009 oracle cause, ETEX-MINI-013 seed admission (#362/#363) |
+| REQUIRES_CONTRACT | 5 | #211 GRIB2 CP units, #204 trajectory precision (11.2 successor decided by #375), stochastic identity (#49/#50), REPEAT-009 oracle cause, ETEX-MINI-013 seed admission (#362/#363) |
 | ANALYTICAL_UNCHANGED | 3 | Synthetic meteorology/columns, analytical ledgers, synthetic oracle GRIB profile |
 | BLOCKED | 2 | #212 RRINT=1/numpf=3 (no artifact), RESTART-010 |
-| REGENERATED | 43 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #320, #322–#325, #332–#335 |
+| REGENERATED | 44 | 11.2 successors with #53 receipts and a planned #326 consumer handoff from #320, #322–#325, #332–#335 and #375 |
 | HISTORICAL_ONLY | 3 | #314 candidate replay (superseded by #325), early benchmark result series, legacy benchmark reports |
 
 Known distinctions:
@@ -258,6 +258,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 | PHYS-TOP-180-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
 | PHYS-TOP-213-V3 | direct_routine_oracle | #180, #213, #214, #322 | REGENERATED | #322 / 322-A |
 | PHYS-STOP-203-V2 | source_decision | #203, #322 | REGENERATED | #322 / 322-A |
+| PHYS-PREC-204-V2 | source_decision | #204, #375 | REGENERATED | #322 / 322-A |
 | PHYS-LEDGER-038-V2 | source_decision | #38, #322 | REGENERATED | #322 / 322-C |
 | PHYS-DEPO-INV-114-V2 | source_decision | #114, #322 | REGENERATED | #322 / 322-C |
 | M1-DEV-270-V2 | paired_candidate_evidence | #325, #270 | REGENERATED | #325 / 325-A |
@@ -286,7 +287,7 @@ The [versioned reference list](corpus-reference-11.2-v1.json) and [original-only
 
 #### #322
 
-- **322-A** (in ticket): Transport top boundary, settling-stop and precision contracts. Families: PHYS-TOP-180, PHYS-TOP-213, PHYS-STOP-203, PHYS-PREC-204, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2.
+- **322-A** (in ticket): Transport top boundary, settling-stop and precision contracts. Families: PHYS-TOP-180, PHYS-TOP-213, PHYS-STOP-203, PHYS-PREC-204, PHYS-TOP-180-V3, PHYS-TOP-213-V3, PHYS-STOP-203-V2, PHYS-PREC-204-V2.
 - **322-B** (in ticket): Settling routine oracle. Families: PHYS-SETTLING-035, PHYS-SETTLING-035-V2.
 - **322-C** (in ticket): Mass-ledger and deposition source crosswalks. Families: PHYS-LEDGER-038, PHYS-DEPO-INV-114, PHYS-LEDGER-038-V2, PHYS-DEPO-INV-114-V2.
 

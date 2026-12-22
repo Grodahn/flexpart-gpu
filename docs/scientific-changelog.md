@@ -3,6 +3,14 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 placement precision (#375)
+
+The #204 decision is renewed for FLEXPART 11.2: split-cell X/Y and binary32
+AGL height are retained for the deterministic, non-crossing Scenario 8
+envelope under the unchanged conditional comparison. No tolerance is added and
+no production calculation changes; trajectory acceptance stays with #292. See
+[the #375 note](research/transport-precision-11.2-375.md).
+
 ## FLEXPART 11.2 GRIB2 CP admission (#346)
 
 The maintainer decided `REJECT` for flex_extract 7.1.2 GRIB2 output converted

@@ -58,7 +58,8 @@ successor, and `oracle_source_retrace.py audit` enforces this.
   `advance_mod.f90` has the same blob in both releases. The re-decision
   under the unchanged rule also needs the `M1-TRAJ-280` successor (#320).
   The candidate side of the placement comparison is the #326 rerun. The
-  blockers record both. No threshold changed.
+  blockers record both. No threshold changed. #375 has since made the
+  re-decision as [`PHYS-PREC-204-V2`](transport-precision-11.2-375.md).
 - **Hanna/PBL turbulence, convection, release injection, decay and output
   kernels.** As #319 found, no original-derived isolated fixtures exist
   for these. Their only oracle evidence is the full-executable corpus

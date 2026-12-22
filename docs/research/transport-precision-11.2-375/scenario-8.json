@@ -1,0 +1,2997 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.scenario-8-precision-decision",
+  "version": 2
+ },
+ "issue": 375,
+ "family": "PHYS-PREC-204-V2",
+ "successor_of": "PHYS-PREC-204",
+ "decision": {
+  "verdict": "RETAINED",
+  "contract": "Split-cell X/Y and binary32 AGL height for the deterministic, non-crossing Scenario 8 envelope under the conditional #204 placement comparison",
+  "particle_abi_change": false,
+  "new_tolerances": [],
+  "trajectory_acceptance": "NOT_DECIDED (#292)",
+  "m1_acceptance": "NOT_IN_SCOPE"
+ },
+ "rule": {
+  "origin_issue": 204,
+  "sha256": {
+   "scripts/transport/extract_top_trajectory.py": "9794d09a90fdac3920c53b59903d4bef0c72dc72c0d340829a918374ee02cc9d",
+   "docs/research/transport-precision-204.md": "eaf6b55eeb9d40efbee2cf917a6e5d55af9cfb2289556f68ac8a5b2c048d98da"
+  },
+  "implementation": "extract_top_trajectory.differences, executed unchanged",
+  "rounding_limits": {
+   "x_grid_intervals": 9.5367431640625e-07,
+   "y_grid_intervals": 0,
+   "predictor_z_m": 0.0009841918963502394,
+   "corrector_z_m": 0.0019773244894167874
+  }
+ },
+ "original": {
+  "version": "11.2",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "families": [
+   "PHYS-TOP-180-V3",
+   "PHYS-TOP-213-V3"
+  ],
+  "receipt": "fixtures/transport/top-boundary-v3/run_manifest.json",
+  "artifacts_sha256": {
+   "fixtures/transport/top-boundary-v3/manifest.json": "78646f9491455e8b9241a5558701a76d3c7c6e9196f2d8cb25d435d9717d9a87",
+   "fixtures/transport/top-boundary-v3/run_manifest.json": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9",
+   "fixtures/transport/top-boundary-v3/direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
+   "fixtures/transport/top-boundary-v3/direct-180/report.json": "ae137a45b4093b545e74557379b98855b8d50cac29eb946a1eb4c00495ef8d58",
+   "fixtures/transport/top-boundary-v3/flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+   "fixtures/transport/top-boundary-v3/flagged-213/report.json": "aeb1bae9216880393aaa1b12dd11283ec0ce9f5913488f75fef7d290e7afa89a"
+  },
+  "execution": "Committed 11.2 observations; no FLEXPART build, run or debugger replay",
+  "v_operand": "Zero by the driver's explicit forcing; every observed Y stays exactly zero",
+  "rows": [
+   {
+    "id": 8,
+    "flagged_id": 8,
+    "geometry": 0,
+    "direction": -1,
+    "signed_start_seconds": 0,
+    "advance_raw": "ADVANCE 8 0 -1 0 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000059604644775E-001  0.00000000000000000E+000  8.53204375052452087E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000596046448,
+      "bits": "3fe8000020000000"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.04375052452,
+      "bits": "40c0aa05999e0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.04375052452,
+       "bits": "40c0aa05999e0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": -0.010999999940395355,
+      "bits": "bc343958"
+     },
+     "endpoint": {
+      "value": -0.023000001907348633,
+      "bits": "bcbc6a80"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      },
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      }
+     ],
+     [
+      {
+       "value": -92.66668701171875,
+       "bits": "c2b95558"
+      },
+      {
+       "value": -92.66668701171875,
+       "bits": "c2b95558"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 17,
+    "flagged_id": 16,
+    "geometry": 0,
+    "direction": -1,
+    "signed_start_seconds": -1200,
+    "advance_raw": "ADVANCE 17 0 -1 1 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000039021747611E-001  0.00000000000000000E+000  8.53204375004768372E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000390217476,
+      "bits": "3fe8000014f31bb0"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.043750047684,
+      "bits": "40c0aa05999a0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000390217476,
+       "bits": "3fe8000014f31bb0"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.043750047684,
+       "bits": "40c0aa05999a0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": -0.010999999940395355,
+      "bits": "bc343958"
+     },
+     "endpoint": {
+      "value": -0.023000000044703484,
+      "bits": "bcbc6a7f"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      },
+      {
+       "value": -92.66667175292969,
+       "bits": "c2b95556"
+      }
+     ],
+     [
+      {
+       "value": -92.66668701171875,
+       "bits": "c2b95558"
+      },
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 26,
+    "flagged_id": 24,
+    "geometry": 0,
+    "direction": 1,
+    "signed_start_seconds": 0,
+    "advance_raw": "ADVANCE 26 0 1 0 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000059604644775E-001  0.00000000000000000E+000  8.53204375052452087E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000596046448,
+      "bits": "3fe8000020000000"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.04375052452,
+      "bits": "40c0aa05999e0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.04375052452,
+       "bits": "40c0aa05999e0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": 0.010999999940395355,
+      "bits": "3c343958"
+     },
+     "endpoint": {
+      "value": 0.023000001907348633,
+      "bits": "3cbc6a80"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      },
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      }
+     ],
+     [
+      {
+       "value": 92.66668701171875,
+       "bits": "42b95558"
+      },
+      {
+       "value": 92.66668701171875,
+       "bits": "42b95558"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 35,
+    "flagged_id": 32,
+    "geometry": 0,
+    "direction": 1,
+    "signed_start_seconds": 1200,
+    "advance_raw": "ADVANCE 35 0 1 1 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000039021747611E-001  0.00000000000000000E+000  8.53204375004768372E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000390217476,
+      "bits": "3fe8000014f31bb0"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.043750047684,
+      "bits": "40c0aa05999a0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000390217476,
+       "bits": "3fe8000014f31bb0"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.043750047684,
+       "bits": "40c0aa05999a0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": 0.010999999940395355,
+      "bits": "3c343958"
+     },
+     "endpoint": {
+      "value": 0.023000000044703484,
+      "bits": "3cbc6a7f"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      },
+      {
+       "value": 92.66667175292969,
+       "bits": "42b95556"
+      }
+     ],
+     [
+      {
+       "value": 92.66668701171875,
+       "bits": "42b95558"
+      },
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 44,
+    "flagged_id": 40,
+    "geometry": 1,
+    "direction": -1,
+    "signed_start_seconds": 0,
+    "advance_raw": "ADVANCE 44 1 -1 0 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000059604644775E-001  0.00000000000000000E+000  8.53204375052452087E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000596046448,
+      "bits": "3fe8000020000000"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.04375052452,
+      "bits": "40c0aa05999e0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.04375052452,
+       "bits": "40c0aa05999e0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": -0.010999999940395355,
+      "bits": "bc343958"
+     },
+     "endpoint": {
+      "value": -0.023000001907348633,
+      "bits": "bcbc6a80"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      },
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      }
+     ],
+     [
+      {
+       "value": -92.66668701171875,
+       "bits": "c2b95558"
+      },
+      {
+       "value": -92.66668701171875,
+       "bits": "c2b95558"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 53,
+    "flagged_id": 48,
+    "geometry": 1,
+    "direction": -1,
+    "signed_start_seconds": -1200,
+    "advance_raw": "ADVANCE 53 1 -1 1 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000039021747611E-001  0.00000000000000000E+000  8.53204375004768372E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000390217476,
+      "bits": "3fe8000014f31bb0"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.043750047684,
+      "bits": "40c0aa05999a0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000390217476,
+       "bits": "3fe8000014f31bb0"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.043750047684,
+       "bits": "40c0aa05999a0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": -0.010999999940395355,
+      "bits": "bc343958"
+     },
+     "endpoint": {
+      "value": -0.023000000044703484,
+      "bits": "bcbc6a7f"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      },
+      {
+       "value": -92.66667175292969,
+       "bits": "c2b95556"
+      }
+     ],
+     [
+      {
+       "value": -92.66668701171875,
+       "bits": "c2b95558"
+      },
+      {
+       "value": -92.66667938232422,
+       "bits": "c2b95557"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 62,
+    "flagged_id": 56,
+    "geometry": 1,
+    "direction": 1,
+    "signed_start_seconds": 0,
+    "advance_raw": "ADVANCE 62 1 1 0 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000059604644775E-001  0.00000000000000000E+000  8.53204375052452087E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000596046448,
+      "bits": "3fe8000020000000"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.04375052452,
+      "bits": "40c0aa05999e0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.04375052452,
+       "bits": "40c0aa05999e0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": 0.010999999940395355,
+      "bits": "3c343958"
+     },
+     "endpoint": {
+      "value": 0.023000001907348633,
+      "bits": "3cbc6a80"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      },
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      }
+     ],
+     [
+      {
+       "value": 92.66668701171875,
+       "bits": "42b95558"
+      },
+      {
+       "value": 92.66668701171875,
+       "bits": "42b95558"
+      }
+     ]
+    ]
+   },
+   {
+    "id": 71,
+    "flagged_id": 64,
+    "geometry": 1,
+    "direction": 1,
+    "signed_start_seconds": 1200,
+    "advance_raw": "ADVANCE 71 1 1 1 8  8.52184375000000000E+003  9.99999977648258209E-003  1.99999995529651642E-002  4.00000018998980522E-003  7.50000039021747611E-001  0.00000000000000000E+000  8.53204375004768372E+003  0.00000000000000000E+000 F",
+    "returned_f64": [
+     {
+      "value": 0.7500000390217476,
+      "bits": "3fe8000014f31bb0"
+     },
+     {
+      "value": 0.0,
+      "bits": "0000000000000000"
+     },
+     {
+      "value": 8532.043750047684,
+      "bits": "40c0aa05999a0000"
+     }
+    ],
+    "position_f64": {
+     "current": [
+      {
+       "value": 0.25,
+       "bits": "3fd0000000000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8521.84375,
+       "bits": "40c0a4ec00000000"
+      }
+     ],
+     "predictor_raw": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "endpoint": [
+      {
+       "value": 0.7500000596046448,
+       "bits": "3fe8000020000000"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8528.443749904633,
+       "bits": "40c0a838cccc0000"
+      }
+     ],
+     "corrector_raw": [
+      {
+       "value": 0.7500000390217476,
+       "bits": "3fe8000014f31bb0"
+      },
+      {
+       "value": 0.0,
+       "bits": "0000000000000000"
+      },
+      {
+       "value": 8532.043750047684,
+       "bits": "40c0aa05999a0000"
+      }
+     ]
+    },
+    "w_f32": {
+     "current": {
+      "value": 0.010999999940395355,
+      "bits": "3c343958"
+     },
+     "endpoint": {
+      "value": 0.023000000044703484,
+      "bits": "3cbc6a7f"
+     }
+    },
+    "admissible_u_f32": [
+     [
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      },
+      {
+       "value": 92.66667175292969,
+       "bits": "42b95556"
+      }
+     ],
+     [
+      {
+       "value": 92.66668701171875,
+       "bits": "42b95558"
+      },
+      {
+       "value": 92.66667938232422,
+       "bits": "42b95557"
+      }
+     ]
+    ]
+   }
+  ]
+ },
+ "original_placement_arithmetic": {
+  "family": "M1-TRAJ-280-V2",
+  "handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+  "frozen_trace_sha256": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9",
+  "bit_exact_predictor_steps": 64,
+  "bit_exact_corrector_steps": 64,
+  "final_heights_not_representable_in_binary32": 64,
+  "use": "Original placement arithmetic only; no candidate trajectory is scored"
+ },
+ "diagnostic_11_1": {
+  "record": "docs/research/transport-precision-204/scenario-8.json",
+  "record_sha256": "f7f930f42b978846f442092f67784c645c1687b986a013df8d93843705e195be",
+  "rows": [
+   {
+    "id": 8,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 17,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 26,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 35,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 44,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 53,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 62,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   },
+   {
+    "id": 71,
+    "stage_positions_identical": true,
+    "w_operands_identical": true,
+    "traced_u_is_admissible": true
+   }
+  ]
+ },
+ "devices": [
+  {
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "matrix_report_sha256": "500b5d5984909d64985c2aa4f5a45b30391da03dc3c7d7b8259a2af59e320aba",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "candidate_executable_sha256": "8fa86fed5ebed2eeb8c137468d4b7d1adff72e3794e5c9d3cc587e58264d2aac",
+   "source_hashes": {
+    "src/gpu/advection_resident.rs": "f76016311c678d49d3157257fdce6a0010fbd1ffd4c3c1320340dcf7e98c51e9",
+    "src/gpu/meteorology.rs": "1d02a6e73a6c662110b0938e71cb2a09a1ed457ab33f5e4797d88afb0c5fad42",
+    "src/gpu/meteorology/advection_production_tests.rs": "30b19817d421063e27e6f512e4e9d4a7adde77a24199df3085c4a4a2aa55c985",
+    "src/gpu/meteorology/transport_boundary.rs": "26359fb2483e493e874bfeb23a1e7f692dc4f3d3bbf183cf7615f799f1904c1e",
+    "src/gpu/meteorology/transport_top_tests.rs": "55ba178a7c7d2cdcbbf268f3b84690f119c1915b34d482f09dd2c6d4e2f10cf1",
+    "src/simulation/timeloop/backward.rs": "3e510dc98f97d8b05e809852b33c001874af5e00ba19da1b93a2d7d7c8eb7e69",
+    "src/simulation/timeloop/config.rs": "4580681a2c11901d5f636904eef6ea5a5b4a6dbc81efac8537d279b241b873da",
+    "src/simulation/timeloop/forcing.rs": "75bd1e5780673137da80c77ca0719bcea8cff39372ad85697a6ee49dd7cd9604",
+    "src/simulation/timeloop/forward.rs": "49df6fcffff7c020b90ec305fbe42a21eecbeea562dc31b3defbf950e161a7b9",
+    "src/simulation/timeloop/forward/operators.rs": "fed90b2786fab4dde981a19e88091e2c1683a3c6835c9f768b73aa206dbab114",
+    "src/simulation/timeloop/forward/timestep.rs": "e7cc82f3e60e6b7a1aa71517f3e3ba1ebb4612a8efc75dfb599e698655635e01",
+    "src/simulation/timeloop/meteorology.rs": "c3e145f4497192e4a05556b24b77ad5c9c065a9134f62aefa49a551610a32c07",
+    "src/simulation/timeloop/settling.rs": "7c8a61543646c6892506b7f16ba2256a6bc26cbe0a68f4ebe2c3a4258503bdfb",
+    "tests/support/shared_height.rs": "ee311f7a30b456160616fdfacfdad6e37c3a25d194bce76ed67655291742750a"
+   },
+   "shader_hashes": {
+    "advection_corrector": "9da0c78023c4039a42be29d21e4349d5ae641d9ff7e8f103118e63f8a7c9723e",
+    "advection_predictor_query": "d0b9b31bb0077e35fddc81b528a34d87c018b8d768682e5ad48bcb7c2d78fcb6",
+    "advection_step_commit": "42ae89aaee9d9dce253a75021ab54538001f3c6fdf1f511fb0a2a640b425069b",
+    "advection_step_guard": "1df98bfc8b96a451e8b29a9470118a9b56ee2dcc382cf090b93fcbaee871ef75",
+    "horizontal_interpolation": "d64b09e1e62a63d19b8183d1d1710b4bb468308737fc52a29c55b8a074fce393",
+    "interior_w_slope": "ffb4d251f3f30314ae0ab9680903d304a52afaa684553d3c99b425f7457b52e2",
+    "particle_query": "31213c4c7b17836ff8b5dac5bdfcde8b99459a09f5581621e262aef724d68dd5",
+    "resident_query_adapter": "b0f0dba4d69a6e6c97cb723d97e9ecedcc37826a30a98ea100298165ded4b1d2",
+    "resident_sample_status": "8b2e70a32e4c97772d98bc896e9566cd76af80e03defbf8e315c5fd0440fe856",
+    "resident_status_reset": "5c1ce3fd57b123412114458bea10e1aa80d6c4171db4bde2d923c08de3e7758c",
+    "shared_height_query_status": "43235d6b63169460b70d1cb3bbf117443d7f403968d11e2e2677c285b30cd1dd",
+    "shared_height_uv": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3",
+    "shared_height_w_remap": "8433b956f1f5e8735f3b0cdbc3078356f9b58b8f2d815327872be6f1f486c389",
+    "temporal_interpolation": "26f362509a0f8768d2451b31c947c1c15da61d201049d92d1ca800ae0df44173",
+    "transport_top_fixture_assign": "65b4f024761087db726a3392429cda513e6d53f22a4524c74298e3e59e87f7e8",
+    "vertical_sample": "d6b83e4de2ed32eacae77a5eda85ee3cad0725e7de32619fa717a71bbcdae28f"
+   },
+   "boundary_scientific_verdict": "BOUNDARY_ACTION_VERIFIED_TRAJECTORY_PARITY_NOT_ESTABLISHED",
+   "rows": [
+    {
+     "id": 8,
+     "input_sha256": "b51baa02fa442d3c5b26aa341a3ff53effdc3259874c493dccaf7a8358fed5ac",
+     "device_sha256": "3d65018fafeae7cf6586cf04bba401015113411fe5ea13e95d89525defd0a124",
+     "sample_epochs_s": [
+      1704067200,
+      1704066600
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667175292969,
+         "bits": "c2b95556"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.01099999900907278,
+         "bits": "bc343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667175292969,
+         "bits": "c2b95556"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.023000000044703484,
+         "bits": "bcbc6a7f"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "c2b95557",
+        "c2b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         7.62939453125e-06,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         7.62939453125e-06,
+         0.0,
+         1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         -1.8438849003210578e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -1.8438849003210578e-08,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": -600
+      },
+      {
+       "original_u_bits": [
+        "c2b95558",
+        "c2b95558"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         1.52587890625e-05,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         1.52587890625e-05,
+         0.0,
+         1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         2.272694676896947e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         2.272694676896947e-08,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         1.03600590795061e-06,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         1.03600590795061e-06,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": -600
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "input_sha256": "2b1b0a017e29f3bc87e35c626569b641c366d21994edb8b967b0a7bf48393528",
+     "device_sha256": "518324d4a79b4b27556adc7d662a3a8c19ae7862bb307533330d0546684959b7",
+     "sample_epochs_s": [
+      1704066000,
+      1704065400
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667938232422,
+         "bits": "c2b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.01099999900907278,
+         "bits": "bc343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667938232422,
+         "bits": "c2b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.022999996319413185,
+         "bits": "bcbc6a7d"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "c2b95557",
+        "c2b95556"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         0.0,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         -7.62939453125e-06,
+         0.0,
+         3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         0.0,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -7.216449660063518e-16,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.5367431640625e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": -600
+      },
+      {
+       "original_u_bits": [
+        "c2b95558",
+        "c2b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         7.62939453125e-06,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         0.0,
+         0.0,
+         3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         4.116579577218005e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         4.116579505053508e-08,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": -600
+      }
+     ]
+    },
+    {
+     "id": 26,
+     "input_sha256": "a9871cd21361d5ddcc608f484de5d9d4ec430fdffe78e760da16c73648708a76",
+     "device_sha256": "6600f448f915a2bb98b5f4748d24798072eb3aeedfbb099d73cf185348525834",
+     "sample_epochs_s": [
+      1704067200,
+      1704067800
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667175292969,
+         "bits": "42b95556"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.01099999900907278,
+         "bits": "3c343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667938232422,
+         "bits": "42b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.023000000044703484,
+         "bits": "3cbc6a7f"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "42b95557",
+        "42b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         -7.62939453125e-06,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         0.0,
+         0.0,
+         -1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         -1.8438849003210578e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -3.90217468893006e-08,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": 600
+      },
+      {
+       "original_u_bits": [
+        "42b95558",
+        "42b95558"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         -1.52587890625e-05,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         -7.62939453125e-06,
+         0.0,
+         -1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         2.272694676896947e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         2.1440488828794457e-09,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         1.03600590795061e-06,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         1.01542301006452e-06,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": 600
+      }
+     ]
+    },
+    {
+     "id": 35,
+     "input_sha256": "4ae050bd676f32026506411417b1e3a4c162a92317f4fcadeae7b39f3293c34d",
+     "device_sha256": "d083addd1f154015a77db51b479474521e8346d46e4d7c3778bf1e29c8c904c1",
+     "sample_epochs_s": [
+      1704068400,
+      1704069000
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667938232422,
+         "bits": "42b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.01099999900907278,
+         "bits": "3c343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667938232422,
+         "bits": "42b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.022999996319413185,
+         "bits": "3cbc6a7d"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "42b95557",
+        "42b95556"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         0.0,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         7.62939453125e-06,
+         0.0,
+         -3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         0.0,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -7.216449660063518e-16,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.5367431640625e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": 600
+      },
+      {
+       "original_u_bits": [
+        "42b95558",
+        "42b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         -7.62939453125e-06,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         0.0,
+         0.0,
+         -3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         4.116579577218005e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         4.116579505053508e-08,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": 600
+      }
+     ]
+    },
+    {
+     "id": 44,
+     "input_sha256": "ef2a889194b40c6308c82dfed7fdf58ade1a32660213d0be901d9a1d99777afd",
+     "device_sha256": "5d1be478de9c35ee3a7863c361993ecf70aed562320faa6dd6ada20da2893dcf",
+     "sample_epochs_s": [
+      1704067200,
+      1704066600
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667175292969,
+         "bits": "c2b95556"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.01099999900907278,
+         "bits": "bc343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667175292969,
+         "bits": "c2b95556"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.023000000044703484,
+         "bits": "bcbc6a7f"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "c2b95557",
+        "c2b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         7.62939453125e-06,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         7.62939453125e-06,
+         0.0,
+         1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         -1.8438849003210578e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -1.8438849003210578e-08,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": -600
+      },
+      {
+       "original_u_bits": [
+        "c2b95558",
+        "c2b95558"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         1.52587890625e-05,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         1.52587890625e-05,
+         0.0,
+         1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         2.272694676896947e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         2.272694676896947e-08,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         1.03600590795061e-06,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         1.03600590795061e-06,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": -600
+      }
+     ]
+    },
+    {
+     "id": 53,
+     "input_sha256": "ad5735a81c9c4465a1838fa052f26da96c521e038d334423eb78131031383ec2",
+     "device_sha256": "7c08f5901159d8d4ea0f122c5f9c13e7e1e0913909a0f6cd0e59e437164d9f8d",
+     "sample_epochs_s": [
+      1704066000,
+      1704065400
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667938232422,
+         "bits": "c2b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.01099999900907278,
+         "bits": "bc343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": -92.66667938232422,
+         "bits": "c2b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": -0.022999996319413185,
+         "bits": "bcbc6a7d"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "c2b95557",
+        "c2b95556"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         0.0,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         -7.62939453125e-06,
+         0.0,
+         3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         0.0,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -7.216449660063518e-16,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.5367431640625e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": -600
+      },
+      {
+       "original_u_bits": [
+        "c2b95558",
+        "c2b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         7.62939453125e-06,
+         0.0,
+         9.313225746154785e-10
+        ],
+        [
+         0.0,
+         0.0,
+         3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         4.116579577218005e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         4.116579505053508e-08,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": -600
+      }
+     ]
+    },
+    {
+     "id": 62,
+     "input_sha256": "060607e5a5ba8acf88e4d86f8af8a90a504b23aa62c9a0fc41e01ccb5975bdef",
+     "device_sha256": "3553bf70cf23790a22872c18cd54abcfd8c2dc7103e640173a2f6a388c5c21c2",
+     "sample_epochs_s": [
+      1704067200,
+      1704067800
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667175292969,
+         "bits": "42b95556"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.01099999900907278,
+         "bits": "3c343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667938232422,
+         "bits": "42b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.023000000044703484,
+         "bits": "3cbc6a7f"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.75,
+         "bits": "3f400000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "42b95557",
+        "42b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         -7.62939453125e-06,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         0.0,
+         0.0,
+         -1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         -1.8438849003210578e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -3.90217468893006e-08,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": 600
+      },
+      {
+       "original_u_bits": [
+        "42b95558",
+        "42b95558"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0007817745208740234
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        -5.960464477539063e-08,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         -1.52587890625e-05,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         -7.62939453125e-06,
+         0.0,
+         -1.862645149230957e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         2.272694676896947e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         2.1440488828794457e-09,
+         0.0,
+         -0.0007809363305568695
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         1.03600590795061e-06,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         1.01542301006452e-06,
+         0.0,
+         0.0019781626797339413
+        ]
+       ],
+       "signed_step_seconds": 600
+      }
+     ]
+    },
+    {
+     "id": 71,
+     "input_sha256": "f71a0686c80d2c29e65d4a715e5c342b01a918adc65398a535ae4b6c4e28a1df",
+     "device_sha256": "a8acf6370e234d486153922cb5d478f6d8f4186c1fd93451ae19e88ec528155f",
+     "sample_epochs_s": [
+      1704068400,
+      1704069000
+     ],
+     "identical_active_lanes": 130,
+     "stages": {
+      "initial": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "flags": 1
+      },
+      "current": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.25,
+         "bits": "3e800000"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8521.84375,
+        "bits": "46052760"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667938232422,
+         "bits": "42b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.01099999900907278,
+         "bits": "3c343957"
+        }
+       ]
+      },
+      "predictor_height_m": {
+       "value": 8528.443359375,
+       "bits": "460541c6"
+      },
+      "endpoint": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8528.443359375,
+        "bits": "460541c6"
+       },
+       "active": 1,
+       "wind_m_s": [
+        {
+         "value": 92.66667938232422,
+         "bits": "42b95557"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        },
+        {
+         "value": 0.022999996319413185,
+         "bits": "3cbc6a7d"
+        }
+       ]
+      },
+      "corrected": {
+       "cell": [
+        0,
+        0
+       ],
+       "fraction": [
+        {
+         "value": 0.7500000596046448,
+         "bits": "3f400001"
+        },
+        {
+         "value": 0.0,
+         "bits": "00000000"
+        }
+       ],
+       "height_m": {
+        "value": 8532.04296875,
+        "bits": "4605502c"
+       },
+       "flags": 1
+      },
+      "stop_word": 0
+     },
+     "evaluations": [
+      {
+       "original_u_bits": [
+        "42b95557",
+        "42b95556"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         0.0,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         7.62939453125e-06,
+         0.0,
+         -3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         0.0,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         -7.216449660063518e-16,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.5367431640625e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": 600
+      },
+      {
+       "original_u_bits": [
+        "42b95558",
+        "42b95557"
+       ],
+       "signed_corrected_error_grid_grid_m": [
+        2.0582897164445058e-08,
+        0.0,
+        -0.0007812976837158203
+       ],
+       "signed_predictor_error_grid_grid_m": [
+        0.0,
+        0.0,
+        -0.0003905296325683594
+       ],
+       "signed_corrected_height_ulp_from_projected_reference": -1,
+       "signed_wind_differences_m_s": [
+        [
+         -7.62939453125e-06,
+         0.0,
+         -9.313225746154785e-10
+        ],
+        [
+         0.0,
+         0.0,
+         -3.725290298461914e-09
+        ]
+       ],
+       "signed_placement_residuals_predictor_then_corrector_grid_grid_m": [
+        [
+         4.116579577218005e-08,
+         0.0,
+         -0.0003899708390235901
+        ],
+        [
+         4.116579505053508e-08,
+         0.0,
+         -0.0007799006998538971
+        ]
+       ],
+       "conditional_limits_predictor_then_corrector_grid_grid_m": [
+        [
+         9.9484011217843e-07,
+         0.0,
+         0.0009847506898950087
+        ],
+        [
+         9.7425721429234e-07,
+         0.0,
+         0.0019787214732787106
+        ]
+       ],
+       "signed_step_seconds": 600
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "rows_per_adapter": 8,
+  "lanes_per_row": 130,
+  "evaluated_operand_pairs": 16,
+  "max_absolute_corrected_error": {
+   "x_grid_intervals": 5.960464477539063e-08,
+   "z_m": 0.0007817745208740234
+  },
+  "max_absolute_residual_predictor_then_corrector": {
+   "x_grid_intervals": [
+    4.116579577218005e-08,
+    4.116579505053508e-08
+   ],
+   "z_m": [
+    0.0003899708390235901,
+    0.0007809363305568695
+   ]
+  }
+ }
+}

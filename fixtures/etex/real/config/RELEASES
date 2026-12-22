@@ -14,7 +14,7 @@
  Z1      =          5.000,
  Z2      =         15.000,
  ZKIND   =              1,
- MASS    =   3.4000E+05,
+ MASS    =   3.4000E+02,
  PARTS   =         100000,
  COMMENT =    "ETEX1_PMCH",
  /

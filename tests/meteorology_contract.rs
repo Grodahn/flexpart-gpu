@@ -356,6 +356,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
                 "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/",
             )
             || path.starts_with("fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/")
+            || path.starts_with("fixtures/corpus/proofs/etex-release-mass-v1/")
             || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
             || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")
             || path.starts_with("fixtures/etex/m1-reference-11.2-v1/")

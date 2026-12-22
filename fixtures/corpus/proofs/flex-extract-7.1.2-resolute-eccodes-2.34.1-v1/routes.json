@@ -1,0 +1,195 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.flex-extract-routes",
+    "version": 1
+  },
+  "consumer": "#360",
+  "claim": "producer execution on the modern environment; no whole-preprocessor parity",
+  "routes": [
+    {
+      "id": "calc_etadot.installation-example",
+      "owner_issues": [
+        "#70"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "finished with 21 messages": true,
+        "inputs equal the historical run": true,
+        "fort.15 bytes equal the historical run": true,
+        "historical executable is the #70 executable": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "Regular grid, META 1, MDPDETA 1, levels 88-91 of L91."
+      ]
+    },
+    {
+      "id": "calc_etadot.l137-columns",
+      "owner_issues": [
+        "#70"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "real-era5-137": true,
+        "synthetic-72000": true,
+        "synthetic-101325": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "One real and two synthetic columns, replicated to 6x6."
+      ]
+    },
+    {
+      "id": "calc_etadot.era5-analyses",
+      "owner_issues": [
+        "#264"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "run-23-15": true,
+        "run-23-18": true,
+        "run-23-21": true,
+        "run-24-00": true,
+        "run-24-03": true,
+        "run-24-06": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "Six archived ETEX analyses, 65x41 points; includes the fort.15 parameter 77 handoff."
+      ]
+    },
+    {
+      "id": "deacc_fluxes.rrint0-darain",
+      "owner_issues": [
+        "#202",
+        "#207"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "flux files RRINT 0": true,
+        "flux files RRINT 0, BASETIME 0": true,
+        "genuine darain calls": true,
+        "direct darain calls": true,
+        "darain was called": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "The regression series and policies of #202/#207, GRIB1."
+      ]
+    },
+    {
+      "id": "deacc_fluxes.rrint1-ia3",
+      "owner_issues": [
+        "#202"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "flux files RRINT 1": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "The series of #202, GRIB1."
+      ]
+    },
+    {
+      "id": "deacc_fluxes.era5-rain",
+      "owner_issues": [
+        "#266"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "CDS responses": true,
+        "prepared fields": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "The four archived #266 analyses."
+      ]
+    },
+    {
+      "id": "prepare_flexpart.ea-grib2-cwc1-rrint1",
+      "owner_issues": [
+        "#359"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "command finished": true,
+        "one complete file per analysis": true,
+        "all but the invariant fields are dated at the analysis": true,
+        "every message is GRIB2 of class EA": true,
+        "CWC 1 gives total cloud water on every level": true,
+        "rain members": true,
+        "real fields unchanged within packing": true,
+        "conversion keeps message count, units and values": true,
+        "only 2 m temperature is renamed": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "Eight analyses of 2018-12-01 on 6x6 points and model levels 130-137, with the CONTROL_EA5 changes recorded in run.json.",
+        "Controlled inputs: raw eta-dot (scaled), the CLWC/CIWC split of the real total cloud water, the hourly accumulations and ln(ps). Their values prove no meteorology.",
+        "The released GRIB2 conversion forces template 4.8. ecCodes then names 2 m temperature paramId 228004 (mean2t) and marks the converted analysis fields as averages; values are unchanged.",
+        "No FLEXPART reader was executed on these files."
+      ]
+    },
+    {
+      "id": "prepare_flexpart.ea-grib2-cwc1-rrint0",
+      "owner_issues": [
+        "#359"
+      ],
+      "status": "QUALIFIED",
+      "checks": {
+        "command finished": true,
+        "one complete file per analysis": true,
+        "all but the invariant fields are dated at the analysis": true,
+        "every message is GRIB2 of class EA": true,
+        "CWC 1 gives total cloud water on every level": true,
+        "rain members": true,
+        "real fields unchanged within packing": true,
+        "conversion keeps message count, units and values": true,
+        "only 2 m temperature is renamed": true
+      },
+      "failed_checks": [],
+      "limits": [
+        "Eight analyses of 2018-12-01 on 6x6 points and model levels 130-137, with the CONTROL_EA5 changes recorded in run.json.",
+        "Controlled inputs: raw eta-dot (scaled), the CLWC/CIWC split of the real total cloud water, the hourly accumulations and ln(ps). Their values prove no meteorology.",
+        "The released GRIB2 conversion forces template 4.8. ecCodes then names 2 m temperature paramId 228004 (mean2t) and marks the converted analysis fields as averages; values are unchanged.",
+        "No FLEXPART reader was executed on these files."
+      ]
+    },
+    {
+      "id": "calc_etadot.link-without-discard-sframe",
+      "status": "BLOCKED",
+      "reason": "ld of binutils 2.46 cannot merge the SFrame v2 section of libemosR64.a. The #355 link line therefore fails; minimal reproduction in run.json, stages/build/linker.",
+      "alternatives": [
+        "Used here: -Wl,--discard-sframe. It drops stack-trace metadata only; archive and release stay unchanged.",
+        "objcopy --remove-section=.sframe on a copy of the archive.",
+        "EMOSLIB built from the pinned Ubuntu source package.",
+        "Ubuntu 24.04 base; needs a maintainer decision."
+      ]
+    },
+    {
+      "id": "calc_etadot.gaussian-and-omega",
+      "status": "NOT_EXECUTED",
+      "reason": "MGAUSS, MOMEGA, MSMOOTH and the difference switches. Their regression inputs are a separate upstream download, not part of the release.",
+      "alternatives": []
+    },
+    {
+      "id": "prepare_flexpart.other-classes",
+      "status": "NOT_EXECUTED",
+      "reason": "Operational, ensemble, ERA-Interim, CERA and pure-forecast CONTROL files.",
+      "alternatives": []
+    },
+    {
+      "id": "retrieval.mars-cds",
+      "status": "NOT_EXECUTED",
+      "reason": "#359 retrieves no meteorological data.",
+      "alternatives": []
+    },
+    {
+      "id": "process_output.grib1-grib2-matrix",
+      "status": "OWNED_ELSEWHERE",
+      "reason": "#357 owns the #211 conversion controls and the FLEXPART reader matrix.",
+      "alternatives": []
+    }
+  ]
+}

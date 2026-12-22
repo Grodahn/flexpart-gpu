@@ -1,0 +1,106 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.flex-extract-environment",
+    "version": 1
+  },
+  "environment": "resolute-eccodes-2.34.1",
+  "environment_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+  "images": {
+    "modern": {
+      "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc",
+      "config_id": "sha256:5340e82ef83c15408212f3bae6512d41483c80ddcbe7f6db4eceaae534a7e086",
+      "dockerfile_sha256": "c188f5f2d9504061c51580dbb4397005851157719fcc02d809a9f218b6e63cf4"
+    },
+    "historical": {
+      "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+      "config_id": "sha256:a3ef188360d4941e231a41b8e667171e6fbbe2a5c3d97e2b2e2e49c17b64cd37",
+      "dockerfile_sha256": "f4e3c59d8fa361a40d7eb805a93153ac1ecd82e424f58c9105aa5a9610187377"
+    }
+  },
+  "identity": {
+    "operating_system": "ubuntu 26.04",
+    "gfortran": "15.2.0",
+    "netcdf_c": "netCDF 4.9.3",
+    "netcdf_fortran": "netCDF-Fortran 4.6.2",
+    "eccodes": {
+      "version": "2.34.1",
+      "definitions_path": "/opt/eccodes/2.34.1/share/eccodes/definitions",
+      "definitions": {
+        "files": 24399,
+        "sha256": "52640cee9bdbbfe5ae77e7126525b32a853df0f8f2749ce1ed0c193b9729d23a"
+      },
+      "paramid_def_sha256": "7b5980cbf31e7fd0470e5d2e514dbdd45b1f73f0a3b587b7ee379e232466887f",
+      "samples_path": "/opt/eccodes/2.34.1/share/eccodes/samples",
+      "samples": {
+        "files": 126,
+        "sha256": "eebc99008301b05d2ff8698419876f57a67a684ae0f3ac082f0975af6031daa2"
+      },
+      "libraries": {
+        "/opt/eccodes/2.34.1/lib/libeccodes.so": "dd2c1fcdf18db8723f577453df8f551933f749b3698ab39f6dab4fd22ee0bc57",
+        "/opt/eccodes/2.34.1/lib/libeccodes_f90.so": "e117cb8c845e4d76a1b5f62b14fc29fbf75e886dee3f7b4a699980e83677666a"
+      },
+      "modules": {
+        "eccodes.mod": "8237032d47e3b137324fac5ebea6272fea1316e2903e9cc725c453fca7c7c3af",
+        "grib_api.mod": "f7896aad203cec50b36ee79d14975b39c44e4f3e966cf94b9e52d4dbed797c52"
+      },
+      "tools": {
+        "codes_info": {
+          "sha256": "fcf641278f19e3b93b49c93618c0673a750c47e3a9c026d191d8584e1cac3694",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        },
+        "grib_get": {
+          "sha256": "529c0faf68df4cd21cf16e61880d39ebb6a61785c32e701b397ae33157dd9d91",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        },
+        "grib_ls": {
+          "sha256": "946784780854d712d3beec38a7ba68bcd1cd923e2e0a1a26d1a701144d4b5a04",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        },
+        "grib_set": {
+          "sha256": "8ce663d9b70605485b805b1cf6b6d64cc47e0f2ec4f05d3ad1d120e2e1d90999",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        }
+      },
+      "cmake": {
+        "BUILD_SHARED_LIBS": "ON",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "/usr/bin/g++-15",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_C_COMPILER": "/usr/bin/gcc-15",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_Fortran_COMPILER": "/usr/bin/gfortran-15",
+        "CMAKE_Fortran_FLAGS": "",
+        "ENABLE_AEC": "ON",
+        "ENABLE_FORTRAN": "ON",
+        "ENABLE_JPG": "ON",
+        "ENABLE_JPG_LIBJASPER": "OFF",
+        "ENABLE_JPG_LIBOPENJPEG": "ON",
+        "ENABLE_MEMFS": "OFF",
+        "ENABLE_NETCDF": "OFF",
+        "ENABLE_PNG": "ON"
+      }
+    },
+    "python": {
+      "bindings": "1.7.1",
+      "api_version": "2.34.1",
+      "numpy": "2.3.5",
+      "loaded_libraries": [
+        "/opt/eccodes/2.34.1/lib/libeccodes.so"
+      ],
+      "version": "3.14.4"
+    },
+    "forbidden_packages_installed": [],
+    "packages": {
+      "count": 258,
+      "sha256": "34e9a00bf21b71cedf492c1221007b88d6546835e0a90b90867a6e95d1cea514"
+    }
+  }
+}

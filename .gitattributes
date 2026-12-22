@@ -36,6 +36,15 @@ fixtures/etex/m1-wind-decision-v1/*.nc binary
 # The qualified reference manifest is hashed in shared build and run evidence.
 reference/flexpart-11.2.json text eol=lf
 
+# #358 hashes the environment manifest, its image lock and its checker in run evidence.
+reference/environments/*.json text eol=lf
+docker/oracle-ci-images.*.json text eol=lf
+scripts/oracle_environment.py text eol=lf
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/raw/** -diff
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/fortran.log -diff
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/oracle_summary.json -diff
+
 # #324 preserves native Oracle 11.2 output and exact process logs.
 fixtures/corpus/proofs/corpus-11.2-v1/** -text !eol whitespace=cr-at-eol
 fixtures/corpus/proofs/corpus-11.2-v1/**/raw/** -diff

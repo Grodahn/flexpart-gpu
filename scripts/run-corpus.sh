@@ -11,7 +11,7 @@ set -euo pipefail
 #       Run the WGSL candidate for one case (default: all implemented synthetic
 #       cases) with N Philox seeds (default 10). Writes raw per-seed outputs
 #       under target/corpus/candidate/<CASE>/seed_*.json.
-#   scripts/run-corpus.sh oracle [CASE] [--reference target | --reference historical --version 11.1]
+#   scripts/run-corpus.sh oracle [CASE] [--reference target [--environment ID] | --reference historical --version 11.1]
 #       Prepare synthetic GRIB + run the pinned FLEXPART 11.1 oracle in Docker
 #       for one case (default: all). Writes raw outputs under
 #       target/corpus/oracle/<CASE>/. Requires Docker and the pinned checkout
@@ -945,10 +945,21 @@ step_oracle_selected() {
     return
   fi
   if [ "$#" -lt 2 ] || [ "$1" != "--reference" ] || [ "$2" != "target" ]; then
-    log_error "Usage: $0 oracle CASE [--reference target | --reference historical --version 11.1]"
+    log_error "Usage: $0 oracle CASE [--reference target [--environment ID] | --reference historical --version 11.1]"
     return 2
   fi
   shift 2
+  local environment=""
+  local -a environment_arguments=()
+  if [ "${1:-}" = "--environment" ]; then
+    if [ "$#" -ne 2 ] || [ -z "$2" ]; then
+      log_error "--environment requires one ID and accepts no seedable mode"
+      return 2
+    fi
+    environment="$2"
+    environment_arguments=(--environment "${environment}")
+    shift 2
+  fi
   local -a seed_arguments=()
   if [ "$#" -gt 0 ]; then
     if [ "$#" -eq 2 ] && [ "$1" = "--seedable-mode" ] && [ "$2" = "default" ]; then
@@ -966,7 +977,7 @@ step_oracle_selected() {
     return 1
   fi
   local selection version source run_root corpus_root
-  selection="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" target)"
+  selection="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" target "${environment_arguments[@]}")"
   version="$("${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1])["version"])' "${selection}")"
   local -a checkout=() clean=()
   if [ -n "${ORACLE_CHECKOUT_OVERRIDE}" ]; then checkout=(--oracle-checkout "${ORACLE_CHECKOUT_OVERRIDE}"); fi
@@ -978,13 +989,19 @@ step_oracle_selected() {
     corpus_root="$("${HOST_PYTHON}" -c 'from pathlib import Path; import sys; print((Path(sys.argv[1]) / "Target/corpus").as_posix())' "${FLEXPART_DATA_ROOT}")"
   fi
   if [ "${#seed_arguments[@]}" -gt 0 ]; then version="${version}-seedable"; fi
+  if [ -n "${environment}" ]; then version="${version}-${environment}"; fi
   mkdir -p "${corpus_root}/oracle-releases/${version}"
   run_root="$(mktemp -d "${corpus_root}/oracle-releases/${version}/run.XXXXXXXX")"
   log_info "Oracle execution evidence: ${run_root}"
   local status="${run_root}/build-status.json"
-  "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" prepare --reference target \
-    --oracle-checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
-  step_oracle_case "${case}" "${run_root}" "${status}" "${seed_arguments[@]}"
+  if [ -n "${environment}" ]; then
+    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_ci_images.py" fortran --reference target \
+      "${environment_arguments[@]}" --checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
+  else
+    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" prepare --reference target \
+      --oracle-checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
+  fi
+  step_oracle_case "${case}" "${run_root}" "${status}" "${seed_arguments[@]}" "${environment_arguments[@]}"
 }
 
 step_oracle() {

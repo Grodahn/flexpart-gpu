@@ -11,11 +11,17 @@ import argparse
 import hashlib
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = "reference/flexpart-selection.json"
+ENVIRONMENTS = "reference/environments"
+ENVIRONMENT_SCHEMA = {"id": "flexpart-gpu.oracle-environment", "version": 1}
+ENVIRONMENT_FIELDS = frozenset({"schema", "environment", "base_manifest", "toolchain"})
+# An environment may replace the toolchain. Flags, runtime settings, inputs and
+# the source pin stay those of the release manifest it is derived from.
+ENVIRONMENT_BUILD_FIELDS = frozenset({"fortran_compiler", "netcdf_fortran", "eccodes"})
 
 
 class ReferenceSelectionError(ValueError):
@@ -57,9 +63,10 @@ class ReferenceSelection:
     manifest_sha256: str
     active_version: str
     target_version: str
+    environment: str | None = None
 
     def as_dict(self):
-        return {
+        record = {
             "mode": self.mode,
             "version": self.version,
             "pinned_commit": self.pinned_commit,
@@ -70,13 +77,60 @@ class ReferenceSelection:
             "migration_pending": self.active_version != self.target_version,
             "status": "REFERENCE_IDENTITY_ONLY",
         }
+        if self.environment is not None:
+            record["environment"] = self.environment
+        return record
 
 
-def resolve_reference(mode, *, version=None, root=ROOT):
+def _pinned_contract(pin):
+    """Return what an environment must inherit unchanged from its release."""
+    contract = {key: value for key, value in pin.items()
+                if key not in ENVIRONMENT_FIELDS | {"role", "notes"}}
+    profile = dict(contract["execution_profile"])
+    profile["build"] = {key: value for key, value in profile["build"].items()
+                        if key not in ENVIRONMENT_BUILD_FIELDS}
+    del profile["id"], profile["docker"]
+    return dict(contract, execution_profile=profile)
+
+
+def _select_environment(root, selection, environment):
+    """Replace the toolchain manifest of a selection by a named environment."""
+    if (not isinstance(environment, str)
+            or re.fullmatch(r"[a-z0-9]+(?:[.-][a-z0-9]+)*", environment) is None):
+        raise ReferenceSelectionError(f"invalid oracle environment: {environment!r}")
+    path = root / ENVIRONMENTS / f"{environment}.json"
+    document, digest = _read_object(path)
+    base, _ = _read_object(selection.manifest_path)
+    if (document.get("schema") != ENVIRONMENT_SCHEMA
+            or document.get("environment", {}).get("id") != environment
+            or document.get("base_manifest") != {
+                "path": selection.manifest_path.relative_to(root).as_posix(),
+                "sha256": selection.manifest_sha256}):
+        raise ReferenceSelectionError(f"environment is not derived from the selected pin: {path}")
+    try:
+        unchanged = _pinned_contract(document) == _pinned_contract(base)
+        profile_id = document["execution_profile"]["id"]
+    except (KeyError, TypeError) as exc:
+        raise ReferenceSelectionError(f"incomplete oracle environment: {path}") from exc
+    if not unchanged:
+        raise ReferenceSelectionError(f"environment changes the pinned release contract: {path}")
+    if profile_id != f"flexpart-{selection.version}-single-thread.{environment}":
+        raise ReferenceSelectionError(f"environment needs its own execution profile id: {path}")
+    return replace(selection, manifest_path=path, manifest_sha256=digest, environment=environment)
+
+
+def profile_environment(profile_id):
+    """Return the environment named by an execution profile id, if any."""
+    _, _, environment = str(profile_id).partition("-single-thread.")
+    return environment or None
+
+
+def resolve_reference(mode, *, version=None, environment=None, root=ROOT):
     """Resolve target, active, or an explicitly named historical version.
 
     Validate every registered pin, even when only one is selected. SHA values
     live in the per-release manifests, not in this selector or its registry.
+    Without ``environment`` the qualified toolchain of the release applies.
     """
     root = Path(root).resolve()
     registry, _ = _read_object(root / REGISTRY)
@@ -121,7 +175,10 @@ def resolve_reference(mode, *, version=None, root=ROOT):
     else:
         raise ReferenceSelectionError(f"unknown reference selection: {mode}")
     commit, path, digest = pins[selected]
-    return ReferenceSelection(mode, selected, commit, path, digest, active, target)
+    selection = ReferenceSelection(mode, selected, commit, path, digest, active, target)
+    if environment is not None:
+        return _select_environment(root, selection, environment)
+    return selection
 
 
 def require_identity(selection, *, version, pinned_commit):
@@ -154,21 +211,31 @@ def require_run_reference(selection, document):
                 or record.get("oracle_revision") is not None):
             if record.get("oracle_revision") != selection.pinned_commit:
                 raise ReferenceSelectionError("execution reference differs from selection")
+            profile = record.get("oracle_profile")
+            profile_id = profile.get("id") if isinstance(profile, dict) else profile
+            if profile_environment(profile_id) != selection.environment:
+                raise ReferenceSelectionError("execution environment differs from selection")
     if not oracle_count:
         raise ReferenceSelectionError("run manifest has no oracle execution")
+    if selection.environment is not None:
+        receipt = document.get("execution_receipt") or {}
+        if (receipt.get("environment") != selection.environment
+                or receipt.get("reference_manifest_sha256") != selection.manifest_sha256):
+            raise ReferenceSelectionError("run receipt is not bound to the selected environment")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("active", "target", "historical"))
     parser.add_argument("--version", help="explicit version for historical replay")
+    parser.add_argument("--environment", help="explicit oracle environment, e.g. resolute-eccodes-2.34.1")
     parser.add_argument("--expected-version")
     parser.add_argument("--expected-commit")
     parser.add_argument("--check-run-manifest", type=Path)
     parser.add_argument("--format", choices=("json", "manifest-path", "commit"), default="json")
     args = parser.parse_args()
     try:
-        selection = resolve_reference(args.mode, version=args.version)
+        selection = resolve_reference(args.mode, version=args.version, environment=args.environment)
         if args.expected_version is not None or args.expected_commit is not None:
             require_identity(selection, version=args.expected_version,
                              pinned_commit=args.expected_commit)

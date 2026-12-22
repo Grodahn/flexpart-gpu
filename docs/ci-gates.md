@@ -56,6 +56,12 @@ Actions jobs read access to both packages. Run the existing gates to verify
 the refreshed artifacts. The manually selected cold/warm/clean audit still
 exercises the original Dockerfile path.
 
+An additive environment has its own lock,
+`docker/oracle-ci-images.<environment>.json`, and never changes the lock above.
+The gates do not use such an environment. See the
+[modern toolchain environment](reference-environment.md#modern-toolchain-environment-358)
+(#358).
+
 ## 2. Small deterministic CI gate
 
 Entry point: `scripts/ci-gate.sh` (also executed by `validation-gate.yml`).

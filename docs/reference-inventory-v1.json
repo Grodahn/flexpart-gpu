@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 1017,
-    "tracked_scope_sha256": "2dd96b9e22432d3296e6b8d11ee1d2c367e49f127e7a1f98455d3928ec7d61ce",
+    "tracked_scope_files": 1039,
+    "tracked_scope_sha256": "54fd8516485bcb867b719bac0d441899e301b09babbd722e41b6f119970fa2c4",
     "amendments": [
       {
         "issue": 322,
@@ -79,6 +79,11 @@
         "issue": 355,
         "base_commit": "ac4e6406aedacda52aa0c0b00b5adb2c801afb18",
         "change": "Added infrastructure entry ORACLE-ENV-MODERNIZATION-PROPOSAL (docs/research/oracle-environment-modernization.md and its version matrix); refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 358,
+        "base_commit": "62c57d7a2aa47cf05fe444127423cf2c9ce37119",
+        "change": "Added infrastructure entry ORACLE-ENV-RESOLUTE-ECCODES-2-34-1 (reference/environments/ and fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/) and declared the #358 qualification tool as consumer of the ADV-ANA-001 case and its 11.2 original output; refreshed the scope receipt for exactly those added files."
       }
     ]
   },
@@ -7591,6 +7596,10 @@
           "role": "historical"
         },
         {
+          "path": "scripts/oracle_environment.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/run-corpus.sh",
           "role": "historical"
         },
@@ -7613,6 +7622,10 @@
         {
           "path": "scripts/test_ci_gate_report.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/test_oracle_environment.py",
+          "role": "historical"
         },
         {
           "path": "scripts/test_oracle_run_manifest.py",
@@ -7729,6 +7742,10 @@
         },
         {
           "path": "scripts/evaluate/test_invariants.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/oracle_environment.py",
           "role": "active"
         },
         {
@@ -11049,6 +11066,16 @@
       "owner_issue": 355,
       "revision_bound": false,
       "reason": "#355 version research and proposed environment matrix for #356-#359. Research and handoff record, not a reference value: no environment is built, no FLEXPART or flex_extract run is claimed and no default changes."
+    },
+    {
+      "id": "ORACLE-ENV-RESOLUTE-ECCODES-2-34-1",
+      "paths": [
+        "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/",
+        "reference/environments/"
+      ],
+      "owner_issue": 358,
+      "revision_bound": false,
+      "reason": "#358 additive toolchain environment for the pristine 11.2 pin: environment manifest, build receipt, ADV-ANA-001 execution qualification (ORACLE_EXECUTION_QUALIFIED) and diagnostic comparison with #318. Execution infrastructure, not a regenerated reference or an acceptance result; the #318 Jammy environment stays the target default."
     }
   ],
   "work_packages": [

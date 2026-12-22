@@ -1,0 +1,136 @@
+# Modern FLEXPART 11.2 oracle toolchain (#358, ORACLE-ENV D).
+#
+# Environment `resolute-eccodes-2.34.1` of docs/research/oracle-environment-modernization-v1.json:
+# Ubuntu 26.04 LTS, gfortran 15.2, NetCDF C 4.9.3 / Fortran 4.6.2 and ecCodes
+# 2.34.1 built from the pinned ECMWF release tarball. The historical Jammy
+# recipe (Dockerfile.fortran) stays unchanged and separately selectable.
+#
+# FLEXPART sources are never copied into the image. They are bind-mounted
+# read-only by scripts/oracle_release_build.py.
+#
+# Build it with (single-platform manifest, no attestation index):
+#   docker build --platform linux/amd64 --provenance=false --sbom=false \
+#     -f docker/Dockerfile.fortran-resolute -t flexpart-fortran-resolute:local docker
+FROM ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd AS snapshot
+
+ARG UBUNTU_SNAPSHOT=20261215T000000Z
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8 LC_ALL=C.UTF-8
+
+# The snapshot service needs HTTPS and the base has no CA bundle. As in
+# Dockerfile.fortran, take the first bundle from the signed, immutable release
+# pocket only, then resolve every package from one snapshot of all pockets.
+RUN set -eux; \
+  printf '%s\n' 'deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] http://archive.ubuntu.com/ubuntu resolute main' > /tmp/ca-bootstrap.list; \
+  apt-get update -o Dir::Etc::sourcelist=/tmp/ca-bootstrap.list -o Dir::Etc::sourceparts=-; \
+  apt-get install -y --no-install-recommends \
+    -o Dir::Etc::sourcelist=/tmp/ca-bootstrap.list -o Dir::Etc::sourceparts=- \
+    ca-certificates=20260223; \
+  rm /tmp/ca-bootstrap.list; \
+  rm -rf /var/lib/apt/lists/*; \
+  sed -i "s/^Types: deb\$/&\nSnapshot: ${UBUNTU_SNAPSHOT}/" /etc/apt/sources.list.d/ubuntu.sources; \
+  test "$(grep -c "^Snapshot: ${UBUNTU_SNAPSHOT}\$" /etc/apt/sources.list.d/ubuntu.sources)" = 2
+
+# Install exact versions and verify the archive bytes that #355 recorded.
+# Usage: pinned-install PIN_FILE [unpinned snapshot packages...]
+# A pin line reads: SHA256 PACKAGE VERSION
+COPY --chmod=755 <<'SCRIPT' /usr/local/sbin/pinned-install
+#!/bin/bash
+set -euo pipefail
+pins="$1"
+shift
+mapfile -t exact < <(awk '{print $2 "=" $3}' "$pins")
+apt-get update
+apt-get install -y --no-install-recommends --download-only "${exact[@]}" "$@"
+while read -r digest package version; do
+  archive=$(find /var/cache/apt/archives -maxdepth 1 -name "${package}_${version//:/%3a}_*.deb")
+  test -n "$archive" || { echo "$package was not downloaded, so its bytes are unverified" >&2; exit 1; }
+  echo "$digest  $archive" | sha256sum -c -
+done < "$pins"
+apt-get install -y --no-install-recommends --no-download "${exact[@]}" "$@"
+apt-get clean
+rm -rf /var/lib/apt/lists/*
+SCRIPT
+
+COPY <<'PINS' /opt/oracle-environment/runtime-packages.sha256
+58af3bdb701e0f75da14635ac1442629c4f8ec4183e63995a005f9b365186a6a ca-certificates 20261130ubuntu0.26.04.1
+a9f735e445ed29b6dbefa41cbfdd41e20cbcc4a54c6bf48c64b548d8493099fe gfortran 4:15.2.0-5ubuntu1
+3c9410a676ca16791567d5b2d9164b1f3034ada508d15b9226e55e2ee711bdd4 gfortran-15 15.2.0-16ubuntu1
+a86f39d57a32b7c919c0ad721fc2f17ab533a42fda348c8d81a4eea1577a014f make 4.4.1-3
+1e4e2e2194a5fb6261d733097117a9df7437211d14bbe05c573c1047ce2b549e libc6 2.43-2ubuntu2.8
+c1679fd96a464fce095eb3df4d2b3b183d57bee5c496a1e0af342dc28b388b7e binutils 2.46-3ubuntu2.2
+8c92a0ba7812a3ee35385a3ee5072911d9042693d38023fc99a54b50173a610e libnetcdf-dev 1:4.9.3-1build2
+e5cb00994080da7502ce54308feea47d24cc5bc335af3c1c38ca096fe41bd8f3 libnetcdf22 1:4.9.3-1build2
+279ad1f423fb1d88ec39a702484d33809faaf6aa652d8cda25314c4904e9bdf8 libnetcdff-dev 4.6.2+ds-1
+6dd340b999b257846b19f30faba67fa8f8c9ec3c74b0bc2fffcffb708601a79f libnetcdff7 4.6.2+ds-1
+aa4cf38b696aa883a07c12669851fe8071e19023391f9ec5169c219ea25846ce libhdf5-dev 1.14.6+repack-2
+a2fe75d97153757df34a60efc50fbf2f4ba71b97148ff7347420d9c03ba0cfd1 libopenjp2-7 2.5.4-1ubuntu0.2
+6d856eb698a674ad852a7d978e452232523ac65567995d5eee0634c4e1b661b9 libaec0 1.1.5-1
+f95541df90dcdca1b9eacb54f9530b5fde5d22c63ede032c253735fc8c5b6b18 libaec-dev 1.1.5-1
+7186da2c1b77a683c3ef42660b9a66f6ed17bb9ef5bb75c191b26e91a5a39a3c libpng-dev 1.6.57-1ubuntu0.1
+1ff88ad587f9e52e9f333ab00ae0babea93ac5222fc6909039c4190affe1d574 python3 3.14.3-0ubuntu2
+5114004bbe7b36c35037f674b58c02962f71080108acb09235d989d3bea4504d python3-numpy 1:2.3.5+ds-3ubuntu1
+b156010e365d38e857b08e9e5c6b1eb0cc1aba6c6ea4ff8929914726711730ac python3-cffi 2.0.0-3build1
+1307217d4b0c7bc7e7edeb3f3102a42d0ceb281f9108132a393235b124c6de40 python3-attr 25.4.0-1build1
+616888f2566026289259237fd6e76a725f8d4e64764d1e9893afc7ed572576c1 python3-findlibs 0.0.5-1build2
+PINS
+RUN pinned-install /opt/oracle-environment/runtime-packages.sha256 bash curl git pkg-config
+
+# --- ecCodes build stage: cmake, g++ and the -dev packages stay out of the image.
+FROM snapshot AS eccodes
+COPY <<'PINS' /tmp/build-packages.sha256
+cb7771861d821e48d38253f2397217920d5cf8020ed9de8372a625d080dcc6be g++-15 15.2.0-16ubuntu1
+87c496f1e37b64bc0b4ad9c5fe0e75c09655f5399ed39695b876afba55becc61 cmake 4.2.3-2ubuntu2
+ed750513fde130d3e5156501226a6f45936661c0501aaa0a4c17f477b3dd9313 libopenjp2-7-dev 2.5.4-1ubuntu0.2
+PINS
+RUN pinned-install /tmp/build-packages.sha256 python3-venv
+
+WORKDIR /build
+COPY <<'PINS' /opt/oracle-environment/sources.sha256
+f9b8680122e3ccec26e6ed24a81f1bc50ed9f2232b431e05e573678aac4d9734  eccodes-2.34.1-Source.tar.gz
+feef7a17e8c2535e41460de704c03ab1d14f013ffbac233a88dda937672b1173  eccodes-1.7.1-py3-none-any.whl
+PINS
+RUN set -eux; \
+  curl -fsSL --retry 3 -o eccodes-2.34.1-Source.tar.gz \
+    'https://confluence.ecmwf.int/download/attachments/45757960/eccodes-2.34.1-Source.tar.gz?api=v2'; \
+  curl -fsSL --retry 3 -o eccodes-1.7.1-py3-none-any.whl \
+    https://files.pythonhosted.org/packages/py3/e/eccodes/eccodes-1.7.1-py3-none-any.whl; \
+  sha256sum -c /opt/oracle-environment/sources.sha256; \
+  tar xzf eccodes-2.34.1-Source.tar.gz
+
+RUN set -eux; \
+  export CC=gcc-15 CXX=g++-15 FC=gfortran-15; \
+  cmake -S eccodes-2.34.1-Source -B cmake-build \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/opt/eccodes/2.34.1 \
+    -DINSTALL_LIB_DIR=lib -DBUILD_SHARED_LIBS=ON -DENABLE_FORTRAN=ON \
+    -DENABLE_AEC=ON -DENABLE_PNG=ON -DENABLE_JPG=ON \
+    -DENABLE_JPG_LIBOPENJPEG=ON -DENABLE_JPG_LIBJASPER=OFF \
+    -DENABLE_NETCDF=OFF -DENABLE_MEMFS=OFF -DENABLE_EXAMPLES=OFF; \
+  cmake --build cmake-build -j4; \
+  cmake --install cmake-build; \
+  cp cmake-build/CMakeCache.txt /opt/oracle-environment/eccodes-CMakeCache.txt
+
+RUN set -eux; \
+  python3 -m venv --system-site-packages /opt/oracle-python; \
+  /opt/oracle-python/bin/pip install --no-deps --no-index --no-compile ./eccodes-1.7.1-py3-none-any.whl
+
+# --- Oracle toolchain.
+FROM snapshot
+COPY --from=eccodes /opt /opt
+# Probe drivers link without an rpath. The prefix holds the only ecCodes here.
+RUN set -eux; \
+  echo /opt/eccodes/2.34.1/lib > /etc/ld.so.conf.d/oracle-eccodes.conf; \
+  ldconfig
+
+ENV FC=gfortran
+ENV ECCODES_DIR=/opt/eccodes/2.34.1
+ENV PATH=/opt/oracle-python/bin:/opt/eccodes/2.34.1/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ENV PKG_CONFIG_PATH=/opt/eccodes/2.34.1/lib/pkgconfig
+ENV CPATH=/opt/eccodes/2.34.1/include:/usr/include:/usr/include/x86_64-linux-gnu
+ENV LIBRARY_PATH=/opt/eccodes/2.34.1/lib:/usr/lib/x86_64-linux-gnu
+
+LABEL org.opencontainers.image.source="https://github.com/Grodahn/flexpart-gpu" \
+      org.opencontainers.image.ubuntu.snapshot="20261215T000000Z" \
+      org.flexpart-gpu.oracle.environment="resolute-eccodes-2.34.1"
+
+WORKDIR /workspace/flexpart/src
+CMD ["bash"]

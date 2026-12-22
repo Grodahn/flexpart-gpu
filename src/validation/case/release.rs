@@ -497,6 +497,8 @@ impl ValidationCaseManifest {
 
     fn validate_source_containment(&self) -> Result<(), ValidationCaseError> {
         let domain = &self.domain;
+        // The runtime grid starts at this same widened origin, so it is the
+        // inclusive lower bound for points and boxes (#404).
         let lon_min = f64::from(domain.xlon0_deg);
         let lat_min = f64::from(domain.ylat0_deg);
         let upper_bound = |field: &'static str, origin: f32, spacing: f32, point_count: u32| {
@@ -666,6 +668,10 @@ mod tests {
     };
 
     use super::super::*;
+    use crate::config::SpeciesConfig;
+    use crate::coords::GridDomain;
+    use crate::particles::ParticleStore;
+    use crate::release::{ReleaseError, ReleaseManager};
 
     #[test]
     fn gregorian_timestamp_validation_rejects_impossible_dates_and_accepts_leap_day() {
@@ -878,6 +884,172 @@ mod tests {
             err.to_string().contains("no exact decimal evaluation"),
             "unexpected: {err}"
         );
+    }
+
+    /// Lower-origin verdicts: (declared origin, release edge, point accepted,
+    /// box accepted). The bound is the binary32 origin; points are held in
+    /// binary32 and boxes in binary64. Each origin lists the declared value,
+    /// the bound and their adjacent binary32 and binary64 values. Keep in step
+    /// with `LOWER_ORIGIN_VERDICTS` in
+    /// `scripts/corpus/test_generate_fortran_fixtures.py` (#404).
+    #[allow(clippy::unreadable_literal)]
+    const LOWER_ORIGIN_VERDICTS: &[(f64, f64, bool, bool)] = &[
+        (9.6, 9.59999942779541, false, false),
+        (9.6, 9.599999999999998, true, false),
+        (9.6, 9.6, true, false),
+        (9.6, 9.600000000000001, true, false),
+        (9.6, 9.600000381469725, true, false),
+        (9.6, 9.600000381469727, true, true),
+        (9.6, 9.600000381469728, true, true),
+        (9.6, 9.600001335144043, true, true),
+        (47.6, 47.59999465942383, false, false),
+        (47.6, 47.59999847412109, true, false),
+        (47.6, 47.599998474121094, true, true),
+        (47.6, 47.5999984741211, true, true),
+        (47.6, 47.599999999999994, true, true),
+        (47.6, 47.6, true, true),
+        (47.6, 47.60000000000001, true, true),
+        (47.6, 47.60000228881836, true, true),
+        (-10.3, -10.30000114440918, false, false),
+        (-10.3, -10.300000190734865, true, false),
+        (-10.3, -10.300000190734863, true, true),
+        (-10.3, -10.300000190734862, true, true),
+        (-10.3, -10.300000000000002, true, true),
+        (-10.3, -10.3, true, true),
+        (-10.3, -10.299999999999999, true, true),
+        (-10.3, -10.299999237060547, true, true),
+        (0.3, 0.29999998211860657, false, false),
+        (0.3, 0.29999999999999993, true, false),
+        (0.3, 0.3, true, false),
+        (0.3, 0.30000000000000004, true, false),
+        (0.3, 0.3000000119209289, true, false),
+        (0.3, 0.30000001192092896, true, true),
+        (0.3, 0.300000011920929, true, true),
+        (0.3, 0.30000004172325134, true, true),
+        (7.35, 7.34999942779541, false, false),
+        (7.35, 7.3499999046325675, true, false),
+        (7.35, 7.349999904632568, true, true),
+        (7.35, 7.349999904632569, true, true),
+        (7.35, 7.349999999999999, true, true),
+        (7.35, 7.35, true, true),
+        (7.35, 7.3500000000000005, true, true),
+        (7.35, 7.350000381469727, true, true),
+        (9.5, 9.499999046325684, false, false),
+        (9.5, 9.499999999999998, true, false),
+        (9.5, 9.5, true, true),
+        (9.5, 9.500000000000002, true, true),
+        (9.5, 9.500000953674316, true, true),
+    ];
+
+    /// Case document whose lower release edge is `coordinate` on one axis. A
+    /// box ends inside the grid.
+    fn release_document_at_origin(
+        axis: &str,
+        kind: &str,
+        origin: f64,
+        coordinate: f64,
+    ) -> serde_json::Value {
+        let mut raw = minimal_manifest_json();
+        let origin_field = if axis == "lon" {
+            "xlon0_deg"
+        } else {
+            "ylat0_deg"
+        };
+        raw["domain"][origin_field] = serde_json::json!(origin);
+        raw["domain"]["dx_deg"] = serde_json::json!(0.1);
+        raw["domain"]["dy_deg"] = serde_json::json!(0.1);
+        raw["release"]["particle_count"] = serde_json::json!(8);
+        let mut geometry = if kind == "point" {
+            serde_json::json!({"kind": "point", "lon_deg": 10.0, "lat_deg": 10.0, "z_m": 50.0})
+        } else {
+            serde_json::json!({
+                "kind": "box",
+                "lon_min_deg": 10.0, "lon_max_deg": 10.0,
+                "lat_min_deg": 10.0, "lat_max_deg": 10.0,
+                "z_min_m": 50.0, "z_max_m": 50.0,
+            })
+        };
+        if kind == "point" {
+            geometry[format!("{axis}_deg")] = serde_json::json!(coordinate);
+        } else {
+            geometry[format!("{axis}_min_deg")] = serde_json::json!(coordinate);
+            geometry[format!("{axis}_max_deg")] = serde_json::json!(origin + 1.0);
+        }
+        raw["release"]["geometry"] = geometry;
+        raw
+    }
+
+    /// Run `check` for every table row, axis and geometry kind.
+    fn for_each_lower_origin_release(check: impl Fn(serde_json::Value, bool, &str)) {
+        for &(origin, coordinate, point_accepted, box_accepted) in LOWER_ORIGIN_VERDICTS {
+            for axis in AXES {
+                for (kind, accepted) in [("point", point_accepted), ("box", box_accepted)] {
+                    check(
+                        release_document_at_origin(axis, kind, origin, coordinate),
+                        accepted,
+                        &format!("{kind} {axis} {coordinate} on origin {origin}"),
+                    );
+                }
+            }
+        }
+    }
+
+    /// Release all particles through the release manager on the grid that
+    /// `corpus-run` builds from the manifest domain.
+    fn release_on_runtime_grid(
+        manifest: &ValidationCaseManifest,
+        species: &[SpeciesConfig],
+    ) -> Result<usize, ReleaseError> {
+        let domain = &manifest.domain;
+        let grid = GridDomain {
+            xlon0: f64::from(domain.xlon0_deg),
+            ylat0: f64::from(domain.ylat0_deg),
+            dx: f64::from(domain.dx_deg),
+            dy: f64::from(domain.dy_deg),
+            nx: domain.nx as usize,
+            ny: domain.ny as usize,
+        };
+        let release = manifest.normalize_release(species)?;
+        let mut manager = ReleaseManager::from_specs(&[release], grid)?;
+        let mut store = ParticleStore::with_capacity(manifest.release.particle_count as usize);
+        let report = manager.inject_for_time(&manifest.integration.start, &mut store)?;
+        Ok(report.released_count)
+    }
+
+    #[test]
+    fn release_at_origin_matches_shared_verdicts() {
+        for_each_lower_origin_release(|raw, accepted, context| {
+            let result = parse_json_value(&raw);
+            if accepted {
+                result.unwrap_or_else(|err| panic!("{context}: {err}"));
+            } else {
+                assert_outside_runtime_domain(result, context);
+            }
+        });
+    }
+
+    #[test]
+    fn runtime_grid_check_decides_the_origin_like_the_validator() {
+        let species = [SpeciesConfig::from_file(
+            &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+                .join("fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024"),
+        )
+        .expect("checked-in species")];
+        for_each_lower_origin_release(|mut raw, accepted, context| {
+            // Only a rejected release needs the validator switched off to reach
+            // the runtime check.
+            raw["require_source_containment"] = serde_json::json!(accepted);
+            let manifest = parse_json_value(&raw).expect(context);
+            let result = release_on_runtime_grid(&manifest, &species);
+            if accepted {
+                assert_eq!(result.expect(context), 8, "{context}");
+            } else {
+                assert!(
+                    matches!(result, Err(ReleaseError::OutOfGridDomain { .. })),
+                    "{context}: {result:?}"
+                );
+            }
+        });
     }
 
     #[test]

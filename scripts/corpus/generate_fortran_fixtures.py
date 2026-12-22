@@ -389,8 +389,11 @@ def release_lonlat(case_id: str, case: dict) -> tuple:
 
 
 def _as_binary32(value: float) -> float:
-    """Round to the precision in which the Rust manifest holds point coordinates."""
-    return struct.unpack("<f", struct.pack("<f", value))[0]
+    """Round to the precision in which the Rust manifest holds origins and points."""
+    try:
+        return struct.unpack("<f", struct.pack("<f", value))[0]
+    except OverflowError:  # Rust rounds to infinity, which no release satisfies.
+        return math.copysign(math.inf, value)
 
 
 def _exclusive_upper_bound_deg(origin_deg: float, spacing_deg: float, point_count: int) -> float:
@@ -449,24 +452,27 @@ def _validate_release_contract(case_id: str, case: dict, domain: dict) -> dict:
         height_values = [
             _finite_number(v, case_id, "domain.wind_heights_m") for v in heights
         ]
-        lon_min = float(domain["xlon0_deg"])
-        lat_min = float(domain["ylat0_deg"])
+        xlon0 = float(domain["xlon0_deg"])
+        ylat0 = float(domain["ylat0_deg"])
+        # The runtime grid starts at the binary32 origin of the manifest, which
+        # is therefore the inclusive lower bound for points and boxes (#404).
+        lon_min, lat_min = _as_binary32(xlon0), _as_binary32(ylat0)
         dx = float(domain["dx_deg"])
         dy = float(domain["dy_deg"])
-        lon_max_exclusive = _exclusive_upper_bound_deg(lon_min, dx, int(domain["nx"]))
-        lat_max_exclusive = _exclusive_upper_bound_deg(lat_min, dy, int(domain["ny"]))
+        lon_max_exclusive = _exclusive_upper_bound_deg(xlon0, dx, int(domain["nx"]))
+        lat_max_exclusive = _exclusive_upper_bound_deg(ylat0, dy, int(domain["ny"]))
         # The Rust manifest stores point coordinates in binary32 and box
         # coordinates in binary64; compare each kind in its own precision.
         stored = _as_binary32 if release["geometry"]["kind"] == "point" else float
         height_min, height_max = height_values[0], height_values[-1]
         eps = 1e-6
         for label, lon, lat, z in (("min", lon1, lat1, z1), ("max", lon2, lat2, z2)):
-            if lon < lon_min or stored(lon) >= stored(lon_max_exclusive):
+            if stored(lon) < lon_min or stored(lon) >= stored(lon_max_exclusive):
                 raise SystemExit(
                     f"{case_id}: release geometry {label} longitude {lon} outside runtime "
                     f"domain [{lon_min}, {lon_max_exclusive})"
                 )
-            if lat < lat_min or stored(lat) >= stored(lat_max_exclusive):
+            if stored(lat) < lat_min or stored(lat) >= stored(lat_max_exclusive):
                 raise SystemExit(
                     f"{case_id}: release geometry {label} latitude {lat} outside runtime "
                     f"domain [{lat_min}, {lat_max_exclusive})"

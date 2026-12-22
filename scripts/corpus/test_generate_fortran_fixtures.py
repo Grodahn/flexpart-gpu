@@ -59,6 +59,59 @@ UPPER_BOUNDARY_GRIDS = (
     (9.5, 0.125, 32, 13.375),
 )
 
+# Lower-origin verdicts: (declared origin, release edge, point accepted, box
+# accepted). The bound is the binary32 origin; points are held in binary32 and
+# boxes in binary64. Each origin lists the declared value, the bound and their
+# adjacent binary32 and binary64 values. Keep in step with LOWER_ORIGIN_VERDICTS
+# in src/validation/case/release.rs (#404).
+LOWER_ORIGIN_VERDICTS = (
+    (9.6, 9.59999942779541, False, False),
+    (9.6, 9.599999999999998, True, False),
+    (9.6, 9.6, True, False),
+    (9.6, 9.600000000000001, True, False),
+    (9.6, 9.600000381469725, True, False),
+    (9.6, 9.600000381469727, True, True),
+    (9.6, 9.600000381469728, True, True),
+    (9.6, 9.600001335144043, True, True),
+    (47.6, 47.59999465942383, False, False),
+    (47.6, 47.59999847412109, True, False),
+    (47.6, 47.599998474121094, True, True),
+    (47.6, 47.5999984741211, True, True),
+    (47.6, 47.599999999999994, True, True),
+    (47.6, 47.6, True, True),
+    (47.6, 47.60000000000001, True, True),
+    (47.6, 47.60000228881836, True, True),
+    (-10.3, -10.30000114440918, False, False),
+    (-10.3, -10.300000190734865, True, False),
+    (-10.3, -10.300000190734863, True, True),
+    (-10.3, -10.300000190734862, True, True),
+    (-10.3, -10.300000000000002, True, True),
+    (-10.3, -10.3, True, True),
+    (-10.3, -10.299999999999999, True, True),
+    (-10.3, -10.299999237060547, True, True),
+    (0.3, 0.29999998211860657, False, False),
+    (0.3, 0.29999999999999993, True, False),
+    (0.3, 0.3, True, False),
+    (0.3, 0.30000000000000004, True, False),
+    (0.3, 0.3000000119209289, True, False),
+    (0.3, 0.30000001192092896, True, True),
+    (0.3, 0.300000011920929, True, True),
+    (0.3, 0.30000004172325134, True, True),
+    (7.35, 7.34999942779541, False, False),
+    (7.35, 7.3499999046325675, True, False),
+    (7.35, 7.349999904632568, True, True),
+    (7.35, 7.349999904632569, True, True),
+    (7.35, 7.349999999999999, True, True),
+    (7.35, 7.35, True, True),
+    (7.35, 7.3500000000000005, True, True),
+    (7.35, 7.350000381469727, True, True),
+    (9.5, 9.499999046325684, False, False),
+    (9.5, 9.499999999999998, True, False),
+    (9.5, 9.5, True, True),
+    (9.5, 9.500000000000002, True, True),
+    (9.5, 9.500000953674316, True, True),
+)
+
 
 def previous_binary32(value: float) -> float:
     """Return the largest binary32 value below the binary32 rounding of ``value``."""
@@ -71,7 +124,8 @@ def previous_binary32(value: float) -> float:
 def case_on_boundary_grid(axis: str, kind: str, grid: tuple, coordinate: float) -> dict:
     """Place a release at ``coordinate`` on one axis and at the origin on the other.
 
-    A box spans from the grid origin to ``coordinate``.
+    On the tested axis a box starts one cell above the grid origin, because
+    binary32 can round the origin itself above its declared value (#404).
     """
     case = load_case("WIND-UNI-002")
     domain = case["domain"]
@@ -93,6 +147,7 @@ def case_on_boundary_grid(axis: str, kind: str, grid: tuple, coordinate: float) 
             "lat_min_deg": domain["ylat0_deg"], "lat_max_deg": position["lat"],
             "z_min_m": z_m, "z_max_m": z_m,
         }
+        geometry[f"{axis}_min_deg"] = origin + spacing
     case["release"]["geometry"] = geometry
     return case
 
@@ -145,6 +200,48 @@ class UpperGridBoundaryTest(unittest.TestCase):
             with self.subTest(axis=axis):
                 case = case_on_boundary_grid(axis, "box", grid, 12.6)
                 case["release"]["geometry"][f"{axis}_min_deg"] = 12.6
+                with self.assertRaisesRegex(SystemExit, "outside runtime domain"):
+                    GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+
+
+class LowerGridOriginTest(unittest.TestCase):
+    """The binary32 grid origin is the inclusive lower release bound (#404)."""
+
+    AXIS_NAMES = {"lon": "longitude", "lat": "latitude"}
+
+    @staticmethod
+    def _case(axis, kind, origin, coordinate):
+        """Place the lower release edge at ``coordinate``; a box ends inside the grid."""
+        grid = (origin, 0.1, 32, None)
+        if kind == "point":
+            return case_on_boundary_grid(axis, kind, grid, coordinate)
+        case = case_on_boundary_grid(axis, kind, grid, origin + 1.0)
+        case["release"]["geometry"][f"{axis}_min_deg"] = coordinate
+        return case
+
+    def test_release_at_origin_matches_shared_verdicts(self):
+        for origin, coordinate, point_accepted, box_accepted in LOWER_ORIGIN_VERDICTS:
+            for axis, (kind, accepted) in itertools.product(
+                self.AXIS_NAMES, (("point", point_accepted), ("box", box_accepted))
+            ):
+                with self.subTest(origin=origin, axis=axis, kind=kind, coordinate=coordinate):
+                    case = self._case(axis, kind, origin, coordinate)
+                    if accepted:
+                        GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+                        continue
+                    with self.assertRaisesRegex(
+                        SystemExit, f"min {self.AXIS_NAMES[axis]} .* outside runtime domain"
+                    ):
+                        GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+
+    def test_origin_beyond_binary32_range_is_rejected(self):
+        for axis, kind, origin in itertools.product(
+            self.AXIS_NAMES, ("point", "box"), (1e39, -1e39)
+        ):
+            with self.subTest(axis=axis, kind=kind, origin=origin):
+                case = self._case(axis, kind, origin, 10.0)
+                if kind == "box":
+                    case["release"]["geometry"][f"{axis}_max_deg"] = 11.0
                 with self.assertRaisesRegex(SystemExit, "outside runtime domain"):
                     GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
 
@@ -1106,6 +1203,15 @@ class PreflightFailClosedTest(unittest.TestCase):
                         source = case_on_boundary_grid(axis, kind, grid, grid[3])
                         case["release"]["geometry"] = source["release"]["geometry"]
                     self._assert_aborts_before_writes(mutate, "outside runtime domain")
+
+    def test_box_on_origin_that_binary32_rounds_up_aborts_before_any_write(self):
+        for axis in ("lon", "lat"):
+            with self.subTest(axis=axis):
+                def mutate(case, axis=axis):
+                    source = LowerGridOriginTest._case(axis, "box", 9.6, 9.6)
+                    case["domain"] = source["domain"]
+                    case["release"]["geometry"] = source["release"]["geometry"]
+                self._assert_aborts_before_writes(mutate, "outside runtime domain")
 
     def test_domain_requires_at_least_two_horizontal_points(self):
         def mutate(case):

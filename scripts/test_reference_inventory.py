@@ -49,7 +49,7 @@ class ReferenceInventoryRepositoryTest(unittest.TestCase):
 
     def test_removing_an_indirect_synthetic_consumer_fails(self):
         for path in ("scripts/write_oracle_run_manifest.py", "src/bin/bench-canonical.rs",
-                     "scripts/benchmark_early.py"):
+                     "scripts/benchmark_early.py", "scripts/test_benchmark_early.py"):
             entry = {"path": path, "role": "active", "via": "indirect"}
             with self.subTest(path=path):
                 self.assert_synthetic_family_fails(

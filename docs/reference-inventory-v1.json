@@ -6462,6 +6462,11 @@
           "role": "active"
         },
         {
+          "path": "scripts/test_benchmark_early.py",
+          "role": "active",
+          "via": "indirect"
+        },
+        {
           "path": "scripts/test_oracle_run_manifest.py",
           "role": "active"
         },
@@ -6586,6 +6591,12 @@
         },
         {
           "token": "root / candidate[\"source_snapshot\"]",
+          "artifact": "fixtures/vertical/synthetic-column-v1.json",
+          "manifest": "fixtures/benchmarks/early-11.1-v2.json",
+          "pointer": "/candidate/source_snapshot"
+        },
+        {
+          "token": "manifest[\"candidate\"][\"source_snapshot\"]",
           "artifact": "fixtures/vertical/synthetic-column-v1.json",
           "manifest": "fixtures/benchmarks/early-11.1-v2.json",
           "pointer": "/candidate/source_snapshot"

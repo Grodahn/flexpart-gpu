@@ -26,6 +26,13 @@ exec bash "$@"
 """
 
 
+ORACLE_STUB = """prepare_active_oracle() {
+  ORACLE_EXECUTABLE_DIR=/stub
+  export FLEXPART_ORACLE_IMAGE_ID=selected-toolchain
+}
+"""
+
+
 def record(event, **details):
     with Path(os.environ["ETEX_TEST_EVENTS"]).open("a", encoding="utf-8") as log:
         log.write(json.dumps({"event": event, **details}) + "\n")
@@ -75,7 +82,7 @@ def fake_acquisition(module, args, destination):
 
 def mock_command(kind, args):
     if kind == "--docker":
-        record("docker", argv=args)
+        record("docker", argv=args, image=os.environ.get("FLEXPART_ORACLE_IMAGE_ID"))
         return
     script, *options = args
     if script == "-c":
@@ -122,10 +129,12 @@ class SharedDataRootTests(unittest.TestCase):
         self.resume = self.base / "resume"
         self.checkouts = [self.base / name for name in ("checkout one", "checkout two")]
         for checkout in self.checkouts:
-            for name in ("scripts/run-etex.sh", "scripts/active_oracle.sh", DOWNLOADER):
+            for name in ("scripts/run-etex.sh", DOWNLOADER):
                 copy = checkout / name
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, copy)
+            # The toolchain itself is covered by scripts/test_gate_oracle.py.
+            (checkout / "scripts/active_oracle.sh").write_text(ORACLE_STUB, encoding="utf-8", newline="\n")
         unrelated = self.shared / "Target"
         unrelated.mkdir(parents=True)
         self.sentinel = unrelated / "kept.txt"
@@ -252,6 +261,8 @@ class SharedDataRootTests(unittest.TestCase):
         self.assertEqual(Path(self.records("prepare_gpu_meteo.py")[0]["raw"]).resolve(), local)
         self.dispatch("download", profile="mini")
         self.dispatch("prepare", profile="mini")
+        # Inputs must come from the toolchain that later runs the original (#327).
+        self.assertEqual([row["image"] for row in self.records("docker")], ["selected-toolchain"] * 2)
         verify, prepare = [row["argv"] for row in self.records("docker")]
         self.assertIn("/workspace/flexpart-gpu/scripts/etex/verify_native_model_levels.py", verify)
         self.assertIn("/workspace/flexpart-gpu/fixtures/etex/native-mini", prepare)

@@ -82,7 +82,68 @@
    "proof": "ci"
   }
  ],
- "ci_runs": [],
+ "ci_runs": [
+  {
+   "workflow": ".github/workflows/validation-gate.yml",
+   "job": "technical-gate",
+   "run": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51140990441/job/157936355085",
+   "commit": "f7a0bb0a5b93367fb3dfde48fafc255998887658",
+   "conclusion": "success",
+   "explicit_selection": false,
+   "shows": [
+    "Active reference: FLEXPART 11.2 in resolute-eccodes-2.34.1",
+    "gate originals: REPRODUCED (met-a 27, met-b 6, met-c 40, settling 2, top-boundary 3 files)",
+    "default corpus run of ADV-ANA-001: qualified native output reproduced",
+    "calc_etadot in the locked modern flex_extract image",
+    "#197 replay: 96 values, #119: 1176 comparisons, #227: 588 lanes, all PASS against the fresh build",
+    "CI gate: TECHNICAL_PASS, scientific verdict NOT_EVALUATED"
+   ]
+  },
+  {
+   "workflow": ".github/workflows/software-wgpu.yml",
+   "job": "gpu-meteorology",
+   "run": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51140990112/job/157936355950",
+   "commit": "f7a0bb0a5b93367fb3dfde48fafc255998887658",
+   "conclusion": "success",
+   "explicit_selection": false,
+   "shows": [
+    "software-WGSL meteorology against the default 11.2 fixtures"
+   ]
+  },
+  {
+   "workflow": ".github/workflows/software-wgpu.yml",
+   "job": "gpu-transport-physics",
+   "run": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51140990112/job/157936354960",
+   "commit": "f7a0bb0a5b93367fb3dfde48fafc255998887658",
+   "conclusion": "success",
+   "explicit_selection": false,
+   "shows": [
+    "software-WGSL transport and settling against the default 11.2 fixtures; the 11.1 settling control is selected by name"
+   ]
+  },
+  {
+   "workflow": ".github/workflows/transport-top-oracle.yml",
+   "job": "transport-top-oracle",
+   "run": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51140990104/job/157936354506",
+   "commit": "f7a0bb0a5b93367fb3dfde48fafc255998887658",
+   "conclusion": "success",
+   "explicit_selection": false,
+   "shows": [
+    "audit of the frozen and the 11.2 transport-top fixtures"
+   ]
+  },
+  {
+   "workflow": ".github/workflows/modern-oracle.yml",
+   "job": "modern-oracle",
+   "run": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51140990128/job/157936354504",
+   "commit": "f7a0bb0a5b93367fb3dfde48fafc255998887658",
+   "conclusion": "success",
+   "explicit_selection": true,
+   "shows": [
+    "ORACLE_EXECUTION_QUALIFIED for ADV-ANA-001 with the environment named explicitly"
+   ]
+  }
+ ],
  "ledger": [
   {
    "package": 365,
@@ -556,7 +617,7 @@
   "oracle_build_cache.py, oracle_release_build.py prepare and etex/check_reader_envelope.py keep their old built-in default because receipts bind their bytes. Supported entry points do not use that default.",
   "The paired comparison covers cases with a retained deterministic 11.2 original. Stochastic and deposition cases still compare only as an explicit 11.1 replay.",
   "run-corpus.sh all, compare, repeatability and seed-identity steps without a selection stop instead of replaying 11.1.",
-  "The ETEX runner uses the 11.2 build, but no 11.2 original of CORPUS-ETEX-MINI-013 is admitted (#392, then #362 and #363)."
+  "The ETEX runner prepares its inputs and runs the original with 11.2, but no 11.2 original of CORPUS-ETEX-MINI-013 is admitted (#392, then #362 and #363). The pair is incomplete: the input audit reports INPUT_EQUIVALENCE_NOT_DEMONSTRATED and the candidate stops because its legacy provider inputs need #32. Both predate #327."
  ],
  "open_families": [
   {

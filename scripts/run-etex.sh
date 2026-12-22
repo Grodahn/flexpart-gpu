@@ -93,6 +93,14 @@ log_info()  { echo -e "${GREEN}[INFO]${NC}  $*"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
 log_step()  { echo -e "\n${BLUE}=== Step: $* ===${NC}"; }
 
+# Inputs, original and audit must use one toolchain, so every container step
+# resolves the selected reference first. The build is reused within a run.
+require_oracle_toolchain() {
+    if [ -z "${ORACLE_EXECUTABLE_DIR:-}" ]; then
+        prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"
+    fi
+}
+
 fortran_run_succeeded() {
     [ -f "${ETEX_DIR}/fortran.log" ] && grep -q "CONGRATULATIONS" "${ETEX_DIR}/fortran.log" 2>/dev/null
 }
@@ -131,6 +139,7 @@ step_download() {
     log_step "Download ERA5 data"
 
     if [ "${ETEX_PROFILE}" = "mini" ]; then
+        require_oracle_toolchain
         docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
             flexpart-fortran python3 \
             /workspace/flexpart-gpu/scripts/etex/verify_native_model_levels.py
@@ -170,6 +179,7 @@ step_prepare() {
     fi
 
     if [ "${ETEX_PROFILE}" = "mini" ]; then
+        require_oracle_toolchain
         docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
             flexpart-fortran python3 \
             /workspace/flexpart-gpu/scripts/etex/prepare_native_era5.py \
@@ -224,7 +234,7 @@ step_fortran() {
         return 1
     fi
 
-    prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"
+    require_oracle_toolchain
     log_info "Original: ${ORACLE_MANIFEST} (${ORACLE_EXECUTABLE_DIR}/FLEXPART)"
 
     mkdir -p "${FORTRAN_RUN}/options/SPECIES"
@@ -311,6 +321,7 @@ step_audit() {
         log_error "Prepare inputs and run the Fortran step before auditing"
         return 1
     fi
+    require_oracle_toolchain
     docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm flexpart-fortran python3 \
         /workspace/flexpart-gpu/scripts/etex/audit_input_equivalence.py \
         --native-dir /workspace/flexpart-gpu/fixtures/etex/native-mini \

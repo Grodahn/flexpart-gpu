@@ -27,8 +27,8 @@ Centre (JRC) Ispra. Canonical references:
 
 Any future change to these values must re-verify them against the references
 above and record the deviation here. The fixture held 3.4E+05, read as grams, until
-[#392](../../docs/science/forward-release-mass.md#timed-etex-release-392). Model-specific tuning of the source term
-to fit `flexpart-gpu` output is not permitted in this directory.
+[#392](../../docs/science/forward-release-mass.md#timed-etex-release-392). Model-specific
+tuning of the source term to fit `flexpart-gpu` output is not permitted in this directory.
 
 ## Measurements (`data/mea95t1.txt`, `data/stations.txt`)
 

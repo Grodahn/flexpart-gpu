@@ -1567,6 +1567,7 @@ def run_etex(args, case_id, oracle_manifest):
         "candidate_output": report_lib.sha256_file(args.gpu_output),
         "fortran_header_txt": report_lib.sha256_file(header_txt_path),
         "fortran_dates": report_lib.sha256_file(dates_path),
+        "fortran_releases": report_lib.sha256_file(fortran_dir / "header_txt_releases"),
     }
     for name, digest in conc_hashes.items():
         input_hashes[f"fortran_{name}"] = digest

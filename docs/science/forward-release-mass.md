@@ -112,5 +112,5 @@ python scripts/etex/release_mass_proof.py run \
     too small;
   - all local `target/etex*` outputs.
 
-  These records stay unchanged and must not be rescaled. No ETEX original output is
-  tracked in Git.
+  These records stay unchanged and must not be rescaled. No output of
+  these runs is tracked in Git.

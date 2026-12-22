@@ -88,6 +88,7 @@ class StationUnitTest(unittest.TestCase):
     def test_equal_mass_gives_equal_station_values(self):
         with tempfile.TemporaryDirectory() as temporary:
             _, report = self.evaluate(Path(temporary), "declared")
+        self.assertIn("fortran_releases", report["input_sha256"])
         pair = report["etex"]["gpu_vs_fortran_at_stations"]
         self.assertLess(abs(pair["bias_pg_m3"]), 1e-4 * abs(report["etex"]["fortran_vs_observations"]["bias_pg_m3"]))
 

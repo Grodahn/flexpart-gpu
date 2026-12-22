@@ -197,6 +197,9 @@ Approximate runtime (cold cache):
 | `fortran-validation` 1000 particles (release) | 1–3 min plus one-time ~1 min compile | ~20 s plus compile |
 | Total small gate | ~10–15 min | ~2 min candidate-only |
 
+The gate defaults to `WGPU_BACKEND=vulkan`. For WARP on Windows set
+`WGPU_BACKEND=dx12`; the gate does not fall back from Vulkan to WARP.
+
 ## 3. Larger corpus (local reproduction, manual CI)
 
 The larger corpus stays local; the full ETEX mini run never executes on

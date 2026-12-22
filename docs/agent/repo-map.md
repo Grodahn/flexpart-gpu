@@ -25,7 +25,7 @@ path moves. Markdown links are the machine-readable path surface, audited by
 - Resources/dispatch: [buffers and downloads](../../src/gpu/buffers.rs), [workgroups](../../src/gpu/workgroup.rs); [smoke shader](../../src/shaders/gpu_contract_smoke.wgsl).
 - Authority: [GPU contract](../GPU_CONTRACT.md), [pipeline map](../GPU_PIPELINE.md).
 - Oracle/fixtures: [pin](../../reference/flexpart-11.2.json); smoke uses analytical integer inputs in [preflight](../../src/gpu/preflight.rs).
-- Tests: [preflight tests](../../src/gpu/preflight.rs), [evidence tests](../../src/gpu/evidence.rs); [verification](test-map.md#gpu-runtime).
+- Tests: [preflight tests](../../src/gpu/preflight.rs), [evidence tests](../../src/gpu/evidence.rs), [backend selection](../../tests/backend_selection.rs); [verification](test-map.md#gpu-runtime).
 - Dependencies: all GPU domains use this owner; composition/submission belongs to [simulation](#simulation).
 
 ## Meteorology

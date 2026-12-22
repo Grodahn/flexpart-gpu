@@ -8,6 +8,7 @@ set -euo pipefail
 #       Run the WGSL candidate for one case (default: all implemented synthetic
 #       cases) with N Philox seeds (default 10). Writes raw per-seed outputs
 #       under target/corpus/candidate/<CASE>/seed_*.json.
+#       Every case runs in its own corpus-run process (#409).
 #   scripts/run-corpus.sh oracle [CASE] [--seedable-mode default|identity N|reject N]
 #       Fetch, build and run the pinned FLEXPART reference in its locked image
 #       for one case (default: ADV-ANA-001). Every run writes a new evidence
@@ -54,7 +55,12 @@ run_candidate() {
   if [ "${case}" = "all" ]; then
     rm -rf "${CANDIDATE_DIR}"
     mkdir -p "${CANDIDATE_DIR}"
-    cargo run --release --bin corpus-run -- --all --seeds "${seeds}" --out-dir "${CANDIDATE_DIR}"
+    # One process per case is the supported layout (#409,
+    # docs/corpus-run-context-409.md). errexit stops at the first failure.
+    local member
+    for member in ${SYNTHETIC_CASES}; do
+      run_candidate "${member}" "${seeds}"
+    done
     return
   fi
   # The analytical case has one deterministic solution; #9 repeats one seed pair.

@@ -63,3 +63,31 @@ done
 if ORACLE_REFERENCE=historical run oracle ADV-ANA-001 >/dev/null 2>&1; then
   fail "accepted a retired reference variable"
 fi
+
+# Every candidate case runs in its own corpus-run process, and the first failed
+# process stops the series (#409). The launcher runs as a copy because it clears
+# the candidate directory of the repository that contains it.
+mkdir -p "${SCRATCH}/bin" "${SCRATCH}/repository/scripts"
+cp "${RUNNER}" "${SCRATCH}/repository/scripts/"
+cat > "${SCRATCH}/bin/cargo" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >> "${CARGO_LOG}"
+case " $* " in *" --case ${FAILING_CASE} "*) exit 139 ;; esac
+EOF
+chmod +x "${SCRATCH}/bin/cargo"
+run_candidates() {
+  CARGO_LOG="$1" FAILING_CASE="$2" PATH="${SCRATCH}/bin:${PATH}" \
+    bash "${SCRATCH}/repository/scripts/run-corpus.sh" candidate >/dev/null
+}
+run_candidates "${SCRATCH}/passing.log" none
+expected_cases="$(sed -n 's/^SYNTHETIC_CASES="\(.*\)"$/\1/p' "${RUNNER}" | tr ' ' '\n')"
+started_cases="$(sed -n 's/.* --case \([^ ]*\) .*/\1/p' "${SCRATCH}/passing.log")"
+test -n "${expected_cases}" || fail "no synthetic cases found"
+test "${started_cases}" = "${expected_cases}" || fail "the started processes do not match the candidate cases"
+if grep -Eq -- '--all|--case .*--case' "${SCRATCH}/passing.log"; then
+  fail "one corpus-run process was asked for several cases"
+fi
+status=0
+run_candidates "${SCRATCH}/failing.log" WIND-SHEAR-003 || status=$?
+test "${status}" = "139" || fail "a failed candidate process returned ${status}"
+test "$(wc -l < "${SCRATCH}/failing.log")" -eq 3 || fail "the series continued after a failed process"

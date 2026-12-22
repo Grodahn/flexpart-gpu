@@ -1,0 +1,149 @@
+{
+ "issue": 409,
+ "date": "2026-12-22",
+ "base_revision": "9634d1b",
+ "host": {
+  "os": "Windows 11 Pro 10.0.26300",
+  "adapter": "NVIDIA GeForce MX150",
+  "backend": "Vulkan",
+  "driver": "582.42",
+  "second_adapter": "Intel UHD Graphics 630, driver 31.0.101.2137",
+  "wgpu": "24.0.5",
+  "other_load": "Other local work was running on the host and was not controlled."
+ },
+ "corpus_runs": [
+  {
+   "binary": "unmodified release build",
+   "layout": "recorded command, eight cases in one process",
+   "processes": 4,
+   "concurrent": "1 alone, 3 at once",
+   "exit_codes": [
+    "0x00000000"
+   ],
+   "members_per_process": 72,
+   "tree": "f6085882adc3e939"
+  },
+  {
+   "binary": "unmodified release build",
+   "layout": "one case per process",
+   "processes": 8,
+   "concurrent": "1",
+   "exit_codes": [
+    "0x00000000"
+   ],
+   "members_total": 72,
+   "tree": "f6085882adc3e939"
+  },
+  {
+   "binary": "unmodified release build",
+   "layout": "scripts/run-corpus.sh candidate after this change",
+   "processes": 9,
+   "concurrent": "1",
+   "exit_codes": [
+    "0x00000000"
+   ],
+   "members_total": 73,
+   "tree": "f6085882adc3e939",
+   "note": "Tree covers the 72 driver members; the 73rd file is ADV-ANA-001."
+  }
+ ],
+ "tree_definition": "First 16 hex digits of the SHA-256 over the sorted JSON map from member path to member file SHA-256.",
+ "context_arms": {
+  "case": "WIND-UNI-002, 10 members per process, 4 processes at once, 60 s per arm",
+  "binary": "comparison-arms.patch plus the crash handler and phase markers",
+  "arms": [
+   {
+    "arm": "one context per use (current behavior)",
+    "processes": 20,
+    "members": 200,
+    "crashes": 0
+   },
+   {
+    "arm": "FP_KEEP: one extra context held until exit",
+    "processes": 18,
+    "members": 180,
+    "crashes": 0
+   },
+   {
+    "arm": "FP_SHARED: one context for all realizations",
+    "processes": 138,
+    "members": 1380,
+    "crashes": 0
+   }
+  ],
+  "result": "Member files byte-identical in all arms."
+ },
+ "lifecycle_probe": [
+  {
+   "mode": "ctx: create, use, release GpuContext",
+   "processes": 77,
+   "completed_cycles": 4664,
+   "crashes": 1
+  },
+  {
+   "mode": "anchored: the same while another context stays open",
+   "processes": 9,
+   "completed_cycles": 4061,
+   "crashes": 0
+  },
+  {
+   "mode": "shared: one context, repeated use",
+   "processes": 1,
+   "completed_cycles": 144,
+   "crashes": 0
+  },
+  {
+   "mode": "Vulkan only",
+   "processes": 2,
+   "completed_cycles": 182,
+   "crashes": 0
+  },
+  {
+   "mode": "DX12 only",
+   "processes": 2,
+   "completed_cycles": 103,
+   "crashes": 0
+  },
+  {
+   "mode": "OpenGL only",
+   "processes": 2,
+   "completed_cycles": 756,
+   "crashes": 0
+  },
+  {
+   "mode": "all backends, adapter enumeration without a device",
+   "processes": 46,
+   "completed_cycles": 369,
+   "crashes": 0
+  }
+ ],
+ "captured_crash": {
+  "exit": "139 in Git Bash (access violation)",
+  "source": "Transcribed from the terminal. The log file and that first probe build were not kept.",
+  "probe_version": "First version, without module snapshots, thread list and stack scan.",
+  "lines": [
+   "VEH AV at 0x0 <no loaded module> access=8 target=0x0 thread=other phase=create iter=47",
+   "  VEH frame ntdll.dll+0xc6e06",
+   "  VEH frame ntdll.dll+0xc65a5",
+   "  VEH frame ntdll.dll+0x16a48e"
+  ]
+ },
+ "modules": {
+  "loaded_while_a_context_is_open": [
+   "vulkan-1.dll",
+   "nvoglv64.dll",
+   "igvk64.dll",
+   "opengl32.dll",
+   "ig9icd64.dll",
+   "d3d12.dll",
+   "d3d12core.dll",
+   "dxgi.dll"
+  ],
+  "unloaded_after_the_last_release": [
+   "vulkan-1.dll",
+   "igvk64.dll",
+   "d3d12.dll",
+   "d3d12core.dll"
+  ]
+ }
+}

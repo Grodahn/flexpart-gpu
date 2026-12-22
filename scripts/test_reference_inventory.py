@@ -55,8 +55,9 @@ class ReferenceInventoryTest(unittest.TestCase):
         self.rejects('claimed twice', inventory.audit_inventory, self.inventory, self.index)
 
     def test_incomplete_or_ownerless_family_fails(self):
-        family = next(entry for entry in self.inventory['families'] if entry['id'] == 'MET-RRINT-212')
-        family['open'] = []
+        family = {'id': 'WITHOUT-FILES', 'title': 'x', 'kind': 'source_decision', 'basis': 'no 11.2 original',
+                  'paths': [], 'sha256': inventory.family_sha256([], self.index), 'comparison': 'None', 'open': []}
+        self.inventory['families'].append(family)
         self.rejects('needs an open owner', inventory.audit_inventory, self.inventory, self.index)
         family['open'] = [{'owner': None, 'reason': 'x'}]
         self.rejects('without owner', inventory.audit_inventory, self.inventory, self.index)

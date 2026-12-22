@@ -93,3 +93,6 @@ fixtures/accumulation/grib2-cp-units-v2/prepared/** binary
 # #333 binds the object lists of the independent interior-W 11.2 builds in
 # their #53 run manifests.
 fixtures/interpolation/interior-w-v2/**/*.sha256 text eol=lf
+
+# #212 hashes its compressed driver output in its receipt.
+fixtures/accumulation/rrint1-timing-11.2-v1/*.gz binary

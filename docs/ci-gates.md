@@ -58,7 +58,9 @@ exercises the original Dockerfile path.
 
 An additive environment has its own lock,
 `docker/oracle-ci-images.<environment>.json`, and never changes the lock above.
-The gates do not use such an environment. See the
+The gates do not use such an environment. The separate `modern-oracle.yml`
+workflow proves it on a runner
+([scope](reference-environment.md#execution-on-github-actions-414)). See the
 [modern toolchain environment](reference-environment.md#modern-toolchain-environment-358)
 (#358).
 

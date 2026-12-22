@@ -5585,6 +5585,14 @@
         {
           "path": "scripts/flex_extract_environment.py",
           "role": "historical"
+        },
+        {
+          "path": ".github/workflows/modern-oracle.yml",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/modern_oracle_ci.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "tolerance_policy inside the fixture.",
@@ -7825,6 +7833,14 @@
         {
           "path": "tests/config_contract/release_spec.rs",
           "role": "active"
+        },
+        {
+          "path": ".github/workflows/modern-oracle.yml",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/modern_oracle_ci.py",
+          "role": "historical"
         },
         {
           "path": "scripts/check_corpus_environment_413.py",

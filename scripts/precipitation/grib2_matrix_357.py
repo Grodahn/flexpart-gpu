@@ -23,6 +23,7 @@ See docs/research/grib2-compatibility-matrix-357.md.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 from pathlib import Path
 import shutil
@@ -60,6 +61,8 @@ FILES = ("EN23110112", "EN23110206")
 AUDITED = {"LSP": 142, "CP": 143, "SD": 141, "TCC": 164}
 UNITS = {"LSP": "mm/h", "CP": "mm/h", "SD": "m water equivalent", "TCC": "1"}
 NOT_STORED = -9999.0
+# FLEXPART nodes (i, j) of the 3 x 3 grid in the order of the declared control values.
+NODES = [(i, j) for j in range(3) for i in range(3)]
 UNDEFINED_MESSAGE = "undefined GRiB2 message"
 PRECIPITATION_STOP = "ERROR STOP precipitation fields missing in wind field file"
 SOURCES = ["scripts/precipitation/run_grib2_matrix_357.py", "scripts/precipitation/run_grib2_matrix_reader_357.sh",
@@ -104,16 +107,29 @@ def read_run(directory: Path, name: str) -> dict:
             "text": output.read_text(encoding="utf-8") if status == 0 else None}
 
 
+def control_values() -> dict:
+    """The declared SD/TCC control values, read from the producer source.
+
+    Importing that module needs numpy, which the offline check must not require.
+    """
+    source = (ROOT / "scripts/precipitation/grib2_matrix_files.py").read_text(encoding="utf-8")
+    table = next(node.value for node in ast.parse(source).body if isinstance(node, ast.Assign)
+                 and any(isinstance(target, ast.Name) and target.id == "CONTROL_VALUES" for target in node.targets))
+    params = {"SD_PARAM": AUDITED["SD"], "TCC_PARAM": AUDITED["TCC"]}
+    return {ast.literal_eval(file): {params[param.id]: ast.literal_eval(values)
+                                     for param, values in zip(fields.keys, fields.values)}
+            for file, fields in zip(table.keys, table.values)}
+
+
 def declared_values(name: str, input_set: str) -> dict:
     """Prepared physical values per node: #211 rates and the declared SD/TCC values."""
-    from grib2_matrix_files import CONTROL_VALUES, NODES
     rows = load(ROOT / PREDECESSOR_EVIDENCE)["conversions"]["GRIB2"]
     declared = {field: {row["node"]: row["declared_mm_per_h"] for row in rows["rows"]
                         if rows["cases"][row["case"]]["file"] == name and row["field"] == field.lower()}
                 for field in ("LSP", "CP")}
     for field in ("SD", "TCC"):
         if input_set == "sd-tcc-control":
-            values = CONTROL_VALUES[name][AUDITED[field]]
+            values = control_values()[name][AUDITED[field]]
         else:
             values = [{"SD": 0.0, "TCC": 0.5}[field]] * len(NODES)
         declared[field] = {f"{i},{j}": value for (i, j), value in zip(NODES, values)}

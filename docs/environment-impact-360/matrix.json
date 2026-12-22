@@ -1,0 +1,2377 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.environment-impact-matrix",
+    "version": 1
+  },
+  "issue": 360,
+  "parent": 354,
+  "handoff_issue": 361,
+  "assessed_on": "2026-12-22",
+  "environments": {
+    "from": "Jammy (Ubuntu 22.04, ecCodes 2.24.2)",
+    "to": "resolute-eccodes-2.34.1"
+  },
+  "decision_definitions": {
+    "VERIFIED_UNCHANGED": "A fresh execution in the modern environment, or an unchanged family that is the only input, reproduces the scientific bytes.",
+    "REGENERATE": "New original output or measurements are needed.",
+    "REQUIRES_CONTRACT": "A versioned contract or admission is missing before new evidence can be accepted.",
+    "BLOCKED": "No original can be produced until the owner decides.",
+    "INDEPENDENT_UNCHANGED": "No step of the reference environment produces the family."
+  },
+  "successor_rule": "successor_paths are the committed 11.2 or independent artifacts that stay the reference after the switch. They are empty where no 11.2 original exists; the owner issue creates it.",
+  "receipts": {
+    "probes": {
+      "path": "docs/environment-impact-360/probes.json",
+      "sha256": "48f74cc31d6f46f20033cd2f586027a9acd88dca0248f928e2f18c07382fdd63"
+    },
+    "build-358": {
+      "path": "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json",
+      "sha256": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809"
+    },
+    "build-318": {
+      "path": "fixtures/corpus/proofs/flexpart-11.2-execution-v1/build.json",
+      "sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509"
+    },
+    "environment": {
+      "path": "reference/environments/resolute-eccodes-2.34.1.json",
+      "sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98"
+    },
+    "grib2-matrix-357": {
+      "path": "fixtures/accumulation/grib2-compatibility-matrix-v1.json",
+      "sha256": "a047abca204b9137aa85ba6e6ae75f8c5e5510c804ccc9ea6e1f4a0bba47c8ee"
+    },
+    "reader-357": {
+      "path": "fixtures/accumulation/grib2-compatibility-357-v1/readers/resolute-eccodes-2.34.1/run_manifest.json",
+      "sha256": "6a222c365f2e5485f7e19f16ee5c612536b4948a833d542828cbb6a1042ce351"
+    },
+    "routes-359": {
+      "path": "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/routes.json",
+      "sha256": "7d46ee61221826e455a85cb002d98987a43f60dcb33f182e803a558cc12e5afd"
+    },
+    "stochastic-335": {
+      "path": "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json",
+      "sha256": "228c8fcc6d8967d8059f9cc7c8c0bd325282bcebe2505a1e2339967a755213d2"
+    },
+    "m1-handoff-320": {
+      "path": "fixtures/etex/m1-reference-11.2-v1/handoff.json",
+      "sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289"
+    }
+  },
+  "dependency_profiles": {
+    "m1-original": {
+      "source": "FLEXPART 11.2 pin and unchanged #320 drivers and tracers",
+      "build": "gfortran objects, pristine executable, -O0 -g observation build",
+      "decoder": "ecCodes GRIB reader, NetCDF output, GDB trace",
+      "definitions": "ecCodes GRIB1 and local ECMWF definitions"
+    },
+    "linked-routine": {
+      "source": "FLEXPART 11.2 pin and an unchanged repository driver",
+      "build": "gfortran objects and driver",
+      "decoder": "text output only",
+      "definitions": "none"
+    },
+    "linked-grib-routine": {
+      "source": "FLEXPART 11.2 pin and an unchanged repository driver",
+      "build": "gfortran objects and driver",
+      "decoder": "ecCodes GRIB reader",
+      "definitions": "ecCodes paramId and local ECMWF definitions"
+    },
+    "producer-and-routine": {
+      "source": "flex_extract 7.1.2 pin, FLEXPART 11.2 pin and an unchanged repository driver",
+      "build": "Python and gfortran",
+      "decoder": "text output only",
+      "definitions": "none for the frozen members"
+    },
+    "flex-extract": {
+      "source": "flex_extract 7.1.2 pin",
+      "build": "calc_etadot with EMOSLIB, or Python",
+      "decoder": "ecCodes",
+      "definitions": "ecCodes GRIB1 definitions"
+    },
+    "full-executable": {
+      "source": "FLEXPART 11.2 pin",
+      "build": "pristine executable",
+      "decoder": "ecCodes for synthetic GRIB1, NetCDF output",
+      "definitions": "ecCodes GRIB1 definitions"
+    },
+    "seed-instrument": {
+      "source": "FLEXPART 11.2 pin plus the #323 patch",
+      "build": "executable built from the pristine objects of one environment",
+      "decoder": "ecCodes for synthetic GRIB1, NetCDF output",
+      "definitions": "ecCodes GRIB1 definitions"
+    },
+    "source-text": {
+      "source": "FLEXPART 11.2 pin only",
+      "build": "none",
+      "decoder": "none",
+      "definitions": "none"
+    },
+    "derived": {
+      "source": "committed outputs of the named families",
+      "build": "none",
+      "decoder": "none",
+      "definitions": "none"
+    },
+    "candidate-comparison": {
+      "source": "committed #320 original bytes and the recorded GPU candidate run of #325",
+      "build": "none in the reference environment",
+      "decoder": "none in the reference environment",
+      "definitions": "none"
+    },
+    "provider": {
+      "source": "provider bytes and independent tools",
+      "build": "none in the reference environment",
+      "decoder": "pinned or recorded independent decoder",
+      "definitions": "those of the recorded decoder"
+    },
+    "analytical": {
+      "source": "closed-form or synthetic expectation",
+      "build": "none",
+      "decoder": "none",
+      "definitions": "none"
+    },
+    "undecided": {
+      "source": "no 11.2 original exists",
+      "build": "none",
+      "decoder": "none",
+      "definitions": "none"
+    }
+  },
+  "recipes": {
+    "m1": "python scripts/probe_environment_impact.py run --output NEW_DIR --only m1",
+    "met-a": "python scripts/probe_environment_impact.py run --output NEW_DIR --only met-a",
+    "met-b": "python scripts/probe_environment_impact.py run --output NEW_DIR --only met-b",
+    "met-c": "python scripts/probe_environment_impact.py run --output NEW_DIR --only met-c",
+    "settling": "python scripts/probe_environment_impact.py run --output NEW_DIR --only settling",
+    "top-boundary": "python scripts/probe_environment_impact.py run --output NEW_DIR --only top-boundary",
+    "corpus": "python scripts/probe_environment_impact.py run --output NEW_DIR --only corpus",
+    "packing": "python scripts/probe_environment_impact.py run --output NEW_DIR --only packing",
+    "era5-native": "python scripts/probe_environment_impact.py run --output NEW_DIR --only era5-native",
+    "runner": "bash scripts/run-corpus.sh oracle CASE --reference target --environment resolute-eccodes-2.34.1",
+    "grib2-reader-357": "docs/research/grib2-compatibility-matrix-357.md (scripts/precipitation/run_grib2_matrix_357.py)",
+    "routes-359": "docs/reference-environment.md, flex_extract 7.1.2 producer (scripts/flex_extract_environment.py)",
+    "source-retrace": "python scripts/oracle_source_retrace.py check (pinned source only, any environment)",
+    "benchmark": "python scripts/benchmark_early.py --oracle-only-target --output NEW_DIR, after it accepts the environment",
+    "none": "No rerun in the reference environment."
+  },
+  "families": [
+    {
+      "family": "M1-CASE-277-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "The staged options, namelist echoes and sampled members of the full run are byte-identical.",
+      "evidence": [
+        "probes:/m1/files"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+        "fixtures/etex/m1-reference-11.2-v1/case.json",
+        "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
+        "fixtures/etex/m1-reference-11.2-v1/handoff.json",
+        "fixtures/etex/m1-reference-11.2-v1/negative-controls.json",
+        "fixtures/etex/m1-reference-11.2-v1/run-manifest.json",
+        "fixtures/etex/m1-reference-11.2-v1/provenance/",
+        "docs/research/m1-reference-11.2-320.md"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/input_equivalence.py",
+        "scripts/corpus/m1_resolved_inputs.py",
+        "scripts/corpus/replay_m1_paired_production.py",
+        "scripts/corpus/report_m1_wind_decision.py",
+        "scripts/corpus/stage_m1_wind_decision.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+        "src/gpu/meteorology/m1_native_geometry.rs",
+        "src/gpu/meteorology/m1_paired_production.rs",
+        "src/gpu/meteorology/m1_prepared_wind.rs",
+        "src/gpu/meteorology/petterssen_x_hardware.rs",
+        "src/gpu/meteorology/petterssen_x_tests.rs",
+        "src/validation/case/output.rs",
+        "src/validation/case/test_support.rs"
+      ]
+    },
+    {
+      "family": "M1-SOURCE-ERA5",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "Provider bytes bound by hash; nothing in the reference environment produces them.",
+      "evidence": [
+        "probes:/era5_native"
+      ],
+      "via": [],
+      "recipe": "era5-native",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/native-mini/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        ".github/workflows/extended-validation.yml",
+        "scripts/ci-gate.sh",
+        "scripts/corpus/generate_fortran_fixtures.py",
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/etex/audit_eta_w_handoff.py",
+        "scripts/etex/replay_reader_w_inputs.py",
+        "scripts/etex/test_shared_data_root.py",
+        "scripts/etex/verify_native_model_levels.py",
+        "scripts/fixtures/check_era5_etex_native_values.py",
+        "scripts/fixtures/extract_era5_etex_native_v1.py",
+        "scripts/interpolation/freeze_met_a_11_2.py",
+        "scripts/interpolation/prepare_interpolation_fixtures.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "scripts/run-etex.sh",
+        "scripts/vertical/flex_extract_etadot_oracle.sh",
+        "scripts/vertical/prepare_real_era5_etadot_oracle.py",
+        "src/io/era5_etex/native.rs",
+        "src/io/era5_etex/native/surface.rs",
+        "src/io/era5_etex/native/tests.rs",
+        "src/validation/case/meteorology.rs",
+        "tests/era5_etex_decoder.rs"
+      ]
+    },
+    {
+      "family": "M1-ETAW-264-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical. The calc_etadot preparation of its six analyses is byte-identical in #359.",
+      "evidence": [
+        "probes:/m1/files",
+        "routes-359:calc_etadot.era5-analyses"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/eta-w/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_resolved_inputs.py",
+        "scripts/interpolation/stage_shared_height_initializer.py",
+        "src/gpu/meteorology/era5_forward_tests.rs",
+        "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+        "tests/shared_height_era5_gpu.rs"
+      ]
+    },
+    {
+      "family": "M1-READER-266-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical. The independent decode with ecCodes 2.34.1 agrees as before.",
+      "evidence": [
+        "probes:/m1/files",
+        "routes-359:deacc_fluxes.era5-rain"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/reader/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_resolved_inputs.py",
+        "scripts/corpus/test_m1_oracle_preflight.py",
+        "scripts/etex/audit_eta_w_handoff.py",
+        "scripts/etex/retrieve_reader_precipitation.py",
+        "scripts/interpolation/stage_shared_height_members.py",
+        "src/gpu/meteorology/era5_forward_tests.rs",
+        "src/gpu/meteorology/era5_frozen_wind_tests.rs"
+      ]
+    },
+    {
+      "family": "M1-INIT-272-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical.",
+      "evidence": [
+        "probes:/m1/files"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/initializer/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "tests/shared_height_era5_gpu.rs"
+      ]
+    },
+    {
+      "family": "M1-GEOM-293-ORIG-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical.",
+      "evidence": [
+        "probes:/m1/files"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/geometry/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/compare_m1_native_geometry.py"
+      ]
+    },
+    {
+      "family": "M1-WIND-294-ORIG-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical.",
+      "evidence": [
+        "probes:/m1/files"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/prepared-wind/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        null
+      ]
+    },
+    {
+      "family": "M1-ATTR-311-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical.",
+      "evidence": [
+        "probes:/m1/files"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/attribution/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/compare_m1_pressure_correction.py",
+        "scripts/interpolation/test_attribute_shared_height.py"
+      ]
+    },
+    {
+      "family": "M1-PETT-270-ORIG-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "All published float32, GRIB and text outputs of the unchanged #320 stages are byte-identical.",
+      "evidence": [
+        "probes:/m1/files"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/petterssen/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_resolved_inputs.py",
+        "src/gpu/meteorology/era5_forward_tests.rs",
+        "src/gpu/meteorology/era5_frozen_wind_tests.rs"
+      ]
+    },
+    {
+      "family": "M1-TRAJ-280-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "Native binary output, every trace line and the decoded particles are identical. In the NetCDF files only the particle average lat_av changes, by one float32 step; no consumer reads it.",
+      "evidence": [
+        "probes:/m1/files",
+        "probes:/m1/decoded_equal",
+        "probes:/m1/netcdf"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/trajectory/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/replay_m1_paired_production.py",
+        "scripts/corpus/test_m1_wind_decision.py",
+        "src/gpu/meteorology/era5_frozen_wind_tests.rs",
+        "src/gpu/meteorology/petterssen_x_tests.rs",
+        "tests/meteorology_contract.rs"
+      ]
+    },
+    {
+      "family": "M1-PETX-284-ORIG-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "m1-original",
+      "basis": "Native binary output, every trace line and the decoded particles are identical. In the NetCDF files only the particle average lat_av changes, by one float32 step; no consumer reads it.",
+      "evidence": [
+        "probes:/m1/files",
+        "probes:/m1/decoded_equal",
+        "probes:/m1/netcdf"
+      ],
+      "via": [],
+      "recipe": "m1",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-reference-11.2-v1/petterssen-x/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "src/gpu/meteorology/deterministic_forward_regional_x_tests.rs",
+        "src/gpu/meteorology/petterssen_x_hardware.rs",
+        "src/gpu/meteorology/petterssen_x_tests.rs"
+      ]
+    },
+    {
+      "family": "MET-INTERP-071-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged 321-A recipe reproduces all committed inputs and routine outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/met-a"
+      ],
+      "via": [],
+      "recipe": "met-a",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/interpolation/contract-v2.json",
+        "fixtures/interpolation/contract-v2.provenance.json",
+        "fixtures/interpolation/contract-v2/",
+        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json",
+        "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.provenance.json"
+      ],
+      "ledger_package": 365,
+      "consumers": [
+        ".github/workflows/software-wgpu.yml",
+        "scripts/audit_build_cache.py",
+        "scripts/ci-gate.sh",
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/etex/build_eta_w_geometry_oracle.sh",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/member_mapping_oracle.sh",
+        "scripts/precipitation/regenerate_met_c_11_2.sh",
+        "scripts/precipitation/temporal_oracle.py",
+        "scripts/provider/icon_eu_precipitation_time.py",
+        "src/gpu/accumulation.rs",
+        "src/gpu/horizontal.rs",
+        "src/gpu/temporal.rs",
+        "src/gpu/vertical/provenance.rs",
+        "src/meteorology/vertical_sampling.rs",
+        "tests/accumulation_contract.rs",
+        "tests/horizontal_gpu.rs",
+        "tests/horizontal_interpolation.rs",
+        "tests/integration/vertical_sampling.rs",
+        "tests/interpolation_contract.rs",
+        "tests/meteorology_composition.rs",
+        "tests/meteorology_resident.rs",
+        "tests/precipitation_member_mapping.rs",
+        "tests/temporal_gpu.rs",
+        "tests/temporal_interpolation.rs",
+        "tests/vertical_gpu.rs"
+      ]
+    },
+    {
+      "family": "MET-ACC-075-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "derived",
+      "basis": "Derived from the unchanged rain-layer-fields golden.",
+      "evidence": [],
+      "via": [
+        "MET-INTERP-071-V2"
+      ],
+      "recipe": "met-a",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/accumulation/contract-v2.json",
+        "fixtures/accumulation/contract-v2.provenance.json"
+      ],
+      "ledger_package": 365,
+      "consumers": [
+        "tests/accumulation_contract.rs",
+        "tests/accumulation_gpu.rs",
+        "tests/precipitation_member_mapping.rs"
+      ]
+    },
+    {
+      "family": "MET-WPROD-080-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged 321-A recipe reproduces all committed inputs and routine outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/met-a"
+      ],
+      "via": [],
+      "recipe": "met-a",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/interpolation/w-production-oracle-v2.json",
+        "fixtures/interpolation/w-production-oracle-v2/"
+      ],
+      "ledger_package": 365,
+      "consumers": [
+        ".github/workflows/software-wgpu.yml",
+        "scripts/audit_build_cache.py",
+        "scripts/ci-gate.sh",
+        "src/gpu/vertical/provenance.rs",
+        "src/meteorology/vertical_sampling.rs",
+        "tests/integration/vertical_sampling.rs",
+        "tests/meteorology_composition.rs",
+        "tests/vertical_gpu.rs",
+        "tests/w_production_oracle.rs"
+      ]
+    },
+    {
+      "family": "MET-ERA5-OMEGA-257-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged 321-A recipe reproduces all committed inputs and routine outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/met-a"
+      ],
+      "via": [],
+      "recipe": "met-a",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/era5-etex-native-omega-v2.decision.json",
+        "fixtures/meteorology/era5-etex-native-omega-v2/",
+        "scripts/meteorology/grib2_param_dispatch_oracle.f90",
+        "scripts/meteorology/omega-dispatch-input-v1.txt"
+      ],
+      "ledger_package": 365,
+      "consumers": [
+        "src/io/era5_etex/native.rs",
+        "tests/era5_etex_decoder.rs"
+      ]
+    },
+    {
+      "family": "MET-ERA5-NATIVE-237",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "Decoded once from provider bytes with ecCodes 2.48.0 outside both reference images. The committed value digests also verify with ecCodes 2.34.1.",
+      "evidence": [
+        "probes:/era5_native"
+      ],
+      "via": [],
+      "recipe": "era5-native",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/era5-etex-native-v1.json",
+        "fixtures/meteorology/era5-etex-native-v1.provenance.json",
+        "fixtures/meteorology/era5-etex-native-v1.value-digests.json",
+        "fixtures/meteorology/era5-etex-native-lnsp-v1.snapshot-digests.json",
+        "fixtures/meteorology/era5-etex-native-lnsp-v1.value-digests.json",
+        "fixtures/meteorology/era5-etex-native-omega-v1.value-digests.json"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/ci-gate.sh",
+        "scripts/fixtures/check_era5_etex_native_values.py",
+        "scripts/interpolation/freeze_met_a_11_2.py",
+        "scripts/interpolation/prepare_interpolation_fixtures.py",
+        "scripts/interpolation/prepare_w_production_oracle.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "src/meteorology/field.rs",
+        "tests/era5_etex_decoder.rs",
+        "tests/interpolation_contract.rs",
+        "tests/meteorology_contract.rs",
+        "tests/w_production_oracle.rs"
+      ]
+    },
+    {
+      "family": "VERT-CALC-ETADOT",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "flex-extract",
+      "basis": "#359 re-executed calc_etadot in the modern image; the frozen L137 columns are reproduced byte for byte.",
+      "evidence": [
+        "routes-359:calc_etadot.l137-columns",
+        "routes-359:calc_etadot.installation-example"
+      ],
+      "via": [],
+      "recipe": "routes-359",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/vertical/calc-etadot-l137-v1.json"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "src/meteorology/vertical/tests/eta_dot.rs"
+      ]
+    },
+    {
+      "family": "MET-SHH-118-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged 321-B recipe reproduces the committed inputs and routine outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/met-b"
+      ],
+      "via": [],
+      "recipe": "met-b",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/interpolation/shared-height-v2/"
+      ],
+      "ledger_package": 371,
+      "consumers": [
+        "scripts/interpolation/check_shared_height_gpu.py",
+        "scripts/interpolation/check_shared_height_query.py",
+        "scripts/interpolation/test_shared_height_oracle.py",
+        "scripts/provider/icon_eu_vertical_231.py",
+        "scripts/transport/check_transport_top.py",
+        "scripts/transport/flagged_top_boundary_oracle.sh",
+        "scripts/transport/regenerate_top_boundary_11_2.py",
+        "scripts/transport/top_boundary_oracle.sh",
+        "scripts/transport/top_boundary_oracle_11_2.sh",
+        "scripts/transport/verify_flagged_top_boundary_oracle.py",
+        "scripts/transport/verify_top_boundary_oracle.py",
+        "tests/icon_eu_vertical_geometry.rs",
+        "tests/support/shared_height.rs"
+      ]
+    },
+    {
+      "family": "MET-INTW-186-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged 321-B recipe reproduces the committed inputs and routine outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/met-b"
+      ],
+      "via": [],
+      "recipe": "met-b",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/interpolation/interior-w-v2/"
+      ],
+      "ledger_package": 371,
+      "consumers": [
+        "scripts/interpolation/check_shared_height_vector.py",
+        "scripts/interpolation/check_shared_height_w_gpu.py",
+        "scripts/interpolation/shared_height_oracle.sh",
+        "scripts/transport/shared_advection_evidence.py",
+        "scripts/transport/test_shared_advection_evidence.py",
+        "tests/shared_height_w_gpu.rs",
+        "tests/support/interior_w.rs"
+      ]
+    },
+    {
+      "family": "MET-SFLUX-120-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged 321-B recipe reproduces the committed inputs and routine outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/met-b"
+      ],
+      "via": [],
+      "recipe": "met-b",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/interpolation/surface-flux-temporal-v2/"
+      ],
+      "ledger_package": 371,
+      "consumers": [
+        "scripts/interpolation/check_surface_flux_temporal_gpu.py",
+        "scripts/interpolation/test_check_surface_flux_temporal_gpu.py",
+        "scripts/interpolation/test_surface_flux_temporal_oracle.py",
+        "tests/surface_flux_temporal_gpu.rs"
+      ]
+    },
+    {
+      "family": "MET-PRECIP-MAP-202-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "producer-and-routine",
+      "basis": "The re-executed flex_extract member trace and the rain driver reproduce all committed bytes.",
+      "evidence": [
+        "probes:/routines/met-c"
+      ],
+      "via": [],
+      "recipe": "met-c",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json",
+        "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+        "fixtures/accumulation/precipitation-member-mapping-v2/"
+      ],
+      "ledger_package": 372,
+      "consumers": [
+        "scripts/precipitation/darain_member_oracle.py",
+        "scripts/precipitation/grib_packing_decision.py",
+        "tests/grib_packing_decision.rs",
+        "tests/precipitation_member_mapping.rs"
+      ]
+    },
+    {
+      "family": "MET-DARAIN-207",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "flex-extract",
+      "basis": "#359 re-executed the released darain calls in the modern image; the frozen members are reproduced byte for byte.",
+      "evidence": [
+        "routes-359:deacc_fluxes.rrint0-darain"
+      ],
+      "via": [],
+      "recipe": "routes-359",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/accumulation/precipitation-darain-oracle-v1.json"
+      ],
+      "ledger_package": 372,
+      "consumers": [
+        "scripts/precipitation/check_genuine_production_replay.py",
+        "scripts/precipitation/check_met_c_11_2.py",
+        "scripts/precipitation/freeze_met_c_11_2.py",
+        "scripts/precipitation/grib_packing_decision.py",
+        "scripts/precipitation/temporal_oracle.py",
+        "tests/grib_packing_decision.rs",
+        "tests/precipitation_members_gpu.rs",
+        "tests/support/grib202.rs"
+      ]
+    },
+    {
+      "family": "MET-PRECIP-TIME-119-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "producer-and-routine",
+      "basis": "The rain driver reproduces all committed bytes on the unchanged darain members.",
+      "evidence": [
+        "probes:/routines/met-c"
+      ],
+      "via": [
+        "MET-DARAIN-207"
+      ],
+      "recipe": "met-c",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/interpolation/precipitation-temporal-v2.json",
+        "fixtures/interpolation/precipitation-temporal-v2/"
+      ],
+      "ledger_package": 372,
+      "consumers": [
+        "scripts/precipitation/check_genuine_production_replay.py",
+        "tests/precipitation_resident_gpu.rs",
+        "tests/precipitation_temporal_gpu.rs"
+      ]
+    },
+    {
+      "family": "MET-CP-211-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-grib-routine",
+      "basis": "#357 read the same committed files with the modern reader: all stored fields are bit-identical, so both decisions (GRIB1 ACCEPT, ecCodes 2.24.2 GRIB2 REJECT) hold. GRIB2 written by ecCodes 2.34.1 is a separate class that #357 accepts for the exact 2.34.1/2.34.1 pair only.",
+      "evidence": [
+        "reader-357:/executions",
+        "grib2-matrix-357:/combinations"
+      ],
+      "via": [],
+      "recipe": "grib2-reader-357",
+      "owner_issue": 361,
+      "additional_evidence_path": "fixtures/accumulation/grib2-compatibility-matrix-v1.json",
+      "successor_paths": [
+        "fixtures/accumulation/grib2-cp-units-v2.json",
+        "fixtures/accumulation/grib2-cp-units-evidence-v2.json",
+        "fixtures/accumulation/grib2-cp-units-v2/",
+        "docs/research/grib2-cp-units-11.2-334.md",
+        "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json",
+        "docs/research/grib2-cp-units-admission-11.2-346.md"
+      ],
+      "ledger_package": 372,
+      "consumers": [
+        "tests/grib2_cp_units.rs"
+      ]
+    },
+    {
+      "family": "MET-RRINT-212",
+      "inventory_classification": "BLOCKED",
+      "decision": "BLOCKED",
+      "dependencies": "undecided",
+      "basis": "No 11.2 original exists. The modern reader stops on RRINT 1 input with the same numpf=1 limit.",
+      "evidence": [
+        "probes:/ea_reader/rrint1"
+      ],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 212,
+      "successor_paths": [],
+      "ledger_package": 372,
+      "consumers": [
+        null
+      ]
+    },
+    {
+      "family": "MET-GRIBPACK-216",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "A decision on provider packing. ecCodes 2.34.1 returns the same keys and values.",
+      "evidence": [
+        "probes:/packing"
+      ],
+      "via": [],
+      "recipe": "packing",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/accumulation/grib-packing-decrease-decision-v1.json",
+        "fixtures/accumulation/grib-packing-eccodes-keys-v1.json",
+        "fixtures/accumulation/precipitation-202-accumulated-grib/",
+        "docs/research/grib-packing-accumulation-216.md"
+      ],
+      "ledger_package": 372,
+      "consumers": [
+        "scripts/precipitation/check_genuine_production_replay.py",
+        "src/meteorology/accumulation/packing_decrease.rs",
+        "src/meteorology/quantization.rs",
+        "tests/grib_packing_decision.rs",
+        "tests/support/grib202.rs"
+      ]
+    },
+    {
+      "family": "ICON-AUDIT-230",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-audit-v1/",
+        "docs/research/icon-eu-provider-230.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/provider/icon_eu_w_234.py",
+        "scripts/provider/test_icon_eu_audit.py",
+        "scripts/provider/test_icon_eu_cdo_302.py",
+        "scripts/provider/test_icon_eu_flux_audit.py",
+        "scripts/provider/test_icon_eu_precipitation_decision.py",
+        "scripts/provider/test_icon_eu_w_234.py",
+        "tests/icon_eu_cdo_302_decision.rs",
+        "tests/icon_eu_flux_decision.rs",
+        "tests/icon_eu_precipitation_decision.rs",
+        "tests/icon_eu_provider_contract.rs"
+      ]
+    },
+    {
+      "family": "ICON-VERT-231",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-vertical-231-v1/",
+        "docs/research/icon-eu-vertical-231.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/provider/icon_eu_interface_pressure_242.py",
+        "scripts/provider/icon_eu_w_234.py",
+        "scripts/provider/test_icon_eu_vertical_231.py",
+        "tests/icon_eu_interface_pressure_decision.rs",
+        "tests/icon_eu_vertical_geometry.rs",
+        "tests/meteorology_contract/terrain_following.rs"
+      ]
+    },
+    {
+      "family": "ICON-PRECIP-232",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-precipitation-232/",
+        "docs/research/icon-eu-precipitation-232.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "tests/icon_eu_precipitation_decision.rs"
+      ]
+    },
+    {
+      "family": "ICON-FLUX-233",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-flux-233-v1/",
+        "docs/research/icon-eu-surface-fluxes-233.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/provider/test_icon_eu_flux_audit.py",
+        "scripts/provider/test_icon_eu_flux_points_244.py",
+        "tests/icon_eu_flux_decision.rs",
+        "tests/icon_eu_flux_points_decision.rs"
+      ]
+    },
+    {
+      "family": "ICON-W-234",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-w-234-v1/",
+        "docs/research/icon-eu-w-234.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        null
+      ]
+    },
+    {
+      "family": "ICON-PTIME-235",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-precipitation-time-v1/",
+        "docs/research/icon-eu-precipitation-time-235.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        null
+      ]
+    },
+    {
+      "family": "ICON-PIFC-242",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-interface-pressure-242-v1/",
+        "docs/research/icon-eu-interface-pressure-242.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "tests/icon_eu_interface_pressure_decision.rs"
+      ]
+    },
+    {
+      "family": "ICON-FLUXPT-244",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-flux-points-244-v1/",
+        "docs/research/icon-eu-flux-point-reconstruction-244.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/provider/test_icon_eu_flux_points_244.py",
+        "tests/icon_eu_flux_points_decision.rs"
+      ]
+    },
+    {
+      "family": "ICON-CDO-302",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "DWD provider bytes and independent decoders with their own recorded versions; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/icon-eu-cdo-302-v1/",
+        "docs/research/icon-eu-cdo-regridding-302.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/provider/icon_eu_cdo_302_handoff.py",
+        "scripts/provider/test_icon_eu_cdo_302.py",
+        "tests/icon_eu_cdo_302_decision.rs"
+      ]
+    },
+    {
+      "family": "IFS-OPEN-238",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "ECMWF open-data bytes and an independent decoder with its own recorded version; no FLEXPART or flex_extract step.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/ifs-open-audit-v1/",
+        "docs/research/ifs-open-provider-238.md"
+      ],
+      "ledger_package": 386,
+      "consumers": [
+        "scripts/provider/test_ifs_open_audit.py",
+        "tests/ifs_open_provider_contract.rs"
+      ]
+    },
+    {
+      "family": "MET-SYNTH-ANALYTICAL",
+      "inventory_classification": "ANALYTICAL_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "analytical",
+      "basis": "Closed-form expectations without a FLEXPART output.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/meteorology/synthetic-v1.json",
+        "fixtures/vertical/synthetic-column-v1.json",
+        "fixtures/vertical/eta-dot-synthetic-v1.json",
+        "fixtures/vertical/synthetic-omega-interface-v1.json",
+        "fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json",
+        "fixtures/temporal/synthetic-linear-scenario.json",
+        "fixtures/temporal/synthetic-linear/"
+      ],
+      "ledger_package": 384,
+      "consumers": [
+        "scripts/benchmark_early.py",
+        "scripts/ci-gate.sh",
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/etex/audit_eta_w_handoff.py",
+        "scripts/interpolation/freeze_met_a_11_2.py",
+        "scripts/interpolation/prepare_interpolation_fixtures.py",
+        "scripts/interpolation/prepare_w_production_oracle.py",
+        "scripts/interpolation/regenerate_met_a_11_2.sh",
+        "scripts/test_benchmark_early.py",
+        "scripts/test_oracle_run_manifest.py",
+        "scripts/write_oracle_run_manifest.py",
+        "src/bin/bench-canonical.rs",
+        "src/gpu/meteorology/advection_production_tests.rs",
+        "src/gpu/meteorology/resident.rs",
+        "src/gpu/meteorology/shared_w.rs",
+        "src/gpu/precipitation_temporal.rs",
+        "src/meteorology/vertical_sampling.rs",
+        "tests/canonical_timeloop_meteorology.rs",
+        "tests/integration/vertical_runtime.rs",
+        "tests/integration/vertical_sampling.rs",
+        "tests/meteorology_composition.rs",
+        "tests/meteorology_contract.rs",
+        "tests/meteorology_resident.rs",
+        "tests/precipitation_members_gpu.rs",
+        "tests/shared_height_w_gpu.rs",
+        "tests/support/grib202.rs",
+        "tests/support/interior_w.rs",
+        "tests/support/shared_height.rs",
+        "tests/surface_flux_temporal_gpu.rs",
+        "tests/temporal_interpolation.rs",
+        "tests/vertical_geometry_contract.rs",
+        "tests/vertical_gpu.rs",
+        "tests/w_production_oracle.rs"
+      ]
+    },
+    {
+      "family": "PHYS-LEDGER-ANALYTICAL",
+      "inventory_classification": "ANALYTICAL_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "analytical",
+      "basis": "Closed-form expectations without a FLEXPART output.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/mass-ledger/dry-v1.json",
+        "fixtures/mass-ledger/exit-v1.json",
+        "fixtures/mass-ledger/injection-v1.json",
+        "fixtures/mass-ledger/mixed-v1.json",
+        "fixtures/mass-ledger/wet-v1.json"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        "src/gpu/meteorology/advection_production_tests.rs",
+        "tests/mass_ledger.rs"
+      ]
+    },
+    {
+      "family": "STOCH-IDENTITY-050-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "REQUIRES_CONTRACT",
+      "dependencies": "seed-instrument",
+      "basis": "The contract, patch and seed mapping hold unchanged and 105 of 105 realizations are bit-identical, but the instrument has a new executable identity that the official runner does not admit.",
+      "evidence": [
+        "probes:/corpus/instrument",
+        "probes:/corpus/rejected_seed_values"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 413,
+      "follow_up": 413,
+      "successor_paths": [
+        "reference/oracle-stochastic-identity-11.2-v1.json",
+        "reference/flexpart-11.2-seedable.patch"
+      ],
+      "ledger_package": 385,
+      "consumers": [
+        "scripts/corpus/compare_oracle_seed_identities.py",
+        "scripts/corpus/generate_fortran_fixtures.py",
+        "scripts/corpus/test_compare_oracle_seed_identities.py",
+        "scripts/corpus/test_oracle_stochastic_identity.py",
+        "scripts/oracle_seedable_release.py",
+        "scripts/provenance/test_run_provenance.py",
+        "scripts/run-corpus.sh",
+        "scripts/test_check_corpus_stochastic_11_2.py",
+        "scripts/write_oracle_run_manifest.py",
+        "src/validation/case/handoff.rs",
+        "src/validation/case/stochastic.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-REPEAT-009-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "seed-instrument",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step. The pristine run also has an official #53 receipt.",
+      "evidence": [
+        "probes:/corpus/stochastic/WIND-UNI-002",
+        "probes:/runner/WIND-UNI-002"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 361,
+      "follow_up": 413,
+      "successor_paths": [
+        "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/"
+      ],
+      "ledger_package": 385,
+      "consumers": [
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/audit_corpus_inputs.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/evaluate/test_evaluate.py",
+        "scripts/run-corpus.sh",
+        "scripts/test_agent_validation.py",
+        "scripts/test_check_corpus_stochastic_11_2.py",
+        "src/bin/corpus-run.rs",
+        "src/validation/case/document.rs",
+        "src/validation/case/handoff.rs",
+        "src/validation/case/stochastic.rs",
+        "src/validation/case/test_support.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-ADV-001-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "full-executable",
+      "basis": "Native output is byte-identical; in NetCDF only lon_av and lat_av change, by one float32 step. The official receipt is for ADV-ANA-001, because the runner rejects the equal -FP112 case for an environment.",
+      "evidence": [
+        "probes:/corpus/deterministic/pristine",
+        "probes:/runner/ADV-ANA-001"
+      ],
+      "via": [],
+      "recipe": "runner",
+      "owner_issue": 361,
+      "follow_up": 413,
+      "successor_paths": [
+        "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+        "fixtures/corpus/proofs/corpus-11.2-v1/"
+      ],
+      "ledger_package": 376,
+      "consumers": [
+        "scripts/agent_tests.py",
+        "scripts/agent_validation.py",
+        "scripts/benchmark_early.py",
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/compare_oracle_repeatability.py",
+        "scripts/corpus/decode_oracle_output.py",
+        "scripts/corpus/input_equivalence.py",
+        "scripts/corpus/prove_forward_release_mass.py",
+        "scripts/corpus/stage_m1_wind_decision.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_compare_oracle_repeatability.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/corpus/test_input_equivalence.py",
+        "scripts/corpus/test_m1_oracle_preflight.py",
+        "scripts/corpus/test_write_corpus_manifest_v1.py",
+        "scripts/evaluate/test_distributional.py",
+        "scripts/evaluate/test_invariants.py",
+        "scripts/run-corpus.sh",
+        "scripts/test_agent_tests.py",
+        "scripts/test_agent_validation.py",
+        "scripts/test_benchmark_early.py",
+        "scripts/test_check_corpus_reference_11_2.py",
+        "scripts/test_ci_gate_report.py",
+        "scripts/test_oracle_run_manifest.py",
+        "scripts/write_oracle_run_manifest.py",
+        "src/bin/corpus-run.rs",
+        "src/validation/case/document.rs",
+        "src/validation/case/manifest.rs",
+        "src/validation/case/meteorology.rs",
+        "src/validation/case/oracle.rs",
+        "src/validation/case/release.rs",
+        "src/validation/case/stochastic.rs",
+        "src/validation/case/test_support.rs",
+        "tests/config_contract/release_spec.rs",
+        "tests/meteorology_contract.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-WIND-002-003-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "seed-instrument",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step.",
+      "evidence": [
+        "probes:/corpus/stochastic/WIND-UNI-002",
+        "probes:/corpus/stochastic/WIND-SHEAR-003",
+        "probes:/runner/WIND-UNI-002",
+        "probes:/runner/WIND-SHEAR-003"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 361,
+      "follow_up": 413,
+      "successor_paths": [
+        "fixtures/corpus/cases/WIND-UNI-002-FP112.json",
+        "fixtures/corpus/cases/WIND-SHEAR-003-FP112.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-UNI-002/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WIND-SHEAR-003/"
+      ],
+      "ledger_package": 385,
+      "consumers": [
+        "scripts/audit_oracle_stochastic_11_2.py",
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/compare_corpus.py",
+        "scripts/corpus/compare_oracle_repeatability.py",
+        "scripts/corpus/compare_oracle_seed_identities.py",
+        "scripts/corpus/decode_oracle_output.py",
+        "scripts/corpus/input_equivalence.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_compare_oracle_repeatability.py",
+        "scripts/corpus/test_compare_oracle_seed_identities.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/corpus/test_input_equivalence.py",
+        "scripts/corpus/test_oracle_stochastic_identity.py",
+        "scripts/evaluate/evaluate_case.py",
+        "scripts/evaluate/test_evaluate.py",
+        "scripts/evaluate/test_invariants.py",
+        "scripts/oracle_seedable_release.py",
+        "scripts/run-corpus.sh",
+        "scripts/test_agent_validation.py",
+        "scripts/test_oracle_run_manifest.py",
+        "scripts/test_oracle_seedable_release.py",
+        "scripts/write_oracle_run_manifest.py",
+        "src/bin/corpus-run.rs",
+        "src/validation/case/document.rs",
+        "src/validation/case/meteorology.rs",
+        "src/validation/case/oracle.rs",
+        "src/validation/case/output.rs",
+        "src/validation/case/release.rs",
+        "src/validation/case/stochastic.rs",
+        "src/validation/case/test_support.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-PBL-004-006-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "seed-instrument",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step.",
+      "evidence": [
+        "probes:/corpus/stochastic/PBL-STABLE-004",
+        "probes:/corpus/stochastic/PBL-NEUTRAL-005",
+        "probes:/corpus/stochastic/PBL-UNSTABLE-006",
+        "probes:/runner/PBL-STABLE-004",
+        "probes:/runner/PBL-NEUTRAL-005",
+        "probes:/runner/PBL-UNSTABLE-006"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 361,
+      "follow_up": 413,
+      "successor_paths": [
+        "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
+        "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
+        "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-STABLE-004/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-NEUTRAL-005/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/PBL-UNSTABLE-006/"
+      ],
+      "ledger_package": 385,
+      "consumers": [
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/run-corpus.sh",
+        "scripts/test_ci_gate_report.py",
+        "src/bin/corpus-run.rs",
+        "src/validation/case/document.rs",
+        "src/validation/case/test_support.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-DEPO-007-008-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "seed-instrument",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step.",
+      "evidence": [
+        "probes:/corpus/stochastic/DRY-007",
+        "probes:/corpus/stochastic/WET-008",
+        "probes:/runner/DRY-007",
+        "probes:/runner/WET-008"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 361,
+      "follow_up": 413,
+      "successor_paths": [
+        "fixtures/corpus/cases/DRY-007-FP112.json",
+        "fixtures/corpus/cases/WET-008-FP112.json",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/DRY-007/",
+        "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/WET-008/"
+      ],
+      "ledger_package": 385,
+      "consumers": [
+        "scripts/agent_validation.py",
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/input_equivalence.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/corpus/test_input_equivalence.py",
+        "scripts/evaluate/test_invariants.py",
+        "scripts/run-corpus.sh",
+        "scripts/test_agent_validation.py",
+        "src/bin/corpus-run.rs",
+        "src/validation/case/document.rs",
+        "src/validation/case/test_support.rs",
+        "tests/integration/corpus.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-RESTART-010",
+      "inventory_classification": "BLOCKED",
+      "decision": "BLOCKED",
+      "dependencies": "undecided",
+      "basis": "No original restart run exists in either environment.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 364,
+      "successor_paths": [],
+      "ledger_package": 397,
+      "consumers": [
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/audit_corpus_inputs.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/test_agent_validation.py",
+        "tests/integration/corpus.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-MASS-PROOF-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "full-executable",
+      "basis": "Both mass controls reproduce the native output; the particle mass variable is unchanged.",
+      "evidence": [
+        "probes:/corpus/deterministic/mass-corrected",
+        "probes:/corpus/deterministic/mass-legacy"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/corpus/proofs/forward-mass-v2/"
+      ],
+      "ledger_package": 376,
+      "consumers": [
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "tests/meteorology_contract.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-SPECIES-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "source-text",
+      "basis": "Hashes of pinned upstream SPECIES bytes; the modern run accepted the same file and echoes it identically.",
+      "evidence": [
+        "build-358:/identity/source",
+        "probes:/corpus/deterministic/pristine"
+      ],
+      "via": [],
+      "recipe": "source-retrace",
+      "owner_issue": 361,
+      "successor_paths": [
+        "reference/species-physics/flexpart-11.2-sources-v2.json"
+      ],
+      "ledger_package": 376,
+      "consumers": [
+        "scripts/corpus/generate_fortran_fixtures.py",
+        "scripts/write_oracle_run_manifest.py",
+        "src/validation/case/release.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-SYNTH-GRIB",
+      "inventory_classification": "ANALYTICAL_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "analytical",
+      "basis": "An analytical definition. Both images generate byte-identical GRIB weather from it.",
+      "evidence": [
+        "probes:/weather"
+      ],
+      "via": [],
+      "recipe": "corpus",
+      "owner_issue": 361,
+      "successor_paths": [
+        "reference/oracle-meteorology/synthetic-grib-v1.json"
+      ],
+      "ledger_package": 376,
+      "consumers": [
+        "scripts/benchmark_early.py",
+        "scripts/check_corpus_stochastic_11_2.py",
+        "scripts/corpus/generate_fortran_fixtures.py",
+        "scripts/corpus/input_equivalence.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/test_benchmark_early.py",
+        "src/validation/case/meteorology.rs"
+      ]
+    },
+    {
+      "family": "CORPUS-ETEX-MINI-013",
+      "inventory_classification": "REQUIRES_CONTRACT",
+      "decision": "REQUIRES_CONTRACT",
+      "dependencies": "undecided",
+      "basis": "No 11.2 original exists. #392 decides the release mass unit, #362 the seed instrument for this release, then #363 generates the original directly in the then active environment.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 392,
+      "related_issues": [
+        362,
+        363
+      ],
+      "successor_paths": [],
+      "ledger_package": 397,
+      "consumers": [
+        "scripts/ci-gate-report.py",
+        "scripts/corpus/audit_corpus_inputs.py",
+        "scripts/corpus/compare_corpus.py",
+        "scripts/corpus/generate_fortran_fixtures.py",
+        "scripts/corpus/input_equivalence.py",
+        "scripts/corpus/test_generate_fortran_fixtures.py",
+        "scripts/corpus/test_input_equivalence.py",
+        "scripts/etex/test_shared_data_root.py",
+        "scripts/evaluate/evaluate_case.py",
+        "scripts/run-corpus.sh",
+        "scripts/run-etex.sh",
+        "scripts/test_agent_validation.py",
+        "scripts/test_ci_gate_report.py",
+        "scripts/test_write_oracle_run_manifest_v1.py",
+        "scripts/validate-etex.sh",
+        "scripts/write_oracle_run_manifest.py",
+        "src/bin/etex-validation.rs",
+        "src/validation/case/document.rs",
+        "src/validation/case/manifest.rs",
+        "src/validation/case/meteorology.rs",
+        "src/validation/case/oracle.rs",
+        "src/validation/case/output.rs",
+        "src/validation/case/test_support.rs",
+        "tests/integration/reference_environment.rs",
+        "tests/validation_etex.rs"
+      ]
+    },
+    {
+      "family": "ETEX-OBS",
+      "inventory_classification": "INDEPENDENT_REFERENCE_UNCHANGED",
+      "decision": "INDEPENDENT_UNCHANGED",
+      "dependencies": "provider",
+      "basis": "Observations.",
+      "evidence": [],
+      "via": [],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/data/",
+        "fixtures/etex/PROVENANCE.md"
+      ],
+      "ledger_package": 397,
+      "consumers": [
+        "scripts/etex/parse_measurements.py",
+        "scripts/run-etex.sh",
+        "src/validation/mod.rs",
+        "tests/integration/reference_environment.rs"
+      ]
+    },
+    {
+      "family": "BENCH-EARLY-V2-FP112",
+      "inventory_classification": "REGENERATED",
+      "decision": "REGENERATE",
+      "dependencies": "full-executable",
+      "basis": "Native output is byte-identical for 100000 and 1000000 particles. The published wall times belong to the Jammy executable and cannot be transferred. Only the timings need new runs, when #199 next claims a baseline; not needed for the cutover.",
+      "evidence": [
+        "probes:/corpus/deterministic/benchmark-100000",
+        "probes:/corpus/deterministic/benchmark-1000000"
+      ],
+      "via": [],
+      "recipe": "benchmark",
+      "owner_issue": 199,
+      "successor_paths": [
+        "fixtures/benchmarks/early-11.2-oracle-v1.json",
+        "fixtures/benchmarks/early-11.2-oracle-v1-receipts/"
+      ],
+      "ledger_package": 376,
+      "consumers": [
+        "scripts/test_benchmark_early.py",
+        "src/bin/bench-canonical.rs",
+        "tests/meteorology_contract.rs"
+      ]
+    },
+    {
+      "family": "PHYS-SETTLING-035-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged driver recipe reproduces the settling vectors and the sampling probe byte for byte.",
+      "evidence": [
+        "probes:/routines/settling"
+      ],
+      "via": [],
+      "recipe": "settling",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/settling/canonical-vectors-v2.json",
+        "fixtures/settling/oracle-v2.json",
+        "fixtures/settling/oracle-output-v2.txt",
+        "fixtures/settling/sampling-probe-v2.txt",
+        "fixtures/settling/sampling-semantics-v2.json",
+        "fixtures/settling/oracle-v2-run-manifest.json",
+        "fixtures/settling/oracle-v2-reproducibility.json",
+        "oracle/settling_routine_11_2.f90",
+        "oracle/settling_sampling_probe.f90"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        ".github/workflows/software-wgpu.yml",
+        "scripts/test_generate_settling_oracle.py",
+        "src/gpu/settling.rs",
+        "tests/settling_gpu.rs"
+      ]
+    },
+    {
+      "family": "PHYS-TOP-180-V3",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged launcher reproduces the direct and flagged outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/top-boundary"
+      ],
+      "via": [],
+      "recipe": "top-boundary",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/transport/top-boundary-v3/direct-180/",
+        "fixtures/transport/top-boundary-v3/input.txt",
+        "fixtures/transport/top-boundary-v3/manifest.json",
+        "fixtures/transport/top-boundary-v3/reproducibility.json",
+        "fixtures/transport/top-boundary-v3/comparison-11.1.json",
+        "fixtures/transport/top-boundary-v3/run_manifest.json",
+        "scripts/transport/top_boundary_oracle_11_2.sh"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        "scripts/transport/check_transport_top.py",
+        "scripts/transport/verify_flagged_top_boundary_oracle.py",
+        "src/gpu/meteorology/transport_top_tests.rs"
+      ]
+    },
+    {
+      "family": "PHYS-TOP-213-V3",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "linked-routine",
+      "basis": "The unchanged launcher reproduces the direct and flagged outputs byte for byte.",
+      "evidence": [
+        "probes:/routines/top-boundary"
+      ],
+      "via": [],
+      "recipe": "top-boundary",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/transport/top-boundary-v3/flagged-213/"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        ".github/workflows/transport-top-oracle.yml",
+        "scripts/transport/check_transport_top.py",
+        "src/gpu/meteorology/transport_top_tests.rs"
+      ]
+    },
+    {
+      "family": "PHYS-STOP-203-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "source-text",
+      "basis": "A trace of the pinned source text. Both builds use the same clean source commit.",
+      "evidence": [
+        "build-358:/identity/source"
+      ],
+      "via": [
+        "PHYS-TOP-180-V3",
+        "PHYS-TOP-213-V3"
+      ],
+      "recipe": "source-retrace",
+      "owner_issue": 361,
+      "successor_paths": [
+        "docs/research/settling-stop-203-matrix-v2.json"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        "scripts/transport/check_settling_stop_contract.py"
+      ]
+    },
+    {
+      "family": "PHYS-PREC-204-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "derived",
+      "basis": "Decided from unchanged boundary rows and the unchanged M1 stage trace.",
+      "evidence": [],
+      "via": [
+        "PHYS-TOP-180-V3",
+        "PHYS-TOP-213-V3",
+        "M1-TRAJ-280-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "docs/research/transport-precision-11.2-375.md",
+        "docs/research/transport-precision-11.2-375/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        null
+      ]
+    },
+    {
+      "family": "PHYS-LEDGER-038-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "source-text",
+      "basis": "A trace of the pinned source text. Both builds use the same clean source commit.",
+      "evidence": [
+        "build-358:/identity/source"
+      ],
+      "via": [],
+      "recipe": "source-retrace",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/mass-ledger/reference-v2.json"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        "src/gpu/meteorology/advection_production_tests.rs"
+      ]
+    },
+    {
+      "family": "PHYS-DEPO-INV-114-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "source-text",
+      "basis": "A trace of the pinned source text. Both builds use the same clean source commit.",
+      "evidence": [
+        "build-358:/identity/source"
+      ],
+      "via": [],
+      "recipe": "source-retrace",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/deposition/meteorology-consumer-inventory-v2.json"
+      ],
+      "ledger_package": 344,
+      "consumers": [
+        "tests/deposition_meteorology_inventory.rs"
+      ]
+    },
+    {
+      "family": "M1-DEV-270-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-PETT-270-ORIG-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/forward-270.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/forward-325.json"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        null
+      ]
+    },
+    {
+      "family": "M1-DEV-272-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-INIT-272-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/initializer-272.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/initializer-272-observation.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/initializer-325.json"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_resolved_inputs.py",
+        "scripts/corpus/test_m1_oracle_preflight.py",
+        "scripts/interpolation/attribute_shared_height.py"
+      ]
+    },
+    {
+      "family": "M1-DEV-281-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-TRAJ-280-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/same-point-281.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/same-point-325.json"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_resolved_inputs.py",
+        "scripts/corpus/replay_m1_paired_production.py"
+      ]
+    },
+    {
+      "family": "M1-DEV-286-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-PETX-284-ORIG-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/petterssen-x-286.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/petterssen-x-325.json"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_resolved_inputs.py",
+        "scripts/corpus/replay_m1_paired_production.py",
+        "src/gpu/meteorology/petterssen_x_hardware.rs"
+      ]
+    },
+    {
+      "family": "M1-GEOM-293-CMP-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-GEOM-293-ORIG-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/geometry-293.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/native-geometry/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/m1_geometry_support.py",
+        "scripts/corpus/m1_reference_11_2.py",
+        "scripts/interpolation/attribute_shared_height.py",
+        "src/gpu/meteorology/m1_prepared_wind.rs"
+      ]
+    },
+    {
+      "family": "M1-WIND-294-CMP-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-WIND-294-ORIG-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-candidate.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-repeat-candidate.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/prepared-wind/"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/compare_m1_pressure_correction.py",
+        "scripts/corpus/test_m1_prepared_wind.py",
+        "scripts/interpolation/attribute_shared_height.py"
+      ]
+    },
+    {
+      "family": "M1-PAIRED-288-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-TRAJ-280-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/trajectory-288.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/trajectory-288-repeat.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/candidate/execution.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/trajectory-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/lock-identity-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/impact-314-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/comparison/gpu-evidence-325.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
+        "fixtures/etex/m1-rebaseline-11.2-v1/handoff.json",
+        "docs/research/m1-rebaseline-11.2-325.md"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/compare_m1_native_geometry.py",
+        "scripts/corpus/compare_m1_prepared_wind.py",
+        "scripts/corpus/compare_m1_pressure_correction.py",
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_m1_native_geometry.py",
+        "scripts/corpus/test_m1_paired_production.py"
+      ]
+    },
+    {
+      "family": "M1-IEQ-291-V2",
+      "inventory_classification": "REGENERATED",
+      "decision": "VERIFIED_UNCHANGED",
+      "dependencies": "candidate-comparison",
+      "basis": "The comparison consumes only unchanged original bytes and the recorded candidate run, so its verdict stays valid. No new GPU run.",
+      "evidence": [],
+      "via": [
+        "M1-CASE-277-V2"
+      ],
+      "recipe": "none",
+      "owner_issue": 361,
+      "successor_paths": [
+        "fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json"
+      ],
+      "ledger_package": 373,
+      "consumers": [
+        "scripts/corpus/test_audit_corpus_inputs.py",
+        "scripts/corpus/test_m1_paired_production.py"
+      ]
+    }
+  ],
+  "not_active": [
+    {
+      "family": "M1-CASE-277",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-CASE-277-V2"
+      ]
+    },
+    {
+      "family": "M1-ETAW-264",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-ETAW-264-V2"
+      ]
+    },
+    {
+      "family": "M1-READER-266",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-READER-266-V2"
+      ]
+    },
+    {
+      "family": "M1-INIT-272",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-INIT-272-V2"
+      ]
+    },
+    {
+      "family": "M1-GEOM-293-ORIG",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-GEOM-293-ORIG-V2"
+      ]
+    },
+    {
+      "family": "M1-WIND-294-ORIG",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-WIND-294-ORIG-V2"
+      ]
+    },
+    {
+      "family": "M1-ATTR-311",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-ATTR-311-V2"
+      ]
+    },
+    {
+      "family": "M1-PETT-270-ORIG",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-PETT-270-ORIG-V2"
+      ]
+    },
+    {
+      "family": "M1-TRAJ-280",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-TRAJ-280-V2"
+      ]
+    },
+    {
+      "family": "M1-PETX-284-ORIG",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-PETX-284-ORIG-V2"
+      ]
+    },
+    {
+      "family": "M1-DEV-270",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-DEV-270-V2"
+      ]
+    },
+    {
+      "family": "M1-DEV-272",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-DEV-272-V2"
+      ]
+    },
+    {
+      "family": "M1-DEV-281",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-DEV-281-V2"
+      ]
+    },
+    {
+      "family": "M1-DEV-286",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-DEV-286-V2"
+      ]
+    },
+    {
+      "family": "M1-PAIRED-288",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-PAIRED-288-V2"
+      ]
+    },
+    {
+      "family": "M1-IEQ-291",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-IEQ-291-V2"
+      ]
+    },
+    {
+      "family": "M1-GEOM-293-CMP",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-GEOM-293-CMP-V2"
+      ]
+    },
+    {
+      "family": "M1-WIND-294-CMP",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "M1-WIND-294-CMP-V2"
+      ]
+    },
+    {
+      "family": "M1-FLP-314",
+      "inventory_classification": "HISTORICAL_ONLY",
+      "status": "HISTORICAL_ONLY"
+    },
+    {
+      "family": "MET-INTERP-071",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-INTERP-071-V2"
+      ]
+    },
+    {
+      "family": "MET-ACC-075",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-ACC-075-V2"
+      ]
+    },
+    {
+      "family": "MET-WPROD-080",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-WPROD-080-V2"
+      ]
+    },
+    {
+      "family": "MET-ERA5-OMEGA-257",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-ERA5-OMEGA-257-V2"
+      ]
+    },
+    {
+      "family": "MET-SHH-118",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-SHH-118-V2"
+      ]
+    },
+    {
+      "family": "MET-INTW-186",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-INTW-186-V2"
+      ]
+    },
+    {
+      "family": "MET-SFLUX-120",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-SFLUX-120-V2"
+      ]
+    },
+    {
+      "family": "MET-PRECIP-MAP-202",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-PRECIP-MAP-202-V2"
+      ]
+    },
+    {
+      "family": "MET-PRECIP-TIME-119",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-PRECIP-TIME-119-V2"
+      ]
+    },
+    {
+      "family": "MET-CP-211",
+      "inventory_classification": "REQUIRES_CONTRACT",
+      "status": "SUPERSEDED",
+      "successors": [
+        "MET-CP-211-V2"
+      ]
+    },
+    {
+      "family": "PHYS-SETTLING-035",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-SETTLING-035-V2"
+      ]
+    },
+    {
+      "family": "PHYS-TOP-180",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-TOP-180-V3"
+      ]
+    },
+    {
+      "family": "PHYS-TOP-213",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-TOP-213-V3"
+      ]
+    },
+    {
+      "family": "PHYS-STOP-203",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-STOP-203-V2"
+      ]
+    },
+    {
+      "family": "PHYS-PREC-204",
+      "inventory_classification": "REQUIRES_CONTRACT",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-PREC-204-V2"
+      ]
+    },
+    {
+      "family": "PHYS-LEDGER-038",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-LEDGER-038-V2"
+      ]
+    },
+    {
+      "family": "PHYS-DEPO-INV-114",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "PHYS-DEPO-INV-114-V2"
+      ]
+    },
+    {
+      "family": "STOCH-IDENTITY-050",
+      "inventory_classification": "REQUIRES_CONTRACT",
+      "status": "SUPERSEDED",
+      "successors": [
+        "STOCH-IDENTITY-050-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-REPEAT-009",
+      "inventory_classification": "REQUIRES_CONTRACT",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-REPEAT-009-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-ADV-001",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-ADV-001-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-WIND-002-003",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-WIND-002-003-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-PBL-004-006",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-PBL-004-006-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-DEPO-007-008",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-DEPO-007-008-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-MASS-PROOF",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-MASS-PROOF-V2"
+      ]
+    },
+    {
+      "family": "CORPUS-SPECIES",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "CORPUS-SPECIES-V2"
+      ]
+    },
+    {
+      "family": "BENCH-EARLY-V2",
+      "inventory_classification": "REGENERATE",
+      "status": "SUPERSEDED",
+      "successors": [
+        "BENCH-EARLY-V2-FP112"
+      ]
+    },
+    {
+      "family": "BENCH-EARLY-HIST",
+      "inventory_classification": "HISTORICAL_ONLY",
+      "status": "HISTORICAL_ONLY"
+    },
+    {
+      "family": "BENCH-LEGACY-HIST",
+      "inventory_classification": "HISTORICAL_ONLY",
+      "status": "HISTORICAL_ONLY"
+    }
+  ],
+  "follow_ups": [
+    {
+      "issue": 413,
+      "blocks": [
+        361
+      ],
+      "paths": [
+        "scripts/run-corpus.sh",
+        "scripts/write_oracle_run_manifest.py",
+        "fixtures/corpus/proofs/"
+      ],
+      "families": [
+        "STOCH-IDENTITY-050-V2",
+        "CORPUS-REPEAT-009-V2",
+        "CORPUS-ADV-001-V2",
+        "CORPUS-WIND-002-003-V2",
+        "CORPUS-PBL-004-006-V2",
+        "CORPUS-DEPO-007-008-V2"
+      ]
+    },
+    {
+      "issue": 414,
+      "blocks": [
+        361,
+        327
+      ],
+      "paths": [
+        ".github/workflows/"
+      ],
+      "families": []
+    },
+    {
+      "issue": 415,
+      "blocks": [],
+      "before": "archiving the Jammy environment",
+      "paths": [
+        "scripts/corpus/m1_reference_11_2_original.sh",
+        "scripts/corpus/m1_reference_11_2_run.sh",
+        "scripts/corpus/m1_reference_11_2_observer_resolute.Dockerfile",
+        "scripts/precipitation/regenerate_met_c_11_2.sh"
+      ],
+      "families": []
+    }
+  ],
+  "scientific_statement": {
+    "flexpart_original_executed": true,
+    "gpu_executed": false,
+    "parity_claimed": false,
+    "tolerances_changed": false,
+    "default_reference_changed": false
+  },
+  "summary": {
+    "families": 113,
+    "active": 66,
+    "not_active": 47,
+    "decisions": {
+      "BLOCKED": 2,
+      "INDEPENDENT_UNCHANGED": 17,
+      "REGENERATE": 1,
+      "REQUIRES_CONTRACT": 2,
+      "VERIFIED_UNCHANGED": 44
+    }
+  }
+}

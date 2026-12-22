@@ -405,6 +405,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -907,6 +911,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1194,6 +1202,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1463,6 +1475,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1690,6 +1706,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1890,6 +1910,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -2092,6 +2116,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -2327,6 +2355,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -2585,6 +2617,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -2856,6 +2892,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -3603,6 +3643,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "src/gpu/accumulation.rs",
           "role": "active",
           "via": "revision_constant"
@@ -4150,6 +4194,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "src/gpu/vertical/provenance.rs",
           "role": "active"
         },
@@ -4367,6 +4415,10 @@
         {
           "path": "scripts/precipitation/run_grib2_matrix_reader_357.sh",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact source-line crosswalk and exact dispatch slot; no numerical policy.",
@@ -5406,6 +5458,10 @@
         {
           "path": "scripts/flex_extract_environment.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact raw-output identity with v1; decoded rows equal; decision vocabulary unchanged.",
@@ -5649,6 +5705,10 @@
         {
           "path": "scripts/precipitation/test_met_c_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         },
         {
           "path": "tests/precipitation_resident_gpu.rs",
@@ -5922,6 +5982,10 @@
         {
           "path": "scripts/precipitation/check_genuine_production_replay.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         },
         {
           "path": "src/meteorology/accumulation/packing_decrease.rs",
@@ -6731,6 +6795,10 @@
         {
           "path": "scripts/test_software_wgpu_evidence.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Relative/absolute bounds inside oracle-v1.json.",
@@ -7147,6 +7215,10 @@
         {
           "path": "src/validation/case/handoff.rs",
           "role": "historical"
+        },
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact seed identity; repeatability receipts.",
@@ -7201,12 +7273,20 @@
           "role": "active"
         },
         {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/corpus/generate_fortran_fixtures.py",
           "role": "active"
         },
         {
           "path": "scripts/oracle_seedable_release.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         },
         {
           "path": "scripts/test_check_corpus_stochastic_11_2.py",
@@ -7590,6 +7670,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/ci-gate-report.py",
           "role": "active"
         },
@@ -7651,6 +7735,10 @@
         },
         {
           "path": "scripts/oracle_environment.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
           "role": "historical"
         },
         {
@@ -7787,6 +7875,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/corpus/input_equivalence.py",
           "role": "active"
         },
@@ -7801,6 +7893,10 @@
         {
           "path": "scripts/oracle_environment.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         },
         {
           "path": "scripts/test_agent_tests.py",
@@ -8225,6 +8321,14 @@
         {
           "path": "scripts/test_check_corpus_stochastic_11_2.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -8548,6 +8652,10 @@
         {
           "path": "scripts/check_corpus_stochastic_11_2.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -8768,6 +8876,14 @@
         },
         {
           "path": "scripts/check_corpus_stochastic_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_check_environment_impact.py",
           "role": "historical"
         }
       ],
@@ -9052,6 +9168,14 @@
         "#318 shared pristine 11.2 build; FLEXPART_DATA_ROOT retained native outputs where the handoff names a shared directory"
       ],
       "consumers": [
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
+        },
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
@@ -9339,6 +9463,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/test_check_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/test_ci_gate_report.py",
           "role": "active"
         },
@@ -9544,6 +9672,14 @@
       ],
       "consumers": [
         {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
         }
@@ -9728,6 +9864,10 @@
         {
           "path": "scripts/test_software_wgpu_evidence.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Relative/absolute bounds unchanged from the v1 consumer contract; exact raw bytes for regeneration.",
@@ -9847,6 +9987,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
@@ -9956,6 +10100,10 @@
         {
           "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/probe_environment_impact.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",

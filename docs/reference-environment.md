@@ -326,6 +326,13 @@ environment needs the profile id above, and an `execution_receipt` with
 #356 is deferred. It can later add `jammy-eccodes-2.34.1` with its own manifest
 and image lock through the same selector.
 
+### Impact on the 11.2 references (#360)
+
+No admitted 11.2 reference changes under this environment and no fixture needs
+regeneration before the cutover. The [report](environment-impact-360/README.md)
+gives the evidence, the open admissions (#413, #414, #415) and the handoff to
+#361. The default environment is unchanged.
+
 ### flex_extract 7.1.2 producer (#359)
 
 The unchanged release `e0005c99ac81d12faa45a8ff799debbd592b0dc0` builds and
@@ -366,10 +373,11 @@ and levels 130-137.
 The release converts to GRIB2 with `productDefinitionTemplateNumber=8` for every
 message. ecCodes 2.34.1 then reports the 2 m temperature as `paramId` 228004
 (`mean2t`) instead of 167, and analysis fields as averages. Values and units do
-not change. No FLEXPART reader ran on these files. The
-[#357 matrix](research/grib2-compatibility-matrix-357.md) covers the conversion
-and the reader runs for files of class `od`, not this EA case. #360 has to
-require reader evidence before it admits an EA GRIB2 consumer.
+not change. #359 ran no FLEXPART reader on these files, and the
+[#357 matrix](research/grib2-compatibility-matrix-357.md) covers files of class
+`od` only. The #360 probe closed this gap for `RRINT 0`: the pristine 11.2 reader
+maps 228004 to 167 and stores the same 21 observed fields as from the GRIB1 files
+before conversion ([result and limits](environment-impact-360/README.md#answers-to-the-specific-questions)).
 
 ```bash
 environment=resolute-eccodes-2.34.1

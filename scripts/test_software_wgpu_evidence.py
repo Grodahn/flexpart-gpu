@@ -4,6 +4,7 @@ import copy
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import shutil
 import tempfile
@@ -15,6 +16,19 @@ import software_wgpu_evidence as evidence
 
 REAL_AUDIT_PAYLOAD = evidence.audit_payload
 STEP = "name: Runtime smoke\n        id: original-0\n        run: 'true'\n"
+
+
+class RetentionTests(unittest.TestCase):
+    """The real workflow and contract agree on the retained files."""
+
+    def test_inline_assertions_read_only_retained_files(self):
+        """The aggregate repeats them on the uploaded bundle, not on the job's checkout."""
+        for domain, patterns in evidence.artifacts().items():
+            stems = [pattern.split('*')[0] for pattern in patterns]
+            for block in evidence.domain_steps(domain):
+                for check in re.findall(r"<<'PY'\n(.*?) PY\n", block, re.S):
+                    for path in re.findall(r"target/[\w./-]+", check):
+                        self.assertTrue(any(name.startswith(path) or path.startswith(name) for name in stems), path)
 
 
 class AggregateTests(unittest.TestCase):

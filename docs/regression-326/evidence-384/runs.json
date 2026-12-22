@@ -4,7 +4,8 @@
  "schema_version": 1,
  "candidate_revisions": [
   "87b85399774227b37d9ec054af53c3ca8e90b863",
-  "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561"
+  "1dd6f2a1d3e66b7969ef6de19a1f669c1e28c561",
+  "cd5335232b7ea3a1038acdeaec59e856618c4488"
  ],
  "environment_note": "Hardware GPU runs executed serially (#307); host and offline runs executed beside them. Logs and full device reports stay at the retained paths.",
  "runs": {
@@ -2275,6 +2276,24 @@
    "output_tail": [
     "test tests::test_bench_canonical_sources_bind_declared_inputs_and_reject_stale_identity ... ok",
     "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.17s"
+   ],
+   "reports": []
+  },
+  "benchmark-provenance-copy": {
+   "candidate_revision": "cd5335232b7ea3a1038acdeaec59e856618c4488",
+   "command": "python -m unittest discover -s scripts -p test_benchmark_early.py -k BenchmarkTests.test_provenance_rejects_changed_source_files -v",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "tests": null,
+   "log": {
+    "retained_path": "target/issue-403/runs/benchmark-provenance-copy.log",
+    "sha256": "d8228fdb45c617e8eaf39e829272e7a589bc21f2862c720d737f5644b86476a9",
+    "bytes": 232
+   },
+   "output_tail": [
+    "test_provenance_rejects_changed_source_files (test_benchmark_early.BenchmarkTests.test_provenance_rejects_changed_source_files) ... ok",
+    "Ran 1 test in 0.043s",
+    "OK"
    ],
    "reports": []
   }

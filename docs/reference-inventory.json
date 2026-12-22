@@ -259,6 +259,17 @@
    "comparison": "Factor matrix under the unchanged #184 rule, recomputed from the raw observations (v_remap_312/attribute.py verify); attribution only, no parity claim."
   },
   {
+   "id": "M1-JSON-422",
+   "title": "M1 comparison against FLEXPART 11.2 with JSON samples rounded through binary64 (#422)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-json-rounding-422-v1/"
+   ],
+   "sha256": "3dc1feb72cec0513aae57a045552fe9cea4cca42a431d8636513ed79f9666fa5",
+   "comparison": "The unchanged #325 comparisons and policies; no trajectory acceptance threshold (#292)."
+  },
+  {
    "id": "MET-INTERP-071",
    "title": "FLEXPART 11.2 direct interpolation and vertical-column routine oracle (contract-v2)",
    "kind": "direct_routine_oracle",

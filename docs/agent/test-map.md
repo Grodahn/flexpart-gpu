@@ -258,6 +258,7 @@ Choose the artifact contract being changed.
 - FLEXPART 11.2 M1 reference (#320): `python -m unittest discover -s scripts/corpus -p test_m1_reference_11_2.py` (handoff admission, support re-derivation from the 11.2 trace, preflight semantics and the wrong-reference, missing member/level/stencil and mixed-artifact controls). `python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_ROOT"` also rehashes the data-root outputs.
 - M1 11.2 rebaseline (#325): `python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py` (libtest pass counting, harness-lock identity against #320, same-point and X exceedance/foreign-original/software-adapter controls, tampered-fixture rejection) and `python scripts/corpus/rebaseline_m1_11_2.py verify`. Hardware refresh: `stage`, `execute` (real adapter, clean checkout) and `compare` with `FLEXPART_DATA_ROOT`.
 - Focused wrapper: `python scripts/test_agent_validation.py`; retained 11.2 original and paired binding (#379): `python scripts/corpus/test_retained_original.py`.
+- Corpus launcher: `bash scripts/test_run_corpus_shell.sh`; [one `corpus-run` process per case](../corpus-run-context-409.md#supported-process-layout) (#409).
 - Input equivalence: `python scripts/corpus/test_audit_corpus_inputs.py`.
 - Shared provenance: `python scripts/provenance/test_run_provenance.py`.
 - Evaluation report and deterministic invariants (#54): `python scripts/evaluate/test_evaluate.py` and `python scripts/evaluate/test_invariants.py` (positive, adversarial, contract-mutation and CLI exit-code cases).

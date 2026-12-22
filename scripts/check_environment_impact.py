@@ -129,6 +129,61 @@ def check_probes(root, receipts):
     require(ea["param_id_mapping"] == {"228004": 167} and len(ea["analyses"]) == 8, "EA reader evidence is incomplete")
 
 
+def check_corpus_admission(root, receipts):
+    """The #413 receipt covers the finite official-runner experiment, not #335 again."""
+    report = receipts["admission-413"]
+    path = root / "docs/corpus-stochastic-environment-admission-11.2-v1.json"
+    admission = read(path)
+    instrument = receipts["probes"]["corpus"]["instrument"]
+    require(report["schema"] == "flexpart-gpu.corpus-environment-413.v1"
+            and report["environment"] == admission["environment"] == ENVIRONMENT
+            and report["admission_sha256"] == digest(path)
+            and report["reference_report_sha256"] == digest(root / "fixtures/corpus/proofs/corpus-stochastic-11.2-v1/report.json")
+            and admission["patch_sha256"] == instrument["patch_sha256"]
+            and admission["contract_sha256"] == instrument["contract_sha256"]
+            and admission["instrument_executable_sha256"] == instrument["oracle_executable_sha256"]
+            and admission["pristine_executable_sha256"] == instrument["pristine_executable_sha256"]
+            and admission["pristine_build_sha256"] == digest(root / "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json")
+            and admission["environment_manifest_sha256"] == digest(root / f"reference/environments/{ENVIRONMENT}.json"),
+            "stale or foreign #413 admission")
+    wind = "WIND-UNI-002-FP112"
+    expected = {(f"{case}-FP112", "default", None, "default") for case in STOCHASTIC_CASES}
+    expected |= {(wind, "identity", str(seed), str(seed)) for seed in range(1, 11)}
+    expected |= {(wind, "identity", "3", f"3-rep{repeat}") for repeat in range(2, 6)}
+    expected |= {(f"{case}-FP112", "identity", "1", "1") for case in STOCHASTIC_CASES if case != "WIND-UNI-002"}
+    expected.add(("ADV-ANA-001-FP112", None, None, "pristine"))
+    runs, rejections = report["runs"], report["rejections"]
+    require(len(runs) == 28 and {(r["case"], r["mode"], r["seed"], r["label"]) for r in runs} == expected,
+            "incomplete #413 successful executions")
+    require(len(rejections) == 5 and {r["seed"] for r in rejections} == {"", "0x1", "-1", "1.5", "81"}
+            and all(r["case"] == wind and r["mode"] == "reject" and r["exit_code"] == 1 for r in rejections),
+            "incomplete #413 rejection controls")
+    require(len({r["directory"] for r in runs + rejections}) == 33
+            and len({r["run_id"] for r in runs}) == 28
+            and len({r["receipt_sha256"] for r in runs + rejections}) == 33,
+            "reused #413 execution evidence")
+    instrument_builds = {r["instrument_build_sha256"] for r in runs + rejections if r["mode"]}
+    require(len(instrument_builds) == 1 and None not in instrument_builds, "mixed #413 instrument builds")
+    for run in runs:
+        case = run["case"].removesuffix("-FP112")
+        if run["mode"]:
+            label = run["seed"] or "default"
+            hashes = receipts["stochastic-335"]["cases"][case]["runs"][label]["raw_sha256"]
+        else:
+            folder = root / "fixtures/corpus/proofs/corpus-11.2-v1/ADV-ANA-001-FP112/raw"
+            hashes = {path.name: digest(path) for path in folder.iterdir()}
+            require(run["instrument_build_sha256"] is None, "#413 pristine run used an instrument")
+        require(run["native_set_sha256"] == set_digest(native(hashes)), f"#413 native output differs: {case}")
+        names = {name for name in hashes if name.endswith(".nc")}
+        require(names == set(run["netcdf"]) == set(run["netcdf_sha256"]), f"#413 NetCDF inventory differs: {case}")
+        for name, result in run["netcdf"].items():
+            allowed = KNOWN_NETCDF_VALUES if name.startswith("partoutput_") else set()
+            require(result["variables"] > 0 and set(result["changed_values"]) <= allowed
+                    and all(v["max_float32_steps"] <= 1 for v in result["changed_values"].values())
+                    and set(result["changed_attributes"]) <= set(KNOWN_NETCDF_ATTRIBUTES),
+                    f"undecided #413 NetCDF change: {name}")
+
+
 def resolve(receipts, reference):
     """Look up ``receipt:/json/pointer``, or a flex_extract route by its id."""
     name, _, target = reference.partition(":")
@@ -243,6 +298,7 @@ def check_matrix(root, matrix):
     receipts = check_receipts(root, matrix)
     check_identities(root, receipts)
     check_probes(root, receipts)
+    check_corpus_admission(root, receipts)
     decisions = {entry["family"]: entry["decision"] for entry in matrix["families"]}
     rows = ledger_rows(root)
     for entry in matrix["families"]:

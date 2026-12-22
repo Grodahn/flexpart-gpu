@@ -55,6 +55,10 @@
     "m1-handoff-320": {
       "path": "fixtures/etex/m1-reference-11.2-v1/handoff.json",
       "sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289"
+    },
+    "admission-413": {
+      "path": "fixtures/corpus/proofs/corpus-environment-413-v1/report.json",
+      "sha256": "3f4fd1227418650d0eb3a821d068c7d869549d9437493a3ac4f99bbb1560971f"
     }
   },
   "dependency_profiles": {
@@ -1145,17 +1149,18 @@
     {
       "family": "STOCH-IDENTITY-050-V2",
       "inventory_classification": "REGENERATED",
-      "decision": "REQUIRES_CONTRACT",
+      "decision": "VERIFIED_UNCHANGED",
       "dependencies": "seed-instrument",
-      "basis": "The contract, patch and seed mapping hold unchanged and 105 of 105 realizations are bit-identical, but the instrument has a new executable identity that the official runner does not admit.",
+      "basis": "The unchanged #323 contract, patch, seed mapping and 105 #360 realizations hold. #413 admits the modern executable and its pristine parent with 28 official run receipts and five rejection controls.",
       "evidence": [
         "probes:/corpus/instrument",
-        "probes:/corpus/rejected_seed_values"
+        "probes:/corpus/rejected_seed_values",
+        "admission-413:/runs",
+        "admission-413:/rejections"
       ],
       "via": [],
       "recipe": "corpus",
-      "owner_issue": 413,
-      "follow_up": 413,
+      "owner_issue": 361,
       "successor_paths": [
         "reference/oracle-stochastic-identity-11.2-v1.json",
         "reference/flexpart-11.2-seedable.patch"
@@ -1180,15 +1185,15 @@
       "inventory_classification": "REGENERATED",
       "decision": "VERIFIED_UNCHANGED",
       "dependencies": "seed-instrument",
-      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step. The pristine run also has an official #53 receipt.",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step. The pristine run also has an official #53 receipt. #413 verifies official runner admission for the registered successors.",
       "evidence": [
         "probes:/corpus/stochastic/WIND-UNI-002",
-        "probes:/runner/WIND-UNI-002"
+        "probes:/runner/WIND-UNI-002",
+        "admission-413:/runs"
       ],
       "via": [],
       "recipe": "corpus",
       "owner_issue": 361,
-      "follow_up": 413,
       "successor_paths": [
         "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/"
       ],
@@ -1214,15 +1219,15 @@
       "inventory_classification": "REGENERATED",
       "decision": "VERIFIED_UNCHANGED",
       "dependencies": "full-executable",
-      "basis": "Native output is byte-identical; in NetCDF only lon_av and lat_av change, by one float32 step. The official receipt is for ADV-ANA-001, because the runner rejects the equal -FP112 case for an environment.",
+      "basis": "Native output is byte-identical; in NetCDF only lon_av and lat_av change, by one float32 step. #413 verifies the registered ADV-ANA-001-FP112 case through the official runner and #53 receipt.",
       "evidence": [
         "probes:/corpus/deterministic/pristine",
-        "probes:/runner/ADV-ANA-001"
+        "probes:/runner/ADV-ANA-001",
+        "admission-413:/runs"
       ],
       "via": [],
       "recipe": "runner",
       "owner_issue": 361,
-      "follow_up": 413,
       "successor_paths": [
         "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
         "fixtures/corpus/proofs/corpus-11.2-v1/"
@@ -1271,17 +1276,17 @@
       "inventory_classification": "REGENERATED",
       "decision": "VERIFIED_UNCHANGED",
       "dependencies": "seed-instrument",
-      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step.",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step. #413 verifies official runner admission for the registered successors.",
       "evidence": [
         "probes:/corpus/stochastic/WIND-UNI-002",
         "probes:/corpus/stochastic/WIND-SHEAR-003",
         "probes:/runner/WIND-UNI-002",
-        "probes:/runner/WIND-SHEAR-003"
+        "probes:/runner/WIND-SHEAR-003",
+        "admission-413:/runs"
       ],
       "via": [],
       "recipe": "corpus",
       "owner_issue": 361,
-      "follow_up": 413,
       "successor_paths": [
         "fixtures/corpus/cases/WIND-UNI-002-FP112.json",
         "fixtures/corpus/cases/WIND-SHEAR-003-FP112.json",
@@ -1327,19 +1332,19 @@
       "inventory_classification": "REGENERATED",
       "decision": "VERIFIED_UNCHANGED",
       "dependencies": "seed-instrument",
-      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step.",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step. #413 verifies official runner admission for the registered successors.",
       "evidence": [
         "probes:/corpus/stochastic/PBL-STABLE-004",
         "probes:/corpus/stochastic/PBL-NEUTRAL-005",
         "probes:/corpus/stochastic/PBL-UNSTABLE-006",
         "probes:/runner/PBL-STABLE-004",
         "probes:/runner/PBL-NEUTRAL-005",
-        "probes:/runner/PBL-UNSTABLE-006"
+        "probes:/runner/PBL-UNSTABLE-006",
+        "admission-413:/runs"
       ],
       "via": [],
       "recipe": "corpus",
       "owner_issue": 361,
-      "follow_up": 413,
       "successor_paths": [
         "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
         "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
@@ -1365,17 +1370,17 @@
       "inventory_classification": "REGENERATED",
       "decision": "VERIFIED_UNCHANGED",
       "dependencies": "seed-instrument",
-      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step.",
+      "basis": "Native output is bit-identical for the pristine run, the seedable default, identities 1-10 and the repeats. In NetCDF only lon_av and lat_av change, by one float32 step. #413 verifies official runner admission for the registered successors.",
       "evidence": [
         "probes:/corpus/stochastic/DRY-007",
         "probes:/corpus/stochastic/WET-008",
         "probes:/runner/DRY-007",
-        "probes:/runner/WET-008"
+        "probes:/runner/WET-008",
+        "admission-413:/runs"
       ],
       "via": [],
       "recipe": "corpus",
       "owner_issue": 361,
-      "follow_up": 413,
       "successor_paths": [
         "fixtures/corpus/cases/DRY-007-FP112.json",
         "fixtures/corpus/cases/WET-008-FP112.json",
@@ -2313,25 +2318,6 @@
   ],
   "follow_ups": [
     {
-      "issue": 413,
-      "blocks": [
-        361
-      ],
-      "paths": [
-        "scripts/run-corpus.sh",
-        "scripts/write_oracle_run_manifest.py",
-        "fixtures/corpus/proofs/"
-      ],
-      "families": [
-        "STOCH-IDENTITY-050-V2",
-        "CORPUS-REPEAT-009-V2",
-        "CORPUS-ADV-001-V2",
-        "CORPUS-WIND-002-003-V2",
-        "CORPUS-PBL-004-006-V2",
-        "CORPUS-DEPO-007-008-V2"
-      ]
-    },
-    {
       "issue": 414,
       "blocks": [
         361,
@@ -2370,8 +2356,8 @@
       "BLOCKED": 2,
       "INDEPENDENT_UNCHANGED": 17,
       "REGENERATE": 1,
-      "REQUIRES_CONTRACT": 2,
-      "VERIFIED_UNCHANGED": 44
+      "REQUIRES_CONTRACT": 1,
+      "VERIFIED_UNCHANGED": 45
     }
   }
 }

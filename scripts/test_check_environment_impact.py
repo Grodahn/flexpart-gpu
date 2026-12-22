@@ -85,8 +85,8 @@ class EnvironmentImpactTests(unittest.TestCase):
         self.rejects("no original", self.family, "CORPUS-ETEX-MINI-013")
         self.entry("CORPUS-ADV-001-V2")["decision"] = "INDEPENDENT_UNCHANGED"
         self.rejects("not independent", self.family, "CORPUS-ADV-001-V2")
-        self.entry("STOCH-IDENTITY-050-V2")["owner_issue"] = 361
-        self.rejects("no own issue", self.family, "STOCH-IDENTITY-050-V2")
+        self.entry("CORPUS-ETEX-MINI-013").update(decision="REQUIRES_CONTRACT", owner_issue=361, evidence=[])
+        self.rejects("no own issue", self.family, "CORPUS-ETEX-MINI-013")
 
     def test_changed_receipt_is_rejected(self):
         self.matrix["receipts"]["probes"]["sha256"] = "0" * 64
@@ -129,11 +129,22 @@ class EnvironmentImpactTests(unittest.TestCase):
         self.rejects("undecided NetCDF change", self.check_probes)
 
     def test_follow_ups_are_linked_and_do_not_share_a_path(self):
-        self.matrix["follow_ups"][1]["paths"].append("scripts/run-corpus.sh")
+        self.matrix["follow_ups"][1]["paths"].append(self.matrix["follow_ups"][0]["paths"][0])
         self.rejects("share a path", impact.check_follow_ups, self.matrix)
         self.matrix = copy.deepcopy(self.committed)
-        self.matrix["follow_ups"][0]["families"].pop()
+        self.matrix["follow_ups"][0]["families"].append("STOCH-IDENTITY-050-V2")
         self.rejects("follow-up families differ", impact.check_follow_ups, self.matrix)
+
+    def test_official_admission_receipt_rejects_missing_or_changed_runs(self):
+        receipts = copy.deepcopy(self.receipts)
+        receipts["admission-413"]["runs"].pop()
+        self.rejects("incomplete #413", impact.check_corpus_admission, ROOT, receipts)
+        receipts = copy.deepcopy(self.receipts)
+        receipts["admission-413"]["runs"][0]["native_set_sha256"] = "0" * 64
+        self.rejects("native output differs", impact.check_corpus_admission, ROOT, receipts)
+        receipts = copy.deepcopy(self.receipts)
+        receipts["admission-413"]["rejections"][0]["exit_code"] = 0
+        self.rejects("rejection controls", impact.check_corpus_admission, ROOT, receipts)
 
     def test_claims_beyond_the_probe_are_rejected(self):
         self.matrix["scientific_statement"]["default_reference_changed"] = True

@@ -952,8 +952,8 @@ step_oracle_selected() {
   local environment=""
   local -a environment_arguments=()
   if [ "${1:-}" = "--environment" ]; then
-    if [ "$#" -ne 2 ] || [ -z "$2" ]; then
-      log_error "--environment requires one ID and accepts no seedable mode"
+    if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+      log_error "--environment requires one ID"
       return 2
     fi
     environment="$2"

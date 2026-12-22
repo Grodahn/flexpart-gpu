@@ -10,9 +10,9 @@ unchanged. No fixture has to be regenerated before the cutover.
 
 | Decision | Families | Meaning here |
 | --- | ---: | --- |
-| `VERIFIED_UNCHANGED` | 44 | Reproduced in the modern images, or derived only from such families |
+| `VERIFIED_UNCHANGED` | 45 | Reproduced in the modern images, or derived only from such families |
 | `INDEPENDENT_UNCHANGED` | 17 | Provider, analytical or observation evidence |
-| `REQUIRES_CONTRACT` | 2 | `STOCH-IDENTITY-050-V2` (#413), `CORPUS-ETEX-MINI-013` (#392, then #362 and #363) |
+| `REQUIRES_CONTRACT` | 1 | `CORPUS-ETEX-MINI-013` (#392, then #362 and #363) |
 | `BLOCKED` | 2 | `MET-RRINT-212` (#212), `CORPUS-RESTART-010` (#364) |
 | `REGENERATE` | 1 | `BENCH-EARLY-V2-FP112`: wall times only (#199), not needed for the cutover |
 
@@ -53,11 +53,12 @@ unchanged, and the candidate side does not use the reference environment. The
 verdicts of #325 stay valid. No GPU run and no new pairing is needed.
 
 **Seed instrument (#323).** Patch, contract and seed mapping hold. The patch
-changes the same three build products. Only the executable identity is new, and
-the runner refuses it. [#413](https://github.com/Grodahn/flexpart-gpu/issues/413)
-needs 28 official runs and 5 rejections instead of a repeated 112-run campaign.
-It also fixes a second gap: with an environment selected, the runner rejects
-every registered `-FP112` case, because the case names the base manifest.
+changes the same three build products. [#413](https://github.com/Grodahn/flexpart-gpu/issues/413)
+explicitly admits the modern executable and its pristine parent. The runner
+binds each registered `-FP112` case to the inherited base manifest and records
+the actual environment in its #53 receipt. The [#413 receipt](../../fixtures/corpus/proofs/corpus-environment-413-v1/report.json)
+covers 28 official runs and five rejections, with the same native equality and
+recorded NetCDF differences as #360.
 
 **EA GRIB2 output (#359).** The pristine 11.2 reader accepts it. `paramId` 228004
 (`mean2t`) is mapped to 167 and stored as 2 m temperature. For all eight
@@ -76,11 +77,10 @@ definitions, and no probe here leaves a residual effect to isolate.
 
 ## Remaining work
 
-The three follow-ups touch disjoint files and can run in parallel.
+The remaining follow-ups touch disjoint files and can run in parallel.
 
 | Issue | Claim | Needed before | Main files |
 | --- | --- | --- | --- |
-| [#413](https://github.com/Grodahn/flexpart-gpu/issues/413) | Admit the seed instrument and the `-FP112` cases | #361 | `run-corpus.sh`, `write_oracle_run_manifest.py` |
 | [#414](https://github.com/Grodahn/flexpart-gpu/issues/414) | Modern images and 11.2 original in CI | #361, #327 | one new workflow |
 | [#415](https://github.com/Grodahn/flexpart-gpu/issues/415) | M1 and MET-C recipes run without a Jammy image | archiving Jammy | the two recipes, observer image |
 
@@ -90,14 +90,14 @@ regeneration issue is justified by the evidence.
 ## Handoff to #361
 
 1. **Successor coverage.** Read `families` in the [matrix](matrix.json). For the
-   44 unchanged families the committed files in `successor_paths` stay the
+   45 unchanged families the committed files in `successor_paths` stay the
    reference, and the `evidence` pointer is their modern receipt. For the 17 independent families
    `basis` is the justification.
 2. **Regression handoff.** No #326 row changes. No original byte that a
    candidate comparison consumes has changed, so no comparison is repeated.
    `ledger_package` and `consumers` link each family to the closed #326 ledger.
-3. **Before approval.** Merge #413, then set `STOCH-IDENTITY-050-V2` to
-   `VERIFIED_UNCHANGED` and drop its follow-up links. Merge #414.
+3. **Before approval.** The #413 admission is recorded in the matrix and
+   `STOCH-IDENTITY-050-V2` is `VERIFIED_UNCHANGED`. Merge #414.
 4. **GRIB2 classes for #346 and #32.** Accept only flex_extract 7.1.2 GRIB2
    written and read with ecCodes 2.34.1. Reject every other pair, as decided in
    the [#357 matrix](../../fixtures/accumulation/grib2-compatibility-matrix-v1.json).
@@ -110,8 +110,8 @@ regeneration issue is justified by the evidence.
 ## Limits
 
 - Original and producer evidence only. No GPU run and no parity or M1 verdict.
-- The probe ran the seed instrument in an isolated cache. That run shows equality
-  but does not admit the instrument.
+- The #360 probe ran the seed instrument in an isolated cache. The separate
+  #413 official execution receipt supplies the admission evidence.
 - Logs, compiler identities, build products and timings differ as expected and
   are not compared.
 - The M1 observer image takes GDB 12.1 from the Jammy observer and runs it on
@@ -183,12 +183,12 @@ python scripts/probe_environment_impact.py receipt --output "$FLEXPART_DATA_ROOT
 | `IFS-OPEN-238` | INDEPENDENT_UNCHANGED | dependency only | #361 | 2 |
 | `MET-SYNTH-ANALYTICAL` | INDEPENDENT_UNCHANGED | dependency only | #361 | 33 |
 | `PHYS-LEDGER-ANALYTICAL` | INDEPENDENT_UNCHANGED | dependency only | #361 | 2 |
-| `STOCH-IDENTITY-050-V2` | REQUIRES_CONTRACT | `probes:/corpus/instrument`<br>`probes:/corpus/rejected_seed_values` | #413 | 11 |
-| `CORPUS-REPEAT-009-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/WIND-UNI-002`<br>`probes:/runner/WIND-UNI-002` | #361, admission #413 | 13 |
-| `CORPUS-ADV-001-V2` | VERIFIED_UNCHANGED | `probes:/corpus/deterministic/pristine`<br>`probes:/runner/ADV-ANA-001` | #361, admission #413 | 35 |
-| `CORPUS-WIND-002-003-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/WIND-UNI-002`<br>`probes:/corpus/stochastic/WIND-SHEAR-003`<br>`probes:/runner/WIND-UNI-002`<br>`probes:/runner/WIND-SHEAR-003` | #361, admission #413 | 30 |
-| `CORPUS-PBL-004-006-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/PBL-STABLE-004`<br>`probes:/corpus/stochastic/PBL-NEUTRAL-005`<br>`probes:/corpus/stochastic/PBL-UNSTABLE-006`<br>`probes:/runner/PBL-STABLE-004`<br>`probes:/runner/PBL-NEUTRAL-005`<br>`probes:/runner/PBL-UNSTABLE-006` | #361, admission #413 | 8 |
-| `CORPUS-DEPO-007-008-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/DRY-007`<br>`probes:/corpus/stochastic/WET-008`<br>`probes:/runner/DRY-007`<br>`probes:/runner/WET-008` | #361, admission #413 | 13 |
+| `STOCH-IDENTITY-050-V2` | VERIFIED_UNCHANGED | `probes:/corpus/instrument`<br>`probes:/corpus/rejected_seed_values`<br>`admission-413:/runs`<br>`admission-413:/rejections` | #361 | 11 |
+| `CORPUS-REPEAT-009-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/WIND-UNI-002`<br>`probes:/runner/WIND-UNI-002`<br>`admission-413:/runs` | #361 | 13 |
+| `CORPUS-ADV-001-V2` | VERIFIED_UNCHANGED | `probes:/corpus/deterministic/pristine`<br>`probes:/runner/ADV-ANA-001`<br>`admission-413:/runs` | #361 | 35 |
+| `CORPUS-WIND-002-003-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/WIND-UNI-002`<br>`probes:/corpus/stochastic/WIND-SHEAR-003`<br>`probes:/runner/WIND-UNI-002`<br>`probes:/runner/WIND-SHEAR-003`<br>`admission-413:/runs` | #361 | 30 |
+| `CORPUS-PBL-004-006-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/PBL-STABLE-004`<br>`probes:/corpus/stochastic/PBL-NEUTRAL-005`<br>`probes:/corpus/stochastic/PBL-UNSTABLE-006`<br>`probes:/runner/PBL-STABLE-004`<br>`probes:/runner/PBL-NEUTRAL-005`<br>`probes:/runner/PBL-UNSTABLE-006`<br>`admission-413:/runs` | #361 | 8 |
+| `CORPUS-DEPO-007-008-V2` | VERIFIED_UNCHANGED | `probes:/corpus/stochastic/DRY-007`<br>`probes:/corpus/stochastic/WET-008`<br>`probes:/runner/DRY-007`<br>`probes:/runner/WET-008`<br>`admission-413:/runs` | #361 | 13 |
 | `CORPUS-RESTART-010` | BLOCKED | dependency only | #364 | 5 |
 | `CORPUS-MASS-PROOF-V2` | VERIFIED_UNCHANGED | `probes:/corpus/deterministic/mass-corrected`<br>`probes:/corpus/deterministic/mass-legacy` | #361 | 2 |
 | `CORPUS-SPECIES-V2` | VERIFIED_UNCHANGED | `build-358:/identity/source`<br>`probes:/corpus/deterministic/pristine` | #361 | 3 |

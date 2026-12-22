@@ -89,6 +89,9 @@ else:
     dz = (R_air/g) * ln(p_old/p) * Tv
 ```
 
+Both `ln` return the words of the pinned `logf` on every platform
+([#424](research/m1-pinned-logf-424.md)).
+
 The level AGL height is the cumulative `dz`. Canonical orography is metres
 above mean sea level, so:
 

@@ -1,0 +1,39 @@
+{
+ "schema": "flexpart-gpu.pinned-logf.v1",
+ "issue": 424,
+ "environment": "resolute-eccodes-2.34.1",
+ "image": {
+  "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+  "config_id": "sha256:f8728bfb3e2c19c15f0ce34307f477eccfe1d61e81be89523d624a73a4d18634",
+  "image_id": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2"
+ },
+ "library": {
+  "glibc": "2.43",
+  "libm_sha256": "5b6e6e88a31ee02d3b4587bdfe7a116a4cb21b941b1b3af09d03ff59b2212cb0",
+  "compiler": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "variants": {
+   "default": "",
+   "without_fma": "glibc.cpu.hwcaps=-FMA,-FMA4,-AVX2"
+  }
+ },
+ "probe_sha256": "576ef081e135ba00ecc00071cdfe0a781771cda765c68da643dbf0fdc479a6be",
+ "observations_sha256": "b1b1e7c1e677ef76260cd13a83b67e8dc96c87467638615f38572941e49da639",
+ "lists": {
+  "m1-ratios.bin": {
+   "pairs": 9864,
+   "sha256": "5836ce79555bef015ac138342021ca8d11f8bf3cec4a75d3b141abf92fe8b132",
+   "output_sha256": "ef2a445fc23e65e6cb76cb4fd7efeeb57a6d4fb6a081e295c0287e69c28ea879"
+  },
+  "table-intervals.bin": {
+   "pairs": 565,
+   "sha256": "3a12affa0802f1a425b60598cd056e0ff37b3d7a807f7aecffc5108e3b8deafb",
+   "output_sha256": "3e1b18c6aedab10506a1f5241b314da93ae8783c62557a20d29de80d37204728"
+  }
+ },
+ "every_positive_normal_word": {
+  "first": 8388608,
+  "end": 2139095040,
+  "words": 2130706432,
+  "output_sha256": "b093c1b7afb04de7650fce5a06d0b539f62739447c81eedc1ef5c4e52db06420"
+ }
+}

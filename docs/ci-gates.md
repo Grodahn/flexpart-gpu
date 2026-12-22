@@ -54,7 +54,8 @@ settling-stop contract and the placement decision against the pinned source.
 native outputs of the shared data root and therefore run only locally.
 [`run_offline_tests.py`](../scripts/run_offline_tests.py) runs every offline Python
 suite; its table names the few suites that need device evidence or `numpy` and
-ecCodes.
+ecCodes. The [#313 replay](w-slope-attribution-313/test_attribute.py) needs `numpy` and
+therefore runs in `era5-etex-decoder.yml`.
 
 ## 2. Small deterministic CI gate
 

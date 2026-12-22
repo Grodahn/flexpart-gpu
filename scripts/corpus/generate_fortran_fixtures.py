@@ -38,7 +38,9 @@ import json
 import math
 import re
 import shutil
+import struct
 from datetime import datetime, timedelta
+from fractions import Fraction
 from pathlib import Path
 
 from validation_case_schema import ValidationCaseSchemaError, validate_case_document
@@ -386,6 +388,24 @@ def release_lonlat(case_id: str, case: dict) -> tuple:
     raise SystemExit(f"{case_id}: unknown release.geometry.kind {kind!r}")
 
 
+def _as_binary32(value: float) -> float:
+    """Round to the precision in which the Rust manifest holds point coordinates."""
+    return struct.unpack("<f", struct.pack("<f", value))[0]
+
+
+def _exclusive_upper_bound_deg(origin_deg: float, spacing_deg: float, point_count: int) -> float:
+    """Return the exclusive upper runtime grid boundary [degrees].
+
+    The authored decimals are combined exactly and rounded once. Rounding is
+    monotone, so a coordinate on the boundary never compares below it, while
+    the next smaller representable coordinate always does. The quotient
+    ``(lon - origin) / spacing`` has neither property (#391).
+    """
+    origin = Fraction(repr(origin_deg))
+    spacing = Fraction(repr(spacing_deg))
+    return float(origin + (point_count - 1) * spacing)
+
+
 def _validate_release_contract(case_id: str, case: dict, domain: dict) -> dict:
     release = _required_release(case_id, case)
     count = _required_particle_count(case_id, release)
@@ -433,21 +453,20 @@ def _validate_release_contract(case_id: str, case: dict, domain: dict) -> dict:
         lat_min = float(domain["ylat0_deg"])
         dx = float(domain["dx_deg"])
         dy = float(domain["dy_deg"])
-        max_grid_x_exclusive = int(domain["nx"]) - 1
-        max_grid_y_exclusive = int(domain["ny"]) - 1
-        lon_max_exclusive = lon_min + max_grid_x_exclusive * dx
-        lat_max_exclusive = lat_min + max_grid_y_exclusive * dy
+        lon_max_exclusive = _exclusive_upper_bound_deg(lon_min, dx, int(domain["nx"]))
+        lat_max_exclusive = _exclusive_upper_bound_deg(lat_min, dy, int(domain["ny"]))
+        # The Rust manifest stores point coordinates in binary32 and box
+        # coordinates in binary64; compare each kind in its own precision.
+        stored = _as_binary32 if release["geometry"]["kind"] == "point" else float
         height_min, height_max = height_values[0], height_values[-1]
         eps = 1e-6
         for label, lon, lat, z in (("min", lon1, lat1, z1), ("max", lon2, lat2, z2)):
-            grid_x = (lon - lon_min) / dx
-            if grid_x < 0 or grid_x >= max_grid_x_exclusive:
+            if lon < lon_min or stored(lon) >= stored(lon_max_exclusive):
                 raise SystemExit(
                     f"{case_id}: release geometry {label} longitude {lon} outside runtime "
                     f"domain [{lon_min}, {lon_max_exclusive})"
                 )
-            grid_y = (lat - lat_min) / dy
-            if grid_y < 0 or grid_y >= max_grid_y_exclusive:
+            if lat < lat_min or stored(lat) >= stored(lat_max_exclusive):
                 raise SystemExit(
                     f"{case_id}: release geometry {label} latitude {lat} outside runtime "
                     f"domain [{lat_min}, {lat_max_exclusive})"

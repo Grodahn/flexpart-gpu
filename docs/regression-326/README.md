@@ -527,3 +527,10 @@ boundary is accepted for decimal spacings such as 0.1 degrees (#391). No
 checked-in case is affected. The repair also uncovered the undecided ETEX mini
 `MASS` value (340000 against 340 kg), owned by #392. This is test
 infrastructure evidence and makes no parity claim.
+
+The boundary defect is fixed by #391 and the suite has no expected failure
+left. Both case validators now compare a release with the exactly evaluated
+decimal boundary, rounded once to the precision of the coordinate, instead of
+a rounded cell quotient. The Rust validator had the same defect: it accepted
+12.6 as a box longitude on that grid. No fixture, reference or runtime grid
+boundary changed.

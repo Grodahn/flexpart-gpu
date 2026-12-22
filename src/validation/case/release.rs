@@ -166,6 +166,49 @@ pub struct ReleaseSpec {
 /// rounding of short decimal representations such as 0.001 kg).
 pub const MASS_CONSISTENCY_TOLERANCE_REL: f64 = 1e-6;
 
+/// Split a grid value into the decimal `coefficient * 10^exponent` that the
+/// case document declares, using the shortest decimal identifying the `f32`.
+fn declared_decimal(value: f32) -> Option<(i128, i32)> {
+    let text = format!("{value:e}");
+    let (mantissa, exponent) = text.split_once('e')?;
+    let fraction_digits = mantissa
+        .split_once('.')
+        .map_or(0, |(_, fraction)| fraction.len());
+    let coefficient = mantissa.replace('.', "").parse().ok()?;
+    let exponent = exponent.parse::<i32>().ok()? - i32::try_from(fraction_digits).ok()?;
+    Some((coefficient, exponent))
+}
+
+/// Exclusive upper runtime grid boundary [degrees] of one horizontal axis.
+///
+/// The declared decimals are combined exactly and rounded once. Rounding is
+/// monotone, so a coordinate on the boundary never compares below it, while
+/// the next smaller representable coordinate always does. The quotient
+/// `(lon - origin) / spacing` has neither property (#391).
+///
+/// Returns `None` when the exact sum exceeds the `i128` range, which needs an
+/// origin and spacing more than about 30 decimal orders of magnitude apart.
+fn exclusive_upper_bound_deg(origin_deg: f32, spacing_deg: f32, point_count: u32) -> Option<f64> {
+    let (origin, origin_exponent) = declared_decimal(origin_deg)?;
+    let (spacing, spacing_exponent) = declared_decimal(spacing_deg)?;
+    let exponent = origin_exponent.min(spacing_exponent);
+    let rescale = |coefficient: i128, from: i32| {
+        10_i128
+            .checked_pow(from.abs_diff(exponent))
+            .and_then(|factor| coefficient.checked_mul(factor))
+    };
+    let cell_count = i128::from(point_count.checked_sub(1)?);
+    let extent = rescale(spacing, spacing_exponent)?.checked_mul(cell_count)?;
+    let bound = rescale(origin, origin_exponent)?.checked_add(extent)?;
+    format!("{bound}e{exponent}").parse().ok()
+}
+
+/// Round a boundary to the `f32` precision in which point coordinates are held.
+#[allow(clippy::cast_possible_truncation)]
+fn as_point_precision(bound_deg: f64) -> f64 {
+    f64::from(bound_deg as f32)
+}
+
 impl ValidationCaseManifest {
     pub(super) fn parse_timestamp_seconds(
         value: &str,
@@ -456,19 +499,33 @@ impl ValidationCaseManifest {
         let domain = &self.domain;
         let lon_min = f64::from(domain.xlon0_deg);
         let lat_min = f64::from(domain.ylat0_deg);
-        let dx = f64::from(domain.dx_deg);
-        let dy = f64::from(domain.dy_deg);
-        let max_grid_x_exclusive = f64::from(domain.nx - 1);
-        let max_grid_y_exclusive = f64::from(domain.ny - 1);
-        let lon_max_exclusive = lon_min + max_grid_x_exclusive * dx;
-        let lat_max_exclusive = lat_min + max_grid_y_exclusive * dy;
+        let upper_bound = |field: &'static str, origin: f32, spacing: f32, point_count: u32| {
+            let bound =
+                exclusive_upper_bound_deg(origin, spacing, point_count).ok_or_else(|| {
+                    ValidationCaseError::AmbiguousField {
+                        field,
+                        message: format!(
+                        "grid boundary {origin} + {} * {spacing} has no exact decimal evaluation",
+                        point_count - 1
+                    ),
+                    }
+                })?;
+            // Compare each geometry kind in the precision its coordinates are held in.
+            Ok(match self.release.geometry {
+                SourceGeometry::Point { .. } => as_point_precision(bound),
+                SourceGeometry::Box { .. } => bound,
+            })
+        };
+        let lon_max_exclusive =
+            upper_bound("domain.dx_deg", domain.xlon0_deg, domain.dx_deg, domain.nx)?;
+        let lat_max_exclusive =
+            upper_bound("domain.dy_deg", domain.ylat0_deg, domain.dy_deg, domain.ny)?;
         let height_min = f64::from(*domain.wind_heights_m.first().unwrap_or(&0.0));
         let height_max = f64::from(*domain.wind_heights_m.last().unwrap_or(&0.0));
         let epsilon = 1e-6;
         let mut check_point =
             |name: &'static str, lon: f64, lat: f64, z: f64| -> Result<(), ValidationCaseError> {
-                let grid_x = (lon - lon_min) / dx;
-                if grid_x < 0.0 || grid_x >= max_grid_x_exclusive {
+                if lon < lon_min || lon >= lon_max_exclusive {
                     return Err(ValidationCaseError::AmbiguousField {
                         field: "release.geometry",
                         message: format!(
@@ -476,8 +533,7 @@ impl ValidationCaseManifest {
                     ),
                     });
                 }
-                let grid_y = (lat - lat_min) / dy;
-                if grid_y < 0.0 || grid_y >= max_grid_y_exclusive {
+                if lat < lat_min || lat >= lat_max_exclusive {
                     return Err(ValidationCaseError::AmbiguousField {
                         field: "release.geometry",
                         message: format!(
@@ -683,6 +739,143 @@ mod tests {
             .expect_err("runtime upper grid boundary is exclusive");
         assert!(
             err.to_string().contains("runtime domain"),
+            "unexpected: {err}"
+        );
+    }
+
+    /// Declared (origin, spacing, point count, exclusive upper boundary) decimals.
+    /// Keep in step with `UPPER_BOUNDARY_GRIDS` in
+    /// `scripts/corpus/test_generate_fortran_fixtures.py`: both validators must
+    /// decide the same inputs alike (#391).
+    const UPPER_BOUNDARY_GRIDS: &[(f64, f64, u32, f64)] = &[
+        (9.5, 0.1, 32, 12.6),
+        (8.5, 0.1, 32, 11.6),
+        (44.5, 0.1, 32, 47.6),
+        (6.0, 0.1, 64, 12.3),
+        (47.0, 0.1, 64, 53.3),
+        (-10.3, 0.1, 32, -7.2),
+        (-3.1, 0.1, 32, 0.0),
+        (7.35, 0.05, 21, 8.35),
+        (0.3, 0.3, 4, 1.2),
+        (-8.0, 0.25, 65, 8.0),
+        (9.5, 0.125, 32, 13.375),
+    ];
+
+    const AXES: [&str; 2] = ["lon", "lat"];
+
+    /// Parse a case document with a release at `coordinate` on one axis and at
+    /// the origin on the other. A box starts one tenth of the axis extent above
+    /// the origin and ends at `coordinate`.
+    fn parse_release_on_axis(
+        axis: &str,
+        kind: &str,
+        (origin, spacing, count, boundary): (f64, f64, u32, f64),
+        coordinate: f64,
+    ) -> Result<ValidationCaseManifest, ValidationCaseError> {
+        let mut raw = minimal_manifest_json();
+        for (field, value) in [
+            ("xlon0_deg", 9.5),
+            ("ylat0_deg", 8.5),
+            ("dx_deg", 0.1),
+            ("dy_deg", 0.1),
+        ] {
+            raw["domain"][field] = serde_json::json!(value);
+        }
+        let (origin_field, spacing_field, count_field) = match axis {
+            "lon" => ("xlon0_deg", "dx_deg", "nx"),
+            _ => ("ylat0_deg", "dy_deg", "ny"),
+        };
+        raw["domain"][origin_field] = serde_json::json!(origin);
+        raw["domain"][spacing_field] = serde_json::json!(spacing);
+        raw["domain"][count_field] = serde_json::json!(count);
+        let mut geometry = if kind == "point" {
+            serde_json::json!({"kind": "point", "lon_deg": 10.0, "lat_deg": 10.0, "z_m": 50.0})
+        } else {
+            serde_json::json!({
+                "kind": "box",
+                "lon_min_deg": 10.0, "lon_max_deg": 10.0,
+                "lat_min_deg": 10.0, "lat_max_deg": 10.0,
+                "z_min_m": 50.0, "z_max_m": 50.0,
+            })
+        };
+        if kind == "point" {
+            geometry[format!("{axis}_deg")] = serde_json::json!(coordinate);
+        } else {
+            geometry[format!("{axis}_min_deg")] =
+                serde_json::json!(origin + 0.1 * (boundary - origin));
+            geometry[format!("{axis}_max_deg")] = serde_json::json!(coordinate);
+        }
+        raw["release"]["geometry"] = geometry;
+        parse_json_value(&raw)
+    }
+
+    fn assert_outside_runtime_domain(
+        result: Result<ValidationCaseManifest, ValidationCaseError>,
+        context: &str,
+    ) {
+        let err = result.expect_err(context);
+        assert!(
+            err.to_string().contains("outside runtime domain"),
+            "{context}: unexpected {err}"
+        );
+    }
+
+    #[test]
+    fn decimal_upper_grid_boundary_is_exclusive_for_points_and_boxes() {
+        for &grid in UPPER_BOUNDARY_GRIDS {
+            let boundary = grid.3;
+            for axis in AXES {
+                for kind in ["point", "box"] {
+                    for coordinate in [boundary, boundary.next_up()] {
+                        assert_outside_runtime_domain(
+                            parse_release_on_axis(axis, kind, grid, coordinate),
+                            &format!("{kind} {axis} {coordinate} on {grid:?}"),
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    #[allow(clippy::cast_possible_truncation)]
+    fn largest_representable_interior_neighbour_is_accepted() {
+        for &grid in UPPER_BOUNDARY_GRIDS {
+            let boundary = grid.3;
+            for axis in AXES {
+                for (kind, below) in [
+                    ("point", f64::from((boundary as f32).next_down())),
+                    ("box", boundary.next_down()),
+                ] {
+                    assert!(below < boundary);
+                    parse_release_on_axis(axis, kind, grid, below)
+                        .unwrap_or_else(|err| panic!("{kind} {axis} {below} on {grid:?}: {err}"));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn point_stored_on_the_boundary_is_rejected() {
+        let grid = (9.5, 0.1, 32, 12.6);
+        let coordinate = 12.6_f64.next_down();
+        for axis in AXES {
+            assert_outside_runtime_domain(
+                parse_release_on_axis(axis, "point", grid, coordinate),
+                "binary32 cannot tell the value from the boundary",
+            );
+        }
+    }
+
+    #[test]
+    fn upper_bound_without_exact_evaluation_is_rejected() {
+        let mut manifest = make_minimal_manifest();
+        manifest.domain.dx_deg = f32::MIN_POSITIVE;
+        let err = manifest
+            .validate()
+            .expect_err("unrepresentable exact sum must fail closed");
+        assert!(
+            err.to_string().contains("no exact decimal evaluation"),
             "unexpected: {err}"
         );
     }

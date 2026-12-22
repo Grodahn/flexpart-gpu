@@ -14,6 +14,9 @@ SOFTWARE_WGPU = "needs fresh device evidence; software-wgpu.yml runs it"
 GATE = "needs fresh device evidence; validation-gate.yml runs it"
 LOCAL = "needs numpy or ecCodes; run it locally with the owning tool"
 ELSEWHERE = {
+    "scripts/provider/test_icon_eu_interface_pressure_242.py":
+        "compares exact floats with evidence made on Windows, where libm rounds differently; run it there",
+    "scripts/test_check_corpus_stochastic_11_2.py": "needs the raw outputs in FLEXPART_DATA_ROOT; run it locally",
     "scripts/interpolation/test_check_shared_height_gpu.py": SOFTWARE_WGPU,
     "scripts/interpolation/test_check_shared_height_query.py": SOFTWARE_WGPU,
     "scripts/interpolation/test_check_shared_height_vector.py": SOFTWARE_WGPU,

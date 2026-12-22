@@ -11,6 +11,16 @@ envelope under the unchanged conditional comparison. No tolerance is added and
 no production calculation changes; trajectory acceptance stays with #292. See
 [the #375 note](research/transport-precision-11.2-375.md).
 
+## GRIB2 producer and reader compatibility (#357)
+
+The unmodified 11.2 reader stores LSP, CP, SD and TCC of flex_extract 7.1.2
+GRIB2 output correctly only when both the conversion and the reader use
+ecCodes 2.34.1. That exact pair is admitted for the opt-in
+`resolute-eccodes-2.34.1` reference. The #346 `REJECT` stays in force and also
+holds for the 2.34.1 reader, because the factor 1000 is in the file. No
+conversion, tolerance or production calculation changes; see
+[the #357 note](research/grib2-compatibility-matrix-357.md).
+
 ## FLEXPART 11.2 GRIB2 CP admission (#346)
 
 The maintainer decided `REJECT` for flex_extract 7.1.2 GRIB2 output converted

@@ -1,0 +1,333 @@
+{
+  "admission_rule": "ACCEPT holds only for the exact producer and reader identity listed. A missing, unknown or mixed identity is rejected. No conversion makes a rejected combination admissible.",
+  "attribution": {
+    "needs_356": false,
+    "residual_compiler_or_toolchain_effect": false,
+    "results": {
+      "producer": {
+        "eccodes_2.24.2_with_2.34.1_paramid_def": {
+          "exit_status": {
+            "issue-211": 1,
+            "sd-tcc-control": 1
+          }
+        },
+        "eccodes_2.34.1_with_2.24.2_paramid_def": {
+          "exit_status": {
+            "issue-211": 0,
+            "sd-tcc-control": 0
+          },
+          "fields": {
+            "CP": {
+              "grib2_identity": [
+                "0/1/10"
+              ],
+              "powers_of_1000": [
+                1
+              ]
+            },
+            "LSP": {
+              "grib2_identity": [
+                "192/128/142"
+              ],
+              "powers_of_1000": [
+                0
+              ]
+            },
+            "SD": {
+              "grib2_identity": [
+                "0/1/254"
+              ],
+              "powers_of_1000": [
+                0
+              ]
+            },
+            "TCC": {
+              "grib2_identity": [
+                "192/128/164"
+              ],
+              "powers_of_1000": [
+                0
+              ]
+            }
+          }
+        },
+        "independent_2.34.1_build_writes_identical_files": true
+      },
+      "reader": {
+        "2.34.1_files_with_paramid_def_of_other_release": {
+          "jammy-eccodes-2.24.2": {
+            "audited_rows": 144,
+            "audited_rows_matching": 144,
+            "outcome": "STORED"
+          },
+          "resolute-eccodes-2.34.1": {
+            "audited_rows": 0,
+            "audited_rows_matching": 0,
+            "outcome": "STOP"
+          }
+        },
+        "decoded_values_identical_in_both_eccodes": true,
+        "dispatch_identical_for_identical_keys": true,
+        "dispatch_tuples": 37,
+        "files_stored_by_both_readers": 8,
+        "stored_fields_bit_identical_in_both_toolchains": true
+      }
+    }
+  },
+  "audited_fields": {
+    "CP": "mm/h",
+    "LSP": "mm/h",
+    "SD": "m water equivalent",
+    "TCC": "1"
+  },
+  "classes_not_decided_here": {
+    "fe712-grib2-eccodes-2.25-to-2.30": {
+      "admission_11_2": "REJECT",
+      "reason": "Not executed.",
+      "verdict": "UNRESOLVED"
+    },
+    "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2": {
+      "admission_11_2": "REJECT",
+      "reason": "Executed in #334: the reader stops. Not repeated here.",
+      "verdict": "UNRESOLVED"
+    },
+    "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31": {
+      "admission_11_2": "REJECT",
+      "reason": "Only the exact pair 2.34.1/2.34.1 of this decision is executed. Every other release stays unexecuted.",
+      "verdict": "UNRESOLVED"
+    },
+    "fe712-grib2-rrint1-numpf3": {
+      "admission_11_2": "REJECT",
+      "reason": "#212 (numpf=3).",
+      "verdict": "UNRESOLVED"
+    },
+    "non-flex-extract-grib2": {
+      "admission_11_2": "REJECT",
+      "reason": "No original producer. The upstream regression re-encodes with grib_filter.",
+      "verdict": "UNRESOLVED"
+    }
+  },
+  "combinations": [
+    {
+      "admission_11_2": "ACCEPT",
+      "producer_class": "fe712-grib1",
+      "producer_eccodes": "2.24.2",
+      "reader": "jammy-eccodes-2.24.2",
+      "reader_eccodes": "2.24.2",
+      "reader_outcome": "STORED",
+      "stored_over_prepared_powers_of_1000": {
+        "CP": [
+          0
+        ],
+        "LSP": [
+          0
+        ],
+        "SD": [
+          0
+        ],
+        "TCC": [
+          0
+        ]
+      },
+      "verdict": "CORRECT_AS_PREPARED"
+    },
+    {
+      "admission_11_2": "ACCEPT",
+      "producer_class": "fe712-grib1",
+      "producer_eccodes": "2.24.2",
+      "reader": "resolute-eccodes-2.34.1",
+      "reader_eccodes": "2.34.1",
+      "reader_outcome": "STORED",
+      "stored_over_prepared_powers_of_1000": {
+        "CP": [
+          0
+        ],
+        "LSP": [
+          0
+        ],
+        "SD": [
+          0
+        ],
+        "TCC": [
+          0
+        ]
+      },
+      "verdict": "CORRECT_AS_PREPARED"
+    },
+    {
+      "admission_11_2": "REJECT",
+      "producer_class": "fe712-grib2-eccodes-2.24.2",
+      "producer_eccodes": "2.24.2",
+      "reader": "jammy-eccodes-2.24.2",
+      "reader_eccodes": "2.24.2",
+      "reader_outcome": "STORED",
+      "rejection": "grib2_cp_class_rejected_for_flexpart_11_2",
+      "stored_over_prepared_powers_of_1000": {
+        "CP": [
+          1
+        ],
+        "LSP": [
+          0
+        ],
+        "SD": [
+          0
+        ],
+        "TCC": [
+          0
+        ]
+      },
+      "verdict": "INCORRECT_AS_PREPARED"
+    },
+    {
+      "admission_11_2": "REJECT",
+      "producer_class": "fe712-grib2-eccodes-2.24.2",
+      "producer_eccodes": "2.24.2",
+      "reader": "resolute-eccodes-2.34.1",
+      "reader_eccodes": "2.34.1",
+      "reader_outcome": "STORED",
+      "rejection": "grib2_cp_class_rejected_for_flexpart_11_2",
+      "stored_over_prepared_powers_of_1000": {
+        "CP": [
+          1
+        ],
+        "LSP": [
+          0
+        ],
+        "SD": [
+          0
+        ],
+        "TCC": [
+          0
+        ]
+      },
+      "verdict": "INCORRECT_AS_PREPARED"
+    },
+    {
+      "admission_11_2": "REJECT",
+      "producer_class": "fe712-grib2-eccodes-2.34.1",
+      "producer_eccodes": "2.34.1",
+      "reader": "jammy-eccodes-2.24.2",
+      "reader_eccodes": "2.24.2",
+      "reader_outcome": "STOP",
+      "rejection": "grib2_precipitation_not_identified_by_reader_eccodes",
+      "verdict": "UNRESOLVED"
+    },
+    {
+      "admission_11_2": "ACCEPT",
+      "producer_class": "fe712-grib2-eccodes-2.34.1",
+      "producer_eccodes": "2.34.1",
+      "reader": "resolute-eccodes-2.34.1",
+      "reader_eccodes": "2.34.1",
+      "reader_outcome": "STORED",
+      "stored_over_prepared_powers_of_1000": {
+        "CP": [
+          0
+        ],
+        "LSP": [
+          0
+        ],
+        "SD": [
+          0
+        ],
+        "TCC": [
+          0
+        ]
+      },
+      "verdict": "CORRECT_AS_PREPARED"
+    }
+  ],
+  "epic_issue": 316,
+  "evidence": {
+    "path": "fixtures/accumulation/grib2-compatibility-matrix-evidence-v1.json",
+    "sha256": "072d2153372a82360e73239e171e14dade98957d4dbe467393010ed8af89c1ff"
+  },
+  "handoff": {
+    "32": "Accept GRIB2 only with a recorded flex_extract 7.1.2 producer under ecCodes 2.34.1 and a resolute-eccodes-2.34.1 reference. Values are mm/h (CP, LSP), m water equivalent (SD) and a fraction (TCC), stored unscaled. #346 stays in force for the Jammy reference.",
+    "326": "The closed #326 campaign compared no GRIB2 class. EXCLUDE stays the routing until a later comparison issue adopts this decision by exact producer and reader identity.",
+    "359": "process_output is executed here in both environments. calc_etadot and deacc_fluxes under the modern toolchain stay with #359."
+  },
+  "issue": 357,
+  "normative_reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "not_claimed": [
+    "GPU execution, production-path behaviour or FLEXPART 11.2 parity",
+    "correctness of any ecCodes release other than the executed 2.24.2 and 2.34.1",
+    "deacc_fluxes or calc_etadot under the modern toolchain",
+    "physical correctness of the synthetic support fields",
+    "RRINT=1/numpf=3, ensemble or nested-domain input",
+    "an upstream defect report or correction"
+  ],
+  "permitted_conversions": [],
+  "preserved_decisions": {
+    "fixtures/accumulation/grib2-cp-units-admission-11.2-v1.json": "a8d711c106c04d131b79697ee02b79ddb7e7bb54d0b14944d334b884c03d65e8",
+    "fixtures/accumulation/grib2-cp-units-v2.json": "68b11288a83922d63876be857902660ee1c4a37f4a1e515bccc25925225984ea"
+  },
+  "related_issues": [
+    32,
+    211,
+    326,
+    334,
+    346,
+    355,
+    356,
+    358,
+    359
+  ],
+  "research_note": "docs/research/grib2-compatibility-matrix-357.md",
+  "run_manifests": {
+    "jammy-eccodes-2.24.2": "fixtures/accumulation/grib2-compatibility-357-v1/readers/jammy-eccodes-2.24.2/run_manifest.json",
+    "resolute-eccodes-2.34.1": "fixtures/accumulation/grib2-compatibility-357-v1/readers/resolute-eccodes-2.34.1/run_manifest.json"
+  },
+  "schema": "flexpart-gpu/grib2-compatibility-matrix/v1",
+  "source_anchors_11_2": {
+    "cp_store": "windfields_mod.f90:2163-2173",
+    "declared_units": "windfields_mod.f90:157-158",
+    "grib2_lsp_cp_sd_match": "windfields_mod.f90:4336-4343",
+    "grib2_to_grib1_param": "windfields_mod.f90:4302-4401",
+    "snow_depth_store": "windfields_mod.f90:2104",
+    "total_cloud_cover_store": "windfields_mod.f90:2118",
+    "wetdepo_rate_conversion": "wetdepo_mod.f90:611",
+    "wetdepo_units": "wetdepo_mod.f90:246"
+  },
+  "tolerance_policy": {
+    "absolute": 1e-06,
+    "ratio_minimum": 0.001,
+    "relative": 1e-05,
+    "source": "#71, unchanged from #211/#334"
+  },
+  "upstream_regression": {
+    "runs": {
+      "jammy-native": {
+        "exit_status": 3,
+        "failed_checks": [
+          "WD_spec001 identical for GRIB1 and GRIB2 input",
+          "DD_spec001 identical for GRIB1 and GRIB2 input",
+          "spec001_mr identical for GRIB1 and GRIB2 input"
+        ],
+        "reencoder_eccodes": "2.24.2",
+        "result": "FAIL",
+        "toolchain": "jammy"
+      },
+      "resolute-native": {
+        "exit_status": 1,
+        "failed_checks": [
+          "GRIB2 precipitation: ./testdata_grib2/EC2009010100"
+        ],
+        "reencoder_eccodes": "2.34.1",
+        "result": "FAIL",
+        "toolchain": "resolute"
+      },
+      "resolute-reencoder-2.45.0": {
+        "exit_status": 0,
+        "failed_checks": [],
+        "reencoder_eccodes": "2.45.0",
+        "result": "PASS",
+        "toolchain": "resolute"
+      }
+    },
+    "scope": "grib_filter re-encoding of SD, LSP and CP with FLEXPART_ETA (eta=yes). It does not execute flex_extract and is not a #53 run of the qualified eta=no profile. It admits no class."
+  },
+  "version": 1
+}

@@ -307,13 +307,16 @@ environment needs the profile id above, and an `execution_receipt` with
   this image cover the 2.34.1 producer and reader. The
   [probe link recipe](#flexpart-112-qualification-and-handoff-318) works with
   the environment's status file. A probe that uses the ecCodes module also
-  needs `-I$ECCODES_DIR/include`. `oracle_routine_probe.py` and
-  `oracle_release_probe.py` still select the #318 environment, and the former
-  rejects this build. #357 has to pass the environment through them. The
-  2.24.2 side stays in the unchanged Jammy image, so #356 is not needed to run
-  the matrix. Without #356, a difference between the two readers cannot be
-  attributed to ecCodes alone, since the compiler and NetCDF differ as well.
-- **#359.** Done, see [below](#flex_extract-712-producer-359). Derive the producer image `FROM` the digest above and add a
+  needs `-I$ECCODES_DIR/include`. `oracle_routine_probe.py` takes
+  `--environment resolute-eccodes-2.34.1`; without it the #318 environment is
+  used, and a build, view or family of the other environment is rejected.
+  `oracle_release_probe.py` still selects #318 only. The
+  [#357 matrix](research/grib2-compatibility-matrix-357.md) is executed. Both
+  readers store bit-identical fields from every file that both can read, so
+  the compiler and NetCDF differences have no effect on this matrix and #356
+  is not needed for it.
+- **#359.** Done, see [below](#flex_extract-712-producer-359). Derive the
+  producer image `FROM` the digest above and add a
   `flex_extract` entry with its `dockerfile` to the environment's image lock.
   Genshi, OpenJPEG headers and EMOSLIB are not in this image. Their pins and
   the `calc_etadot` link line are in the
@@ -363,9 +366,10 @@ and levels 130-137.
 The release converts to GRIB2 with `productDefinitionTemplateNumber=8` for every
 message. ecCodes 2.34.1 then reports the 2 m temperature as `paramId` 228004
 (`mean2t`) instead of 167, and analysis fields as averages. Values and units do
-not change. No FLEXPART reader ran on these files. #357 owns the conversion
-matrix of the #211 files and the reader runs, and #360 has to require reader
-evidence before it admits an EA GRIB2 consumer.
+not change. No FLEXPART reader ran on these files. The
+[#357 matrix](research/grib2-compatibility-matrix-357.md) covers the conversion
+and the reader runs for files of class `od`, not this EA case. #360 has to
+require reader evidence before it admits an EA GRIB2 consumer.
 
 ```bash
 environment=resolute-eccodes-2.34.1

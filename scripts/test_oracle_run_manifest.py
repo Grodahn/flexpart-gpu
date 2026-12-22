@@ -239,5 +239,11 @@ from test_met_c_11_2 import MetC112NegativeControls, MetC112References  # noqa: 
 # Discover the #321 meteorology reference index lock and its negative controls the same way.
 from test_check_meteorology_reference_11_2 import MeteorologyReferenceIndexTests  # noqa: E402
 
+# Discover the #358 modern oracle environment evidence and negative controls the same way.
+from test_oracle_environment import (  # noqa: E402
+    EnvironmentBuildTests, EnvironmentEvidenceTests, EnvironmentImageLockTests, EnvironmentSelectionTests,
+    EnvironmentWeatherTests,
+)
+
 if __name__ == "__main__":
     unittest.main()

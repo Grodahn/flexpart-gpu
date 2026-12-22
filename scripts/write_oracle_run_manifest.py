@@ -23,7 +23,8 @@ import run_provenance as provenance
 
 from oracle_build_cache import atomic_json
 import oracle_release_build as release
-from oracle_ci_images import locked_image
+from oracle_ci_images import lock_path, locked_image
+from oracle_environment import require_environment_build
 from oracle_reference import require_run_reference, resolve_reference
 import oracle_seedable_release as seedable
 
@@ -145,7 +146,10 @@ def adapter_line(path):
 def validate_runtime_profile(manifest_path, environment):
     reference = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
     profile = reference.get("execution_profile", {})
-    if (profile.get("id") != f"flexpart-{reference.get('version')}-single-thread"
+    toolchain = reference.get("environment", {}).get("id")
+    expected_id = f"flexpart-{reference.get('version')}-single-thread" + (
+        f".{toolchain}" if toolchain else "")
+    if (profile.get("id") != expected_id
             or profile.get("version") != 1):
         raise ValueError("missing or unsupported oracle execution profile")
     expected = profile.get("runtime_environment", {})
@@ -466,8 +470,12 @@ def release_container(image, mounts, workdir, command, environment=None):
     return argv + [image, *command]
 
 
-def qualified_meteo(project, fixture, image):
-    """Reuse the existing synthetic weather generator and its exact inputs."""
+def qualified_meteo(project, fixture, image, environment=None):
+    """Reuse the existing synthetic weather generator and its exact inputs.
+
+    An additive environment has its own cache: equal weather from a second image
+    would make the content lookup of the retained originals ambiguous.
+    """
     generator = project / "scripts/generate_synthetic_grib.py"
     args_file = fixture / "METEO_ARGS.txt"
     arguments = shlex.split(args_file.read_text())
@@ -475,7 +483,7 @@ def qualified_meteo(project, fixture, image):
     inputs = {path.relative_to(project).as_posix(): digest(path)
               for path in (generator, args_file, profile)}
     key = hashlib.sha256(json.dumps([image, inputs], sort_keys=True).encode()).hexdigest()
-    directory = release.shared_cache(project) / "meteo" / key
+    directory = release.shared_cache(project) / (f"meteo-{environment}" if environment else "meteo") / key
     with release.publication_lock(directory.with_suffix(".lock")):
         receipt = directory / "meteo.json"
         if not directory.exists():
@@ -561,6 +569,9 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
         paths += [project / "fixtures/corpus/corpus.json",
                   project / f"fixtures/corpus/cases/{fixture.name}.json",
                   project / "reference/species-physics/flexpart-11.2-sources-v2.json"]
+    if selection.environment:
+        paths += [lock_path(project, selection.environment),
+                  project / "scripts/oracle_environment.py"]
     return {
         **{f"{case}/repository/{p.relative_to(project).as_posix()}": digest(p) for p in paths},
         **{f"{case}/repository/{name}": sha for name, sha in meteo_inputs.items()},
@@ -573,7 +584,9 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
 
 def qualified_corpus(args):
     project = Path(__file__).resolve().parents[1]
-    selection = resolve_reference("target", root=project)
+    selection = resolve_reference("target", environment=args.environment, root=project)
+    if selection.environment and args.seedable_mode:
+        raise ValueError("the seedable instrument is not qualified for this environment")
     checkout = release.selected_checkout(project, selection, args.oracle_checkout)
     pin = json.loads(selection.manifest_path.read_bytes())
     profile = pin["execution_profile"]
@@ -604,7 +617,7 @@ def qualified_corpus(args):
     metadata = Path(status["metadata"])
     build = json.loads(metadata.read_bytes())
     identity = build["identity"]
-    image = locked_image(project, "fortran", pull=False)
+    image = locked_image(project, "fortran", pull=False, environment=selection.environment)
     toolchain = release.toolchain_identity(image["image_id"])
     expected = release.release_identity(project, selection, checkout, image, toolchain)
     source_before = expected["source"]
@@ -616,6 +629,8 @@ def qualified_corpus(args):
             or identity["source"] != source_before
             or not release.valid_release(metadata.parent, identity)):
         raise ValueError("qualified corpus run requires the selected verified build")
+    if selection.environment:
+        require_environment_build(selection, build)
     build_dir = metadata.parent
     instrument = None
     if mode:
@@ -629,7 +644,7 @@ def qualified_corpus(args):
     if (any((rundir / "output").iterdir()) or any((evidence / "raw").iterdir())
             or {path.name for path in evidence.iterdir()} != {"raw"}):
         raise ValueError("qualified corpus execution requires fresh output directories")
-    meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"])
+    meteo, meteo_inputs = qualified_meteo(project, fixture, status["docker_image_id"], selection.environment)
     inputs = qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, selection, metadata)
     manifest_in_container = "/workspace/flexpart-gpu/" + selection.manifest_path.relative_to(project).as_posix()
     script_in_container = "/workspace/flexpart-gpu/scripts/write_oracle_run_manifest.py"
@@ -713,7 +728,8 @@ exec /oracle-build/FLEXPART
     case_path = f"fixtures/corpus/cases/{case}.json"
     case_identity = provenance.case_manifest_identity(str(project / case_path))
     case_identity["manifest_path"] = case_path
-    base = f"target/corpus/oracle-releases/{selection.version}" + ("-seedable" if instrument else "")
+    base = f"target/corpus/oracle-releases/{selection.version}" + (
+        "-seedable" if instrument else f"-{selection.environment}" if selection.environment else "")
     executable = (instrument or build)["oracle_executable_sha256"]
     cpu_runtime = status["docker_image_id"]
     oracle_profile = runtime["execution_profile"]
@@ -746,6 +762,8 @@ exec /oracle-build/FLEXPART
         "runtime": runtime,
         "instrument_build_sha256": digest(build_dir / "build.json") if instrument else None,
     }
+    if selection.environment:
+        report["execution_receipt"]["environment"] = selection.environment
     require_run_reference(selection, report)
     provenance.verify_manifest_integrity(report)
     payload = (json.dumps(report, indent=2) + "\n").encode()
@@ -763,6 +781,7 @@ def main():
         parser.add_argument("--run-directory", type=Path, required=True)
         parser.add_argument("--evidence", type=Path, required=True)
         parser.add_argument("--oracle-checkout", type=Path)
+        parser.add_argument("--environment")
         parser.add_argument("--seedable-mode", choices=["default", "identity", "reject"])
         parser.add_argument("--seed")
         qualified_corpus(parser.parse_args())

@@ -12,6 +12,7 @@ import sys
 
 import oracle_build_cache as cache
 import oracle_release_build as release
+from oracle_environment import require_environment_build
 from oracle_reference import resolve_reference
 
 
@@ -22,14 +23,26 @@ IMAGE_NAMES = {
 }
 REGISTRY = "ghcr.io/grodahn/"
 SOURCE = "https://github.com/Grodahn/flexpart-gpu"
+ENVIRONMENT_LABEL = "org.flexpart-gpu.oracle.environment"
 SHA256 = re.compile(r"[0-9a-f]{64}")
 
 
-def load_lock(root: Path) -> dict:
-    lock = json.loads((root / "docker/oracle-ci-images.json").read_text(encoding="utf-8"))
-    if lock["version"] != 1 or lock["platform"] != "linux/amd64":
+def lock_path(root: Path, environment: str | None = None) -> Path:
+    """Each additive environment has its own lock; the historical lock never changes with it."""
+    suffix = f".{environment}" if environment else ""
+    return root / f"docker/oracle-ci-images{suffix}.json"
+
+
+def load_lock(root: Path, environment: str | None = None) -> dict:
+    lock = json.loads(lock_path(root, environment).read_text(encoding="utf-8"))
+    if (lock["version"] != 1 or lock["platform"] != "linux/amd64"
+            or lock.get("environment") != environment):
         raise ValueError("unsupported Oracle CI image lock")
-    for name, (repository, _, dockerfile) in IMAGE_NAMES.items():
+    # An environment locks the images it has qualified and names their recipes.
+    recipes = ({name: record["dockerfile"] for name, record in lock["images"].items()}
+               if environment else {name: names[2] for name, names in IMAGE_NAMES.items()})
+    for name, dockerfile in recipes.items():
+        repository = IMAGE_NAMES[name][0]
         recipe = (root / "docker" / dockerfile).read_text(encoding="utf-8").encode()
         record = lock["images"][name]
         if record["dockerfile_sha256"] != hashlib.sha256(recipe).hexdigest():
@@ -44,9 +57,9 @@ def load_lock(root: Path) -> dict:
     return lock
 
 
-def locked_image(root: Path, name: str, *, pull: bool) -> dict:
+def locked_image(root: Path, name: str, *, pull: bool, environment: str | None = None) -> dict:
     """Resolve the locked toolchain without requiring a mutable local alias."""
-    lock = load_lock(root)
+    lock = load_lock(root, environment)
     record = lock["images"][name]
     reference = record["reference"]
     inspection = ["docker", "image", "inspect", reference]
@@ -61,6 +74,7 @@ def locked_image(root: Path, name: str, *, pull: bool) -> dict:
     if (image["Id"] not in (record["config_id"], manifest_id)
             or f'{image["Os"]}/{image["Architecture"]}' != lock["platform"]
             or labels.get("org.opencontainers.image.source") != SOURCE
+            or labels.get(ENVIRONMENT_LABEL) != environment
             or labels.get("org.opencontainers.image.ubuntu.snapshot") != lock["ubuntu_snapshot"]):
         raise ValueError(f"pulled Oracle image identity mismatch for {name}")
     return dict(record, image_id=image["Id"])
@@ -129,7 +143,12 @@ def main() -> None:
     parser.add_argument("--reference", choices=("active", "target", "historical"))
     parser.add_argument("--version", help="explicit historical version")
     parser.add_argument("--status-output", type=Path, help="qualified target build status path")
+    parser.add_argument("--environment", help="explicit oracle environment of the target reference")
+    parser.add_argument("--clean", action="store_true",
+                        help="recompile the target and compare it with the retained build")
     args = parser.parse_args()
+    if (args.environment or args.clean) and args.reference != "target":
+        parser.error("--environment and --clean require --reference target")
     if args.version is not None and args.reference != "historical":
         parser.error("--version requires --reference historical")
     if args.reference == "target":
@@ -137,10 +156,18 @@ def main() -> None:
             parser.error("--reference target requires the fortran image profile")
         if args.status_output is None:
             parser.error("--reference target requires --status-output")
-        selection = resolve_reference("target", root=ROOT)
-        image = locked_image(ROOT, "fortran", pull=False)
+        selection = resolve_reference("target", environment=args.environment, root=ROOT)
+        image = locked_image(ROOT, "fortran", pull=False, environment=args.environment)
         checkout = release.selected_checkout(ROOT, selection, args.checkout)
-        release.prepare_release(ROOT, selection, checkout, args.status_output, image=image)
+        release.prepare_release(ROOT, selection, checkout, args.status_output,
+                                clean=args.clean, image=image)
+        if args.environment:
+            try:
+                status = json.loads(args.status_output.read_bytes())
+                require_environment_build(selection, json.loads(Path(status["metadata"]).read_bytes()))
+            except Exception:
+                args.status_output.unlink()
+                raise
         return
     if args.reference:
         selection = resolve_reference(args.reference, version=args.version, root=ROOT)

@@ -194,6 +194,135 @@ record the checked-in qualification. The complete evidence directory is
 root. This run produced two native concentration grids at 00:30 and 01:00
 UTC on 2024-01-01.
 
+## Modern toolchain environment (#358)
+
+`resolute-eccodes-2.34.1` is an additive, explicitly selected environment for
+the same pristine FLEXPART 11.2 pin. It uses the versions selected in
+[#355](research/oracle-environment-modernization.md). The Jammy profile of
+#318 stays the default for `--reference target` and keeps its image, build
+cache key and receipts. Active execution remains 11.1.
+
+| | `--reference target` (#318) | with `--environment resolute-eccodes-2.34.1` |
+| --- | --- | --- |
+| Manifest | [`flexpart-11.2.json`](../reference/flexpart-11.2.json) | [`resolute-eccodes-2.34.1.json`](../reference/environments/resolute-eccodes-2.34.1.json) |
+| Image lock | [`oracle-ci-images.json`](../docker/oracle-ci-images.json) | [`oracle-ci-images.resolute-eccodes-2.34.1.json`](../docker/oracle-ci-images.resolute-eccodes-2.34.1.json) |
+| Recipe | [`Dockerfile.fortran`](../docker/Dockerfile.fortran) | [`Dockerfile.fortran-resolute`](../docker/Dockerfile.fortran-resolute) |
+| Base | Ubuntu 22.04 | Ubuntu 26.04 |
+| gfortran | 11.4.0 | 15.2.0 |
+| ecCodes | 2.24.2, archive package | 2.34.1, built from the ECMWF tarball |
+| NetCDF C / Fortran | 4.8.1 / 4.5.4 | 4.9.3 / 4.6.2 |
+| Execution profile id | `flexpart-11.2-single-thread` | `flexpart-11.2-single-thread.resolute-eccodes-2.34.1` |
+
+The environment manifest inherits the source pin, make arguments, effective
+compiler flags, OpenMP settings, inputs and qualified case. The selector
+rejects a manifest that changes any of them. No flag was changed.
+
+```bash
+export FLEXPART_DATA_ROOT=/absolute/path/to/shared/flexpart-data
+environment=resolute-eccodes-2.34.1
+status=target/oracle-11.2/build-status-$environment.json
+python scripts/oracle_release_build.py fetch-release
+python scripts/oracle_reference.py target --environment $environment
+python scripts/oracle_environment.py qualify --environment $environment
+python scripts/oracle_ci_images.py fortran --reference target --environment $environment --status-output "$status"
+bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target --environment $environment
+```
+
+The synthetic weather of this environment is cached in
+`Target/oracle-cache/meteo-resolute-eccodes-2.34.1`. The #324 checker looks up
+the retained #318 weather by content in `meteo` and rejects a second copy there.
+
+Repeat the `oracle_ci_images.py` command to reuse the build. Add `--clean` to
+recompile and compare every byte with the retained build. The image is in the
+existing private GHCR package. Log in with a token that has `read:packages`,
+or rebuild it with the command in the recipe header.
+
+### Qualification result
+
+Evidence level: original build and original-only execution. This is not
+scientific acceptance, general output equivalence or candidate parity. The
+receipts are in
+[`flexpart-11.2-resolute-eccodes-2.34.1-v1`](../fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/run_manifest.json).
+
+| Check | Result |
+| --- | --- |
+| ecCodes 2.34.1 with GCC 15.2, gfortran 15.2 and CMake 4.2.3 | builds; blocker B5 of #355 did not occur and no fallback was used |
+| Unmodified FLEXPART 11.2 with gfortran 15.2 | builds; checkout clean before and after |
+| ecCodes in the image | one library pair, in `/opt/eccodes/2.34.1/lib`; `grib_set`, the Python bindings and `FLEXPART` all load it |
+| Definitions | `/opt/eccodes/2.34.1/share/eccodes/definitions`; the `paramId.def` hash equals the #355 pin |
+| Fresh, cached and `--clean` build | `REBUILT`, `REUSED`, and a byte-identical recompilation |
+| Independent `--no-cache` image build | same ecCodes files, 87 FLEXPART objects and modules, and executable; only the image digest differs, because layer timestamps do |
+| `ADV-ANA-001` | `ORACLE_EXECUTION_QUALIFIED`, two native concentration grids |
+
+The base package `libgfortran5` and the other GCC runtime libraries come from
+GCC 16 in this snapshot, as Ubuntu ships them. The compiler is 15.2.0.
+
+**Diagnostic comparison with #318**
+([record](../fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/comparison-318.json)).
+The generated GRIB input, the consumed options and all native binary output,
+including both concentration grids, are byte-identical. Both NetCDF files
+differ in bytes. A one-off read with `h5py` found equal values except for the
+particle averages `lon_av` and `lat_av` in `partoutput_*_init.nc`, which differ
+by one float32 step (9.5e-7° and 3.8e-6°). The other differences are the
+library versions and creation time in the file attributes. This case is
+deterministic advection without turbulence or deposition, so it says nothing
+about other physics.
+
+### Fail-closed boundaries
+
+- A build or run receipt of one environment is rejected under the other. This
+  holds in both directions, also after its manifest hash or profile id is
+  relabelled.
+- `qualify` rejects a foreign definitions path and the Jammy image.
+- A second or changed ecCodes library, a changed object, a wrong image label
+  and a changed recipe are rejected.
+- The #323 seedable instrument is not qualified here. `--seedable-mode`
+  cannot be combined with `--environment`.
+
+```bash
+python scripts/oracle_environment.py verify --environment resolute-eccodes-2.34.1 \
+  --evidence fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1
+python scripts/test_oracle_environment.py
+```
+
+### Handoff to #357 and #359
+
+| Item | Value |
+| --- | --- |
+| Environment id | `resolute-eccodes-2.34.1` |
+| Image | `ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2` |
+| Build cache key | `f17b2930e3b98d00d6adcc7fd3e95d1c27e61fe62bc6fb06ae79005bcf76ac78` |
+| Executable SHA-256 | `904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1` |
+| Run ID | `023cb8545897402ad0ec40e27261d3ba0f1b348d0ea65b9a99cb836f34bb64b0` |
+| Compiled objects | `Target/oracle-cache/flexpart-11.2/<cache key>/artifacts` in the data root |
+| Complete run | `Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.PmuboCSW/` in the data root |
+
+Python callers use `resolve_reference("target", environment=ID)`,
+`locked_image(root, "fortran", pull=False, environment=ID)` and
+`require_environment_build(selection, build)`. A #53 manifest for the
+environment needs the profile id above, and an `execution_receipt` with
+`environment` and `reference_manifest_sha256`.
+
+- **#357.** `grib_set`, `grib_get`, the Python bindings and the 11.2 objects in
+  this image cover the 2.34.1 producer and reader. The
+  [probe link recipe](#flexpart-112-qualification-and-handoff-318) works with
+  the environment's status file. A probe that uses the ecCodes module also
+  needs `-I$ECCODES_DIR/include`. `oracle_routine_probe.py` and
+  `oracle_release_probe.py` still select the #318 environment, and the former
+  rejects this build. #357 has to pass the environment through them. The
+  2.24.2 side stays in the unchanged Jammy image, so #356 is not needed to run
+  the matrix. Without #356, a difference between the two readers cannot be
+  attributed to ecCodes alone, since the compiler and NetCDF differ as well.
+- **#359.** Derive the producer image `FROM` the digest above and add a
+  `flex_extract` entry with its `dockerfile` to the environment's image lock.
+  Genshi, OpenJPEG headers and EMOSLIB are not in this image. Their pins and
+  the `calc_etadot` link line are in the
+  [#355 handoff](research/oracle-environment-modernization.md#359-flex_extract).
+  Do not install the packages listed under `forbidden_packages`.
+
+#356 is deferred. It can later add `jammy-eccodes-2.34.1` with its own manifest
+and image lock through the same selector.
+
 The following sections cover the established **11.1** setup and its
 historical evidence.
 

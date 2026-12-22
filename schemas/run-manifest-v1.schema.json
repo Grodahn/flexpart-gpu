@@ -90,7 +90,8 @@
           "additionalProperties": false,
           "required": ["id", "version"],
           "properties": {
-            "id": {"enum": ["flexpart-11.1-single-thread", "flexpart-11.2-single-thread"]},
+            "id": {"enum": ["flexpart-11.1-single-thread", "flexpart-11.2-single-thread",
+                            "flexpart-11.2-single-thread.resolute-eccodes-2.34.1"]},
             "version": {"const": 1}
           }
         },

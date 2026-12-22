@@ -1,0 +1,199 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.oracle-environment",
+    "version": 1
+  },
+  "environment": {
+    "id": "resolute-eccodes-2.34.1",
+    "version": 1,
+    "issue": 358,
+    "proposal": "docs/research/oracle-environment-modernization-v1.json"
+  },
+  "base_manifest": {
+    "path": "reference/flexpart-11.2.json",
+    "sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2"
+  },
+  "name": "FLEXPART",
+  "version": "11.2",
+  "role": "Additive modern toolchain for the pristine 11.2 target. Not the default environment.",
+  "upstream_repository": "https://gitlab.phaidra.org/flexpart/flexpart",
+  "pinned_tag": "v11.2",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "license": "GPL-3.0-or-later",
+  "license_url": "https://gitlab.phaidra.org/flexpart/flexpart/-/blob/v11.2/LICENSE",
+  "source_requirement": "Reference checkouts must be unmodified upstream sources at exactly the pinned commit. Any deviation (different commit, dirty work tree) fails verification.",
+  "notes": [
+    "Only the toolchain differs from the base manifest. Flags, OpenMP settings, inputs and the source pin are inherited and checked by scripts/oracle_reference.py.",
+    "Build and original-only execution are qualified. No scientific acceptance and no default activation."
+  ],
+  "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354",
+  "execution_profile": {
+    "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+    "version": 1,
+    "runtime_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OMP_THREAD_LIMIT": "1",
+      "OMP_DYNAMIC": "FALSE",
+      "OMP_NESTED": "FALSE",
+      "OMP_MAX_ACTIVE_LEVELS": "1",
+      "OMP_SCHEDULE": "static",
+      "OMP_PROC_BIND": "FALSE",
+      "OMP_WAIT_POLICY": "PASSIVE"
+    },
+    "build": {
+      "makefile": "src/makefile",
+      "make_arguments": [
+        "FC=gfortran",
+        "eta=no",
+        "arch=x86-64",
+        "ncf=yes",
+        "serial=no",
+        "debug=no",
+        "shared=no",
+        "O_LEV=3",
+        "V=1",
+        "-j4"
+      ],
+      "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+      "fortran_compiler": "gfortran 15.2.0",
+      "netcdf_fortran": "4.6.2",
+      "eccodes": "2.34.1"
+    },
+    "docker": {
+      "dockerfile": "docker/Dockerfile.fortran-resolute",
+      "base_image": "ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd",
+      "ubuntu_snapshot": "20261215T000000Z"
+    },
+    "required_inputs": [
+      "COMMAND",
+      "RELEASES",
+      "OUTGRID",
+      "AGECLASSES",
+      "RECEPTORS",
+      "SPECIES/SPECIES_*",
+      "METEO_ARGS.txt",
+      "generated GRIB meteorology and AVAILABLE"
+    ],
+    "qualified_corpus_case": "ADV-ANA-001"
+  },
+  "toolchain": {
+    "eccodes_prefix": "/opt/eccodes/2.34.1",
+    "sources": {
+      "eccodes": {
+        "url": "https://confluence.ecmwf.int/download/attachments/45757960/eccodes-2.34.1-Source.tar.gz?api=v2",
+        "sha256": "f9b8680122e3ccec26e6ed24a81f1bc50ed9f2232b431e05e573678aac4d9734",
+        "commit": "2fd0579a84859c5adc36ea6fce41346e9b7a6b83"
+      },
+      "python_bindings": {
+        "file": "eccodes-1.7.1-py3-none-any.whl",
+        "sha256": "feef7a17e8c2535e41460de704c03ab1d14f013ffbac233a88dda937672b1173"
+      }
+    },
+    "forbidden_packages": [
+      "libeccodes0",
+      "libeccodes-dev",
+      "libeccodes-tools",
+      "libeccodes-data",
+      "python3-eccodes",
+      "libemos0d",
+      "libemos-bin"
+    ],
+    "linked_libraries": {
+      "/opt/eccodes/2.34.1/lib/libeccodes.so": "dd2c1fcdf18db8723f577453df8f551933f749b3698ab39f6dab4fd22ee0bc57",
+      "/opt/eccodes/2.34.1/lib/libeccodes_f90.so": "e117cb8c845e4d76a1b5f62b14fc29fbf75e886dee3f7b4a699980e83677666a",
+      "/usr/lib/x86_64-linux-gnu/libaec.so.0": "a22b72521fdf0319ad5a44d5c3ae975e320f1dd3e679e35fb232c8105b433c7c",
+      "/usr/lib/x86_64-linux-gnu/libgfortran.so.5": "a5d2dfbb8afeac559781d12e708802ece400adf046c201e108270e340ba6ae8f",
+      "/usr/lib/x86_64-linux-gnu/libgomp.so.1": "c59c2608949603a69f768bd4e1867c00d8cf0801369b893bbcd36932d8e40046",
+      "/usr/lib/x86_64-linux-gnu/libhdf5_serial.so.310": "80fcff225887fff279009f562de0d8378e46a5db63634ff36959cb9236199515",
+      "/usr/lib/x86_64-linux-gnu/libnetcdf.so.22": "5c418be21a3d57f2eaa54ce0cbd5848db119faf4a022c39461a90fe33639286b",
+      "/usr/lib/x86_64-linux-gnu/libnetcdff.so.7": "3cca6faffd91b45a3ae0ef5782a5c56ecc8a1680a5b69099403d23e846f514d5",
+      "/usr/lib/x86_64-linux-gnu/libopenjp2.so.7": "846e646208e1647c498b8e120dd2e23b2df975004b5aa852c1c26891e20923fe"
+    },
+    "identity": {
+      "operating_system": "ubuntu 26.04",
+      "gfortran": "15.2.0",
+      "netcdf_c": "netCDF 4.9.3",
+      "netcdf_fortran": "netCDF-Fortran 4.6.2",
+      "eccodes": {
+        "version": "2.34.1",
+        "definitions_path": "/opt/eccodes/2.34.1/share/eccodes/definitions",
+        "definitions": {
+          "files": 24399,
+          "sha256": "52640cee9bdbbfe5ae77e7126525b32a853df0f8f2749ce1ed0c193b9729d23a"
+        },
+        "paramid_def_sha256": "7b5980cbf31e7fd0470e5d2e514dbdd45b1f73f0a3b587b7ee379e232466887f",
+        "samples_path": "/opt/eccodes/2.34.1/share/eccodes/samples",
+        "samples": {
+          "files": 126,
+          "sha256": "eebc99008301b05d2ff8698419876f57a67a684ae0f3ac082f0975af6031daa2"
+        },
+        "libraries": {
+          "/opt/eccodes/2.34.1/lib/libeccodes.so": "dd2c1fcdf18db8723f577453df8f551933f749b3698ab39f6dab4fd22ee0bc57",
+          "/opt/eccodes/2.34.1/lib/libeccodes_f90.so": "e117cb8c845e4d76a1b5f62b14fc29fbf75e886dee3f7b4a699980e83677666a"
+        },
+        "modules": {
+          "eccodes.mod": "8237032d47e3b137324fac5ebea6272fea1316e2903e9cc725c453fca7c7c3af",
+          "grib_api.mod": "f7896aad203cec50b36ee79d14975b39c44e4f3e966cf94b9e52d4dbed797c52"
+        },
+        "tools": {
+          "codes_info": {
+            "sha256": "fcf641278f19e3b93b49c93618c0673a750c47e3a9c026d191d8584e1cac3694",
+            "libraries": [
+              "/opt/eccodes/2.34.1/lib/libeccodes.so"
+            ]
+          },
+          "grib_get": {
+            "sha256": "529c0faf68df4cd21cf16e61880d39ebb6a61785c32e701b397ae33157dd9d91",
+            "libraries": [
+              "/opt/eccodes/2.34.1/lib/libeccodes.so"
+            ]
+          },
+          "grib_ls": {
+            "sha256": "946784780854d712d3beec38a7ba68bcd1cd923e2e0a1a26d1a701144d4b5a04",
+            "libraries": [
+              "/opt/eccodes/2.34.1/lib/libeccodes.so"
+            ]
+          },
+          "grib_set": {
+            "sha256": "8ce663d9b70605485b805b1cf6b6d64cc47e0f2ec4f05d3ad1d120e2e1d90999",
+            "libraries": [
+              "/opt/eccodes/2.34.1/lib/libeccodes.so"
+            ]
+          }
+        },
+        "cmake": {
+          "BUILD_SHARED_LIBS": "ON",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_CXX_COMPILER": "/usr/bin/g++-15",
+          "CMAKE_CXX_FLAGS": "",
+          "CMAKE_C_COMPILER": "/usr/bin/gcc-15",
+          "CMAKE_C_FLAGS": "",
+          "CMAKE_Fortran_COMPILER": "/usr/bin/gfortran-15",
+          "CMAKE_Fortran_FLAGS": "",
+          "ENABLE_AEC": "ON",
+          "ENABLE_FORTRAN": "ON",
+          "ENABLE_JPG": "ON",
+          "ENABLE_JPG_LIBJASPER": "OFF",
+          "ENABLE_JPG_LIBOPENJPEG": "ON",
+          "ENABLE_MEMFS": "OFF",
+          "ENABLE_NETCDF": "OFF",
+          "ENABLE_PNG": "ON"
+        }
+      },
+      "python": {
+        "bindings": "1.7.1",
+        "api_version": "2.34.1",
+        "numpy": "2.3.5",
+        "loaded_libraries": [
+          "/opt/eccodes/2.34.1/lib/libeccodes.so"
+        ],
+        "version": "3.14.4"
+      },
+      "forbidden_packages_installed": [],
+      "packages": {
+        "count": 257,
+        "sha256": "34e2d3eef50d688131e70c63a5c47a5fb90cafbfac038af2eb3f8fab132b9dad"
+      }
+    }
+  }
+}

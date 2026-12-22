@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "environment": "resolute-eccodes-2.34.1",
+  "platform": "linux/amd64",
+  "ubuntu_snapshot": "20261215T000000Z",
+  "images": {
+    "fortran": {
+      "dockerfile": "Dockerfile.fortran-resolute",
+      "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+      "config_id": "sha256:f8728bfb3e2c19c15f0ce34307f477eccfe1d61e81be89523d624a73a4d18634",
+      "dockerfile_sha256": "8f061b1255233c87705cd6d7b7c412e8478f5faba66b02153816cfa00b307772"
+    }
+  }
+}

@@ -22,10 +22,19 @@ SCHEMA = {"id": "flexpart-gpu.environment-qualification", "version": 1}
 OPEN_DECISIONS = {"BLOCKED", "REGENERATE", "REQUIRES_CONTRACT"}
 CONTROLS = {"mixed_environment", "wrong_definitions", "missing_artifacts"}
 EA_CLASS = "fe712-grib2-eccodes-2.34.1-ea-rrint0"
+MIXED_CLASS = "fe712-grib2-eccodes-2.34.1-reader-2.24.2"
+RECEIPTS = {"environment_manifest", "image_lock", "reference_pin", "impact_matrix", "impact_probes", "recipes_415",
+            "grib2_matrix_357", "build_358", "routes_359", "seed_admission_413", "seed_runs_413",
+            "regression_326", "ci_comparison_414"}
+STATEMENT = {"parity_claimed", "m1_accepted", "tolerances_changed", "default_reference_changed",
+             "flexpart_executed_here", "gpu_executed_here"}
+# Closed after the consolidation recorded it as the open owner of a row.
+CLOSED_LEDGER_OWNERS = {357}
 require, read, digest = impact.require, impact.read, impact.digest
 
 
 def load_receipts(root, record):
+    require(set(record["receipts"]) == RECEIPTS, "a receipt is missing or unknown")
     receipts = {}
     for name, entry in record["receipts"].items():
         path = root / entry["path"]
@@ -79,7 +88,10 @@ def check_regression(record, ledger):
     for update in handoff["owner_updates"]:
         row = rows.get(consolidation.row_key(update))
         require(row and row["verdict"] == update["verdict"] and row["owner_issue"] == update["recorded_owner"]
-                and update["owner_issue"] != update["recorded_owner"] and update["reason"], "unfounded owner update")
+                and update["owner_issue"] not in CLOSED_LEDGER_OWNERS and update["reason"], "unfounded owner update")
+    orphaned = {key for key, row in rows.items() if row["owner_issue"] in CLOSED_LEDGER_OWNERS}
+    require({consolidation.row_key(update) for update in handoff["owner_updates"]} == orphaned,
+            "a remaining row has no open owner")
 
 
 def check_input_classes(record, receipts):
@@ -95,7 +107,7 @@ def check_input_classes(record, receipts):
     rejected = {entry["id"] for entry in classes["rejected"]}
     refused = {row["producer_class"] for row in matrix["combinations"]
                if row["reader"] == impact.ENVIRONMENT and row["admission_11_2"] == "REJECT"}
-    require(refused | set(matrix["classes_not_decided_here"]) <= rejected
+    require(refused | set(matrix["classes_not_decided_here"]) | {MIXED_CLASS} == rejected
             and not rejected & {entry["id"] for entry in classes["accepted"]}, "a rejected class is missing")
     require(all(entry["status"] in ("REJECTED", "BLOCKED", "UNRESOLVED") and entry["reason"] and entry["owner_issue"]
                 for entry in classes["rejected"]), "a rejected class has no reason or owner")
@@ -113,6 +125,10 @@ def check_ci(root, record, receipts):
             and comparison["build"]["oracle_executable_sha256"] == record["environment"]["pristine_executable_sha256"]
             and comparison["receipts"]["verified"]["image"] == record["environment"]["images"]["fortran"]["reference"],
             "the CI comparison belongs to another build")
+    runs = [ci["execution"], *ci["negative_controls"]]
+    require(len({run["run_id"] for run in runs}) == len(runs)
+            and all(run["url"].endswith(f"/actions/runs/{run['run_id']}") for run in runs)
+            and ci["execution"]["git_tree_of"] == record["regression_handoff"]["qualified_at"], "wrong CI run identity")
     require({run["control"] for run in ci["negative_controls"]} == {"unknown-digest", "foreign-image"}
             and all(run["conclusion"] == "failure" and run["rejected_by"] for run in ci["negative_controls"]),
             "a CI negative control is missing or did not fail")
@@ -127,7 +143,8 @@ def check_selector_controls(root, controls):
 def check_record(root, record):
     require(record["schema"] == SCHEMA and record["issue"] == 361 and record["handoff_issue"] == 327
             and record["decision"] == "QUALIFIED_WITH_RESTRICTIONS", "unknown qualification record")
-    require(not any(record["scientific_statement"].values()), "the qualification exceeds its claim")
+    statement = record["scientific_statement"]
+    require(set(statement) == STATEMENT and not any(statement.values()), "the qualification exceeds its claim")
     receipts = load_receipts(root, record)
     check_identity(root, record, receipts)
     check_coverage(record, receipts["impact_matrix"])

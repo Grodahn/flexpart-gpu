@@ -136,6 +136,11 @@ class Grib2MatrixNegativeControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "contradicts its output"):
             matrix.derive(self.root)
 
+    def test_grib2_matrix_crashed_reader_is_not_a_compatibility_result(self):
+        self.run_file(matrix.JAMMY, "grib2-eccodes-2.34.1", "field-reader.log").write_text("Segmentation fault\n")
+        with self.assertRaisesRegex(ValueError, "without its precipitation stop"):
+            matrix.derive(self.root)
+
     def test_grib2_matrix_lost_snow_depth_is_not_admitted(self):
         for name in matrix.SETS:
             for file in matrix.FILES:

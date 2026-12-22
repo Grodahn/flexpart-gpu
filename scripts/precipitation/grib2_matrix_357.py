@@ -61,6 +61,7 @@ AUDITED = {"LSP": 142, "CP": 143, "SD": 141, "TCC": 164}
 UNITS = {"LSP": "mm/h", "CP": "mm/h", "SD": "m water equivalent", "TCC": "1"}
 NOT_STORED = -9999.0
 UNDEFINED_MESSAGE = "undefined GRiB2 message"
+PRECIPITATION_STOP = "ERROR STOP precipitation fields missing in wind field file"
 SOURCES = ["scripts/precipitation/run_grib2_matrix_357.py", "scripts/precipitation/run_grib2_matrix_reader_357.sh",
            "scripts/precipitation/grib2_matrix_files.py", "scripts/precipitation/grib2_cp_reader_oracle.f90",
            "scripts/precipitation/grib2_field_reader_oracle.f90", "scripts/meteorology/grib2_param_dispatch_oracle.f90",
@@ -198,6 +199,10 @@ def cell_evidence(root: Path, reader: str, variant: str, decoded: dict) -> dict:
             field_run, cp_run = read_run(directory, f"{file}-field"), read_run(directory, f"{file}-cp")
             require(field_run["outcome"] == cp_run["outcome"], f"{reader}/{variant}/{file}: harness outcomes differ")
             fields = parse_fields(field_run["text"]) if field_run["text"] else None
+            # Only the reader's own stop is a compatibility outcome; a crash is not evidence.
+            require(field_run["outcome"] == "STORED" or all(
+                PRECIPITATION_STOP in run["diagnostics"] for run in (field_run, cp_run)),
+                f"{reader}/{variant}/{file}: the reader failed without its precipitation stop")
             record = {key: field_run[key] for key in ("exit_status", "outcome", "undefined_messages", "diagnostics")}
             if fields:
                 control = parse_fields(read_run(runs / name / "grib1", f"{file}-field")["text"] or "")

@@ -40,9 +40,10 @@ The 72 member files are byte-identical in all six series.
 ## What a realization does
 
 `corpus-run` creates one context to record the adapter and releases it. The
-driver then creates its own and releases it at the end. `GpuContext` opens the
-Vulkan, DX12 and OpenGL backends each time, whatever `WGPU_BACKEND` says
-([#427](https://github.com/Grodahn/flexpart-gpu/issues/427)). Releasing the
+driver then creates its own and releases it at the end. In these measurements
+`GpuContext` opened the Vulkan, DX12 and OpenGL backends each time, whatever
+`WGPU_BACKEND` said (corrected later by
+[#427](https://github.com/Grodahn/flexpart-gpu/issues/427)). Releasing the
 last context unloads `vulkan-1.dll`, `igvk64.dll`, `d3d12.dll` and
 `d3d12core.dll`; the next one loads them again.
 

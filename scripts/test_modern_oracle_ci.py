@@ -80,6 +80,18 @@ class ComparisonTests(unittest.TestCase):
         self.change("flex-extract/precipitation/result.json", edit)
         self.rejected("flex_extract", "oracle-207/genuine/darain_members/lsp")
 
+    def test_only_the_directory_order_trace_is_exempt(self):
+        def change(section, variant, value):
+            self.change("flex-extract/precipitation/result.json",
+                        lambda stage: stage["precipitation"][section].update({variant: value}))
+        change("variants_sha256", "rrint1", "0" * 64)
+        self.assertEqual(ci.compare(SELECTION, self.evidence)["status"], "EQUAL")
+        change("flux_sha256", "rrint1", {})
+        change("variants_sha256", "rrint0", "0" * 64)
+        self.rejected("flex_extract", "receipt-359/precipitation/variants_sha256/rrint0")
+        result = ci.compare(SELECTION, self.evidence)["flex_extract"]["differences"]
+        self.assertTrue(any("flux_sha256/rrint1" in item for item in result))
+
 
 if __name__ == "__main__":
     unittest.main()

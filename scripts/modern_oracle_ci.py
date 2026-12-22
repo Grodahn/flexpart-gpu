@@ -105,13 +105,19 @@ def compare_flex_extract(selection, evidence: Path) -> dict:
 
     def view(stage):
         # The #266 ERA5 rain needs archived inputs that are not in the repository.
-        return {"precipitation": {key: value for key, value in stage["precipitation"].items() if key != "era5_rain"},
+        precipitation = {key: value for key, value in stage["precipitation"].items() if key != "era5_rain"}
+        # RRINT 1 never calls darain. Its trace includes rr_grib_dummy.grb, which flex_extract copies from
+        # the first input in directory order, so this hash depends on the file system. flux_sha256 covers its result.
+        precipitation["variants_sha256"] = {
+            key: value for key, value in precipitation["variants_sha256"].items() if key != "rrint1"}
+        return {"precipitation": precipitation,
                 "calc_etadot_sha256": stage["build"]["executable_sha256"],
                 **{key: stage[key] for key in ("checkout", "runtime", "stage", "toolchain")}}
 
     sections = {key: result["precipitation"][key] for key in ("genuine", "direct")}
     return {
         "darain_calls": result["precipitation"]["calls"]["rrint0"]["darain"],
+        "rrint1_trace_sha256_not_compared": result["precipitation"]["variants_sha256"]["rrint1"],
         "differences": differences({"oracle-207": {key: oracle[key] for key in sections}, "receipt-359": view(receipt)},
                                    {"oracle-207": sections, "receipt-359": view(result)}),
     }

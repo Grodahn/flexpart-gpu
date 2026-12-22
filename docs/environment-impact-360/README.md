@@ -66,10 +66,10 @@ before conversion, which carry 167. The parameters 27, 28 and 244 are ignored in
 both editions. `RRINT 1` output stops with `set numpf=3`, the known limit of
 #212, not a 228004 problem. Limit: the harness does not observe cloud water.
 
-**CI.** Both modern digests exist in the registry, but no workflow pulls them,
-and no workflow builds or runs any 11.2 original. All evidence of #357-#360 comes
-from one workstation. [#414](https://github.com/Grodahn/flexpart-gpu/issues/414)
-proves execution on GitHub Actions.
+**CI.** All evidence of #357-#360 comes from one workstation.
+[#414](https://github.com/Grodahn/flexpart-gpu/issues/414) adds a workflow that
+pulls both modern digests and builds and runs the 11.2 original on GitHub Actions
+([scope and limits](../reference-environment.md#execution-on-github-actions-414)).
 
 **#356.** Not needed. #357 attributes the difference to ecCodes and its
 definitions, and no probe here leaves a residual effect to isolate.

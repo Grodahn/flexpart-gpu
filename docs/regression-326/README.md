@@ -75,7 +75,8 @@ replays pass. The scientific aggregate remains NONPASSING.
 The six blocked capabilities route to #37 (sampling and nonzero-settling
 lifecycle), #345 (deposited slot reuse), #36 (dry-deposition resistance/table
 semantics), #33/#34 (wet rates and reservoirs) and #212 (numpf=3 timestamp
-contract). Scenario 8 remains outside the admitted package, pending #325.
+contract). Scenario 8 remains outside the admitted package; #375 decides its
+placement precision in [the M1 package](#scenario-8-placement-precision-375).
 
 The broad serial Cargo suite exits with 0xc0000005; unchanged main also
 reproduces a serial crash at an earlier GPU production test (#347). All
@@ -125,7 +126,8 @@ historical 11.1 pins (#327).
 #264/#266/#272/#277/#280/#284/#293/#294/#311/#270) and the #325 rebaseline
 results (`M1-DEV-*-V2`, `M1-GEOM-293-CMP-V2`, `M1-WIND-294-CMP-V2`,
 `M1-PAIRED-288-V2`, `M1-IEQ-291-V2`), together with the unchanged
-`M1-SOURCE-ERA5` provider bytes and the pending `PHYS-PREC-204` decision. No
+`M1-SOURCE-ERA5` provider bytes and the `PHYS-PREC-204` decision, which
+[#375](#scenario-8-placement-precision-375) renewed for 11.2. In #373 itself, no
 FLEXPART build or run, ERA5 retrieval, candidate re-execution, production
 change or tolerance change is part of the package.
 
@@ -145,7 +147,7 @@ code. The #325 field results of the other hardware harnesses stay scored at
 their recorded candidate revision.
 
 `python scripts/check_regression_ledger.py --package 373` passes coverage with
-89 PASS, 3 FAIL, 3 BLOCKED and 1 OUT_OF_SCOPE rows (96 obligations); the
+90 PASS, 3 FAIL, 2 BLOCKED and 1 OUT_OF_SCOPE rows (96 obligations); the
 scientific aggregate remains NONPASSING and this is not an M1 acceptance:
 
 - PASS (#325, NVIDIA GeForce MX150 Vulkan, driver 582.42, candidate
@@ -157,7 +159,7 @@ scientific aggregate remains NONPASSING and this is not an M1 acceptance:
   `INPUT_MISMATCH` is preserved → #313 (with #312).
 - BLOCKED: the paired trajectory and the not-demonstrated representation
   differences → #292 (no preregistered tolerance; the millimetre residuals are
-  diagnostic only); `PHYS-PREC-204` Scenario 8 re-decision not run → #375.
+  diagnostic only).
 - OUT_OF_SCOPE: `retrieve_reader_precipitation.py` is a provider retrieval
   tool. #374 decided against a rebind: the hourly ERA5 rain request does not
   depend on the FLEXPART version, and the tool keeps its frozen #266 receipt.
@@ -221,6 +223,30 @@ FLEXPART_270_REFERENCE=11.2 python scripts/corpus/test_m1_paired_production.py
 FLEXPART_270_REFERENCE=11.2 cargo test --locked --features era5-petterssen-replay --lib -- \
   m1_ petterssen_x frozen_originals regional_x reference:: \
   --skip test_m1_paired_production_trajectory --skip test_m1_frozen_petterssen_x_displacement
+```
+
+### Scenario 8 placement precision (#375)
+
+`PHYS-PREC-204-V2` replaces the BLOCKED `PHYS-PREC-204` row with a PASS: the
+[11.2 decision](../research/transport-precision-11.2-375.md) is `RETAINED`
+under the unchanged #204 rule. The plan row now requires a production-path run
+on hardware; its policy text is unchanged.
+
+- The #198/#214 production matrix ran on the NVIDIA GeForce MX150 (Vulkan) at
+  `d3dccb0e…9c49`. All eight Scenario 8 rows pass for both original U operand
+  pairs that are consistent with the 11.2 observations (16 evaluations).
+- FLEXPART was not run. `M1-TRAJ-280-V2` confirms the assumed original
+  placement arithmetic bit for bit; no candidate trajectory is scored.
+- `evidence-373/runs.json` (`375-*` runs) also records three hardware repeats
+  and one Windows software run that ended with an access violation (#347,
+  #348). They wrote no report and support no verdict.
+
+The PASS covers the one-step Scenario 8 envelope on that adapter. The paired
+trajectory stays BLOCKED on #292 and the M1 verdict stays `NOT_ACCEPTED`.
+
+```bash
+python scripts/transport/decide_placement_precision_11_2.py --audit
+python scripts/transport/test_decide_placement_precision_11_2.py
 ```
 
 ## MET-B package result (#371)

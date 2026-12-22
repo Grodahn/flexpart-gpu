@@ -599,12 +599,12 @@
    "hardware_required": false
   },
   {
-   "family": "PHYS-PREC-204",
+   "family": "PHYS-PREC-204-V2",
    "consumer": null,
    "check": "scenario8-redecision",
-   "level": "source_contract",
+   "level": "production_path",
    "policy": "Conditional placement comparison recorded in the #204 decision; same rule, no new thresholds",
-   "hardware_required": false
+   "hardware_required": true
   },
   {
    "family": "M1-SOURCE-ERA5",

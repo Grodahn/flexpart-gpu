@@ -5,7 +5,9 @@
  "candidate_revisions": [
   "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
   "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
-  "d4acf1445eb048623982f6f3642910106c79ec61"
+  "d4acf1445eb048623982f6f3642910106c79ec61",
+  "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+  "471345e16ddf6f2fb283b74451ce53a4e3d33574"
  ],
  "runs": {
   "ref320-tests": {
@@ -1104,6 +1106,155 @@
    },
    "output_tail": [],
    "note": "Members staged from the local #264/#266 bytes under the #320 receipts; members.json equals the 11.1 staging (b0ddfe68…4240). No ERA5 retrieval."
+  },
+  "375-hardware": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "FLEXPART_GPU_BACKEND=vulkan WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 cargo test --locked --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/hardware.log",
+    "sha256": "a07879d0503367a8e22ea3b2d730e88ea7ea3dcfb3af796b3111f35431d0b616",
+    "bytes": 3978
+   },
+   "output_tail": [
+    "",
+    "exit=0"
+   ],
+   "raw_candidate_report": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/hardware/report.json",
+    "sha256": "500b5d5984909d64985c2aa4f5a45b30391da03dc3c7d7b8259a2af59e320aba",
+    "bytes": 4022308
+   },
+   "raw_input_and_device_artifacts": {
+    "directory": "$FLEXPART_DATA_ROOT/Target/issue-375/hardware",
+    "count": 266,
+    "binding": "Each row's input_file/input_sha256 and device_file/device_sha256 in the raw report; verified by check_transport_top.py.",
+    "candidate_executable_sha256": "8fa86fed5ebed2eeb8c137468d4b7d1adff72e3794e5c9d3cc587e58264d2aac"
+   },
+   "note": "Complete #198/#214 matrix (validation 0, compaction 0); five tests passed. Source and shader hashes cover the CRLF checkout bytes of this revision."
+  },
+  "375-hardware-audit": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "python scripts/transport/check_transport_top.py --report target/issue-375/hardware/report.json --hardware",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/hardware-audit.log",
+    "sha256": "ef0e54c6ad1f7e009598e2012586b3e130d4b5ba6217f7d46ebfbe376671a4e6",
+    "bytes": 850
+   },
+   "output_tail": []
+  },
+  "375-decision-rederived": {
+   "candidate_revision": "471345e16ddf6f2fb283b74451ce53a4e3d33574",
+   "command": "FLEXPART_GPU_CANDIDATE_REVISION=d3dccb0ec813b2a1a8cb078f579c37e165549c49 python scripts/transport/decide_placement_precision_11_2.py --hardware $FLEXPART_DATA_ROOT/Target/issue-375/hardware/report.json --output target/issue-375/scenario-8.json",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/decision-rederived.log",
+    "sha256": "7d9f96507138d36b49f7fed6cdaded73a32e3bf27ceb8f6888b146772ff7dfba",
+    "bytes": 460
+   },
+   "output_tail": [
+    "{\"state\": \"PASS\", \"decision\": \"RETAINED\", \"reference\": \"11.2\", \"adapters\": [\"NVIDIA GeForce MX150\"], \"rows_per_adapter\": 8, \"lanes_per_row\": 130, \"evaluated_operand_pairs\": 16, \"max_absolute_corrected_error\": {\"x_grid_intervals\": 5.960464477539063e-08, \"z_m\": 0.0007817745208740234}, \"max_absolute_residual_predictor_then_corrector\": {\"x_grid_intervals\": [4.116579577218005e-08, 4.116579505053508e-08], \"z_m\": [0.0003899708390235901, 0.0007809363305568695]}}"
+   ],
+   "note": "Rebuilt from the retained raw reports at the tool revision; byte-identical to the committed decision record."
+  },
+  "375-decision-audit": {
+   "candidate_revision": "471345e16ddf6f2fb283b74451ce53a4e3d33574",
+   "command": "python scripts/transport/decide_placement_precision_11_2.py --audit",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/decision-audit.log",
+    "sha256": "7d9f96507138d36b49f7fed6cdaded73a32e3bf27ceb8f6888b146772ff7dfba",
+    "bytes": 460
+   },
+   "output_tail": [
+    "{\"state\": \"PASS\", \"decision\": \"RETAINED\", \"reference\": \"11.2\", \"adapters\": [\"NVIDIA GeForce MX150\"], \"rows_per_adapter\": 8, \"lanes_per_row\": 130, \"evaluated_operand_pairs\": 16, \"max_absolute_corrected_error\": {\"x_grid_intervals\": 5.960464477539063e-08, \"z_m\": 0.0007817745208740234}, \"max_absolute_residual_predictor_then_corrector\": {\"x_grid_intervals\": [4.116579577218005e-08, 4.116579505053508e-08], \"z_m\": [0.0003899708390235901, 0.0007809363305568695]}}"
+   ]
+  },
+  "375-decision-tests": {
+   "candidate_revision": "471345e16ddf6f2fb283b74451ce53a4e3d33574",
+   "command": "python scripts/transport/test_decide_placement_precision_11_2.py",
+   "exit_code": 0,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/decision-tests.log",
+    "sha256": "ac5be1a35efe94da56bc2a44e8a9f0e3aac37f72234cace192d23ba12a469926",
+    "bytes": 112
+   },
+   "output_tail": [
+    "----------------------------------------------------------------------",
+    "Ran 9 tests in 4.515s",
+    "",
+    "OK"
+   ]
+  },
+  "375-hardware-incomplete-1": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "FLEXPART_GPU_BACKEND=vulkan WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 cargo test --locked --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1",
+   "exit_code": 139,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/hardware-incomplete-1.log",
+    "sha256": "826b7a13d1d03295749e950f8ccbc442e7174060c6731517025552fb94b15603",
+    "bytes": 3994
+   },
+   "output_tail": [
+    "Caused by:",
+    "  process didn't exit successfully: `<checkout>/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe 'gpu::meteorology::advection_production_tests::transport_top_tests' --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)"
+   ],
+   "note": "Access violation 0xc0000005 (shell status 139) in the class tracked by #347. No report was written, so this run is no passing evidence. 38 device files were written before the abort; every scientific value in them equals the complete run (only target_identity_sha256 and prepared_uv_sha256 differ)."
+  },
+  "375-hardware-incomplete-2": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "FLEXPART_GPU_BACKEND=vulkan WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 cargo test --locked --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1",
+   "exit_code": 139,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/hardware-incomplete-2.log",
+    "sha256": "cdc389d427f6fbc14c3d19e78b83c0e584f9af4c55db8e2819df8a06bfefc67b",
+    "bytes": 3994
+   },
+   "output_tail": [
+    "Caused by:",
+    "  process didn't exit successfully: `<checkout>/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe 'gpu::meteorology::advection_production_tests::transport_top_tests' --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)"
+   ],
+   "note": "Access violation 0xc0000005 (shell status 139) in the class tracked by #347. No report was written, so this run is no passing evidence. 17 device files were written before the abort; every scientific value in them equals the complete run (only target_identity_sha256 and prepared_uv_sha256 differ)."
+  },
+  "375-hardware-incomplete-3": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "FLEXPART_GPU_BACKEND=vulkan WGPU_BACKEND=vulkan FLEXPART_GPU_SOFTWARE=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 cargo test --locked --lib gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix -- --exact --nocapture --test-threads=1",
+   "exit_code": 139,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/hardware-incomplete-3.log",
+    "sha256": "afd73bbc55065ae6e393ed74b13f02626c3374a0fb5045833fa577147a2f45fa",
+    "bytes": 2468
+   },
+   "output_tail": [
+    "Caused by:",
+    "  process didn't exit successfully: `<checkout>/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe 'gpu::meteorology::advection_production_tests::transport_top_tests::test_transport_top_pinned_production_driver_matrix' --exact --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)"
+   ],
+   "note": "Access violation 0xc0000005 (shell status 139) in the class tracked by #347. No report was written, so this run is no passing evidence. 32 device files were written before the abort; every scientific value in them equals the complete run (only target_identity_sha256 and prepared_uv_sha256 differ). This run was the isolated matrix test."
+  },
+  "375-software-warp": {
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+   "command": "FLEXPART_GPU_SOFTWARE=1 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_TRANSPORT_TOP_REFERENCE=11.2 cargo test --locked --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1",
+   "exit_code": 139,
+   "selected_reference": "11.2",
+   "log": {
+    "retained_path": "$FLEXPART_DATA_ROOT/Target/issue-375/runs/software-warp.log",
+    "sha256": "a589dec2196f62eeeaa777b55336deb652761e6ced5577bd28a492f1d4862643",
+    "bytes": 2830
+   },
+   "output_tail": [
+    "Caused by:",
+    "  process didn't exit successfully: `<checkout>/target\\debug\\deps\\flexpart_gpu-d0e549f7b85a94d0.exe 'gpu::meteorology::advection_production_tests::transport_top_tests' --nocapture --test-threads=1` (exit code: 0xc0000005, STATUS_ACCESS_VIOLATION)"
+   ],
+   "note": "Windows software adapter; access violation 0xc0000005 (#348 class) before any matrix row. The decision has no software record."
   }
  }
 }

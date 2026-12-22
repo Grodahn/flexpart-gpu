@@ -56,6 +56,11 @@ jobs:
           git -C target/pristine-flexpart checkout "$pinned"
           test -z "$(git -C target/pristine-flexpart status --porcelain)"
           python3 scripts/transport/check_settling_stop_contract.py --matrix docs/research/settling-stop-203-matrix-v2.json --checkout target/pristine-flexpart
+      - name: Audit the 11.2 Scenario 8 placement precision decision (#375)
+        run: |
+          set -euo pipefail
+          python3 scripts/transport/decide_placement_precision_11_2.py --audit
+          python3 scripts/transport/test_decide_placement_precision_11_2.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:

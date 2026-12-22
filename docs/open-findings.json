@@ -27,7 +27,6 @@
   "64": "Prove PBL vertical transport on the production path.",
   "151": "Establish input equivalence for the PBL cases.",
   "199": "Measure the candidate against the 11.2 original of the registered workload.",
-  "212": "Decide the numpf=3 timestamp alignment for the 11.2 pin.",
   "240": "Admit ICON-EU component precipitation.",
   "243": "Derive runtime heights from the HHL coordinate.",
   "292": "Preregister a trajectory tolerance.",
@@ -246,6 +245,27 @@
      "consumer": "tests/grib2_cp_units.rs",
      "check": "unresolved-classes"
     }
+   ]
+  },
+  {
+   "owner": 32,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "FLEXPART 11.2 with numpf=3 uses the RRINT=1 members at wrong times (#212: MISALIGNED). This input is rejected and no production path exists.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "numpf3"
+    },
+    {
+     "family": "MET-RRINT-212",
+     "consumer": null,
+     "check": "numpf3-fail-closed"
+    }
+   ],
+   "related_issues": [
+    212
    ]
   },
   {
@@ -531,24 +551,6 @@
      "family": "BENCH-EARLY-V2",
      "consumer": "src/bin/bench-canonical.rs",
      "check": "paired-candidate-timing"
-    }
-   ]
-  },
-  {
-   "owner": 212,
-   "verdict": "BLOCKED",
-   "class": "UNQUALIFIED_SCOPE",
-   "basis": "numpf=3 is rejected because its timestamp contract is undecided in both releases.",
-   "checks": [
-    {
-     "family": "PHYS-DEPO-INV-114",
-     "consumer": "tests/deposition_meteorology_inventory.rs",
-     "check": "numpf3"
-    },
-    {
-     "family": "MET-RRINT-212",
-     "consumer": null,
-     "check": "numpf3-fail-closed"
     }
    ]
   },

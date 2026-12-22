@@ -478,14 +478,19 @@
    "id": "MET-RRINT-212",
    "title": "RRINT=1 / numpf=3 submember alignment",
    "kind": "source_decision",
-   "basis": "no 11.2 original",
-   "paths": [],
-   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-   "comparison": "None; consumers reject numpf=3 fail-closed.",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/accumulation/rrint1-timing-11.2-v1/",
+    "fixtures/accumulation/rrint1-timing-11.2-v1.json",
+    "scripts/precipitation/rrint1_timing_oracle.f90",
+    "scripts/precipitation/rrint1_timing_observer.f90"
+   ],
+   "sha256": "92019ccfe39e499c2f57a411d3937fd8dc6d12f13f532f12fe9c433f01e46cb5",
+   "comparison": "Instrumented original with numpf=3. Exact interval amounts and exact member returns decide the times: MISALIGNED. Consumers reject numpf=3 fail-closed.",
    "open": [
     {
-     "owner": 212,
-     "reason": "The reader stops on RRINT 1 input (numpf=3)."
+     "owner": 32,
+     "reason": "RRINT=1 input is rejected: its members are misaligned with numpf=3."
     }
    ]
   },
@@ -732,7 +737,7 @@
    "paths": [
     "fixtures/deposition/meteorology-consumer-inventory-v2.json"
    ],
-   "sha256": "b1bb1744aa63f60ca9716f560247fdce8f542a9f1e0f31bdaf84eb320bf17cf3",
+   "sha256": "2899a110f01a05da5b59d661ed59647bd4b4a27545d711ac3f7cdcac3c184c69",
    "comparison": "Inventory statuses; no numerical tolerance."
   },
   {

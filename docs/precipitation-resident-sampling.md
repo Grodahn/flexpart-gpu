@@ -20,7 +20,7 @@ final-timestamp rules. Out of scope:
 
 - per-particle `itime`;
 - nested or periodic grids;
-- `numpf=3`/`RRINT=1` (#212);
+- `numpf=3`/`RRINT=1` ([`MISALIGNED`, #212](research/rrint1-numpf3-timing-11.2-212.md));
 - backward time;
 - wet scavenging and cloud logic (#33);
 - production wet-deposition wiring and parity (#34);

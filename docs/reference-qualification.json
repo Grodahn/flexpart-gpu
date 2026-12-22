@@ -110,8 +110,8 @@
    {
     "id": "fe712-grib2-rrint1-numpf3",
     "status": "BLOCKED",
-    "owner_issue": 212,
-    "reason": "The reader stops: set numpf=3."
+    "owner_issue": 32,
+    "reason": "The reader stops: set numpf=3. With numpf=3 the members are MISALIGNED (#212)."
    },
    {
     "id": "fe712-grib2-eccodes-2.25-to-2.30",

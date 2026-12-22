@@ -171,7 +171,7 @@ python scripts/precipitation/check_genuine_production_replay.py --both target/ci
 
 ## Not supported
 
-RRINT=1/`numpf=3` (#212), rejected GRIB2 CP classes ([qualification](reference-qualification.json)), PUREFC=1, BASETIME
+RRINT=1/`numpf=3` ([`MISALIGNED`, #212](research/rrint1-numpf3-timing-11.2-212.md)), rejected GRIB2 CP classes ([qualification](reference-qualification.json)), PUREFC=1, BASETIME
 boundaries, ERA5 class `EA` / interval-total sources, #216 admissions outside
 GRIB1 `grid_simple`/OD (GRIB2, `D != 0`, other packings), alternate
 disaggregation and backward time. `interpol_rain` sampling is separately owned

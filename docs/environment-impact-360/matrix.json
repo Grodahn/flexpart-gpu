@@ -138,7 +138,7 @@
     }
   },
   "recipes": {
-    "m1": "python scripts/probe_environment_impact.py run --output NEW_DIR --only m1",
+    "m1": "ORACLE_ENVIRONMENT=resolute-eccodes-2.34.1 bash scripts/corpus/m1_reference_11_2_run.sh NEW_DIR",
     "met-a": "python scripts/probe_environment_impact.py run --output NEW_DIR --only met-a",
     "met-b": "python scripts/probe_environment_impact.py run --output NEW_DIR --only met-b",
     "met-c": "python scripts/probe_environment_impact.py run --output NEW_DIR --only met-c",

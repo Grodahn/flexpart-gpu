@@ -36,6 +36,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "precipitation"))
 
 import freeze_met_c_11_2 as freeze  # noqa: E402
+from modern_recipe_receipt import replaced_blob  # noqa: E402
 import oracle_routine_probe as probe  # noqa: E402
 from temporal_oracle import parse_output as parse_rain_output  # noqa: E402
 
@@ -73,12 +74,13 @@ def pins() -> tuple[str, str]:
 
 
 def check_bound_sources(recipe: dict) -> None:
-    """A frozen family must have been produced by the committed script bytes."""
+    """A frozen family must be produced, or proven reproduced (#415), by the committed script bytes."""
     for section in ("sources", "inputs"):
         for path, blob in recipe[section].items():
             current = subprocess.run(["git", "-C", str(ROOT), "hash-object", path], check=True,
                                      capture_output=True, text=True).stdout.strip()
-            require(current == blob, f"{path} differs from the bytes that produced {recipe['family']}")
+            require(current == blob or replaced_blob(path) == blob,
+                    f"{path} differs from the bytes that produced {recipe['family']}")
 
 
 def check_member(confirmation: dict, evidence: dict, directory: Path, recipe: dict) -> None:

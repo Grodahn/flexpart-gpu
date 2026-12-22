@@ -33,6 +33,7 @@ sys.path.insert(0, str(ROOT / "scripts/etex"))
 sys.path.insert(0, str(ROOT / "scripts/interpolation"))
 sys.path.insert(0, str(ROOT / "scripts/vertical"))
 
+import oracle_environment  # noqa: E402
 import oracle_reference  # noqa: E402
 from provenance import run_provenance as provenance  # noqa: E402
 import compare_oracle_column as column_oracle  # noqa: E402
@@ -79,6 +80,10 @@ RECIPE_SOURCES = (
     "scripts/corpus/report_m1_wind_decision.py",
     "scripts/corpus/replay_m1_paired_production.py",
 )
+# With an environment the observer recipe differs and ecCodes is measured (#415).
+ENVIRONMENT_SOURCES = tuple(
+    path.replace("observer.Dockerfile", "observer_resolute.Dockerfile") for path in RECIPE_SOURCES
+) + ("scripts/oracle_eccodes_identity.py",)
 # Original routines each probe must call and resolve from the cached #318
 # objects; mirrors link_probe in m1_reference_11_2_original.sh.
 PROBE_ROUTINES = {
@@ -133,8 +138,8 @@ def blob_ids(paths):
     return {path: git("hash-object", f"--path={path}", "--", path).decode().strip() for path in paths}
 
 
-def target_selection():
-    selection = oracle_reference.resolve_reference("target")
+def target_selection(environment=None):
+    selection = oracle_reference.resolve_reference("target", environment=environment)
     require(selection.version == REFERENCE_VERSION, "target reference is not FLEXPART 11.2")
     return selection
 
@@ -162,6 +167,8 @@ def verify_build(status_path, selection):
             and identity["cache_key"] == status["cache_key"]
             and identity["docker_image_id"] == status["docker_image_id"],
             "#318 build receipt does not attest the selected 11.2 pin")
+    if selection.environment is not None:
+        oracle_environment.require_environment_build(selection, receipt)
     artifacts = metadata.parent / "artifacts"
     expected = dict(receipt["artifacts_sha256"], FLEXPART=receipt["oracle_executable_sha256"])
     require(sorted(p.name for p in artifacts.iterdir()) == sorted(expected),
@@ -320,8 +327,25 @@ def stage_columns(vertical_dir, output):
     return record
 
 
+def reuse_inputs(retained, output):
+    """Copy prepared inputs of a published run; the committed #53 manifest binds every file."""
+    verify_handoff(FIXTURE, target_selection())
+    groups = ("columns", "initializer", "trajectory")
+    bound = {name: value for name, value in load(FIXTURE / "run-manifest.json")["artifacts"]["inputs"].items()
+             if name.split("/")[0] in groups}
+    for group in groups:
+        shutil.copytree(retained / group, output / group)
+    staged = {path.relative_to(output).as_posix(): digest(path)
+              for group in groups for path in (output / group).rglob("*") if path.is_file()}
+    require(staged == bound, "retained inputs differ from the published #320 run manifest: "
+            f"{sorted(name for name in staged.keys() | bound.keys() if staged.get(name) != bound.get(name))}")
+    (output / "trajectory.sha256").write_bytes(sha256_listing(output / "trajectory"))
+    return {"path": str(retained), "files": len(staged),
+            "run_manifest_sha256": digest(FIXTURE / "run-manifest.json")}
+
+
 def stage(args):
-    selection = target_selection()
+    selection = target_selection(args.environment)
     run = Path(args.run).resolve()
     require(not run.exists(), f"run directory already exists: {run}")
     data_root = Path(os.environ["FLEXPART_DATA_ROOT"])
@@ -334,6 +358,29 @@ def stage(args):
     readers = data_root / "Target/issue-266"
     inputs = run / "inputs"
     inputs.mkdir(parents=True)
+    recipes = RECIPE_SOURCES if args.environment is None else ENVIRONMENT_SOURCES
+    receipt = {
+        "schema": "flexpart-gpu.m1-reference-stage.v1",
+        "issue": 320,
+        "successor_case_id": SUCCESSOR_CASE_ID,
+        "reference": selection.as_dict() | {"manifest_path": selection.manifest_path.relative_to(ROOT).as_posix()},
+        "build": build,
+        "source": source,
+        "repository_head": git("rev-parse", "HEAD").decode().strip(),
+        "probe_source_blobs": blob_ids(PROBE_SOURCES.values()),
+        "recipe_source_blobs": blob_ids(recipes),
+        "provider_bytes_sha256": provider,
+    }
+    if args.reuse_inputs:
+        receipt["reused_inputs"] = reuse_inputs(Path(args.reuse_inputs).resolve(), inputs)
+    else:
+        receipt |= prepare_inputs(args, readers, inputs)
+    (inputs / "stage.json").write_bytes(json_bytes(receipt))
+    print(json.dumps({"run": str(run), "cache_key": build["cache_key"]}))
+
+
+def prepare_inputs(args, readers, inputs):
+    """Regenerate every prepared input from its frozen #264, #272 and #277 source."""
     trajectory = stage_trajectory(Path(args.source).resolve(), readers / "reader-review-4", inputs)
     handoff = Path(args.handoff).resolve()
     handoff_receipt = load(HANDOFF_V1)
@@ -343,25 +390,12 @@ def stage(args):
                     f"#264 typed handoff input changed: {case} {role}")
     initializer = stage_initializer(handoff, inputs)
     columns = stage_columns(readers / "vertical-replay", inputs)
-    receipt = {
-        "schema": "flexpart-gpu.m1-reference-stage.v1",
-        "issue": 320,
-        "successor_case_id": SUCCESSOR_CASE_ID,
-        "reference": selection.as_dict() | {"manifest_path": f"reference/flexpart-{REFERENCE_VERSION}.json"},
-        "build": build,
-        "source": source,
-        "repository_head": git("rev-parse", "HEAD").decode().strip(),
-        "probe_source_blobs": blob_ids(PROBE_SOURCES.values()),
-        "recipe_source_blobs": blob_ids(RECIPE_SOURCES),
-        "provider_bytes_sha256": provider,
+    return {
         "typed_handoff_inputs": {"path": str(handoff), "manifest_v1_sha256": digest(HANDOFF_V1)},
         "trajectory": trajectory,
         "initializer": initializer,
         "columns": columns,
     }
-    (inputs / "stage.json").write_bytes(json_bytes(receipt))
-    print(json.dumps({"run": str(run), "cache_key": build["cache_key"],
-                      "input_equivalence_52": trajectory["input_equivalence_52"]["verdict"]}))
 
 
 PROFILE = {"id": "flexpart-11.2-single-thread", "version": 1}
@@ -1272,7 +1306,10 @@ def main():
     staging.add_argument("--run", required=True)
     staging.add_argument("--build-status", required=True)
     staging.add_argument("--source", required=True, help="pristine v11.2 checkout")
-    staging.add_argument("--handoff", required=True, help="#264 typed handoff directory (snapshot/motion)")
+    prepared = staging.add_mutually_exclusive_group(required=True)
+    prepared.add_argument("--handoff", help="#264 typed handoff directory (snapshot/motion)")
+    prepared.add_argument("--reuse-inputs", help="inputs directory of the published #320 run")
+    staging.add_argument("--environment", help="explicit oracle environment, e.g. resolute-eccodes-2.34.1")
     publishing = commands.add_parser("publish", help="verify an executed run and write the versioned fixture")
     publishing.add_argument("--run", required=True)
     publishing.add_argument("--build-status", required=True)

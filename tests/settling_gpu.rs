@@ -74,51 +74,14 @@ fn fixture_dir() -> std::path::PathBuf {
         .join("settling")
 }
 
-fn historical_replay() -> bool {
-    match std::env::var("FLEXPART_GPU_SETTLING_REFERENCE").as_deref() {
-        Ok("11.1") => true,
-        Ok("11.2") | Err(std::env::VarError::NotPresent) => false,
-        _ => panic!("unsupported settling reference selection"),
-    }
-}
-
-fn selected_revision() -> &'static str {
-    if historical_replay() {
-        "c70586c2b7f5258850705325881c61f557ea9bd8"
-    } else {
-        SETTLING_ORACLE_REVISION
-    }
-}
-
-fn selected_implementation() -> &'static str {
-    if historical_replay() {
-        "FLEXPART-11.1 settling_mod::get_settling (sphere)"
-    } else {
-        SETTLING_ORACLE_IMPLEMENTATION_ID
-    }
-}
-
-fn fixture_name(stem: &str, extension: &str) -> &'static str {
-    match (historical_replay(), stem, extension) {
-        (true, "canonical-vectors", "json") => "canonical-vectors-v1.json",
-        (false, "canonical-vectors", "json") => "canonical-vectors-v2.json",
-        (true, "oracle", "json") => "oracle-v1.json",
-        (false, "oracle", "json") => "oracle-v2.json",
-        (true, "oracle-output", "txt") => "oracle-output-v1.txt",
-        (false, "oracle-output", "txt") => "oracle-output-v2.txt",
-        _ => panic!("unknown settling artifact"),
-    }
-}
-
 fn read_canonical() -> CanonicalDoc {
-    let text =
-        std::fs::read_to_string(fixture_dir().join(fixture_name("canonical-vectors", "json")))
-            .expect("canonical settling fixture must exist");
+    let text = std::fs::read_to_string(fixture_dir().join("canonical-vectors-v2.json"))
+        .expect("canonical settling fixture must exist");
     serde_json::from_str(&text).expect("canonical fixture must parse")
 }
 
 fn read_oracle() -> OracleDoc {
-    let text = std::fs::read_to_string(fixture_dir().join(fixture_name("oracle", "json")))
+    let text = std::fs::read_to_string(fixture_dir().join("oracle-v2.json"))
         .expect("oracle settling fixture must exist");
     let oracle: OracleDoc = serde_json::from_str(&text).expect("oracle fixture must parse");
     audit_fixtures(&read_canonical(), &oracle);
@@ -138,32 +101,23 @@ fn audit_fixtures(canonical: &CanonicalDoc, oracle: &OracleDoc) {
     assert_eq!(canonical.schema.version, 1);
     assert_eq!(oracle.schema.id, "flexpart-gpu.settling-oracle");
     assert_eq!(oracle.schema.version, 1);
-    assert_eq!(canonical.pinned_flexpart_revision, selected_revision());
-    assert_eq!(oracle.pinned_revision, selected_revision());
-    assert_eq!(oracle.pinned_implementation, selected_implementation());
+    assert_eq!(canonical.pinned_flexpart_revision, SETTLING_ORACLE_REVISION);
+    assert_eq!(oracle.pinned_revision, SETTLING_ORACLE_REVISION);
     assert_eq!(
-        oracle.harness,
-        if historical_replay() {
-            "oracle/settling_oracle.f90"
-        } else {
-            "oracle/settling_routine_11_2.f90"
-        }
+        oracle.pinned_implementation,
+        SETTLING_ORACLE_IMPLEMENTATION_ID
     );
+    assert_eq!(oracle.harness, "oracle/settling_routine_11_2.f90");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let manifest: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join(if historical_replay() {
-            "reference/flexpart-11.1.json"
-        } else {
-            "reference/flexpart-11.2.json"
-        }))
-        .expect("manifest"),
+        &std::fs::read_to_string(root.join("reference/flexpart-11.2.json")).expect("manifest"),
     )
     .expect("manifest JSON");
-    assert_eq!(manifest["pinned_commit"], selected_revision());
+    assert_eq!(manifest["pinned_commit"], SETTLING_ORACLE_REVISION);
     assert_eq!(
         oracle.canonical_sha256,
         hash_bytes(
-            &std::fs::read(fixture_dir().join(fixture_name("canonical-vectors", "json")))
+            &std::fs::read(fixture_dir().join("canonical-vectors-v2.json"))
                 .expect("canonical bytes"),
         )
     );
@@ -172,8 +126,7 @@ fn audit_fixtures(canonical: &CanonicalDoc, oracle: &OracleDoc) {
         oracle.harness_sha256,
         hash_bytes(harness.replace("\r\n", "\n").as_bytes())
     );
-    let raw = std::fs::read(fixture_dir().join(fixture_name("oracle-output", "txt")))
-        .expect("raw oracle output");
+    let raw = std::fs::read(fixture_dir().join("oracle-output-v2.txt")).expect("raw oracle output");
     assert_eq!(oracle.output_sha256, hash_bytes(&raw));
     let raw_values: BTreeMap<_, _> = std::str::from_utf8(&raw)
         .expect("raw UTF-8")
@@ -262,8 +215,8 @@ fn comparison_policy() -> ComparisonPolicy {
 
 fn oracle_evidence(oracle: &OracleDoc) -> PinnedOracleEvidence {
     PinnedOracleEvidence {
-        implementation_id: selected_implementation().to_string(),
-        revision: selected_revision().to_string(),
+        implementation_id: SETTLING_ORACLE_IMPLEMENTATION_ID.to_string(),
+        revision: SETTLING_ORACLE_REVISION.to_string(),
         executable_sha256: oracle.executable_sha256.clone(),
         output_sha256: oracle.output_sha256.clone(),
     }
@@ -299,18 +252,15 @@ fn test_settling_fixtures_are_pinned_and_consistent() {
     let canonical = read_canonical();
     let oracle = read_oracle();
     assert_eq!(
-        canonical.pinned_flexpart_revision,
-        selected_revision(),
+        canonical.pinned_flexpart_revision, SETTLING_ORACLE_REVISION,
         "canonical fixture must bind the pinned revision"
     );
     assert_eq!(
-        oracle.pinned_revision,
-        selected_revision(),
+        oracle.pinned_revision, SETTLING_ORACLE_REVISION,
         "oracle fixture must bind the pinned revision"
     );
     assert_eq!(
-        oracle.pinned_implementation,
-        selected_implementation(),
+        oracle.pinned_implementation, SETTLING_ORACLE_IMPLEMENTATION_ID,
         "oracle fixture must identify the pinned routine"
     );
     assert_eq!(
@@ -534,12 +484,7 @@ fn test_settling_gpu_matches_pinned_oracle() {
     let status = rows.iter().all(|row| row.row_verdict);
     let report = SettlingGpuReport {
         schema: SettlingReportSchema::default(),
-        scenario_id: if historical_replay() {
-            "settling-sphere-v1"
-        } else {
-            "settling-sphere-v2"
-        }
-        .to_string(),
+        scenario_id: "settling-sphere-v2".to_string(),
         candidate: SETTLING_GPU_CANDIDATE_DESCRIPTION.to_string(),
         units: flexpart_gpu::gpu::SettlingReportUnits::default(),
         comparison_policy: policy,
@@ -552,10 +497,7 @@ fn test_settling_gpu_matches_pinned_oracle() {
     // values, errors and verdicts.
     let out_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
     std::fs::create_dir_all(&out_dir).expect("target dir must exist");
-    let report_path = std::env::var_os("FLEXPART_GPU_SETTLING_EVIDENCE").map_or_else(
-        || out_dir.join("settling-gpu-evidence.json"),
-        std::path::PathBuf::from,
-    );
+    let report_path = out_dir.join("settling-gpu-evidence.json");
     std::fs::write(
         &report_path,
         serde_json::to_string_pretty(&report).expect("report must serialize"),
@@ -600,12 +542,7 @@ fn test_settling_gpu_matches_pinned_oracle() {
         .oracle
         .as_mut()
         .unwrap()
-        .revision = if historical_replay() {
-        SETTLING_ORACLE_REVISION
-    } else {
-        "c70586c2b7f5258850705325881c61f557ea9bd8"
-    }
-    .to_owned();
+        .revision = "0".repeat(40);
     assert!(mismatched_reference.validate().is_err());
 
     let mut invalid_row = report.rows[0].clone();

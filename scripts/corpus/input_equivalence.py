@@ -1380,7 +1380,7 @@ def evaluate_reference_successor(case_id, root=REPO):
     root = Path(root)
     if str(root / "scripts") not in sys.path:
         sys.path.insert(0, str(root / "scripts"))
-    from oracle_reference import resolve_reference
+    from oracle_reference import release_pin
     from write_oracle_run_manifest import require_successor_case
 
     fixtures = root / "fixtures" / "corpus"
@@ -1390,54 +1390,12 @@ def evaluate_reference_successor(case_id, root=REPO):
         raise InputEquivalenceError(f"{case_id}: no unique registered successor")
     predecessor = registered[0]["predecessor"]
     try:
-        require_successor_case(root, case_id, predecessor, resolve_reference("target", root=root))
+        require_successor_case(root, case_id, predecessor, release_pin(root=root))
     except ValueError as exc:
         raise InputEquivalenceError(f"{case_id}: {exc}") from exc
     case = load_case(fixtures / "cases" / f"{case_id}.json")
     return build_report(case_id, case, fixtures / "fortran" / predecessor,
                         derived_from=predecessor)
-
-
-def evaluate_resolved_m1(case_path, paired_dir, paths):
-    """Apply the canonical fields and verdict to verified frozen M1 observations."""
-    import m1_resolved_inputs as m1
-
-    case_path = Path(case_path)
-    options = paths.original_run / "frozen/options"
-    try:
-        if case_path.stem != m1.CASE_ID:
-            raise InputEquivalenceError("resolved M1 audit requires the frozen M1-ERA5-DET-277 case")
-        candidate, oracle, device, repeat, trace, basis = m1.verified_pair(case_path, paired_dir, paths)
-    except m1.EVIDENCE_ERRORS as exc:
-        report = _integrity_report(case_path.stem, case_path, options, f"resolved evidence rejected: {exc}")
-        report["case_file"] = case_path.name
-    else:
-        report = evaluate_case_file(case_path, options)
-        fields = {field["field_id"]: field for field in report["fields"]}
-        if report["verdict"] not in (VERDICT_INTEGRITY_ERROR, VERDICT_MISMATCH):
-            try:
-                replacements = m1.compare_fields(load_case(case_path), device, trace, paths, candidate, oracle, basis)
-                if not m1.replay.same_device_result(device, repeat):
-                    raise InputEquivalenceError("paired device repeat differs from the verified primary receipt")
-                for field in replacements:
-                    fields[field["field_id"]] = field
-                report["conversions"] = [*report["conversions"], *m1.CONVERSIONS]
-            except m1.InputMismatch as exc:
-                fields[exc.field] = _mismatch(exc.field, str(exc), candidate=basis)
-            except m1.EVIDENCE_ERRORS as exc:
-                fields[FIELD_METEOROLOGY_IDENTITY] = _integrity(
-                    FIELD_METEOROLOGY_IDENTITY, f"resolved evidence rejected: {exc}", candidate=basis)
-        report["fields"] = list(fields.values())
-        report["verdict"] = _overall_verdict(report["fields"])
-    report["oracle_dir"] = "frozen/options"
-    report["provenance_dependency"] = dict(report["provenance_dependency"])
-    report["provenance_dependency"]["note"] += (
-        " Evaluation basis: resolved M1 inputs v1. The scoped consumed artifact set is "
-        "verified against existing #53 records; generic downstream binding belongs to #108."
-    )
-    if getattr(paths, "m1_native_geometry", False):
-        report["provenance_dependency"]["note"] += " The #293 native geometry handoff applies only to vertical_coordinate."
-    return _validate_report(report)
 
 
 def require_input_equivalent(report_or_path, expected_case_id=None):
@@ -1519,17 +1477,10 @@ def main():
     parser.add_argument("--reference-successor", default=None,
                         help="Evaluate a registered successor against its predecessor fixture; "
                         "exits nonzero unless INPUT_EQUIVALENT.")
-    import m1_resolved_inputs as m1
-
-    m1.add_arguments(parser)
-    parser.add_argument("--m1-native-geometry", action="store_true",
-                        help="Consume the versioned #293 native geometry proof with --m1-paired-dir.")
     args = parser.parse_args()
-    if args.m1_native_geometry and args.m1_paired_dir is None:
-        parser.error("--m1-native-geometry requires --m1-paired-dir")
 
     if args.reference_successor is not None:
-        if args.case_id or args.case_file or args.oracle_dir or args.m1_paired_dir:
+        if args.case_id or args.case_file or args.oracle_dir:
             parser.error("--reference-successor selects its own case and oracle inputs")
         case_id = args.reference_successor
         try:
@@ -1548,14 +1499,8 @@ def main():
         raise SystemExit("supply --case and/or --case-file")
 
     oracle_dir = Path(args.oracle_dir) if args.oracle_dir else default_oracle_dir(case_id)
-    if args.m1_paired_dir is not None:
-        if args.oracle_dir is not None:
-            parser.error("--m1-paired-dir uses the original run options; omit --oracle-dir")
-        report = evaluate_resolved_m1(case_path, args.m1_paired_dir, m1.offline_paths(parser, args))
-    else:
-        report = evaluate_case_file(case_path, oracle_dir)
-    # Preserve the declaration-only CLI contract. The resolved command is also a gate.
-    return _finish(args, case_id, report, gate=args.m1_paired_dir is not None)
+    report = evaluate_case_file(case_path, oracle_dir)
+    return _finish(args, case_id, report, gate=False)
 
 
 def _finish(args, case_id, report, *, gate):

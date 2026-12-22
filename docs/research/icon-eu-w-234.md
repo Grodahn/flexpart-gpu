@@ -108,7 +108,7 @@ remapping generally do not commute.
   sequence can produce an extra slope term. Feeding W_cross needs a separately
   validated ICON remap and endpoint rule before it could be admitted.
   The transport top is a separate boundary from the source model lid.
-  [FLEXPART source pin](../../reference/flexpart-11.1.json) ·
+  [FLEXPART source pin](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/reference/flexpart-11.1.json) ·
   [Pinned transport top decision](../transport-top.md)
 
 ## Verification and accuracy

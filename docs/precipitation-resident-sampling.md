@@ -134,7 +134,7 @@ replay. No wet-deposition consumption or parity is claimed.
   queries, bit for bit. The rows split into interior (432), exact interior
   member (144) and final (12).
 - **Pinned original:** every row matches
-  [the pinned original fixture](../fixtures/interpolation/precipitation-temporal-v1.json)
+  [the pinned original fixture](../fixtures/interpolation/precipitation-temporal-v2.json)
   under `|c-o| <= 1e-6 + 1e-5|o|`.
 - **Fail-closed matrix:**
   - foreign contexts, kernels and batches;

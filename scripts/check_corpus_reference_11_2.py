@@ -6,7 +6,7 @@ import os
 import sys
 from pathlib import Path
 
-from oracle_reference import resolve_reference, require_run_reference
+from oracle_reference import release_pin, require_run_reference
 from audit_oracle_stochastic_11_2 import run_receipt as stochastic_receipt
 from write_oracle_run_manifest import provenance, digest, tree_hashes, require_successor_case, validate_runtime_profile
 
@@ -16,6 +16,7 @@ from generate_fortran_fixtures import set_namelist_key
 
 ROOT = Path(__file__).resolve().parents[1]
 HANDOFF = "docs/corpus-reference-11.2-v1.json"
+STOCHASTIC_FAMILIES = {"CORPUS-WIND-002-003", "CORPUS-PBL-004-006", "CORPUS-DEPO-007-008"}
 
 
 def audit_receipt(path, selection, directory, build_path, case_path, raw_name, summary_name, prefix=""):
@@ -120,6 +121,20 @@ def audit_benchmark_case(base, case_path, count, options, historical_fixture):
         if (options / name).read_bytes() != (historical_fixture / name).read_bytes():
             raise ValueError(f"benchmark changed admitted input {name}")
 
+
+def corpus_families(root):
+    """The corpus families of the inventory; REPEAT-009 is candidate-only and needs no original."""
+    inventory = json.loads((root / "docs/reference-inventory.json").read_bytes())
+    return {family["id"]: family for family in inventory["families"]
+            if family["kind"] != "infrastructure" and family["id"] != "CORPUS-REPEAT-009"
+            and family["id"].startswith(("CORPUS-", "ETEX-", "BENCH-"))}
+
+
+def family_cases(inventory_family):
+    """Names of the cases whose manifest or decks belong to the family."""
+    return {Path(name).stem for name in inventory_family["paths"]}
+
+
 def audit_blocked_family(root, family, handoff_issue, existing_cases, inventory_family):
     """A blocked row keeps its exact historical inputs and is routed to a separate open owner.
 
@@ -132,14 +147,12 @@ def audit_blocked_family(root, family, handoff_issue, existing_cases, inventory_
     if (not isinstance(owners, list) or not owners
             or not all(type(owner) is int for owner in owners) or handoff_issue in owners):
         raise ValueError("blocked reference lacks a separate owner issue")
-    inventory_owners = {int(blocker.split()[0].lstrip("#")) for blocker in inventory_family["blockers"]}
-    # REQUIRES_CONTRACT stays succeedable, so the owner can later register a REGENERATED successor.
-    if (inventory_family["classification"] not in {"BLOCKED", "REQUIRES_CONTRACT"}
-            or inventory_owners != set(owners)):
+    if (inventory_family["basis"] != "no 11.2 original"
+            or {entry["owner"] for entry in inventory_family["open"]} != set(owners)):
         raise ValueError("blocked reference owners differ from the inventory")
     if family["status"] != "BLOCKED":
         return
-    expected_cases = existing_cases.intersection(inventory_family["match_tokens"])
+    expected_cases = existing_cases.intersection(family_cases(inventory_family))
     if set(family["cases"]) != expected_cases or not family["physical_input_sha256"]:
         raise ValueError("blocked case coverage or physical identity is incomplete")
     for name, sha in family["physical_input_sha256"].items():
@@ -182,11 +195,9 @@ def audit_deterministic_reference(root, selection, handoff):
 
 
 def audit(root, shared_root=None):
-    selection = resolve_reference("target", root=root)
+    selection = release_pin(root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
-    inventory = json.loads((root / "docs/reference-inventory-v1.json").read_bytes())
-    inventory_families = {family["id"]: family for family in inventory["families"]
-                          if family["migration_owner"] == 324 and "successor_of" not in family}
+    inventory_families = corpus_families(root)
     expected = set(inventory_families)
     families = handoff["families"]
     if {entry["id"] for entry in families} != expected or len(families) != len(expected):
@@ -230,8 +241,7 @@ def audit(root, shared_root=None):
                         raise ValueError("retained stochastic qualification receipt changed")
             ready.append(qualified["case"])
     stochastic_families = [family for family in families if "stochastic_report" in family]
-    stochastic_package = next(package for package in inventory["work_packages"] if package["id"] == "324-B")
-    if {family["id"] for family in stochastic_families} != set(stochastic_package["families"]).intersection(inventory_families):
+    if {family["id"] for family in stochastic_families} != STOCHASTIC_FAMILIES:
         raise ValueError("missing stochastic case family handoff")
     if stochastic_families:
         from check_corpus_stochastic_11_2 import verify_handoff
@@ -243,7 +253,7 @@ def audit(root, shared_root=None):
             if (family["status"] != "GENERATED"
                     or digest(root / family["stochastic_report"]) != family["stochastic_report_sha256"]):
                 raise ValueError("invalid stochastic corpus handoff")
-            expected_cases = existing_cases.intersection(inventory_families[family["id"]]["match_tokens"])
+            expected_cases = existing_cases.intersection(family_cases(inventory_families[family["id"]]))
             successors = family["successors"]
             if set(family["cases"]) != expected_cases or {entry["case"] for entry in successors} != expected_cases:
                 raise ValueError("incomplete stochastic successor coverage")

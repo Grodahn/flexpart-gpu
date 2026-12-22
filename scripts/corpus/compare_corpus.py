@@ -8,8 +8,8 @@ target/corpus/oracle/<CASE>/oracle_summary.json (written by
 scripts/corpus/decode_oracle_output.py from the preserved raw
 ``header``/``grid_conc_*`` oracle outputs).
 
-FLEXPART 11.1 writes binary concentration output only; per-particle
-partposit dumps are NetCDF-only in v11.1, so the oracle side is compared on
+FLEXPART writes binary concentration output only; per-particle
+partposit dumps are NetCDF-only, so the oracle side is compared on
 the shared output grid: candidate end-state particles are binned with the
 oracle OUTGRID operator and correlated against the decoded oracle
 concentration field. Oracle budget reservoirs (airborne, dry-deposited,
@@ -298,10 +298,6 @@ def main():
         help="Report only this canonical case id (focused agent/review runs).",
     )
     parser.add_argument(
-        "--oracle-calibration-case",
-        help="Additional inert oracle case consumed to calibrate a focused report.",
-    )
-    parser.add_argument(
         "--require-input-equivalence",
         default=None,
         help="Fail-closed #52 gate: path to a canonical input-equivalence report JSON. "
@@ -337,8 +333,8 @@ def main():
     registered = [entry for entry in corpus_index.get("reference_successors", [])
                   if entry["id"] == args.case_id]
     if registered:
-        if len(registered) != 1 or args.oracle_calibration_case:
-            raise SystemExit(f"{args.case_id}: ambiguous or calibrated successor selection")
+        if len(registered) != 1:
+            raise SystemExit(f"{args.case_id}: ambiguous successor selection")
         if args.require_input_equivalence is None or oracle_dir is None:
             raise SystemExit(f"{args.case_id}: successor scoring requires --oracle-dir and "
                              "--require-input-equivalence")
@@ -354,10 +350,6 @@ def main():
                           if case["id"] == fixture_case]
     if args.case_id and args.case_id not in known_case_ids:
         raise SystemExit(f"unknown corpus case: {args.case_id}")
-    if args.oracle_calibration_case and not args.case_id:
-        raise SystemExit("--oracle-calibration-case requires --case")
-    if args.oracle_calibration_case not in known_case_ids | {None}:
-        raise SystemExit(f"unknown oracle calibration case: {args.oracle_calibration_case}")
 
     report = {
         "status": "DIAGNOSTIC_NO_PARITY_VERDICT",
@@ -367,14 +359,8 @@ def main():
     }
     oracle_summaries = load_oracle_summaries(oracle_dir) if oracle_dir is not None else {}
     if args.case_id:
-        consumed_oracle_cases = {args.case_id}
-        if args.oracle_calibration_case:
-            consumed_oracle_cases.add(args.oracle_calibration_case)
-        oracle_summaries = {
-            case_id: summary
-            for case_id, summary in oracle_summaries.items()
-            if case_id in consumed_oracle_cases
-        }
+        oracle_summaries = {case_id: summary for case_id, summary in oracle_summaries.items()
+                            if case_id == args.case_id}
     for case_id, summary in oracle_summaries.items():
         fixture = fixture_case if case_id == args.case_id else case_id
         releases = repo_root / "fixtures" / "corpus" / "fortran" / fixture / "RELEASES"
@@ -382,13 +368,6 @@ def main():
             verify_release_inventory(oracle_dir / case_id, releases, summary)
         except (KeyError, OSError, TypeError, ValueError, struct.error) as exc:
             raise SystemExit(f"{case_id}: oracle release inventory audit failed: {exc}") from None
-    if (
-        args.oracle_calibration_case
-        and args.oracle_calibration_case not in oracle_summaries
-    ):
-        raise SystemExit(
-            f"missing oracle calibration output: {args.oracle_calibration_case}"
-        )
     for case in selected_cases:
         case_id = case["id"]
         if args.case_id and case_id != args.case_id:

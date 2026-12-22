@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Committed evidence and fail-closed controls of the modern flex_extract producer (#359)."""
+"""Committed evidence and fail-closed controls of the flex_extract producer (#359)."""
 
 import copy
 import json
@@ -11,9 +11,8 @@ import unittest
 import flex_extract_environment as producer
 from oracle_reference import resolve_reference
 
-ID = "resolute-eccodes-2.34.1"
-EVIDENCE = producer.ROOT / f"fixtures/corpus/proofs/flex-extract-7.1.2-{ID}-v1"
-SELECTION = resolve_reference("target", environment=ID, root=producer.ROOT)
+EVIDENCE = producer.EVIDENCE
+SELECTION = resolve_reference(root=producer.ROOT)
 
 
 def status(run, identifier):
@@ -48,7 +47,7 @@ class FlexExtractEvidenceTests(unittest.TestCase):
             (directory / name).write_bytes(content)
             files = producer.load(directory / "files.json")
             files[name] = producer.sha256(directory / name)
-            producer.write_json(directory / "files.json", files)
+            (directory / "files.json").write_text(json.dumps(files), encoding="utf-8")
 
         routes = producer.load(EVIDENCE / "routes.json")
         routes["routes"][-1]["status"] = "QUALIFIED"
@@ -81,8 +80,8 @@ class FlexExtractControlTests(unittest.TestCase):
         eccodes = "/opt/eccodes/2.34.1/lib/libeccodes.so"
         cases = {
             "another environment": lambda r, i: i.update(environment="jammy"),
-            "another modern image": lambda r, i: i["images"].update(modern=i["images"]["historical"]),
-            "another historical image": lambda r, i: i["images"].update(historical=i["images"]["modern"]),
+            "another producer image": lambda r, i: i["images"].update(modern=i["images"]["historical"]),
+            "another control image": lambda r, i: i["images"].update(historical=i["images"]["modern"]),
             "differs from the environment: .'gfortran'": lambda r, i: i["identity"].update(gfortran="11.4.0"),
             "forbidden_packages": lambda r, i: i["identity"].update(forbidden_packages_installed=["libemos0d"]),
             "a stage is missing": lambda r, i: r["stages"].pop("reanalysis"),

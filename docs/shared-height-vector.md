@@ -45,24 +45,14 @@ rejection. The production driver full-vector guard and #112–#115 are unchanged
 
 ## Verification and evidence
 
-Regenerate the genuine oracle with the existing launcher:
-
-```text
-python scripts/interpolation/run_shared_height_oracle.py --interior-w --checkout <pristine-flexpart> --output-dir target/interior-w-query-oracle
-```
-
-Set `FLEXPART_GPU_INTERIOR_W_ORACLE` to that fresh `report.json`, then run:
+The device test compares with [`interior-w-v2`](../fixtures/interpolation/interior-w-v2/report.json),
+which `python scripts/gate_oracle.py originals` reproduces from the original routines:
 
 ```text
 cargo test --test shared_height_vector -- --nocapture --test-threads=1
 python scripts/interpolation/check_shared_height_vector.py target/ci-gate/shared-height-vector/report.json --hardware
 python scripts/interpolation/test_check_shared_height_vector.py
 ```
-
-`FLEXPART_GPU_MET_B_REFERENCE=11.2` selects `interior-w-v2` for the device test
-and its audit; unset or `11.1` keeps `interior-w-v1`. The auditor rejects
-records with mixed release identities. See the
-[W preparation handoff](shared-height-w-preparation.md#reproduction).
 
 Repeat on a real software WGSL adapter with `FLEXPART_GPU_SOFTWARE=1` and
 `--software`. `FLEXPART_GPU_SHARED_VECTOR_EVIDENCE` selects a separate directory

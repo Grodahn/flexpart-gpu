@@ -3,12 +3,22 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Retired FLEXPART 11.1 and Jammy references
+
+FLEXPART 11.2 in `resolute-eccodes-2.34.1` is the only reference. The 11.1 fixtures,
+runners, selectors and the Ubuntu 22.04 toolchain are removed; their evidence stays in Git
+at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/tree/9634d1b08de0d4544953db4d21bc9520ac7339a1).
+No production calculation, tolerance, reference value or admission changes. The accumulated-field
+provenance (`PINNED_ACCUMULATION_FIXTURE_SHA256`) now names the 11.2 fixture
+`contract-v2.json` (`aa6ed15a…`) instead of `contract-v1.json` (`4bf7d901…`); the files differ
+only in the path of their source fixture.
+
 ## FLEXPART 11.2 as default reference (#327)
 
 FLEXPART 11.2 in `resolute-eccodes-2.34.1` replaces 11.1 as the default of
 selectors, runners, fixture consumers and CI. No production calculation,
 tolerance or fixture changes, and no result becomes a parity claim. See
-[the cutover record](reference-cutover-327/README.md).
+[the cutover record](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/reference-cutover-327/README.md).
 
 ## FLEXPART 11.2 placement precision (#375)
 
@@ -63,7 +73,7 @@ binary32 multiply and addition. The real ERA5 initializer column matches all
 137 original pressure words and retains nine height residuals with maximum
 0.0001220703125 m. The fresh native geometry comparison passes. The prepared
 wind comparison retains V and terrain-slope discrepancies under the existing
-policies. See the [replay and handoff](research/m1-full-level-pressure-314.md).
+policies. See the [replay and handoff](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-full-level-pressure-314.md).
 
 ## Prepared ERA5 winds on the frozen M1 support (#294)
 
@@ -71,7 +81,7 @@ The paired comparison detects prepared U/V/W differences against FLEXPART 11.1
 for M1-ERA5-DET-277. Native winds, geometric W before remapping and the
 zero-slope W comparison meet their existing checks. Some remapped U/V and
 both directional W slope contributions exceed the prepared velocity policy.
-See the [prepared wind study](research/m1-prepared-wind-294.md) for the
+See the [prepared wind study](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-prepared-wind-294.md) for the
 paired evidence and the scope of the comparison. The production calculation
 is unchanged.
 
@@ -91,7 +101,7 @@ error bound exceeds the budget. FLEXPART calls the C library `cosf`. The
 measured scale difference is at most two binary32 ulps. Positions remain
 binary32 split coordinates rather than binary64. All eight frozen #284
 X increments pass the 3e-6 grid-interval budget on hardware. See the
-[#286 report](research/m1-petterssen-x-286.md).
+[#286 report](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-petterssen-x-286.md).
 
 ## Deterministic forward advection-only mode (#273)
 
@@ -170,7 +180,7 @@ The shared-height initializer copies the existing #30 AGL profile at the
 first x-fastest column with pressure above 100,000 Pa. The complete 138-level
 profile agrees with pinned FLEXPART 11.1 under the unchanged #30 tolerance.
 Without a candidate the GPU rejects initialization. FLEXPART instead uses
-the northwest column in that branch. The [initializer evidence](research/shared-height-initializer-272.md)
+the northwest column in that branch. The [initializer evidence](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/shared-height-initializer-272.md)
 records the scope and comparisons.
 
 ### 2026-11-29 - Validate the spherical settling input and evidence contract (#35)
@@ -401,7 +411,7 @@ preserve the scoped no-boundary-crossing envelope; #198 still owns the known
 `pushpartdown` and adjusted-predictor sequencing difference from pinned
 `advance_mod.f90:287-333,664-779,872-900`. No upper-boundary parity is claimed.
 
-## 2026-10-20 � Adopt prepared shared-height U/V/W queries (#190)
+## 2026-10-20 — Adopt prepared shared-height U/V/W queries (#190)
 **Impact**: numerics (validated prepared full-vector route only)
 **Files**: `src/gpu/meteorology.rs`, `src/gpu/meteorology/shared_uv.rs`,
 `src/gpu/meteorology/shared_w.rs`

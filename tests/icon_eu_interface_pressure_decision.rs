@@ -20,7 +20,8 @@ const DECISION_PATH: &str = "fixtures/meteorology/icon-eu-interface-pressure-242
 const EVIDENCE_PATH: &str = "fixtures/meteorology/icon-eu-interface-pressure-242-v1/evidence.json";
 const SOURCE_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/decoded-evidence.json";
 const SOURCE_DECISION_PATH: &str = "fixtures/meteorology/icon-eu-vertical-231-v1/decision.json";
-const FLEXPART_REFERENCE_PATH: &str = "reference/flexpart-11.1.json";
+/// Retired FLEXPART 11.1 pin the sealed decision was made against.
+const DECISION_FLEXPART_COMMIT: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
 /// Pinned SHA-256 of the canonical LF decision artifact; update deliberately.
 const DECISION_SHA256: &str = "6b879516dcc2ffe499deab5c160be3ea2e98cc9953f63f95cec3b52d8bca24cc";
 const HALF_LEVELS: usize = 75;
@@ -240,10 +241,9 @@ fn test_icon_eu_interface_pressure_artifacts_are_pinned() {
         evidence["source"]["sha256_lf"].as_str(),
         Some(source_hash.as_str())
     );
-    let flexpart = parse(FLEXPART_REFERENCE_PATH);
     assert_eq!(
         decision["normative_references"]["flexpart"]["pinned_commit"],
-        flexpart["pinned_commit"]
+        DECISION_FLEXPART_COMMIT
     );
 }
 

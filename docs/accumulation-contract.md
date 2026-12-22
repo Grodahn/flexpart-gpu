@@ -101,7 +101,7 @@ widening it.
   provider/control provenance only.
 - **Classifier:** `classify_packing_decrease`
   (`src/meteorology/accumulation/packing_decrease.rs`) keeps the rejection order of
-  `grib_packing_decision.py::classify`. `d = c_i - c_{i-1}` and
+  [`grib_packing_decision.py::classify`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/scripts/precipitation/grib_packing_decision.py). `d = c_i - c_{i-1}` and
   `B = 1000 (2^E_prev + 2^E_cur) + r_prev + r_cur`, with
   `r_k = ulp_f32(c_k)/2 + 2^-50 (|c_k| + ulp_f32(c_k))`, are evaluated exactly on
   dyadic rationals from the uploaded `f32` values. Admission requires `d < 0`,
@@ -175,7 +175,7 @@ policy, on hardware and software WGSL adapters. See
 
 ## Evidence
 
-- `fixtures/accumulation/contract-v1.json` — canonical fixture: per-cell
+- `fixtures/accumulation/contract-v2.json` — canonical fixture: per-cell
   accumulated inputs, expected interval amounts and mm/h rates, the declared
   reset scenario, and the fail-closed scenarios. Digest pinned in
   `tests/accumulation_contract.rs`.

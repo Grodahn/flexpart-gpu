@@ -16,7 +16,7 @@ There is no new hypsometric calculation, CPU remapping or intermediate readback.
 `SharedHeightPreparer::initialize` selects the first column with surface
 pressure strictly above 100,000 Pa in the pinned x-fastest scan and copies
 the existing #30 AGL heights plus ground into a run-lifetime device target.
-The [#272 direct ERA5 comparison](research/shared-height-initializer-272.md)
+The [#272 direct ERA5 comparison](research/m1-rebaseline-11.2-325.md)
 extends the #118 first-cell proof to the original 65 × 41 grid. This route
 requires a regional, nonpolar mother grid at first load. The initial source,
 selection rule and target resource identity are available before execution.

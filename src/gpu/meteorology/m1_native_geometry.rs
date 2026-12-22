@@ -3,7 +3,7 @@
 use super::*;
 
 async fn observe_geometry(report: &mut Value, support: &Value) {
-    let (members, reference_heights) = admit_sources(report, frozen_original());
+    let (members, reference_heights) = admit_sources(report, &FROZEN);
     let ctx = &GpuContext::new().await.unwrap();
     let adapter = GpuAdapterEvidence::from_context(ctx);
     assert_eq!(adapter.adapter_class, GpuAdapterClass::HardwareGpu);
@@ -42,60 +42,45 @@ async fn observe_geometry(report: &mut Value, support: &Value) {
     }
 }
 
-/// Preregistered support cells of the selected release, admitted by its receipts.
-///
-/// 11.1 keeps the #293 support v1 supplied by the caller. 11.2 requires exactly
-/// the #320 support v2 that the reference handoff binds.
-pub(super) fn admit_support(frozen: &FrozenOriginal, bytes: &[u8]) -> Result<Value, String> {
+/// Preregistered #320 support cells, bound by the reference handoff.
+pub(super) fn admit_support(bytes: &[u8]) -> Result<Value, String> {
     let support = json_bytes(bytes);
     ensure(
-        support["schema"]
-            == frozen.reference.select(
-                "flexpart-gpu.m1-native-geometry-support.v1",
-                "flexpart-gpu.m1-native-geometry-support.v2",
-            )
-            && support["case_id"] == frozen.reference.case_id(),
-        "support schema or case belongs to another release",
+        support["schema"] == "flexpart-gpu.m1-native-geometry-support.v2"
+            && support["case_id"] == m1::CASE_ID
+            && support["reference_version"] == m1::VERSION,
+        "support schema, case or release",
     )?;
-    if frozen.reference == M1Reference::Target11_2 {
-        ensure(
-            support["reference_version"] == frozen.reference.version(),
-            "support reference version",
-        )?;
-        frozen
-            .reference
-            .admit_run(frozen.case, frozen.manifest, frozen.handoff)
-            .and_then(|run| run.require_output(("trace", ""), "geometry/support.json", bytes))
-            .map_err(|error| error.to_string())?;
-    }
+    m1::admit_run(FROZEN.case, FROZEN.manifest, FROZEN.handoff)
+        .and_then(|run| run.require_output("geometry/support.json", bytes))
+        .map_err(|error| error.to_string())?;
     Ok(support)
 }
 
 #[test]
-fn test_m1_native_geometry_support_is_bound_to_its_release() {
-    let historical: &[u8] =
-        include_bytes!("../../../fixtures/etex/m1-native-geometry-v1/support.json");
-    let target: &[u8] =
-        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/geometry/support.json");
-    for (frozen, bytes, case_id) in [
-        (&FROZEN_11_1, historical, "M1-ERA5-DET-277"),
-        (&FROZEN_11_2, target, "M1-ERA5-DET-320"),
+fn test_m1_native_geometry_support_is_bound_to_its_run() {
+    let bytes = include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/geometry/support.json");
+    let support = admit_support(bytes).unwrap();
+    for (pointer, wrong) in [
+        (
+            "/schema",
+            json!("flexpart-gpu.m1-native-geometry-support.v1"),
+        ),
+        ("/case_id", json!("M1-ERA5-DET-000")),
+        ("/members/1994102321/geometry_cells/0", json!([0, 0])),
     ] {
-        assert_eq!(admit_support(frozen, bytes).unwrap()["case_id"], case_id);
+        let mut changed = support.clone();
+        *changed.pointer_mut(pointer).unwrap() = wrong;
+        let changed = serde_json::to_vec(&changed).unwrap();
+        assert!(admit_support(&changed).is_err(), "{pointer}");
     }
-    assert!(admit_support(&FROZEN_11_1, target).is_err());
-    assert!(admit_support(&FROZEN_11_2, historical).is_err());
-    let mut changed = json_bytes(target);
-    changed["members"]["1994102321"]["geometry_cells"][0] = json!([0, 0]);
-    let changed = serde_json::to_vec(&changed).unwrap();
-    assert!(admit_support(&FROZEN_11_2, &changed).is_err());
 }
 
 #[test]
 #[ignore = "requires the archived ERA5 inputs and Vulkan hardware"]
 fn test_m1_native_geometry_observation() {
     let support_bytes = fs::read(replay_dir("FLEXPART_293_SUPPORT")).unwrap();
-    let support = admit_support(frozen_original(), &support_bytes).unwrap();
+    let support = admit_support(&support_bytes).unwrap();
     let mut report = json!({
         "schema": "flexpart-gpu.m1-candidate-geometry-observation.v1",
         "support_sha256": sha256_hex(&support_bytes),

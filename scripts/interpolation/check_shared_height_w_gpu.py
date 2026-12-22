@@ -8,12 +8,12 @@ import os
 from pathlib import Path
 import re
 import struct
-from interior_w_reference import require_release_identity, verified_oracle
+import sys
 from check_shared_height_gpu import require, require_f32_values
 
 ROOT = Path(__file__).resolve().parents[2]
-HISTORICAL_ORACLE = 'fixtures/interpolation/interior-w-v1/report.json'
-TARGET_ORACLE = 'fixtures/interpolation/interior-w-v2/report.json'
+sys.path.insert(0, str(ROOT / 'scripts'))
+from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
 
 
 def digest(data):
@@ -40,7 +40,7 @@ def equivalent(left, right):
 
 def check(path, software=False, hardware=False):
     """Reject missing, stale, unbound or numerically incomplete scientific evidence."""
-    oracle = verified_oracle(HISTORICAL_ORACLE, TARGET_ORACLE)
+    oracle = verified_report('interior-w')
     record = json.loads(path.read_text())
     inputs_bytes = path.with_name('inputs.json').read_bytes()
     inputs = json.loads(inputs_bytes)
@@ -72,7 +72,7 @@ def check(path, software=False, hardware=False):
             type(adapter['software_fallback_requested']) is bool, 'incomplete adapter')
     if software: require(adapter['adapter_class']=='software_wgsl', 'required software adapter')
     if hardware: require(adapter['adapter_class']=='hardware_gpu', 'required hardware adapter')
-    require_release_identity(record['oracle_provenance'], evidence['oracle'], oracle,
+    require_oracle_identity(record['oracle_provenance'], evidence['oracle'], oracle,
                              'genuine #186 four-control SHARED')
     require(record['submission_count']==1 and record['intermediate_d2h_count']==0 and
             record['adjacent_reuse_checked'] is True and record['retained_dependencies_executed'] is True, 'resident execution/lifetime')

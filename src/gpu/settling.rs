@@ -72,10 +72,8 @@ pub const SETTLING_ORACLE_IMPLEMENTATION_ID: &str =
 pub const SETTLING_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
 fn settling_oracle_identity_matches(oracle: &PinnedOracleEvidence) -> bool {
-    (oracle.revision == SETTLING_ORACLE_REVISION
-        && oracle.implementation_id == SETTLING_ORACLE_IMPLEMENTATION_ID)
-        || (oracle.revision == "c70586c2b7f5258850705325881c61f557ea9bd8"
-            && oracle.implementation_id == "FLEXPART-11.1 settling_mod::get_settling (sphere)")
+    oracle.revision == SETTLING_ORACLE_REVISION
+        && oracle.implementation_id == SETTLING_ORACLE_IMPLEMENTATION_ID
 }
 
 /// Absolute tolerance [m/s] for GPU-oracle comparison (near-zero regime).

@@ -62,7 +62,7 @@ use crate::meteorology::horizontal::{
     HorizontalError, HorizontalSampleGeometry,
 };
 use crate::meteorology::{HorizontalGrid, HorizontalStaggering, SchemaIdentity};
-use crate::reference::met_a::{integral_json_u64, MetAReference};
+use crate::reference::integral_json_u64;
 
 /// WGSL source for canonical horizontal bilinear sampling.
 const SHADER_SOURCE: &str = include_str!("../shaders/horizontal_interpolation.wgsl");
@@ -81,23 +81,16 @@ pub const HORIZONTAL_GPU_IMPLEMENTATION_ID: &str =
 pub const HORIZONTAL_GPU_CANDIDATE_DESCRIPTION: &str =
     "meteorology::horizontal-gpu::encode_horizontal_samples (WGSL device)";
 
-/// Pinned FLEXPART 11.1 routine owning the historical horizontal oracle.
-pub const HORIZONTAL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.1 hor_interpol_4d";
-
-/// Pinned FLEXPART 11.1 revision owning the historical #71 horizontal oracle.
-pub const HORIZONTAL_ORACLE_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
-
 /// FLEXPART 11.2 routine owning the #332 `contract-v2` horizontal oracle.
-pub const HORIZONTAL_TARGET_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.2 hor_interpol_4d";
+pub const HORIZONTAL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.2 hor_interpol_4d";
 
 /// FLEXPART 11.2 revision owning the #332 `contract-v2` horizontal oracle.
-pub const HORIZONTAL_TARGET_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+pub const HORIZONTAL_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
 /// Pinned oracle linked-object-set identity from #71 provenance.
 ///
-/// `contract-v1.provenance.json` and its #332 successor
-/// `contract-v2.provenance.json` record the same digest; the horizontal GPU
-/// test rejects any divergence from the selected provenance.
+/// `contract-v2.provenance.json` records this digest; the horizontal GPU
+/// test rejects any divergence from it.
 pub const HORIZONTAL_ORACLE_EXECUTABLE_SHA256: &str =
     "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c";
 
@@ -1243,29 +1236,11 @@ fn pinned_oracle_evidence_for_case(
             });
         }
     };
-    let reference = selected_reference()?;
     Ok(PinnedOracleEvidence {
-        implementation_id: reference
-            .select(
-                HORIZONTAL_ORACLE_IMPLEMENTATION_ID,
-                HORIZONTAL_TARGET_ORACLE_IMPLEMENTATION_ID,
-            )
-            .to_string(),
-        revision: reference
-            .select(
-                HORIZONTAL_ORACLE_REVISION,
-                HORIZONTAL_TARGET_ORACLE_REVISION,
-            )
-            .to_string(),
+        implementation_id: HORIZONTAL_ORACLE_IMPLEMENTATION_ID.to_string(),
+        revision: HORIZONTAL_ORACLE_REVISION.to_string(),
         executable_sha256: HORIZONTAL_ORACLE_EXECUTABLE_SHA256.to_string(),
         output_sha256: output_sha256.to_string(),
-    })
-}
-
-/// Explicit #365 MET-A reference selection; invalid selections fail closed.
-fn selected_reference() -> Result<MetAReference, GpuHorizontalError> {
-    MetAReference::from_env().map_err(|_| GpuHorizontalError::OracleContract {
-        message: "unsupported FLEXPART_GPU_MET_A_REFERENCE selection",
     })
 }
 
@@ -1341,14 +1316,8 @@ pub struct HorizontalGpuReport {
 }
 
 fn pinned_horizontal_contract() -> Result<serde_json::Value, GpuEvidenceError> {
-    let reference = MetAReference::from_env().map_err(|_| {
-        GpuEvidenceError::InvalidComparisonState(
-            "unsupported FLEXPART_GPU_MET_A_REFERENCE selection",
-        )
-    })?;
-    serde_json::from_str(reference.select(
-        include_str!("../../fixtures/interpolation/contract-v1.json"),
-        include_str!("../../fixtures/interpolation/contract-v2.json"),
+    serde_json::from_str(include_str!(
+        "../../fixtures/interpolation/contract-v2.json"
     ))
     .map_err(|_| GpuEvidenceError::InvalidComparisonState("invalid pinned horizontal fixture"))
 }

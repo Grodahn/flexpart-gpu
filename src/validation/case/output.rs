@@ -439,7 +439,7 @@ mod tests {
             );
             let (interval_s, averaging_window_s, sampling_interval_s) = match *case_id {
                 "ETEX-MINI-013" => (10800, 10800, 900),
-                "M1-ERA5-DET-277" | "M1-ERA5-DET-320" => (1800, 1800, 900),
+                "M1-ERA5-DET-320" => (1800, 1800, 900),
                 _ => (1800, 1800, 300),
             };
             assert_eq!(manifest.output.interval_s, interval_s, "{case_id}");

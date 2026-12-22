@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 """Audit the #203 settling/sticky-stop contract matrix without running scientific validation.
 
-Matrix v1 references frozen 11.1 #180/v1 and #213/v2 rows. Matrix v2 (#322) re-traces the same
-contract to FLEXPART 11.2 and references the regenerated top-boundary-v3 rows. Neither carries
-oracle values. This checker
-confirms that every reference resolves to genuine rows with the stated stop classification,
-that cited pinned source lines contain the cited statements, and that every named repository
-owner still exists. A PASS is contract consistency, never settling or transport parity.
+The matrix (schema version 2, #322) traces the contract to FLEXPART 11.2 and references rows of
+top-boundary-v3; it carries no oracle values. This checker confirms that every reference resolves
+to genuine rows with the stated stop classification, that cited pinned source lines contain the
+cited statements, and that every named repository owner still exists. A PASS is contract
+consistency, never settling or transport parity.
 """
 from __future__ import annotations
 
@@ -19,10 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MATRIX = ROOT / 'docs/research/settling-stop-203-matrix.json'
-MATRIX_V2 = ROOT / 'docs/research/settling-stop-203-matrix-v2.json'
-SCHEMA_ID = 'flexpart-gpu.settling-stop-contract'
-SCHEMA_VERSIONS = (1, 2)
+MATRIX = ROOT / 'docs/research/settling-stop-203-matrix-v2.json'
+SCHEMA = {'id': 'flexpart-gpu.settling-stop-contract', 'version': 2}
 REQUIRED_CASES = [f'C{index:02d}' for index in range(1, 20)]
 CASE_FIELDS = ('id', 'required', 'title', 'original', 'input', 'predictor', 'corrector', 'nstop',
                'downstream', 'gpu_classification', 'evidence', 'status', 'owner', 'blocked_by')
@@ -185,47 +182,22 @@ def check_sources(matrix: dict, checkout: Path) -> int:
     return len(matrix['source_anchors'])
 
 
-def expected_pin(version: int) -> str:
-    """v1 stays on the historical 11.1 pin; v2 is bound to the explicit #317 target."""
-    sys.path.insert(0, str(ROOT / 'scripts'))
-    from oracle_reference import resolve_reference
-    if version == 1:
-        return resolve_reference('historical', version='11.1', root=ROOT).pinned_commit
-    return resolve_reference('target', root=ROOT).pinned_commit
-
-
-def flagged_cases(version: int, authority: dict) -> list[dict]:
-    """Audit the flagged fixture this matrix version is bound to, then return its cases."""
-    if version == 1:
-        from verify_flagged_top_boundary_oracle import audit_fixture, FIXTURE as flagged_fixture
-        audit_fixture(flagged_fixture)
-        return json.loads((flagged_fixture / 'report.json').read_text(encoding='utf-8'))['science']['cases']
-    from regenerate_top_boundary_11_2 import audit as audit_v3
-    audit_v3()
+def flagged_cases(authority: dict) -> list[dict]:
+    """Audit the top-boundary fixture, then return its #213 cases."""
+    from top_boundary_fixture import audit
+    audit()
     flagged = json.loads((ROOT / authority['frozen_flagged_fixture']).read_text(encoding='utf-8'))
     require(flagged['provenance']['pinned_commit'] == authority['pinned_commit'], 'flagged fixture pin differs')
     return flagged['science']['cases']
 
 
-def check_successor(matrix: dict) -> None:
-    """v2 may move source lines and re-describe changed anchors, never the contract cases."""
-    previous = json.loads((ROOT / matrix['supersedes']).read_text(encoding='utf-8'))
-    for key in ('issue', 'validation_level', 'claims', 'status_vocabulary', 'gpu_classifications', 'cases', 'dependencies'):
-        require(matrix[key] == previous[key], f'successor changed the contract field {key}')
-    require([a['id'] for a in matrix['source_anchors']] == [a['id'] for a in previous['source_anchors']],
-            'successor changed the source anchor identities')
-    require((ROOT / matrix['source_retrace']).is_file() and (ROOT / matrix['regeneration_record']).is_file(),
-            'successor lacks its re-trace report or regeneration record')
-
-
 def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
     matrix = json.loads(matrix_path.read_text(encoding='utf-8'))
-    schema = matrix.get('schema', {})
-    require(schema.get('id') == SCHEMA_ID and schema.get('version') in SCHEMA_VERSIONS, 'unexpected matrix schema')
-    version = schema['version']
-    require(matrix['authority']['pinned_commit'] == expected_pin(version), 'matrix is bound to the wrong reference pin')
-    if version == 2:
-        check_successor(matrix)
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from oracle_reference import resolve_reference
+    require(matrix.get('schema') == SCHEMA, 'unexpected matrix schema')
+    require(matrix['authority']['pinned_commit'] == resolve_reference(root=ROOT).pinned_commit,
+            'matrix is bound to the wrong reference pin')
     require(matrix.get('issue') == 203, 'matrix must belong to #203')
     require(matrix.get('validation_level') == 'architecture_contract_definition', 'unexpected validation level')
     require(matrix.get('claims') and not any(matrix['claims'].values()), 'a contract matrix must not claim parity, proof or tolerance')
@@ -237,7 +209,7 @@ def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
     require(fixture['provenance']['pinned_commit'] == authority['pinned_commit'], 'fixture pin differs')
     tables = fixture_tables(fixture)
     # The table name identifies the #213 flagged-case schema, not the fixture version.
-    tables['FLAGGED_ADVANCE_V2'] = flagged_cases(version, authority)
+    tables['FLAGGED_ADVANCE_V2'] = flagged_cases(authority)
     top_m = fixture['science']['target_top_m_agl']
 
     anchor_ids = [anchor['id'] for anchor in matrix['source_anchors']]
@@ -254,7 +226,6 @@ def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
     anchors_checked = check_sources(matrix, checkout) if checkout else 0
     return {
         'state': 'PASS' if checkout else 'PASS_SOURCE_ANCHORS_NOT_CHECKED',
-        'schema_version': version,
         'cases': len(case_ids),
         'required_cases': len(REQUIRED_CASES),
         'referenced_oracle_rows': referenced_rows,
@@ -266,8 +237,7 @@ def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--matrix', type=Path, default=MATRIX_V2,
-                        help=f'contract matrix; {MATRIX_V2.relative_to(ROOT).as_posix()} is the 11.2 successor')
+    parser.add_argument('--matrix', type=Path, default=MATRIX)
     parser.add_argument('--checkout', type=Path, help='pristine pinned FLEXPART checkout for source-anchor checks')
     parser.add_argument('--allow-missing-checkout', action='store_true',
                         help='explicitly skip source anchors; reports PASS_SOURCE_ANCHORS_NOT_CHECKED')

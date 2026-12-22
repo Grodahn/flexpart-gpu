@@ -1,6 +1,5 @@
 *.sh text eol=lf
 scripts/interpolation/era5_petterssen_oracle.f90 text eol=lf
-reference/flexpart-11.1-seedable.patch text eol=lf
 
 # Canonical fixture text participates in exact-byte provenance. Keep its
 # checked-out LF bytes independent of core.autocrlf. Binary fixtures retain
@@ -10,7 +9,6 @@ fixtures/**/*.md text eol=lf
 fixtures/**/*.spec text eol=lf
 fixtures/**/*.txt text eol=lf
 fixtures/**/*.zip binary
-fixtures/etex/m1-full-level-pressure-v1/remaining-wind-exceedances.csv text eol=lf
 fixtures/etex/m1-rebaseline-11.2-v1/comparison/prepared-wind/exceedances.csv text eol=lf
 fixtures/**/AGECLASSES text eol=lf
 fixtures/**/COMMAND text eol=lf
@@ -24,14 +22,6 @@ fixtures/**/SPECIES_040 text eol=lf
 fixtures/meteorology/ifs-open-audit-v1/*.index text eol=lf
 fixtures/meteorology/ifs-open-audit-v1/*.capture text eol=lf
 fixtures/meteorology/ifs-open-audit-v1/*.grib2 binary
-
-# #259 retains native FLEXPART binary records and NetCDF output.
-fixtures/corpus/proofs/forward-mass-v1/*/header binary
-fixtures/corpus/proofs/forward-mass-v1/*/*.nc binary
-
-# #280 hashes the original source list and retains the native NetCDF trace.
-fixtures/etex/m1-wind-decision-v1/source.sha256 text eol=lf
-fixtures/etex/m1-wind-decision-v1/*.nc binary
 
 # The qualified reference manifest is hashed in shared build and run evidence.
 reference/flexpart-11.2.json text eol=lf
@@ -94,18 +84,6 @@ fixtures/accumulation/precipitation-member-mapping-v2/** text eol=lf
 fixtures/interpolation/precipitation-temporal-v2/** text eol=lf
 fixtures/accumulation/grib2-cp-units-v2/** text eol=lf
 fixtures/accumulation/grib2-cp-units-v2/prepared/** binary
-
-# #357 raw reader, producer and upstream-test records are hashed in the two #53
-# run manifests of the GRIB2 compatibility matrix.
-fixtures/accumulation/grib2-compatibility-357-v1/** text eol=lf whitespace=-blank-at-eol,-blank-at-eof
-fixtures/accumulation/grib2-compatibility-357-v1/shared/prepared/** binary
-
-# #326 campaign ledger and compact evidence use exact checked-out bytes.
-docs/regression-326/** text eol=lf
-docs/regression-326/evidence-*/** -text !eol whitespace=cr-at-eol
-# #360 matrix, probe receipt and the files they hash.
-docs/environment-impact-360/** text eol=lf
-docs/environment-qualification-361/** text eol=lf
 
 # #333 binds the object lists of the independent interior-W 11.2 builds in
 # their #53 run manifests.

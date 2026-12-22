@@ -1,13 +1,13 @@
 # Gravitational Settling (Issue #35)
 
 GPU-executed gravitational settling velocity for spherical aerosol carriers,
-validated directly against pinned FLEXPART 11.1. No CPU scientific
+validated directly against pinned FLEXPART 11.2. No CPU scientific
 implementation participates in acceptance.
 
 ## Normative source
 
-Pinned FLEXPART 11.1 revision `c70586c2b7f5258850705325881c61f557ea9bd8`
-(see `reference/flexpart-11.1.json`).
+FLEXPART 11.2 (`reference/flexpart-11.2.json`). The line numbers below refer to v11.1
+([source citations](../reference-environment.md#source-citations)).
 
 | Item | Pinned source | Role |
 | --- | --- | --- |
@@ -23,7 +23,7 @@ settling loop; Sutherland (1893) for viscosity; Clift and Gauvin (1971) for
 the sphere drag coefficient; Bagheri and Bonadonna (2016) is explicitly
 out of scope (non-spherical path rejected).
 
-The driver `oracle/settling_oracle.f90` links to the compiled pristine
+The driver `oracle/settling_routine_11_2.f90` links to the compiled pristine
 `drydepo_mod::part0` and `settling_mod::get_settling` routines. It sets a
 constant two-level meteorology column and queries its lower level, so the
 local `T`/`rho_air` inputs pass through the real routine unchanged. No
@@ -87,7 +87,7 @@ execution.
 
 ## Canonical vectors
 
-`fixtures/settling/canonical-vectors-v1.json` (32 vectors, `SETTLE-001` to
+`fixtures/settling/canonical-vectors-v2.json` (32 vectors, `SETTLE-001` to
 `SETTLE-032`): the interior/regime cases plus all 16 corners of the declared
 0.1-100 um, 500-3000 kg/m3, 200-320 K, 0.4-1.6 kg/m3 domain, including:
 
@@ -99,25 +99,13 @@ execution.
 
 ## Oracle
 
-`fixtures/settling/oracle-v1.json` holds direct pinned-routine velocities plus
+`fixtures/settling/oracle-v2.json` holds direct pinned-routine velocities plus
 `pinned_revision`, normalized driver/build recipe hashes, executable hash,
 raw output hash, canonical input hash, source-file/object hashes, Docker image
-identity and compiler. `oracle-output-v1.txt` retains the raw Fortran output.
-The generator checks the source revision and clean checkout before and after
-execution, builds an unmodified Git archive in retained scratch, and retains
-the executable and full build/run log under `target/settling-oracle/`.
-Regenerate and independently repeat the check with:
+identity and compiler. `oracle-output-v2.txt` retains the raw Fortran output.
+Audit the fixture with `python scripts/settling_oracle.py`;
+`python scripts/gate_oracle.py originals` runs the driver again.
 
-```bash
-python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart
-python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart --check
-python scripts/generate_settling_oracle.py --oracle-checkout ../flexpart --replay
-python scripts/generate_settling_oracle.py --audit
-```
-
-`--check` requires the frozen build and artifact identities. `--replay`
-requires identical pinned source and byte-identical Fortran outputs, and
-records the replay build's own hashes in `target/settling-oracle/replay.json`.
 
 ## GPU implementation
 

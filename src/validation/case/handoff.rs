@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::Path;
 
-/// Stable identity of the frozen #49 FLEXPART oracle execution profile.
+/// Frozen profile label of the predecessor cases. The registered 11.2 successors are
+/// bound to the bytes of these cases; the label never selects a reference.
 pub const ORACLE_EXECUTION_PROFILE_ID: &str = "flexpart-11.1-single-thread";
 
 pub const ORACLE_EXECUTION_PROFILE_VERSION: u32 = 1;

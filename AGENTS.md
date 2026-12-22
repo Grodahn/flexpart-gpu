@@ -6,13 +6,12 @@ FLEXPART-GPU is a standalone Rust/WebGPU reimplementation of the FLEXPART Lagran
 particle dispersion model. The current development priority is to close the scientific and
 behavioral gap to the pinned FLEXPART 11.2 reference through reproducible, oracle-backed
 validation while retaining a GPU-oriented execution architecture. FLEXPART 11.2 in the
-environment `resolute-eccodes-2.34.1` is the default reference of every selector, runner,
+environment `resolute-eccodes-2.34.1` is the only reference of every selector, runner,
 fixture consumer and gate ([selection contract](docs/reference-environment.md#reference-selection)).
-FLEXPART 11.1 runs only through an explicit historical selection; never attribute historical
-11.1 evidence to 11.2.
+Retired references cannot be selected; never attribute evidence of a former reference to 11.2.
 
 Scientific correctness and reproducibility take precedence over performance. Do not claim
-parity with either FLEXPART reference, production readiness, or operational suitability from successful
+parity with the FLEXPART reference, production readiness, or operational suitability from successful
 execution, isolated kernel tests, or benchmarks alone. Such claims require the explicitly
 defined production-path validation evidence and gates owned by the relevant issue.
 

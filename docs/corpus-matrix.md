@@ -1,9 +1,9 @@
 # Test corpus matrix (Issue #6, point 2)
 
-Default oracle: unmodified FLEXPART 11.2, through the `-FP112` successors of these
-cases ([selection](reference-environment.md#reference-selection)). The case list
-and its original evidence below are historical FLEXPART 11.1
-(`c70586c2b7f5258850705325881c61f557ea9bd8`, `reference/flexpart-11.1.json`).
+Oracle: unmodified FLEXPART 11.2, through the `-FP112` successors of these
+cases ([selection](reference-environment.md#reference-selection)). The predecessor
+cases keep the frozen execution-profile label `flexpart-11.1-single-thread`,
+because the successors are bound to their bytes.
 Only this fork is modified. Existing Docker, comparison and ETEX workflows
 are reused; no second reference path is introduced.
 
@@ -35,7 +35,7 @@ overrides it.
   inventory and the decoder checks it against RELEASES.
   [Original executable evidence and migration](science/forward-release-mass.md).
   The standard corpus run writes binary concentration output (`grid_conc_*`). Per-particle
-  partposit dumps are NetCDF-only in v11.1, so the decoded
+  partposit dumps are NetCDF-only, so the decoded
   `oracle_summary.json` (concentration, dry/wet deposition grid sums,
   vertical profile, center of mass) is the paired oracle artifact.
 - **Status**: `implemented` runs on both programs (or documents a precise

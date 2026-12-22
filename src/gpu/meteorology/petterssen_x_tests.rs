@@ -2,7 +2,10 @@
 
 use super::{json, GridDomain};
 use crate::gpu::vertical::sha256_hex;
-use crate::reference::m1::{AdmittedRun, M1Reference};
+use crate::reference::{
+    m1::{self, AdmittedRun},
+    routine_report::pinned_commit,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -18,48 +21,26 @@ const GRID: GridDomain = GridDomain {
     ny: 41,
 };
 
-/// Frozen original X-displacement evidence of one FLEXPART release.
+/// Frozen FLEXPART 11.2 X-displacement evidence.
+///
+/// #320 records trajectory, traces and update-xy observation in one run manifest.
 #[derive(Clone, Copy)]
 struct FrozenDisplacement {
-    reference: M1Reference,
     case: &'static [u8],
     trace: &'static [u8],
-    trace_manifest: &'static [u8],
-    /// Manifest of the run that owns the update-xy observation.
-    oracle_manifest: &'static [u8],
-    /// #320 handoff; the 11.1 receipts predate it.
-    handoff: Option<&'static [u8]>,
+    manifest: &'static [u8],
+    handoff: &'static [u8],
     observations: &'static [u8],
     observation_provenance: &'static [u8],
 }
 
-const DISPLACEMENT_11_1: FrozenDisplacement = FrozenDisplacement {
-    reference: M1Reference::Historical11_1,
-    case: include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-277.json"),
-    trace: include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/frozen-trace.txt"),
-    trace_manifest: include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/run-manifest.json"),
-    oracle_manifest: include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/run-manifest.json"),
-    handoff: None,
-    observations: include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/update-xy.txt"),
-    observation_provenance: include_bytes!(
-        "../../../fixtures/etex/m1-petterssen-x-v1/observation-provenance.json"
-    ),
-};
-
-/// #320 records trajectory, traces and update-xy observation in one run manifest.
-const DISPLACEMENT_11_2: FrozenDisplacement = FrozenDisplacement {
-    reference: M1Reference::Target11_2,
+const DISPLACEMENT: FrozenDisplacement = FrozenDisplacement {
     case: include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-320.json"),
     trace: include_bytes!(
         "../../../fixtures/etex/m1-reference-11.2-v1/trajectory/frozen-trace.txt"
     ),
-    trace_manifest: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"),
-    oracle_manifest: include_bytes!(
-        "../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"
-    ),
-    handoff: Some(include_bytes!(
-        "../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"
-    )),
+    manifest: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"),
+    handoff: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"),
     observations: include_bytes!(
         "../../../fixtures/etex/m1-reference-11.2-v1/petterssen-x/update-xy.txt"
     ),
@@ -67,13 +48,6 @@ const DISPLACEMENT_11_2: FrozenDisplacement = FrozenDisplacement {
         "../../../fixtures/etex/m1-reference-11.2-v1/petterssen-x/observation-provenance.json"
     ),
 };
-
-/// Explicit release selection shared with the #270 replay; unset selects 11.2.
-fn frozen_displacement() -> &'static FrozenDisplacement {
-    M1Reference::from_env()
-        .unwrap_or_else(|error| panic!("{error}"))
-        .select(&DISPLACEMENT_11_1, &DISPLACEMENT_11_2)
-}
 
 const OBSERVATIONS_SHA256: &str =
     "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee";
@@ -118,25 +92,14 @@ fn ensure(condition: bool, reason: &str) -> Result<(), String> {
 }
 
 impl FrozenDisplacement {
-    /// Admit the run that owns the update-xy observation and both trace bindings.
+    /// Admit the run that owns the trace and the update-xy observation.
     fn admit(&self) -> Result<AdmittedRun, String> {
-        let admit = |manifest| {
-            let run = self
-                .reference
-                .admit_run(self.case, manifest, self.handoff)
-                .map_err(|error| error.to_string())?;
-            run.execution("trace", "trajectory/trace")
-                .map_err(|error| error.to_string())?;
-            run.require_output(
-                ("trace", "frozen-trace.txt"),
-                "trajectory/frozen-trace.txt",
-                self.trace,
-            )
+        let run = m1::admit_run(self.case, self.manifest, self.handoff)
             .map_err(|error| error.to_string())?;
-            Ok::<_, String>(run)
-        };
-        admit(self.trace_manifest)?;
-        let run = admit(self.oracle_manifest)?;
+        run.execution("trajectory/trace")
+            .map_err(|error| error.to_string())?;
+        run.require_output("trajectory/frozen-trace.txt", self.trace)
+            .map_err(|error| error.to_string())?;
         self.admit_observation(&run)?;
         Ok(run)
     }
@@ -148,11 +111,11 @@ impl FrozenDisplacement {
         ensure(
             observation["schema"]
                 == json!({"id":"flexpart-gpu.update-xy-observation",
-                    "version":self.reference.select(1, 2)}),
-            "observation schema belongs to another release",
+                    "version":2}),
+            "observation schema",
         )?;
         ensure(
-            observation["oracle_revision"] == self.reference.pinned_commit(),
+            observation["oracle_revision"] == pinned_commit(),
             "observation pin",
         )?;
         ensure(
@@ -160,38 +123,24 @@ impl FrozenDisplacement {
             "observation digest",
         )?;
         require_hash(self.observations, OBSERVATIONS_SHA256)?;
-        let manifest = run.manifest();
-        // #284 observed the pristine executable; #320 used its -O0 -g observation build.
-        let (executable, inputs, prefix) = match self.reference {
-            M1Reference::Historical11_1 => (
-                &manifest["oracle"]["executable_sha256"],
-                &manifest["artifacts"]["inputs"],
-                "",
+        for (name, bytes) in [
+            ("petterssen-x/update-xy.txt", self.observations),
+            (
+                "petterssen-x/observation-provenance.json",
+                self.observation_provenance,
             ),
-            M1Reference::Target11_2 => {
-                for (name, bytes) in [
-                    ("petterssen-x/update-xy.txt", self.observations),
-                    (
-                        "petterssen-x/observation-provenance.json",
-                        self.observation_provenance,
-                    ),
-                ] {
-                    run.require_output(("trace", name), name, bytes)
-                        .map_err(|error| format!("{name}: {error}"))?;
-                }
-                let observer = run
-                    .execution("trace", "trajectory/update-xy")
-                    .map_err(|error| error.to_string())?;
-                (
-                    &observer["oracle_executable_sha256"],
-                    &manifest["artifacts"]["outputs"],
-                    "fixture/provenance/",
-                )
-            }
-        };
+        ] {
+            run.require_output(name, bytes)
+                .map_err(|error| format!("{name}: {error}"))?;
+        }
+        // #320 observed update_xy with its -O0 -g observation build.
+        let observer = run
+            .execution("trajectory/update-xy")
+            .map_err(|error| error.to_string())?;
+        let recorded = &run.manifest()["artifacts"]["outputs"];
         ensure(
             observation["executable_sha256"].is_string()
-                && observation["executable_sha256"] == *executable,
+                && observation["executable_sha256"] == observer["oracle_executable_sha256"],
             "observation executable",
         )?;
         for (field, name) in [
@@ -200,7 +149,7 @@ impl FrozenDisplacement {
         ] {
             ensure(
                 observation[field].is_string()
-                    && observation[field] == inputs[format!("{prefix}{name}")],
+                    && observation[field] == recorded[format!("fixture/provenance/{name}")],
                 field,
             )?;
         }
@@ -322,66 +271,37 @@ fn oracle_inputs(frozen: &FrozenDisplacement) -> (Vec<FrozenStep>, Vec<OriginalC
 
 #[test]
 fn test_m1_x_frozen_input_controls() {
-    for frozen in [&DISPLACEMENT_11_1, &DISPLACEMENT_11_2] {
-        let (steps, calls) = oracle_inputs(frozen);
-        assert!(require_hash(b"changed trace", &sha256_hex(frozen.trace)).is_err());
-        assert!(verify_calls(&calls[..7], &steps).is_err());
-        let mut broken = calls.clone();
-        broken[1] = calls[0].clone();
-        assert!(verify_calls(&broken, &steps).is_err());
-        broken[1] = calls[1].clone();
-        broken[1].latitude_operand_radians = broken[0].latitude_operand_radians;
-        assert!(verify_calls(&broken, &steps).is_err());
-    }
+    let (steps, calls) = oracle_inputs(&DISPLACEMENT);
+    assert_eq!(calls.len(), 8);
+    assert!(require_hash(b"changed trace", &sha256_hex(DISPLACEMENT.trace)).is_err());
+    assert!(verify_calls(&calls[..7], &steps).is_err());
+    let mut broken = calls.clone();
+    broken[1] = calls[0].clone();
+    assert!(verify_calls(&broken, &steps).is_err());
+    broken[1] = calls[1].clone();
+    broken[1].latitude_operand_radians = broken[0].latitude_operand_radians;
+    assert!(verify_calls(&broken, &steps).is_err());
 }
 
 #[test]
-fn test_m1_x_selected_release_resolves_to_one_frozen_run() {
-    let frozen = frozen_displacement();
-    let run = frozen.admit().unwrap();
-    assert_eq!(
-        run.manifest()["cases"][0]["case_id"],
-        frozen.reference.case_id()
-    );
-    assert_eq!(oracle_inputs(frozen).1.len(), 8);
-}
-
-#[test]
-fn test_m1_x_rejects_mixed_or_changed_release_receipts() {
-    type Mutation = fn(&mut FrozenDisplacement, &FrozenDisplacement);
-    let mutations: [(&str, Mutation); 9] = [
-        ("release", |frozen, other| {
-            frozen.reference = other.reference;
-        }),
-        ("case", |frozen, other| frozen.case = other.case),
-        ("trace manifest", |frozen, other| {
-            frozen.trace_manifest = other.trace_manifest;
-        }),
-        ("oracle manifest", |frozen, other| {
-            frozen.oracle_manifest = other.oracle_manifest;
-        }),
-        ("handoff", |frozen, other| frozen.handoff = other.handoff),
-        ("observation provenance", |frozen, other| {
-            frozen.observation_provenance = other.observation_provenance;
-        }),
-        // Trace and observation are byte-identical across releases; change their bytes.
-        ("trace", |frozen, _| frozen.trace = &frozen.trace[1..]),
-        ("observations", |frozen, _| {
+fn test_m1_x_rejects_changed_receipts() {
+    type Mutation = fn(&mut FrozenDisplacement);
+    let mutations: [(&str, Mutation); 6] = [
+        ("case", |frozen| frozen.case = b"{}"),
+        ("manifest", |frozen| frozen.manifest = b"{}"),
+        ("handoff", |frozen| frozen.handoff = b"{}"),
+        ("trace", |frozen| frozen.trace = &frozen.trace[1..]),
+        ("observations", |frozen| {
             frozen.observations = &frozen.observations[1..];
         }),
-        ("missing receipt", |frozen, _| {
+        ("observation provenance", |frozen| {
             frozen.observation_provenance = b"{}";
         }),
     ];
-    for (frozen, other) in [
-        (DISPLACEMENT_11_1, DISPLACEMENT_11_2),
-        (DISPLACEMENT_11_2, DISPLACEMENT_11_1),
-    ] {
-        for (name, mutate) in mutations {
-            let mut mixed = frozen;
-            mutate(&mut mixed, &other);
-            assert!(mixed.admit().is_err(), "{name} must fail closed");
-        }
+    for (name, mutate) in mutations {
+        let mut changed = DISPLACEMENT;
+        mutate(&mut changed);
+        assert!(changed.admit().is_err(), "{name} must fail closed");
     }
 }
 

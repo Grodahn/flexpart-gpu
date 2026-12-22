@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Select a qualified release and publish its builds through the shared Oracle cache contract."""
+"""Fetch the pinned FLEXPART release and publish its builds in the shared cache."""
 
 from __future__ import annotations
 
@@ -207,13 +207,9 @@ cp FLEXPART ./*.o ./*.mod /published/artifacts/
 
 
 def prepare_release(project: Path, selection: ReferenceSelection, checkout: Path,
-                    status_output: Path, *, clean: bool = False, image: dict | None = None) -> None:
-    from oracle_ci_images import locked_image
-
+                    status_output: Path, image: dict, *, clean: bool = False) -> None:
     status_output.unlink(missing_ok=True)
     before = verify_release(selection, checkout)
-    if image is None:
-        image = locked_image(project, "fortran", pull=False)
     toolchain = toolchain_identity(image["image_id"])
     identity = release_identity(project, selection, checkout, image, toolchain)
     root = shared_cache(project) / f"flexpart-{selection.version}"
@@ -262,20 +258,13 @@ def prepare_release(project: Path, selection: ReferenceSelection, checkout: Path
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("fetch-release", "verify-release", "prepare"))
-    parser.add_argument("--reference", choices=("target",), default="target")
+    parser.add_argument("action", choices=("fetch-release", "verify-release"))
     parser.add_argument("--oracle-checkout", type=Path)
-    parser.add_argument("--status-output", type=Path)
-    parser.add_argument("--clean", action="store_true")
     args = parser.parse_args()
     project = Path(__file__).resolve().parents[1]
-    selection = resolve_reference(args.reference, root=project)
+    selection = resolve_reference(root=project)
     checkout = selected_checkout(project, selection, args.oracle_checkout)
-    if args.action == "prepare":
-        if args.status_output is None:
-            parser.error("prepare requires --status-output")
-        prepare_release(project, selection, checkout, args.status_output, clean=args.clean)
-    elif args.action == "fetch-release":
+    if args.action == "fetch-release":
         print(json.dumps(dict(fetch_release(selection, checkout), checkout=str(checkout))))
     else:
         print(json.dumps(dict(verify_release(selection, checkout), checkout=str(checkout))))

@@ -1,7 +1,7 @@
-"""Readers for pinned FLEXPART 11.1 oracle artifacts.
+"""Readers for pinned FLEXPART oracle artifacts.
 
 Only the unmodified oracle at the commit pinned in
-``reference/flexpart-11.1.json`` may be used. These readers never modify the
+``reference/flexpart-11.2.json`` may be used. These readers never modify the
 oracle checkout; they fail with ``FileNotFoundError`` or ``ValueError`` on
 missing or malformed artifacts instead of interpolating or substituting
 values.
@@ -54,7 +54,6 @@ def read_header(header_path, endian="<"):
 
         rec = read_fortran_record(stream, endian)
         (numzgrid,) = struct.unpack(f"{endian}i", rec[:4])
-        import array
 
         outheights = list(struct.unpack(f"{endian}{numzgrid}f", rec[4:4 + numzgrid * 4]))
 
@@ -72,7 +71,6 @@ def read_header(header_path, endian="<"):
         read_fortran_record(stream, endian)  # method record
         rec = read_fortran_record(stream, endian)
         (nageclass,) = struct.unpack(f"{endian}i", rec[:4])
-    del array
     return {
         "numxgrid": numxgrid,
         "numygrid": numygrid,

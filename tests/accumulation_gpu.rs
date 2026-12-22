@@ -30,18 +30,7 @@ fn observation(valid_time: i64, reset: i64, amount: f64) -> AccumulatedObservati
     }
 }
 
-/// Explicit #365 MET-A reference selection; invalid values fail the test.
-fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
-    flexpart_gpu::reference::met_a::MetAReference::from_env()
-        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-}
-
-fn selected_fixture_source() -> &'static str {
-    selected_reference().select(
-        include_str!("../fixtures/accumulation/contract-v1.json"),
-        include_str!("../fixtures/accumulation/contract-v2.json"),
-    )
-}
+const FIXTURE_SOURCE: &str = include_str!("../fixtures/accumulation/contract-v2.json");
 
 fn gpu_context_or_skip() -> Option<GpuContext> {
     match pollster::block_on(GpuContext::new()) {
@@ -315,7 +304,7 @@ fn gpu_rain_layer_oracle_rates_match_canonical_fixture() {
     let Some(ctx) = gpu_context_or_skip() else {
         return;
     };
-    let source = selected_fixture_source();
+    let source = FIXTURE_SOURCE;
     let fixture: ContractFixture = serde_json::from_str(source).expect("canonical fixture parses");
     let case = fixture
         .cases
@@ -419,7 +408,7 @@ fn gpu_continuous_reset_fixture_matches_expected() {
     let Some(ctx) = gpu_context_or_skip() else {
         return;
     };
-    let source = selected_fixture_source();
+    let source = FIXTURE_SOURCE;
     let fixture: ContractFixture = serde_json::from_str(source).expect("canonical fixture parses");
     let case = fixture
         .cases
@@ -710,7 +699,7 @@ fn gpu_evidence_fails_closed_without_valid_execution() {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1".to_string(),
+            implementation_id: "FLEXPART-11.2".to_string(),
             revision: "pinned".to_string(),
             executable_sha256: "a".repeat(64),
             output_sha256: "b".repeat(64),

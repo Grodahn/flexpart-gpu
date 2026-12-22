@@ -59,7 +59,7 @@ separately by the Langevin equation.
 ## Pinned upper transport boundary (#180)
 
 The direct [#180 transport proof and finite adoption contract](../research/transport-top-180.md)
-execute pristine FLEXPART 11.1 `advance` and `pushpartdown`, including the compiled
+execute pristine FLEXPART `advance` and `pushpartdown`, including the compiled
 Petterssen correction. In the accepted regional `eta=no` route, `height(nz)` is
 the endpoint of the run-lifetime shared AGL target initialized on the initial
 mother member. It is unchanged by the particle's native column or source time.

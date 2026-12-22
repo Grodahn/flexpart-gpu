@@ -5,7 +5,7 @@ use crate::gpu::shared_height_w::WValidationControl;
 use std::io::Write;
 
 async fn observe_winds(report: &mut Value, support: &Value, out: &Path) {
-    let (members, reference_heights) = admit_sources(report, frozen_original());
+    let (members, reference_heights) = admit_sources(report, &FROZEN);
     let ctx = &GpuContext::new().await.unwrap();
     let adapter = GpuAdapterEvidence::from_context(ctx);
     assert_eq!(adapter.adapter_class, GpuAdapterClass::HardwareGpu);
@@ -85,24 +85,16 @@ async fn observe_winds(report: &mut Value, support: &Value, out: &Path) {
     }
 }
 
-/// Support bytes of the selected release plus its verified native-geometry evidence.
-///
-/// 11.1 uses the #293 handoff. 11.2 takes the #320 support and requires the #325
-/// geometry comparison to be `EQUIVALENT` against exactly that support.
-fn verified_support(frozen: &FrozenOriginal) -> Vec<u8> {
+/// #320 support bytes whose native geometry the #325 comparison proved `EQUIVALENT`.
+fn verified_support() -> Vec<u8> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let Some(reference_handoff) = frozen.handoff else {
-        return historical_support(&root.join("fixtures/etex/m1-native-geometry-v1"));
-    };
     let read = |path: &str| fs::read(root.join(path)).unwrap();
-    let admitted = frozen
-        .reference
-        .admit_rebaseline(
-            &read("fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
-            &read("fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
-            reference_handoff,
-        )
-        .unwrap();
+    let admitted = m1::admit_rebaseline(
+        &read("fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
+        &read("fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
+        FROZEN.handoff,
+    )
+    .unwrap();
     let comparison =
         read("fixtures/etex/m1-rebaseline-11.2-v1/comparison/native-geometry/comparison.json");
     let points = read("fixtures/etex/m1-rebaseline-11.2-v1/comparison/native-geometry/points.zip");
@@ -115,46 +107,25 @@ fn verified_support(frozen: &FrozenOriginal) -> Vec<u8> {
     let support = read("fixtures/etex/m1-reference-11.2-v1/geometry/support.json");
     let comparison = json_bytes(&comparison);
     assert_eq!(comparison["state"], "EQUIVALENT");
-    assert_eq!(comparison["case_id"], frozen.reference.case_id());
+    assert_eq!(comparison["case_id"], m1::CASE_ID);
     assert_eq!(
         comparison["paired"]["reference_handoff_sha256"],
-        sha256_hex(reference_handoff)
+        sha256_hex(FROZEN.handoff)
     );
     require_hash(&support, &comparison["support_sha256"]).unwrap();
     support
 }
 
-fn historical_support(native_geometry: &Path) -> Vec<u8> {
-    let handoff = json_bytes(&fs::read(native_geometry.join("handoff.json")).unwrap());
-    for name in ["support.json", "comparison.json", "points.zip"] {
-        require_hash(
-            &fs::read(native_geometry.join(name)).unwrap(),
-            &handoff["artifacts"][name],
-        )
-        .unwrap();
-    }
-    fs::read(native_geometry.join("support.json")).unwrap()
-}
-
 #[test]
-fn test_m1_prepared_wind_support_admits_each_release() {
-    for (frozen, other, case_id) in [
-        (&FROZEN_11_1, &FROZEN_11_2, "M1-ERA5-DET-277"),
-        (&FROZEN_11_2, &FROZEN_11_1, "M1-ERA5-DET-320"),
-    ] {
-        let support = verified_support(frozen);
-        let admitted = m1_native_geometry::admit_support(frozen, &support).unwrap();
-        assert_eq!(admitted["case_id"], case_id);
-        assert!(m1_native_geometry::admit_support(other, &support).is_err());
-    }
+fn test_m1_prepared_wind_support_is_admitted() {
+    m1_native_geometry::admit_support(&verified_support()).unwrap();
 }
 
 #[test]
 #[ignore = "requires the archived ERA5 inputs and Vulkan hardware"]
 fn test_m1_prepared_wind_observation() {
-    let frozen = frozen_original();
-    let support_bytes = verified_support(frozen);
-    let support = m1_native_geometry::admit_support(frozen, &support_bytes).unwrap();
+    let support_bytes = verified_support();
+    let support = m1_native_geometry::admit_support(&support_bytes).unwrap();
     let out = replay_dir("FLEXPART_294_CANDIDATE");
     let mut report = json!({
         "schema": "flexpart-gpu.m1-candidate-prepared-wind.v1",

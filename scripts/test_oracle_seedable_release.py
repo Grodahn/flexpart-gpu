@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 import oracle_seedable_release as seedable
-from oracle_reference import resolve_reference
+from oracle_reference import release_pin
 from audit_oracle_stochastic_11_2 import native_view
 from write_oracle_run_manifest import provenance, validate_runtime_profile
 from oracle_build_cache import sha256
@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class StochasticReleaseTests(unittest.TestCase):
     def test_contract_and_distinct_initialization_domain(self):
-        selection = resolve_reference("target", root=ROOT)
+        selection = release_pin(root=ROOT)
         contract, patch = seedable.contract(ROOT, selection)
         self.assertTrue(patch.is_file())
         self.assertEqual(contract["canonical_identity"]["maximum"], 80)
@@ -58,7 +58,7 @@ class StochasticReleaseTests(unittest.TestCase):
                 seedable.verify_source_changes(path)
 
     def test_runtime_profile_rejects_changed_thread_count(self):
-        selection = resolve_reference("target", root=ROOT)
+        selection = release_pin(root=ROOT)
         env = json.loads(selection.manifest_path.read_bytes())["execution_profile"]["runtime_environment"]
         self.assertEqual(validate_runtime_profile(selection.manifest_path, env)["execution_profile"]["id"],
                          "flexpart-11.2-single-thread")
@@ -84,7 +84,9 @@ class StochasticReleaseTests(unittest.TestCase):
         report = json.loads((proof / "report.json").read_bytes())
         self.assertEqual(report["verdict"], "STOCHASTIC_EXECUTION_IDENTITY_QUALIFIED")
         self.assertEqual(report["contract_sha256"], sha256(ROOT / seedable.CONTRACT))
-        self.assertEqual(report["audit_script_sha256"], sha256(ROOT / "scripts/audit_oracle_stochastic_11_2.py"))
+        # Recorded producer: the audit script as of revision 9634d1b0.
+        self.assertEqual(report["audit_script_sha256"],
+                         "df36e29ccb962106e3badbb78088830003b042959b996b8320fe29eb8f82eacb")
         self.assertEqual(report["netcdf_reader_sha256"], sha256(ROOT / "scripts/corpus/inspect_oracle_netcdf.py"))
         self.assertEqual(report["netcdf_inspection_sha256"], sha256(proof / "native-netcdf.json"))
         self.assertEqual(len(report["runs"]), 25)

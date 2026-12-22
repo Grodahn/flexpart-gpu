@@ -42,7 +42,7 @@ const REAL_DATA_SOURCE_SURFACE_SHA256: &str =
 /// Selected valid time: 1994-10-23 15:00 UTC.
 const REAL_DATA_EPOCH_SECONDS: i64 = 782_924_400;
 
-/// Pinned FLEXPART oracle revision referenced by the provenance file.
+/// Retired FLEXPART 11.1 pin recorded by the sealed provenance file.
 const REAL_DATA_ORACLE_PINNED_COMMIT: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
 
 #[test]
@@ -278,7 +278,7 @@ fn real_data_fixture_provenance_metadata_is_present_and_consistent() {
         .is_empty());
     assert!(!provenance.normalization.is_empty());
 
-    // The oracle reference must name the pinned FLEXPART 11.1 revision.
+    // The sealed provenance names the revision it was prepared against.
     assert_eq!(provenance.oracle_reference.name, "FLEXPART");
     assert_eq!(provenance.oracle_reference.version, "11.1");
     assert_eq!(
@@ -328,7 +328,8 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
     let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let safe_directory = format!("safe.directory={}", repository.display());
     let fixture_path = "fixtures/meteorology/era5-etex-native-v1.json";
-    let particle_output = "fixtures/etex/m1-wind-decision-v1/partoutput_19941023233000_init.nc";
+    let particle_output =
+        "fixtures/etex/m1-reference-11.2-v1/trajectory/partoutput_19941023233000_init.nc";
     let tracked = Command::new("git")
         .args(["-c", &safe_directory, "ls-files", "-z", "fixtures"])
         .current_dir(repository)
@@ -375,8 +376,6 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
                 && !path.ends_with(".npz")
                 && !path.ends_with(".zip")
                 && *path != particle_output
-                && !(path.starts_with("fixtures/corpus/proofs/forward-mass-v1/")
-                    && (path.ends_with("/header") || path.ends_with(".nc")))
         })
         .collect();
     assert!(!text_paths.is_empty());

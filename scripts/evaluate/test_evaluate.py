@@ -17,17 +17,12 @@ import report as report_lib
 import evaluate_case
 import metrics
 
-# The corpus cases used here are the frozen 11.1 manifests, so these tests name
-# their reference explicitly. The project default is FLEXPART 11.2 (#327).
-HISTORICAL_ORACLE_MANIFEST = evaluate_case.REPO_ROOT / "reference" / "flexpart-11.1.json"
-
-
 def _namespaced(**overrides):
     import argparse
     defaults = {
         "candidate_seeds": None, "case_def": None, "fortran_output": None,
         "thresholds": str(evaluate_case.DEFAULT_THRESHOLDS),
-        "oracle_manifest": str(HISTORICAL_ORACLE_MANIFEST),
+        "oracle_manifest": str(evaluate_case.DEFAULT_ORACLE_MANIFEST),
         "run_manifest": None, "input_equivalence_report": None,
         "oracle_checkout": None, "oracle_executable": None,
         "oracle_seed": None, "oracle_seed_controllable": False,
@@ -44,7 +39,7 @@ def _demo_case(path, case_id="DEMO-001", base_key=(1, 2), count=2,
     path = Path(path)
     template = (
         Path(__file__).resolve().parents[2]
-        / "fixtures" / "corpus" / "cases" / "WIND-UNI-002.json"
+        / "fixtures" / "corpus" / "cases" / "WIND-UNI-002-FP112.json"
     )
     case = json.loads(template.read_text(encoding="utf-8"))
     case["case_id"] = case_id
@@ -450,7 +445,7 @@ class SeedIdentityTest(unittest.TestCase):
 
     def test_nonexistent_oracle_directory_rejected(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         with tempfile.TemporaryDirectory() as directory:
             case = Path(directory) / "case.json"
             _demo_case(case)
@@ -468,7 +463,7 @@ class ProvenanceTest(unittest.TestCase):
 
     def test_unknown_revision_is_explicit(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         args = _namespaced()
         _oracle, candidate, missing, _notes = evaluate_case.build_provenance(
             args, oracle_manifest)
@@ -503,7 +498,7 @@ class ProvenanceTest(unittest.TestCase):
     def test_mixed_unknown_embedded_revision_stays_unverified(self):
         # P2: ["abc123", "unknown"] must not attribute abc123 to the set.
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         args = _namespaced()
         _oracle, candidate, missing, _notes = evaluate_case.build_provenance(
             args, oracle_manifest, embedded_revisions=["abc123", "unknown"])
@@ -517,7 +512,7 @@ class ProvenanceTest(unittest.TestCase):
         # P1: a manifest covering only some consumed oracle outputs must not
         # attribute the evaluated output to the pinned run.
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         pinned = oracle_manifest["pinned_commit"]
         with tempfile.TemporaryDirectory() as directory:
             covered = Path(directory) / "grid_conc_000"
@@ -562,7 +557,7 @@ class ProvenanceTest(unittest.TestCase):
                 ["git", "rev-parse", "HEAD"], cwd=directory, check=True,
                 capture_output=True, text=True).stdout.strip()
             oracle_manifest = {"pinned_commit": head, "name": "FLEXPART",
-                               "version": "11.1"}
+                               "version": "11.2"}
             args = _namespaced(oracle_checkout=directory)
             oracle, _candidate, _missing, _notes = evaluate_case.build_provenance(
                 args, oracle_manifest)
@@ -710,7 +705,7 @@ class V1ProvenanceTest(unittest.TestCase):
         sys.path.insert(0, str(evaluate_case.REPO_ROOT / "scripts" / "provenance"))
         import run_provenance as provenance
         pinned = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))["pinned_commit"]
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))["pinned_commit"]
         case_path = root / "cases" / "DEMO-001.json"
         case_path.parent.mkdir(parents=True, exist_ok=True)
         case_path.write_text(json.dumps(
@@ -755,7 +750,7 @@ class V1ProvenanceTest(unittest.TestCase):
                     oracle_revision=pinned,
                     oracle_executable_sha256="b" * 64,
                     oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1},
-                    cpu_runtime="flexpart-11.1-single-thread",
+                    cpu_runtime="flexpart-11.2-single-thread",
                     inputs_sha256={"COMMAND": "c" * 64},
                     outputs_sha256={oracle_out.name: provenance.digest(oracle_out)}),
             ],
@@ -769,7 +764,7 @@ class V1ProvenanceTest(unittest.TestCase):
 
     def test_v1_manifest_attributes_revision_and_oracle(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest_path, cand_out, oracle_out = self._v1_manifest(root)
@@ -787,7 +782,7 @@ class V1ProvenanceTest(unittest.TestCase):
         # Empty artifact_paths (e.g. aggregate-seeds) must not label the
         # revision run-manifest-hash-verified with zero artifacts checked.
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest_path, _cand, _oracle = self._v1_manifest(root)
@@ -799,7 +794,7 @@ class V1ProvenanceTest(unittest.TestCase):
 
     def test_v1_manifest_dirty_candidate_withholds_revision(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest_path, cand_out, oracle_out = self._v1_manifest(
@@ -814,7 +809,7 @@ class V1ProvenanceTest(unittest.TestCase):
 
     def test_v1_manifest_tampered_output_fails_closed(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest_path, cand_out, _oracle = self._v1_manifest(root)
@@ -828,7 +823,7 @@ class V1ProvenanceTest(unittest.TestCase):
 
     def test_v1_manifest_stale_run_id_fails_closed(self):
         oracle_manifest = evaluate_case.load_oracle_manifest(
-            str(HISTORICAL_ORACLE_MANIFEST))
+            str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             manifest_path, cand_out, oracle_out = self._v1_manifest(root)

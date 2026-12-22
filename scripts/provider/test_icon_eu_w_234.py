@@ -19,8 +19,8 @@ class ResearchDecisionTests(unittest.TestCase):
         self.assertIsNone(decision["admitted_motion_kind"])
         self.assertFalse(decision["real_data_coverage"]["pointwise_paired_motion_comparison"])
         research.verify_artifacts(root, decision["artifact_sha256"], replay=False)
-        reference = research.load(root / "reference" / "flexpart-11.1.json")
-        self.assertEqual(decision["references"]["flexpart_commit"], reference["pinned_commit"])
+        # The sealed decision was made against the retired 11.1 pin; v2 of its W report is byte-equal in content.
+        self.assertEqual(decision["references"]["flexpart_commit"], "c70586c2b7f5258850705325881c61f557ea9bd8")
 
     def test_replay_rejects_changed_wind_statistics_before_decoding(self):
         source = research.AUDIT / "decoded-evidence.json"

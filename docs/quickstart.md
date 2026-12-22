@@ -14,7 +14,7 @@ qualified yet ([#392](https://github.com/Grodahn/flexpart-gpu/issues/392)).
 - Python 3 with `numpy`, `eccodes`, `xarray`, `gcsfs`, and `zarr`
 - Docker + Docker Compose
 - access to the locked toolchain image (see
-  [reference-environment.md](reference-environment.md#modern-toolchain-environment-358))
+  [reference-environment.md](reference-environment.md#build-and-execution))
 
 Optional (for GPU execution inside Docker):
 
@@ -155,5 +155,4 @@ How to interpret the result:
 ## 10) Further reading
 
 - Benchmarks: `docs/benchmarks.md`
-- Validation report: `docs/validation-report.md`
 - Scientific validation: `docs/benchmarks/benchmark-scientific-validation.md`

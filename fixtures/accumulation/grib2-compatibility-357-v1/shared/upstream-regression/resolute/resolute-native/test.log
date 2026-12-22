@@ -1,8 +1,0 @@
-[GRIB2 PRECIP TEST] /scratch/flexpart/tests                         [   SKIPPED]
-[GRIB2 PRECIP TEST] executable: ../src/FLEXPART_ETA                 [        OK]
-[GRIB2 PRECIP TEST] tools: grib_filter, ncdump                      [        OK]
-[GRIB2 PRECIP TEST] input: ./testdata/EC2009010100                  [        OK]
-ECCODES ERROR   :  grib_set_values[5] typeOfStatisticalProcessing (type=long) failed: Key/value not found (message 549)
-ECCODES ERROR   :  Error while setting key 'edition' (Key/value not found)
-ERROR: Key/value not found (message 549)
-[GRIB2 PRECIP TEST] GRIB2 precipitation: ./testdata_grib2/EC2009010100[    FAILED]

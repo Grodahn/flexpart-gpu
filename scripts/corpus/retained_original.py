@@ -26,13 +26,13 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from check_corpus_reference_11_2 import HANDOFF, audit_deterministic_reference  # noqa: E402
-from oracle_reference import resolve_reference  # noqa: E402
+from oracle_reference import release_pin  # noqa: E402
 from write_oracle_run_manifest import digest, provenance, tree_hashes  # noqa: E402
 
 
 def retained_reference(root, case_id):
     """Return the verified retained original of ``case_id``, or fail closed."""
-    selection = resolve_reference("target", root=root)
+    selection = release_pin(root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
     _entry, case, receipt, build, run = audit_deterministic_reference(root, selection, handoff)
     if case.stem != case_id:

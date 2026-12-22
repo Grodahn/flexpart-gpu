@@ -1,6 +1,6 @@
 # ETEX-1 mini run
 
-`scripts/run-etex.sh mini` runs the pinned FLEXPART 11.1 oracle and the WGSL
+`scripts/run-etex.sh mini` runs the pinned FLEXPART 11.2 oracle and the WGSL
 candidate from the six native-level ERA5 snapshots in `../native-mini/`.
 The meteorology covers 1994-10-23 15:00 through 1994-10-24 06:00 UTC, which
 brackets the 16:00–04:00 simulation. The old pressure-level weather archive

@@ -117,13 +117,12 @@ hashes, message keys and logs are committed.
 ## Receipts
 
 Each reader environment has its own #53 manifest:
-[`jammy-eccodes-2.24.2`](../../fixtures/accumulation/grib2-compatibility-357-v1/readers/jammy-eccodes-2.24.2/run_manifest.json)
+[`jammy-eccodes-2.24.2`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/accumulation/grib2-compatibility-357-v1/readers/jammy-eccodes-2.24.2/run_manifest.json)
 and
-[`resolute-eccodes-2.34.1`](../../fixtures/accumulation/grib2-compatibility-357-v1/readers/resolute-eccodes-2.34.1/run_manifest.json).
+[`resolute-eccodes-2.34.1`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/accumulation/grib2-compatibility-357-v1/readers/resolute-eccodes-2.34.1/run_manifest.json).
 Attribution is `PARTIAL`, because an oracle run has no candidate. The second
 manifest names the environment, its manifest hash and its build receipt.
-`oracle_routine_probe.py` rejects it without `--environment`, and rejects the
-first one with it.
+The active recipe accepts only the second identity.
 
 ## Handoff
 
@@ -138,26 +137,6 @@ first one with it.
 
 ## Reproduction
 
-Needs Docker, both build statuses of `oracle_release_build.py` and a
-flex_extract checkout with the pinned commit. The regression also needs the
-upstream `EC2009010100` and `EC2009010106` files.
-
-```bash
-python scripts/precipitation/run_grib2_matrix_357.py \
-  --jammy-status <status> --modern-status <status> \
-  --flex-extract <flex_extract checkout> target/357/run
-bash scripts/precipitation/run_grib2_regression_357.sh jammy \
-  <11.2 checkout> <EC2009 directory> target/357/regression-jammy
-bash scripts/precipitation/run_grib2_regression_357.sh resolute \
-  <11.2 checkout> <EC2009 directory> target/357/regression-resolute
-python scripts/precipitation/grib2_matrix_357.py freeze target/357/run \
-  --regression target/357/regression-jammy --regression target/357/regression-resolute
-```
-
-`freeze` refuses to overwrite committed fixtures. The offline check needs none
-of these tools:
-
-```bash
-python scripts/precipitation/grib2_matrix_357.py check
-python scripts/precipitation/test_grib2_matrix_357.py
-```
+`python scripts/check_original_fixtures.py` checks the retained decision and evidence;
+`python scripts/gate_oracle.py originals` reads the admitted GRIB2 class again in the active
+environment. The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/grib2-compatibility-matrix-357.md).

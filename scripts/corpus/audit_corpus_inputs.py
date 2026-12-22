@@ -356,9 +356,9 @@ def audit_oracle_case(case_id: str, fort_dir: Path, oracle_dir: Path, require: b
 def audit_reference_successor(root, case_id):
     """Audit the original-only successor with the exact historical fixture."""
     sys.path.insert(0, str(root / "scripts"))
-    from oracle_reference import resolve_reference
+    from oracle_reference import release_pin
     from write_oracle_run_manifest import require_successor_case
-    selection = resolve_reference("target", root=root)
+    selection = release_pin(root=root)
     fixtures = root / "fixtures/corpus"
     index = json.loads((fixtures / "corpus.json").read_bytes())
     registered = [entry for entry in index["reference_successors"] if entry["id"] == case_id]

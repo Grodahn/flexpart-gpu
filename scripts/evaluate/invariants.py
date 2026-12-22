@@ -3,7 +3,7 @@
 This module is the single evaluation path for the versioned contract
 ``evaluation/invariants/deterministic-invariants-v1.json``. It turns
 normalized per-realization evidence (one corpus candidate seed file, or one
-FLEXPART 11.1 oracle output directory) into machine-readable invariant
+FLEXPART oracle output directory) into machine-readable invariant
 records with the verdicts ``PASS``, ``FAIL``, ``INTEGRITY_ERROR``,
 ``NOT_APPLICABLE`` and ``BLOCKED``.
 
@@ -701,7 +701,7 @@ def check_analytic_uniform_advection(ctx, evidence):
         positions = evidence.get("particle_positions")
     if not positions or not positions.get("lon_deg"):
         return _record(ctx, invariant, BLOCKED, error_id="PARTICLE_POSITIONS_UNAVAILABLE",
-                       detail="no particle end positions (FLEXPART 11.1 partposit is NetCDF-only)",
+                       detail="no particle end positions (FLEXPART partposit is NetCDF-only)",
                        applicability_reason=reason, threshold=thresholds)
     needed = ("release.geometry.lon_deg", "release.geometry.lat_deg", "release.geometry.z_m",
               "wind.u_m_s", "wind.v_m_s", "wind.w_m_s", "integration.start",

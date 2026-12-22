@@ -216,9 +216,7 @@ models and compares them:
 scripts/compare-fortran.sh compose validate
 ```
 
-`ORACLE_REFERENCE=historical` replays FLEXPART 11.1 from `../flexpart`.
-
-See [benchmarks.md](benchmarks.md) for detailed methodology and reports.
+See [benchmarks.md](benchmarks.md) for detailed methodology and recipes.
 
 ## ETEX Real-Data Pipeline
 
@@ -248,7 +246,6 @@ scripts/run-etex.sh all-with-fortran  # alias for all
 | `scripts/run-etex.sh` | Paired ETEX oracle/candidate pipeline |
 | `scripts/compare-fortran.sh` | GPU vs Fortran synthetic comparison |
 | `scripts/gpu-preflight.sh` | GPU backend check (Docker wrapper) |
-| `scripts/validate-etex.sh` | ETEX validation runner |
 | `scripts/etex/*.py` | ERA5 download, met preparation, obs parsing, comparison |
 | `scripts/compare_concentrations.py` | Concentration field comparison |
 | `scripts/generate_synthetic_grib.py` | Synthetic GRIB generation for testing |

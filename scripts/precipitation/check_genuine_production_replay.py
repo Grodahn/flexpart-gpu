@@ -24,10 +24,11 @@ import struct
 import subprocess
 import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import met_c_reference  # noqa: E402
-
 ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'scripts/precipitation')]
+import oracle_routine_probe as probe  # noqa: E402
+from oracle_reference import resolve_reference  # noqa: E402
+
 DECISION = ROOT / 'fixtures/accumulation/grib-packing-decrease-decision-v1.json'
 ORACLE = ROOT / 'fixtures/accumulation/precipitation-darain-oracle-v1.json'
 GRIB_DIR = ROOT / 'fixtures/accumulation/precipitation-202-accumulated-grib'
@@ -45,16 +46,10 @@ STAGES = [{'accumulated_transform': 'large_scale_precipitation'},
 BACKENDS = ('vulkan', 'dx12', 'metal', 'gl', 'browser_webgpu')
 REPORT_NAMES = {'hardware': 'genuine-production-replay-hardware_gpu.json',
                 'software': 'genuine-production-replay-software_wgsl.json'}
-# #119 original fixtures per FLEXPART release; the explicit MET-C selection (#372,
-# FLEXPART_GPU_MET_C_REFERENCE) picks one, unset is 11.2.
-TEMPORAL_FIXTURES = {
-    met_c_reference.HISTORICAL: ('fixtures/interpolation/precipitation-temporal-v1.json',
-                                 '8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488'),
-    met_c_reference.TARGET: ('fixtures/interpolation/precipitation-temporal-v2.json',
-                             '4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad'),
-}
-TEMPORAL_FIXTURE, TEMPORAL_FIXTURE_SHA256, TEMPORAL_FLEXPART_PIN = met_c_reference.temporal(
-    ROOT, met_c_reference.selected(), TEMPORAL_FIXTURES)
+# Pinned #119 original output of the reference.
+TEMPORAL_FIXTURE = ROOT / 'fixtures/interpolation/precipitation-temporal-v2.json'
+TEMPORAL_FIXTURE_SHA256 = '4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad'
+TEMPORAL_FLEXPART_PIN = resolve_reference(root=ROOT).pinned_commit
 
 
 def require(condition, message):
@@ -419,25 +414,14 @@ def check_residency(functions):
                 require(forbidden not in body, 'intermediate host completion in '+path+': '+forbidden)
 
 
-def matched_compiler(fixture, matched):
-    """Compiler a fresh original must report.
-
-    The frozen 11.2 fixture was linked with the #318 toolchain. A run in the
-    active environment (#327) is bound to that environment's committed build
-    receipt instead; #360 proved its fixture output byte-identical.
-    """
-    if 'environment' not in matched:
-        return fixture['compiler']
-    sys.path.insert(0, str(ROOT / 'scripts'))
-    import oracle_routine_probe as probe
-    from oracle_reference import resolve_execution
-    selection = resolve_execution(root=ROOT)
-    receipt = probe.qualified_receipt(selection.environment)
+def check_matched_build(matched):
+    """Bind a fresh original to the committed build receipt of the reference."""
+    selection = resolve_reference(root=ROOT)
+    receipt = probe.committed_build(selection.environment)
     require(matched['environment'] == selection.environment
             and matched['flexpart_revision'] == selection.pinned_commit
             and matched['build_receipt_sha256'] == digest(receipt), 'fresh original environment')
     probe.require_compiler(matched['compiler'], json.loads(receipt.read_bytes()))
-    return matched['compiler']
 
 
 def check_matched_temporal(report, fixture, matched):
@@ -445,7 +429,7 @@ def check_matched_temporal(report, fixture, matched):
     import temporal_oracle as original
     for key in ('schema', 'units', 'darain_oracle_sha256', 'flexpart_revision', 'flex_extract_revision', 'source_sha256'):
         require(matched[key] == fixture[key], 'fresh original identity '+key)
-    require(matched['compiler'] == matched_compiler(fixture, matched), 'fresh original identity compiler')
+    check_matched_build(matched)
     require(matched['harness_sha256'].keys() == fixture['harness_sha256'].keys(), 'fresh harness set')
     for name, sha in matched['harness_sha256'].items():
         require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'fresh modified harness')

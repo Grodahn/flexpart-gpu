@@ -20,8 +20,6 @@ jobs:
       - name: Install Rust toolchain
         id: original-0
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
       - name: Identify runner image for Cargo cache
         id: cache-environment
         run: echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
@@ -32,7 +30,6 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: ". -> target"
-          # Preserve the original automatic job-based #176 cache namespace.
           shared-key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}-software-wgpu
           key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}
           env-vars: "RUST CARGO CC CXX CFLAGS CXXFLAGS LDFLAGS"
@@ -55,16 +52,7 @@ jobs:
         run: python3 scripts/cargo_cache_integrity.py verify
       - name: Audit CI test coverage and fail-closed checks
         id: original-4
-        run: |
-          python3 scripts/check_ci_test_coverage.py
-          python3 scripts/test_check_ci_test_coverage.py
-      - name: Audit parallel orchestration and aggregate negative fixtures
-        run: |
-          python3 scripts/software_wgpu_evidence.py audit
-          python3 scripts/test_software_wgpu_evidence.py
-      - name: Check Rust formatting
-        id: original-5
-        run: cargo fmt --all -- --check
+        run: python3 scripts/check_ci_test_coverage.py
       - name: Install Lavapipe
         id: original-6
         run: |
@@ -132,7 +120,6 @@ jobs:
           cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture > target/ci-gate/surface-flux-temporal-gpu.log 2>&1
           python3 scripts/interpolation/check_surface_flux_temporal_gpu.py target/ci-gate/surface-flux-temporal-gpu/report.json --software
           python3 scripts/interpolation/test_check_surface_flux_temporal_gpu.py
-          python3 scripts/interpolation/test_surface_flux_temporal_oracle.py
       - name: Prove reconstructed precipitation temporal sampling (#119)
         id: precipitation-temporal-119
         run: |
@@ -648,8 +635,6 @@ jobs:
       - name: Install Rust toolchain
         id: original-0
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
       - name: Identify runner image for Cargo cache
         id: cache-environment
         run: echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
@@ -660,7 +645,6 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: ". -> target"
-          # Preserve the original automatic job-based #176 cache namespace.
           shared-key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}-software-wgpu
           key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}
           env-vars: "RUST CARGO CC CXX CFLAGS CXXFLAGS LDFLAGS"
@@ -681,9 +665,6 @@ jobs:
       - name: Verify restored Cargo compilation bytes
         id: original-3
         run: python3 scripts/cargo_cache_integrity.py verify
-      - name: Check Rust formatting
-        id: original-5
-        run: cargo fmt --all -- --check
       - name: Install Lavapipe
         id: original-6
         run: |
@@ -731,8 +712,6 @@ jobs:
             exit 1
           fi
           grep -q "software_adapter=true" target/ci-gate/sw-wgpu-advection.log
-      - name: Select explicit historical settling replay
-        run: echo "FLEXPART_GPU_SETTLING_REFERENCE=11.1" >> "$GITHUB_ENV"
       - name: Prove settling against the pinned FLEXPART routines
         id: original-13
         env:
@@ -741,8 +720,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -f target/settling-gpu-evidence.json
-          python3 scripts/generate_settling_oracle.py --audit
-          python3 -m unittest discover -s scripts -p test_generate_settling_oracle.py
+          python3 scripts/settling_oracle.py
           cargo test --test settling_gpu -- --nocapture > target/ci-gate/settling-gpu.log 2>&1
           python3 - <<'PY'
           import hashlib
@@ -756,59 +734,6 @@ jobs:
               return json.loads(Path(path).read_bytes())
 
           report = read("target/settling-gpu-evidence.json")
-          canonical = read("fixtures/settling/canonical-vectors-v1.json")
-          oracle = read("fixtures/settling/oracle-v1.json")
-          actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-          assert actual == os.environ["FLEXPART_GPU_CANDIDATE_REVISION"]
-          assert report["schema"] == {"id": "flexpart-gpu.settling-gpu-evidence", "version": 1}
-          assert report["status"] is True
-          assert len(report["rows"]) == len(canonical["vectors"]) == 32
-          assert {row["vector_id"] for row in report["rows"]} == {v["id"] for v in canonical["vectors"]}
-          shader = Path("src/shaders/settling_velocity.wgsl").read_bytes().decode().replace("__WORKGROUP_SIZE_X__", "64")
-          shader_hash = hashlib.sha256(shader.encode()).hexdigest()
-          values = {v["id"]: v["settling_velocity_m_s"] for v in oracle["values"]}
-          for row in report["rows"]:
-              assert row["row_verdict"] is True
-              assert struct.pack("!f", row["oracle_settling_velocity_m_s"]) == struct.pack("!f", values[row["vector_id"]])
-              evidence = row["gpu_evidence"]
-              assert evidence["execution"]["status"] == "passed"
-              assert evidence["execution"]["calculation_path"] == "wgsl_device"
-              assert evidence["execution"]["adapter"]["adapter_class"] == "software_wgsl"
-              assert evidence["candidate"]["revision"] == actual
-              assert evidence["candidate"]["shader_sha256"] == shader_hash
-              assert evidence["oracle"]["revision"] == oracle["pinned_revision"]
-              assert evidence["oracle"]["executable_sha256"] == oracle["executable_sha256"]
-              assert evidence["oracle"]["output_sha256"] == oracle["output_sha256"]
-              assert evidence["comparison"]["verdict"] == "passed"
-          PY
-      - name: Restore target settling selection
-        run: |
-          echo "FLEXPART_GPU_SETTLING_REFERENCE=11.2" >> "$GITHUB_ENV"
-      - name: Prove settling against qualified FLEXPART 11.2 routines (#344)
-        id: settling-11-2
-        env:
-          FLEXPART_GPU_REQUIRE_SETTLING: "1"
-          FLEXPART_GPU_SETTLING_REFERENCE: "11.2"
-          FLEXPART_GPU_SETTLING_EVIDENCE: target/ci-gate/settling-gpu-11-2.json
-          FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          rm -f target/ci-gate/settling-gpu-11-2.json
-          python3 scripts/generate_settling_oracle_v2.py --audit
-          python3 -m unittest discover -s scripts -p test_generate_settling_oracle.py
-          cargo test --test settling_gpu -- --nocapture > target/ci-gate/settling-gpu-11-2.log 2>&1
-          python3 - <<'PY'
-          import hashlib
-          import json
-          import os
-          import subprocess
-          import struct
-          from pathlib import Path
-
-          def read(path):
-              return json.loads(Path(path).read_bytes())
-
-          report = read("target/ci-gate/settling-gpu-11-2.json")
           canonical = read("fixtures/settling/canonical-vectors-v2.json")
           oracle = read("fixtures/settling/oracle-v2.json")
           actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()

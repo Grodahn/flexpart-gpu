@@ -10,15 +10,13 @@ Unification decisions (adopted definition first, rejected alternatives last):
 - Pearson correlation returns ``None`` when either field has zero variance.
   Adopted from ``compare_concentrations.compute_metrics`` and
   ``compare_oracle_observations.metrics``. The ``0.0`` fallback used by
-  ``compare_etex_fortran_obs``, ``compare_gpu_obs`` and
-  ``compare_with_observations`` is rejected because a zero-variance field
+  ``compare_etex_fortran_obs`` and ``compare_gpu_obs`` is rejected because a zero-variance field
   carries no correlation information; reporting ``0.0`` misreads as
   "uncorrelated".
 - Normalized RMSE for gridded fields is ``rmse / max(mean|a|, mean|b|)``.
   Adopted from ``compare_concentrations.compute_metrics``. The
   ``rmse / max(obs)`` variant (``compare_etex_fortran_obs``,
-  ``compare_gpu_obs``) and the ``rmse / range(obs)`` variant
-  (``compare_with_observations``) are rejected for grid-to-grid comparison
+  ``compare_gpu_obs``) and ``rmse / range(obs)`` are rejected for grid-to-grid comparison
   because they depend on a single extreme value or range. ETEX
   station metrics use NMSE (Chang and Hanna) instead; see
   :func:`etex_station_metrics`.
@@ -27,7 +25,7 @@ Unification decisions (adopted definition first, rejected alternatives last):
   ``NMSE = mean((mod-obs)^2)/(mean_obs*mean_mod)``. Both return ``None``
   when their denominator is not strictly positive. Adopted from
   ``compare_oracle_observations.metrics``. The ``0.0``-on-empty-denominator
-  fallback in ``compare_with_observations`` is rejected.
+  fallback is rejected.
 - FAC2 is the fraction of strictly positive pairs with
   ``0.5 <= modeled/observed <= 2.0``. Adopted from
   ``compare_oracle_observations.metrics``.

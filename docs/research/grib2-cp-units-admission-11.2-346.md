@@ -54,7 +54,7 @@ The routing is `EXCLUDE`. Every GRIB2 CP class except `fe712-grib1` is
 excluded from every 11.2 paired comparison, and no conversion is permitted. A
 comparison that would need such input is not run. It is reported as excluded
 by #346, never as passed. The lock audits
-[`plan-344.json`](../regression-326/plan-344.json). The plan names no GRIB2 CP
+[`plan-344.json`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/regression-326/plan-344.json). The plan names no GRIB2 CP
 class or artifact today, so no existing comparison changes.
 
 ## Lock and negative controls

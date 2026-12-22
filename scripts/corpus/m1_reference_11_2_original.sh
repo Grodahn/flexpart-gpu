@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Original-only FLEXPART 11.2 M1 reference regeneration (#320).
 #
-# Runs inside a locked Fortran image extended only by GDB: the #318 image, or the
-# image of the environment named by ORACLE_ENVIRONMENT (#415). Mounts:
+# Runs inside the locked Fortran image extended only by GDB (#415). Mounts:
 #   /repo    this repository (read-only)
 #   /cache   the verified cache entry of that image: build.json and artifacts/ (read-only)
 #   /source  the pristine v11.2 checkout (read-only)
@@ -14,7 +13,6 @@ set -euo pipefail
 shopt -s extglob
 
 stage=${1:?stage required: probes, reader, trajectory or fields}
-environment=${ORACLE_ENVIRONMENT:-}
 root=/repo
 run=/run
 original="$run/original"
@@ -25,7 +23,7 @@ pin=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["pinned_co
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0=/source
 export OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1 OMP_DYNAMIC=FALSE OMP_NESTED=FALSE
 export OMP_MAX_ACTIVE_LEVELS=1 OMP_SCHEDULE=static OMP_PROC_BIND=FALSE OMP_WAIT_POLICY=PASSIVE
-# Fortran objects compiled by the qualified #318 build. The original model main
+# Fortran objects compiled by the qualified build. The original model main
 # program object is excluded from every probe link.
 build=/cache/artifacts
 objects=("$build"/!(FLEXPART).o)
@@ -37,7 +35,7 @@ verify_checkout() {
 }
 
 verify_build() {
-    # Every cached artifact must match the #318 build receipt before use.
+    # Every cached artifact must match the build receipt before use.
     python3 - "$1" <<'PY'
 import hashlib, json, sys
 from pathlib import Path
@@ -82,13 +80,11 @@ stage_probes() {
     mkdir "$original"
     verify_checkout > "$original/checkout-before.txt"
     verify_build "$pin" > "$original/cache-key.txt"
-    local packages=(libeccodes0 libnetcdff7 gdb python3-eccodes python3-numpy)
-    # ecCodes is no package in this image; its identity is measured below.
-    [[ -z "$environment" ]] || packages=(libnetcdff7 gdb python3-numpy)
     {
         gfortran --version | sed -n 1p
         gdb --version | sed -n 1p
-        dpkg-query -W "${packages[@]}"
+        # ecCodes is no package in this image; its identity is measured below.
+        dpkg-query -W libnetcdff7 gdb python3-numpy
     } > "$original/toolchain.txt"
     git -C /source ls-tree -r HEAD src options > "$original/source-blobs.txt"
 
@@ -141,11 +137,8 @@ PY
         sha256sum FLEXPART > "$original/observation-executable.sha256"
     )
     (cd "$build" && sha256sum FLEXPART > "$original/pristine-executable.sha256")
-    if [[ -n "$environment" ]]; then
-        python3 "$root/scripts/oracle_eccodes_identity.py" --environment "$environment" \
-            --output "$original/eccodes-identity.json" \
-            "$build/FLEXPART" "$observation/FLEXPART" "$original"/probes/*/*-oracle
-    fi
+    python3 "$root/scripts/oracle_eccodes_identity.py" --output "$original/eccodes-identity.json" \
+        "$build/FLEXPART" "$observation/FLEXPART" "$original"/probes/*/*-oracle
     verify_checkout > "$original/checkout-after-probes.txt"
 }
 
@@ -153,7 +146,7 @@ stage_reader() {
     mkdir "$original/reader-logs"
     FLEXPART_DATA_ROOT=/data python3 "$root/scripts/etex/check_reader_envelope.py" \
         "$original/probes/reader/era5-reader-oracle" "$readers/vertical-replay" \
-        "$readers/rain-review-4" "$original/reader" --reference-version 11.2 \
+        "$readers/rain-review-4" "$original/reader" \
         --analysis 1994102321 --analysis 1994102400 --analysis 1994102403 --analysis 1994102406 \
         > "$original/reader-logs/check.log" 2>&1
 }
@@ -235,7 +228,7 @@ stage_fields() {
 
     # #311 pristine observation and a trace-instrumented copy of the original
     # routine. Only verttransform_mod.o is replaced; it is compiled with the
-    # qualified #318 flags, and the full output bytes must stay identical.
+    # qualified flags, and the full output bytes must stay identical.
     local attribution="$fields/attribution"
     mkdir -p "$attribution/instrumented"
     "$original/probes/attribution/shared-height-attribution-oracle" "$reader" \

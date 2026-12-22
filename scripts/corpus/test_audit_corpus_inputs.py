@@ -29,22 +29,6 @@ def load_audit():
 
 
 AUDIT = load_audit()
-import m1_selection  # noqa: E402  (needs the corpus path set above)
-
-
-def m1_resolved_evidence(reference=None):
-    """Case, candidate manifest and resolved #52 report of one M1 release."""
-    root = REPO / "fixtures/etex"
-    if m1_selection.selected(reference) == "11.2":
-        m1_selection.admit_rebaseline(root / "m1-rebaseline-11.2-v1", root / "m1-reference-11.2-v1")
-        manifest = REPO / "fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"
-        report = REPO / "fixtures/etex/m1-rebaseline-11.2-v1/input-equivalence.json"
-    else:
-        manifest = root / "m1-paired-production-v1/run-manifest.json"
-        report = root / "m1-resolved-input-equivalence-v1/report.json"
-    case_path = REPO / m1_selection.choose("fixtures/corpus/cases/M1-ERA5-DET-277.json",
-                                           "fixtures/corpus/cases/M1-ERA5-DET-320.json", reference)
-    return case_path, json.loads(manifest.read_text()), json.loads(report.read_text())
 
 
 def load_case(case_id: str) -> dict:
@@ -52,88 +36,37 @@ def load_case(case_id: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-class ResolvedInputEquivalenceTest(unittest.TestCase):
-    def test_frozen_resolved_report_promotes_only_proved_fields(self):
-        root = REPO / "fixtures/etex"
-        archived = json.loads((root / "m1-paired-production-v1/input-equivalence.json").read_text())
-        resolved = json.loads((root / "m1-resolved-input-equivalence-v1/report.json").read_text())
+class ResolvedM1InputTest(unittest.TestCase):
+    """The committed #325 input verdict of the M1 case."""
+
+    CASE_ID = "M1-ERA5-DET-320"
+
+    def test_verdict_binds_the_case_and_refuses_scoring(self):
         audit = AUDIT.INPUT_EQUIVALENCE
-        audit._validate_report(resolved, expected_case_id="M1-ERA5-DET-277")
-        before = {field["field_id"]: field["status"] for field in archived["fields"]}
-        after = {field["field_id"]: field["status"] for field in resolved["fields"]}
-        self.assertEqual({name for name in before if before[name] != after[name]},
-                         {"meteorology.identity", "meteorology.coverage", "domain_grid"})
-        self.assertTrue(all(after[name] == "equivalent" for name in
-                            ("meteorology.identity", "meteorology.coverage", "domain_grid")))
-        self.assertEqual(resolved["verdict"], audit.VERDICT_NOT_DEMONSTRATED)
-        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
-            audit.require_input_equivalent(resolved)
-        self.assertEqual(json.loads((root / "m1-paired-production-v1/comparison.json").read_text())[
-            "verdicts"]["trajectory_comparison"], "BLOCKED")
-
-    def test_missing_original_run_fails_closed_in_resolved_mode(self):
-        audit = AUDIT.INPUT_EQUIVALENCE
-        with tempfile.TemporaryDirectory() as temporary:
-            from types import SimpleNamespace
-            missing = Path(temporary)
-            paths = SimpleNamespace(original_run=missing, reader=missing, vertical_replay=missing, rain=missing)
-            report = audit.evaluate_resolved_m1(
-                REPO / "fixtures/corpus/cases/M1-ERA5-DET-277.json", missing, paths)
-        self.assertEqual(report["verdict"], audit.VERDICT_INTEGRITY_ERROR)
-        self.assertIn("resolved M1 inputs v1", report["provenance_dependency"]["note"])
-        with self.assertRaises(audit.InputEquivalenceError):
-            audit.require_input_equivalent(report)
-
-
-class SelectedM1ReferenceTest(unittest.TestCase):
-    """Explicit 11.1/11.2 selection of the resolved M1 input audit (#374)."""
-
-    def check(self, reference=None):
-        release = m1_selection.selected(reference)
-        case_path, manifest, report = m1_resolved_evidence(reference)
-        audit = AUDIT.INPUT_EQUIVALENCE
-        case = audit.load_case(case_path)
-        self.assertEqual(case["case_id"], m1_selection.case_id(release))
-        self.assertEqual(manifest["cases"][0]["case_id"], case["case_id"])
+        rebaseline = REPO / "fixtures/etex/m1-rebaseline-11.2-v1"
+        case_path = REPO / f"fixtures/corpus/cases/{self.CASE_ID}.json"
+        manifest = json.loads((rebaseline / "run-manifest.json").read_text())
+        report = json.loads((rebaseline / "input-equivalence.json").read_text())
+        self.assertEqual(audit.load_case(case_path)["case_id"], self.CASE_ID)
+        self.assertEqual(manifest["cases"][0]["case_id"], self.CASE_ID)
         self.assertEqual(manifest["cases"][0]["case_manifest_sha256"], audit.GEN.sha256_file(case_path))
-        self.assertEqual(manifest["oracle"]["pinned_commit"], m1_selection.pinned_commit(release))
-        audit._validate_report(report, expected_case_id=case["case_id"])
-        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
-            audit.require_input_equivalent(report)
-        return report
-
-    def test_selected_reference_binds_one_release(self):
-        self.check()
-
-    def test_each_reference_keeps_its_recorded_verdict(self):
-        audit = AUDIT.INPUT_EQUIVALENCE
-        self.assertEqual(self.check("11.1")["verdict"], audit.VERDICT_NOT_DEMONSTRATED)
-        target = self.check("11.2")
-        self.assertEqual(target["verdict"], audit.VERDICT_MISMATCH)
-        self.assertEqual({row["field_id"]: row["status"] for row in target["fields"] if row["status"] != "equivalent"},
+        audit._validate_report(report, expected_case_id=self.CASE_ID)
+        self.assertEqual(report["verdict"], audit.VERDICT_MISMATCH)
+        self.assertEqual({row["field_id"]: row["status"] for row in report["fields"] if row["status"] != "equivalent"},
                          {"meteorology.candidate_transformation": "mismatch",
                           "meteorology.oracle_transformation": "mismatch",
                           "representation_differences": "not_demonstrated"})
-
-    def test_mixed_case_and_invalid_selection_fail_closed(self):
-        audit = AUDIT.INPUT_EQUIVALENCE
-        for reference, other in (("11.1", "11.2"), ("11.2", "11.1")):
-            with self.subTest(reference=reference), self.assertRaises(audit.InputEquivalenceError):
-                audit._validate_report(m1_resolved_evidence(reference)[2],
-                                       expected_case_id=m1_selection.case_id(other))
-        with self.assertRaisesRegex(ValueError, "unsupported"):
-            m1_resolved_evidence("")
-
-    def test_target_case_is_the_277_declaration_under_the_11_2_profile(self):
-        old, new = (json.loads(m1_resolved_evidence(release)[0].read_text()) for release in ("11.1", "11.2"))
-        self.assertEqual({key for key in old | new if old.get(key) != new.get(key)}, {"case_id", "execution_profile"})
+        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
+            audit.require_input_equivalent(report)
+        with self.assertRaises(audit.InputEquivalenceError):
+            audit._validate_report(report, expected_case_id="ADV-ANA-001")
 
 
 class OracleReleaseInventoryTest(unittest.TestCase):
     def test_comparator_refuses_historical_inventory_and_relabelled_summary(self):
         case_id = "ADV-ANA-001"
         fixtures = REPO / "fixtures" / "corpus"
-        proof = fixtures / "proofs" / "forward-mass-v1"
+        proof = fixtures / "proofs" / "forward-mass-v2"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             oracle = root / "oracle" / case_id
@@ -150,7 +83,7 @@ class OracleReleaseInventoryTest(unittest.TestCase):
                 ("legacy", 1024, "1024000 kg vs fixture 1024 kg"),
             ):
                 with self.subTest(variant=variant, declared=declared):
-                    shutil.copyfile(proof / variant / "header", header)
+                    shutil.copyfile(proof / variant / "output/header", header)
                     summary = {"release_mass_kg": declared, "header": {"endian": "<"},
                                "raw_sha256": {"header": sha256(header)}}
                     if expected_error is None:

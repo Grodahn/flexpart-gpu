@@ -1,0 +1,154 @@
+{
+ "schema": "flexpart-gpu.reference-qualification.v1",
+ "decision": "QUALIFIED_WITH_RESTRICTIONS",
+ "decided_on": "2026-12-22",
+ "decision_basis": "Maintainer direction in #354 and #361; #327 made the environment the only default.",
+ "environment": {
+  "id": "resolute-eccodes-2.34.1",
+  "flexpart": {
+   "version": "11.2",
+   "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "flex_extract": {
+   "version": "7.1.2",
+   "commit": "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
+  },
+  "execution_profile": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+  "images": {
+   "fortran": {
+    "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "config_id": "sha256:f8728bfb3e2c19c15f0ce34307f477eccfe1d61e81be89523d624a73a4d18634"
+   },
+   "flex_extract": {
+    "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-flex-extract@sha256:48a1510aad40fea78ec8f1223a73b63045233cadf0a024fda33d8504fd63d7dc",
+    "config_id": "sha256:5340e82ef83c15408212f3bae6512d41483c80ddcbe7f6db4eceaae534a7e086"
+   }
+  },
+  "pristine_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+  "seed_instrument_executable_sha256": "b3f64c303ae4efe8af4ff1039cd72dbe154dcf3f88c953a29c007169c98cfc79"
+ },
+ "receipts": {
+  "environment_manifest": {
+   "path": "reference/environments/resolute-eccodes-2.34.1.json",
+   "sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98"
+  },
+  "image_lock": {
+   "path": "docker/oracle-ci-images.resolute-eccodes-2.34.1.json",
+   "sha256": "1e96c7a1f32bc770ff73479342c00998297f681847d4c822d88ae7edd31577ef"
+  },
+  "reference_pin": {
+   "path": "reference/flexpart-11.2.json",
+   "sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2"
+  },
+  "grib2_matrix_357": {
+   "path": "fixtures/accumulation/grib2-compatibility-matrix-v1.json",
+   "sha256": "a047abca204b9137aa85ba6e6ae75f8c5e5510c804ccc9ea6e1f4a0bba47c8ee"
+  },
+  "build_358": {
+   "path": "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json",
+   "sha256": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809"
+  },
+  "routes_359": {
+   "path": "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/routes.json",
+   "sha256": "7d46ee61221826e455a85cb002d98987a43f60dcb33f182e803a558cc12e5afd"
+  },
+  "seed_admission_413": {
+   "path": "docs/corpus-stochastic-environment-admission-11.2-v1.json",
+   "sha256": "e6bc292a744eb4eb2f3b1687506d75fdca0a59d119a26c84640285e9dee60d0a"
+  },
+  "seed_runs_413": {
+   "path": "fixtures/corpus/proofs/corpus-environment-413-v1/report.json",
+   "sha256": "3f4fd1227418650d0eb3a821d068c7d869549d9437493a3ac4f99bbb1560971f"
+  },
+  "impact_probes": {
+   "path": "fixtures/corpus/proofs/environment-probes-360-v1.json",
+   "sha256": "48f74cc31d6f46f20033cd2f586027a9acd88dca0248f928e2f18c07382fdd63"
+  }
+ },
+ "input_classes": {
+  "rule": "Exact producer and reader identity. A missing, unknown or mixed identity is rejected. No conversion makes a rejected class admissible.",
+  "related_issues": [
+   32,
+   346
+  ],
+  "accepted": [
+   {
+    "id": "fe712-grib1",
+    "producer_eccodes": "2.24.2",
+    "reader_eccodes": "2.34.1",
+    "receipt": "grib2_matrix_357",
+    "limit": "The #211 classes. #359 reproduces the #202/#207 and #266 prepared GRIB1 files byte for byte in the modern producer."
+   },
+   {
+    "id": "fe712-grib2-eccodes-2.34.1",
+    "producer_eccodes": "2.34.1",
+    "reader_eccodes": "2.34.1",
+    "receipt": "grib2_matrix_357",
+    "limit": "LSP, CP, SD and TCC of class od."
+   },
+   {
+    "id": "fe712-grib2-eccodes-2.34.1-ea-rrint0",
+    "producer_eccodes": "2.34.1",
+    "reader_eccodes": "2.34.1",
+    "receipt": "impact_probes",
+    "limit": "The 21 observed fields of eight analyses on 6x6 points. Cloud water is not verified. Parts of the input are controlled values (#359)."
+   }
+  ],
+  "rejected": [
+   {
+    "id": "fe712-grib2-eccodes-2.24.2",
+    "status": "REJECTED",
+    "owner_issue": 32,
+    "reason": "The file holds CP 1000 times too large, for either reader (#346)."
+   },
+   {
+    "id": "fe712-grib2-eccodes-2.34.1-reader-2.24.2",
+    "status": "REJECTED",
+    "owner_issue": 32,
+    "reason": "Mixed pair. The Jammy reader stops."
+   },
+   {
+    "id": "fe712-grib2-rrint1-numpf3",
+    "status": "BLOCKED",
+    "owner_issue": 212,
+    "reason": "The reader stops: set numpf=3."
+   },
+   {
+    "id": "fe712-grib2-eccodes-2.25-to-2.30",
+    "status": "UNRESOLVED",
+    "owner_issue": 32,
+    "reason": "Not executed."
+   },
+   {
+    "id": "fe712-grib2-eccodes-ge-2.31-reader-eccodes-ge-2.31",
+    "status": "UNRESOLVED",
+    "owner_issue": 32,
+    "reason": "Only the exact pair 2.34.1/2.34.1 is executed."
+   },
+   {
+    "id": "fe712-grib2-eccodes-2.50.0-reader-eccodes-2.24.2",
+    "status": "UNRESOLVED",
+    "owner_issue": 32,
+    "reason": "The Jammy reader stops (#334)."
+   },
+   {
+    "id": "non-flex-extract-grib2",
+    "status": "UNRESOLVED",
+    "owner_issue": 32,
+    "reason": "No original producer. Re-encoding with grib_filter 2.34.1 fails the upstream regression."
+   }
+  ]
+ },
+ "restrictions": [
+  "The committed 11.2 fixtures come from the former toolchain. Each gate run reproduces them byte for byte in this environment for the direct-routine families.",
+  "A paired comparison exists only for cases with a retained deterministic 11.2 original.",
+  "The ETEX pair is incomplete (#392, #362, #363) and its candidate inputs need #32."
+ ],
+ "verified_runs": {
+  "qualification": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51114602074",
+  "rejected_unknown_digest": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51107126234",
+  "rejected_foreign_image": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51107134177",
+  "cutover_gate": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51140990441/job/157936355085"
+ },
+ "history": "Impact matrix and regression handoff: docs/environment-impact-360/ and docs/environment-qualification-361/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1"
+}

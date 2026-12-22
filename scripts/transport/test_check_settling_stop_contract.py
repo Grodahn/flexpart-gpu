@@ -140,55 +140,10 @@ class SettlingStopContract(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'not in'):
                 contract.check(self.write(matrix), checkout)
 
+    def test_foreign_pin_or_schema(self):
+        self.mutate(lambda m: m['authority'].update(pinned_commit='0' * 40))
+        self.mutate(lambda m: m['schema'].update(version=1))
 
-
-class SettlingStopContractSuccessor(unittest.TestCase):
-    """The #322 v2 matrix re-points sources to 11.2 without changing the #203 contract."""
-
-    @classmethod
-    def setUpClass(cls):
-        cls.matrix = json.loads(contract.MATRIX_V2.read_text(encoding='utf-8'))
-
-    def setUp(self):
-        temp = tempfile.TemporaryDirectory(prefix='settling-stop-contract-v2-')
-        self.addCleanup(temp.cleanup)
-        self.path = Path(temp.name) / 'matrix.json'
-
-    def mutate(self, callback, message):
-        matrix = copy.deepcopy(self.matrix)
-        callback(matrix)
-        self.path.write_text(json.dumps(matrix), encoding='utf-8')
-        with self.assertRaisesRegex(ValueError, message):
-            contract.check(self.path)
-
-    def test_successor_is_consistent_with_the_11_2_evidence(self):
-        self.path.write_text(json.dumps(self.matrix), encoding='utf-8')
-        result = contract.check(self.path)
-        self.assertEqual((result['state'], result['schema_version']), ('PASS_SOURCE_ANCHORS_NOT_CHECKED', 2))
-        self.assertEqual(result['required_cases'], 19)
-
-    def test_successor_bound_to_the_legacy_pin_fails(self):
-        legacy = json.loads(contract.MATRIX.read_text(encoding='utf-8'))['authority']['pinned_commit']
-        self.mutate(lambda m: m['authority'].update(pinned_commit=legacy), 'wrong reference pin')
-
-    def test_legacy_matrix_relabelled_as_successor_fails(self):
-        self.mutate(lambda m: m['schema'].update(version=1), 'wrong reference pin')
-
-    def test_successor_cannot_change_the_contract_cases(self):
-        self.mutate(lambda m: m['cases'][0].update(id='RENAMED'), 'changed the contract field cases')
-
-    def test_successor_cannot_change_claims(self):
-        self.mutate(lambda m: m['claims'].update(parity=True), 'changed the contract field claims')
-
-    def test_successor_cannot_drop_a_source_anchor(self):
-        self.mutate(lambda m: m['source_anchors'].pop(), 'changed the source anchor identities')
-
-    def test_successor_requires_its_regeneration_record(self):
-        self.mutate(lambda m: m.update(regeneration_record='docs/research/missing.md'),
-                    'lacks its re-trace report or regeneration record')
-
-    def test_successor_rejects_the_11_1_raw_output(self):
-        self.mutate(lambda m: m['authority'].update(frozen_raw_output_sha256='0' * 64), 'raw output changed')
 
 if __name__ == '__main__':
     unittest.main()

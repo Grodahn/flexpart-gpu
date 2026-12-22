@@ -771,9 +771,8 @@ mod tests {
         let geometry = reconstruct_vertical_geometry_with_motion(&snapshot, &omega)
             .expect("geometry with motion");
         let runtime = geometry.runtime_view().expect("runtime view");
-        let report: serde_json::Value = serde_json::from_str(selected_reference().select(
-            include_str!("../../fixtures/interpolation/w-production-oracle-v1.json"),
-            include_str!("../../fixtures/interpolation/w-production-oracle-v2.json"),
+        let report: serde_json::Value = serde_json::from_str(include_str!(
+            "../../fixtures/interpolation/w-production-oracle-v2.json"
         ))
         .expect("#80 report must parse");
         let absolute = report["tolerances"]["absolute_m_s"]
@@ -1058,17 +1057,8 @@ mod tests {
             .collect()
     }
 
-    /// Explicit #365 MET-A reference selection (unset selects 11.2).
-    fn selected_reference() -> crate::reference::met_a::MetAReference {
-        crate::reference::met_a::MetAReference::from_env()
-            .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-    }
-
     fn vertical_case(id: &str) -> serde_json::Value {
-        let source = selected_reference().select(
-            include_str!("../../fixtures/interpolation/contract-v1.json"),
-            include_str!("../../fixtures/interpolation/contract-v2.json"),
-        );
+        let source = include_str!("../../fixtures/interpolation/contract-v2.json");
         let contract: serde_json::Value =
             serde_json::from_str(source).expect("parse interpolation contract");
         contract["cases"]
@@ -1141,10 +1131,10 @@ mod tests {
                 oracle_value,
                 &format!("{id} query {index} value (zt={zt})"),
             );
-            let indz = crate::reference::met_a::integral_json_u64(&golden["LEVELS"][0])
-                .expect("indz") as usize;
-            let indzp = crate::reference::met_a::integral_json_u64(&golden["LEVELS"][1])
-                .expect("indzp") as usize;
+            let indz =
+                crate::reference::integral_json_u64(&golden["LEVELS"][0]).expect("indz") as usize;
+            let indzp =
+                crate::reference::integral_json_u64(&golden["LEVELS"][1]).expect("indzp") as usize;
             assert_eq!(
                 sample.lower_physical_index + 1,
                 indz,

@@ -3,8 +3,6 @@
 Reference: pristine v11.2 at d511c8cf8877a7fd1e57c48308706d0930687a62.
 The [11.2 pin](../reference/flexpart-11.2.json) and #318 shared cache define
 the single-thread profile, image, compiler, flags and library identities.
-The [11.1 contract](oracle-stochastic-identity.md) remains historical and
-replayable with its existing patch and tooling.
 
 ## Source decision
 
@@ -129,20 +127,20 @@ run() {
 set -e
 for case in ADV-ANA-001 WIND-UNI-002; do
     for rep in 1 2 3 4 5; do
-        run "$case-$rep" "$case" --reference target
+        run "$case-$rep" "$case"
     done
 done
-run seed-default WIND-UNI-002 --reference target --seedable-mode default
+run seed-default WIND-UNI-002 --seedable-mode default
 for seed in 1 2 3 4 5 6 7 8 9 10; do
-    run "seed-$seed-1" WIND-UNI-002 --reference target --seedable-mode identity "$seed"
+    run "seed-$seed-1" WIND-UNI-002 --seedable-mode identity "$seed"
 done
 for rep in 2 3 4 5; do
-    run "seed-3-$rep" WIND-UNI-002 --reference target --seedable-mode identity 3
+    run "seed-3-$rep" WIND-UNI-002 --seedable-mode identity 3
 done
 i=0
 for invalid in 0 81 abc 01 " 1" "1 " "" -1 +1 1000000001; do
     i=$((i+1))
-    run "reject-$i" WIND-UNI-002 --reference target --seedable-mode reject "$invalid"
+    run "reject-$i" WIND-UNI-002 --seedable-mode reject "$invalid"
 done
 python scripts/audit_oracle_stochastic_11_2.py --logs target/issue-323 \
     --output target/issue-323/report.json
@@ -156,10 +154,7 @@ process's matching state marker.
 - **#324 / #335:** use the unchanged 11.2 pristine path for default original
   references. For stochastic cases adopt the new profile and strategy in
   the successor case identities and preserve original case JSON and inputs.
-  WIND-UNI-002 is ready for the seedable execution path. The current legacy
-  #51 case validator and generator explicitly reference 11.1, so case
-  migrations must extend those reference selections as part of the successor
-  case work. For other synthetic wind/PBL/deposition cases, validate their
+  WIND-UNI-002 is ready for the seedable execution path. For other synthetic wind/PBL/deposition cases, validate their
   point-release, fresh-run and physics options against this instrument
   envelope and admit them explicitly before requesting seeded execution.
   Their actual reference runs and evidence remain #324/#335 work. A requested

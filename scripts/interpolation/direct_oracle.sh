@@ -1,13 +1,11 @@
 #!/usr/bin/env bash
 # ---------------------------------------------------------------------------
-# Build (once) and run the direct FLEXPART 11.1 interpolation oracle driver
-# (RISK-03.3G-10c1, issue #71).
+# Build (once) and run the direct FLEXPART interpolation driver (#71).
 #
-# This script is executed inside the pinned Fortran oracle container
-# (docker/docker-compose.fortran.yml); see scripts/ci-gate.sh for the wiring.
-# The driver is linked against the object files of the pinned full FLEXPART
-# build produced by that container. Only FLEXPART.o is excluded because it
-# defines the model main program.
+# Runs inside the locked oracle image. The driver is linked against the object
+# files of the verified original build. Only FLEXPART.o is excluded because it
+# defines the model main program. <build-dir> must be new per recipe: later
+# cases of the same recipe reuse the binary linked by the first one.
 #
 # Usage:
 #   direct_oracle.sh <build-dir> <input-file> <output-file>
@@ -22,9 +20,6 @@ DRIVER="${DRIVER:-/workspace/flexpart-gpu/scripts/interpolation/direct_interpola
 
 mkdir -p "${BUILD}"
 
-# Keep the complete link-input set available on every invocation. CI reuses the
-# same oracle binary across all fixture cases, so reuse is allowed only when the
-# harness, driver, compiler and every linked FLEXPART object are byte-identical.
 objects=$(find "${ORACLE_SRC}" -maxdepth 1 -type f -name '*.o' ! -name 'FLEXPART.o' -print | sort)
 if [ -z "${objects}" ]; then
   echo "no FLEXPART objects found in ${ORACLE_SRC}; build the oracle first" >&2
@@ -32,21 +27,13 @@ if [ -z "${objects}" ]; then
 fi
 
 COMPILER_VERSION="$(gfortran --version | sed -n '1p')"
-compile_driver() {
-  set -euo pipefail
-  local tmp_binary="${BUILD}/interpolation-oracle.tmp"
-  rm -f "${tmp_binary}"
+if [ ! -e "${BUILD}/interpolation-oracle" ]; then
   # shellcheck disable=SC2086
   gfortran -O0 -I"${ORACLE_SRC}" -fopenmp -mcmodel=large "${DRIVER}" ${objects} \
     -L/usr/lib/x86_64-linux-gnu -Wl,-rpath=/usr/lib/x86_64-linux-gnu \
-    -leccodes -leccodes_f90 -lm -lnetcdff -o "${tmp_binary}"
-  mv "${tmp_binary}" "${BUILD}/interpolation-oracle"
-}
-export BUILD ORACLE_SRC DRIVER objects
-export -f compile_driver
-python3 /workspace/flexpart-gpu/scripts/oracle_build_cache.py cached-command \
-  --metadata "${BUILD}/build.json" --input "${BASH_SOURCE[0]}" --input "${DRIVER}" \
-  --artifact "${BUILD}/interpolation-oracle" --command bash -c compile_driver
+    -leccodes -leccodes_f90 -lm -lnetcdff -o "${BUILD}/interpolation-oracle.tmp"
+  mv "${BUILD}/interpolation-oracle.tmp" "${BUILD}/interpolation-oracle"
+fi
 
 COMPILER_VERSION_OUTPUT="${BUILD}/interpolation-oracle.compiler-version.txt"
 LINKED_OBJECTS_OUTPUT="${BUILD}/interpolation-oracle.linked-objects.txt"

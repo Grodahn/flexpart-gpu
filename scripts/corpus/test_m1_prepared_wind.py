@@ -10,47 +10,36 @@ import zipfile
 import numpy as np
 
 import compare_m1_prepared_wind as wind
-import m1_selection
-from m1_geometry_support import FIXTURE, replay
+from compare_m1_prepared_wind import replay, resolved
 
 
-REFERENCE_11_2 = replay.ETEX / "m1-reference-11.2-v1"
-REBASELINE_11_2 = replay.ETEX / "m1-rebaseline-11.2-v1"
+REBASELINE = resolved.ROOT / "fixtures/etex/m1-rebaseline-11.2-v1"
+GEOMETRY = REBASELINE / "comparison/native-geometry"
+FIELDS = ("meteorology.candidate_transformation", "meteorology.oracle_transformation", "representation_differences")
 
 
 class PreparedWindTest(unittest.TestCase):
-    """The shared checks of the frozen 11.1 #294 evidence."""
-
-    REFERENCE = m1_selection.HISTORICAL
-
     @classmethod
     def setUpClass(cls):
-        cls.reference = m1_selection.selected(cls.REFERENCE)
-        if cls.reference == m1_selection.TARGET:
-            m1_selection.admit_rebaseline(REBASELINE_11_2, REFERENCE_11_2)
-            cls.directory, cls.audit_key = REBASELINE_11_2 / "comparison/prepared-wind", "prepared_wind_sha256"
-            cls.audit = replay.load(REBASELINE_11_2 / "input-equivalence.json")
-            geometry = REBASELINE_11_2 / "comparison/native-geometry"
-            cls.geometry_artifacts = {name: replay.provenance.digest(geometry / name)
-                                      for name in ("comparison.json", "points.zip")}
-            cls.support = replay.load(REFERENCE_11_2 / "geometry/support.json")
-        else:
-            cls.directory, cls.audit_key = replay.ETEX / "m1-prepared-wind-v1", "prepared_wind_comparison_sha256"
-            cls.audit = replay.load(cls.directory / "input-equivalence.json")
-            cls.geometry_artifacts = replay.load(FIXTURE / "handoff.json")["artifacts"]
-            for filename, sha256 in cls.geometry_artifacts.items():
-                replay.check_hash(FIXTURE / filename, sha256)
-            cls.support = replay.load(FIXTURE / "support.json")
+        cls.directory = REBASELINE / "comparison/prepared-wind"
+        cls.audit = replay.load(REBASELINE / "input-equivalence.json")
+        cls.geometry_artifacts = {name: resolved.provenance.digest(GEOMETRY / name)
+                                  for name in ("comparison.json", "points.zip")}
+        cls.support = replay.load(resolved.REFERENCE / "geometry/support.json")
         cls.report = replay.load(cls.directory / "comparison.json")
         cls.archive = cls.directory / "observations.zip"
-        replay.check_hash(cls.archive, cls.report["observations_sha256"])
+        resolved.check_hash(cls.archive, cls.report["observations_sha256"])
 
-    def test_evidence_identity_matches_the_selected_release(self):
+    def test_evidence_names_the_reference(self):
         for document in (self.report, self.audit, self.support):
-            self.assertEqual(document["case_id"], m1_selection.case_id(self.reference))
+            self.assertEqual(document["case_id"], "M1-ERA5-DET-320")
         oracle = self.report["gpu_execution_evidence"]["oracle"]
-        self.assertEqual(oracle["revision"], m1_selection.pinned_commit(self.reference))
-        self.assertIn(f"FLEXPART-{self.reference} ", oracle["implementation_id"])
+        self.assertEqual(oracle["revision"], self.support_pin())
+        self.assertIn("FLEXPART-11.2 ", oracle["implementation_id"])
+
+    @staticmethod
+    def support_pin():
+        return replay.load(resolved.REFERENCE / "handoff.json")["reference"]["pinned_commit"]
 
     def test_recorded_winds_cover_every_preregistered_point(self):
         report = self.report
@@ -60,9 +49,9 @@ class PreparedWindTest(unittest.TestCase):
         self.assertTrue(report["reproduced_raw_observations"])
         self.assertEqual(report["state"], "INPUT_MISMATCH")
         self.assertEqual(self.audit["verdict"], "INPUT_MISMATCH")
-        self.assertEqual(replay.provenance.digest(self.directory / "comparison.json"),
-                         next(field["candidate"][self.audit_key] for field in self.audit["fields"]
-                              if field["field_id"] == wind.FIELDS[0]))
+        self.assertEqual(resolved.provenance.digest(self.directory / "comparison.json"),
+                         next(field["candidate"]["prepared_wind_sha256"] for field in self.audit["fields"]
+                              if field["field_id"] == FIELDS[0]))
         counts = {
             "u10": 1, "v10": 1, "native_u": 137, "native_v": 137, "omega": 138, "geometric_w": 138,
             "shared_u": 138, "shared_v": 138, "shared_w": 138, "zero_slope_w": 138,
@@ -77,7 +66,7 @@ class PreparedWindTest(unittest.TestCase):
         outside = dict.fromkeys(counts, 0)
         with zipfile.ZipFile(self.archive) as archive:
             for filename, sha256 in report["raw_sha256"].items():
-                self.assertEqual(replay.provenance.hash_bytes(archive.read(filename)), sha256)
+                self.assertEqual(resolved.provenance.hash_bytes(archive.read(filename)), sha256)
             with archive.open("points.csv") as file:
                 for row in csv.DictReader(io.TextIOWrapper(file, encoding="utf-8", newline="")):
                     quantity = row["quantity"]
@@ -90,16 +79,11 @@ class PreparedWindTest(unittest.TestCase):
         self.assertFalse(expected)
         self.assertEqual(outside, {name: result["outside"] for name, result in report["statistics"].items()})
         self.assertEqual({field["field_id"]: field["status"] for field in self.audit["fields"]
-                          if field["field_id"] in wind.FIELDS},
-                         dict(zip(wind.FIELDS, ("mismatch", "mismatch", "not_demonstrated"), strict=True)))
+                          if field["field_id"] in FIELDS},
+                         dict(zip(FIELDS, ("mismatch", "mismatch", "not_demonstrated"), strict=True)))
         device = report["gpu_execution_evidence"]
         self.assertEqual((device["execution"]["calculation_path"], device["comparison"]["verdict"]),
                          ("wgsl_device", "failed"))
-
-    def candidate_target(self):
-        if self.reference == m1_selection.TARGET:
-            return replay.load(REBASELINE_11_2 / "candidate/wind-294-candidate.json")["target"]["heights_m_agl"]
-        return self.report["candidate"]["target"]["heights_m_agl"]
 
     def test_omitted_w_slope_neighbor_is_rejected(self):
         support = deepcopy(self.support)
@@ -110,9 +94,9 @@ class PreparedWindTest(unittest.TestCase):
                 name: np.frombuffer(archive.read(f"{name}.original.f32"), dtype="<f4", count=wind.LEVELS)
                 for name in replay.MEMBERS
             }
-        target = self.candidate_target()
+        target = replay.load(REBASELINE / "candidate/wind-294-candidate.json")["target"]["heights_m_agl"]
         with self.assertRaisesRegex(ValueError, "omitted slope column"):
-            wind.geometry_brackets(support, target, targets)
+            wind.geometry_brackets(support, target, targets, GEOMETRY)
 
     def test_wrong_sign_wrong_source_and_omitted_wind_stencil_are_rejected(self):
         member = replay.MEMBERS[0]
@@ -135,26 +119,6 @@ class PreparedWindTest(unittest.TestCase):
             list(wind.compare_rows(member, columns, original, candidate, wrong_source))
         with self.assertRaisesRegex(ValueError, "shorter"):
             list(wind.compare_rows(member, columns, original, candidate[:-1], native))
-
-
-class PreparedWind112Test(PreparedWindTest):
-    """The same checks on the #325 comparison against the #320 originals."""
-
-    REFERENCE = m1_selection.TARGET
-
-
-class PreparedWindSelectedTest(PreparedWindTest):
-    """The same checks on the release named by FLEXPART_270_REFERENCE."""
-
-    REFERENCE = None
-
-
-class PreparedWindSelectionControls(unittest.TestCase):
-    def test_invalid_selection_fails_closed(self):
-        class Invalid(PreparedWindTest):
-            REFERENCE = "11.3"
-        with self.assertRaisesRegex(ValueError, "unsupported"):
-            Invalid.setUpClass()
 
 
 if __name__ == "__main__":

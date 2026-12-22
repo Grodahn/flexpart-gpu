@@ -9,7 +9,6 @@ import tempfile
 import unittest
 
 from check_surface_flux_temporal_gpu import check
-import met_b_reference
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -78,11 +77,8 @@ class EvidenceTests(unittest.TestCase):
     def test_reject_incomplete_evidence(self):
         directory = ROOT / os.environ.get('FLEXPART_GPU_SURFACE_FLUX_EVIDENCE',
                                           'target/ci-gate/surface-flux-temporal-gpu')
-        oracle = Path(os.environ.get('FLEXPART_GPU_SURFACE_FLUX_ORACLE') or ROOT / met_b_reference.choose(
-            'fixtures/interpolation/surface-flux-temporal-v1/report.json',
-            'fixtures/interpolation/surface-flux-temporal-v2/report.json'))
         original = json.loads((directory / 'report.json').read_text(encoding='utf-8'))
-        check(directory / 'report.json', oracle)
+        check(directory / 'report.json')
         with tempfile.TemporaryDirectory(dir=directory) as temporary:
             output = Path(temporary) / 'report.json'
             shutil.copyfile(directory / 'inputs.json', output.with_name('inputs.json'))
@@ -92,7 +88,7 @@ class EvidenceTests(unittest.TestCase):
                     mutate(record, mutation)
                     output.write_text(json.dumps(record), encoding='utf-8')
                     with self.assertRaises((ValueError, KeyError, StopIteration)):
-                        check(output, oracle)
+                        check(output)
 
 
 if __name__ == '__main__':

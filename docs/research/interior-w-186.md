@@ -10,7 +10,7 @@ FLEXPART production parity. Existing #76/#171 rejection remains active.
 
 Every location refers to pristine FLEXPART 11.1 revision
 `c70586c2b7f5258850705325881c61f557ea9bd8`, selected by
-[`reference/flexpart-11.1.json`](../../reference/flexpart-11.1.json).
+[`reference/flexpart-11.1.json`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/reference/flexpart-11.1.json).
 The [#118 call-chain record](shared-height-118.md#authority-and-exact-production-edges)
 still owns the wider initialization, loading and sampling trace.
 
@@ -67,7 +67,7 @@ remain outside this proof.
 
 ## Direct experiment and numerical verdict
 
-The complete [input](../../fixtures/interpolation/interior-w-v1/input.txt) is a
+The complete [input](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/interpolation/interior-w-v1/input.txt) is a
 3x3 regional grid at origin (-2,48) degrees, dx=0.25 degrees, dy=0.4 degrees.
 The sole horizontal interior point is (1,1), at latitude 48.4 degrees.
 It contains three real hybrid layers and the artificial ground center; explicit
@@ -98,7 +98,7 @@ The driver preserves each actual transformed source pair and calls genuine
 cover lower/upper target boundaries and all three intervening height brackets
 at t=0,1800,3600 s. The interior column carries bilinear weight 0.42; it cannot
 be omitted without changing the result. The frozen
-[raw output](../../fixtures/interpolation/interior-w-v1/output.txt) and
+[raw output](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/interpolation/interior-w-v1/output.txt) and
 [report](../../fixtures/interpolation/interior-w-v1/report.json) retain every
 native/shared/query value, all controls, X/Y/combined differences, and
 normalization diagnostics.
@@ -203,44 +203,8 @@ nonuniform-geometry rejection before separately validated GPU adoption.
 
 ## Reproduction and fail-closed evidence
 
-```text
-python scripts/interpolation/run_shared_height_oracle.py --interior-w --checkout <pristine-flexpart> --output-dir target/interior-w-fresh-1
-python scripts/interpolation/run_shared_height_oracle.py --interior-w --checkout <pristine-flexpart> --output-dir target/interior-w-fresh-2
-python scripts/interpolation/test_interior_w_oracle.py
-```
-
-Each invocation archives tracked source from the exact clean pin into a fresh
-container-local build, compiles the full pristine model, and uses #80's existing
-linker/symbol/disassembly capture. It executes the resolved immutable Docker
-image ID, with the manifest's single-thread OMP environment and build profile;
-driver flags are `-O0 -fopenmp -mcmodel=large`. No upstream routine is altered.
-The complete scratch build is copied back before audit. Source/executable/object
-hashes, compiler/image/profile, driver/cache/helper hashes, input/output hashes,
-symbols, call sites, linker map and full logs remain in each target directory.
-Retained before/after records must both contain only the exact pinned commit,
-backed by actual clean-checkout checks. Executable edges prove the driver calls
-the real height, wind-field and public sampler routines, and that the public
-sampler calls the real meter sampler; the initializer's object binding is also
-verified.
-
-Frozen scientific rows and raw output must reproduce exactly across two fresh
-builds. Volatile binary, object and log hashes are retained per build rather
-than silently required equal across different scratch paths. The paired
-reproducibility record retains those run identities. The linker map binds each
-object inventory to one fresh scratch-build origin; two relocated copies of one
-build cannot satisfy the two-build proof. The standalone verifier reconstructs
-the routine call edges and initializer binding from retained evidence and checks
-the compiler record, rather than trusting report flags. Frozen regression checks
-also require the paired record, its current verifier hash, the baseline report
-hash, both complete provenance inventories and distinct build origins. Raw and
-decoded records must match the frozen scientific baseline. A failed baseline
-comparison cannot publish a success report. The auditor refuses missing
-frozen evidence, incomplete/nonfinite/duplicate records, incorrect control
-factors, changed U/V/target/input/query values, either missing direction,
-opposite-sign cancellation, nonadditivity, normalization ambiguity, source
-changes, missing linkage, fractional queries rounded onto a target boundary,
-or malformed image identity. Technical CI reproduces
-the oracle and uploads complete fresh artifacts, including on failure.
-
-
-Published implementation follow-ups: [#188 GPU W preparation](https://github.com/Grodahn/flexpart-gpu/issues/188) and [#190 GPU W canonical adoption](https://github.com/Grodahn/flexpart-gpu/issues/190). They were created after the genuine four-control scientific proof and two fresh-build hash audit passed. #188 depends on #184; #190 depends on #188, #184 and #185. Their scope excludes production-consumer migration.
+`python scripts/gate_oracle.py originals` runs the same driver against the 11.2 objects and
+requires the output of [interior-w-v2](../../fixtures/interpolation/interior-w-v2/report.json);
+[two independent builds](../../fixtures/interpolation/interior-w-v2/reproducibility.json) gave equal rows.
+`python scripts/interpolation/test_interior_w_oracle.py` holds the negative controls. The first
+11.1 execution and its launcher are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/interior-w-186.md).

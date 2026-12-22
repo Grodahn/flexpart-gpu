@@ -6,10 +6,9 @@ Single provenance family binding::
     declared case/profile (#51) -> concrete execution instance
         -> immutable input/output bytes
 
-This module consolidates the pre-existing #6 run-manifest/hash
-infrastructure (``scripts/corpus/write_corpus_manifest.py`` and
-``scripts/write_oracle_run_manifest.py``) into one versioned contract
-(``schemas/run-manifest-v1.schema.json``). Writers delegate hashing,
+This module owns the versioned run-manifest contract
+(``schemas/run-manifest-v1.schema.json``). Writers such as
+``scripts/write_oracle_run_manifest.py`` delegate hashing,
 execution-identity derivation and verification here instead of
 maintaining parallel provenance shapes.
 
@@ -50,7 +49,7 @@ ATTRIBUTION_INVALID = "INVALID"
 ORACLE_PRISTINE = "pristine-oracle"
 ORACLE_SEEDABLE = "seedable-validation-oracle"
 
-ORACLE_PROFILE_ID = "flexpart-11.1-single-thread"
+ORACLE_PROFILE_ID = "flexpart-11.2-single-thread"
 ORACLE_PROFILE_VERSION = 1
 
 ORACLE_STRATEGY_ID = "flexpart-oracle-validation-seed-offset"
@@ -1023,21 +1022,3 @@ def _resolve_consumed_artifact(
         f"duplicate artifact identity: {basename!r} maps to "
         f"{len(same_name)} hashes in the run manifest and "
         f"{resolved!r} carries no disambiguating case scope")
-
-
-def migrate_legacy_manifest(document: dict, *, source: str = "legacy") -> dict:
-    """Deterministically upgrade a legacy manifest envelope to v1 shape.
-
-    Legacy corpus/oracle manifests carry no ``schema`` envelope, use
-    absolute-path artifact keys and have no execution identities. This
-    helper refuses to guess: it requires the caller to supply the case
-    identities, oracle kind and runtime identity explicitly (see
-    ``scripts/corpus/write_corpus_manifest.py`` and
-    ``scripts/write_oracle_run_manifest.py`` which now emit v1
-    directly). Direct silent reinterpretation of an old schema version
-    is rejected; use the writers to regenerate instead.
-    """
-    raise ProvenanceError(
-        f"legacy manifest from {source} has no {SCHEMA_ID} v{SCHEMA_VERSION} "
-        "envelope and cannot be silently reinterpreted; regenerate it with "
-        "the v1 writers instead of migrating bytes blindly")

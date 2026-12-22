@@ -50,11 +50,11 @@ python scripts/evaluate/evaluate_case.py --case corpus-seeds \
 ```
 
 The case's `execution_profile` and the oracle revision in `--run-manifest` must
-belong to the release of `--oracle-manifest` (default: 11.2). A mixture of
+belong to the pinned release. A mixture of
 releases, or of a predecessor and its successor, is an
 `EXECUTION_BINDING_MISMATCH` integrity error (#379). The
 [default comparison](agent-validation.md#start-here) uses the registered 11.2
-successor. An 11.1 case needs `--oracle-manifest reference/flexpart-11.1.json`.
+successor.
 
 Unit tests for the formulas (analytical fields, no oracle needed):
 
@@ -135,8 +135,7 @@ metric records.
 `scripts/evaluate/metrics.py` is the single definition site. It adopts the
 correct calculations from `scripts/compare_concentrations.py` and
 `scripts/etex/compare_oracle_observations.py` and retires the contradictions
-in the older helpers (`compare_etex_fortran_obs.py`, `compare_gpu_obs.py`,
-`compare_with_observations.py`):
+in the older helpers (`compare_etex_fortran_obs.py`, `compare_gpu_obs.py`):
 
 - Pearson correlation returns `None` on zero variance (the legacy `0.0`
   fallback is rejected as misleading).
@@ -300,7 +299,7 @@ evaluated closure error.
 - Oracle kilogram mass ledger: FLEXPART 11.1 binary output carries
   mass-proportional grid sums only, so oracle closure and the oracle
   disabled-decay bound are `BLOCKED`.
-- Oracle particle positions: `partposit` is NetCDF-only in 11.1, so oracle
+- Oracle particle positions: `partposit` is NetCDF-only in FLEXPART, so oracle
   analytic advection is `BLOCKED` unless a dump is supplied.
 - Candidate gridded output: corpus seed files carry end-state particles
   only, so candidate grid and chronology checks are `BLOCKED`.
@@ -339,7 +338,7 @@ any seed fails. The #55 metric records apply this rule per record
 versioned contract
 [`evaluation/metrics/distributional-metrics-v1.json`](../evaluation/metrics/distributional-metrics-v1.json)
 (`flexpart-gpu.distributional-metrics` v1, report schema 1.2.0, normative
-oracle FLEXPART 11.1 `c70586c2b7f5258850705325881c61f557ea9bd8`). It defines
+oracle FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`). It defines
 what each metric means, which evidence it needs and how it is represented.
 It defines no threshold, ensemble statistic, confidence interval, margin or
 verdict. Distributional similarity never replaces #52 input equivalence,
@@ -630,7 +629,7 @@ Synthetic uniform-wind evaluation of the local paired run
   RMSE 6.59 (large because the denominator over a sparse normalized field
   is tiny; reported as-is, not tuned), footprint overlap (FMS) 0.679 over
   168 union cells. This shape correlation uses a different normalization
-  from the mass-per-cell correlation of 0.919 in `validation-report.md`.
+  from the mass-per-cell correlation of 0.919 in the retired validation report.
 - Mass-weighted center distance 0.204 km; covariance eigenvalue ratios
   (candidate over oracle) 1.68 and 1.18, outside the ±10% parity band: single-seed
   diagnostic, no parity verdict.

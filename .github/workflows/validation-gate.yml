@@ -10,11 +10,6 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-    inputs:
-      cache_audit:
-        description: Run complete cold, warm and forced-clean technical gates
-        type: boolean
-        default: false
 
 jobs:
   technical-gate:
@@ -67,16 +62,9 @@ jobs:
       - name: Verify restored Cargo compilation bytes
         working-directory: flexpart-gpu
         run: python3 scripts/cargo_cache_integrity.py verify
-      - name: Verify build-cache invalidation and atomic publication
+      - name: Run the offline Python suites
         working-directory: flexpart-gpu
-        run: |
-          python3 scripts/test_agent_validation.py
-          python3 scripts/test_oracle_build_cache.py
-          python3 scripts/test_oracle_ci_images.py
-          python3 scripts/test_gate_oracle.py
-          python3 scripts/test_check_reference_cutover_327.py
-          python3 scripts/check_reference_cutover_327.py
-          python3 scripts/test_cargo_cache_integrity.py
+        run: python3 scripts/run_offline_tests.py
       - name: Check Rust formatting
         working-directory: flexpart-gpu
         run: cargo fmt --all -- --check
@@ -114,18 +102,27 @@ jobs:
           set -euo pipefail
           cd flexpart-gpu
           # Host library assertions ran in the complete suite above.
-          # Integration reports and the fresh ci-gate producers remain required.
+          # ci-gate.sh runs the vertical-sampling integration tests and checks their reports.
           cargo test --test vertical_geometry_contract
           cargo test --test integration vertical_runtime
-          cargo test --test integration vertical_sampling
-          test -s target/ci-gate/vertical-sampling/vertical-model-level-regression.json
-          test -s target/ci-gate/vertical-sampling/vertical-interface-w-production-oracle.json
           cargo test --test meteorology_contract
-          python3 scripts/test_oracle_run_manifest.py
 
       - name: Fetch the pinned original of the active reference
         working-directory: flexpart-gpu
         run: python3 scripts/oracle_release_build.py fetch-release
+
+      - name: Audit the committed reference evidence
+        working-directory: flexpart-gpu
+        run: |
+          set -euo pipefail
+          python3 scripts/reference_inventory.py
+          python3 scripts/check_original_fixtures.py
+          python3 scripts/corpus/m1_reference_11_2.py verify
+          python3 scripts/corpus/rebaseline_m1_11_2.py verify
+          python3 scripts/transport/top_boundary_fixture.py
+          python3 scripts/transport/check_settling_stop_contract.py --checkout target/oracle-cache/sources/flexpart-11.2
+          python3 scripts/transport/check_placement_precision.py
+          python3 scripts/check_mass_ledger_reference.py --checkout target/oracle-cache/sources/flexpart-11.2
 
       - name: Clone pinned flex_extract 7.1.2 oracle
         run: |
@@ -140,8 +137,7 @@ jobs:
           git -C ../flex_extract rev-parse HEAD
           test -z "$(git -C ../flex_extract status --porcelain)"
 
-      - name: Load digest-pinned Oracle toolchains
-        if: inputs.cache_audit != true
+      - name: Load the locked toolchains and compile the original
         working-directory: flexpart-gpu
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -150,31 +146,19 @@ jobs:
           mkdir -p target/ci-gate
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           trap 'docker logout ghcr.io' EXIT
-          python3 scripts/oracle_ci_images.py all > target/ci-gate/oracle-ci-images.log
+          # A new runner has no original build: this one must compile, and the gate
+          # must then reuse it. Either state being wrong is a build-cache defect.
+          python3 scripts/oracle_ci_images.py all --expect REBUILT > target/ci-gate/oracle-ci-images.log
 
       - name: Run small deterministic technical gate
         run: |
           set -euo pipefail
           cd flexpart-gpu
           chmod +x scripts/ci-gate.sh scripts/vertical/flex_extract_etadot_oracle.sh
-          if [ "${{ inputs.cache_audit }}" = "true" ]; then
-            python3 scripts/audit_build_cache.py
-          else
-            scripts/ci-gate.sh --particles 1000 --require-flex-extract-oracle
-          fi
+          scripts/ci-gate.sh --particles 1000 --require-flex-extract-oracle
 
-      # The gate reproduced the shared-height, interior-W, surface-flux and
-      # transport-top originals byte for byte. software-wgpu.yml compares the GPU
-      # with exactly those fixtures, so no original or GPU run is repeated here.
-      - name: Audit the reproduced height, flux and transport-top originals
-        working-directory: flexpart-gpu
-        run: |
-          set -euo pipefail
-          python3 scripts/interpolation/test_shared_height_oracle.py
-          python3 scripts/interpolation/test_interior_w_oracle.py
-          python3 scripts/interpolation/test_surface_flux_temporal_oracle.py
-          python3 scripts/transport/regenerate_top_boundary_11_2.py --audit
-
+      # The gate reproduced every committed original byte for byte. software-wgpu.yml
+      # compares the GPU with exactly those fixtures; no original is built again below.
       - name: Replay real production-driver samples through genuine #186 routines (#197)
         working-directory: flexpart-gpu
         env:
@@ -233,5 +217,4 @@ jobs:
           path: |
             flexpart-gpu/target/ci-gate/
             flexpart-gpu/target/oracle-cache/
-            flexpart-gpu/target/build-cache-audit/
           retention-days: 30

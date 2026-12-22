@@ -35,40 +35,31 @@ use flexpart_gpu::gpu::{
 };
 use flexpart_gpu::meteorology::{FieldId, Snapshot};
 use flexpart_gpu::particles::{Particle, ParticleInit};
-use flexpart_gpu::reference::met_c::MetCReference;
 use serde_json::{json, Value};
 
-/// #119 original replay on FLEXPART 11.1 (explicit `11.1` selection).
-const ORIGINAL_V1: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v1.json");
-/// #334 original replay on FLEXPART 11.2 (`FLEXPART_GPU_MET_C_REFERENCE=11.2`, #372).
-const ORIGINAL_V2: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v2.json");
-/// Pinned SHA-256 of the canonical LF fixtures; update deliberately.
-const ORIGINAL_V1_SHA256: &str = "8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488";
-const ORIGINAL_V2_SHA256: &str = "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad";
+/// #119 original replay on FLEXPART 11.2 (#334).
+const ORIGINAL: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v2.json");
+/// Pinned SHA-256 of the canonical LF fixture; update deliberately.
+const ORIGINAL_SHA256: &str = "4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad";
+/// Pinned oracle identity of the `numpf=1` `interpol_rain` replay.
+const ORIGINAL_IMPLEMENTATION_ID: &str = "FLEXPART-11.2 interpol_rain numpf=1";
 
-/// The explicitly selected MET-C original and its release; mixed identities fail closed.
-fn selected_original() -> (MetCReference, &'static str) {
-    let reference =
-        MetCReference::from_env().expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2");
-    let original = reference.select(ORIGINAL_V1, ORIGINAL_V2);
+/// The pinned original; a drifted fixture or foreign release fails closed.
+fn pinned_original() -> &'static str {
     assert_eq!(
-        grib202::sha256_hex(original.as_bytes()),
-        reference.select(ORIGINAL_V1_SHA256, ORIGINAL_V2_SHA256),
+        grib202::sha256_hex(ORIGINAL.as_bytes()),
+        ORIGINAL_SHA256,
         "original fixture drifted"
     );
-    let pin: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(
-            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(reference.manifest_path()),
-        )
-        .expect("pin manifest"),
-    )
-    .expect("pin manifest JSON");
-    let fixture: serde_json::Value = serde_json::from_str(original).expect("original JSON");
+    let pin: serde_json::Value =
+        serde_json::from_str(include_str!("../reference/flexpart-11.2.json"))
+            .expect("pin manifest");
+    let fixture: serde_json::Value = serde_json::from_str(ORIGINAL).expect("original JSON");
     assert_eq!(
         fixture["flexpart_revision"], pin["pinned_commit"],
-        "original fixture is not bound to the selected FLEXPART release"
+        "original fixture is not bound to the pinned FLEXPART release"
     );
-    (reference, original)
+    ORIGINAL
 }
 const CAPACITY: u32 = 16;
 const ACTIVE: u32 = 14;
@@ -268,7 +259,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
     let pending = report_path(requested_class);
     std::fs::create_dir_all(pending.parent().expect("parent")).expect("evidence directory");
     std::fs::write(&pending, "{\"verdict\":\"not_executed\"}\n").expect("invalidate before setup");
-    let (met_c_reference, original_text) = selected_original();
+    let original_text = pinned_original();
     let original = grib202::exact_json(original_text);
     let steps = original_steps(&original);
     assert_eq!(steps.len(), 49);
@@ -503,7 +494,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: met_c_reference.interpol_rain_implementation_id().to_owned(),
+            implementation_id: ORIGINAL_IMPLEMENTATION_ID.to_owned(),
             revision: original["flexpart_revision"]
                 .as_str()
                 .expect("pin")

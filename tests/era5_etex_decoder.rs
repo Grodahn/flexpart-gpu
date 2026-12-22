@@ -219,16 +219,10 @@ fn test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff() {
         "../fixtures/meteorology/era5-etex-native-omega-v1.value-digests.json"
     ))
     .unwrap();
-    // #365: the explicitly selected #257 decision (v1 for 11.1, #332 v2 for 11.2);
-    // the independent omega value digests are unchanged for both releases.
-    let decision_bytes = flexpart_gpu::reference::met_a::MetAReference::from_env()
-        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-        .select(
-            include_bytes!("../fixtures/meteorology/era5-etex-native-omega-v1.decision.json")
-                .as_slice(),
-            include_bytes!("../fixtures/meteorology/era5-etex-native-omega-v2.decision.json")
-                .as_slice(),
-        );
+    // #257 omega decision on FLEXPART 11.2 (#332).
+    let decision_bytes =
+        include_bytes!("../fixtures/meteorology/era5-etex-native-omega-v2.decision.json")
+            .as_slice();
     let decision: serde_json::Value = serde_json::from_slice(decision_bytes).unwrap();
     let decision_sha256 = format!("{:x}", Sha256::digest(decision_bytes));
     let source_semantics = &decision["native_source"];

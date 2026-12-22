@@ -4,12 +4,12 @@ Evidence level: original-source analysis plus execution of unmodified FLEXPART
 11.2 routines linked from the qualified #318 objects, and re-execution of
 pinned flex_extract 7.1.2. **No GPU execution, no candidate comparison and no
 parity claim.** The 11.1 artifacts of #202, #207, #211 and #119 stay
-byte-identical; `check_met_c_11_2.py` pins their blob ids.
+byte-identical in Git at revision `9634d1b0`.
 
 | Reference | Pin |
 | --- | --- |
 | FLEXPART 11.2 ([manifest](../../reference/flexpart-11.2.json)) | `d511c8cf8877a7fd1e57c48308706d0930687a62` |
-| FLEXPART 11.1 ([manifest](../../reference/flexpart-11.1.json)), historical | `c70586c2b7f5258850705325881c61f557ea9bd8` |
+| FLEXPART 11.1 ([manifest](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/reference/flexpart-11.1.json)), historical | `c70586c2b7f5258850705325881c61f557ea9bd8` |
 | flex_extract 7.1.2 ([manifest](../../reference/flex-extract.json)) | `e0005c99ac81d12faa45a8ff799debbd592b0dc0` |
 | ecCodes in the producer and reader images | 2.24.2 (variant producer: 2.50.0) |
 
@@ -81,8 +81,7 @@ candidate).
 | `non-flex-extract-grib2` | UNRESOLVED | UNRESOLVED | REJECT |
 | `fe712-grib2-rrint1-numpf3` | UNRESOLVED | UNRESOLVED | REJECT (#212) |
 
-`freeze_met_c_11_2.py` derives the verdicts from the decoded reader rows, and
-`check_met_c_11_2.py` re-derives them. 11.2 also reads SD through `paramId` 141.
+`check_original_fixtures.py` derives the verdicts from the decoded reader rows. 11.2 also reads SD through `paramId` 141.
 That support field is outside this scope.
 
 ## RRINT=1 / numpf=3 (#212)
@@ -100,20 +99,9 @@ The time-shift hypothesis therefore carries over unchanged.
 ## Reproduction
 
 ```bash
-build_status=target/oracle-11.2/build-status-334.json   # oracle_release_build.py prepare (REUSED)
-bash scripts/precipitation/regenerate_met_c_11_2.sh "$build_status" target/oracle-11.2/met-c-run-N <flex_extract checkout at the pin>
-python scripts/precipitation/freeze_met_c_11_2.py target/oracle-11.2/met-c-run-N   # refuses existing fixtures
-python scripts/precipitation/check_met_c_11_2.py && python scripts/precipitation/test_met_c_11_2.py
+python scripts/check_original_fixtures.py
+python scripts/gate_oracle.py originals --help
 cargo test --test grib2_cp_units --test precipitation_member_mapping
 ```
 
-In the modern environment the same recipe runs
-[without a Jammy image](../environment-impact-360/README.md#recipes-without-a-jammy-image-415).
-
-The negative controls in `test_met_c_11_2.py` cover:
-
-- a wrong revision or a relabelled 11.1 replay;
-- verdicts not derived from the evidence, an admitted incorrect class, or rescaled CP rows;
-- swapped member planes, slots or darain identities;
-- a stale raw output or stale evidence;
-- changed producer bytes or a changed historical artifact.
+The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/grib2-cp-units-11.2-334.md).

@@ -13,12 +13,11 @@ and immutable inputs/outputs that produced it:
 - Regression: `scripts/provenance/test_run_provenance.py`.
 
 The v1 envelope extends the existing #6 run-manifest/hash infrastructure
-(`scripts/corpus/write_corpus_manifest.py`,
-`scripts/write_oracle_run_manifest.py`). Legacy top-level keys are
+(`scripts/write_oracle_run_manifest.py`). Legacy top-level keys are
 preserved byte-for-byte for compatibility; the v1 keys (`schema`,
 `run_id`, `cases`, `candidate`, `oracle`, `runtime`, `executions`,
 `artifacts`, `attribution`, `layout`) are the authoritative path. No
-second provenance family exists: both writers delegate hashing,
+second provenance family exists: the writers delegate hashing,
 execution-identity derivation and verification to the library.
 
 Legacy manifests without a v1 `schema` envelope are never silently
@@ -104,21 +103,20 @@ characters.
 ## Oracle distinction
 
 `oracle.kind` is `pristine-oracle` or `seedable-validation-oracle`,
-reusing the #50 contract vocabulary (`reference/oracle-stochastic-identity.json`,
-`scripts/corpus/oracle_stochastic_identity.py`). The two are never
+reusing the #50 contract vocabulary (`reference/oracle-stochastic-identity-11.2-v1.json`). The two are never
 collapsed: seedable runs additionally carry the `strategy`
 (`flexpart-oracle-validation-seed-offset` v1) and the requested
 identity; pristine runs must not carry one. The RNG-state mapping
 itself stays owned by #50; provenance only records the identity.
 
-An explicitly selected 11.2 infrastructure run records one pristine oracle
+An 11.2 original run records one pristine oracle
 execution in the same v1 envelope. The input map hashes the selected pin,
 build receipt and every staged input. The output map covers the runtime
 profile, native outputs, process log and decoded summary. The
 `execution_receipt` records the successful process exit, the executable
 path, the qualified runtime and the two pristine source checks. The
 oracle-only result carries `PARTIAL` paired attribution. See the
-[11.2 qualification procedure](reference-environment.md#flexpart-112-qualification-and-handoff-318)
+[reference environment](reference-environment.md#build-and-execution)
 for the shared cache and execution paths.
 
 ## Case binding (#51)
@@ -127,8 +125,7 @@ for the shared cache and execution paths.
 `case_manifest_sha256`, `case_schema_version: 2`, `manifest_path`).
 Case semantics, execution-profile references, stochastic intent and
 expected artifact classes are referenced, never copied into a second
-schema. Without `--case-manifest` (oracle writer) or `--cases-dir`
-(corpus writer) the binding stays an explicit `PARTIAL` gap.
+schema. Without `--case-manifest` the binding stays an explicit `PARTIAL` gap.
 
 ## Verification
 
@@ -142,10 +139,6 @@ workflow — no expensive oracle/model reruns:
   promotion, case-scoped consumed-set disambiguation).
 - `python scripts/test_write_oracle_run_manifest_v1.py` (12 tests:
   synthetic case binding, strategy resolution, output partition).
-- `python scripts/corpus/test_write_corpus_manifest_v1.py` (7 tests:
-  writer CLI end-to-end, unknown seed case, exact case-component
-  attribution, unattributable oracle files, non-overwriting output,
-  deterministic run_id).
 - `python scripts/evaluate/test_evaluate.py` (42 tests, incl. v1
   manifest consumption: attribution, empty-artifact coverage, dirty
   candidate, tampered output, stale run_id).

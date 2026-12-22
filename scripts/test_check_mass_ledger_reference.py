@@ -1,53 +1,43 @@
-"""Successor controls for the #38 mass-ledger source crosswalk (#322)."""
-
-import copy
-import json
-import sys
-import unittest
+#!/usr/bin/env python3
+"""Negative controls for the mass-ledger source crosswalk, on a small Git repository."""
 from pathlib import Path
+import subprocess
+import tempfile
+import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-
-import check_mass_ledger_reference as ledger  # noqa: E402
-
-
-def load(version):
-    return json.loads((ledger.FIXTURES / f"reference-{version}.json").read_text(encoding="utf-8"))
+import check_mass_ledger_reference as ledger
 
 
-class MassLedgerSuccessorTests(unittest.TestCase):
+class MassLedgerReferenceTest(unittest.TestCase):
     def setUp(self):
-        self.v1, self.v2 = load("v1"), load("v2")
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.checkout = Path(directory.name)
+        (self.checkout / "src").mkdir()
+        (self.checkout / "src/a.f90").write_bytes(b"first\ncall wetdepo\n")
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "source")
+        self.revision = self.git("rev-parse", "HEAD")
+        self.anchor = ["a.f90", self.git("rev-parse", "HEAD:src/a.f90"), 2, "call wetdepo"]
 
-    def assert_rejected(self, change, message):
-        successor = copy.deepcopy(self.v2)
-        change(successor)
-        with self.assertRaisesRegex(ValueError, message):
-            ledger.check_successor(successor, self.v1)
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.checkout), *args], text=True).strip()
 
-    def test_committed_successor_keeps_the_v1_contract(self):
-        ledger.check_successor(self.v2, self.v1)
-        self.assertEqual(self.v2["revision"], ledger.expected_revision("v2"))
-        self.assertEqual(self.v1["revision"], ledger.expected_revision("v1"))
-        self.assertNotEqual(ledger.expected_revision("v1"), ledger.expected_revision("v2"))
+    def check(self, anchors, revision=None):
+        return ledger.check({"revision": revision or self.revision, "reference_anchors": anchors},
+                            self.checkout, self.revision)
 
-    def test_successor_cannot_change_tolerances(self):
-        self.assert_rejected(lambda d: d.update(absolute_tolerance_kg=d["absolute_tolerance_kg"] + 1),
-                             "absolute_tolerance_kg")
-        self.assert_rejected(lambda d: d.update(relative_tolerance=d["relative_tolerance"] * 2),
-                             "relative_tolerance")
+    def test_exact_anchor_passes(self):
+        self.assertEqual(self.check([self.anchor]), 1)
 
-    def test_successor_must_name_the_immutable_v1(self):
-        self.assert_rejected(lambda d: d.pop("supersedes"), "immutable v1")
-
-    def test_successor_cannot_change_cited_statements(self):
-        self.assert_rejected(lambda d: d["reference_anchors"][0].__setitem__(3, "changed"),
-                             "cited files or statements")
-        self.assert_rejected(lambda d: d["reference_anchors"].pop(), "cited files or statements")
-
-    def test_successor_bound_to_the_legacy_revision_is_rejected(self):
-        with self.assertRaisesRegex(ValueError, "unexpected FLEXPART revision"):
-            ledger.check(self.v1, Path("."), ledger.expected_revision("v2"))
+    def test_wrong_revision_blob_line_statement_or_empty_list_fails(self):
+        name, blob, line, statement = self.anchor
+        for anchors, revision in (([self.anchor], "0" * 40), ([], None), ([[name, "0" * 40, line, statement]], None),
+                                  ([[name, blob, 1, statement]], None), ([[name, blob, 3, statement]], None),
+                                  ([[name, blob, line, "call drydepo"]], None)):
+            with self.subTest(anchors=anchors, revision=revision), self.assertRaises(ValueError):
+                self.check(anchors, revision)
 
 
 if __name__ == "__main__":

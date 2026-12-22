@@ -43,18 +43,9 @@ fn snapshot() -> Snapshot {
     s
 }
 
-/// Explicit #365 MET-A reference selection; invalid values fail the test.
-fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
-    flexpart_gpu::reference::met_a::MetAReference::from_env()
-        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-}
-
 fn pinned_horizontal(case: &str) -> (Value, Vec<f32>) {
-    let fixture: Value = serde_json::from_str(selected_reference().select(
-        include_str!("../fixtures/interpolation/contract-v1.json"),
-        include_str!("../fixtures/interpolation/contract-v2.json"),
-    ))
-    .unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v2.json")).unwrap();
     let c = fixture["cases"]
         .as_array()
         .unwrap()
@@ -62,9 +53,8 @@ fn pinned_horizontal(case: &str) -> (Value, Vec<f32>) {
         .find(|c| c["id"] == case)
         .unwrap()
         .clone();
-    let cells = flexpart_gpu::reference::met_a::integral_json_u64(&c["golden"]["CANONICAL_NX"])
-        .unwrap()
-        * flexpart_gpu::reference::met_a::integral_json_u64(&c["golden"]["CANONICAL_NY"]).unwrap();
+    let cells = flexpart_gpu::reference::integral_json_u64(&c["golden"]["CANONICAL_NX"]).unwrap()
+        * flexpart_gpu::reference::integral_json_u64(&c["golden"]["CANONICAL_NY"]).unwrap();
     let values = c["input"].as_array().unwrap()[4..4 + cells as usize]
         .iter()
         .map(|v| v.as_str().unwrap().parse().unwrap())

@@ -3,25 +3,13 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-const REPORT_V1: &str = include_str!("../fixtures/interpolation/w-production-oracle-v1.json");
-const REPORT_V2: &str = include_str!("../fixtures/interpolation/w-production-oracle-v2.json");
+const REPORT: &str = include_str!("../fixtures/interpolation/w-production-oracle-v2.json");
 const SNAPSHOT: &[u8] = include_bytes!("../fixtures/vertical/synthetic-column-v1.json");
 const MOTION: &[u8] =
     include_bytes!("../fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json");
 const REAL_FIXTURE: &[u8] = include_bytes!("../fixtures/meteorology/era5-etex-native-v1.json");
-const REFERENCE_11_1: &str = include_str!("../reference/flexpart-11.1.json");
-const REFERENCE_11_2: &str = include_str!("../reference/flexpart-11.2.json");
+const REFERENCE: &str = include_str!("../reference/flexpart-11.2.json");
 
-/// Explicit #365 MET-A reference selection; invalid values fail the test.
-fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
-    flexpart_gpu::reference::met_a::MetAReference::from_env()
-        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-}
-
-/// The #80 report (11.1) or its #332 successor `w-production-oracle-v2` (11.2).
-fn selected_report() -> &'static str {
-    selected_reference().select(REPORT_V1, REPORT_V2)
-}
 const VERTICAL_SAMPLING_SOURCE: &str = include_str!("../src/meteorology/vertical_sampling.rs");
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -68,10 +56,8 @@ fn linear_sample(points: &[Value], height: f64) -> f64 {
 
 #[test]
 fn test_w_production_oracle_contract_is_complete_and_not_equivalent() {
-    let report: Value = serde_json::from_str(selected_report()).expect("#80 report must parse");
-    let reference: Value =
-        serde_json::from_str(selected_reference().select(REFERENCE_11_1, REFERENCE_11_2))
-            .expect("reference manifest");
+    let report: Value = serde_json::from_str(REPORT).expect("#80 report must parse");
+    let reference: Value = serde_json::from_str(REFERENCE).expect("reference manifest");
     assert_eq!(report["schema"]["id"], "flexpart-gpu.w-production-oracle");
     assert_eq!(report["schema"]["version"], 1);
     assert_eq!(report["issue"], 80);
@@ -194,7 +180,7 @@ fn test_w_production_oracle_contract_is_complete_and_not_equivalent() {
 
 #[test]
 fn test_w_production_oracle_real_data_and_issue_73_boundaries_are_explicit() {
-    let report: Value = serde_json::from_str(selected_report()).expect("#80 report must parse");
+    let report: Value = serde_json::from_str(REPORT).expect("#80 report must parse");
     let real = &report["real_data_obligation"];
     assert_eq!(
         real["fixture_sha256"],

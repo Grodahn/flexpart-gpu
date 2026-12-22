@@ -1,31 +1,28 @@
 //! Regression lock for the #202 precipitation member-mapping decision.
 //!
 //! The decision artifact records why #90 interval-mean rates cannot directly
-//! populate FLEXPART 11.1 `numpf=1` `interpol_rain` members, and what #119 and
+//! populate FLEXPART `numpf=1` `interpol_rain` members, and what #119 and
 //! #207 receive instead. This test does not rerun the original preparation or
 //! oracle; it fails closed when the committed decision, its decoded evidence,
 //! the pinned references or the #71 tolerance policy drift apart, and it
 //! re-checks the decoded original-routine identities offline.
 //! Reproduction: docs/research/precipitation-interval-mapping-202.md.
 //!
-//! The #334 confirmation re-executes the same cases through unmodified
-//! FLEXPART 11.2 `interpol_rain`; its lock tests below keep the 11.1 decision
-//! in force only while the 11.2 rows stay identical to the 11.1 rows.
-//! Reproduction: scripts/precipitation/regenerate_met_c_11_2.sh (#334).
+//! The decision was derived on FLEXPART 11.1; the #334 confirmation re-executed
+//! its cases through unmodified FLEXPART 11.2 `interpol_rain` with byte-identical
+//! outputs and keeps it in force. The decoded rows checked here are the 11.2 rows.
+//! Reproduction: `python scripts/gate_oracle.py originals`.
 
 use flexpart_gpu::meteorology::temporal::{DEFAULT_ABS_TOL, DEFAULT_REL_TOL};
-use flexpart_gpu::reference::met_c::MetCReference;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 const DECISION_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-v1.json";
-const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json";
-const CONFIRMATION_11_2_PATH: &str =
+const CONFIRMATION_PATH: &str =
     "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json";
-const EVIDENCE_11_2_PATH: &str =
-    "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json";
+const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json";
 /// Pinned SHA-256 of the canonical LF 11.2 confirmation; update deliberately.
-const CONFIRMATION_11_2_SHA256: &str =
+const CONFIRMATION_SHA256: &str =
     "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86";
 /// Pinned SHA-256 of the canonical LF decision artifact; update deliberately.
 const DECISION_SHA256: &str = "7851210604855a7a7e39094603ad906cf654c103ca09a58a23c8eb812c8e78d5";
@@ -58,17 +55,6 @@ const REQUIRED_REJECTIONS: [&str; 12] = [
     "backward_time",
     "duplicate_member_time",
 ];
-
-/// Decoded evidence of the explicitly selected MET-C release (#372).
-///
-/// The #202 decision stays the decision of both releases: under the 11.2
-/// selection it binds the 11.2 rows only through the #334 confirmation, whose
-/// locks below (`..._11_2_...`) fail closed unless the rows equal 11.1.
-fn selected_evidence_path() -> &'static str {
-    MetCReference::from_env()
-        .expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2")
-        .select(EVIDENCE_PATH, EVIDENCE_11_2_PATH)
-}
 
 fn read_canonical(path: &str) -> String {
     std::fs::read_to_string(path)
@@ -155,16 +141,6 @@ fn test_precipitation_mapping_decision_digest_is_pinned() {
 }
 
 #[test]
-fn test_precipitation_mapping_evidence_digest_matches_decision() {
-    let decision = parse(DECISION_PATH);
-    assert_eq!(decision["evidence"]["decoded"], EVIDENCE_PATH);
-    assert_eq!(
-        sha256_hex(&read_canonical(EVIDENCE_PATH)),
-        decision["evidence"]["decoded_sha256"].as_str().unwrap()
-    );
-}
-
-#[test]
 fn test_precipitation_mapping_decision_is_incompatible_with_follow_up() {
     let decision = parse(DECISION_PATH);
     assert_eq!(
@@ -187,10 +163,10 @@ fn test_precipitation_mapping_decision_is_incompatible_with_follow_up() {
 fn test_precipitation_mapping_pins_match_reference_manifests() {
     let decision = parse(DECISION_PATH);
     let evidence = parse(EVIDENCE_PATH);
-    let flexpart = pinned_commit("reference/flexpart-11.1.json");
+    let flexpart = pinned_commit("reference/flexpart-11.2.json");
     let flex_extract = pinned_commit("reference/flex-extract.json");
     assert_eq!(
-        decision["normative_references"]["flexpart"]["pinned_commit"],
+        parse(CONFIRMATION_PATH)["references"]["target"]["pinned_commit"],
         flexpart.as_str()
     );
     assert_eq!(
@@ -205,7 +181,7 @@ fn test_precipitation_mapping_pins_match_reference_manifests() {
 
 #[test]
 fn test_precipitation_mapping_tolerance_matches_71_policy() {
-    for path in [DECISION_PATH, EVIDENCE_PATH, EVIDENCE_11_2_PATH] {
+    for path in [DECISION_PATH, EVIDENCE_PATH] {
         let policy = &parse(path)["tolerance_policy"];
         assert!((number(policy, "absolute") - DEFAULT_ABS_TOL).abs() <= f64::EPSILON);
         assert!((number(policy, "relative") - DEFAULT_REL_TOL).abs() <= f64::EPSILON);
@@ -228,24 +204,15 @@ fn test_precipitation_mapping_rejections_are_enumerated() {
 
 #[test]
 fn test_precipitation_mapping_audited_fixture_cases_exist() {
-    // #365: the explicitly selected MET-A reference; unset selects 11.2.
-    let reference = flexpart_gpu::reference::met_a::MetAReference::from_env()
-        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2");
-    let accumulation = read_canonical(reference.select(
-        "fixtures/accumulation/contract-v1.json",
-        "fixtures/accumulation/contract-v2.json",
-    ));
-    let interpolation = read_canonical(reference.select(
-        "fixtures/interpolation/contract-v1.json",
-        "fixtures/interpolation/contract-v2.json",
-    ));
+    let accumulation = read_canonical("fixtures/accumulation/contract-v2.json");
+    let interpolation = read_canonical("fixtures/interpolation/contract-v2.json");
     assert!(accumulation.contains("\"rain-layer-fields-bilinear-rates\""));
     assert!(interpolation.contains("\"rain-layer-fields\""));
 }
 
 #[test]
 fn test_precipitation_mapping_rrint_representations_match_reader() {
-    let evidence = parse(selected_evidence_path());
+    let evidence = parse(EVIDENCE_PATH);
     let counts = &evidence["precip_messages_per_flux_file"];
     // numpf=1 readwind_ecmwf accepts at most two precipitation fields per file.
     assert_eq!(counts["rrint0"], serde_json::json!([2]));
@@ -260,7 +227,7 @@ fn test_precipitation_mapping_rrint_representations_match_reader() {
 
 #[test]
 fn test_precipitation_mapping_members_are_not_interval_means() {
-    let evidence = parse(selected_evidence_path());
+    let evidence = parse(EVIDENCE_PATH);
     for param in ["142", "143"] {
         let distinct = evidence["member_vs_interval_means"][param]
             .as_array()
@@ -281,7 +248,7 @@ fn test_precipitation_mapping_members_are_not_interval_means() {
 
 #[test]
 fn test_precipitation_mapping_interpol_rain_rows_match_pinned_arithmetic() {
-    let evidence = parse(selected_evidence_path());
+    let evidence = parse(EVIDENCE_PATH);
     let cases = [
         "first_interior",
         "interior_left",
@@ -322,7 +289,7 @@ fn test_precipitation_mapping_interpol_rain_rows_match_pinned_arithmetic() {
 
 #[test]
 fn test_precipitation_mapping_coverage_endpoints_match_example() {
-    let evidence = parse(selected_evidence_path());
+    let evidence = parse(EVIDENCE_PATH);
     let first = &evidence["interpol_rain_cases"]["first_interior"]["memtime_s"];
     let last = &evidence["interpol_rain_cases"]["last_interior"]["memtime_s"];
     assert_eq!(first[0], EXAMPLE_FIRST_MEMBER_SECONDS);
@@ -340,7 +307,7 @@ fn test_precipitation_mapping_coverage_endpoints_match_example() {
 
 #[test]
 fn test_precipitation_mapping_exact_interior_boundary_is_continuous() {
-    let evidence = parse(selected_evidence_path());
+    let evidence = parse(EVIDENCE_PATH);
     let shared_member = evidence["interpol_rain_cases"]["interior"]["memtime_s"][0].clone();
     assert_eq!(
         evidence["interpol_rain_cases"]["interior_left"]["memtime_s"][1],
@@ -366,17 +333,17 @@ fn test_precipitation_mapping_exact_interior_boundary_is_continuous() {
 }
 
 #[test]
-fn test_precipitation_mapping_11_2_confirmation_digest_is_pinned() {
+fn test_precipitation_mapping_confirmation_digest_is_pinned() {
     assert_eq!(
-        sha256_hex(&read_canonical(CONFIRMATION_11_2_PATH)),
-        CONFIRMATION_11_2_SHA256,
-        "11.2 confirmation changed; review it and update the pinned digest"
+        sha256_hex(&read_canonical(CONFIRMATION_PATH)),
+        CONFIRMATION_SHA256,
+        "confirmation changed; review it and update the pinned digest"
     );
 }
 
 #[test]
-fn test_precipitation_mapping_11_2_confirmation_keeps_decision_in_force() {
-    let confirmation = parse(CONFIRMATION_11_2_PATH);
+fn test_precipitation_mapping_confirmation_keeps_decision_in_force() {
+    let confirmation = parse(CONFIRMATION_PATH);
     assert_eq!(confirmation["status"], "CONFIRMED_UNCHANGED");
     assert_eq!(confirmation["decision"]["path"], DECISION_PATH);
     assert_eq!(confirmation["decision"]["sha256"], DECISION_SHA256);
@@ -385,51 +352,29 @@ fn test_precipitation_mapping_11_2_confirmation_keeps_decision_in_force() {
         parse(DECISION_PATH)["verdict"]
     );
     assert_eq!(confirmation["decision"]["remains_in_force"], true);
-    assert_eq!(confirmation["evidence"]["decoded"], EVIDENCE_11_2_PATH);
+    assert_eq!(confirmation["evidence"]["decoded"], EVIDENCE_PATH);
     assert_eq!(
         confirmation["evidence"]["decoded_sha256"]
             .as_str()
             .expect("decoded_sha256"),
-        sha256_hex(&read_canonical(EVIDENCE_11_2_PATH))
-    );
-    let target = pinned_commit("reference/flexpart-11.2.json");
-    assert_ne!(target, pinned_commit("reference/flexpart-11.1.json"));
-    assert_eq!(
-        confirmation["references"]["target"]["pinned_commit"],
-        target.as_str()
-    );
-    assert_eq!(
-        confirmation["references"]["historical"]["pinned_commit"],
-        pinned_commit("reference/flexpart-11.1.json").as_str()
+        sha256_hex(&read_canonical(EVIDENCE_PATH))
     );
 }
 
 #[test]
-fn test_precipitation_mapping_11_2_rows_equal_11_1_rows() {
-    let confirmation = parse(CONFIRMATION_11_2_PATH);
-    let historical = parse(EVIDENCE_PATH);
-    let target = parse(EVIDENCE_11_2_PATH);
-    for key in [
-        "interpol_rain_cases",
-        "rain_input_sha256",
-        "prepared_members_rrint0",
-        "member_vs_interval_means",
-        "tolerance_policy",
-    ] {
-        assert_eq!(target[key], historical[key], "11.2 {key} differs from 11.1");
-    }
+fn test_precipitation_mapping_confirmation_covers_every_case() {
+    let confirmation = parse(CONFIRMATION_PATH);
     let identities = confirmation["raw_output_identity"]
         .as_object()
         .expect("raw_output_identity");
-    assert_eq!(
-        identities.len(),
-        historical["interpol_rain_cases"]
-            .as_object()
-            .expect("cases")
-            .len()
-    );
+    let evidence = parse(EVIDENCE_PATH);
+    let cases = evidence["interpol_rain_cases"].as_object().expect("cases");
+    assert!(identities.keys().eq(cases.keys()));
     for (case, identity) in identities {
         assert_eq!(identity["identical"], true, "{case}");
-        assert_eq!(identity["v1_sha256"], identity["v2_sha256"], "{case}");
+        assert_eq!(
+            identity["v2_sha256"], cases[case]["raw_output_sha256"],
+            "{case}"
+        );
     }
 }

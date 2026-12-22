@@ -7,9 +7,9 @@ particle ABI, resident query/publication layout or tolerance. It claims no settl
 parity, no new GPU execution proof and no complete transport parity.
 
 The frozen scientific decision is [#180](transport-top-180.md). Its
-[fixture](../../fixtures/transport/top-boundary-v1/report.json) remains unchanged.
+[fixture](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/transport/top-boundary-v1/report.json) remains unchanged.
 The versioned machine-readable contract is
-[`settling-stop-203-matrix.json`](settling-stop-203-matrix.json) (schema
+[`settling-stop-203-matrix.json`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/settling-stop-203-matrix.json) (schema
 `flexpart-gpu.settling-stop-contract` v1). Its auditor is
 [`check_settling_stop_contract.py`](../../scripts/transport/check_settling_stop_contract.py).
 
@@ -210,7 +210,7 @@ default-flag gap, multi-species disable, forward with the flag, PBL substeps, ho
 exit and f64-only probes. Each case names its original anchors and branch, input state,
 predictor/corrector behavior, `nstop` transition, downstream eligibility, GPU classification,
 evidence surface and status. Oracle evidence is recorded only as **selectors** into the frozen
-#180/v1 rows and the genuine [#213/v2 rows](../../fixtures/transport/top-boundary-v2/report.json) (count, `nstop`, nonzero settling, f32 representability). The auditor resolves them
+#180/v1 rows and the genuine [#213/v2 rows](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/transport/top-boundary-v2/report.json) (count, `nstop`, nonzero settling, f32 representability). The auditor resolves them
 and rejects any numeric expectation. Status summary:
 
 - **Supported now:** C01, C02 (ordinary action; C02 holds only when the run genuinely derives `.false.`).

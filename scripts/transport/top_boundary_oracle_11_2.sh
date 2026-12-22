@@ -1,15 +1,13 @@
 #!/usr/bin/env bash
-# #322 regeneration of the #180 and #213 top-boundary observations on one
-# qualified FLEXPART 11.2 build. Runs inside the locked oracle image through
-# scripts/oracle_release_probe.py: $ORACLE_BUILD holds the read-only original
-# objects of the #318 cache entry (or of its independent fresh rebuild).
-# The drivers, observers and link recipes are the unchanged #180/#213 ones.
+# The #180 and #213 top-boundary observations of FLEXPART 11.2 (#322). Runs
+# inside the locked image through scripts/gate_oracle.py: $ORACLE_BUILD holds the
+# read-only objects of the verified original build.
 # Only a scratch copy of advance_mod.o changes the ELF visibility of the
 # private pushpartdown symbol; its .text bytes are compared before and after.
 set -euo pipefail
 ROOT="${REPOSITORY:?}"
 OUT=/probe
-cp "$ROOT/fixtures/interpolation/shared-height-v1/input.txt" "$OUT/input.txt"
+cp "$ROOT/fixtures/interpolation/shared-height-v2/input.txt" "$OUT/input.txt"
 prepare_build() {
   local build="$1"
   mkdir -p "$build/upstream"

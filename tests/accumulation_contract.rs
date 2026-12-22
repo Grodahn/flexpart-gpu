@@ -12,24 +12,9 @@ use sha2::{Digest, Sha256};
 /// The test normalizes checkout line endings so Git's Windows CRLF conversion
 /// cannot change the scientific artifact identity.
 const ACCUMULATION_FIXTURE_SHA256: &str =
-    "4bf7d901be71210dea9a072069d8551318455b4fe9bace8bcb45b04729517ef1";
-
-/// Canonical LF SHA-256 of the #332 FLEXPART 11.2 successor `contract-v2.json`.
-const ACCUMULATION_TARGET_FIXTURE_SHA256: &str =
     "aa6ed15abcd1c1d35a2a7f30289bdbb9f31823852e4e91f063462e0dbdfacc8d";
 
-/// Explicit #365 MET-A reference selection; invalid values fail the test.
-fn selected_reference() -> flexpart_gpu::reference::met_a::MetAReference {
-    flexpart_gpu::reference::met_a::MetAReference::from_env()
-        .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")
-}
-
-fn selected_fixture_source() -> &'static str {
-    selected_reference().select(
-        include_str!("../fixtures/accumulation/contract-v1.json"),
-        include_str!("../fixtures/accumulation/contract-v2.json"),
-    )
-}
+const FIXTURE_SOURCE: &str = include_str!("../fixtures/accumulation/contract-v2.json");
 
 /// The item-facing half-length and deaccumulation-halving used by the #71
 /// oracle. `ftime = 3600` ahead of the "2400" offset; FLEXPART uses `dtt = dt/3`
@@ -157,7 +142,7 @@ struct ExpectedInterval {
 }
 
 fn parse_fixture() -> ContractFixture {
-    let source = selected_fixture_source();
+    let source = FIXTURE_SOURCE;
     serde_json::from_str(source).expect("canonical accumulation fixture must parse")
 }
 
@@ -232,15 +217,11 @@ fn error_variant_name(error: &AccumulationError) -> &'static str {
 
 #[test]
 fn checked_in_accumulation_fixture_digest_is_pinned() {
-    let source = selected_fixture_source();
+    let source = FIXTURE_SOURCE;
     let canonical_source = source.replace("\r\n", "\n");
     let digest = format!("{:x}", Sha256::digest(canonical_source.as_bytes()));
     assert_eq!(
-        digest,
-        selected_reference().select(
-            ACCUMULATION_FIXTURE_SHA256,
-            ACCUMULATION_TARGET_FIXTURE_SHA256
-        ),
+        digest, ACCUMULATION_FIXTURE_SHA256,
         "fixture changed; regenerate and update the pinned digest together with the provenance"
     );
 }
@@ -259,10 +240,7 @@ fn fixture_declares_canonical_schema_and_units() {
     assert_eq!(fixture.oracle_source.issue, 71);
     assert_eq!(
         fixture.oracle_source.fixture,
-        selected_reference().select(
-            "fixtures/interpolation/contract-v1.json",
-            "fixtures/interpolation/contract-v2.json"
-        )
+        "fixtures/interpolation/contract-v2.json"
     );
     assert_eq!(fixture.oracle_source.case_id, "rain-layer-fields");
     assert!(fixture.oracle_source.boundary.contains("#75"));

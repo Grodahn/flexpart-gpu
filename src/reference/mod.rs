@@ -19,9 +19,7 @@ use thiserror::Error;
 
 #[cfg(test)]
 pub(crate) mod m1;
-pub mod met_a;
-pub mod met_b;
-pub mod met_c;
+pub mod routine_report;
 
 /// Relative path of the active FLEXPART oracle manifest from the crate root.
 pub const BUNDLED_MANIFEST_RELATIVE_PATH: &str =
@@ -161,6 +159,32 @@ pub enum ReferenceError {
     GitFailed { path: PathBuf, reason: String },
 }
 
+/// Largest integer that an IEEE-754 binary64 JSON number represents exactly.
+const MAX_EXACT_JSON_INTEGER: f64 = 9_007_199_254_740_992.0;
+
+/// Read a non-negative integer from an oracle golden, exactly.
+///
+/// `fixtures/interpolation/contract-v2.json` serializes integer-valued oracle
+/// fields (indices, levels, counts) as JSON floats such as `1.0`. Fractional,
+/// negative, non-finite or non-exact values are rejected so a representation
+/// change can never silently round an oracle index.
+#[must_use]
+pub fn integral_json_u64(value: &serde_json::Value) -> Option<u64> {
+    if let Some(integer) = value.as_u64() {
+        return Some(integer);
+    }
+    let number = value.as_f64()?;
+    if !number.is_finite()
+        || number < 0.0
+        || number.fract() != 0.0
+        || number > MAX_EXACT_JSON_INTEGER
+    {
+        return None;
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    Some(number as u64)
+}
+
 /// Outcome of a successful checkout verification.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerifiedCheckout {
@@ -259,16 +283,16 @@ fn run_git(checkout: &Path, args: &[&str]) -> Result<String, ReferenceError> {
 mod tests {
     use super::*;
 
-    const PINNED_COMMIT: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+    const PINNED_COMMIT: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
     fn sample_manifest_json() -> String {
         format!(
             r#"{{
   "name": "FLEXPART",
-  "version": "11.1",
+  "version": "11.2",
   "role": "oracle",
   "upstream_repository": "https://gitlab.phaidra.org/flexpart/flexpart",
-  "pinned_tag": "v11.1",
+  "pinned_tag": "v11.2",
   "pinned_commit": "{PINNED_COMMIT}",
   "license": "GPL-3.0-or-later",
   "license_url": "https://example.invalid/LICENSE",
@@ -286,12 +310,12 @@ mod tests {
                 .expect("selection registry parses");
         assert_eq!(manifest.name, "FLEXPART");
         assert_eq!(manifest.version, "11.2");
-        assert_eq!(selection["active_version"], manifest.version.as_str());
+        assert_eq!(selection["version"], manifest.version.as_str());
         assert_eq!(
             BUNDLED_MANIFEST_RELATIVE_PATH,
             format!(
                 "reference/environments/{}.json",
-                selection["active_environment"]
+                selection["environment"]
                     .as_str()
                     .expect("active environment")
             )
@@ -301,6 +325,24 @@ mod tests {
             manifest.pinned_commit,
             "d511c8cf8877a7fd1e57c48308706d0930687a62"
         );
+    }
+
+    #[test]
+    fn test_integral_json_accepts_exact_integers_only() {
+        use serde_json::json;
+        for (value, expected) in [
+            (json!(3), Some(3)),
+            (json!(3.0), Some(3)),
+            (json!(0.0), Some(0)),
+            (json!(2.5), None),
+            (json!(-1.0), None),
+            (json!(-1), None),
+            (json!("3"), None),
+            (json!(null), None),
+            (json!(1e300), None),
+        ] {
+            assert_eq!(integral_json_u64(&value), expected, "{value}");
+        }
     }
 
     #[test]
@@ -330,7 +372,7 @@ mod tests {
     fn test_manifest_validate_rejects_short_commit() {
         let mut manifest =
             ReferenceManifest::parse(&sample_manifest_json()).expect("valid manifest");
-        manifest.pinned_commit = "c70586c".to_string();
+        manifest.pinned_commit = "d511c8c".to_string();
         let error = manifest.validate().expect_err("must reject short hash");
         assert!(matches!(error, ReferenceError::InvalidManifest { .. }));
     }

@@ -9,7 +9,6 @@ import subprocess
 import tempfile
 
 import oracle_release_build as release
-from corpus.oracle_stochastic_identity import default_state, derive_state, ran3_initial_table, parse_requested_identity
 
 CONTRACT = "reference/oracle-stochastic-identity-11.2-v1.json"
 KIND = "seedable-validation-oracle"
@@ -44,12 +43,54 @@ def contract(project, selection):
 
 
 def requested_state(value):
-    if value is None:
-        return default_state()
-    seed = parse_requested_identity(value)
-    if seed > MAX_IDENTITY:
-        raise ValueError("11.2 stochastic identity outside qualified range")
-    return derive_state(seed)
+    """Map a requested identity to the state `validation_seed_offset()` applies.
+
+    ``None`` is the pristine default. Only canonical decimal spellings in the
+    qualified range are accepted, so no ambiguous request becomes a run.
+    """
+    offset = 0
+    if value is not None:
+        spelled = isinstance(value, str) and re.fullmatch(r"[1-9][0-9]*", value)
+        if not spelled and (type(value) is not int or value < 1):
+            raise ValueError(f"unsupported stochastic identity: {value!r}")
+        offset = int(value)
+        if offset > MAX_IDENTITY:
+            raise ValueError("11.2 stochastic identity outside qualified range")
+    return {"requested_identity": offset or None, "offset": offset,
+            "iseed1": [-(7 + offset)], "iseed2": [-(88 + offset)],
+            "rannumb_table_idummy": -(320 + offset)}
+
+
+# Integer replica of the ran3 initialization in random_mod.f90.
+RAN3_MBIG = 1000000000
+RAN3_MSEED = 161803398
+
+
+def ran3_initial_table(idum: int) -> list:
+    """Replicate the ran3 ma(55) table after initialization for seed ``idum``."""
+    if not isinstance(idum, int) or isinstance(idum, bool) or idum >= 0:
+        raise ValueError(
+            f"ran3 initialization requires a negative integer seed, got {idum!r}")
+    table = [0] * 55
+    mj = (RAN3_MSEED - abs(idum)) % RAN3_MBIG
+    table[54] = mj
+    mk = 1
+    for i in range(1, 55):
+        # Fortran ii=mod(21*i,55) is in 1..54 here (21 and 55 are coprime and
+        # i never reaches 55), so the 0-based index ii-1 is always in range.
+        ii = (21 * i) % 55
+        table[ii - 1] = mk
+        mk = mj - mk
+        if mk < 0:
+            mk += RAN3_MBIG
+        mj = table[ii - 1]
+    for _ in range(4):
+        for i in range(1, 56):
+            value = table[i - 1] - table[(i + 30) % 55]
+            if value < 0:
+                value += RAN3_MBIG
+            table[i - 1] = value
+    return table
 
 
 def state_proof():

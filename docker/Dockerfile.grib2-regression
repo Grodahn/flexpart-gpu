@@ -1,0 +1,41 @@
+# Tool images of the official FLEXPART 11.2 GRIB2 precipitation regression (#357).
+#
+# tests/run_grib2_precip_test.sh needs grib_filter and ncdump, which the locked
+# oracle images do not both contain. Each target adds only these tools to an
+# unchanged locked image, from the apt snapshot that image is pinned to.
+# Compiler, NetCDF library and the ecCodes library that FLEXPART links stay as
+# they are. Built locally by scripts/precipitation/run_grib2_regression_357.sh;
+# not published and not an oracle environment.
+
+# ecCodes 2.24.2 tools come from the same source package as the linked library.
+FROM ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411 AS jammy
+RUN set -eux; \
+  apt-get update; \
+  apt-get install -y --no-install-recommends netcdf-bin=1:4.8.1-1 libeccodes-tools=2.24.2-1; \
+  rm -rf /var/lib/apt/lists/*
+
+# grib_filter 2.31.0 to 2.34.1 aborts on the upstream filter (#355, B3). The
+# 2.45.0 tools are a separately identified re-encoder below /opt/reencoder.
+# They and their missing
+# dependencies are unpacked, not installed, so /opt/eccodes/2.34.1 stays the only
+# ecCodes on the default library path.
+FROM ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2 AS resolute
+RUN set -eux; \
+  apt-get update; \
+  apt-get install -y --no-install-recommends netcdf-bin=1:4.9.3-1build2; \
+  apt-get clean; \
+  mkdir -p /opt/reencoder/packages /opt/reencoder/root /opt/reencoder/bin; \
+  apt-get install -y --no-install-recommends --download-only libeccodes-tools=2.45.0-1; \
+  mv /var/cache/apt/archives/*.deb /opt/reencoder/packages/; \
+  cd /opt/reencoder/packages; \
+  sha256sum *.deb > ../packages.sha256; \
+  for package in *.deb; do dpkg-deb -x "$package" /opt/reencoder/root; done; \
+  rm -rf /opt/reencoder/packages /var/lib/apt/lists/*
+COPY --chmod=755 <<'SCRIPT' /opt/reencoder/bin/grib_filter
+#!/bin/bash
+# Run grib_filter 2.45.0 with its own library and definitions only.
+root=/opt/reencoder/root/usr
+export LD_LIBRARY_PATH=$root/lib/x86_64-linux-gnu:$root/lib/x86_64-linux-gnu/ceph
+export ECCODES_DEFINITION_PATH=$root/share/eccodes/definitions ECCODES_SAMPLES_PATH=$root/share/eccodes/samples
+exec "$root/bin/grib_filter" "$@"
+SCRIPT

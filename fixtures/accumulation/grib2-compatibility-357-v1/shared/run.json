@@ -1,0 +1,24 @@
+{
+  "independent_base_image": "ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09",
+  "independent_packages": [
+    "libeccodes-tools=2.34.1-1build2",
+    "libeccodes0=2.34.1-1build2",
+    "libeccodes-data=2.34.1-1build2",
+    "python3-eccodes",
+    "python3-numpy",
+    "dpkg-dev"
+  ],
+  "producer_images": {
+    "control-eccodes-2.24.2-paramid-2.34.1": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+    "control-eccodes-2.34.1-paramid-2.24.2": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "control-independent-build-2.34.1": "sha256:df5afdf205c7ca3fb3c372b515eb6b8d9d6e137bc4f88f79b4014abcb665440b",
+    "grib1": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+    "grib2-eccodes-2.24.2": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32",
+    "grib2-eccodes-2.34.1": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2"
+  },
+  "reader_images": {
+    "jammy-eccodes-2.24.2": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+    "resolute-eccodes-2.34.1": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2"
+  },
+  "schema": "flexpart-gpu/grib2-compatibility-run/v1"
+}

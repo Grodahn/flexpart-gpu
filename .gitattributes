@@ -88,6 +88,11 @@ fixtures/interpolation/precipitation-temporal-v2/** text eol=lf
 fixtures/accumulation/grib2-cp-units-v2/** text eol=lf
 fixtures/accumulation/grib2-cp-units-v2/prepared/** binary
 
+# #357 raw reader, producer and upstream-test records are hashed in the two #53
+# run manifests of the GRIB2 compatibility matrix.
+fixtures/accumulation/grib2-compatibility-357-v1/** text eol=lf whitespace=-blank-at-eol,-blank-at-eof
+fixtures/accumulation/grib2-compatibility-357-v1/shared/prepared/** binary
+
 # #326 campaign ledger and compact evidence use exact checked-out bytes.
 docs/regression-326/** text eol=lf
 docs/regression-326/evidence-*/** -text !eol whitespace=cr-at-eol

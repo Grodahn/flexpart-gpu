@@ -28,7 +28,7 @@ physics, scientific outputs, release validation and production-scale execution.
 | --- | --- |
 | Reference and validation | FLEXPART 11.2 is the one reference of every runner, fixture and CI gate. The regression campaign is complete but not passing: open scientific obligations keep their owner issues. |
 | Real meteorology | Real ERA5 decoding, hybrid vertical geometry, and shared-height wind preparation are implemented for the bounded M1 profile. Additional operational input profiles require separate qualification. |
-| Deterministic transport | The GPU production driver has been compared with 11.2 on a frozen real-ERA5 case. Prepared-wind discrepancies and the independent trajectory acceptance contract remain open. |
+| Deterministic transport | The GPU production driver has been compared with 11.2 on a frozen real-ERA5 case. The prepared winds now pass their field policies; the independent trajectory acceptance contract remains open. |
 | Additional physics | GPU turbulence, settling, deposition, decay and related execution paths exist at different levels of integration and validation. Full process-level equivalence and production closure are not established. |
 | Scientific outputs and validation | Species-resolved output, release/source-term and loss-reservoir contracts remain in progress. Final ETEX-I and radionuclide validation is pending. |
 | Performance and scaling | Preliminary replicated benchmark campaigns exist. Equivalent full-physics workloads, the production hardware envelope and VRAM-budgeted particle cohorts remain future work. |
@@ -43,9 +43,11 @@ Open scientific FAIL and BLOCKED results are listed with their owner issues in t
   NVIDIA GeForce MX150 (Vulkan). The maximum horizontal position difference
   is 1.646 mm and the maximum vertical difference is 1.76 µm against the
   original internal trajectory. Mass and repeatability checks pass.
-  Input equivalence remains `INPUT_MISMATCH` because of prepared-wind
-  discrepancies; this is a diagnostic result, **not scientific M1 acceptance**
-  or a bound on other trajectories.
+  After two corrections, the [current rerun (#424)](docs/research/m1-pinned-logf-424.md)
+  has the same residuals and no prepared-wind exceedance. Input equivalence is
+  `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` because representation differences remain
+  open; this is a diagnostic result, **not scientific M1 acceptance** or a bound
+  on other trajectories.
 - **Original reference corpus:** [deterministic reference runs](docs/corpus-reference-11.2.md)
   and [stochastic original executions](docs/corpus-stochastic-11.2.md) retain
   versioned case, build, seed and output evidence. Original-only execution

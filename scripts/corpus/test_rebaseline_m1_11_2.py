@@ -29,6 +29,8 @@ if NUMPY:
 RERUNS = {
     422: ("m1-json-rounding-422-v1", {"shared_u": 0, "shared_v": 0, "shared_w": 74, "zero_slope_w": 0,
                                       "x_slope_w": 47, "y_slope_w": 54}),
+    424: ("m1-pinned-logf-424-v1", {"shared_u": 0, "shared_v": 0, "shared_w": 0, "zero_slope_w": 0,
+                                    "x_slope_w": 0, "y_slope_w": 0}),
 }
 ROWS = {"shared_u": 1656, "shared_v": 1656, "shared_w": 1656, "zero_slope_w": 1656, "x_slope_w": 1632,
         "y_slope_w": 1632}

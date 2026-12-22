@@ -1,6 +1,7 @@
 //! Word-for-word comparison with the `logf` of the pinned FLEXPART 11.2 environment.
 
 use super::pinned_logf;
+#[cfg(not(debug_assertions))]
 use sha2::{Digest, Sha256};
 
 /// Argument and `logf` words, little endian; `scripts/vertical/pinned_logf.py` writes them.
@@ -43,9 +44,10 @@ fn test_pinned_logf_unsupported_arguments_return_nan() {
     }
 }
 
-/// About 2.1 billion words; run with `--release -- --ignored`.
+/// About 2.1 billion words, so only an optimized build has this test:
+/// `cargo test --release --lib pinned_logf`.
+#[cfg(not(debug_assertions))]
 #[test]
-#[ignore = "exhaustive; needs an optimized build"]
 fn test_pinned_logf_every_positive_normal_word_matches_library_digest() {
     const CHUNK_WORDS: usize = 1 << 16;
     let report: serde_json::Value = serde_json::from_str(REPORT).expect("report");

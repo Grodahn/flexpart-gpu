@@ -8,9 +8,12 @@ integration blocks must not decay to defaults on malformed input.
 
 import copy
 import importlib.util
+import itertools
 import json
+import math
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -37,6 +40,113 @@ GEN = load_generator()
 def load_case(case_id: str) -> dict:
     path = REPO / "fixtures" / "corpus" / "cases" / f"{case_id}.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# Declared (origin, spacing, point count, exclusive upper boundary) decimals.
+# Keep in step with UPPER_BOUNDARY_GRIDS in src/validation/case/release.rs: both
+# validators must decide the same inputs alike (#391).
+UPPER_BOUNDARY_GRIDS = (
+    (9.5, 0.1, 32, 12.6),
+    (8.5, 0.1, 32, 11.6),
+    (44.5, 0.1, 32, 47.6),
+    (6.0, 0.1, 64, 12.3),
+    (47.0, 0.1, 64, 53.3),
+    (-10.3, 0.1, 32, -7.2),
+    (-3.1, 0.1, 32, 0.0),
+    (7.35, 0.05, 21, 8.35),
+    (0.3, 0.3, 4, 1.2),
+    (-8.0, 0.25, 65, 8.0),
+    (9.5, 0.125, 32, 13.375),
+)
+
+
+def previous_binary32(value: float) -> float:
+    """Return the largest binary32 value below the binary32 rounding of ``value``."""
+    if value == 0.0:
+        return -(2.0**-149)
+    ordinal = struct.unpack("<i", struct.pack("<f", value))[0]
+    return struct.unpack("<f", struct.pack("<i", ordinal + (1 if ordinal < 0 else -1)))[0]
+
+
+def case_on_boundary_grid(axis: str, kind: str, grid: tuple, coordinate: float) -> dict:
+    """Place a release at ``coordinate`` on one axis and at the origin on the other.
+
+    A box spans from the grid origin to ``coordinate``.
+    """
+    case = load_case("WIND-UNI-002")
+    domain = case["domain"]
+    origin, spacing, count, _ = grid
+    origin_field, spacing_field, count_field = {
+        "lon": ("xlon0_deg", "dx_deg", "nx"),
+        "lat": ("ylat0_deg", "dy_deg", "ny"),
+    }[axis]
+    domain[origin_field], domain[spacing_field], domain[count_field] = origin, spacing, count
+    z_m = case["release"]["geometry"]["z_m"]
+    position = {"lon": domain["xlon0_deg"], "lat": domain["ylat0_deg"], axis: coordinate}
+    if kind == "point":
+        geometry = {"kind": "point", "lon_deg": position["lon"], "lat_deg": position["lat"],
+                    "z_m": z_m}
+    else:
+        geometry = {
+            "kind": "box",
+            "lon_min_deg": domain["xlon0_deg"], "lon_max_deg": position["lon"],
+            "lat_min_deg": domain["ylat0_deg"], "lat_max_deg": position["lat"],
+            "z_min_m": z_m, "z_max_m": z_m,
+        }
+    case["release"]["geometry"] = geometry
+    return case
+
+
+class UpperGridBoundaryTest(unittest.TestCase):
+    """The upper grid boundary is exclusive for every declared decimal grid (#391)."""
+
+    AXIS_NAMES = {"lon": "longitude", "lat": "latitude"}
+
+    COMBINATIONS = tuple(itertools.product(UPPER_BOUNDARY_GRIDS, AXIS_NAMES, ("point", "box")))
+
+    def _validate(self, axis, kind, grid, coordinate):
+        case = case_on_boundary_grid(axis, kind, grid, coordinate)
+        GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+
+    def _assert_rejected(self, axis, kind, grid, coordinate):
+        with self.assertRaises(SystemExit) as ctx:
+            self._validate(axis, kind, grid, coordinate)
+        self.assertRegex(
+            str(ctx.exception), f"(min|max) {self.AXIS_NAMES[axis]} .* outside runtime domain"
+        )
+
+    def test_release_on_or_above_boundary_is_rejected(self):
+        for grid, axis, kind in self.COMBINATIONS:
+            boundary = grid[3]
+            for coordinate in (boundary, math.nextafter(boundary, math.inf)):
+                with self.subTest(grid=grid, axis=axis, kind=kind, coordinate=coordinate):
+                    self._assert_rejected(axis, kind, grid, coordinate)
+
+    def test_largest_interior_neighbour_is_accepted(self):
+        for grid, axis, kind in self.COMBINATIONS:
+            boundary = grid[3]
+            below = (previous_binary32(boundary) if kind == "point"
+                     else math.nextafter(boundary, -math.inf))
+            with self.subTest(grid=grid, axis=axis, kind=kind, coordinate=below):
+                self.assertLess(below, boundary)
+                self._validate(axis, kind, grid, below)
+
+    def test_point_that_the_manifest_stores_on_the_boundary_is_rejected(self):
+        # Point coordinates are binary32 in the Rust manifest, which cannot
+        # tell this value from the boundary and therefore rejects it.
+        grid = (9.5, 0.1, 32, 12.6)
+        for axis in self.AXIS_NAMES:
+            with self.subTest(axis=axis):
+                self._assert_rejected(axis, "point", grid, math.nextafter(12.6, 0.0))
+
+    def test_box_degenerated_onto_the_boundary_is_rejected(self):
+        grid = (9.5, 0.1, 32, 12.6)
+        for axis in self.AXIS_NAMES:
+            with self.subTest(axis=axis):
+                case = case_on_boundary_grid(axis, "box", grid, 12.6)
+                case["release"]["geometry"][f"{axis}_min_deg"] = 12.6
+                with self.assertRaisesRegex(SystemExit, "outside runtime domain"):
+                    GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
 
 
 class CanonicalSchemaTest(unittest.TestCase):
@@ -979,10 +1089,7 @@ class PreflightFailClosedTest(unittest.TestCase):
             )
         self._assert_aborts_before_writes(mutate, "outside runtime domain")
 
-    # Known validator defect (#391): (12.6 - 9.5) / 0.1 rounds below
-    # nx - 1, so the exclusive bound is accepted. Never rejected since the test
-    # was added in fd71a56. A fix turns this into a failing unexpected success.
-    @unittest.expectedFailure
+    # (12.6 - 9.5) / 0.1 rounds below nx - 1, so a quotient check misses it (#391).
     def test_release_at_decimal_upper_grid_boundary_aborts_before_any_write(self):
         def mutate(case):
             domain = case["domain"]
@@ -990,6 +1097,15 @@ class PreflightFailClosedTest(unittest.TestCase):
                 domain["xlon0_deg"] + (domain["nx"] - 1) * domain["dx_deg"]
             )
         self._assert_aborts_before_writes(mutate, "outside runtime domain")
+
+    def test_point_and_box_on_decimal_upper_boundary_abort_before_any_write(self):
+        for axis, grid in (("lon", (9.5, 0.1, 32, 12.6)), ("lat", (8.5, 0.1, 32, 11.6))):
+            for kind in ("point", "box"):
+                with self.subTest(axis=axis, kind=kind):
+                    def mutate(case, axis=axis, kind=kind, grid=grid):
+                        source = case_on_boundary_grid(axis, kind, grid, grid[3])
+                        case["release"]["geometry"] = source["release"]["geometry"]
+                    self._assert_aborts_before_writes(mutate, "outside runtime domain")
 
     def test_domain_requires_at_least_two_horizontal_points(self):
         def mutate(case):

@@ -6424,6 +6424,11 @@
       "external_prerequisites": [],
       "consumers": [
         {
+          "path": "scripts/benchmark_early.py",
+          "role": "active",
+          "via": "indirect"
+        },
+        {
           "path": "scripts/ci-gate.sh",
           "role": "active"
         },
@@ -6456,6 +6461,16 @@
           "role": "active"
         },
         {
+          "path": "scripts/write_oracle_run_manifest.py",
+          "role": "active",
+          "via": "indirect"
+        },
+        {
+          "path": "src/bin/bench-canonical.rs",
+          "role": "active",
+          "via": "indirect"
+        },
+        {
           "path": "src/gpu/meteorology/advection_production_tests.rs",
           "role": "active"
         },
@@ -6477,10 +6492,6 @@
         },
         {
           "path": "tests/canonical_timeloop_meteorology.rs",
-          "role": "active"
-        },
-        {
-          "path": "tests/horizontal_interpolation.rs",
           "role": "active"
         },
         {
@@ -6555,8 +6566,25 @@
         "synthetic-column-v1",
         "synthetic-omega-interface",
         "eta-dot-synthetic-v1",
-        "synthetic-linear",
         "meteorology/synthetic-v1"
+      ],
+      "indirect_bindings": [
+        {
+          "token": "\"fixtures\" / \"meteorology\" / \"synthetic-v1.json\"",
+          "artifact": "fixtures/meteorology/synthetic-v1.json"
+        },
+        {
+          "token": "std::fs::read(&s.source_snapshot)",
+          "artifact": "fixtures/vertical/synthetic-column-v1.json",
+          "manifest": "fixtures/benchmarks/early-11.1-v2.json",
+          "pointer": "/candidate/source_snapshot"
+        },
+        {
+          "token": "root / candidate[\"source_snapshot\"]",
+          "artifact": "fixtures/vertical/synthetic-column-v1.json",
+          "manifest": "fixtures/benchmarks/early-11.1-v2.json",
+          "pointer": "/candidate/source_snapshot"
+        }
       ]
     },
     {

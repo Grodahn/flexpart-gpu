@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -36,6 +37,30 @@ class ReferenceInventoryRepositoryTest(unittest.TestCase):
         result = ri.check(ri.ROOT)
         self.assertEqual(result["status"], "PASS")
         self.assertGreater(result["families"], 0)
+
+    def assert_synthetic_family_fails(self, change, fragment):
+        """Check the real tree against a changed MET-SYNTH-ANALYTICAL entry (#387)."""
+        document = ri.load_inventory(ri.ROOT)
+        change(next(f for f in document["families"] if f["id"] == "MET-SYNTH-ANALYTICAL"))
+        with mock.patch.object(ri, "load_inventory", return_value=document):
+            with self.assertRaises(ri.InventoryError) as context:
+                ri.check(ri.ROOT)
+        self.assertIn(fragment, str(context.exception))
+
+    def test_removing_an_indirect_synthetic_consumer_fails(self):
+        for path in ("scripts/write_oracle_run_manifest.py", "src/bin/bench-canonical.rs",
+                     "scripts/benchmark_early.py"):
+            entry = {"path": path, "role": "active", "via": "indirect"}
+            with self.subTest(path=path):
+                self.assert_synthetic_family_fails(
+                    lambda family, entry=entry: family["consumers"].remove(entry),
+                    f"MET-SYNTH-ANALYTICAL: undeclared consumer {path}")
+
+    def test_name_only_match_is_not_a_synthetic_consumer(self):
+        self.assert_synthetic_family_fails(
+            lambda family: family["consumers"].append(
+                {"path": "tests/horizontal_interpolation.rs", "role": "active"}),
+            "declared consumer tests/horizontal_interpolation.rs does not reference the family")
 
 
 class ReferenceInventoryControlsTest(unittest.TestCase):
@@ -170,6 +195,105 @@ class ReferenceInventoryControlsTest(unittest.TestCase):
         self.write("src/constant.rs", 'pub const REVISION: &str = "rebound";\n')
         self.save()
         self.assert_fails("src/constant.rs no longer binds a registered legacy revision")
+
+    # -- indirect bindings (#387) ----------------------------------------------
+    SEGMENTS = '"fixtures" / "a" / "synthetic-v1.json"'
+
+    def add_indirect_consumers(self):
+        """One reader joins path segments, one reads the path from a manifest field."""
+        self.write("scripts/segments.py", f"FIXTURE = ROOT / {self.SEGMENTS}\n")
+        self.write("scripts/manifest_reader.py", 'column = root / manifest["snapshot"]\n')
+        self.write("runs/manifest.json", '{"input": {"snapshot": "fixtures/a/synthetic-v1.json"}}\n')
+        # A second file ending in the same name keeps the bare leaf from being a path token.
+        self.write("fixtures/a/eta-synthetic-v1.json", '{"value": 4}\n')
+
+        def change(document):
+            analytic = self.fam(document, "FAM-ANALYTIC")
+            analytic["artifacts"].append("fixtures/a/eta-synthetic-v1.json")
+            analytic["consumers"] += [
+                {"path": "scripts/segments.py", "role": "active", "via": "indirect"},
+                {"path": "scripts/manifest_reader.py", "role": "active", "via": "indirect"}]
+            analytic["indirect_bindings"] = [
+                {"token": self.SEGMENTS, "artifact": "fixtures/a/synthetic-v1.json"},
+                {"token": 'root / manifest["snapshot"]', "artifact": "fixtures/a/synthetic-v1.json",
+                 "manifest": "runs/manifest.json", "pointer": "/input/snapshot"}]
+        self.mutate(change)
+
+    def mutate_binding(self, position, **changes):
+        self.mutate(lambda d: self.fam(d, "FAM-ANALYTIC")["indirect_bindings"][position].update(changes))
+
+    def test_declared_indirect_consumers_pass(self):
+        self.add_indirect_consumers()
+        self.assertEqual(self.check()["status"], "PASS")
+
+    def test_omitted_indirect_consumer_fails(self):
+        self.add_indirect_consumers()
+        consumers = self.fam(self.document, "FAM-ANALYTIC")["consumers"]
+        for entry in list(consumers[1:]):
+            with self.subTest(path=entry["path"]):
+                consumers.remove(entry)
+                self.save()
+                self.assert_fails(f"FAM-ANALYTIC: undeclared consumer {entry['path']}")
+                consumers.append(entry)
+
+    def test_new_undeclared_indirect_consumer_fails(self):
+        self.add_indirect_consumers()
+        self.write("scripts/other.py", 'other = root / manifest["snapshot"]\n')
+        self.save()
+        self.assert_fails("FAM-ANALYTIC: undeclared consumer scripts/other.py")
+
+    def test_indirect_consumer_that_stopped_consuming_fails(self):
+        self.add_indirect_consumers()
+        self.write("scripts/segments.py", "FIXTURE = None\n")
+        self.save()
+        self.assert_fails("consumer scripts/segments.py matches no declared indirect binding")
+
+    def test_indirect_consumer_without_a_binding_fails(self):
+        self.add_indirect_consumers()
+        self.mutate(lambda d: self.fam(d, "FAM-ANALYTIC").pop("indirect_bindings"))
+        self.assert_fails("consumer scripts/segments.py matches no declared indirect binding")
+
+    def test_indirect_consumer_declared_as_path_fails(self):
+        self.add_indirect_consumers()
+        self.mutate(lambda d: self.fam(d, "FAM-ANALYTIC")["consumers"][1].pop("via"))
+        self.assert_fails("declared consumer scripts/segments.py does not reference the family")
+
+    def test_indirect_binding_without_a_reader_fails(self):
+        self.add_indirect_consumers()
+        self.write("scripts/segments.py", "FIXTURE = None\n")
+        self.mutate(lambda d: self.fam(d, "FAM-ANALYTIC")["consumers"].pop(1))
+        self.assert_fails("indirect bindings without a declared consumer")
+
+    def test_indirect_manifest_naming_another_artifact_fails(self):
+        self.add_indirect_consumers()
+        self.write("runs/manifest.json", '{"input": {"snapshot": "fixtures/a/oracle-v1.json"}}\n')
+        self.save()
+        self.assert_fails("names 'fixtures/a/oracle-v1.json', not fixtures/a/synthetic-v1.json")
+
+    def test_unresolvable_indirect_manifest_fails(self):
+        self.add_indirect_consumers()
+        self.mutate_binding(1, pointer="/absent/snapshot")
+        self.assert_fails("cannot resolve runs/manifest.json/absent/snapshot")
+        self.mutate_binding(1, manifest="runs/absent.json")
+        self.assert_fails("missing indirect manifest runs/absent.json")
+
+    def test_indirect_binding_must_identify_a_family_artifact(self):
+        self.add_indirect_consumers()
+        self.mutate_binding(0, artifact="fixtures/a/oracle-v1.json")
+        self.assert_fails("indirect binding outside the family: fixtures/a/oracle-v1.json")
+        self.mutate_binding(0, artifact="fixtures/a/synthetic-v1.json", token='"synthetic-case"')
+        self.assert_fails('indirect token "synthetic-case" does not spell fixtures/a/synthetic-v1.json')
+        self.mutate_binding(0, token=self.SEGMENTS)
+        self.mutate_binding(1, token="synthetic-case")
+        self.assert_fails("indirect token synthetic-case does not read /input/snapshot")
+
+    def test_shared_case_name_is_not_a_consumer(self):
+        self.write("tests/unrelated.rs", 'let case_id = "synthetic";\n')
+        self.save()
+        self.assertEqual(self.check()["status"], "PASS")
+        self.mutate(lambda d: self.fam(d, "FAM-ANALYTIC")["consumers"].append(
+            {"path": "tests/unrelated.rs", "role": "active"}))
+        self.assert_fails("declared consumer tests/unrelated.rs does not reference the family")
 
     # -- duplicate ownership ---------------------------------------------------
     def test_artifact_claimed_twice_fails(self):

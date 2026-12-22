@@ -11,11 +11,17 @@ set -euo pipefail
 #       Run the WGSL candidate for one case (default: all implemented synthetic
 #       cases) with N Philox seeds (default 10). Writes raw per-seed outputs
 #       under target/corpus/candidate/<CASE>/seed_*.json.
-#   scripts/run-corpus.sh oracle [CASE] [--reference target [--environment ID] | --reference historical --version 11.1]
-#       Prepare synthetic GRIB + run the pinned FLEXPART 11.1 oracle in Docker
-#       for one case (default: all). Writes raw outputs under
-#       target/corpus/oracle/<CASE>/. Requires Docker and the pinned checkout
-#       at ../flexpart (see docs/reference-environment.md).
+#   scripts/run-corpus.sh oracle [CASE] [--environment ID]
+#       Fetch, build and run the active reference (FLEXPART 11.2 in the
+#       environment resolute-eccodes-2.34.1) in Docker for one case (default:
+#       ADV-ANA-001). Every run writes a new evidence directory below
+#       target/corpus/oracle-releases/. ID jammy-eccodes-2.24.2 repeats the
+#       frozen #318 toolchain. See docs/reference-environment.md.
+#   scripts/run-corpus.sh oracle [CASE] --reference historical --version 11.1
+#       Replay FLEXPART 11.1 from the pinned checkout at ../flexpart into
+#       target/corpus/oracle/<CASE>/.
+#   The subcommands below, except a plain `all`, use that 11.1 layout. They
+#   exit 2 unless the call ends with --reference historical --version 11.1.
 #   scripts/run-corpus.sh oracle-repeatability [CASE] [REPS]
 #       Issue #49 frozen single-thread repeatability: build the oracle once,
 #       then run ADV-ANA-001 and WIND-UNI-002 REPS times each (default 5) with
@@ -36,7 +42,7 @@ set -euo pipefail
 #       frozen #49 single-thread profile. Preserves per-identity repetitions
 #       under target/corpus/oracle_seedable/<IDENTITY>/rep_XX/ and writes
 #       target/corpus/oracle_seed_identity_report.json. Requires the pristine
-#       #49 baseline (scripts/run-corpus.sh oracle-repeatability WIND-UNI-002 5)
+#       #49 baseline (scripts/run-corpus.sh oracle-repeatability WIND-UNI-002 5 --reference historical --version 11.1)
 #       for the default-equivalence comparison. The pristine checkout is never
 #       modified; only the git-ignored target/flexpart-seedable copy is patched.
 #   scripts/run-corpus.sh compare
@@ -47,7 +53,10 @@ set -euo pipefail
 #       Write target/corpus/run_manifest.json (hashes, revisions, Fortran
 #       build, adapter, seeds). Fails closed on missing artifacts or a
 #       modified/unpinned oracle checkout.
-#   scripts/run-corpus.sh all [--seeds N]
+#   scripts/run-corpus.sh all
+#       Paired ADV-ANA-001 comparison with the retained 11.2 original
+#       (scripts/agent_validation.py --check comparison).
+#   scripts/run-corpus.sh all [--seeds N] --reference historical --version 11.1
 #       candidate + oracle + compare + manifest. Every step is required:
 #       any failure aborts the workflow (fail-closed). For a candidate-only
 #       run without the oracle, use the explicit `candidate` subcommand.
@@ -745,7 +754,7 @@ step_oracle_seed_identities() {
   fi
   if [ ! -f "${REPEAT_DIR}/${case}/experiment.json" ]; then
     log_error "Missing pristine #49 baseline for ${case}; run first:"
-    log_error "  scripts/run-corpus.sh oracle-repeatability ${case} 5"
+    log_error "  scripts/run-corpus.sh oracle-repeatability ${case} 5 --reference historical --version 11.1"
     return 1
   fi
   mkdir -p "${SEEDABLE_OUT_DIR}" "${SEEDABLE_RUN_ROOT}"
@@ -928,36 +937,48 @@ PATHEOF
   log_info "Oracle output for ${case} under ${oracledir}/"
 }
 
+is_historical_selection() {
+  [ "$#" -eq 4 ] && [ "$1" = "--reference" ] && [ "$2" = "historical" ] \
+    && [ "$3" = "--version" ] && [ "$4" = "11.1" ]
+}
+
+# Subcommands of the frozen 11.1 layout under target/corpus/oracle never run by
+# default: without the explicit selection they would report 11.1 as current.
+require_historical_selection() {
+  local command="$1"
+  shift
+  if ! is_historical_selection "$@"; then
+    log_error "'${command}' belongs to the FLEXPART 11.1 replay; add --reference historical --version 11.1"
+    log_error "For the active reference use: python scripts/agent_validation.py --check comparison"
+    return 2
+  fi
+  "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" historical --version 11.1 >/dev/null
+  # Compose defaults to the active toolchain; the replay builds its own image.
+  export FLEXPART_ORACLE_IMAGE_ID="flexpart-fortran:latest"
+}
+
 step_oracle_selected() {
   local case="$1"
   shift
-  if [ "$#" -eq 0 ]; then
+  if [ "${1:-}" = "--reference" ] && [ "${2:-}" = "historical" ]; then
+    require_historical_selection oracle "$@"
     step_oracle "${case}"
     return
   fi
-  if [ "$#" -eq 4 ] && [ "$1" = "--reference" ] && [ "$2" = "historical" ] && [ "$3" = "--version" ]; then
-    if [ "$4" != "11.1" ]; then
-      log_error "The legacy corpus runner requires historical reference 11.1"
+  if [ "${1:-}" = "--reference" ]; then
+    if [ "${2:-}" != "target" ] && [ "${2:-}" != "active" ]; then
+      log_error "Usage: $0 oracle [CASE] [--reference target] [--environment ID] | --reference historical --version 11.1"
       return 2
     fi
-    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" historical --version "$4" >/dev/null
-    step_oracle "${case}"
-    return
+    shift 2
   fi
-  if [ "$#" -lt 2 ] || [ "$1" != "--reference" ] || [ "$2" != "target" ]; then
-    log_error "Usage: $0 oracle CASE [--reference target [--environment ID] | --reference historical --version 11.1]"
-    return 2
-  fi
-  shift 2
   local environment=""
-  local -a environment_arguments=()
   if [ "${1:-}" = "--environment" ]; then
     if [ "$#" -lt 2 ] || [ -z "$2" ]; then
       log_error "--environment requires one ID"
       return 2
     fi
     environment="$2"
-    environment_arguments=(--environment "${environment}")
     shift 2
   fi
   local -a seed_arguments=()
@@ -971,18 +992,25 @@ step_oracle_selected() {
       return 2
     fi
   fi
+  if [ "${case}" = "all" ]; then
+    log_error "Name one case; the qualified runner executes each case in its own evidence directory"
+    return 2
+  fi
   require_synthetic_case "${case%-FP112}"
   if [ "${case}" = "REPEAT-009" ]; then
     log_error "REPEAT-009 has no pinned oracle counterpart"
     return 1
   fi
   local selection version source run_root corpus_root
-  selection="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" target "${environment_arguments[@]}")"
+  # No environment selects the active one; the resolved name labels all evidence.
+  selection="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_reference.py" execution ${environment:+--environment "${environment}"})"
   version="$("${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1])["version"])' "${selection}")"
-  local -a checkout=() clean=()
+  environment="$("${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1]).get("environment", ""))' "${selection}")"
+  local -a checkout=() clean=() environment_arguments=()
+  if [ -n "${environment}" ]; then environment_arguments=(--environment "${environment}"); fi
   if [ -n "${ORACLE_CHECKOUT_OVERRIDE}" ]; then checkout=(--oracle-checkout "${ORACLE_CHECKOUT_OVERRIDE}"); fi
   if [ "${ORACLE_REBUILD}" = "1" ]; then clean=(--clean); fi
-  source="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" verify-release "${checkout[@]}")"
+  source="$("${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" fetch-release "${checkout[@]}")"
   FLEXPART_DIR="$("${HOST_PYTHON}" -c 'import json,sys; from pathlib import Path; print(Path(json.loads(sys.argv[1])["checkout"]).as_posix())' "${source}")"
   corpus_root="${PROJECT_ROOT}/target/corpus"
   if [ -n "${FLEXPART_DATA_ROOT:-}" ]; then
@@ -994,13 +1022,9 @@ step_oracle_selected() {
   run_root="$(mktemp -d "${corpus_root}/oracle-releases/${version}/run.XXXXXXXX")"
   log_info "Oracle execution evidence: ${run_root}"
   local status="${run_root}/build-status.json"
-  if [ -n "${environment}" ]; then
-    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_ci_images.py" fortran --reference target \
-      "${environment_arguments[@]}" --checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
-  else
-    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_release_build.py" prepare --reference target \
-      --oracle-checkout "${FLEXPART_DIR}" --status-output "${status}" "${clean[@]}"
-  fi
+  "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_ci_images.py" fortran --reference target \
+    --environment "${environment:-jammy-eccodes-2.24.2}" --checkout "${FLEXPART_DIR}" \
+    --status-output "${status}" "${clean[@]}"
   step_oracle_case "${case}" "${run_root}" "${status}" "${seed_arguments[@]}" "${environment_arguments[@]}"
 }
 
@@ -1086,27 +1110,45 @@ step_audit() {
 }
 
 CMD="${1:-all}"
-CASE="${2:-all}"
-SEEDS="${3:-10}"
-# Allow: scripts/run-corpus.sh candidate WIND-UNI-002 --seeds 2
-if [ "${CASE}" = "--seeds" ]; then
-  SEEDS="${3:-10}"
-  CASE="all"
-fi
-if [ "${2:-}" = "--seeds" ]; then
-  SEEDS="${3:-10}"
-  CASE="all"
-fi
+if [ "$#" -gt 0 ]; then shift; fi
 
 case "${CMD}" in
-  candidate) step_candidate "${CASE}" "${SEEDS}" ;;
-  oracle) step_oracle_selected "${CASE}" "${@:3}" ;;
-  oracle-repeatability) step_oracle_repeatability "${CASE:-all}" "${3:-${REPEAT_MINIMUM}}" ;;
-  oracle-seed-identities) step_oracle_seed_identities "${2:-${SEEDABLE_CASE}}" ;;
-  compare) step_compare ;;
-  manifest) step_manifest ;;
-  audit) step_audit ;;
+  candidate)
+    # Allow: scripts/run-corpus.sh candidate WIND-UNI-002 --seeds 2
+    CASE="${1:-all}"
+    SEEDS="${2:-10}"
+    if [ "${CASE}" = "--seeds" ]; then CASE="all"; elif [ "${SEEDS}" = "--seeds" ]; then SEEDS="${3:-10}"; fi
+    step_candidate "${CASE}" "${SEEDS}"
+    ;;
+  oracle)
+    CASE="ADV-ANA-001"
+    if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then CASE="$1"; shift; fi
+    step_oracle_selected "${CASE}" "$@"
+    ;;
+  oracle-repeatability)
+    CASE="all"; REPS="${REPEAT_MINIMUM}"
+    if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then CASE="$1"; shift; fi
+    if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then REPS="$1"; shift; fi
+    require_historical_selection "${CMD}" "$@"
+    step_oracle_repeatability "${CASE}" "${REPS}"
+    ;;
+  oracle-seed-identities)
+    CASE="${SEEDABLE_CASE}"
+    if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then CASE="$1"; shift; fi
+    require_historical_selection "${CMD}" "$@"
+    step_oracle_seed_identities "${CASE}"
+    ;;
+  compare|manifest|audit)
+    require_historical_selection "${CMD}" "$@"
+    "step_${CMD}"
+    ;;
   all)
+    if [ "$#" -eq 0 ]; then
+      exec "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/agent_validation.py" --check comparison
+    fi
+    SEEDS=10
+    if [ "$1" = "--seeds" ]; then SEEDS="${2:?--seeds requires a number}"; shift 2; fi
+    require_historical_selection "${CMD}" "$@"
     if ! command -v docker >/dev/null 2>&1; then
       log_error "Docker is required for the paired oracle workflow; use 'candidate' for a candidate-only run"
       exit 1

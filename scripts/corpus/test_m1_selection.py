@@ -16,10 +16,10 @@ REBASELINE = selection.ROOT / "fixtures/etex/m1-rebaseline-11.2-v1"
 
 
 class SelectionTests(unittest.TestCase):
-    def test_unset_keeps_11_1_and_both_releases_are_explicit(self):
+    def test_unset_selects_11_2_and_both_releases_are_explicit(self):
         with mock.patch.dict(os.environ):
             os.environ.pop(selection.ENVIRONMENT, None)
-            self.assertEqual(selection.selected(), "11.1")
+            self.assertEqual(selection.selected(), "11.2")
             for release in selection.RELEASES:
                 os.environ[selection.ENVIRONMENT] = release
                 self.assertEqual(selection.selected(), release)

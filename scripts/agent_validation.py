@@ -5,11 +5,11 @@ Successful runs print one JSON object. Complete subprocess output and all
 scientific artifacts remain on disk. Use ``--verbose`` to mirror full stage
 logs to the terminal, or ``--clean`` to force the pinned Docker/oracle build.
 
-The default reference stays the historical FLEXPART 11.1 replay.
-``--reference target`` compares the registered deterministic successor of
-``--case`` (``ADV-ANA-001-FP112`` for ``ADV-ANA-001``) with its retained,
-hash-verified FLEXPART 11.2 original (#379); that path never builds or runs
-FLEXPART.
+The default reference is FLEXPART 11.2 (#327). ``--check comparison`` compares
+the registered deterministic successor of ``--case`` (``ADV-ANA-001-FP112`` for
+``ADV-ANA-001``) with its retained, hash-verified original (#379); it never
+builds or runs FLEXPART. ``--check oracle`` executes the original in the active
+environment. ``--reference historical`` replays FLEXPART 11.1.
 """
 
 from __future__ import annotations
@@ -27,6 +27,8 @@ from pathlib import Path
 
 
 REPO = Path(__file__).resolve().parents[1]
+HISTORICAL_SELECTION = ["--reference", "historical", "--version", "11.1"]
+ORACLE_EVIDENCE_MARKER = "Oracle execution evidence: "
 DEFAULT_CASE = "ADV-ANA-001"
 MAX_DIAGNOSTIC_LINES = 30
 MAX_DIAGNOSTIC_LINE_CHARS = 500
@@ -106,14 +108,33 @@ def create_output_dir(path: Path) -> Path:
     return resolved
 
 
-def commands_for(check: str, case_id: str, report: Path) -> list[tuple[str, list[str]]]:
-    """Build the minimal stage list without duplicating validation semantics."""
+def corpus_runner() -> list[str]:
+    """Return the shell command of the corpus runner on this host."""
     default_bash = "bash"
     windows_git_bash = Path(r"C:\Program Files\Git\bin\bash.exe")
     if os.name == "nt" and windows_git_bash.is_file():
         default_bash = str(windows_git_bash)
-    bash = os.environ.get("BASH", default_bash)
-    oracle = [bash, str(REPO / "scripts" / "run-corpus.sh"), "oracle", case_id]
+    return [os.environ.get("BASH", default_bash), str(REPO / "scripts" / "run-corpus.sh")]
+
+
+def oracle_commands_for(case_id: str) -> list[tuple[str, list[str]]]:
+    """Execute the active original; the runner itself resolves the reference."""
+    return [("oracle", [*corpus_runner(), "oracle", case_id])]
+
+
+def oracle_run_root(output: str) -> Path:
+    """Return the evidence directory that the qualified runner reported."""
+    roots = [line.split(ORACLE_EVIDENCE_MARKER, 1)[1].strip()
+             for line in output.splitlines() if ORACLE_EVIDENCE_MARKER in line]
+    if len(roots) != 1:
+        raise ValueError("the runner reported no unambiguous oracle evidence directory")
+    return Path(roots[0])
+
+
+def commands_for(check: str, case_id: str, report: Path) -> list[tuple[str, list[str]]]:
+    """Build the 11.1 replay stages without duplicating validation semantics."""
+    runner = corpus_runner()
+    oracle = [*runner, "oracle", case_id, *HISTORICAL_SELECTION]
     if check == "oracle":
         return [("oracle", oracle)]
     calibration_case = ORACLE_CALIBRATION_CASES.get(case_id)
@@ -121,7 +142,7 @@ def commands_for(check: str, case_id: str, report: Path) -> list[tuple[str, list
     commands = [
         (
             "candidate",
-            [bash, str(REPO / "scripts" / "run-corpus.sh"), "candidate", case_id, "10"],
+            [*runner, "candidate", case_id, "10"],
         ),
     ]
     if calibration_case:
@@ -129,12 +150,7 @@ def commands_for(check: str, case_id: str, report: Path) -> list[tuple[str, list
             [
                 (
                     "oracle-calibration",
-                    [
-                        bash,
-                        str(REPO / "scripts" / "run-corpus.sh"),
-                        "oracle",
-                        calibration_case,
-                    ],
+                    [*runner, "oracle", calibration_case, *HISTORICAL_SELECTION],
                 ),
                 (
                     "input-audit-calibration",
@@ -335,8 +351,8 @@ def main() -> None:
     parser.add_argument(
         "--reference",
         choices=("historical", "target"),
-        default="historical",
-        help="historical: 11.1 replay (default); target: retained 11.2 original of the successor.",
+        default="target",
+        help="target: FLEXPART 11.2, the active reference (default); historical: 11.1 replay.",
     )
     parser.add_argument("--clean", action="store_true", help="Force a no-cache image/oracle rebuild.")
     parser.add_argument("--verbose", action="store_true", help="Mirror complete stage logs to stderr.")
@@ -356,13 +372,14 @@ def main() -> None:
 
     target = args.reference == "target"
     case_id = args.case_id
-    if target:
-        if args.check != "comparison" or args.clean:
-            parser.error("--reference target only compares with the retained original; "
-                         "it never builds or runs FLEXPART")
+    paired_target = target and args.check == "comparison"
+    if paired_target:
+        if args.clean:
+            parser.error("the 11.2 comparison uses the retained original; --clean needs --check oracle")
         case_id = target_successor(args.case_id)
         if case_id is None:
-            parser.error(f"case {args.case_id!r} has no registered deterministic 11.2 successor")
+            parser.error(f"case {args.case_id!r} has no registered deterministic 11.2 successor; "
+                         "--reference historical replays the 11.1 pair")
 
     try:
         output_dir = create_output_dir(
@@ -385,8 +402,13 @@ def main() -> None:
     state = "PASS"
     diagnostic_tail: list[str] = []
     mirrored_terminal_bytes = 0
-    commands = (target_commands_for(case_id, report) if target
-                else commands_for(args.check, args.case_id, report))
+    oracle_dir = output_dir / "oracle" if target else REPO / "target" / "corpus" / "oracle"
+    if paired_target:
+        commands = target_commands_for(case_id, report)
+    elif target:
+        commands = oracle_commands_for(case_id)
+    else:
+        commands = commands_for(args.check, args.case_id, report)
     for stage_name, command in commands:
         stage_started = time.monotonic()
         try:
@@ -419,6 +441,10 @@ def main() -> None:
         cache_status_error = None
         if exit_code == 0 and stage_name in ("oracle", "oracle-calibration"):
             try:
+                if target:
+                    run_root = oracle_run_root(combined)
+                    cache_status_path = run_root / "build-status.json"
+                    oracle_dir = run_root / "oracle"
                 cache_status = json.loads(cache_status_path.read_text(encoding="utf-8"))
                 if (
                     not isinstance(cache_status, dict)
@@ -480,11 +506,8 @@ def main() -> None:
     }
     evidence = []
     if "oracle" in successful_stages:
-        evidence.append(
-            str((REPO / "target" / "corpus" / "oracle" / args.case_id).resolve())
-        )
+        evidence.append(str((oracle_dir / case_id).resolve()))
     scientific_verdict = "NOT_EVALUATED"
-    oracle_dir = output_dir / "oracle" if target else REPO / "target" / "corpus" / "oracle"
     candidate_dir = (output_dir / "candidate" if target
                      else REPO / "target" / "corpus" / "candidate")
     if "retained-original" in successful_stages:
@@ -519,7 +542,12 @@ def main() -> None:
     }
     target_summary = {}
     if target:
-        target_summary = {"reference": "target", "predecessor_case_id": args.case_id}
+        target_summary = {"reference": "target"}
+        if paired_target:
+            target_summary["predecessor_case_id"] = args.case_id
+        elif cache_status:
+            oracle_summary["environment"] = json.loads(
+                (REPO / "reference/flexpart-selection.json").read_text(encoding="utf-8"))["active_environment"]
         try:
             if "retained-original" in successful_stages:
                 oracle_summary.update(target_identity(output_dir, case_id))

@@ -48,7 +48,8 @@ class OracleRunManifestTest(unittest.TestCase):
         modern = resolve_reference("target", root=project, environment="resolute-eccodes-2.34.1")
         read_bytes = Path.read_bytes
         for path, key, value, message in (
-                (modern.manifest_path, "base_manifest", {"path": "reference/flexpart-11.1.json", "sha256": "0" * 64}, "foreign base"),
+                (modern.manifest_path, "base_manifest", {"path": "reference/flexpart-11.1.json", "sha256": "0" * 64},
+                 "not derived from the selected pin"),
                 (project / "fixtures/corpus/cases/ADV-ANA-001-FP112.json", "physics_switches", {}, "physical input changed")):
             document = json.loads(read_bytes(path))
             document[key] = value

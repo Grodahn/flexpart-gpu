@@ -1,0 +1,259 @@
+{
+ "schema": "flexpart-gpu.ci-contract-cutover.v1",
+ "issue": 327,
+ "predecessors": {
+  "docs/ci-test-coverage-before.json": "14c704de81a898f304c37f63c9c22427bee4d76241c849ba7d59714ea76411da",
+  "docs/software-wgpu-before.json": "ae21dfebd4f97fd468f0ca9af2f0ac5e46c36e8515a59a7beab54a18e16e5efe"
+ },
+ "gate_source": {
+  "path": "scripts/ci-gate.sh",
+  "before_sha256": "960784abebde3fa07cd63e5e77eaa9c77e7ccf150999218a6ad2f46923cb52ee",
+  "after_sha256": "b17d174247f80c54e2123f5ab6bc622759b7d78f671976ceae582c61874d0c25"
+ },
+ "workflows": {
+  ".github/workflows/extended-validation.yml": [
+   {
+    "before": [
+     "    timeout-minutes: 120\n"
+    ],
+    "after": [
+     "    timeout-minutes: 120\n",
+     "    permissions:\n",
+     "      contents: read\n",
+     "      packages: read\n"
+    ]
+   },
+   {
+    "before": [
+     "      - name: Clone pinned FLEXPART 11.1 oracle\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          cd flexpart-gpu\n",
+     "          pinned=$(python3 -c 'import json; print(json.load(open(\"reference/flexpart-11.1.json\"))[\"pinned_commit\"])')\n",
+     "          echo \"$pinned\" | grep -qE '^[0-9a-f]{40}$'\n",
+     "          rm -rf ../flexpart\n",
+     "          git clone https://gitlab.phaidra.org/flexpart/flexpart.git ../flexpart\n",
+     "          git -C ../flexpart checkout \"$pinned\"\n",
+     "          test -z \"$(git -C ../flexpart status --porcelain)\"\n"
+    ],
+    "after": [
+     "      - name: Load the locked toolchain and build the active reference\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n",
+     "          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          printf '%s' \"$GHCR_TOKEN\" | docker login ghcr.io -u \"$GITHUB_ACTOR\" --password-stdin\n",
+     "          trap 'docker logout ghcr.io' EXIT\n",
+     "          python3 scripts/oracle_ci_images.py all\n"
+    ]
+   }
+  ],
+  ".github/workflows/software-wgpu.yml": [
+   {
+    "before": [
+     "              assert evidence[\"candidate\"][\"revision\"] == os.environ[\"GITHUB_SHA\"]\n",
+     "              assert evidence[\"oracle\"][\"revision\"] == \"c70586c2b7f5258850705325881c61f557ea9bd8\"\n"
+    ],
+    "after": [
+     "              assert evidence[\"candidate\"][\"revision\"] == os.environ[\"GITHUB_SHA\"]\n",
+     "              assert evidence[\"oracle\"][\"revision\"] == \"d511c8cf8877a7fd1e57c48308706d0930687a62\"\n"
+    ]
+   },
+   {
+    "before": [
+     "          contract = read(\"fixtures/interpolation/contract-v1.json\")\n",
+     "          provenance = read(\"fixtures/interpolation/contract-v1.provenance.json\")\n",
+     "          w = read(\"fixtures/interpolation/w-production-oracle-v1.json\")\n"
+    ],
+    "after": [
+     "          contract = read(\"fixtures/interpolation/contract-v2.json\")\n",
+     "          provenance = read(\"fixtures/interpolation/contract-v2.provenance.json\")\n",
+     "          w = read(\"fixtures/interpolation/w-production-oracle-v2.json\")\n"
+    ]
+   },
+   {
+    "before": [
+     "              assert evidence[\"candidate\"][\"revision\"] == os.environ[\"FLEXPART_GPU_CANDIDATE_REVISION\"]\n",
+     "              assert evidence[\"oracle\"][\"revision\"] == \"c70586c2b7f5258850705325881c61f557ea9bd8\"\n"
+    ],
+    "after": [
+     "              assert evidence[\"candidate\"][\"revision\"] == os.environ[\"FLEXPART_GPU_CANDIDATE_REVISION\"]\n",
+     "              assert evidence[\"oracle\"][\"revision\"] == \"d511c8cf8877a7fd1e57c48308706d0930687a62\"\n"
+    ]
+   }
+  ],
+  ".github/workflows/validation-gate.yml": [
+   {
+    "before": [
+     "          python3 scripts/test_oracle_ci_images.py\n"
+    ],
+    "after": [
+     "          python3 scripts/test_oracle_ci_images.py\n",
+     "          python3 scripts/test_gate_oracle.py\n",
+     "          python3 scripts/test_check_reference_cutover_327.py\n",
+     "          python3 scripts/check_reference_cutover_327.py\n"
+    ]
+   },
+   {
+    "before": [
+     "      - name: Clone pinned FLEXPART 11.1 oracle\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          cd flexpart-gpu\n",
+     "          pinned=$(python3 -c 'import json; print(json.load(open(\"reference/flexpart-11.1.json\"))[\"pinned_commit\"])')\n",
+     "          echo \"$pinned\" | grep -qE '^[0-9a-f]{40}$'\n",
+     "          echo \"Pinned oracle commit: $pinned\"\n",
+     "          # Sibling checkout expected by scripts/compare-fortran.sh and run-etex.sh.\n",
+     "          rm -rf ../flexpart\n",
+     "          git clone https://gitlab.phaidra.org/flexpart/flexpart.git ../flexpart\n",
+     "          git -C ../flexpart checkout \"$pinned\"\n",
+     "          git -C ../flexpart rev-parse HEAD\n",
+     "          test -z \"$(git -C ../flexpart status --porcelain)\"\n"
+    ],
+    "after": [
+     "      - name: Fetch the pinned original of the active reference\n",
+     "        working-directory: flexpart-gpu\n",
+     "        run: python3 scripts/oracle_release_build.py fetch-release\n"
+    ]
+   },
+   {
+    "before": [
+     "          python3 scripts/oracle_ci_images.py all --checkout ../flexpart > target/ci-gate/oracle-ci-images.json\n"
+    ],
+    "after": [
+     "          python3 scripts/oracle_ci_images.py all > target/ci-gate/oracle-ci-images.log\n"
+    ]
+   },
+   {
+    "before": [
+     "      - name: Reproduce nonuniform-column shared-height research oracle\n"
+    ],
+    "after": [
+     "      # The gate reproduced the shared-height, interior-W, surface-flux and\n",
+     "      # transport-top originals byte for byte. software-wgpu.yml compares the GPU\n",
+     "      # with exactly those fixtures, so no original or GPU run is repeated here.\n",
+     "      - name: Audit the reproduced height, flux and transport-top originals\n"
+    ]
+   },
+   {
+    "before": [
+     "          python3 scripts/interpolation/run_shared_height_oracle.py \\\n",
+     "            --checkout ../flexpart --output-dir target/ci-gate/shared-height-oracle\n",
+     "      - name: Compare prepared GPU U/V against the freshly regenerated direct oracle\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n",
+     "          FLEXPART_GPU_SHARED_HEIGHT_ORACLE: target/ci-gate/shared-height-oracle/report.json\n",
+     "          FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          cargo test --test shared_height_gpu -- --test-threads=1 --nocapture > target/ci-gate/shared-height-gpu.log 2>&1\n",
+     "          python3 scripts/interpolation/check_shared_height_gpu.py target/ci-gate/shared-height-gpu/comparison.json --software\n",
+     "          python3 scripts/interpolation/test_check_shared_height_gpu.py\n",
+     "\n",
+     "      - name: Reproduce interior W four-control research oracle\n",
+     "        working-directory: flexpart-gpu\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          python3 scripts/interpolation/test_interior_w_oracle.py\n",
+     "          python3 scripts/interpolation/run_shared_height_oracle.py --interior-w \\\n",
+     "            --checkout ../flexpart --output-dir target/ci-gate/interior-w-first\n",
+     "          python3 scripts/interpolation/run_shared_height_oracle.py --interior-w \\\n",
+     "            --checkout ../flexpart --output-dir target/ci-gate/interior-w-second\n",
+     "          python3 scripts/interpolation/compare_interior_w_builds.py \\\n",
+     "            --first target/ci-gate/interior-w-first --second target/ci-gate/interior-w-second \\\n",
+     "            --output target/ci-gate/interior-w-reproducibility.json\n",
+     "\n",
+     "      - name: Compare prepared W against the fresh genuine four-control oracle (#188)\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n",
+     "          FLEXPART_GPU_INTERIOR_W_ORACLE: target/ci-gate/interior-w-first/report.json\n",
+     "          FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          cargo test --test shared_height_w_gpu -- --test-threads=1 --nocapture > target/ci-gate/interior-w-gpu.log 2>&1\n",
+     "          python3 scripts/interpolation/check_shared_height_w_gpu.py target/ci-gate/interior-w-gpu/comparison.json --software\n",
+     "          python3 scripts/interpolation/test_check_shared_height_w_gpu.py\n",
+     "\n",
+     "      - name: Compare complete-vector queries against the fresh genuine oracle (#190)\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n",
+     "          FLEXPART_GPU_INTERIOR_W_ORACLE: target/ci-gate/interior-w-first/report.json\n",
+     "          FLEXPART_GPU_CANDIDATE_REVISION: ${{ github.event.pull_request.head.sha || github.sha }}\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          cargo test --test shared_height_vector -- --nocapture --test-threads=1 > target/ci-gate/shared-height-vector.log 2>&1\n",
+     "          python3 scripts/interpolation/check_shared_height_vector.py target/ci-gate/shared-height-vector/report.json --software\n",
+     "          python3 scripts/interpolation/test_check_shared_height_vector.py\n",
+     "\n",
+     "      - name: Reproduce surface-flux temporal direct oracle (#120)\n",
+     "        working-directory: flexpart-gpu\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          python3 scripts/interpolation/test_surface_flux_temporal_oracle.py\n",
+     "          python3 scripts/interpolation/run_surface_flux_temporal_oracle.py \\\n",
+     "            --checkout ../flexpart --flex-extract ../flex_extract \\\n",
+     "            --output-dir target/ci-gate/surface-flux-temporal-oracle\n"
+    ],
+    "after": [
+     "          python3 scripts/interpolation/test_interior_w_oracle.py\n",
+     "          python3 scripts/interpolation/test_surface_flux_temporal_oracle.py\n",
+     "          python3 scripts/transport/regenerate_top_boundary_11_2.py --audit\n"
+    ]
+   },
+   {
+    "before": [
+     "      - name: Replay real production-driver samples through genuine #186 routines (#197)\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n",
+     "          FLEXPART_GPU_INTERIOR_W_ORACLE: target/ci-gate/interior-w-first/report.json\n"
+    ],
+    "after": [
+     "      - name: Replay real production-driver samples through genuine #186 routines (#197)\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n"
+    ]
+   },
+   {
+    "before": [
+     "          python3 scripts/transport/shared_advection_evidence.py replay --report target/ci-gate/shared-advection/validation-0-compaction-0/report.json --oracle-run target/ci-gate/interior-w-first --software\n",
+     "          python3 scripts/transport/shared_advection_evidence.py check --report target/ci-gate/shared-advection/validation-0-compaction-0/report.json --oracle-run target/ci-gate/interior-w-first --software\n",
+     "\n",
+     "      - name: Compare production transport-top action with fresh pinned advance (#198)\n",
+     "        working-directory: flexpart-gpu\n",
+     "        env:\n",
+     "          FLEXPART_GPU_VALIDATION: \"0\"\n",
+     "          FLEXPART_GPU_COMPACTION: \"0\"\n",
+     "          FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: \"11.1\"\n",
+     "        run: |\n",
+     "          set -euo pipefail\n",
+     "          python3 scripts/transport/run_top_boundary_oracle.py --checkout ../flexpart --output-dir target/ci-gate/top-production\n",
+     "          cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1 > target/ci-gate/transport-top.log 2>&1\n",
+     "          python3 scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --oracle-run target/ci-gate/top-production --software\n",
+     "          cargo run --quiet --example check_gpu_evidence -- target/ci-gate/transport-top/validation-0-compaction-0/fresh-comparison.json\n",
+     "          python3 scripts/transport/test_check_transport_top.py\n"
+    ],
+    "after": [
+     "          python3 scripts/transport/shared_advection_evidence.py replay --report target/ci-gate/shared-advection/validation-0-compaction-0/report.json --oracle-run target/oracle-gate/view --software\n",
+     "          python3 scripts/transport/shared_advection_evidence.py check --report target/ci-gate/shared-advection/validation-0-compaction-0/report.json --oracle-run target/oracle-gate/view --software\n"
+    ]
+   },
+   {
+    "before": [
+     "          python3 scripts/precipitation/temporal_oracle.py run target/ci-gate/precipitation-temporal/original-software --checkout ../flexpart --device-report target/ci-gate/precipitation-temporal/software_wgsl.json --output target/ci-gate/precipitation-temporal/matched-software.json\n"
+    ],
+    "after": [
+     "          python3 scripts/precipitation/matched_original.py target/ci-gate/precipitation-temporal/original-software --view target/oracle-gate/view --device-report target/ci-gate/precipitation-temporal/software_wgsl.json --output target/ci-gate/precipitation-temporal/matched-software.json\n"
+    ]
+   },
+   {
+    "before": [
+     "          python3 scripts/precipitation/temporal_oracle.py run target/ci-gate/precipitation-resident/original-software --checkout ../flexpart --device-report target/ci-gate/precipitation-resident/report-software_wgsl.json --output target/ci-gate/precipitation-resident/matched-software.json\n"
+    ],
+    "after": [
+     "          python3 scripts/precipitation/matched_original.py target/ci-gate/precipitation-resident/original-software --view target/oracle-gate/view --device-report target/ci-gate/precipitation-resident/report-software_wgsl.json --output target/ci-gate/precipitation-resident/matched-software.json\n"
+    ]
+   }
+  ]
+ }
+}

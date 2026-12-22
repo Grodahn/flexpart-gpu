@@ -6,11 +6,10 @@
 //! artifacts stay byte-identical. A consumer binds either the 11.1 artifacts or
 //! their 11.2 successors, never a mixture.
 //!
-//! The repository's active legacy validation reference remains 11.1 until #327
-//! activates the target (`docs/reference-environment.md`), so an unset
-//! selection replays 11.1. The target is selected explicitly with
-//! `FLEXPART_GPU_MET_A_REFERENCE=11.2`. Every other value, including an empty
-//! string, is rejected rather than defaulted.
+//! #327 made 11.2 the active reference (`docs/reference-environment.md`), so an
+//! unset selection binds the 11.2 artifacts. The historical release is replayed
+//! only with an explicit `FLEXPART_GPU_MET_A_REFERENCE=11.1`. Every other value,
+//! including an empty string, is rejected rather than defaulted.
 
 use thiserror::Error;
 
@@ -54,14 +53,14 @@ impl MetAReference {
 
     /// Resolve the selection from [`MET_A_REFERENCE_ENV`].
     ///
-    /// An unset variable selects the active legacy reference 11.1.
+    /// An unset variable selects the active reference 11.2.
     ///
     /// # Errors
     /// Returns [`MetAReferenceError::Unsupported`] for an invalid or
     /// non-Unicode value.
     pub fn from_env() -> Result<Self, MetAReferenceError> {
         match std::env::var(MET_A_REFERENCE_ENV) {
-            Err(std::env::VarError::NotPresent) => Ok(Self::Historical11_1),
+            Err(std::env::VarError::NotPresent) => Ok(Self::Target11_2),
             Ok(value) => Self::parse(&value),
             Err(std::env::VarError::NotUnicode(_)) => Err(MetAReferenceError::Unsupported {
                 value: "<non-unicode>".to_string(),

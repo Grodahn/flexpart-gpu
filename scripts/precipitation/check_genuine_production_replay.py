@@ -46,7 +46,7 @@ BACKENDS = ('vulkan', 'dx12', 'metal', 'gl', 'browser_webgpu')
 REPORT_NAMES = {'hardware': 'genuine-production-replay-hardware_gpu.json',
                 'software': 'genuine-production-replay-software_wgsl.json'}
 # #119 original fixtures per FLEXPART release; the explicit MET-C selection (#372,
-# FLEXPART_GPU_MET_C_REFERENCE) picks one, unset is 11.1.
+# FLEXPART_GPU_MET_C_REFERENCE) picks one, unset is 11.2.
 TEMPORAL_FIXTURES = {
     met_c_reference.HISTORICAL: ('fixtures/interpolation/precipitation-temporal-v1.json',
                                  '8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488'),
@@ -419,11 +419,33 @@ def check_residency(functions):
                 require(forbidden not in body, 'intermediate host completion in '+path+': '+forbidden)
 
 
+def matched_compiler(fixture, matched):
+    """Compiler a fresh original must report.
+
+    The frozen 11.2 fixture was linked with the #318 toolchain. A run in the
+    active environment (#327) is bound to that environment's committed build
+    receipt instead; #360 proved its fixture output byte-identical.
+    """
+    if 'environment' not in matched:
+        return fixture['compiler']
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    import oracle_routine_probe as probe
+    from oracle_reference import resolve_execution
+    selection = resolve_execution(root=ROOT)
+    receipt = probe.qualified_receipt(selection.environment)
+    require(matched['environment'] == selection.environment
+            and matched['flexpart_revision'] == selection.pinned_commit
+            and matched['build_receipt_sha256'] == digest(receipt), 'fresh original environment')
+    probe.require_compiler(matched['compiler'], json.loads(receipt.read_bytes()))
+    return matched['compiler']
+
+
 def check_matched_temporal(report, fixture, matched):
     """Require unchanged original execution with exactly matched input member bits."""
     import temporal_oracle as original
-    for key in ('schema', 'units', 'darain_oracle_sha256', 'flexpart_revision', 'flex_extract_revision', 'source_sha256', 'compiler'):
+    for key in ('schema', 'units', 'darain_oracle_sha256', 'flexpart_revision', 'flex_extract_revision', 'source_sha256'):
         require(matched[key] == fixture[key], 'fresh original identity '+key)
+    require(matched['compiler'] == matched_compiler(fixture, matched), 'fresh original identity compiler')
     require(matched['harness_sha256'].keys() == fixture['harness_sha256'].keys(), 'fresh harness set')
     for name, sha in matched['harness_sha256'].items():
         require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'fresh modified harness')

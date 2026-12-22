@@ -6,9 +6,9 @@
 //! receipts or those 11.2 successors, never a mixture.
 //!
 //! The selector is the existing `FLEXPART_270_REFERENCE` of the #270 replay, so
-//! one variable names one release for the whole M1 chain. Unset replays 11.1
-//! until #327 activates the target; every other value than `11.1` or `11.2`,
-//! including an empty string, is rejected.
+//! one variable names one release for the whole M1 chain. Unset binds
+//! 11.2, the active reference since #327; every other value than `11.1` or
+//! `11.2`, including an empty string, is rejected.
 //!
 //! Consumers name both fixture paths literally (the reference inventory binds
 //! consumers by path). This module chooses one and admits its run identity.
@@ -49,11 +49,11 @@ pub(crate) enum M1ReferenceError {
 }
 
 impl M1Reference {
-    /// Resolve a selection value; `None` (unset) replays the active 11.1 reference.
+    /// Resolve a selection value; `None` (unset) selects the active 11.2 reference.
     pub(crate) fn resolve(value: Option<&str>) -> Result<Self, M1ReferenceError> {
         match value {
-            None | Some("11.1") => Ok(Self::Historical11_1),
-            Some("11.2") => Ok(Self::Target11_2),
+            Some("11.1") => Ok(Self::Historical11_1),
+            None | Some("11.2") => Ok(Self::Target11_2),
             Some(other) => Err(M1ReferenceError::Unsupported(other.to_string())),
         }
     }
@@ -415,7 +415,7 @@ mod tests {
 
     #[test]
     fn test_m1_reference_unset_is_historical_and_invalid_fails_closed() {
-        assert_eq!(M1Reference::resolve(None), Ok(M1Reference::Historical11_1));
+        assert_eq!(M1Reference::resolve(None), Ok(M1Reference::Target11_2));
         for reference in BOTH {
             assert_eq!(
                 M1Reference::resolve(Some(reference.version())),

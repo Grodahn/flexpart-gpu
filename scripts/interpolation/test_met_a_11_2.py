@@ -60,7 +60,7 @@ class NegativeControls(unittest.TestCase):
             probe.verify_manifest(manifest, self.temporary)
 
     def test_met_a_wrong_version_is_rejected(self):
-        legacy = resolve_reference("active", root=ROOT)
+        legacy = resolve_reference("historical", version="11.1", root=ROOT)
         manifest = check.load(check.INTERP / "contract-v2/run_manifest.json")
         with self.assertRaises(ReferenceSelectionError):
             require_run_reference(legacy, manifest)
@@ -141,7 +141,7 @@ class NegativeControls(unittest.TestCase):
 
     def test_met_a_wrong_receipt_is_rejected(self):
         receipt = check.load(probe.QUALIFIED_RECEIPT)
-        receipt["identity"]["oracle_commit"] = resolve_reference("active", root=ROOT).pinned_commit
+        receipt["identity"]["oracle_commit"] = resolve_reference("historical", version="11.1", root=ROOT).pinned_commit
         path = self.temporary / "build.json"
         path.write_text(json.dumps(receipt), encoding="utf-8")
         with self.assertRaises(probe.ProbeError):

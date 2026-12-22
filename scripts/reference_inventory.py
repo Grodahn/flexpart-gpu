@@ -292,7 +292,7 @@ def _selections(root):
     registry = json.loads((root / "reference/flexpart-selection.json").read_text(encoding="utf-8"))
     for version in registry["historical_versions"]:
         by_version[version] = resolve_reference("historical", version=version, root=root)
-    legacy = frozenset(registry["historical_versions"]) | {active.version}
+    legacy = frozenset(registry["historical_versions"])
     return by_version, legacy
 
 

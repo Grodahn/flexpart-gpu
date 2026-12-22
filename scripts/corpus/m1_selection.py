@@ -7,7 +7,7 @@ the immutable 11.1 receipts or those 11.2 successors, never a mixture.
 
 The selector is the existing ``FLEXPART_270_REFERENCE`` of the #270 replay, so
 one variable names one release for the whole M1 chain in Rust and Python. Unset
-replays 11.1 until #327 activates the target; every other value than ``11.1`` or
+binds 11.2, the active reference since #327; every other value than ``11.1`` or
 ``11.2``, including an empty string, is rejected.
 
 Consumers name both fixture paths literally (the reference inventory binds
@@ -45,9 +45,9 @@ def require(condition, message):
 
 
 def selected(value=None):
-    """Return ``11.1`` or ``11.2``; unset selects the active legacy reference."""
+    """Return ``11.1`` or ``11.2``; unset selects the active reference 11.2."""
     if value is None:
-        value = os.environ.get(ENVIRONMENT, HISTORICAL)
+        value = os.environ.get(ENVIRONMENT, TARGET)
     require(value in RELEASES, f"unsupported {ENVIRONMENT} selection {value!r}; expected 11.1 or 11.2")
     return value
 

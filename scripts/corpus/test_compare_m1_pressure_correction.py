@@ -25,9 +25,13 @@ class TargetPressureCorrectionTest(unittest.TestCase):
         self.assertEqual(handoff["initializer"]["matched_full_level_pressure_words"], 137)
         self.assertEqual(sum(row["count"] for row in handoff["prepared_wind"].values()), 16512)
 
-    def test_unset_keeps_the_11_1_interface_and_invalid_fails_closed(self):
+    def test_unset_selects_11_2_and_11_1_keeps_its_interface(self):
         with mock.patch.dict(os.environ), mock.patch("sys.argv", ["compare", "--output", "unused"]):
             os.environ.pop(m1_selection.ENVIRONMENT, None)
+            with mock.patch.object(correction, "target_main", return_value=3) as target:
+                self.assertEqual(correction.main(), 3)
+                target.assert_called_once_with()
+            os.environ[m1_selection.ENVIRONMENT] = "11.1"
             with mock.patch.object(correction, "target_main") as target, mock.patch("sys.stderr"):
                 with self.assertRaises(SystemExit) as stopped:
                     correction.main()

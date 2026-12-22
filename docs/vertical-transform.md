@@ -122,12 +122,12 @@ Fortran paths with different roles.
 
 ### Normative pinned-routine oracle
 
-The normative #30 comparison executes the **compiled FLEXPART 11.1
+The normative #30 comparison executes the **compiled FLEXPART 11.2
 `verttransform_mod::verttransform_ecmwf_heights` routine from the pinned full
 model build**, not a locally rewritten or extracted copy of its equations.
 
 The technical gate first builds the complete pristine FLEXPART checkout at the
-commit pinned by `reference/flexpart-11.1.json`. The focused
+commit pinned by `reference/flexpart-11.2.json`. The focused
 `direct_oracle_driver.f90` is then compiled against the resulting
 `verttransform_mod.mod` / `windfields_mod.mod` interfaces and linked with the
 same FLEXPART object files produced by that build. Only `FLEXPART.o` is

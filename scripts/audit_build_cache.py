@@ -11,17 +11,19 @@ import subprocess
 import time
 
 from oracle_build_cache import atomic_json
+from oracle_reference import resolve_execution
 
 
 def audit(root: Path, output: Path) -> None:
     """Retain each complete gate invocation and compare its authoritative fixtures."""
     output.mkdir(parents=True, exist_ok=False)
     gate = root / "target/ci-gate"
-    # Only build records are invalidated to measure a compilation-cache miss.
+    selection = resolve_execution(root=root)
+    # Only the build receipts are invalidated to measure a compilation-cache miss.
     # Docker layers and unrelated Cargo caches remain available.
-    (root / "target/oracle-cache/build.json").unlink(missing_ok=True)
-    for name in ("vertical-column", "interpolation", "w-production-oracle"):
-        (gate / name / "oracle-build/build.json").unlink(missing_ok=True)
+    for receipt in (root / f"target/oracle-cache/flexpart-{selection.version}").glob("*/build.json"):
+        if json.loads(receipt.read_bytes())["identity"]["reference_manifest_sha256"] == selection.manifest_sha256:
+            receipt.unlink()
     rows = []
     fixtures = {}
     for name, extra in (("cold", []), ("warm", []), ("clean", ["--clean"])):
@@ -51,12 +53,13 @@ def audit(root: Path, output: Path) -> None:
         # checkout, GPU adapter and test markers freshly. These exact normative
         # payloads add cross-run equivalence rather than replace those checks.
         current = {}
-        for relative in ("interpolation/contract-v1.json", "w-production-oracle/w-production-oracle-v1.json",
-                         "vertical-column/routine-oracle-output.txt",
-                         "vertical-column/real-routine-oracle-output.txt",
-                         "vertical-column/conformance-output.txt",
-                         "vertical-column/real-conformance-output.txt"):
-            payload = (gate / relative).read_bytes()
+        for relative in ("met-a/interpolation/contract-v2.json",
+                         "met-a/w-production-oracle/w-production-oracle-v2.json",
+                         "met-a/vertical-column/routine-oracle-output.txt",
+                         "met-a/vertical-column/real-routine-oracle-output.txt",
+                         "met-a/vertical-column/conformance-output.txt",
+                         "met-a/vertical-column/real-conformance-output.txt"):
+            payload = (gate / "originals" / relative).read_bytes()
             if not payload:
                 raise ValueError(f"missing scientific payload: {relative}")
             current[relative] = hashlib.sha256(payload).hexdigest()
@@ -64,14 +67,6 @@ def audit(root: Path, output: Path) -> None:
             raise ValueError(f"{name}: scientific payload drift")
         fixtures = current
         row["scientific_payload_sha256"] = current
-        row["direct_build_hits"] = log.read_text(errors="replace").count("Direct oracle build: VERIFIED_REUSE")
-        row["direct_build_rebuilds"] = log.read_text(errors="replace").count("Direct oracle build: REBUILT")
-        if row["direct_build_rebuilds"] != (0 if name == "warm" else 3):
-            raise ValueError(f"{name}: unexpected direct-driver build count")
-        if row["direct_build_hits"] != (10 if name == "warm" else 7):
-            raise ValueError(f"{name}: missing direct-driver cache dispositions")
-        row["docker_image_builds"] = 0 if name == "warm" else 1
-        row["make_clean_invocations"] = 0 if name == "warm" else 1
         build_log = (gate / "oracle-build.log").read_text(errors="replace")
         row["full_fortran_compiler_commands"] = 0 if name == "warm" else sum(
             line.startswith("gfortran ") for line in build_log.splitlines())

@@ -93,7 +93,7 @@ fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
-/// The explicitly selected MET-C release (#372); unset replays 11.1.
+/// The explicitly selected MET-C release (#372); unset selects 11.2.
 fn met_c_reference() -> MetCReference {
     MetCReference::from_env().expect("FLEXPART_GPU_MET_C_REFERENCE must be 11.1 or 11.2")
 }

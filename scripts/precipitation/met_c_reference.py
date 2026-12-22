@@ -1,9 +1,8 @@
 """Explicit FLEXPART reference selection for the MET-C precipitation consumers (#372).
 
 Python counterpart of ``src/reference/met_c.rs``. ``FLEXPART_GPU_MET_C_REFERENCE``
-unset or ``11.1`` replays the immutable 11.1 artifacts; ``11.2`` selects the
-#334 successors. Any other value fails closed. The repository's active
-selection stays 11.1 until #327.
+unset or ``11.2`` binds the #334 successors, the active reference since #327;
+``11.1`` replays the immutable 11.1 artifacts. Any other value fails closed.
 
 The #202 member-mapping decision is the same for both releases: #334 confirmed
 it unchanged for 11.2. A 11.2 consumer binds it only through
@@ -43,10 +42,10 @@ def require(condition, message):
 
 
 def selected(environ=None):
-    """Return the explicitly selected release; unset selects the active 11.1."""
+    """Return the explicitly selected release; unset selects the active 11.2."""
     value = (os.environ if environ is None else environ).get(ENV)
     if value is None:
-        return HISTORICAL
+        return TARGET
     require(value in MANIFESTS, f"unsupported {ENV}={value!r}; expected 11.1 or 11.2")
     return value
 

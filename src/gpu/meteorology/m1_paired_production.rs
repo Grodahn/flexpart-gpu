@@ -1,7 +1,7 @@
 //! Observe an uninterrupted frozen M1 run through the production forward driver.
 //!
-//! `FLEXPART_270_REFERENCE` selects case `M1-ERA5-DET-277` with its 11.1 receipts (unset)
-//! or the #320 successor `M1-ERA5-DET-320` with the 11.2 receipts.
+//! `FLEXPART_270_REFERENCE` selects case `M1-ERA5-DET-277` with its 11.1 receipts (`11.1`)
+//! or the #320 successor `M1-ERA5-DET-320` with the 11.2 receipts (unset or `11.2`).
 
 use super::*;
 use crate::{

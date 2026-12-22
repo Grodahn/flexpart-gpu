@@ -1,6 +1,7 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "active_version": "11.2",
+  "active_environment": "resolute-eccodes-2.34.1",
   "target_version": "11.2",
-  "active_version": "11.1",
   "historical_versions": ["11.1"]
 }

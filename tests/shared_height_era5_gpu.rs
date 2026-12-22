@@ -51,11 +51,11 @@ const REFERENCE_11_2: OracleReference = OracleReference {
     ),
 };
 
-/// Explicit reference selection; the historical 11.1 replay stays the default.
+/// Reference selection; unset binds 11.2 and the 11.1 replay is explicit.
 fn oracle_reference() -> &'static OracleReference {
     match std::env::var("FLEXPART_272_REFERENCE").as_deref() {
-        Err(std::env::VarError::NotPresent) | Ok("11.1") => &REFERENCE_11_1,
-        Ok("11.2") => &REFERENCE_11_2,
+        Ok("11.1") => &REFERENCE_11_1,
+        Err(std::env::VarError::NotPresent) | Ok("11.2") => &REFERENCE_11_2,
         other => panic!("unsupported FLEXPART_272_REFERENCE {other:?}; use 11.1 or 11.2"),
     }
 }

@@ -2,7 +2,7 @@
 
 Small reproducible cases that exercise the productive WGSL candidate path
 (`ForwardTimeLoopDriver` with WGSL advection, fused Hanna/Langevin turbulence,
-PBL diagnostics and deposition) and the pinned unmodified FLEXPART 11.1 oracle.
+PBL diagnostics and deposition) and the pinned unmodified FLEXPART 11.2 oracle.
 
 Start from `fixtures/corpus/corpus.json` (versioned index) and
 `docs/corpus-matrix.md` (requirement-to-case mapping). Run locally with
@@ -48,7 +48,10 @@ a green corpus smoke test must never override that audit.
 
 ## Provenance
 
-`scripts/run-corpus.sh all` writes raw candidate and oracle outputs under
+The default original run is `scripts/run-corpus.sh oracle CASE_ID` on FLEXPART 11.2;
+the default pair is `python scripts/agent_validation.py --check comparison`.
+`scripts/run-corpus.sh all --reference historical --version 11.1` replays the
+11.1 corpus. It writes raw candidate and oracle outputs under
 `target/corpus/`, machine-readable comparisons under
 `target/corpus/comparison_report.json`, and provenance under
 `target/corpus/run_manifest.json` (input/output hashes, oracle commit,

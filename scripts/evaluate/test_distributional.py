@@ -838,6 +838,7 @@ class EvaluatorIntegrationTest(unittest.TestCase):
             seed = ti.write_seed(root / "seed_000.json", "ADV-ANA-001", 0, ti.adv_positions(4),
                                  [1.0] * 4)
             base = [sys.executable, str(HERE / "evaluate_case.py"), "--case", "corpus-seeds",
+                    "--oracle-manifest", str(ti.HISTORICAL_ORACLE_MANIFEST),
                     "--case-def", str(case_path), "--candidate-seeds", str(seed)]
             ok = subprocess.run(base + ["--output", str(root / "ok.json")],
                                 capture_output=True, text=True)

@@ -33,7 +33,7 @@
       }
     ],
     "tracked_scope_files": 1362,
-    "tracked_scope_sha256": "9b0413133638a9506c7bc71c91033953b204f6b53d8b1c48c2bc211d53827aee",
+    "tracked_scope_sha256": "65d7cebc5f3f6f312b1b80c9d0665bf661e3cd43367a97e4fd79ff28191d3bca",
     "amendments": [
       {
         "issue": 322,
@@ -99,6 +99,11 @@
         "issue": 413,
         "base_commit": "a847f68224120da59ef0b12b9d54d1a2f02213c0",
         "change": "Added infrastructure entry ORACLE-CORPUS-ENVIRONMENT-413 for the modern runner admission and compact original-only evidence; declared the #413 replay and checks as historical reference consumers and refreshed the scope receipt for exactly the two new proof files."
+      },
+      {
+        "issue": 327,
+        "base_commit": "2ce61ccab28ca2cc1cdae024661fe4219c7116e7",
+        "change": "Default-reference cutover to FLEXPART 11.2: moved the gate, cache-audit, workflow and gate-report consumers to their registered 11.2 successors and declared the new gate and check scripts. No family, fixture or scientific verdict changed."
       }
     ]
   },
@@ -3457,15 +3462,7 @@
       "consumers": [
         {
           "path": ".github/workflows/software-wgpu.yml",
-          "role": "active"
-        },
-        {
-          "path": "scripts/audit_build_cache.py",
-          "role": "active"
-        },
-        {
-          "path": "scripts/ci-gate.sh",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/m1_reference_11_2.py",
@@ -3587,7 +3584,7 @@
         "direct_oracle_driver",
         "oracle_column.f90"
       ],
-      "successor_note": "11.2 successor MET-INTERP-071-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327."
+      "successor_note": "11.2 successor MET-INTERP-071-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts were the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-INTERP-071-V2",
@@ -3639,6 +3636,18 @@
         "#318 qualified 11.2 build receipt (ORACLE-11-2-EXECUTION-RECEIPT) and shared oracle build cache; scripts/oracle_routine_probe.py view"
       ],
       "consumers": [
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/audit_build_cache.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "role": "active"
+        },
         {
           "path": "scripts/interpolation/check_met_a_11_2.py",
           "role": "active"
@@ -3839,6 +3848,24 @@
       ],
       "adopted_consumers": [
         {
+          "path": ".github/workflows/software-wgpu.yml",
+          "binding": "path",
+          "effective_path": ".github/workflows/software-wgpu.yml",
+          "issue": 327
+        },
+        {
+          "path": "scripts/audit_build_cache.py",
+          "binding": "path",
+          "effective_path": "scripts/audit_build_cache.py",
+          "issue": 327
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate.sh",
+          "issue": 327
+        },
+        {
           "path": "src/gpu/accumulation.rs",
           "binding": "revision_constant",
           "effective_path": "src/gpu/accumulation.rs",
@@ -3985,8 +4012,8 @@
         "MET-INTERP-071"
       ],
       "blockers": [],
-      "successor_note": "11.2 successor MET-ACC-075-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327.",
-      "no_active_consumer_reason": "All active consumers adopted MET-ACC-075-V2 in #365 behind the explicit FLEXPART_GPU_MET_A_REFERENCE selection; contract-v1.json remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
+      "successor_note": "11.2 successor MET-ACC-075-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts were the unset-selection default until the #327 cutover.",
+      "no_active_consumer_reason": "All active consumers adopted MET-ACC-075-V2 in #365 behind the explicit FLEXPART_GPU_MET_A_REFERENCE selection; contract-v1.json remains the byte-identical historical 11.1 replay and was the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-ACC-075-V2",
@@ -4110,18 +4137,6 @@
       ],
       "consumers": [
         {
-          "path": ".github/workflows/software-wgpu.yml",
-          "role": "active"
-        },
-        {
-          "path": "scripts/audit_build_cache.py",
-          "role": "active"
-        },
-        {
-          "path": "scripts/ci-gate.sh",
-          "role": "active"
-        },
-        {
           "path": "src/gpu/vertical/provenance.rs",
           "role": "historical"
         },
@@ -4157,7 +4172,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-WPROD-080-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327."
+      "successor_note": "11.2 successor MET-WPROD-080-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts were the unset-selection default until the #327 cutover.",
+      "no_active_consumer_reason": "#327 moved the CI gate, the cache audit and the software workflow to MET-WPROD-080-V2; the 11.1 output stays readable through the explicit historical selection."
     },
     {
       "id": "MET-WPROD-080-V2",
@@ -4195,12 +4211,32 @@
       ],
       "consumers": [
         {
+          "path": ".github/workflows/software-wgpu.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/audit_build_cache.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "role": "active"
+        },
+        {
+          "path": "scripts/gate_oracle.py",
+          "role": "active"
+        },
+        {
           "path": "scripts/interpolation/check_met_a_11_2.py",
           "role": "active"
         },
         {
           "path": "scripts/probe_environment_impact.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/test_gate_oracle.py",
+          "role": "active"
         },
         {
           "path": "src/gpu/vertical/provenance.rs",
@@ -4276,6 +4312,24 @@
         }
       ],
       "adopted_consumers": [
+        {
+          "path": ".github/workflows/software-wgpu.yml",
+          "binding": "path",
+          "effective_path": ".github/workflows/software-wgpu.yml",
+          "issue": 327
+        },
+        {
+          "path": "scripts/audit_build_cache.py",
+          "binding": "path",
+          "effective_path": "scripts/audit_build_cache.py",
+          "issue": 327
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate.sh",
+          "issue": 327
+        },
         {
           "path": "src/gpu/vertical/provenance.rs",
           "binding": "path",
@@ -4358,8 +4412,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-ERA5-OMEGA-257-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts stay the unset-selection default until #327.",
-      "no_active_consumer_reason": "All active consumers adopted MET-ERA5-OMEGA-257-V2 in #365 behind the explicit FLEXPART_GPU_MET_A_REFERENCE selection; the v1 artifacts remain the byte-identical historical 11.1 replay and the unset-selection default until #327."
+      "successor_note": "11.2 successor MET-ERA5-OMEGA-257-V2 (#332); its consumers adopt it behind the explicit FLEXPART_GPU_MET_A_REFERENCE=11.2 selection in #365. The historical 11.1 artifacts were the unset-selection default until the #327 cutover.",
+      "no_active_consumer_reason": "All active consumers adopted MET-ERA5-OMEGA-257-V2 in #365 behind the explicit FLEXPART_GPU_MET_A_REFERENCE selection; the v1 artifacts remain the byte-identical historical 11.1 replay and was the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-ERA5-OMEGA-257-V2",
@@ -4708,7 +4762,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-SHH-118-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
+      "successor_note": "11.2 successor MET-SHH-118-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures were the unset-selection default until the #327 cutover; the 11.1-only producers stay active here."
     },
     {
       "id": "MET-SHH-118-V2",
@@ -4993,7 +5047,7 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371, and the #188/#190 device-evidence auditors in #377. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here."
+      "successor_note": "11.2 successor MET-INTW-186-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371, and the #188/#190 device-evidence auditors in #377. The historical 11.1 fixtures were the unset-selection default until the #327 cutover; the 11.1-only producers stay active here."
     },
     {
       "id": "MET-INTW-186-V2",
@@ -5208,8 +5262,8 @@
       ],
       "depends_on": [],
       "blockers": [],
-      "successor_note": "11.2 successor MET-SFLUX-120-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures stay the unset-selection default until #327; the 11.1-only producers stay active here.",
-      "no_active_consumer_reason": "All active consumers adopted MET-SFLUX-120-V2 in #371 behind the explicit FLEXPART_GPU_MET_B_REFERENCE selection; surface-flux-temporal-v1 remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
+      "successor_note": "11.2 successor MET-SFLUX-120-V2 (#333); its consumers adopt it behind the explicit FLEXPART_GPU_MET_B_REFERENCE=11.2 selection (transport-top: FLEXPART_GPU_TRANSPORT_TOP_REFERENCE) in #371. The historical 11.1 fixtures were the unset-selection default until the #327 cutover; the 11.1-only producers stay active here.",
+      "no_active_consumer_reason": "All active consumers adopted MET-SFLUX-120-V2 in #371 behind the explicit FLEXPART_GPU_MET_B_REFERENCE selection; surface-flux-temporal-v1 remains the byte-identical historical 11.1 replay and was the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-SFLUX-120-V2",
@@ -5394,7 +5448,7 @@
       "depends_on": [],
       "blockers": [],
       "successor_note": "11.2 successor MET-PRECIP-MAP-202-V2 (#334): semantics confirmed unchanged; its consumers adopt it behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection in #372.",
-      "no_active_consumer_reason": "All active consumers adopted MET-PRECIP-MAP-202-V2 in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; under it the unchanged v1 decision binds only through the #334 confirmation. precipitation-member-mapping-evidence-v1.json remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
+      "no_active_consumer_reason": "All active consumers adopted MET-PRECIP-MAP-202-V2 in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; under it the unchanged v1 decision binds only through the #334 confirmation. precipitation-member-mapping-evidence-v1.json remains the byte-identical historical 11.1 replay and was the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-PRECIP-MAP-202-V2",
@@ -5671,7 +5725,7 @@
       ],
       "blockers": [],
       "successor_note": "11.2 successor MET-PRECIP-TIME-119-V2 (#334); its consumers adopt it behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection in #372.",
-      "no_active_consumer_reason": "All active consumers adopted MET-PRECIP-TIME-119-V2 in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; precipitation-temporal-v1.json remains the byte-identical historical 11.1 replay and the unset-selection default until #327."
+      "no_active_consumer_reason": "All active consumers adopted MET-PRECIP-TIME-119-V2 in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; precipitation-temporal-v1.json remains the byte-identical historical 11.1 replay and was the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-PRECIP-TIME-119-V2",
@@ -5855,7 +5909,7 @@
         "#357 admission of any other GRIB2 CP class under 11.2 (#346 decided REJECT for fe712-grib2-eccodes-2.24.2 in MET-CP-211-V2)"
       ],
       "successor_note": "11.2 successor MET-CP-211-V2 (#334); the v1 decision stays valid for 11.1-bound evidence only; its consumers adopt it behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection in #372.",
-      "no_active_consumer_reason": "tests/grib2_cp_units.rs adopted MET-CP-211-V2 and the #346 REJECT in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; grib2-cp-units-v1.json remains the immutable 11.1 decision and the unset-selection default until #327."
+      "no_active_consumer_reason": "tests/grib2_cp_units.rs adopted MET-CP-211-V2 and the #346 REJECT in #372 behind the explicit FLEXPART_GPU_MET_C_REFERENCE=11.2 selection; grib2-cp-units-v1.json remains the immutable 11.1 decision and was the unset-selection default until the #327 cutover."
     },
     {
       "id": "MET-CP-211-V2",
@@ -6594,6 +6648,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/gate_oracle.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/interpolation/freeze_met_a_11_2.py",
           "role": "active"
         },
@@ -7001,10 +7059,6 @@
         },
         {
           "path": "scripts/transport/check_settling_stop_contract.py",
-          "role": "historical"
-        },
-        {
-          "path": ".github/workflows/transport-top-oracle.yml",
           "role": "historical"
         }
       ],
@@ -7514,6 +7568,14 @@
           "role": "active"
         },
         {
+          "path": "scripts/test_check_corpus_stochastic_11_2.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_ci_gate_report.py",
+          "role": "historical"
+        },
+        {
           "path": "src/bin/corpus-run.rs",
           "role": "active"
         },
@@ -7531,10 +7593,6 @@
         },
         {
           "path": "src/validation/case/test_support.rs",
-          "role": "active"
-        },
-        {
-          "path": "scripts/test_check_corpus_stochastic_11_2.py",
           "role": "active"
         }
       ],
@@ -7691,6 +7749,10 @@
       ],
       "consumers": [
         {
+          "path": ".github/workflows/modern-oracle.yml",
+          "role": "historical"
+        },
+        {
           "path": "scripts/agent_tests.py",
           "role": "historical"
         },
@@ -7703,12 +7765,20 @@
           "role": "active"
         },
         {
+          "path": "scripts/check_corpus_environment_413.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/check_environment_impact.py",
           "role": "historical"
         },
         {
           "path": "scripts/ci-gate-report.py",
-          "role": "active"
+          "role": "historical"
+        },
+        {
+          "path": "scripts/ci-gate.sh",
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/compare_oracle_repeatability.py",
@@ -7767,6 +7837,14 @@
           "role": "historical"
         },
         {
+          "path": "scripts/gate_oracle.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/modern_oracle_ci.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/oracle_environment.py",
           "role": "historical"
         },
@@ -7795,8 +7873,8 @@
           "role": "historical"
         },
         {
-          "path": "scripts/test_ci_gate_report.py",
-          "role": "active"
+          "path": "scripts/test_gate_oracle.py",
+          "role": "historical"
         },
         {
           "path": "scripts/test_oracle_environment.py",
@@ -7804,6 +7882,10 @@
         },
         {
           "path": "scripts/test_oracle_run_manifest.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/test_run_corpus_shell.sh",
           "role": "historical"
         },
         {
@@ -7845,18 +7927,6 @@
         {
           "path": "tests/config_contract/release_spec.rs",
           "role": "active"
-        },
-        {
-          "path": ".github/workflows/modern-oracle.yml",
-          "role": "historical"
-        },
-        {
-          "path": "scripts/modern_oracle_ci.py",
-          "role": "historical"
-        },
-        {
-          "path": "scripts/check_corpus_environment_413.py",
-          "role": "historical"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics.",
@@ -7920,8 +7990,16 @@
           "role": "active"
         },
         {
+          "path": "scripts/check_corpus_environment_413.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/check_environment_impact.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/ci-gate-report.py",
+          "role": "active"
         },
         {
           "path": "scripts/corpus/input_equivalence.py",
@@ -7970,10 +8048,6 @@
         {
           "path": "tests/meteorology_contract.rs",
           "role": "active"
-        },
-        {
-          "path": "scripts/check_corpus_environment_413.py",
-          "role": "historical"
         }
       ],
       "comparison_policy": "Analytical advection expectation plus corpus thresholds.json diagnostics; no oracle-vs-candidate parity gate is versioned (thresholds.json oracle_parity_note).",
@@ -8143,6 +8217,12 @@
           "issue": 379
         },
         {
+          "path": "scripts/ci-gate-report.py",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate-report.py",
+          "issue": 327
+        },
+        {
           "path": "scripts/corpus/input_equivalence.py",
           "binding": "path",
           "effective_path": "scripts/corpus/input_equivalence.py",
@@ -8177,6 +8257,12 @@
           "binding": "path",
           "effective_path": "scripts/test_check_corpus_reference_11_2.py",
           "issue": 376
+        },
+        {
+          "path": "scripts/test_ci_gate_report.py",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate-report.py",
+          "issue": 327
         },
         {
           "path": "scripts/test_oracle_run_manifest.py",
@@ -8249,7 +8335,7 @@
         },
         {
           "path": "scripts/ci-gate-report.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/compare_corpus.py",
@@ -8444,20 +8530,24 @@
       ],
       "consumers": [
         {
-          "path": "src/validation/case/test_support.rs",
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/ci-gate-report.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/test_run_corpus_shell.sh",
+          "role": "historical"
         },
         {
           "path": "src/validation/case/stochastic.rs",
           "role": "active"
         },
         {
-          "path": "scripts/check_environment_impact.py",
-          "role": "historical"
-        },
-        {
-          "path": "scripts/test_run_corpus_shell.sh",
-          "role": "historical"
+          "path": "src/validation/case/test_support.rs",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original reference integrity and exact logical repeatability. Historical paired thresholds unchanged.",
@@ -8606,6 +8696,12 @@
           "issue": 385
         },
         {
+          "path": "scripts/ci-gate-report.py",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate-report.py",
+          "issue": 327
+        },
+        {
           "path": "scripts/corpus/compare_oracle_repeatability.py",
           "binding": "path",
           "effective_path": "scripts/check_corpus_stochastic_11_2.py",
@@ -8684,7 +8780,7 @@
       "consumers": [
         {
           "path": "scripts/ci-gate-report.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/test_audit_corpus_inputs.py",
@@ -8700,7 +8796,7 @@
         },
         {
           "path": "scripts/test_ci_gate_report.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "src/bin/corpus-run.rs",
@@ -8785,6 +8881,14 @@
       ],
       "consumers": [
         {
+          "path": "scripts/ci-gate-report.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/test_ci_gate_report.py",
+          "role": "active"
+        },
+        {
           "path": "src/validation/case/test_support.rs",
           "role": "active"
         }
@@ -8842,10 +8946,22 @@
       ],
       "adopted_consumers": [
         {
+          "path": "scripts/ci-gate-report.py",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate-report.py",
+          "issue": 327
+        },
+        {
           "path": "scripts/run-corpus.sh",
           "binding": "path",
           "effective_path": "scripts/run-corpus.sh",
           "issue": 385
+        },
+        {
+          "path": "scripts/test_ci_gate_report.py",
+          "binding": "path",
+          "effective_path": "scripts/test_ci_gate_report.py",
+          "issue": 327
         },
         {
           "path": "src/validation/case/test_support.rs",
@@ -8892,8 +9008,20 @@
           "role": "active"
         },
         {
+          "path": "scripts/check_corpus_stochastic_11_2.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/check_environment_impact.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/check_reference_cutover_327.py",
+          "role": "historical"
+        },
+        {
           "path": "scripts/ci-gate-report.py",
-          "role": "active"
+          "role": "historical"
         },
         {
           "path": "scripts/corpus/input_equivalence.py",
@@ -8924,6 +9052,10 @@
           "role": "active"
         },
         {
+          "path": "scripts/test_check_environment_impact.py",
+          "role": "historical"
+        },
+        {
           "path": "src/bin/corpus-run.rs",
           "role": "active"
         },
@@ -8938,18 +9070,6 @@
         {
           "path": "tests/integration/corpus.rs",
           "role": "active"
-        },
-        {
-          "path": "scripts/check_corpus_stochastic_11_2.py",
-          "role": "historical"
-        },
-        {
-          "path": "scripts/check_environment_impact.py",
-          "role": "historical"
-        },
-        {
-          "path": "scripts/test_check_environment_impact.py",
-          "role": "historical"
         }
       ],
       "comparison_policy": "fixtures/corpus/thresholds.json and evaluation contracts; oracle comparisons diagnostic only.",
@@ -9009,6 +9129,10 @@
         "#318 shared pristine build and #323 qualified seedable instrument; FLEXPART_DATA_ROOT native outputs and meteorology"
       ],
       "consumers": [
+        {
+          "path": "scripts/ci-gate-report.py",
+          "role": "active"
+        },
         {
           "path": "src/validation/case/test_support.rs",
           "role": "active"
@@ -9085,6 +9209,12 @@
         "WET-008-FP112"
       ],
       "adopted_consumers": [
+        {
+          "path": "scripts/ci-gate-report.py",
+          "binding": "path",
+          "effective_path": "scripts/ci-gate-report.py",
+          "issue": 327
+        },
         {
           "path": "scripts/run-corpus.sh",
           "binding": "path",

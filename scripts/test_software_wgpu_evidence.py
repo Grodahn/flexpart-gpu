@@ -76,17 +76,19 @@ class AggregateTests(unittest.TestCase):
         baseline = json.loads(evidence.CONTRACT.read_text())['independent_workflow_sha256'][path]
         text = (evidence.ROOT / path).read_text()
         evidence.audit_independent_workflow(path, text, baseline)
-        for changed in (text.replace(evidence.TRANSPORT_TOP_HISTORICAL_TECHNICAL_STEP, ''),
-                        text.replace('FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.1"', 'FLEXPART_GPU_TRANSPORT_TOP_REFERENCE: "11.2"'),
-                        text.replace(evidence.RELEASE_ALLOCATION_TECHNICAL_STEP, ''),
-                        text.replace('name: Technical validation gate', 'name: changed old gate'),
-                        text.replace(evidence.ORACLE_CI_LOAD_STEP, ''),
-                        text.replace('packages: read', 'packages: write')):
+        # #327 replaced the fresh 11.1 transport-top step by the 11.2 gate originals.
+        for before, after in (('python3 scripts/check_reference_cutover_327.py\n', 'true\n'),
+                              ('scripts/oracle_ci_images.py all', 'scripts/oracle_ci_images.py all --reference historical'),
+                              (evidence.RELEASE_ALLOCATION_TECHNICAL_STEP, ''),
+                              ('name: Technical validation gate', 'name: changed old gate'),
+                              ('packages: read', 'packages: write')):
+            changed = text.replace(before, after)
+            self.assertNotEqual(text, changed, before)
             with self.assertRaises(ValueError):
                 evidence.audit_independent_workflow(path, changed, baseline)
 
     def test_original_cache_namespace_is_required(self):
-        baseline = json.loads(evidence.CONTRACT.read_text())
+        baseline = REAL_CONTRACT()
         text = (evidence.ROOT / '.github/workflows/software-wgpu.yml').read_text()
         with patch.object(evidence, 'contract', return_value=baseline):
             evidence.monolithic_view(text, strict=True)

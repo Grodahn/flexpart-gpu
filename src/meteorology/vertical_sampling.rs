@@ -1058,7 +1058,7 @@ mod tests {
             .collect()
     }
 
-    /// Explicit #365 MET-A reference selection (unset replays 11.1).
+    /// Explicit #365 MET-A reference selection (unset selects 11.2).
     fn selected_reference() -> crate::reference::met_a::MetAReference {
         crate::reference::met_a::MetAReference::from_env()
             .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2")

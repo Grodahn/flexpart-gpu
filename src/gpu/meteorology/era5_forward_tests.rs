@@ -49,7 +49,7 @@ const PROBE_REFERENCE_11_2: ProbeReference = ProbeReference {
     ),
 };
 
-/// Explicit `FLEXPART_270_REFERENCE` selection; the historical 11.1 replay is the default.
+/// `FLEXPART_270_REFERENCE` selection; unset binds 11.2 and the 11.1 replay is explicit.
 fn probe_reference() -> &'static ProbeReference {
     M1Reference::from_env()
         .unwrap_or_else(|error| panic!("{error}"))

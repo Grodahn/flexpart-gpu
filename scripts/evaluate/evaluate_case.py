@@ -81,7 +81,7 @@ import report as report_lib
 import run_provenance as provenance
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_ORACLE_MANIFEST = REPO_ROOT / "reference" / "flexpart-11.1.json"
+DEFAULT_ORACLE_MANIFEST = REPO_ROOT / "reference" / "flexpart-11.2.json"
 DEFAULT_THRESHOLDS = REPO_ROOT / "evaluation" / "thresholds" / "scientific-thresholds-v1.json"
 
 
@@ -96,7 +96,7 @@ def load_oracle_manifest(path):
         if key not in manifest:
             raise ValueError(f"oracle manifest lacks {key}: {path}")
     manifest.setdefault("name", "FLEXPART")
-    manifest.setdefault("version", "11.1")
+    manifest.setdefault("version", "11.2")
     return manifest
 
 
@@ -285,7 +285,7 @@ def build_provenance(args, oracle_manifest, embedded_revisions=None,
                      "below is the normative requirement, not an attribution")
     oracle = {
         "name": oracle_manifest.get("name", "FLEXPART"),
-        "version": oracle_manifest.get("version", "11.1"),
+        "version": oracle_manifest["version"],
         "pinned_commit": oracle_manifest["pinned_commit"],
         "attribution": attribution,
         "checkout_verified": checkout_verified,
@@ -468,7 +468,7 @@ def _build_provenance_v1(args, oracle_manifest, manifest,
         notes.append("Oracle output is not tied to a hash-verified pinned run")
     oracle = {
         "name": oracle_manifest.get("name", "FLEXPART"),
-        "version": oracle_manifest.get("version", "11.1"),
+        "version": oracle_manifest["version"],
         "pinned_commit": oracle_manifest["pinned_commit"],
         "attribution": attribution,
         "checkout_verified": checkout_verified,

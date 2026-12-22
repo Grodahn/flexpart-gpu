@@ -228,7 +228,7 @@ fn test_precipitation_mapping_rejections_are_enumerated() {
 
 #[test]
 fn test_precipitation_mapping_audited_fixture_cases_exist() {
-    // #365: the explicitly selected MET-A reference; unset replays 11.1.
+    // #365: the explicitly selected MET-A reference; unset selects 11.2.
     let reference = flexpart_gpu::reference::met_a::MetAReference::from_env()
         .expect("FLEXPART_GPU_MET_A_REFERENCE must be 11.1 or 11.2");
     let accumulation = read_canonical(reference.select(

@@ -632,7 +632,7 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
     let kernel = HorizontalInterpolationKernel::new(&ctx).expect("horizontal pipeline");
 
     // Authoritative oracle identity: pinned revision plus per-case output digests
-    // of the explicitly selected #365 reference (unset replays 11.1).
+    // of the explicitly selected #365 reference (unset selects 11.2).
     let reference = selected_reference();
     let contract: Value = serde_json::from_str(reference.select(
         include_str!("../fixtures/interpolation/contract-v1.json"),

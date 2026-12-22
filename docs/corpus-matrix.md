@@ -1,8 +1,9 @@
 # Test corpus matrix (Issue #6, point 2)
 
-Normative oracle: unmodified FLEXPART 11.1 at
-`c70586c2b7f5258850705325881c61f557ea9bd8`
-(`reference/flexpart-11.1.json`, `docs/reference-environment.md`).
+Default oracle: unmodified FLEXPART 11.2, through the `-FP112` successors of these
+cases ([selection](reference-environment.md#reference-selection)). The case list
+and its original evidence below are historical FLEXPART 11.1
+(`c70586c2b7f5258850705325881c61f557ea9bd8`, `reference/flexpart-11.1.json`).
 Only this fork is modified. Existing Docker, comparison and ETEX workflows
 are reused; no second reference path is introduced.
 

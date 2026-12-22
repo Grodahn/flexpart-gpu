@@ -1,7 +1,7 @@
 //! Reference environment and ETEX independence tests (RISK-03.3G-01).
 //!
 //! These tests run without GPU, Fortran, or network access. They pin the
-//! normative FLEXPART 11.1 oracle revision, prove that the bundled ETEX-1
+//! active FLEXPART 11.2 oracle revision, prove that the bundled ETEX-1
 //! source term and measurements are independent published data (never derived
 //! from `flexpart-gpu` outputs), and enforce the fail-closed rule that a
 //! candidate-derived reference must not back a real-dataset claim.
@@ -11,8 +11,8 @@ use std::path::PathBuf;
 use flexpart_gpu::reference::ReferenceManifest;
 use flexpart_gpu::validation::{EtexValidationError, EtexValidationFixture, EtexValidationHarness};
 
-/// Full pinned oracle commit (FLEXPART v11.1).
-const PINNED_COMMIT: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+/// Full pinned oracle commit (FLEXPART v11.2).
+const PINNED_COMMIT: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
 fn repo_file(relative: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(relative)
@@ -24,11 +24,11 @@ fn read_repo_file(relative: &str) -> String {
 }
 
 #[test]
-fn test_bundled_manifest_pins_flexpart_11_1_oracle() {
+fn test_bundled_manifest_pins_flexpart_11_2_oracle() {
     let manifest = ReferenceManifest::bundled().expect("bundled manifest loads");
     assert_eq!(manifest.name, "FLEXPART");
-    assert_eq!(manifest.version, "11.1");
-    assert_eq!(manifest.pinned_tag, "v11.1");
+    assert_eq!(manifest.version, "11.2");
+    assert_eq!(manifest.pinned_tag, "v11.2");
     assert_eq!(manifest.pinned_commit, PINNED_COMMIT);
     assert!(manifest
         .upstream_repository

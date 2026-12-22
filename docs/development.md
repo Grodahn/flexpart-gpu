@@ -207,32 +207,16 @@ FLEXPART_BENCH_MAX_PARTICLES=1000000 \
 
 ## Fortran Comparison
 
-The Fortran oracle environment lives in this repository
-(`docker/Dockerfile.fortran`, `docker/docker-compose.fortran.yml`); only the
-pinned upstream sources are a sibling checkout (`../flexpart`, see
-[reference-environment.md](reference-environment.md)).
+The original runs in the locked toolchain image of the active reference, FLEXPART
+11.2 ([reference environment](reference-environment.md#reference-selection)). The
+script fetches the pinned source, prepares or reuses the verified build, runs both
+models and compares them:
 
 ```bash
-# 1) Verify the oracle pin, build the image, compile FLEXPART
-cargo run --bin reference-check -- verify --checkout ../flexpart
-scripts/compare-fortran.sh compose setup
-
-# 2) Run Fortran (from flexpart-gpu/)
-docker compose -f docker/docker-compose.fortran.yml run --rm flexpart-fortran bash -lc \
-  'cd /workspace/comparison/validate_run && /workspace/flexpart/src/FLEXPART'
-
-# 3) Run GPU (from flexpart-gpu/)
-OUTPUT_PATH=target/validation/gpu_concentration.json \
-  PARTICLES=1000000 SYNC_READBACK=1 \
-  cargo run --release --bin fortran-validation
-
-# 4) Compare (from flexpart-gpu/)
-docker compose -f docker/docker-compose.fortran.yml run --rm flexpart-fortran python3 \
-  /workspace/flexpart-gpu/scripts/compare_concentrations.py \
-  --fortran-output /workspace/comparison/validate_run/output \
-  --gpu-output /workspace/flexpart-gpu/target/validation/gpu_concentration.json \
-  --verbose
+scripts/compare-fortran.sh compose validate
 ```
+
+`ORACLE_REFERENCE=historical` replays FLEXPART 11.1 from `../flexpart`.
 
 See [benchmarks.md](benchmarks.md) for detailed methodology and reports.
 
@@ -242,7 +226,7 @@ See [quickstart.md](quickstart.md) for the step-by-step guide. Short version:
 
 ```bash
 scripts/run-etex.sh status    # check prerequisites
-scripts/run-etex.sh all       # paired FLEXPART 11.1 and WGSL runs
+scripts/run-etex.sh all       # paired FLEXPART 11.2 and WGSL runs
 scripts/run-etex.sh all-with-fortran  # alias for all
 ```
 

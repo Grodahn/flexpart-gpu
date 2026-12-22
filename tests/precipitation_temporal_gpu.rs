@@ -26,7 +26,7 @@ use flexpart_gpu::meteorology::{FieldId, Snapshot};
 use flexpart_gpu::reference::met_c::MetCReference;
 use serde_json::json;
 
-/// #119 original replay on FLEXPART 11.1 (unset or `11.1` selection).
+/// #119 original replay on FLEXPART 11.1 (explicit `11.1` selection).
 const ORIGINAL_V1: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v1.json");
 /// #334 original replay on FLEXPART 11.2 (`FLEXPART_GPU_MET_C_REFERENCE=11.2`, #372).
 const ORIGINAL_V2: &str = include_str!("../fixtures/interpolation/precipitation-temporal-v2.json");

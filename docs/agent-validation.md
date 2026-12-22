@@ -16,16 +16,10 @@ The successful default output is one JSON line. `state` describes execution
 (`PASS`, `FAIL`, `BLOCKED`, or `ERROR`); it is not a scientific parity verdict.
 `scientific_verdict` is copied from the existing corpus comparison report and
 remains `DIAGNOSTIC_NO_PARITY_VERDICT`. The JSON names the candidate revision,
-the pinned FLEXPART 11.1 commit, build-cache disposition, elapsed time, complete
+the pinned FLEXPART 11.2 commit, build-cache disposition, elapsed time, complete
 stage logs, and evidence directories.
 
-Compare with the FLEXPART 11.2 migration target by selecting it explicitly:
-
-```bash
-python scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference target
-```
-
-`--reference target` maps the case to its registered deterministic successor
+The default reference is FLEXPART 11.2. The comparison maps the case to its registered deterministic successor
 (`ADV-ANA-001-FP112`) and never builds or runs FLEXPART. It
 
 1. copies the original retained in Git after verifying its #53 receipt and all
@@ -42,12 +36,12 @@ python scripts/agent_validation.py --check comparison --case ADV-ANA-001 --refer
 
 All artifacts stay in the run directory. `ELIGIBLE` means that both sides are
 bound and their inputs are equivalent; it is not parity. The comparison remains
-diagnostic until #59 defines acceptance gates. The default
-`--reference historical` keeps the 11.1 replay. The target mode rejects
-`--check oracle`, `--clean`, stochastic successors and cases without a retained
-deterministic original.
+diagnostic until #59 defines acceptance gates. It rejects `--clean`, stochastic
+successors and cases without a retained deterministic original.
+`--reference historical` replays the paired FLEXPART 11.1 comparison.
 
-Use an oracle-only check when candidate execution is irrelevant:
+Use an oracle-only check when candidate execution is irrelevant. It builds and
+runs the 11.2 original in the active environment:
 
 ```bash
 python scripts/agent_validation.py --check oracle --case ADV-ANA-001
@@ -156,8 +150,12 @@ disk.
 
 ## Cache identity and invalidation
 
-`scripts/run-corpus.sh oracle` now prepares the oracle once before executing
-one or several cases. It reuses the retained image and executable only when all
+This section describes the historical 11.1 cache. The 11.2 build has its own
+receipt-bound cache
+([reference environment](reference-environment.md#flexpart-112-qualification-and-handoff-318)).
+
+`scripts/run-corpus.sh oracle --reference historical --version 11.1` prepares the
+oracle once before executing one or several cases. It reuses the retained image and executable only when all
 of these identities match:
 
 - pinned oracle Git commit;

@@ -31,7 +31,8 @@ class RunnerTests(unittest.TestCase):
     def test_every_domain_profile_has_explicit_commands(self):
         expected = {
             "meteorology-resident": (["resident"], ["resident", "resident-corners"]),
-            "transport-advection": (["advection"], ["advection", "paired-target", "paired"]),
+            "transport-advection": (["advection"], ["advection", "paired-target"]),
+            "transport-advection-historical": (["paired"], ["paired"]),
             "simulation": (["preflight", "order"], ["preflight", "forward", "forward-validation", "backward"]),
             "validation-provenance": (["wrapper"], ["wrapper", "input-audit", "manifest", "provenance", "case", "case-facade"]),
         }
@@ -68,8 +69,8 @@ class RunnerTests(unittest.TestCase):
             "provenance": "PYTHON scripts/provenance/test_run_provenance.py",
             "case": "cargo test --lib validation::case:: -- --nocapture --test-threads=1",
             "case-facade": "cargo test --test validation_case_contract -- --nocapture --test-threads=1",
-            "paired-target": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference target --output-dir {run}/paired-target",
-            "paired": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --output-dir {run}/paired",
+            "paired-target": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --output-dir {run}/paired-target",
+            "paired": "PYTHON scripts/agent_validation.py --check comparison --case ADV-ANA-001 --reference historical --output-dir {run}/paired",
         }
         for domain, profiles in runner.selections().items():
             for level, stages in profiles.items():
@@ -414,8 +415,9 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(emitted["terminal_bytes"], len(output.getvalue().encode()))
 
     def test_paired_delegation_and_malformed_evidence(self):
-        stage = runner.selections()["transport-advection"]["domain"][1]
+        stage = runner.selections()["transport-advection-historical"]["domain"][0]
         self.assertEqual(stage.command[1:6], ("scripts/agent_validation.py", "--check", "comparison", "--case", "ADV-ANA-001"))
+        self.assertEqual(stage.command[6:8], ("--reference", "historical"))
         self.assertIn(self.execute(kind="paired")["state"], ("ERROR", "BLOCKED"))
         path = self.run / "paired/summary.json"
         path.parent.mkdir()

@@ -3,6 +3,13 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 as default reference (#327)
+
+FLEXPART 11.2 in `resolute-eccodes-2.34.1` replaces 11.1 as the default of
+selectors, runners, fixture consumers and CI. No production calculation,
+tolerance or fixture changes, and no result becomes a parity claim. See
+[the cutover record](reference-cutover-327/README.md).
+
 ## FLEXPART 11.2 placement precision (#375)
 
 The #204 decision is renewed for FLEXPART 11.2: split-cell X/Y and binary32

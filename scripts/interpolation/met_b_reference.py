@@ -6,10 +6,10 @@ time oracles on FLEXPART 11.2 as new versioned fixtures; the 11.1 fixtures
 stay byte-identical. A consumer binds either the 11.1 fixture or its 11.2
 successor, never a mixture.
 
-The repository's active legacy validation reference remains 11.1 until #327
-activates the target (docs/reference-environment.md), so an unset selection
-replays 11.1. ``FLEXPART_GPU_MET_B_REFERENCE=11.2`` selects the target. Every
-other value, including an empty string, is rejected rather than defaulted.
+#327 made 11.2 the active reference (docs/reference-environment.md), so an unset
+selection binds the 11.2 fixtures. The historical release is replayed only with
+an explicit ``FLEXPART_GPU_MET_B_REFERENCE=11.1``. Every other value, including
+an empty string, is rejected rather than defaulted.
 
 Consumers name both fixture paths literally (the inventory binds consumers by
 path); this module only chooses one and fails closed on a report whose
@@ -35,11 +35,11 @@ def require(condition, message):
 
 
 def selected(value=None):
-    """Return ``11.1`` or ``11.2``; unset selects the active legacy reference."""
+    """Return ``11.1`` or ``11.2``; unset selects the active reference 11.2."""
     if value is None:
         value = os.environ.get(ENVIRONMENT)
         if value is None:
-            return HISTORICAL
+            return TARGET
     require(value in MANIFESTS, f"unsupported {ENVIRONMENT} selection {value!r}; expected 11.1 or 11.2")
     return value
 

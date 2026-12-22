@@ -16,6 +16,8 @@ import subprocess
 import sys
 import tempfile
 
+import ci_contract_cutover
+
 ROOT = Path(__file__).resolve().parents[1]
 CONTRACT = ROOT / 'docs/software-wgpu-before.json'
 SCHEMA = 'flexpart-gpu.software-wgpu-domain.v1'
@@ -157,6 +159,11 @@ def contract():
     for domain in settling['owners']:
         result['artifacts'][domain].extend(['target/ci-gate/settling-gpu-11-2.json',
                                             'target/ci-gate/settling-gpu-11-2.log'])
+    # The frozen inline assertions name 11.1; #327 replaced exactly the listed lines.
+    changed = ci_contract_cutover.successor_steps('.github/workflows/software-wgpu.yml', result['steps'])
+    for step in result['steps']:
+        if step['name'] in changed:
+            step['sha256'] = hashlib.sha256(coverage.normalized(step['block']).encode()).hexdigest()
     return result
 
 
@@ -510,6 +517,7 @@ ORACLE_CI_LOAD_STEP = """      - name: Load digest-pinned Oracle toolchains
 
 def audit_independent_workflow(path, text, expected):
     """Allow bounded additions while preserving every frozen pre-existing byte."""
+    text = ci_contract_cutover.predecessor(path, text)
     if path == '.github/workflows/validation-gate.yml':
         permissions = '    timeout-minutes: 60\n' + ORACLE_CI_PERMISSIONS + '    env:'
         test = '          python3 scripts/test_oracle_build_cache.py\n          python3 scripts/test_oracle_ci_images.py\n'

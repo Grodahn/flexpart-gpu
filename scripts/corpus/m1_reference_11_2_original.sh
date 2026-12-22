@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Original-only FLEXPART 11.2 M1 reference regeneration (#320).
 #
-# Runs inside the #318 locked Fortran image extended only by GDB. Mounts:
+# Runs inside a locked Fortran image extended only by GDB: the #318 image, or the
+# image of the environment named by ORACLE_ENVIRONMENT (#415). Mounts:
 #   /repo    this repository (read-only)
-#   /cache   the verified #318 cache entry: build.json and artifacts/ (read-only)
+#   /cache   the verified cache entry of that image: build.json and artifacts/ (read-only)
 #   /source  the pristine v11.2 checkout (read-only)
 #   /data    FLEXPART_DATA_ROOT (read-only)
 #   /run     the new run directory staged by m1_reference_11_2.py (writable)
@@ -13,6 +14,7 @@ set -euo pipefail
 shopt -s extglob
 
 stage=${1:?stage required: probes, reader, trajectory or fields}
+environment=${ORACLE_ENVIRONMENT:-}
 root=/repo
 run=/run
 original="$run/original"
@@ -80,10 +82,13 @@ stage_probes() {
     mkdir "$original"
     verify_checkout > "$original/checkout-before.txt"
     verify_build "$pin" > "$original/cache-key.txt"
+    local packages=(libeccodes0 libnetcdff7 gdb python3-eccodes python3-numpy)
+    # ecCodes is no package in this image; its identity is measured below.
+    [[ -z "$environment" ]] || packages=(libnetcdff7 gdb python3-numpy)
     {
         gfortran --version | sed -n 1p
         gdb --version | sed -n 1p
-        dpkg-query -W libeccodes0 libnetcdff7 gdb python3-eccodes python3-numpy
+        dpkg-query -W "${packages[@]}"
     } > "$original/toolchain.txt"
     git -C /source ls-tree -r HEAD src options > "$original/source-blobs.txt"
 
@@ -136,6 +141,11 @@ PY
         sha256sum FLEXPART > "$original/observation-executable.sha256"
     )
     (cd "$build" && sha256sum FLEXPART > "$original/pristine-executable.sha256")
+    if [[ -n "$environment" ]]; then
+        python3 "$root/scripts/oracle_eccodes_identity.py" --environment "$environment" \
+            --output "$original/eccodes-identity.json" \
+            "$build/FLEXPART" "$observation/FLEXPART" "$original"/probes/*/*-oracle
+    fi
     verify_checkout > "$original/checkout-after-probes.txt"
 }
 

@@ -33,7 +33,7 @@
       }
     ],
     "tracked_scope_files": 1362,
-    "tracked_scope_sha256": "9199a89e77317fc62b8cbacb83244b4359a27df53a4bce138b054dadee261077",
+    "tracked_scope_sha256": "9b0413133638a9506c7bc71c91033953b204f6b53d8b1c48c2bc211d53827aee",
     "amendments": [
       {
         "issue": 322,
@@ -97,7 +97,7 @@
       },
       {
         "issue": 413,
-        "base_commit": "ae6292681fc3fb407fd4a78392e7c7b0473447f7",
+        "base_commit": "a847f68224120da59ef0b12b9d54d1a2f02213c0",
         "change": "Added infrastructure entry ORACLE-CORPUS-ENVIRONMENT-413 for the modern runner admission and compact original-only evidence; declared the #413 replay and checks as historical reference consumers and refreshed the scope receipt for exactly the two new proof files."
       }
     ]
@@ -5467,6 +5467,10 @@
         {
           "path": "scripts/probe_environment_impact.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/modern_recipe_receipt.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact raw-output identity with v1; decoded rows equal; decision vocabulary unchanged.",
@@ -5730,6 +5734,10 @@
         {
           "path": "tests/precipitation_temporal_gpu.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/modern_recipe_receipt.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Recorded per-quantity tolerances unchanged from v1; adapter-dependent failure #306 stays separate.",
@@ -5906,6 +5914,10 @@
         {
           "path": "scripts/precipitation/grib2_matrix_357.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/modern_recipe_receipt.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact unit decision derived from the decoded rows; #71 policy only for row equality; no tolerance change.",

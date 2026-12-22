@@ -115,6 +115,7 @@ fn two_step_variance(context: &GpuContext, hanna: HannaParams, wind_u_grid_per_s
 
 #[test]
 fn test_horizontal_langevin_matches_discrete_theory_across_regimes() {
+    let _software = crate::gpu_lock::lock_software_device();
     let Some(context) = gpu_context() else {
         return;
     };

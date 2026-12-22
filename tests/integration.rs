@@ -2,6 +2,8 @@
 mod corpus;
 #[path = "integration/deposition_decay.rs"]
 mod deposition_decay;
+#[path = "integration/gpu_lock.rs"]
+mod gpu_lock;
 #[path = "integration/horizontal_dispersion.rs"]
 mod horizontal_dispersion;
 #[path = "integration/mass_conservation.rs"]

@@ -83,6 +83,7 @@ fn gpu_context_or_skip(test: &str) -> Option<GpuContext> {
 
 #[test]
 fn corpus_analytic_advection_matches_expectation() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let Some(context) = gpu_context_or_skip("analytic-advection") else {
         return;
     };
@@ -283,6 +284,7 @@ fn neutral_driver(
 
 #[test]
 fn corpus_production_neutral_smoke_conserves_mass_and_confines_pbl() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let key = [0xDECA_FBAD, 0x1234_5678];
     let (mut driver, met) = match neutral_driver(key) {
         Ok(pair) => pair,
@@ -331,6 +333,7 @@ fn corpus_production_neutral_smoke_conserves_mass_and_confines_pbl() {
 
 #[test]
 fn corpus_repeatability_is_bit_identical() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let key = [0xDECA_FBAD, 0x1234_5678];
     let run_once = || -> Vec<(f64, f64, f32, f32)> {
         let (mut driver, met) = neutral_driver(key).expect("driver init");
@@ -362,6 +365,7 @@ fn corpus_repeatability_is_bit_identical() {
 
 #[test]
 fn corpus_deposition_kernels_match_analytic() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     // Isolated CPU analytic check (no GPU needed): mirrors the versioned D-06
     // budgets reused by DRY-007/WET-008.
     let href = flexpart_gpu::constants::HREF;
@@ -443,6 +447,7 @@ fn corpus_blocked_cases_stay_blocked() {
 
 #[test]
 fn corpus_production_driver_supports_dry_and_wet_forcing_shapes() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     // The corpus DRY-007/WET-008 driver runs only need uniform forcing lanes,
     // which the production driver already skips correctly when zero.
     let dry_only = ForwardStepForcing {

@@ -326,6 +326,49 @@ environment needs the profile id above, and an `execution_receipt` with
 #356 is deferred. It can later add `jammy-eccodes-2.34.1` with its own manifest
 and image lock through the same selector.
 
+### Execution on GitHub Actions (#414)
+
+[`modern-oracle.yml`](../.github/workflows/modern-oracle.yml) pulls both locked
+images with the workflow token (`contents: read`, `packages: read`). It builds the
+pristine 11.2 pin, executes the original `ADV-ANA-001` and runs the #207 `darain`
+route. It runs on pull requests that touch the modern environment and on manual
+dispatch. It is separate from the existing gates and changes no default.
+[`modern_oracle_ci.py`](../scripts/modern_oracle_ci.py) compares without a
+tolerance and fails on any difference:
+
+| Part | Compared with |
+| --- | --- |
+| Toolchain identity of both images | `environment.json` of #358 and #359 |
+| 87 objects and modules, executable, linked libraries, clean source | #358 `build.json` |
+| Generated weather, options, 12 native output files | #358 `run_manifest.json`, #360 `probes.json` |
+| Receipts of the run | the unchanged #358 `verify` |
+| `darain` calls, prepared files, `calc_etadot` executable | #207 oracle, #359 `run.json` |
+
+Not compared, but recorded in `comparison.json`:
+
+- The two NetCDF files, which contain their creation time.
+- The trace hash of `RRINT 1`, which never calls `darain`. flex_extract fills its
+  temporary `rr_grib_dummy.grb` from the first input in directory order
+  (`UioFiles.py`, unsorted `os.walk`), so the hash depends on the file system.
+  The prepared `RRINT 1` files are compared and equal.
+
+`darain_member_oracle.py` as a command accepts only the Jammy trace, because the
+trace records library versions. As in #359, `flex_extract_probe.py precipitation`
+calls its functions instead.
+
+A dispatch with a negative control falsifies the Fortran digest in the runner's
+checkout and must end red: `unknown-digest` fails in the pull, `foreign-image`
+(the Jammy image) in the identity check.
+
+```bash
+gh workflow run modern-oracle.yml -R Grodahn/flexpart-gpu
+gh workflow run modern-oracle.yml -R Grodahn/flexpart-gpu -f negative_control=unknown-digest
+```
+
+The recorded runs are linked in
+[PR 417](https://github.com/Grodahn/flexpart-gpu/pull/417). This is original
+execution evidence, not candidate parity.
+
 ### Impact on the 11.2 references (#360)
 
 No admitted 11.2 reference changes under this environment and no fixture needs

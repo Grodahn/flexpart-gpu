@@ -523,6 +523,42 @@ def require_seedable_case(project, case, selection):
         raise ValueError("seedable 11.2 instrument case is not qualified")
 
 
+ENVIRONMENT_ADMISSION = "docs/corpus-stochastic-environment-admission-11.2-v1.json"
+
+
+def require_instrument_environment(project, selection, metadata=None, build=None, instrument=None):
+    """Bind the selected instrument to its pristine parent and explicit environment admission."""
+    _, patch = seedable.contract(project, selection)
+    if build is not None and build["identity"]["reference_manifest_sha256"] != selection.manifest_sha256:
+        raise ValueError("seedable pristine build belongs to another environment")
+    if instrument is not None:
+        identity = instrument["identity"]
+        if (identity["pristine_build_sha256"] != digest(metadata)
+                or identity["pristine_executable_sha256"] != build["oracle_executable_sha256"]
+                or identity["docker_image_id"] != build["identity"]["docker_image_id"]
+                or identity["contract_sha256"] != digest(project / seedable.CONTRACT)
+                or identity["patch_sha256"] != digest(patch)):
+            raise ValueError("seedable instrument belongs to another parent build or contract")
+    if selection.environment is None:
+        return
+    admission = json.loads((project / ENVIRONMENT_ADMISSION).read_bytes())
+    expected = {
+        "schema": "flexpart-gpu.oracle-seedable-environment-admission.v1",
+        "environment": selection.environment,
+        "environment_manifest_sha256": selection.manifest_sha256,
+        "contract_sha256": digest(project / seedable.CONTRACT),
+        "patch_sha256": digest(patch),
+        "qualification_issue": 360,
+    }
+    if build is not None:
+        expected.update(pristine_build_sha256=digest(metadata),
+                        pristine_executable_sha256=build["oracle_executable_sha256"])
+    if instrument is not None:
+        expected["instrument_executable_sha256"] = instrument["oracle_executable_sha256"]
+    if any(admission.get(key) != value for key, value in expected.items()):
+        raise ValueError("seedable instrument is not qualified for this environment or build")
+
+
 def require_successor_case(project, case, fixture_case, selection):
     """Bind the versioned case to the existing, unchanged physical inputs."""
     if case == fixture_case:
@@ -536,10 +572,18 @@ def require_successor_case(project, case, fixture_case, selection):
         raise ValueError("unregistered or ambiguous reference successor")
     predecessor = json.loads((project / f"fixtures/corpus/cases/{fixture_case}.json").read_bytes())
     successor = json.loads((project / expected["manifest"]).read_bytes())
-    profile = json.loads(selection.manifest_path.read_bytes())["execution_profile"]
+    manifest = selection.manifest_path
+    if selection.environment:
+        base = resolve_reference("target", root=project)
+        declared = json.loads(manifest.read_bytes())["base_manifest"]
+        if declared != {"path": base.manifest_path.relative_to(project).as_posix(),
+                        "sha256": base.manifest_sha256}:
+            raise ValueError("successor environment has a foreign base manifest")
+        manifest = base.manifest_path
+    profile = json.loads(manifest.read_bytes())["execution_profile"]
     predecessor["case_id"] = case
     predecessor["execution_profile"] = {"id": profile["id"], "version": profile["version"],
-                                         "manifest_path": selection.manifest_path.relative_to(project).as_posix()}
+                                         "manifest_path": manifest.relative_to(project).as_posix()}
     if predecessor["stochastic"]["oracle_seed"] is not None:
         require_seedable_case(project, fixture_case, selection)
         predecessor["stochastic"]["oracle_seed"]["strategy"] = {
@@ -570,7 +614,8 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
                   project / f"fixtures/corpus/cases/{fixture.name}.json",
                   project / "reference/species-physics/flexpart-11.2-sources-v2.json"]
     if selection.environment:
-        paths += [lock_path(project, selection.environment),
+        paths += [resolve_reference("target", root=project).manifest_path,
+                  lock_path(project, selection.environment),
                   project / "scripts/oracle_environment.py"]
     return {
         **{f"{case}/repository/{p.relative_to(project).as_posix()}": digest(p) for p in paths},
@@ -585,8 +630,8 @@ def qualified_inputs(project, case, fixture, rundir, meteo, meteo_inputs, select
 def qualified_corpus(args):
     project = Path(__file__).resolve().parents[1]
     selection = resolve_reference("target", environment=args.environment, root=project)
-    if selection.environment and args.seedable_mode:
-        raise ValueError("the seedable instrument is not qualified for this environment")
+    if args.seedable_mode:
+        require_instrument_environment(project, selection)
     checkout = release.selected_checkout(project, selection, args.oracle_checkout)
     pin = json.loads(selection.manifest_path.read_bytes())
     profile = pin["execution_profile"]
@@ -634,7 +679,9 @@ def qualified_corpus(args):
     build_dir = metadata.parent
     instrument = None
     if mode:
+        require_instrument_environment(project, selection, metadata, build)
         build_dir, instrument = seedable.build_instrument(project, selection, checkout, metadata, build)
+        require_instrument_environment(project, selection, metadata, build, instrument)
     rundir, evidence = args.run_directory.resolve(), args.evidence.resolve()
     if any((evidence / "raw").iterdir()) or any((rundir / "output").iterdir()) or any(
             name.exists() for name in (evidence / "run_manifest.json", evidence / "fortran.log")):
@@ -655,6 +702,8 @@ def qualified_corpus(args):
         inputs[f"{case}/instrument/build.json"] = digest(build_dir / "build.json")
         inputs[f"{case}/instrument/contract.json"] = digest(project / seedable.CONTRACT)
         inputs[f"{case}/instrument/patch"] = instrument["identity"]["patch_sha256"]
+        if selection.environment:
+            inputs[f"{case}/instrument/environment_admission.json"] = digest(project / ENVIRONMENT_ADMISSION)
         if fixture_case != "WIND-UNI-002":
             inputs[f"{case}/instrument/admission.json"] = digest(
                 project / "docs/corpus-stochastic-admissions-11.2-v1.json")
@@ -679,6 +728,7 @@ exec /oracle-build/FLEXPART
         if not release.valid_release(metadata.parent, identity):
             raise ValueError("pristine build changed")
         seedable.validate_instrument(build_dir, instrument["identity"], build)
+        require_instrument_environment(project, selection, metadata, build, instrument)
         rejection = {"requested": args.seed, "exit_code": result.returncode,
                      "fortran_log_sha256": digest(evidence / "fortran.log"),
                      "runtime": runtime, "inputs_sha256": inputs,
@@ -716,6 +766,7 @@ exec /oracle-build/FLEXPART
     kind = provenance.ORACLE_PRISTINE
     if instrument:
         seedable.validate_instrument(build_dir, instrument["identity"], build)
+        require_instrument_environment(project, selection, metadata, build, instrument)
         kind = provenance.ORACLE_SEEDABLE
         strategy = {"id": "flexpart-11.2-validation-seed-offset", "version": 1,
                     "contract_sha256": inputs[f"{case}/instrument/contract.json"],
@@ -729,7 +780,7 @@ exec /oracle-build/FLEXPART
     case_identity = provenance.case_manifest_identity(str(project / case_path))
     case_identity["manifest_path"] = case_path
     base = f"target/corpus/oracle-releases/{selection.version}" + (
-        "-seedable" if instrument else f"-{selection.environment}" if selection.environment else "")
+        "-seedable" if instrument else "") + (f"-{selection.environment}" if selection.environment else "")
     executable = (instrument or build)["oracle_executable_sha256"]
     cpu_runtime = status["docker_image_id"]
     oracle_profile = runtime["execution_profile"]

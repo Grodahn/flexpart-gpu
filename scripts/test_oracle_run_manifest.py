@@ -1,6 +1,8 @@
 """Fail-closed checks for the oracle run provenance writer."""
 
 import json
+import dataclasses
+from unittest.mock import patch
 import os
 import subprocess
 import sys
@@ -20,6 +22,8 @@ from write_oracle_run_manifest import (
     meteorology_input_provenance,
     validate_runtime_profile,
     require_successor_case,
+    require_instrument_environment,
+    ENVIRONMENT_ADMISSION,
     resolve_reference,
 )
 
@@ -29,6 +33,64 @@ class OracleRunManifestTest(unittest.TestCase):
         project = Path(__file__).resolve().parents[1]
         selection = resolve_reference("target", root=project)
         require_successor_case(project, "ADV-ANA-001-FP112", "ADV-ANA-001", selection)
+
+    def test_modern_environment_inherits_all_registered_case_bindings(self):
+        project = Path(__file__).resolve().parents[1]
+        modern = resolve_reference("target", root=project, environment="resolute-eccodes-2.34.1")
+        cases = json.loads((project / "fixtures/corpus/corpus.json").read_bytes())["reference_successors"]
+        self.assertEqual(len(cases), 8)
+        for entry in cases:
+            with self.subTest(case=entry["id"]):
+                require_successor_case(project, entry["id"], entry["predecessor"], modern)
+
+    def test_modern_successor_rejects_foreign_base_and_changed_physics(self):
+        project = Path(__file__).resolve().parents[1]
+        modern = resolve_reference("target", root=project, environment="resolute-eccodes-2.34.1")
+        read_bytes = Path.read_bytes
+        for path, key, value, message in (
+                (modern.manifest_path, "base_manifest", {"path": "reference/flexpart-11.1.json", "sha256": "0" * 64}, "foreign base"),
+                (project / "fixtures/corpus/cases/ADV-ANA-001-FP112.json", "physics_switches", {}, "physical input changed")):
+            document = json.loads(read_bytes(path))
+            document[key] = value
+            def changed_read(current):
+                return json.dumps(document).encode() if current == path else read_bytes(current)
+            with patch.object(Path, "read_bytes", changed_read), self.assertRaisesRegex(ValueError, message):
+                require_successor_case(project, "ADV-ANA-001-FP112", "ADV-ANA-001", modern)
+
+    def test_seed_instrument_environment_admission_rejects_cross_profile_builds(self):
+        project = Path(__file__).resolve().parents[1]
+        jammy = resolve_reference("target", root=project)
+        modern = resolve_reference("target", root=project, environment="resolute-eccodes-2.34.1")
+        matrix = json.loads((project / "docs/environment-impact-360/matrix.json").read_bytes())
+        paths = {name: project / matrix["receipts"][name]["path"] for name in ("build-318", "build-358")}
+        old, new = (json.loads(paths[key].read_bytes()) for key in ("build-318", "build-358"))
+        instrument_old = json.loads((project / "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/report.json").read_bytes())["instrument_build"]
+        admission = json.loads((project / ENVIRONMENT_ADMISSION).read_bytes())
+        instrument_new = {"identity": {**instrument_old["identity"],
+                          "pristine_build_sha256": admission["pristine_build_sha256"],
+                          "pristine_executable_sha256": admission["pristine_executable_sha256"],
+                          "docker_image_id": new["identity"]["docker_image_id"]},
+                          "oracle_executable_sha256": admission["instrument_executable_sha256"]}
+        require_instrument_environment(project, modern, paths["build-358"], new, instrument_new)
+        require_instrument_environment(project, jammy, paths["build-318"], old, instrument_old)
+        for selection, path, build, instrument in (
+                (modern, paths["build-358"], new, instrument_old),
+                (jammy, paths["build-318"], old, instrument_new),
+                (modern, paths["build-318"], old, instrument_old),
+                (jammy, paths["build-358"], new, instrument_new)):
+            with self.subTest(environment=selection.environment), self.assertRaises(ValueError):
+                require_instrument_environment(project, selection, path, build, instrument)
+        with self.assertRaisesRegex(ValueError, "not qualified"):
+            require_instrument_environment(project, dataclasses.replace(modern, environment="unlisted"))
+        changed = {**instrument_new, "oracle_executable_sha256": "0" * 64}
+        with self.assertRaisesRegex(ValueError, "not qualified"):
+            require_instrument_environment(project, modern, paths["build-358"], new, changed)
+        from oracle_seedable_release import release, contract
+        _, patch_path = contract(project, modern)
+        sha256 = release.sha256
+        with patch.object(release, "sha256", side_effect=lambda path: "0" * 64 if path == patch_path else sha256(path)):
+            with self.assertRaisesRegex(ValueError, "contract or patch"):
+                require_instrument_environment(project, modern)
 
     def test_reference_successor_rejects_wrong_predecessor_and_revision(self):
         project = Path(__file__).resolve().parents[1]

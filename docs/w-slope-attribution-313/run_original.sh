@@ -5,7 +5,7 @@ set -euo pipefail
 shopt -s extglob
 test -z "$(ls -A /out)"
 export OMP_NUM_THREADS=1 OMP_THREAD_LIMIT=1
-gfortran -O0 -fopenmp -mcmodel=large -I/build -J/out /repo/scripts/etex/w_slope_313/original_probe.f90 \
+gfortran -O0 -fopenmp -mcmodel=large -I/build -J/out /repo/docs/w-slope-attribution-313/original_probe.f90 \
   /build/!(FLEXPART).o -leccodes -leccodes_f90 -lnetcdff -o /out/w-slope-313-probe
 nm /out/w-slope-313-probe >/tmp/symbols
 for routine in verttransform_ecmwf verttransform_ecmwf_heights verttransform_ecmwf_windfields; do

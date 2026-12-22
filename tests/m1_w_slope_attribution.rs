@@ -3,7 +3,7 @@
 //! The device probe dispatches the unmodified production slope shader on 3x3 stencils, so each
 //! wind column owns its neighbours and one factor can change alone. The host probe reads the
 //! operands of the candidate height integration. Neither probe is a production path; staging,
-//! scoring and the original side live in `scripts/etex/w_slope_313/`.
+//! scoring and the original side live in `docs/w-slope-attribution-313/`.
 
 use bytemuck::{Pod, Zeroable};
 use flexpart_gpu::constants::{GA, R_AIR};
@@ -14,7 +14,7 @@ use flexpart_gpu::gpu::{
 use flexpart_gpu::meteorology::{
     vertical::reconstruct_vertical_geometry, FieldId, Snapshot, VerticalOrdering,
 };
-use serde_json::{json, Value};
+use serde_json::json;
 use std::{fs, io::Write, path::Path, path::PathBuf};
 use wgpu::util::DeviceExt;
 
@@ -406,26 +406,14 @@ fn integrate(pressure: &[f32], tv: &[f32]) -> [Vec<f32>; 3] {
     [height, log_pressure, log_tv]
 }
 
+/// `attribute.py analyze` checks the member hashes and every T/q word written here.
 #[test]
 #[ignore = "requires the staged ERA5 members"]
 fn test_w_slope_height_operands_on_host() {
     let staged = directory("FLEXPART_313_MEMBERS");
     let out = directory("FLEXPART_313_THERMO");
-    let lock: Value = serde_json::from_slice(
-        &fs::read(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("fixtures/etex/m1-rebaseline-11.2-v1/candidate/wind-294-candidate.json"),
-        )
-        .unwrap(),
-    )
-    .unwrap();
-    for (index, member) in MEMBERS.iter().enumerate() {
+    for member in MEMBERS {
         let raw = fs::read(staged.join(format!("{member}.json"))).unwrap();
-        assert_eq!(
-            lock["input"]["staged_members"][index]["candidate_snapshot_sha256"],
-            sha256_hex(&raw),
-            "foreign member {member}"
-        );
         let snapshot: Snapshot = serde_json::from_slice(&raw).unwrap();
         assert_eq!(
             snapshot.vertical_coordinate.ordering,

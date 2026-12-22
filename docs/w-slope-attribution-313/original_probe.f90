@@ -1,7 +1,7 @@
 program w_slope_313_probe
   ! Drive the unmodified FLEXPART 11.2 non-ETA routines with substituted operands (#313).
   ! Only routine inputs and driver-owned module state change; no routine is copied or edited.
-  ! Stream layout: scripts/etex/w_slope_313/attribute.py (decode_original).
+  ! Stream layout: docs/w-slope-attribution-313/attribute.py (decode_original).
   use par_mod, only: numpf, pi180
   use com_mod, only: path, length, ideltas, nxshift, numbnests, nxmaxn, nymaxn, lprecint, ipin, loutrestart, lcw
   use windfields_mod, only: gridcheck_ecmwf, readwind_ecmwf, wfname, nxmax, nymax, nxfield, ny, &

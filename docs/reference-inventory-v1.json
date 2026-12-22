@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 1013,
-    "tracked_scope_sha256": "0d27817dd86971c714a75d1156dc2436b8ad7cbefacb9aad478a7509eecb296d",
+    "tracked_scope_files": 1015,
+    "tracked_scope_sha256": "58629d68fe775748b5689b677fdb1f7e50575b176a6187b2f2049ac0be72ed96",
     "amendments": [
       {
         "issue": 322,
@@ -69,6 +69,11 @@
         "issue": 321,
         "base_commit": "5d464307a604b4045931775e666835dcbce6cd85",
         "change": "Completed 321-D: reviewed the ten ICON-EU/IFS Open provider families against the 11.2 source (obligations now point to docs/meteorology-reference-11.2-v1.json), named the FLEXPART consumer families of ICON-AUDIT-230 and ICON-VERT-231, added MET-CP-211 to ICON-PRECIP-232 and IFS-OPEN-238 and moved the remaining MET-CP-211 blocker to #357 after the #346 REJECT; updated docs/research/flexpart-11.2-meteorology-321.md and refreshed the scope receipt for exactly that file."
+      },
+      {
+        "issue": 375,
+        "base_commit": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+        "change": "Added the REGENERATED successor family PHYS-PREC-204-V2 (docs/research/transport-precision-11.2-375.md and its decision record) and declared the #375 decision tool as consumer of the 11.2 top-boundary and M1 reference families; updated docs/research/flexpart-11.2-physics-322.md and the regenerated fixtures/oracle-11.2/physics-index-v1.json; refreshed the scope receipt for exactly those files."
       }
     ]
   },
@@ -375,6 +380,10 @@
         },
         {
           "path": "src/reference/m1.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -870,6 +879,10 @@
         {
           "path": "src/reference/m1.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1149,6 +1162,10 @@
         {
           "path": "src/reference/m1.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1414,6 +1431,10 @@
         {
           "path": "src/reference/m1.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1637,6 +1658,10 @@
         {
           "path": "src/reference/m1.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Original-only reference: exact byte/hash identity of repeats, probe-versus-pristine native identity and fail-closed handoff admission (m1_reference_11_2.verify_handoff); no tolerances, no candidate comparison.",
@@ -1832,6 +1857,10 @@
         },
         {
           "path": "src/reference/m1.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -2030,6 +2059,10 @@
         },
         {
           "path": "src/reference/m1.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -2261,6 +2294,10 @@
         },
         {
           "path": "src/reference/m1.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -2515,6 +2552,10 @@
         },
         {
           "path": "src/reference/m1.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -2782,6 +2823,10 @@
         },
         {
           "path": "src/reference/m1.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -6835,11 +6880,10 @@
         "PHYS-TOP-180"
       ],
       "blockers": [
-        "#320 M1-TRAJ-280 11.2 successor required before the Scenario 8 re-decision",
-        "#326 candidate rerun of the Scenario 8 placement comparison"
+        "#375 re-decided the placement precision in PHYS-PREC-204-V2; the 11.1 decision is not carried forward"
       ],
       "no_active_consumer_reason": "Decision record consumed by the #204 contract docs only.",
-      "successor_note": "#322 regenerated PHYS-TOP-180 as PHYS-TOP-213-V3: the Scenario 8 original raw rows are byte-identical on 11.2 and advance_mod.f90 is unchanged. The re-decision under the same rule waits for M1-TRAJ-280 (#320) and the #326 rerun; no new thresholds."
+      "successor_note": "11.2 successor PHYS-PREC-204-V2 (#375), decided under the unchanged #204 rule; the 11.1 decision and record stay valid for 11.1-bound evidence only."
     },
     {
       "id": "PHYS-LEDGER-038",
@@ -9712,6 +9756,10 @@
         {
           "path": ".github/workflows/transport-top-oracle.yml",
           "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
+          "role": "active"
         }
       ],
       "comparison_policy": "Exact observations; probe-versus-unwrapped and cache-versus-fresh identity.",
@@ -9816,6 +9864,10 @@
         },
         {
           "path": "src/gpu/meteorology/transport_top_tests.rs",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/decide_placement_precision_11_2.py",
           "role": "active"
         }
       ],
@@ -9927,6 +9979,67 @@
           "effective_path": "scripts/transport/check_settling_stop_contract.py",
           "issue": 344
         }
+      ]
+    },
+    {
+      "id": "PHYS-PREC-204-V2",
+      "title": "Petterssen placement precision decision on FLEXPART 11.2",
+      "kind": "source_decision",
+      "origin_issues": [
+        204,
+        375
+      ],
+      "classification": "REGENERATED",
+      "rationale": "The unchanged #204 rule was applied to a fresh hardware candidate run and the committed 11.2 Scenario 8 observations; the original 11.2 M1 trajectory follows the placement arithmetic that the rule's limits assume. Decision RETAINED for the Scenario 8 envelope only.",
+      "artifacts": [
+        "docs/research/transport-precision-11.2-375.md",
+        "docs/research/transport-precision-11.2-375/"
+      ],
+      "producers": [
+        "scripts/transport/decide_placement_precision_11_2.py",
+        "scripts/transport/extract_top_trajectory.py"
+      ],
+      "reference": {
+        "flexpart": "11.2",
+        "receipt": "fixtures/transport/top-boundary-v3/run_manifest.json"
+      },
+      "original_execution": "Committed PHYS-TOP-180-V3/PHYS-TOP-213-V3 Scenario 8 rows and M1-TRAJ-280-V2 stage trace; no new FLEXPART build, run or debugger replay.",
+      "inputs": [
+        "fixtures/transport/top-boundary-v3/",
+        "fixtures/etex/m1-reference-11.2-v1/trajectory/"
+      ],
+      "external_prerequisites": [
+        "FLEXPART_DATA_ROOT/Target/issue-375 raw candidate reports (hashes in docs/regression-326/evidence-373/runs.json)"
+      ],
+      "consumers": [
+        {
+          "path": ".github/workflows/transport-top-oracle.yml",
+          "role": "active"
+        },
+        {
+          "path": "scripts/oracle_physics_index.py",
+          "role": "active"
+        },
+        {
+          "path": "scripts/transport/test_decide_placement_precision_11_2.py",
+          "role": "active"
+        }
+      ],
+      "comparison_policy": "Conditional placement comparison recorded in the #204 decision, executed unchanged; no new thresholds and no trajectory acceptance (#292).",
+      "migration_owner": 322,
+      "obligations": [
+        "Keep the decision bound to the Scenario 8 envelope; any wider trajectory claim needs the #292 contract."
+      ],
+      "depends_on": [
+        "PHYS-TOP-180-V3",
+        "PHYS-TOP-213-V3",
+        "M1-TRAJ-280-V2"
+      ],
+      "blockers": [],
+      "successor_of": "PHYS-PREC-204",
+      "planned_consumers": [],
+      "match_tokens": [
+        "decide_placement_precision_11_2"
       ]
     },
     {
@@ -11081,7 +11194,8 @@
         "PHYS-PREC-204",
         "PHYS-TOP-180-V3",
         "PHYS-TOP-213-V3",
-        "PHYS-STOP-203-V2"
+        "PHYS-STOP-203-V2",
+        "PHYS-PREC-204-V2"
       ],
       "proof": "Versioned top-boundary observations from 11.2 with observer transparency; re-traced lifecycle matrix; #204 re-decision recorded."
     },

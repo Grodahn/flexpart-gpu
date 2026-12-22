@@ -29,6 +29,7 @@ SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
 sys.path.insert(0, str(SCRIPTS / "transport"))
 
+import decide_placement_precision_11_2 as precision  # noqa: E402
 import generate_settling_oracle_v2 as settling  # noqa: E402
 import oracle_release_probe as probe  # noqa: E402
 import oracle_source_retrace as retrace  # noqa: E402
@@ -47,6 +48,7 @@ AUDITS = {
     "PHYS-TOP-180-V3": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
     "PHYS-TOP-213-V3": "python scripts/transport/regenerate_top_boundary_11_2.py --audit",
     "PHYS-STOP-203-V2": "python scripts/oracle_source_retrace.py audit",
+    "PHYS-PREC-204-V2": "python scripts/transport/decide_placement_precision_11_2.py --audit",
     "PHYS-LEDGER-038-V2": "python scripts/oracle_source_retrace.py audit",
     "PHYS-DEPO-INV-114-V2": "python scripts/oracle_source_retrace.py audit",
 }
@@ -82,6 +84,11 @@ def outcome(family: dict) -> dict:
     if fid in TOP_EXPERIMENT:
         comparison = json.loads((ROOT / "fixtures/transport/top-boundary-v3/comparison-11.1.json").read_text())
         return comparison["experiments"][TOP_EXPERIMENT[fid]]
+    if fid == "PHYS-PREC-204-V2":
+        record = json.loads(precision.RECORD.read_text(encoding="utf-8"))
+        return {"decision": record["decision"]["verdict"], "new_tolerances": record["decision"]["new_tolerances"],
+                "stage_positions_identical_to_11_1": all(
+                    row["stage_positions_identical"] for row in record["diagnostic_11_1"]["rows"])}
     report = json.loads(retrace.REPORT.read_text())
     return {"source_retrace_counts": report["families"][RETRACE_FAMILY[fid]]["counts"]}
 
@@ -141,6 +148,7 @@ def encode(index: dict) -> bytes:
 def check() -> dict:
     settling.audit()
     top.audit()
+    precision.audit()
     retrace.audit_successors(json.loads(retrace.REPORT.read_text()))
     require((ROOT / RECORD).is_file(), "missing regeneration record")
     index = build_index()

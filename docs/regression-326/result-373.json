@@ -8,12 +8,14 @@
  "candidate_revisions": [
   "d656a5eececbcad9edda5a9a8bf3d3918e02ff85",
   "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
-  "d4acf1445eb048623982f6f3642910106c79ec61"
+  "d4acf1445eb048623982f6f3642910106c79ec61",
+  "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
+  "471345e16ddf6f2fb283b74451ce53a4e3d33574"
  ],
- "plan_sha256": "030c7d317219c30b9066b2877c35c60fcb159a634b3175862f1ea22c40a4614c",
+ "plan_sha256": "97709b6cea57e4dba88b1164ef69f13cc87533cd5559d04f48446522c848e781",
  "run_summary": {
   "path": "docs/regression-326/evidence-373/runs.json",
-  "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+  "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
  },
  "rows": [
   {
@@ -86,7 +88,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -187,7 +189,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -288,7 +290,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -389,7 +391,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -489,7 +491,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -596,7 +598,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -697,7 +699,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -798,7 +800,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -899,7 +901,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -1000,7 +1002,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -1094,7 +1096,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1194,7 +1196,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1297,7 +1299,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -1396,7 +1398,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -1457,7 +1459,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1523,7 +1525,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1589,7 +1591,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1663,7 +1665,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -1724,7 +1726,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1794,7 +1796,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1864,7 +1866,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -1934,7 +1936,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2012,7 +2014,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2080,7 +2082,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2147,7 +2149,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2210,7 +2212,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     }
    ],
    "triage": {
@@ -2258,7 +2260,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2329,7 +2331,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2384,7 +2386,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2448,7 +2450,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2510,7 +2512,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2564,7 +2566,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2627,7 +2629,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2701,7 +2703,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2768,7 +2770,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2842,7 +2844,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -2929,7 +2931,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -2995,7 +2997,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3068,7 +3070,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     }
    ],
    "triage": null,
@@ -3121,7 +3123,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -3192,7 +3194,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -3257,7 +3259,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -3315,7 +3317,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3388,7 +3390,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -3451,7 +3453,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -3509,7 +3511,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3579,7 +3581,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3641,7 +3643,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3706,7 +3708,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -3762,7 +3764,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3821,7 +3823,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3880,7 +3882,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -3939,7 +3941,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4005,7 +4007,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -4063,7 +4065,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4133,7 +4135,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4199,7 +4201,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4266,7 +4268,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4340,7 +4342,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -4414,7 +4416,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -4485,7 +4487,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -4552,7 +4554,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4684,7 +4686,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4781,7 +4783,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -4909,7 +4911,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -5010,7 +5012,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -5105,7 +5107,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -5200,7 +5202,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -5294,7 +5296,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -5389,7 +5391,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -5443,7 +5445,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -5497,7 +5499,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-rebaseline-11.2-v1/summary.json",
@@ -5556,7 +5558,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -5611,7 +5613,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "docs/regression-326/evidence-373/adoption.json",
@@ -5634,55 +5636,112 @@
    "reproduce": "FLEXPART_270_REFERENCE=11.2 python scripts/corpus/test_m1_paired_production.py"
   },
   {
-   "family": "PHYS-PREC-204",
+   "family": "PHYS-PREC-204-V2",
    "consumer": null,
    "check": "scenario8-redecision",
-   "level": "source_contract",
+   "level": "production_path",
    "policy": "Conditional placement comparison recorded in the #204 decision; same rule, no new thresholds",
-   "candidate_revision": "73b78c8359f11d2e896ce5de4ae4ae4019d7aab4",
+   "candidate_revision": "d3dccb0ec813b2a1a8cb078f579c37e165549c49",
    "original": {
-    "version": "11.1",
-    "revision": "c70586c2b7f5258850705325881c61f557ea9bd8",
-    "receipt": null,
+    "version": "11.2",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "receipt": {
+     "path": "fixtures/transport/top-boundary-v3/run_manifest.json",
+     "sha256": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9"
+    },
     "artifacts": [
      {
-      "path": "docs/research/transport-precision-204.md",
-      "sha256": "eaf6b55eeb9d40efbee2cf917a6e5d55af9cfb2289556f68ac8a5b2c048d98da"
+      "path": "docs/research/transport-precision-11.2-375.md",
+      "sha256": "5c848a404efcdf9d0786367e2456117e57008477cbe72448386ca476067089f9"
      },
      {
-      "path": "docs/research/transport-precision-204/scenario-8.json",
-      "sha256": "f7f930f42b978846f442092f67784c645c1687b986a013df8d93843705e195be"
+      "path": "docs/research/transport-precision-11.2-375/scenario-8.json",
+      "sha256": "0bb2c6f3d37251ede5ba5aa31502b763691324bf388e98d05af0929de29a3067"
      }
     ]
    },
-   "verdict": "BLOCKED",
+   "verdict": "PASS",
    "metrics": {
-    "prerequisites_available": [
-     "PHYS-TOP-213-V3",
-     "M1-TRAJ-280-V2"
-    ],
-    "redecision_executed": false
+    "redecision_executed": true,
+    "decision": "RETAINED",
+    "rule": "#204 executed unchanged (hash-locked)",
+    "new_tolerances": 0,
+    "scenario_8_rows": 8,
+    "active_lanes_per_row": 130,
+    "evaluated_operand_pairs": 16,
+    "max_absolute_corrected_error": {
+     "x_grid_intervals": 5.960464477539063e-08,
+     "z_m": 0.0007817745208740234
+    },
+    "max_absolute_residual_predictor_then_corrector": {
+     "x_grid_intervals": [
+      4.116579577218005e-08,
+      4.116579505053508e-08
+     ],
+     "z_m": [
+      0.0003899708390235901,
+      0.0007809363305568695
+     ]
+    },
+    "rounding_limits": {
+     "x_grid_intervals": 9.5367431640625e-07,
+     "y_grid_intervals": 0,
+     "predictor_z_m": 0.0009841918963502394,
+     "corrector_z_m": 0.0019773244894167874
+    },
+    "m1_original_bit_exact_z_steps": 64,
+    "software_adapter_evaluated": false,
+    "incomplete_hardware_repeats": 3,
+    "trajectory_acceptance": "NOT_DECIDED (#292)",
+    "m1_acceptance": "NOT_IN_SCOPE"
    },
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
-     "path": "docs/research/transport-precision-204.md",
-     "sha256": "eaf6b55eeb9d40efbee2cf917a6e5d55af9cfb2289556f68ac8a5b2c048d98da"
+     "path": "docs/research/transport-precision-11.2-375/scenario-8.json",
+     "sha256": "0bb2c6f3d37251ede5ba5aa31502b763691324bf388e98d05af0929de29a3067"
+    },
+    {
+     "path": "docs/research/transport-precision-11.2-375.md",
+     "sha256": "5c848a404efcdf9d0786367e2456117e57008477cbe72448386ca476067089f9"
+    },
+    {
+     "path": "fixtures/transport/top-boundary-v3/direct-180/output.txt",
+     "sha256": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2"
+    },
+    {
+     "path": "fixtures/transport/top-boundary-v3/flagged-213/output.txt",
+     "sha256": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b"
+    },
+    {
+     "path": "fixtures/etex/m1-reference-11.2-v1/trajectory/frozen-trace.txt",
+     "sha256": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9"
     }
    ],
-   "triage": {
-    "classification": "numerical_contract",
-    "first_stage": "Scenario 8 placement re-decision",
-    "reason": "Both prerequisites now exist, but the candidate Scenario 8 placement rerun under the #204 rule was not executed; the 11.1 decision is not carried to 11.2.",
-    "owner_issue": 375
-   },
+   "triage": null,
    "run_ids": [
-    "rebaseline-verify"
+    "375-hardware",
+    "375-hardware-audit",
+    "375-decision-rederived",
+    "375-decision-audit",
+    "375-decision-tests"
    ],
-   "reproduce": "python scripts/check_regression_ledger.py --package 373"
+   "reproduce": "python scripts/transport/decide_placement_precision_11_2.py --audit",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "execution": "wgsl_device"
   },
   {
    "family": "M1-SOURCE-ERA5",
@@ -5724,7 +5783,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -5779,7 +5838,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -5834,7 +5893,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -5889,7 +5948,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -5944,7 +6003,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -5999,7 +6058,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6054,7 +6113,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6109,7 +6168,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6164,7 +6223,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6219,7 +6278,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6274,7 +6333,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6329,7 +6388,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6384,7 +6443,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6439,7 +6498,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6494,7 +6553,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6549,7 +6608,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6604,7 +6663,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6659,7 +6718,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6714,7 +6773,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6769,7 +6828,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
@@ -6824,7 +6883,7 @@
    "evidence": [
     {
      "path": "docs/regression-326/evidence-373/runs.json",
-     "sha256": "6d9a3a025b5bffa9fe8a521e72ce7b19defb21186e3a6f53c99d79d22ca8cc62"
+     "sha256": "63739c90e0899e8b1a4d8dfa71ddb8f50dd000d64f388881d9b76a1910c493b9"
     },
     {
      "path": "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",

@@ -15,7 +15,8 @@ class PhysicsIndexTests(unittest.TestCase):
     def test_committed_index_matches_audited_successors(self):
         result = index.check()
         self.assertEqual(result["state"], "PASS")
-        self.assertEqual(result["not_regenerated"], ["PHYS-PREC-204"])
+        self.assertIn("PHYS-PREC-204-V2", result["successors"])
+        self.assertEqual(result["not_regenerated"], [])
 
     def test_rebind_list_excludes_regeneration_tooling(self):
         for entry in index.build_index()["successors"]:

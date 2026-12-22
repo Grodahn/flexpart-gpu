@@ -194,6 +194,30 @@
       "adoption_owner": 326
     },
     {
+      "family": "PHYS-PREC-204-V2",
+      "successor_of": "PHYS-PREC-204",
+      "package": "322-A",
+      "kind": "source_decision",
+      "reference": {
+        "version": "11.2",
+        "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+        "receipt": "fixtures/transport/top-boundary-v3/run_manifest.json",
+        "receipt_sha256": "e896ad0be891a2dc8e4b5a620e1d36257c7c00cf4bd9b8d94bdd5e8f2bbf9cc9"
+      },
+      "artifacts_sha256": {
+        "docs/research/transport-precision-11.2-375.md": "5c848a404efcdf9d0786367e2456117e57008477cbe72448386ca476067089f9",
+        "docs/research/transport-precision-11.2-375/scenario-8.json": "0bb2c6f3d37251ede5ba5aa31502b763691324bf388e98d05af0929de29a3067"
+      },
+      "audit": "python scripts/transport/decide_placement_precision_11_2.py --audit",
+      "outcome": {
+        "decision": "RETAINED",
+        "new_tolerances": [],
+        "stage_positions_identical_to_11_1": true
+      },
+      "consumers_to_rebind": [],
+      "adoption_owner": 326
+    },
+    {
       "family": "PHYS-LEDGER-038-V2",
       "successor_of": "PHYS-LEDGER-038",
       "package": "322-C",
@@ -256,18 +280,7 @@
       "adoption_owner": 326
     }
   ],
-  "not_regenerated": [
-    {
-      "family": "PHYS-PREC-204",
-      "classification": "REQUIRES_CONTRACT",
-      "package": "322-A",
-      "blockers": [
-        "#320 M1-TRAJ-280 11.2 successor required before the Scenario 8 re-decision",
-        "#326 candidate rerun of the Scenario 8 placement comparison"
-      ],
-      "note": "#322 regenerated PHYS-TOP-180 as PHYS-TOP-213-V3: the Scenario 8 original raw rows are byte-identical on 11.2 and advance_mod.f90 is unchanged. The re-decision under the same rule waits for M1-TRAJ-280 (#320) and the #326 rerun; no new thresholds."
-    }
-  ],
+  "not_regenerated": [],
   "no_original_derived_fixture": [
     "Hanna/PBL turbulence",
     "convection",

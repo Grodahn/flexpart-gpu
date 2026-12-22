@@ -307,12 +307,14 @@ environment needs the profile id above, and an `execution_receipt` with
   this image cover the 2.34.1 producer and reader. The
   [probe link recipe](#flexpart-112-qualification-and-handoff-318) works with
   the environment's status file. A probe that uses the ecCodes module also
-  needs `-I$ECCODES_DIR/include`. `oracle_routine_probe.py` and
-  `oracle_release_probe.py` still select the #318 environment, and the former
-  rejects this build. #357 has to pass the environment through them. The
-  2.24.2 side stays in the unchanged Jammy image, so #356 is not needed to run
-  the matrix. Without #356, a difference between the two readers cannot be
-  attributed to ecCodes alone, since the compiler and NetCDF differ as well.
+  needs `-I$ECCODES_DIR/include`. `oracle_routine_probe.py` takes
+  `--environment resolute-eccodes-2.34.1`; without it the #318 environment is
+  used, and a build, view or family of the other environment is rejected.
+  `oracle_release_probe.py` still selects #318 only. The
+  [#357 matrix](research/grib2-compatibility-matrix-357.md) is executed. Both
+  readers store bit-identical fields from every file that both can read, so
+  the compiler and NetCDF differences have no effect on this matrix and #356
+  is not needed for it.
 - **#359.** Derive the producer image `FROM` the digest above and add a
   `flex_extract` entry with its `dockerfile` to the environment's image lock.
   Genshi, OpenJPEG headers and EMOSLIB are not in this image. Their pins and

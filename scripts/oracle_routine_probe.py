@@ -24,6 +24,11 @@ assembles that view without touching the authoritative source or cache:
 The probe executables link unmodified 11.2 objects with repository drivers;
 they are original-routine evidence, not the FLEXPART model executable and
 not GPU parity. Every missing, stale or mismatched input fails closed.
+
+``--environment`` selects an additive toolchain of the same release (#358), for
+example ``resolute-eccodes-2.34.1``. Without it every action uses the #318
+toolchain. A build, view or family of one environment is rejected under any
+other; the selection is never inferred from the evidence itself (#357).
 """
 
 from __future__ import annotations
@@ -41,6 +46,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "provenance"))
 
+from oracle_environment import require_environment_build  # noqa: E402
 from oracle_reference import require_run_reference, resolve_reference  # noqa: E402
 from oracle_release_build import selected_checkout, verify_release  # noqa: E402
 import run_provenance as provenance  # noqa: E402
@@ -52,6 +58,7 @@ CONTAINER_VIEW = "/workspace/flexpart"
 CONTAINER_REPOSITORY = "/workspace/flexpart-gpu"
 CONTAINER_OUTPUT = "/workspace/target/probe"
 QUALIFIED_RECEIPT = ROOT / "fixtures/corpus/proofs/flexpart-11.2-execution-v1/build.json"
+RECEIPT_STATUS = "ORACLE_PROBE_EXECUTED"
 
 
 class ProbeError(ValueError):
@@ -63,10 +70,17 @@ def require(condition: bool, message: str) -> None:
         raise ProbeError(message)
 
 
+def qualified_receipt(environment: str | None = None) -> Path:
+    """Return the committed build receipt of the selected toolchain."""
+    if environment is None:
+        return QUALIFIED_RECEIPT
+    return ROOT / f"fixtures/corpus/proofs/flexpart-11.2-{environment}-v1/build.json"
+
 
 def write_json(path: Path, document: dict, *, sort_keys: bool = True) -> None:
     """Write LF-only UTF-8 JSON; hashed evidence must not depend on the host newline."""
     path.write_bytes((json.dumps(document, indent=2, sort_keys=sort_keys) + "\n").encode("utf-8"))
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -95,6 +109,8 @@ def load_build(status_path: Path, selection) -> tuple[dict, Path, dict]:
             "build receipt commit differs from the selected pin")
     require(identity.get("reference_manifest_sha256") == selection.manifest_sha256,
             "build receipt was made for a different reference manifest")
+    if selection.environment is not None:
+        require_environment_build(selection, receipt)
     require(receipt.get("source_before") == receipt.get("source_after") == identity.get("source"),
             "build receipt does not prove an unchanged pristine source")
     require(receipt.get("docker_image_id") == status.get("docker_image_id"),
@@ -135,9 +151,10 @@ def snapshot_repository(destination: Path) -> str:
     return tree
 
 
-def prepare_view(status_path: Path, view: Path, *, checkout: Path | None = None) -> dict:
+def prepare_view(status_path: Path, view: Path, *, checkout: Path | None = None,
+                 environment: str | None = None) -> dict:
     """Assemble a clean pinned checkout holding the receipt-verified objects."""
-    selection = resolve_reference("target", root=ROOT)
+    selection = resolve_reference("target", environment=environment, root=ROOT)
     pin = json.loads(selection.manifest_path.read_text(encoding="utf-8"))
     source = selected_checkout(ROOT, selection, checkout)
     verify_release(selection, source)
@@ -183,17 +200,28 @@ def prepare_view(status_path: Path, view: Path, *, checkout: Path | None = None)
         },
         "objects_sha256": objects,
     }
+    if environment is not None:
+        record["reference"]["environment"] = environment
     record["repository_tree"] = snapshot_repository(view / "repository")
     write_json(view / "view.json", record)
     return record
 
 
-def load_view(view: Path) -> dict:
+def require_selected_reference(record: dict, selection, name: str) -> None:
+    """Reject a recipe or view of another release or another toolchain environment."""
+    require(record.get("version") == selection.version, f"{name} names version {record.get('version')!r}")
+    require(record.get("pinned_commit") == selection.pinned_commit, f"{name} names another commit")
+    require(record.get("environment") == selection.environment,
+            f"{name} names environment {record.get('environment')!r}, not {selection.environment!r}")
+
+
+def load_view(view: Path, environment: str | None = None) -> dict:
     """Re-verify a view before use: pin, cleanliness and object bytes."""
     record = json.loads((view / "view.json").read_text(encoding="utf-8"))
     require(record.get("schema") == VIEW_SCHEMA, "unknown view schema")
-    selection = resolve_reference("target", root=ROOT)
-    require(record["reference"]["pinned_commit"] == selection.pinned_commit, "view is for another pin")
+    selection = resolve_reference("target", environment=environment, root=ROOT)
+    require_selected_reference(record["reference"], selection, "view")
+    require(record["reference"]["manifest_sha256"] == selection.manifest_sha256, "view names a stale manifest")
     clone = view / "flexpart"
     require(_git(clone, "rev-parse", "HEAD") == selection.pinned_commit, "view checkout moved")
     require(_git(clone, "status", "--porcelain") == "", "view checkout is dirty")
@@ -207,17 +235,17 @@ def _bind(source: Path, target: str, readonly: bool) -> list[str]:
     return ["--mount", spec + (",readonly" if readonly else "")]
 
 
-def run_probe(view: Path, output: Path, command: list[str]) -> int:
+def run_probe(view: Path, output: Path, command: list[str], environment: str | None = None) -> int:
     """Run a launcher in the locked image against the view; return its exit code."""
-    record = load_view(view)
+    record = load_view(view, environment)
     require(command, "no probe command given")
     output.mkdir(parents=True, exist_ok=True)
-    environment = record["execution_profile"]["runtime_environment"]
+    settings = record["execution_profile"]["runtime_environment"]
     docker = ["docker", "run", "--rm", "--network", "none"]
     docker += _bind(view / "flexpart", CONTAINER_VIEW, True)
     docker += _bind(view / "repository", CONTAINER_REPOSITORY, True)
     docker += _bind(output, CONTAINER_OUTPUT, False)
-    for key, value in sorted(environment.items()):
+    for key, value in sorted(settings.items()):
         docker += ["--env", f"{key}={value}"]
     # The bind-mounted view is owned by the host user; let git read it.
     docker += ["--env", "GIT_CONFIG_COUNT=1", "--env", "GIT_CONFIG_KEY_0=safe.directory",
@@ -249,16 +277,16 @@ def _expand(paths: list[str]) -> dict[str, str]:
 
 
 def write_manifest(view_record: Path, recipe: Path, executable_sha256: str,
-                   inputs: list[str], outputs: list[str], destination: Path) -> dict:
+                   inputs: list[str], outputs: list[str], destination: Path,
+                   environment: str | None = None) -> dict:
     """Write and verify the #53 run manifest of one regenerated family."""
-    selection = resolve_reference("target", root=ROOT)
+    selection = resolve_reference("target", environment=environment, root=ROOT)
     view = json.loads(view_record.read_text(encoding="utf-8"))
     require(view.get("schema") == VIEW_SCHEMA, "unknown view schema")
-    require(view["reference"]["pinned_commit"] == selection.pinned_commit, "view is for another pin")
+    require_selected_reference(view["reference"], selection, "view")
     document = json.loads(recipe.read_text(encoding="utf-8"))
     require(document.get("schema") == RECIPE_SCHEMA, "recipe has an unknown schema")
-    require(document.get("reference", {}).get("version") == selection.version,
-            "recipe names another reference version")
+    require_selected_reference(document.get("reference", {}), selection, "recipe")
     require(len(executable_sha256) == 64, "probe executable hash must be a SHA-256 digest")
     case = {
         "case_id": document["probe_id"],
@@ -287,12 +315,21 @@ def write_manifest(view_record: Path, recipe: Path, executable_sha256: str,
         runtime={"cpu_runtime": runtime}, executions=[record],
         base="fixtures", run_dir=case["manifest_path"].rsplit("/", 1)[0],
         notes=["Direct-routine probe: repository driver linked with unmodified FLEXPART "
-               f"{selection.version} objects from the #318 build receipt; no candidate execution "
+               f"{selection.version} objects from the {'#318' if environment is None else environment} "
+               "build receipt; no candidate execution "
                "and no parity claim."])
+    if environment is not None:
+        manifest["execution_receipt"] = {
+            "status": RECEIPT_STATUS,
+            "environment": environment,
+            "reference_manifest_sha256": selection.manifest_sha256,
+            "build_receipt_sha256": view["build"]["receipt_sha256"],
+            "build_cache_key": view["build"]["cache_key"],
+        }
     provenance.verify_manifest_integrity(manifest)
     require_run_reference(selection, manifest)
     write_json(destination, manifest)
-    result = verify_manifest(destination)
+    result = verify_manifest(destination, environment=environment)
     require(result["state"] in (provenance.ATTRIBUTION_VERIFIED, provenance.ATTRIBUTION_PARTIAL),
             f"manifest verification state {result['state']}")
     return manifest
@@ -310,7 +347,8 @@ def blob_ids(tree: str, paths: list[str]) -> dict[str, str]:
 
 
 def freeze_family(view: Path, probe: Path, destination: Path, recipe: dict,
-                  copies: dict[str, str], executable: str, decoded: list[Path]) -> Path:
+                  copies: dict[str, str], executable: str, decoded: list[Path],
+                  environment: str | None = None) -> Path:
     """Copy probe outputs into a new fixture directory and bind them with a #53 manifest.
 
     ``copies`` maps probe-relative files to destination-relative names. The
@@ -318,7 +356,7 @@ def freeze_family(view: Path, probe: Path, destination: Path, recipe: dict,
     ``decoded`` are additional committed outputs (outside ``destination``)
     that the manifest binds as outputs, such as the packed fixture.
     """
-    record = load_view(view)
+    record = load_view(view, environment)
     require(not destination.exists(), f"refusing to overwrite {destination}")
     destination.mkdir(parents=True)
     for source, name in copies.items():
@@ -330,9 +368,9 @@ def freeze_family(view: Path, probe: Path, destination: Path, recipe: dict,
     document = {
         "schema": RECIPE_SCHEMA,
         **recipe,
-        "reference": {"version": record["reference"]["version"],
-                      "pinned_commit": record["reference"]["pinned_commit"],
-                      "manifest": record["reference"]["manifest"]},
+        "reference": {key: record["reference"][key]
+                      for key in ("version", "pinned_commit", "manifest", "environment")
+                      if key in record["reference"]},
         "repository_tree": tree,
         "build_receipt_sha256": record["build"]["receipt_sha256"],
         "sources": blob_ids(tree, recipe["sources"]),
@@ -341,32 +379,35 @@ def freeze_family(view: Path, probe: Path, destination: Path, recipe: dict,
     write_json(destination / "recipe.json", document)
     write_manifest(destination / "view.json", destination / "recipe.json", sha256(probe / executable),
                    [], [str(destination / name) for name in copies.values()]
-                   + [str(path) for path in decoded], destination / "run_manifest.json")
+                   + [str(path) for path in decoded], destination / "run_manifest.json",
+                   environment)
     return destination / "run_manifest.json"
 
 
-def verify_family(directory: Path, receipt_path: Path = QUALIFIED_RECEIPT) -> dict:
+def verify_family(directory: Path, receipt_path: Path | None = None, *,
+                  environment: str | None = None) -> dict:
     """Fail closed unless a frozen probe directory is complete, current and 11.2-bound.
 
     Checks the recipe and view against the explicit target selection, every
-    linked object/module against the committed #318 build receipt, and every
-    manifest-bound artifact against its recorded hash. Returns the recipe.
+    linked object/module against the committed build receipt of the selected
+    environment (#318 without one), and every manifest-bound artifact against
+    its recorded hash. Returns the recipe.
     """
-    selection = resolve_reference("target", root=ROOT)
+    selection = resolve_reference("target", environment=environment, root=ROOT)
+    receipt_path = receipt_path or qualified_receipt(environment)
     recipe = json.loads((directory / "recipe.json").read_text(encoding="utf-8"))
     view = json.loads((directory / "view.json").read_text(encoding="utf-8"))
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     require(recipe.get("schema") == RECIPE_SCHEMA, "unknown recipe schema")
     for name, record in (("recipe", recipe["reference"]), ("view", view["reference"])):
-        require(record.get("version") == selection.version, f"{name} names version {record.get('version')!r}")
-        require(record.get("pinned_commit") == selection.pinned_commit, f"{name} names another commit")
+        require_selected_reference(record, selection, name)
     require(view["build"]["receipt_sha256"] == sha256(receipt_path) == recipe["build_receipt_sha256"],
-            "probe was not built from the qualified #318 receipt")
+            "probe was not built from the qualified receipt")
     require(receipt["identity"]["oracle_commit"] == selection.pinned_commit, "receipt is for another commit")
     expected = {n: d for n, d in receipt["artifacts_sha256"].items() if n.endswith((".o", ".mod"))}
     require(view["objects_sha256"] == expected, "linked objects differ from the qualified receipt")
     require(view.get("repository_tree") == recipe.get("repository_tree"), "recipe and view snapshots differ")
-    result = verify_manifest(directory / "run_manifest.json")
+    result = verify_manifest(directory / "run_manifest.json", environment=environment)
     require(result["state"] == provenance.ATTRIBUTION_PARTIAL
             and [m["name"] for m in result["missing"] if not m["name"].startswith("candidate")]
             == ["executions.candidate"], "probe manifest must be an oracle-only record")
@@ -376,9 +417,9 @@ def verify_family(directory: Path, receipt_path: Path = QUALIFIED_RECEIPT) -> di
     return recipe
 
 
-def verify_manifest(path: Path, root: Path = ROOT) -> dict:
+def verify_manifest(path: Path, root: Path = ROOT, *, environment: str | None = None) -> dict:
     """Re-verify a committed probe manifest against the bytes below ``root``."""
-    selection = resolve_reference("target", root=ROOT)
+    selection = resolve_reference("target", environment=environment, root=ROOT)
     document = json.loads(path.read_text(encoding="utf-8"))
     require_run_reference(selection, document)
     provenance.verify_manifest_integrity(document)
@@ -415,29 +456,32 @@ def main() -> int:
     verify_view.add_argument("--view", type=Path, required=True)
     check = sub.add_parser("verify")
     check.add_argument("manifests", type=Path, nargs="+")
+    for action in (view, run, manifest, verify_view, check):
+        action.add_argument("--environment", help="explicit oracle environment, e.g. resolute-eccodes-2.34.1")
     args = parser.parse_args()
     try:
         if args.action == "view":
-            record = prepare_view(args.build_status, args.output, checkout=args.oracle_checkout)
+            record = prepare_view(args.build_status, args.output, checkout=args.oracle_checkout,
+                                  environment=args.environment)
             print(json.dumps({"view": str(args.output), "pinned_commit": record["reference"]["pinned_commit"],
                               "cache_key": record["build"]["cache_key"]}))
         elif args.action == "run":
             command = args.probe_command[1:] if args.probe_command[:1] == ["--"] else args.probe_command
-            return run_probe(args.view, args.output, command)
+            return run_probe(args.view, args.output, command, args.environment)
         elif args.action == "verify-view":
-            load_view(args.view)
+            load_view(args.view, args.environment)
             print(f"{args.view}: clean pinned view with receipt-verified objects")
         elif args.action == "manifest":
             write_manifest(args.view_record, args.recipe, args.executable_sha256,
-                           args.input, args.output_artifact, args.destination)
+                           args.input, args.output_artifact, args.destination, args.environment)
             print(f"wrote {args.destination}")
         else:
             for path in args.manifests:
                 if path.is_dir():
-                    recipe = verify_family(path)
+                    recipe = verify_family(path, environment=args.environment)
                     print(f"{path}: verified 11.2 probe family {recipe['family']}")
                 else:
-                    result = verify_manifest(path)
+                    result = verify_manifest(path, environment=args.environment)
                     print(f"{path}: {result['state']}")
     except (ProbeError, ValueError, OSError, KeyError, json.JSONDecodeError,
             subprocess.CalledProcessError) as exc:

@@ -236,6 +236,9 @@ from test_met_b_11_2 import MetB112NegativeControls, MetB112References  # noqa: 
 sys.path.append(str(Path(__file__).resolve().parent / "precipitation"))
 from test_met_c_11_2 import MetC112NegativeControls, MetC112References  # noqa: E402
 
+# Discover the #357 GRIB2 producer/reader matrix and its negative controls the same way.
+from test_grib2_matrix_357 import Grib2MatrixNegativeControls, Grib2MatrixReferences  # noqa: E402
+
 # Discover the #321 meteorology reference index lock and its negative controls the same way.
 from test_check_meteorology_reference_11_2 import MeteorologyReferenceIndexTests  # noqa: E402
 

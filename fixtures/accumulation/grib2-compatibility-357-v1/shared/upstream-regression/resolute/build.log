@@ -1,0 +1,18 @@
+make: Entering directory '/scratch/flexpart/src'
+Using GNU Fortran compiler: gfortran
+-------------------------------
+Detected Fortran compiler: gfortran  (default: FC=gfortran)
+Using architecture flags:  x86-64  (default: arch=native)
+Using debugging flags:     false  (default: debug=no)
+NetCDF output enabled:     true  (default: ncf=yes)
+Eta coordinates enabled:   true  (default: eta=yes)
+Serial (OpenMP):           false  (default: serial=no)
+Shared libraries:          false  (default: shared=no)
+FFLAGS: -O2  -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -DETA -march=x86-64 -fopenmp
+LDFLAGS: -leccodes -leccodes_f90 -lm -lnetcdff -Wl,-rpath=/opt/eccodes/2.34.1/lib -Wl,-rpath=/usr/lib/x86_64-linux-gnu  
+To see include and library paths, run make with the V=1 flag
+-------------------------------
+Building: FLEXPART_ETA
+Generating FLEXPART_build.f90 with git version: d511c8c Thu Dec 10 22:26:03 2026 +0000
+gfortran -o FLEXPART_ETA advance_mod.o 		binary_output_mod.o cbl_mod.o 		cmapf_mod.o com_mod.o 		conv_mod.o class_gribfile_mod.o date_mod.o 		drydepo_mod.o erf_mod.o 		flux_mod.o getfields_mod.o 	initialise_mod.o interpol_mod.o 		mean_mod.o outgrid_mod.o output_mod.o 		par_mod.o particle_mod.o 		pbl_profile_mod.o plume_mod.o 		point_mod.o random_mod.o 		readoptions_mod.o restart_mod.o 		settling_mod.o sort_mod.o timemanager_mod.o 	turbulence_mod.o txt_output_mod.o 	unc_mod.o verttransform_mod.o 	wetdepo_mod.o windfields_mod.o 	qvsat_mod.o xmass_mod.o		receptor_mod.o FLEXPART.o netcdf_output_mod.o	chemistry_mod.o totals_mod.o		initdomain_mod.o receptor_netcdf_mod.o	emissions_mod.o  coord_ecmwf_mod.o -O2  -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -DETA -march=x86-64 -fopenmp -L/opt/eccodes/2.34.1/lib -L/usr/lib/x86_64-linux-gnu -leccodes -leccodes_f90 -lm -lnetcdff -Wl,-rpath=/opt/eccodes/2.34.1/lib -Wl,-rpath=/usr/lib/x86_64-linux-gnu  
+make: Leaving directory '/scratch/flexpart/src'

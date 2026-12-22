@@ -1,0 +1,44 @@
+{
+  "build_receipt_sha256": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809",
+  "evidence_level": "original-reader execution",
+  "executables_sha256": {
+    "grib2-cp-reader-oracle": "b8d0a4049dc4957081ddb87fa0681c006c16bb81c658e0d27393c2a3f6a5ef3e",
+    "grib2-field-reader-oracle": "18a4d829f1f21bae85a9a59a0559b95e399dc9b9bc20531912ccaf5d89df82f2",
+    "grib2-param-dispatch-oracle": "db1744f4179387a6b342c55a9e9b02fd6447ba8a8c6984e3e76d62e121d9f46a"
+  },
+  "family": "MET-GRIB2-357-resolute-eccodes-2.34.1",
+  "inputs": {
+    "reference/flex-extract.json": "4e90b67fdc7ea9c41888a5703563fd24462706c8"
+  },
+  "inputs_origin": "fixtures/accumulation/grib2-compatibility-357-v1/shared/prepared, written by the unmodified flex_extract 7.1.2 process_output as recorded in shared/producer; stored with a .grib suffix",
+  "invocation": "grib2-cp-reader-oracle and grib2-field-reader-oracle <prepared-dir/> <EN file> <output> per prepared file",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines"
+  ],
+  "probe_id": "MET-GRIB2-357-resolute-eccodes-2.34.1",
+  "producer": "scripts/precipitation/run_grib2_matrix_357.py",
+  "reference": {
+    "environment": "resolute-eccodes-2.34.1",
+    "manifest": "reference/environments/resolute-eccodes-2.34.1.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "e07012a28a98f79e59cf95709f7cf6ce128785fb",
+  "routines": [
+    "windfields_mod::gridcheck_ecmwf",
+    "windfields_mod::readwind_ecmwf",
+    "windfields_mod::grib2_to_grib1_param"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/meteorology/grib2_param_dispatch_oracle.f90": "c6957f6077b7075ce3f645fa8d4566b86bde3be8",
+    "scripts/precipitation/flex_extract_member_trace.py": "9abbc8f1ad4f9711af31f4abf9b2eb9e144e2417",
+    "scripts/precipitation/grib2_cp_reader_oracle.f90": "24334c381c95ebf0fd583930fd28775bf53c497f",
+    "scripts/precipitation/grib2_cp_units_trace.py": "15ee1c3f05716a946e7a62740d6726de382f5265",
+    "scripts/precipitation/grib2_field_reader_oracle.f90": "31e99379158a8a6863025ad5d9ad87a5a6462497",
+    "scripts/precipitation/grib2_matrix_files.py": "78fccb16e51f7fea0de712638509bc878a139532",
+    "scripts/precipitation/run_grib2_matrix_357.py": "7274932181658321603dde0d01b4fba3af319dfa",
+    "scripts/precipitation/run_grib2_matrix_reader_357.sh": "dc78d2e28f23a0cc885da4df418394ba76109d81"
+  }
+}

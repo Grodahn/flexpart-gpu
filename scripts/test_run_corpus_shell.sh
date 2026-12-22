@@ -55,17 +55,21 @@ if oracle_git rev-parse HEAD >/dev/null 2>&1; then
 fi
 
 # Environment selection must preserve explicit seed mode and even empty spellings.
-eval "$(sed -n '/^step_oracle_selected()/,/^}/p' "${SCRIPT_DIR}/run-corpus.sh")"
+for name in is_historical_selection require_historical_selection step_oracle_selected; do
+  eval "$(sed -n "/^${name}()/,/^}/p" "${SCRIPT_DIR}/run-corpus.sh")"
+done
 ORACLE_CHECKOUT_OVERRIDE=""
 ORACLE_REBUILD=0
 unset FLEXPART_DATA_ROOT
+REAL_PYTHON="$(command -v python3 || command -v python)"
+EXPECTED_ENVIRONMENT=resolute-eccodes-2.34.1
 HOST_PYTHON=fake_python
 fake_python() {
   case "$1" in
-    */oracle_reference.py) printf '{"version":"11.2"}\n' ;;
+    */oracle_reference.py) "${REAL_PYTHON}" "${SCRIPT_DIR}/oracle_reference.py" "${@:2}" ;;
     */oracle_release_build.py) printf '{"checkout":"unused"}\n' ;;
-    */oracle_ci_images.py) test "$6" = "resolute-eccodes-2.34.1" ;;
-    -c) case "$2" in *version*) echo 11.2 ;; *) echo unused ;; esac ;;
+    */oracle_ci_images.py) test "$5" = "--environment"; test "$6" = "${EXPECTED_ENVIRONMENT}" ;;
+    -c) "${REAL_PYTHON}" "$@" ;;
     *) return 1 ;;
   esac
 }
@@ -87,3 +91,33 @@ if step_oracle_selected WIND-UNI-002-FP112 --reference target --environment; the
   echo "accepted a missing environment ID" >&2
   exit 1
 fi
+
+# Without a selection the runner uses the active reference. Only the frozen
+# #318 toolchain, named explicitly, leaves the active environment.
+require_synthetic_case() { :; }
+step_oracle_case() { CASE_ARGUMENTS="$2 ${*:4}"; }
+for selection in "" "--reference target" "--environment resolute-eccodes-2.34.1"; do
+  # shellcheck disable=SC2086
+  step_oracle_selected ADV-ANA-001 ${selection}
+  [[ "${CASE_ARGUMENTS}" == */oracle-releases/11.2-resolute-eccodes-2.34.1/run.*" --environment resolute-eccodes-2.34.1" ]]
+done
+EXPECTED_ENVIRONMENT=jammy-eccodes-2.24.2
+step_oracle_selected ADV-ANA-001 --environment jammy-eccodes-2.24.2
+[[ "${CASE_ARGUMENTS}" == */oracle-releases/11.2/run.* && "${CASE_ARGUMENTS}" != *--environment* ]]
+
+# FLEXPART 11.1 runs only when it is named; its subcommands never run by default.
+step_oracle() { HISTORICAL_CASE="$1"; }
+step_oracle_selected ADV-ANA-001 --reference historical --version 11.1
+test "${HISTORICAL_CASE}" = "ADV-ANA-001"
+test "${FLEXPART_ORACLE_IMAGE_ID}" = "flexpart-fortran:latest"
+status=0
+for arguments in "oracle ADV-ANA-001 --reference historical --version 11.2" \
+    "oracle ADV-ANA-001 --reference historical" "oracle-repeatability all 5" \
+    "oracle-seed-identities" "compare" "manifest" "audit" "all --seeds 2" "oracle all"; do
+  # shellcheck disable=SC2086
+  if bash "${SCRIPT_DIR}/run-corpus.sh" ${arguments} >/dev/null 2>&1; then status=0; else status=$?; fi
+  if [ "${status}" != "2" ]; then
+    echo "run-corpus.sh ${arguments}: expected usage error 2, got ${status}" >&2
+    exit 1
+  fi
+done

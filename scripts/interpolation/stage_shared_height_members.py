@@ -1,7 +1,7 @@
 """Bind #272 device test winds to the same original #264/#266 analyses.
 
-``FLEXPART_270_REFERENCE`` selects the reader receipts: the 11.1 #264/#266
-fixtures (unset) or the #320 regeneration on FLEXPART 11.2 (``11.2``).
+``FLEXPART_270_REFERENCE`` selects the reader receipts: the #320
+regeneration on FLEXPART 11.2 (unset or ``11.2``) or the 11.1 #264/#266 fixtures (``11.1``).
 """
 
 import argparse

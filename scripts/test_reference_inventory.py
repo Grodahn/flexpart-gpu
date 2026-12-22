@@ -70,7 +70,8 @@ class ReferenceInventoryControlsTest(unittest.TestCase):
         self.root = Path(self.directory.name)
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "core.autocrlf", "false"], cwd=self.root, check=True)
-        for name in ("flexpart-11.1.json", "flexpart-11.2.json", "flexpart-selection.json"):
+        for name in ("flexpart-11.1.json", "flexpart-11.2.json", "flexpart-selection.json",
+                     "environments/resolute-eccodes-2.34.1.json"):
             self.write(f"reference/{name}", (ri.ROOT / "reference" / name).read_text(encoding="utf-8"))
         self.write("fixtures/a/oracle-v1.json", '{"value": 1}\n')
         self.write("fixtures/a/synthetic-v1.json", '{"value": 2}\n')
@@ -134,7 +135,7 @@ class ReferenceInventoryControlsTest(unittest.TestCase):
     def test_complete_inventory_passes(self):
         result = self.check()
         self.assertEqual(result["status"], "PASS")
-        self.assertEqual(result["scope_files"], 6)
+        self.assertEqual(result["scope_files"], 7)
 
     # -- missing artifacts / unclassified items --------------------------------
     def test_missing_reference_artifact_fails(self):

@@ -1,0 +1,592 @@
+{
+ "schema": {
+  "id": "flexpart-gpu.reference-cutover",
+  "version": 1
+ },
+ "issue": 327,
+ "parent": 316,
+ "decided_on": "2026-12-22",
+ "default_reference": {
+  "version": "11.2",
+  "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "environment": "resolute-eccodes-2.34.1",
+  "registry": "reference/flexpart-selection.json"
+ },
+ "basis": "docs/environment-qualification-361/qualification.json",
+ "unchanged_receipts": {
+  "docs/environment-qualification-361/qualification.json": "b7ca0a40eb35fe6252842a312a375ae1338bca698c30801368f4869544b9d025",
+  "docs/regression-326/consolidation.json": "152f89d2bdc1cf848f04e01c9fcda0aeac26e1fecbacc870f3cc45c492ebe95c",
+  "docs/environment-impact-360/matrix.json": "5cf379d16b4c0f85c0b6702bc67b5f7b72e5583503404b7130fa87e347957b06",
+  "reference/flexpart-11.1.json": "2c13a87733098e385dc12f33d1bf5ca60ba275775f472ec279b8a0a234c3a464",
+  "reference/flexpart-11.2.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+  "reference/environments/resolute-eccodes-2.34.1.json": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+  "docker/oracle-ci-images.resolute-eccodes-2.34.1.json": "1e96c7a1f32bc770ff73479342c00998297f681847d4c822d88ae7edd31577ef",
+  "docker/oracle-ci-images.json": "b0c2c399f291dcb8c7f31c81dc154cabca3747b7788b785373c29f8fc4bad0ee",
+  "docs/ci-test-coverage-before.json": "14c704de81a898f304c37f63c9c22427bee4d76241c849ba7d59714ea76411da",
+  "docs/software-wgpu-before.json": "ae21dfebd4f97fd468f0ca9af2f0ac5e46c36e8515a59a7beab54a18e16e5efe"
+ },
+ "default_routes": [
+  {
+   "route": "selector",
+   "entry": "python scripts/oracle_reference.py",
+   "proof": "offline"
+  },
+  {
+   "route": "execution resolver",
+   "entry": "oracle_reference.resolve_execution()",
+   "proof": "offline"
+  },
+  {
+   "route": "original runner",
+   "entry": "bash scripts/run-corpus.sh oracle ADV-ANA-001",
+   "proof": "ci"
+  },
+  {
+   "route": "per-PR gate",
+   "entry": "bash scripts/ci-gate.sh --particles 1000 --require-flex-extract-oracle",
+   "proof": "ci"
+  },
+  {
+   "route": "toolchain and build",
+   "entry": "python scripts/oracle_ci_images.py all",
+   "proof": "ci"
+  },
+  {
+   "route": "compose images",
+   "entry": "docker/docker-compose.fortran.yml",
+   "proof": "offline"
+  },
+  {
+   "route": "compare-fortran and ETEX runners",
+   "entry": "scripts/active_oracle.sh",
+   "proof": "offline"
+  },
+  {
+   "route": "paired comparison",
+   "entry": "python scripts/agent_validation.py --check comparison --case ADV-ANA-001",
+   "proof": "offline"
+  },
+  {
+   "route": "Python fixture consumers",
+   "entry": "MET-B, MET-C and M1 selectors",
+   "proof": "offline"
+  },
+  {
+   "route": "Rust fixture consumers",
+   "entry": "cargo test (MET-A, MET-B, MET-C, M1, settling, transport top)",
+   "proof": "ci"
+  },
+  {
+   "route": "flex_extract calc_etadot",
+   "entry": "bash scripts/vertical/flex_extract_etadot_oracle.sh",
+   "proof": "ci"
+  }
+ ],
+ "ci_runs": [],
+ "ledger": [
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": ".github/workflows/software-wgpu.yml",
+   "check": "target-ci-gate",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The workflow checks out 11.2 and tests the candidate on the 11.2 fixture without a selection.",
+   "evidence": [
+    ".github/workflows/software-wgpu.yml",
+    "scripts/ci-gate.sh step 2b"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/audit_build_cache.py",
+   "check": "fresh-oracle-cache-binding",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED_NOT_EXECUTED",
+   "now": "The audit binds the receipt of the active build and the fresh 11.2 payloads. It runs only by manual dispatch and was not executed for the cutover.",
+   "evidence": [
+    "scripts/audit_build_cache.py"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The gate regenerates the original with the 11.2 build and requires the committed bytes.",
+   "evidence": [
+    "scripts/ci-gate.sh step 2b originals"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/provider/icon_eu_precipitation_time.py",
+   "check": "target-build-binding",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "REASSIGNED",
+   "now": "Stays an 11.1 sampler control by the closed 321-D decision. The provider route needs its own 11.2 oracle.",
+   "evidence": [
+    "docs/research/flexpart-11.2-meteorology-321.md"
+   ],
+   "owner_issue": 32
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": ".github/workflows/software-wgpu.yml",
+   "check": "target-ci-gate",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The workflow checks out 11.2 and tests the candidate on the 11.2 fixture without a selection.",
+   "evidence": [
+    ".github/workflows/software-wgpu.yml",
+    "scripts/ci-gate.sh step 2b"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": "scripts/audit_build_cache.py",
+   "check": "fresh-oracle-cache-binding",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED_NOT_EXECUTED",
+   "now": "The audit binds the receipt of the active build and the fresh 11.2 payloads. It runs only by manual dispatch and was not executed for the cutover.",
+   "evidence": [
+    "scripts/audit_build_cache.py"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-WPROD-080-V2",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The gate regenerates the original with the 11.2 build and requires the committed bytes.",
+   "evidence": [
+    "scripts/ci-gate.sh step 2b originals"
+   ]
+  },
+  {
+   "package": 372,
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "fresh-matched-original",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The per-PR job runs the matched original on the 11.2 view and this checker binds its build receipt.",
+   "evidence": [
+    ".github/workflows/validation-gate.yml",
+    "scripts/precipitation/matched_original.py"
+   ]
+  },
+  {
+   "package": 372,
+   "family": "MET-PRECIP-TIME-119-V2",
+   "consumer": "scripts/precipitation/check_genuine_production_replay.py",
+   "check": "ci-target-gate",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The per-PR job runs the matched original on the 11.2 view and this checker binds its build receipt.",
+   "evidence": [
+    ".github/workflows/validation-gate.yml",
+    "scripts/precipitation/matched_original.py"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/test_ci_gate_report.py",
+   "check": "ci-gate-reference-selection-suite",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-REPEAT-009-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-WIND-002-003-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-DEPO-007-008-V2",
+   "consumer": "scripts/ci-gate-report.py",
+   "check": "ci-gate-reference-selection",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 385,
+   "family": "CORPUS-PBL-004-006-V2",
+   "consumer": "scripts/test_ci_gate_report.py",
+   "check": "ci-gate-reference-selection",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The report binds the active version, environment and executable and lists the 11.2 successors. Their scientific state stays PENDING.",
+   "evidence": [
+    "scripts/ci-gate-report.py",
+    "scripts/test_ci_gate_report.py"
+   ]
+  },
+  {
+   "package": 386,
+   "family": "MET-ERA5-NATIVE-237",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "target-ci-gate",
+   "recorded_verdict": "BLOCKED",
+   "disposition": "RESOLVED",
+   "now": "The gate regenerates the original with the 11.2 build and requires the committed bytes.",
+   "evidence": [
+    "scripts/ci-gate.sh step 2b originals"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/etex/build_eta_w_geometry_oracle.sh",
+   "check": "target-build-binding",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RETAINED_HISTORICAL",
+   "now": "Runs only by its own name as an 11.1 replay. No default route or workflow calls it; the separate cleanup removes it.",
+   "evidence": [
+    "scripts/etex/build_eta_w_geometry_oracle.sh"
+   ]
+  },
+  {
+   "package": 365,
+   "family": "MET-INTERP-071-V2",
+   "consumer": "scripts/precipitation/member_mapping_oracle.sh",
+   "check": "target-build-binding",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RETAINED_HISTORICAL",
+   "now": "Runs only by its own name as an 11.1 replay. No default route or workflow calls it; the separate cleanup removes it.",
+   "evidence": [
+    "scripts/precipitation/member_mapping_oracle.sh"
+   ]
+  },
+  {
+   "package": 371,
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/flagged_top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RETAINED_HISTORICAL",
+   "now": "Runs only by its own name as an 11.1 replay. No default route or workflow calls it; the separate cleanup removes it.",
+   "evidence": [
+    "scripts/transport/flagged_top_boundary_oracle.sh"
+   ]
+  },
+  {
+   "package": 371,
+   "family": "MET-SHH-118-V2",
+   "consumer": "scripts/transport/top_boundary_oracle.sh",
+   "check": "historical-producer",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RETAINED_HISTORICAL",
+   "now": "Runs only by its own name as an 11.1 replay. No default route or workflow calls it; the separate cleanup removes it.",
+   "evidence": [
+    "scripts/transport/top_boundary_oracle.sh"
+   ]
+  },
+  {
+   "package": 371,
+   "family": "MET-INTW-186-V2",
+   "consumer": "scripts/interpolation/shared_height_oracle.sh",
+   "check": "historical-producer",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RETAINED_HISTORICAL",
+   "now": "Runs only by its own name as an 11.1 replay. No default route or workflow calls it; the separate cleanup removes it.",
+   "evidence": [
+    "scripts/interpolation/shared_height_oracle.sh"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "CORPUS-ADV-001-V2",
+   "consumer": "scripts/corpus/test_write_corpus_manifest_v1.py",
+   "check": "legacy-v1-writer-suite",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RETAINED_HISTORICAL",
+   "now": "Runs only by its own name as an 11.1 replay. No default route or workflow calls it; the separate cleanup removes it.",
+   "evidence": [
+    "scripts/corpus/test_write_corpus_manifest_v1.py"
+   ]
+  },
+  {
+   "package": 376,
+   "family": "BENCH-EARLY-V2-FP112",
+   "consumer": "src/bin/bench-canonical.rs",
+   "check": "paired-candidate-timing",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "REASSIGNED",
+   "now": "No 11.2 candidate timing series exists. #199 owns the 11.2 benchmark follow-up.",
+   "evidence": [
+    "docs/environment-qualification-361/qualification.json"
+   ],
+   "owner_issue": 199
+  },
+  {
+   "package": 384,
+   "family": "MET-SYNTH-ANALYTICAL",
+   "consumer": "scripts/ci-gate.sh",
+   "check": "fresh-original-regeneration",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "RESOLVED",
+   "now": "The gate runs the original on these inputs through the 11.2 build and compares the candidate columns.",
+   "evidence": [
+    "scripts/ci-gate.sh step 2b vertical"
+   ]
+  },
+  {
+   "package": 386,
+   "family": "ICON-PTIME-235",
+   "consumer": null,
+   "check": "legacy-sampler-control-11.1",
+   "recorded_verdict": "OUT_OF_SCOPE",
+   "disposition": "REASSIGNED",
+   "now": "Stays an 11.1 sampler control by the closed 321-D decision. The provider route needs its own 11.2 oracle.",
+   "evidence": [
+    "docs/research/flexpart-11.2-meteorology-321.md"
+   ],
+   "owner_issue": 32
+  }
+ ],
+ "legacy_references": {
+  "selector": {
+   "meaning": "Resolves to 11.2 by default. The legacy name is only reached through an explicit historical or Jammy selection.",
+   "files": [
+    "docker/docker-compose.fortran.yml",
+    "scripts/active_oracle.sh",
+    "scripts/agent_tests.py",
+    "scripts/agent_validation.py",
+    "scripts/corpus/m1_selection.py",
+    "scripts/interpolation/met_b_reference.py",
+    "scripts/oracle_ci_images.py",
+    "scripts/oracle_reference.py",
+    "scripts/oracle_routine_probe.py",
+    "scripts/precipitation/check_genuine_production_replay.py",
+    "scripts/precipitation/met_c_reference.py",
+    "scripts/run-corpus.sh",
+    "src/bin/reference-check.rs",
+    "src/reference/met_b.rs",
+    "src/reference/met_c.rs",
+    "src/validation/case/handoff.rs",
+    "src/validation/case/oracle.rs"
+   ]
+  },
+  "comparison_control": {
+   "meaning": "Compares environments, builds or releases, so it must name the other side.",
+   "files": [
+    ".github/workflows/modern-oracle.yml",
+    "docker/Dockerfile.grib2-regression",
+    "scripts/interpolation/compare_interior_w_builds.py",
+    "scripts/modern_recipe_receipt.py",
+    "scripts/precipitation/check_met_c_11_2.py",
+    "scripts/precipitation/freeze_met_c_11_2.py",
+    "scripts/precipitation/grib2_cp_reader_oracle.sh",
+    "scripts/precipitation/grib2_matrix_357.py",
+    "scripts/precipitation/regenerate_met_c_11_2.sh",
+    "scripts/precipitation/run_grib2_matrix_357.py",
+    "scripts/precipitation/run_grib2_regression_357.sh",
+    "scripts/probe_environment_impact.py",
+    "scripts/provider/icon_eu_precipitation_time.py"
+   ]
+  },
+  "recipe": {
+   "meaning": "Frozen recipe or low-level tool of one named toolchain; no default route calls it for a historical build.",
+   "files": [
+    "docker/Dockerfile.flex-extract",
+    "docker/Dockerfile.flex-extract-resolute",
+    "docker/Dockerfile.fortran",
+    "docker/Dockerfile.fortran-resolute",
+    "scripts/oracle_build_cache.py"
+   ]
+  },
+  "frozen_text": {
+   "meaning": "Quotes the frozen pre-cutover workflow to map it onto its successor.",
+   "files": [
+    "scripts/software_wgpu_evidence.py"
+   ]
+  },
+  "historical_replay": {
+   "meaning": "Producer, verifier or replay of 11.1 evidence, started by its own name.",
+   "files": [
+    "scripts/benchmark_early.py",
+    "scripts/check_mass_ledger_reference.py",
+    "scripts/corpus/compare_m1_native_geometry.py",
+    "scripts/corpus/compare_oracle_repeatability.py",
+    "scripts/corpus/compare_oracle_seed_identities.py",
+    "scripts/corpus/generate_fortran_fixtures.py",
+    "scripts/corpus/prove_forward_release_mass.py",
+    "scripts/corpus/replay_m1_petterssen_x.sh",
+    "scripts/corpus/replay_m1_wind_decision.sh",
+    "scripts/corpus/write_corpus_manifest.py",
+    "scripts/etex/build_era5_reader_oracle.sh",
+    "scripts/etex/build_eta_w_geometry_oracle.sh",
+    "scripts/evaluate/io_fortran.py",
+    "scripts/fixtures/extract_era5_etex_native_v1.py",
+    "scripts/flex_extract_environment.py",
+    "scripts/generate_settling_oracle.py",
+    "scripts/interpolation/attribute_shared_height.py",
+    "scripts/interpolation/prepare_interior_w_oracle.py",
+    "scripts/interpolation/prepare_interpolation_fixtures.py",
+    "scripts/interpolation/prepare_shared_height_oracle.py",
+    "scripts/interpolation/prepare_surface_flux_temporal_oracle.py",
+    "scripts/interpolation/run_era5_petterssen_oracle.sh",
+    "scripts/interpolation/run_shared_height_initializer.sh",
+    "scripts/interpolation/run_shared_height_oracle.py",
+    "scripts/interpolation/run_surface_flux_temporal_oracle.py",
+    "scripts/interpolation/shared_height_oracle.sh",
+    "scripts/interpolation/surface_flux_temporal_oracle.sh",
+    "scripts/precipitation/grib_packing_decision.py",
+    "scripts/precipitation/member_mapping_oracle.sh",
+    "scripts/precipitation/temporal_oracle.py",
+    "scripts/transport/flagged_top_boundary_oracle.sh",
+    "scripts/transport/run_flagged_top_boundary_oracle.py",
+    "scripts/transport/run_top_boundary_oracle.py",
+    "scripts/transport/top_boundary_oracle.sh",
+    "scripts/transport/verify_flagged_top_boundary_oracle.py",
+    "scripts/transport/verify_top_boundary_oracle.py"
+   ]
+  },
+  "historical_fixture": {
+   "meaning": "Test support for 11.1 fixtures or controls next to the 11.2 default.",
+   "files": [
+    "src/gpu/meteorology/era5_forward_tests.rs",
+    "src/gpu/meteorology/transport_top_tests.rs",
+    "tests/grib2_cp_units.rs",
+    "tests/grib_packing_decision.rs",
+    "tests/icon_eu_interface_pressure_decision.rs",
+    "tests/icon_eu_vertical_geometry.rs",
+    "tests/interpolation_contract.rs",
+    "tests/meteorology_contract.rs",
+    "tests/precipitation_member_mapping.rs",
+    "tests/settling_gpu.rs",
+    "tests/shared_height_era5_gpu.rs",
+    "tests/w_production_oracle.rs"
+   ]
+  },
+  "source_provenance": {
+   "meaning": "Constant or comment that says where a formula or an 11.1 fixture came from.",
+   "files": [
+    "src/gpu/accumulation.rs",
+    "src/gpu/horizontal.rs",
+    "src/gpu/settling.rs",
+    "src/gpu/temporal.rs",
+    "src/gpu/vertical/provenance.rs",
+    "src/io/temporal.rs",
+    "src/meteorology/vertical_sampling.rs",
+    "src/physics/advection.rs",
+    "src/physics/interpolation.rs",
+    "src/reference/mod.rs",
+    "src/shaders/vertical_remap_w.wgsl"
+   ]
+  }
+ },
+ "historical_ci_steps": [
+  {
+   "workflow": ".github/workflows/software-wgpu.yml",
+   "step": "Select explicit historical settling replay",
+   "reason": "Keeps the frozen 11.1 settling control next to the 11.2 default; no FLEXPART build."
+  }
+ ],
+ "restrictions": [
+  "The committed 11.2 fixtures were produced in the Jammy toolchain. They are the default because the active environment reproduces them byte for byte; each gate run repeats that proof for the direct-routine families.",
+  "regenerate_met_c_11_2.sh is bound by frozen receipts and needs ORACLE_ENVIRONMENT=resolute-eccodes-2.34.1 outside the gate; a run without it is not supported.",
+  "oracle_build_cache.py, oracle_release_build.py prepare and etex/check_reader_envelope.py keep their old built-in default because receipts bind their bytes. Supported entry points do not use that default.",
+  "The paired comparison covers cases with a retained deterministic 11.2 original. Stochastic and deposition cases still compare only as an explicit 11.1 replay.",
+  "run-corpus.sh all, compare, repeatability and seed-identity steps without a selection stop instead of replaying 11.1.",
+  "The ETEX runner uses the 11.2 build, but no 11.2 original of CORPUS-ETEX-MINI-013 is admitted (#392, then #362 and #363)."
+ ],
+ "open_families": [
+  {
+   "family": "BENCH-EARLY-V2-FP112",
+   "owner_issue": 199,
+   "decision": "REGENERATE"
+  },
+  {
+   "family": "CORPUS-ETEX-MINI-013",
+   "owner_issue": 392,
+   "decision": "REQUIRES_CONTRACT"
+  },
+  {
+   "family": "CORPUS-RESTART-010",
+   "owner_issue": 364,
+   "decision": "BLOCKED"
+  },
+  {
+   "family": "MET-RRINT-212",
+   "owner_issue": 212,
+   "decision": "BLOCKED"
+  }
+ ],
+ "statement": {
+  "parity_claimed": false,
+  "m1_accepted": false,
+  "physics_changed": false,
+  "tolerances_changed": false,
+  "fixtures_regenerated": false,
+  "historical_evidence_changed": false,
+  "legacy_removed": false
+ }
+}

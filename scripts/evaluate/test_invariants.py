@@ -34,7 +34,10 @@ import run_provenance as provenance
 
 CASES = REPO / "fixtures" / "corpus" / "cases"
 CONTRACT = inv.load_contract()
-ORACLE_MANIFEST = evaluate_case.load_oracle_manifest(str(evaluate_case.DEFAULT_ORACLE_MANIFEST))
+# The corpus cases used here are the frozen 11.1 manifests, so these tests name
+# their reference explicitly. The project default is FLEXPART 11.2 (#327).
+HISTORICAL_ORACLE_MANIFEST = REPO / "reference" / "flexpart-11.1.json"
+ORACLE_MANIFEST = evaluate_case.load_oracle_manifest(str(HISTORICAL_ORACLE_MANIFEST))
 PINNED = ORACLE_MANIFEST["pinned_commit"]
 
 # ADV-ANA-001 analytic expectation, independent of any evaluator code:
@@ -245,7 +248,7 @@ def args_for(case_path, seeds, **overrides):
     import argparse
     defaults = {
         "thresholds": str(evaluate_case.DEFAULT_THRESHOLDS),
-        "oracle_manifest": str(evaluate_case.DEFAULT_ORACLE_MANIFEST),
+        "oracle_manifest": str(HISTORICAL_ORACLE_MANIFEST),
         "run_manifest": None, "input_equivalence_report": None, "oracle_checkout": None,
         "oracle_executable": None, "oracle_seed": None, "oracle_seed_controllable": False,
         "candidate_log": None, "candidate_executable": None, "candidate_revision": None,
@@ -918,6 +921,10 @@ class ReferenceIdentityTest(unittest.TestCase):
             evaluate_case.require_reference_identity(
                 types.SimpleNamespace(run_manifest=manifest), case, oracle_manifest)
 
+    def test_default_manifest_is_the_active_release(self):
+        default = evaluate_case.load_oracle_manifest(evaluate_case.DEFAULT_ORACLE_MANIFEST)
+        self.assertEqual(default, self.TARGET)
+
     def test_matching_release_is_accepted(self):
         for case_id, manifest in (("ADV-ANA-001-FP112", self.TARGET),
                                   ("ADV-ANA-001", self.HISTORICAL)):
@@ -1033,6 +1040,7 @@ class CommandLineTest(unittest.TestCase):
         output = root / "report.json"
         completed = subprocess.run(
             [sys.executable, str(HERE / "evaluate_case.py"), "--case", "corpus-seeds",
+             "--oracle-manifest", str(HISTORICAL_ORACLE_MANIFEST),
              "--output", str(output)] + extra, capture_output=True, text=True)
         return completed.returncode, json.loads(output.read_text(encoding="utf-8"))
 

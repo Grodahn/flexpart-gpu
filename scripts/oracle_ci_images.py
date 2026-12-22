@@ -13,7 +13,7 @@ import sys
 import oracle_build_cache as cache
 import oracle_release_build as release
 from oracle_environment import require_environment_build
-from oracle_reference import resolve_reference
+from oracle_reference import RELEASE_ENVIRONMENT, ReferenceSelectionError, resolve_execution
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,48 +136,60 @@ def compile_fortran(root: Path, checkout: Path, image_id: str) -> None:
         lock.rmdir()
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=["fortran", "all"])
-    parser.add_argument("--checkout", type=Path, help="compile the pristine pinned Fortran checkout")
-    parser.add_argument("--reference", choices=("active", "target", "historical"))
-    parser.add_argument("--version", help="explicit historical version")
-    parser.add_argument("--status-output", type=Path, help="qualified target build status path")
-    parser.add_argument("--environment", help="explicit oracle environment of the target reference")
-    parser.add_argument("--clean", action="store_true",
-                        help="recompile the target and compare it with the retained build")
-    args = parser.parse_args()
-    if (args.environment or args.clean) and args.reference != "target":
-        parser.error("--environment and --clean require --reference target")
-    if args.version is not None and args.reference != "historical":
-        parser.error("--version requires --reference historical")
-    if args.reference == "target":
-        if args.profile != "fortran":
-            parser.error("--reference target requires the fortran image profile")
-        if args.status_output is None:
-            parser.error("--reference target requires --status-output")
-        selection = resolve_reference("target", environment=args.environment, root=ROOT)
-        image = locked_image(ROOT, "fortran", pull=False, environment=args.environment)
-        checkout = release.selected_checkout(ROOT, selection, args.checkout)
-        release.prepare_release(ROOT, selection, checkout, args.status_output,
-                                clean=args.clean, image=image)
-        if args.environment:
-            try:
-                status = json.loads(args.status_output.read_bytes())
-                require_environment_build(selection, json.loads(Path(status["metadata"]).read_bytes()))
-            except Exception:
-                args.status_output.unlink()
-                raise
+def prepare_reference(root: Path, selection, *, checkout: Path | None, status: Path,
+                      clean: bool = False) -> None:
+    """Build or reuse the selected release in its locked image; never publish a foreign receipt."""
+    image = locked_image(root, "fortran", pull=False, environment=selection.environment)
+    source = release.selected_checkout(root, selection, checkout)
+    if checkout is None:
+        release.fetch_release(selection, source)
+    release.prepare_release(root, selection, source, status, clean=clean, image=image)
+    if selection.environment is None:
         return
-    if args.reference:
-        selection = resolve_reference(args.reference, version=args.version, root=ROOT)
-        if selection.manifest_path.name != "flexpart-11.1.json":
-            parser.error("use the qualified target build path for this release")
-    names = tuple(IMAGE_NAMES) if args.profile == "all" else ("fortran",)
-    images = prepare_images(ROOT, names, pull=args.reference is None)
-    print(json.dumps(images, indent=2), flush=True)
-    if args.checkout:
-        compile_fortran(ROOT, args.checkout, images["fortran"]["image_id"])
+    try:
+        record = json.loads(status.read_bytes())
+        require_environment_build(selection, json.loads(Path(record["metadata"]).read_bytes()))
+    except Exception:
+        status.unlink()
+        raise
+
+
+def default_status(root: Path, selection) -> Path:
+    """Keep each toolchain's build status apart."""
+    return root / f"target/oracle-{selection.version}/build-status-{selection.environment or RELEASE_ENVIRONMENT}.json"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog="Without a selection this prepares the active project reference.")
+    parser.add_argument("profile", choices=["fortran", "all"])
+    parser.add_argument("--checkout", type=Path, help="pristine pinned Fortran checkout to compile")
+    parser.add_argument("--reference", choices=("active", "target", "historical"), help="default: active")
+    parser.add_argument("--version", help="explicit historical version")
+    parser.add_argument("--status-output", type=Path, help="qualified build status path")
+    parser.add_argument("--environment", help="explicit oracle environment, e.g. "
+                        f"{RELEASE_ENVIRONMENT} for the frozen #318 toolchain")
+    parser.add_argument("--clean", action="store_true",
+                        help="recompile the release and compare it with the retained build")
+    args = parser.parse_args()
+    try:
+        selection = resolve_execution(args.reference, version=args.version,
+                                      environment=args.environment, root=ROOT)
+    except ReferenceSelectionError as error:
+        parser.error(str(error))
+    if args.reference == "historical":
+        if args.clean or args.status_output:
+            parser.error("--clean and --status-output belong to the qualified release build")
+        names = tuple(IMAGE_NAMES) if args.profile == "all" else ("fortran",)
+        images = prepare_images(ROOT, names, pull=False)
+        print(json.dumps(images, indent=2), flush=True)
+        if args.checkout:
+            compile_fortran(ROOT, args.checkout, images["fortran"]["image_id"])
+        return
+    if args.profile == "all":
+        locked_image(ROOT, "flex_extract", pull=False, environment=selection.environment)
+    prepare_reference(ROOT, selection, checkout=args.checkout, clean=args.clean,
+                      status=args.status_output or default_status(ROOT, selection))
 
 
 if __name__ == "__main__":

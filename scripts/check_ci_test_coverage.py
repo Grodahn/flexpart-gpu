@@ -14,6 +14,8 @@ import re
 import shlex
 import sys
 
+import ci_contract_cutover
+
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'docs/ci-test-coverage-before.json'
 WORKFLOWS = ('.github/workflows/software-wgpu.yml', '.github/workflows/validation-gate.yml')
@@ -158,6 +160,8 @@ def audit(workflows=None, baseline=None):
         if path == WORKFLOWS[0] and '  gpu-meteorology:' in text:
             from software_wgpu_evidence import monolithic_view
             text = monolithic_view(text)
+        after.extend(invocations(text, path))
+        text = ci_contract_cutover.predecessor(path, text)
         # Triggers, required job identity and global adapter/provenance settings stay exact.
         header = text.split('    steps:')[0]
         if path == WORKFLOWS[1]:
@@ -177,7 +181,6 @@ def audit(workflows=None, baseline=None):
         for artifact in baseline['artifact_paths'][path]:
             if artifact not in baseline['replaced_log_globs']:
                 require(artifact.removeprefix('path: ') in paths, f'missing retained artifact: {artifact}')
-        after.extend(invocations(text, path))
     before = baseline['invocations']
     current = current_driver_inventory(baseline)
     after_cells = driver_cells(after, current)
@@ -205,7 +208,9 @@ def audit(workflows=None, baseline=None):
     for requirement in baseline['required_checks']:
         require(any(line == requirement or line.startswith(requirement + ' ') for line in active_lines),
                 f'missing required check: {requirement}')
-    require(hashlib.sha256((ROOT / 'scripts/ci-gate.sh').read_text(encoding='utf-8').encode()).hexdigest() == baseline['gate_source_sha256'], 'pinned-oracle/fresh-report gate changed')
+    gate = ci_contract_cutover.load()['gate_source']
+    require(gate['before_sha256'] == baseline['gate_source_sha256'], '#327 gate successor has another predecessor')
+    require(hashlib.sha256((ROOT / 'scripts/ci-gate.sh').read_text(encoding='utf-8').encode()).hexdigest() == gate['after_sha256'], 'pinned-oracle/fresh-report gate changed')
     forward = lambda rows: sum('forward_timeloop' in r['argv'] for r in rows)
     full = lambda rows: sum('forward_timeloop' in r['argv'] and '--skip' not in r['argv'] and
                            not any(v.startswith('test_forward_') for v in r['argv']) for r in rows)

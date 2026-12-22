@@ -87,7 +87,7 @@ class MetC112NegativeControls(unittest.TestCase):
 
     # Wrong revisions.
     def test_met_c_wrong_revision_in_recipe_or_manifest_is_rejected(self):
-        legacy = resolve_reference("active", root=ROOT)
+        legacy = resolve_reference("historical", version="11.1", root=ROOT)
         with self.assertRaises(ReferenceSelectionError):
             require_run_reference(legacy, check.load(check.V2["cp_dir"] / "run_manifest.json"))
         family = self._copy_family(check.V2["cp_dir"])

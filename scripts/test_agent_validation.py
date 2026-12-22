@@ -174,12 +174,40 @@ class AgentValidationTest(unittest.TestCase):
             "ADV-ANA-001",
         )
 
-    def test_historical_default_never_selects_the_target_reference(self):
+    def test_historical_replay_names_its_reference_in_every_original_run(self):
         for check in ("oracle", "comparison"):
-            text = json.dumps(agent_validation.commands_for(
-                check, "ADV-ANA-001", Path("comparison.json")))
+            commands = agent_validation.commands_for(check, "DRY-007", Path("comparison.json"))
+            text = json.dumps(commands)
             self.assertNotIn("11.2", text)
             self.assertNotIn("FP112", text)
+            for name, command in commands:
+                if name in ("oracle", "oracle-calibration"):
+                    self.assertEqual(command[-4:], ["--reference", "historical", "--version", "11.1"])
+
+    def test_default_check_runs_the_active_original_without_a_selection(self):
+        [(name, command)] = agent_validation.oracle_commands_for("ADV-ANA-001")
+        self.assertEqual(name, "oracle")
+        self.assertEqual(command[-2:], ["oracle", "ADV-ANA-001"])
+        root = agent_validation.oracle_run_root("x\n[INFO]  Oracle execution evidence: /a/run.1\ny\n")
+        self.assertEqual(root, Path("/a/run.1"))
+        for output in ("", "Oracle execution evidence: /a\nOracle execution evidence: /b\n"):
+            with self.assertRaisesRegex(ValueError, "no unambiguous"):
+                agent_validation.oracle_run_root(output)
+
+    def test_unselected_comparison_is_paired_with_the_11_2_original(self):
+        failed = mock.Mock(returncode=1, stdout="stopped", stderr="")
+        with tempfile.TemporaryDirectory() as directory, \
+                mock.patch.object(sys, "argv", ["x", "--output-dir", str(Path(directory) / "run")]), \
+                mock.patch.object(agent_validation, "git_value", return_value=""), \
+                mock.patch.object(agent_validation.subprocess, "run", return_value=failed) as launched, \
+                contextlib.redirect_stdout(io.StringIO()) as output, \
+                self.assertRaises(SystemExit) as raised:
+            agent_validation.main()
+        self.assertEqual(raised.exception.code, 1)
+        summary = json.loads(output.getvalue())
+        self.assertEqual((summary["case_id"], summary["reference"], summary["oracle"]["kind"]),
+                         ("ADV-ANA-001-FP112", "target", "FLEXPART-11.2-pristine"))
+        self.assertIn("retained_original.py", launched.call_args.args[0][1])
 
     def test_target_selects_only_the_registered_deterministic_successor(self):
         self.assertEqual(agent_validation.target_successor("ADV-ANA-001"), "ADV-ANA-001-FP112")
@@ -205,10 +233,10 @@ class AgentValidationTest(unittest.TestCase):
                     self.assertTrue(
                         Path(command[command.index(flag) + 1]).is_relative_to(run), (name, flag))
 
-    def test_target_rejects_original_runs_and_unsupported_cases(self):
-        for arguments in (["--check", "oracle"], ["--clean"], ["--case", "WIND-UNI-002"]):
+    def test_default_comparison_rejects_builds_and_unsupported_cases(self):
+        for arguments in (["--clean"], ["--case", "WIND-UNI-002"], ["--case", "DRY-007"]):
             with self.subTest(arguments=arguments), \
-                    mock.patch.object(sys, "argv", ["x", "--reference", "target", *arguments]), \
+                    mock.patch.object(sys, "argv", ["x", *arguments]), \
                     mock.patch.object(agent_validation.subprocess, "run") as launched, \
                     contextlib.redirect_stderr(io.StringIO()), \
                     self.assertRaises(SystemExit) as raised:

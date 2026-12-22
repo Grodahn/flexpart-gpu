@@ -77,16 +77,17 @@ def selections():
         evidence="order", environment=(("FLEXPART_GPU_VALIDATION", "0"),))
     wrapper = python_test("wrapper", "scripts/test_agent_validation.py")
     paired = Stage("paired", (sys.executable, "scripts/agent_validation.py", "--check", "comparison",
-        "--case", "ADV-ANA-001", "--output-dir", "{run}/paired"), "paired")
+        "--case", "ADV-ANA-001", "--reference", "historical", "--output-dir", "{run}/paired"), "paired")
     paired_target = Stage("paired-target", (sys.executable, "scripts/agent_validation.py", "--check",
-        "comparison", "--case", "ADV-ANA-001", "--reference", "target", "--output-dir",
+        "comparison", "--case", "ADV-ANA-001", "--output-dir",
         "{run}/paired-target"), "paired-target")
     return {
         "meteorology-resident": {
             "focused": (resident,),
             "domain": (resident, cargo("resident-corners", "--lib", "gpu::meteorology::resident::tests")),
         },
-        "transport-advection": {"focused": (advection,), "domain": (advection, paired_target, paired)},
+        "transport-advection": {"focused": (advection,), "domain": (advection, paired_target)},
+        "transport-advection-historical": {"focused": (paired,), "domain": (paired,)},
         "simulation": {
             "focused": (preflight, order),
             "domain": (preflight, cargo("forward", "--test", "forward_timeloop", evidence="forward",

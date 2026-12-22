@@ -192,7 +192,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
   stale/missing evidence, nonfinite samples and loss of mixed-lane atomicity coverage.
 
 - Focused analytical device check: `cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact`; explicitly select the software adapter as in [CI](../../.github/workflows/software-wgpu.yml).
-- Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (historical 11.1 replay); add `--reference target` for the retained 11.2 original of `ADV-ANA-001-FP112`.
+- Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (retained 11.2 original of `ADV-ANA-001-FP112`); `--reference historical` replays the paired 11.1 comparison.
 - Evidence: analytical displacement/device marker; paired runner inputs, raw oracle/candidate outputs and manifest. Corpus scientific verdict remains diagnostic.
 - Broader: software workflow and owning production/oracle gate.
 
@@ -203,7 +203,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Typed separated handoff/prefix: `cargo test --lib gpu::hanna::tests::test_hanna_langevin_capacity_output_serves_active_prefix -- --exact --nocapture --test-threads=1`; [stage tests](../../src/gpu/hanna.rs) compare typed/raw WGSL output at capacity=8, active=1/3/8, substeps=0/4 and retain inactive-tail sentinels/counters.
 - Typed/raw fail-closed bounds: `cargo test --lib gpu::hanna::tests::test_hanna_langevin_undersized_prefix_fails_before_submission -- --exact --nocapture --test-threads=1`; logical then physical undersizing precede timestep validation and binding. Run both Hanna and [Langevin module tests](../../src/gpu/langevin.rs) and the existing software-WGSL compaction x validation matrix.
 - Fast equation diagnostics: `cargo test --lib physics::hanna::tests` (CPU analytical level).
-- Production integration: `cargo test --test integration physics_validation`; focused paired stable case: `python scripts/agent_validation.py --check comparison --case PBL-STABLE-004`.
+- Production integration: `cargo test --test integration physics_validation`; focused paired stable case: `python scripts/agent_validation.py --check comparison --case PBL-STABLE-004 --reference historical` (no paired 11.2 comparison is admitted for this stochastic case).
 - Evidence: issue-owned stable/neutral/unstable Hanna and ensemble metrics, seeds, device provenance and pinned oracle when required; one trajectory or CPU/GPU agreement is insufficient.
 - Broader: relevant three PBL corpus cases and [corpus gate policy](../corpus-matrix.md), not an inferred parity verdict.
 
@@ -216,7 +216,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 ## Wet-deposition
 
 - Fast analytical mass evolution: `cargo test --test integration deposition_decay::deposition_mass_evolution_cpu_matches_analytical_exponential_decay -- --exact`.
-- Device diagnostic: `cargo test --lib gpu::wet_deposition::tests`; paired production case: `python scripts/agent_validation.py --check comparison --case WET-008`.
+- Device diagnostic: `cargo test --lib gpu::wet_deposition::tests`; paired production case: `python scripts/agent_validation.py --check comparison --case WET-008 --reference historical` (no paired 11.2 comparison is admitted yet).
 - Evidence: species/scavenging/precipitation identities, GPU execution, retained paired budgets and inert calibration dependency. [Corpus thresholds](../../fixtures/corpus/thresholds.json) are diagnostic.
 - Broader: owning deposition production gate; canonical rate/consumer changes additionally use the meteorology row.
 - #114 boundary: `cargo test --test deposition_meteorology_inventory` (inventory/binding lock, offline), then `cargo test --lib deposition_production_tests -- --nocapture --test-threads=1` on hardware and with `FLEXPART_GPU_SOFTWARE=1`; reports in `target/ci-gate/deposition-meteorology/report-<adapter_class>.json`. Software CI step "Prove canonical deposition consumer boundary (#114)" runs both in the production, separated-validation and compaction driver modes. Production-path boundary and atomicity evidence only; no migrated field or deposition parity.
@@ -224,7 +224,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 ## Dry-deposition-settling
 
 - Fast resistance diagnostics: `cargo test --lib physics::deposition::tests`.
-- Device diagnostic: `cargo test --lib gpu::deposition::tests`; paired constant-deposition case: `python scripts/agent_validation.py --check comparison --case DRY-007`.
+- Device diagnostic: `cargo test --lib gpu::deposition::tests`; paired constant-deposition case: `python scripts/agent_validation.py --check comparison --case DRY-007 --reference historical` (no paired 11.2 comparison is admitted yet).
 - Settling gate: set `FLEXPART_GPU_REQUIRE_SETTLING=1` and run `cargo test --test settling_gpu`; qualified provenance: `python scripts/generate_settling_oracle_v2.py --audit`; historical replay explicitly sets `FLEXPART_GPU_SETTLING_REFERENCE=11.1` and audits with `python scripts/generate_settling_oracle.py --audit`.
 - Evidence: deposition needs mapped species/velocity, actual GPU mass removal and paired budgets. #35 settling needs all 32 canonical rows, pinned raw-output/input/driver identities, downward velocities, unchanged device particle masses and actual WGSL adapter evidence; constant dry velocity does not prove settling physics.
 - Broader: owning deposition gate and required software-WGSL CI. The standalone #35 gate does not prove #37 timeloop composition, ground handling or deposition resistance.
@@ -255,7 +255,8 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 Choose the artifact contract being changed.
 
-- Reference selection (#317): `python scripts/test_oracle_reference.py` (explicit target/active/historical selection, wrong version/commit, missing pin and stale run-reference controls; identity only).
+- Reference selection (#317): `python scripts/test_oracle_reference.py` (unset, active, target and historical selection, wrong version/commit, missing pin and stale run-reference controls; identity only).
+- Default-reference cutover (#327): `python scripts/check_reference_cutover_327.py` (offline: record hashes, 26 ledger dispositions, default resolution of every entry point, allow-list of 11.1/Jammy mentions in code) with `python scripts/test_check_reference_cutover_327.py`; gate runner `python scripts/test_gate_oracle.py`. Fresh originals run in `scripts/ci-gate.sh`.
 - Modern 11.2 toolchain environment (#358; CI discovers it through `scripts/test_oracle_run_manifest.py`): `python scripts/test_oracle_environment.py` (offline: receipts plus cross-environment, relabel, library, definitions, object and recipe controls). With Docker and the locked image: `python scripts/oracle_environment.py qualify --environment resolute-eccodes-2.34.1`. Original build and execution identity only.
 - Modern environment on GitHub Actions (#414): `python scripts/test_modern_oracle_ci.py` (offline: changed product, native byte, receipt and `darain` value reject). The run itself is `modern-oracle.yml`.
 - Modern flex_extract 7.1.2 producer (#359; CI discovers it through `scripts/test_oracle_run_manifest.py`): `python scripts/test_flex_extract_environment.py` (offline: receipts, route derivation, and image, library, script, output, missing-stage and relabel controls). Fresh execution needs Docker, both locked producer images and the data root: [commands](../reference-environment.md#flex_extract-712-producer-359). Producer evidence only; no FLEXPART reader.

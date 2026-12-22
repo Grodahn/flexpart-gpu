@@ -18,23 +18,25 @@ import re
 import subprocess
 from pathlib import Path
 
+from oracle_reference import resolve_execution
+
 SCHEMA_VERSION = "1.0"
 GATE_ID = "ci-technical-gate"
 
-# Required corpus from Issue #6 (RISK-03.3G-01). None of these are wired into
-# the per-PR technical gate yet; they stay local/manual until their runner
-# and metric format are stable (owned by parallel tracks:
-# scripts/run-corpus.sh + docs/corpus-matrix.md and
-# scripts/evaluate/evaluate_case.py + docs/evaluation.md).
-KNOWN_FUTURE_CORPUS = [
-    "ADV-ANA-001",
-    "WIND-UNI-002",
-    "WIND-SHEAR-003",
-    "PBL-STABLE-004",
-    "PBL-NEUTRAL-005",
-    "PBL-UNSTABLE-006",
-    "DRY-007",
-    "WET-008",
+# Issue #6 corpus under the active reference. None is scientifically evaluated
+# by the per-PR technical gate; that stays with scripts/run-corpus.sh
+# (docs/corpus-matrix.md) and scripts/evaluate/evaluate_case.py
+# (docs/evaluation.md). The -FP112 rows are the 11.2 successors of
+# fixtures/corpus/corpus.json; the others have no 11.2 case yet.
+PENDING_CORPUS = [
+    "ADV-ANA-001-FP112",
+    "WIND-UNI-002-FP112",
+    "WIND-SHEAR-003-FP112",
+    "PBL-STABLE-004-FP112",
+    "PBL-NEUTRAL-005-FP112",
+    "PBL-UNSTABLE-006-FP112",
+    "DRY-007-FP112",
+    "WET-008-FP112",
     "REPEAT-009",
     "RESTART-010",
     "DECAY-011",
@@ -149,9 +151,8 @@ def main():
     output_dir = Path(args.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    oracle_manifest_path = project_root / "reference" / "flexpart-11.1.json"
-    oracle_manifest = json.loads(oracle_manifest_path.read_text(encoding="utf-8"))
-    pinned_commit = oracle_manifest["pinned_commit"]
+    selection = resolve_execution(root=project_root)
+    oracle_manifest = selection.manifest_path.relative_to(project_root.resolve()).as_posix()
 
     oracle_git = git_revision(args.oracle_checkout)
     candidate_git = git_revision(project_root)
@@ -180,7 +181,7 @@ def main():
 
     # Inputs that determine the small gate (hashes for provenance).
     input_files = [
-        project_root / "reference" / "flexpart-11.1.json",
+        project_root / oracle_manifest,
         project_root / "src" / "bin" / "fortran-validation.rs",
         project_root / "tests" / "integration" / "software_advection.rs",
         project_root / "src" / "bin" / "gpu-preflight.rs",
@@ -210,8 +211,11 @@ def main():
         if digest:
             output_sha256[path.name] = digest
 
-    oracle_executable = Path(args.oracle_checkout) / "src" / "FLEXPART"
-    oracle_executable_sha = hash_if_exists(oracle_executable)
+    # The gate copies the receipt of the build it verified; no receipt, no hash.
+    oracle_build = {}
+    receipt_path = output_dir / "oracle-build.json"
+    if receipt_path.is_file():
+        oracle_build = json.loads(receipt_path.read_text(encoding="utf-8"))
 
     etadot_oracle = None
     if args.flex_extract_checkout:
@@ -313,8 +317,8 @@ def main():
         evaluate_runner_status = "NOT_FOUND_EXPECTED_FROM_PARALLEL_TRACK"
     pending = [
         {"case_id": case_id, "status": "NOT_WIRED",
-         "note": "Bound only once its runner and metric format are stable."}
-        for case_id in KNOWN_FUTURE_CORPUS
+         "note": "Not scientifically evaluated by the technical gate."}
+        for case_id in PENDING_CORPUS
         if case_id not in allowlist
     ]
 
@@ -327,12 +331,14 @@ def main():
         "scientific_verdict": "NOT_EVALUATED",
         "failure": args.failure,
         "oracle": {
-            "pinned_commit": pinned_commit,
+            "version": selection.version,
+            "environment": selection.environment,
+            "pinned_commit": selection.pinned_commit,
             "actual_commit": oracle_git["commit"],
             "worktree_clean": (not oracle_git["dirty"]
                                if oracle_git["dirty"] is not None else None),
-            "executable_sha256": oracle_executable_sha,
-            "manifest": "reference/flexpart-11.1.json",
+            "executable_sha256": oracle_build.get("oracle_executable_sha256"),
+            "manifest": oracle_manifest,
         },
         "etadot_oracle": etadot_oracle,
         "candidate": {

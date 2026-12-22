@@ -6,12 +6,12 @@ Rust and WGSL, using `wgpu` for portable GPU compute. Its goal is to make
 scientifically validated atmospheric dispersion practical on GPUs across
 vendors while preserving a reproducible connection to the original model.
 
-The project targets **FLEXPART 11.2** (upstream release `v11.2`, pinned at
-[`d511c8cf`](https://gitlab.phaidra.org/flexpart/flexpart/-/commit/d511c8cf8877a7fd1e57c48308706d0930687a62)).
-The migration from 11.1 is in progress; the repository's active legacy
-reference selection is still 11.1, and some validation paths remain bound
-to historical artifacts. Reference versions are selected explicitly and
-historical evidence is preserved.
+The project's default reference is **FLEXPART 11.2** (upstream release `v11.2`,
+pinned at [`d511c8cf`](https://gitlab.phaidra.org/flexpart/flexpart/-/commit/d511c8cf8877a7fd1e57c48308706d0930687a62))
+in the toolchain environment `resolute-eccodes-2.34.1`
+([cutover record](docs/reference-cutover-327/README.md)). FLEXPART 11.1 remains
+available only as an explicitly selected historical replay, and its evidence is
+preserved as 11.1 evidence.
 
 This is an independent, unofficial project. It is not affiliated with or
 endorsed by the official FLEXPART development team.
@@ -27,7 +27,7 @@ physics, scientific outputs, release validation and production-scale execution.
 
 | Area | Current state |
 | --- | --- |
-| Reference and validation | A reproducible 11.2 build, explicit reference selection, stochastic execution identity, and versioned original-only reference artifacts are established. Consumer adoption and regression testing are ongoing. |
+| Reference and validation | FLEXPART 11.2 is the default for selectors, runners, fixture consumers and CI. The regression campaign is complete but not passing: open scientific obligations keep their owner issues. |
 | Real meteorology | Real ERA5 decoding, hybrid vertical geometry, and shared-height wind preparation are implemented for the bounded M1 profile. Additional operational input profiles require separate qualification. |
 | Deterministic transport | The GPU production driver has been compared with 11.2 on a frozen real-ERA5 case. Prepared-wind discrepancies and the independent trajectory acceptance contract remain open. |
 | Additional physics | GPU turbulence, settling, deposition, decay and related execution paths exist at different levels of integration and validation. Full process-level equivalence and production closure are not established. |
@@ -36,7 +36,7 @@ physics, scientific outputs, release validation and production-scale execution.
 
 Track the current reference migration in [#316](https://github.com/Grodahn/flexpart-gpu/issues/316),
 the regression campaign in [#326](https://github.com/Grodahn/flexpart-gpu/issues/326),
-the default-reference cutover in [#327](https://github.com/Grodahn/flexpart-gpu/issues/327)
+the [default-reference cutover](docs/reference-cutover-327/README.md) in [#327](https://github.com/Grodahn/flexpart-gpu/issues/327)
 and M1 in [#263](https://github.com/Grodahn/flexpart-gpu/issues/263).
 
 ### Selected reproducible evidence
@@ -140,8 +140,7 @@ bash scripts/gpu-preflight.sh local
 Inspect the reference selection (requires Python 3):
 
 ```bash
-python scripts/oracle_reference.py target
-python scripts/oracle_reference.py active
+python scripts/oracle_reference.py
 python scripts/oracle_reference.py historical --version 11.1
 ```
 
@@ -149,14 +148,15 @@ Build and run the pinned **11.2 original** on an existing synthetic corpus
 case (requires Python and Docker; see the reference environment for setup):
 
 ```bash
-bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target
+bash scripts/run-corpus.sh oracle ADV-ANA-001
 ```
 
 This is an oracle-only execution. It does not run or scientifically accept
 the GPU candidate.
 
-The existing [ETEX quickstart](docs/quickstart.md) is a legacy diagnostic
-workflow using FLEXPART 11.1; it is not the 11.2 M1 validation route.
+The [ETEX quickstart](docs/quickstart.md) is a diagnostic workflow. No 11.2
+original of the ETEX mini case is admitted yet, and it is not the M1
+validation route.
 See the [11.2 M1 report](docs/research/m1-rebaseline-11.2-325.md) for the
 current real-ERA5 reproduction procedure. Use
 [`FLEXPART_DATA_ROOT`](docs/meteorological-data-storage.md) to reuse verified
@@ -166,7 +166,7 @@ meteorological inputs and original build artifacts.
 
 The current development priorities are:
 
-1. Finish reference adoption and regression against FLEXPART 11.2.
+1. Close the open obligations of the FLEXPART 11.2 regression campaign.
 2. Resolve remaining M1 input-equivalence and numerical discrepancies,
    register an independent precision contract and complete M1 validation.
 3. Close the canonical production meteorology, source/release and particle

@@ -5,6 +5,12 @@ Starting main: `6f60eab53808d91cb950704b10ab9e62755f92e0`, including #175.
 Rebased onto `ebb114639fe19a550faeb66a4a1f659a1aedf099` after #112/#182 merged; its added production-advection CI step is retained.
 Externally supplied provenance marker: **GPT6.1 Sol**.
 
+Since #327 this document describes the historical 11.1 cache. The gate builds
+FLEXPART 11.2 with `scripts/oracle_ci_images.py`, whose cache is bound to the
+committed build receipt ([CI](ci-gates.md#oracle-toolchains-on-github-actions)).
+The manual cold/warm/clean audit reads those receipts; it has not been run since
+the cutover.
+
 ## Build ownership and trust
 
 `scripts/oracle_build_cache.py` extends #92's existing owner and cache directory.

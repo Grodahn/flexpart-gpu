@@ -417,7 +417,7 @@ def write_run_report(directory: Path, name: str, document: dict) -> None:
 def freeze(run: Path, legacy: Path, flex_extract: Path) -> None:
     view_dir = run / "view"
     view = probe.load_view(view_dir)
-    legacy_selection = resolve_reference("active", root=ROOT)
+    legacy_selection = resolve_reference("historical", version="11.1", root=ROOT)
     require(probe._git(legacy, "rev-parse", "HEAD") == legacy_selection.pinned_commit,
             "legacy checkout is not at the 11.1 pin")
     require(probe._git(legacy, "status", "--porcelain") == "", "dirty legacy checkout")

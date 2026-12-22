@@ -72,10 +72,10 @@ class InteriorWReferenceTests(unittest.TestCase):
             self.assertEqual(self.oracle()['provenance']['pinned_commit'],
                              met_b_reference.pinned_commit(release))
 
-    def test_unset_selection_stays_historical(self):
+    def test_unset_selection_binds_the_active_release(self):
         self.select('11.1')
         del os.environ[met_b_reference.ENVIRONMENT]
-        self.assertEqual(self.oracle()['provenance']['pinned_commit'], met_b_reference.pinned_commit('11.1'))
+        self.assertEqual(self.oracle()['provenance']['pinned_commit'], met_b_reference.pinned_commit('11.2'))
 
     def test_every_single_foreign_release_identity_is_rejected(self):
         for release, other in (('11.1', '11.2'), ('11.2', '11.1')):

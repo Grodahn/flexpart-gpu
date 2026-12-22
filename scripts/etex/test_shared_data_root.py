@@ -122,7 +122,7 @@ class SharedDataRootTests(unittest.TestCase):
         self.resume = self.base / "resume"
         self.checkouts = [self.base / name for name in ("checkout one", "checkout two")]
         for checkout in self.checkouts:
-            for name in ("scripts/run-etex.sh", DOWNLOADER):
+            for name in ("scripts/run-etex.sh", "scripts/active_oracle.sh", DOWNLOADER):
                 copy = checkout / name
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(ROOT / name, copy)

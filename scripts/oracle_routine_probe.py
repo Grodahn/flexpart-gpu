@@ -25,9 +25,10 @@ The probe executables link unmodified 11.2 objects with repository drivers;
 they are original-routine evidence, not the FLEXPART model executable and
 not GPU parity. Every missing, stale or mismatched input fails closed.
 
-``--environment`` selects an additive toolchain of the same release (#358), for
-example ``resolute-eccodes-2.34.1``. Without it every action uses the #318
-toolchain. A build, view or family of one environment is rejected under any
+Without ``--environment`` every action uses the active environment (#327);
+``--environment jammy-eccodes-2.24.2`` names the frozen #318 toolchain. The
+library functions take ``None`` for that frozen toolchain, so the committed
+#318 families keep verifying. A build, view or family of one environment is rejected under any
 other; the selection is never inferred from the evidence itself (#357).
 """
 
@@ -47,7 +48,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "scripts" / "provenance"))
 
 from oracle_environment import require_environment_build  # noqa: E402
-from oracle_reference import require_run_reference, resolve_reference  # noqa: E402
+from oracle_reference import (  # noqa: E402
+    RELEASE_ENVIRONMENT, require_run_reference, resolve_execution, resolve_reference)
 from oracle_release_build import selected_checkout, verify_release  # noqa: E402
 import run_provenance as provenance  # noqa: E402
 
@@ -213,6 +215,32 @@ def require_selected_reference(record: dict, selection, name: str) -> None:
     require(record.get("pinned_commit") == selection.pinned_commit, f"{name} names another commit")
     require(record.get("environment") == selection.environment,
             f"{name} names environment {record.get('environment')!r}, not {selection.environment!r}")
+
+
+def require_committed_build(record: dict, environment: str) -> dict:
+    """Bind a view to the committed receipt of its environment; return that receipt.
+
+    A rebuild has its own receipt and cache key, and Docker names one image by
+    its config or its manifest digest. The compiled bytes decide.
+    """
+    path = qualified_receipt(environment)
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    image = json.loads((path.parent / "environment.json").read_text(encoding="utf-8"))["image"]
+    require(record["reference"].get("environment") == environment, "view is of another environment")
+    require(record["build"]["docker_image_id"] in (image["config_id"], image["reference"].rsplit("@", 1)[1]),
+            "view was built in another image")
+    require(record["build"]["oracle_executable_sha256"] == receipt["oracle_executable_sha256"],
+            "view executable differs from the committed receipt")
+    expected = {n: d for n, d in receipt["artifacts_sha256"].items() if n.endswith((".o", ".mod"))}
+    require(record["objects_sha256"] == expected, "view objects differ from the committed receipt")
+    return receipt
+
+
+def require_compiler(reported: str, receipt: dict) -> None:
+    """The compiler line of a fresh run must name the version of the committed build."""
+    version = receipt["identity"]["build_profile"]["fortran_compiler"].removeprefix("gfortran ")
+    require(reported.startswith("GNU Fortran ") and reported.endswith(" " + version),
+            f"unexpected compiler {reported!r}")
 
 
 def load_view(view: Path, environment: str | None = None) -> dict:
@@ -457,9 +485,11 @@ def main() -> int:
     check = sub.add_parser("verify")
     check.add_argument("manifests", type=Path, nargs="+")
     for action in (view, run, manifest, verify_view, check):
-        action.add_argument("--environment", help="explicit oracle environment, e.g. resolute-eccodes-2.34.1")
+        action.add_argument("--environment", help="oracle environment (default: the active one; "
+                            f"{RELEASE_ENVIRONMENT} names the frozen #318 toolchain)")
     args = parser.parse_args()
     try:
+        args.environment = resolve_execution("target", environment=args.environment, root=ROOT).environment
         if args.action == "view":
             record = prepare_view(args.build_status, args.output, checkout=args.oracle_checkout,
                                   environment=args.environment)

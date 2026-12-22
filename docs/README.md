@@ -30,7 +30,7 @@ Project-level entry points:
 |----------|-------------|
 | [validation-report.md](validation-report.md) | GPU vs Fortran comparison (synthetic uniform wind) |
 | [evaluation.md](evaluation.md) | Versioned scientific metrics, report schema and evaluation commands |
-| [reference-environment.md](reference-environment.md) | Pinned FLEXPART 11.1 oracle setup and verification |
+| [reference-environment.md](reference-environment.md) | Reference selection, FLEXPART 11.2 toolchain and historical 11.1 replay |
 | [ci-gates.md](ci-gates.md) | CI gates, reproducible automation, and local corpus reproduction |
 | [benchmarks.md](benchmarks.md) | Performance measurement methodology and recipes |
 | [scientific-changelog.md](scientific-changelog.md) | Log of physics-affecting changes |

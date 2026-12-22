@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Refresh the #272/#293/#294 evidence on the frozen M1 support for #314.
 
-``FLEXPART_270_REFERENCE`` selects the release. 11.1 (unset) recomputes the #314
-report from fresh observations. 11.2 joins the retained #325 candidate
+``FLEXPART_270_REFERENCE`` selects the release. 11.1 recomputes the #314
+report from fresh observations. 11.2 (unset) joins the retained #325 candidate
 observations with the #320 originals and recomputes the same coverage and
 decisions from their raw words; it runs no harness and no original. Both modes
 return 3 while the prepared winds are an ``INPUT_MISMATCH``.

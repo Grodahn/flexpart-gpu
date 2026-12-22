@@ -92,13 +92,13 @@ class MetB112NegativeControls(unittest.TestCase):
 
     # Wrong reference revision -------------------------------------------------
     def test_met_b_wrong_revision_in_report_is_rejected(self):
-        legacy = resolve_reference("active", root=ROOT).pinned_commit
+        legacy = resolve_reference("historical", version="11.1", root=ROOT).pinned_commit
         for kind in KINDS:
             self._report_fails(kind, lambda r: r["provenance"].update(pinned_commit=legacy))
             self._report_fails(kind, lambda r: r["provenance"].update(reference_version="11.1"))
 
     def test_met_b_wrong_revision_in_recipe_or_manifest_is_rejected(self):
-        legacy = resolve_reference("active", root=ROOT)
+        legacy = resolve_reference("historical", version="11.1", root=ROOT)
         manifest = check.load(check.v2_dir("shared-height") / "run_manifest.json")
         with self.assertRaises(ReferenceSelectionError):
             require_run_reference(legacy, manifest)

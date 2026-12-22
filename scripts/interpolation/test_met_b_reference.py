@@ -24,10 +24,10 @@ def frozen(path):
 
 
 class SelectionTests(unittest.TestCase):
-    def test_unset_selects_historical_and_invalid_values_fail(self):
+    def test_unset_selects_the_default_and_invalid_values_fail(self):
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop(selection.ENVIRONMENT, None)
-            self.assertEqual(selection.selected(), '11.1')
+            self.assertEqual(selection.selected(), '11.2')
         for value in ('', '11', '11.2 ', 'v11.2', '11.3'):
             with self.subTest(value=value), patch.dict(os.environ, {selection.ENVIRONMENT: value}):
                 with self.assertRaises(ValueError):

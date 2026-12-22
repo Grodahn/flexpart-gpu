@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare paired ETEX observations with FLEXPART 11.1 and flexpart-gpu.
+"""Compare paired ETEX observations with the selected FLEXPART original and flexpart-gpu.
 
 Both models must provide complete, matching three-hour concentration windows.
 Each station record is matched by its actual sampling interval. The report
@@ -240,7 +240,7 @@ def compare(measurements_path, gpu_path, fortran_dir, era5_dir=None,
     report = {
         "experiment": "ETEX-1",
         "status": "METRICS_COMPUTED_NO_PARITY_VERDICT",
-        "oracle": "FLEXPART v11.1",
+        "oracle": "FLEXPART",
         "units": "pg/m3",
         "paired_observation_count": len(pairs),
         "output_window_count": len(gpu_output),
@@ -288,6 +288,7 @@ def compare(measurements_path, gpu_path, fortran_dir, era5_dir=None,
     if oracle_manifest is not None:
         with open(oracle_manifest, encoding="utf-8") as source:
             reference = json.load(source)
+        report["oracle"] = f"FLEXPART v{reference['version']}"
         report["oracle_commit"] = reference["pinned_commit"]
         report["input_sha256"]["oracle_manifest"] = sha256(oracle_manifest)
     if candidate_revision is not None:
@@ -319,7 +320,7 @@ def main():
     with open(path, "w", encoding="utf-8") as destination:
         json.dump(report, destination, indent=2, allow_nan=False)
     print(f"Compared {report['paired_observation_count']} paired ETEX observations")
-    print(f"FLEXPART 11.1: {report['fortran_vs_observations']}")
+    print(f"{report['oracle']}: {report['fortran_vs_observations']}")
     print(f"flexpart-gpu: {report['gpu_vs_observations']}")
     print(f"Report: {path}")
 

@@ -34,7 +34,7 @@ class MetCReferenceTest(unittest.TestCase):
         path.write_text(json.dumps(document, indent=1) + "\n", newline="\n")
 
     def test_met_c_selection_accepts_only_registered_releases(self):
-        self.assertEqual(ref.selected({}), ref.HISTORICAL)
+        self.assertEqual(ref.selected({}), ref.TARGET)
         self.assertEqual(ref.selected({ref.ENV: "11.1"}), ref.HISTORICAL)
         self.assertEqual(ref.selected({ref.ENV: "11.2"}), ref.TARGET)
         for value in ("", "11", "11.3", " 11.2", "target"):
@@ -53,7 +53,8 @@ class MetCReferenceTest(unittest.TestCase):
 
     def test_met_c_member_mapping_11_2_chain_holds(self):
         ref.verify_member_mapping_11_2(self.root)
-        self.assertEqual(ref.verify_selected_member_mapping(self.root, {}), ref.HISTORICAL)
+        self.assertEqual(ref.verify_selected_member_mapping(self.root, {}), ref.TARGET)
+        self.assertEqual(ref.verify_selected_member_mapping(self.root, {ref.ENV: "11.1"}), ref.HISTORICAL)
         self.assertEqual(ref.verify_selected_member_mapping(self.root, {ref.ENV: "11.2"}), ref.TARGET)
         self.assertEqual(ref.verify_reader_clip_11_2(ROOT), ref.PRECIPITATION_READER_CLIP_11_2)
 
@@ -74,9 +75,9 @@ class MetCReferenceTest(unittest.TestCase):
             self.setUp()
             self.mutate(name, change)
             with self.assertRaisesRegex(ref.SelectionError, message):
-                ref.verify_selected_member_mapping(self.root, {ref.ENV: "11.2"})
+                ref.verify_selected_member_mapping(self.root, {})
             # The historical replay never consults the 11.2 chain.
-            self.assertEqual(ref.verify_selected_member_mapping(self.root, {}), ref.HISTORICAL)
+            self.assertEqual(ref.verify_selected_member_mapping(self.root, {ref.ENV: "11.1"}), ref.HISTORICAL)
 
     def test_met_c_member_mapping_consumed_rows_must_equal_11_1(self):
         def drift(document):

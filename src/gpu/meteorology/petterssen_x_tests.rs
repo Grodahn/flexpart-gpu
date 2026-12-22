@@ -68,7 +68,7 @@ const DISPLACEMENT_11_2: FrozenDisplacement = FrozenDisplacement {
     ),
 };
 
-/// Explicit release selection shared with the #270 replay; unset replays 11.1.
+/// Explicit release selection shared with the #270 replay; unset selects 11.2.
 fn frozen_displacement() -> &'static FrozenDisplacement {
     M1Reference::from_env()
         .unwrap_or_else(|error| panic!("{error}"))

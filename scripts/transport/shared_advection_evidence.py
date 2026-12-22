@@ -3,9 +3,10 @@
 
 The replay rebuilds the unchanged #186 driver against the pinned original
 objects of the selected release (``FLEXPART_GPU_MET_B_REFERENCE``, #371):
-11.1 (default) uses a retained fresh #186 run directory as ``--oracle-run``;
-11.2 uses a ``scripts/oracle_routine_probe.py view`` of the #318 qualified
-build bound to the #333 ``interior-w-v2`` provenance.
+11.2 (default) uses a ``scripts/oracle_routine_probe.py view`` as
+``--oracle-run``: a build of the active environment bound to its committed
+receipt (#327), or the #318 build recorded by the #333 ``interior-w-v2``
+fixture. 11.1 uses a retained fresh #186 run directory.
 """
 import argparse
 import hashlib
@@ -23,6 +24,7 @@ sys.path.insert(0, str(ROOT / 'scripts'))
 from compare_interior_w_builds import verified_run
 import met_b_reference
 import oracle_routine_probe as probe
+from oracle_reference import resolve_execution
 from check_shared_height_gpu import require
 from check_shared_height_w_gpu import equivalent
 
@@ -186,19 +188,40 @@ TARGET_INTERIOR_W = ROOT / 'fixtures/interpolation/interior-w-v2'
 
 
 def target_original(view):
-    """Bind a probe view to the #333 interior-W build before linking against it."""
-    record = probe.load_view(view)
+    """Bind a probe view to a qualified 11.2 build before linking against it."""
+    named = json.loads((view / 'view.json').read_text())['reference'].get('environment')
+    record = probe.load_view(view, named)
     frozen = met_b_reference.validate_report(json.loads((TARGET_INTERIOR_W / 'report.json').read_text()),
                                              '11.2', 'MET-INTW-186-V2')
-    provenance = frozen['provenance']
-    build = record['build']
+    provenance, build = frozen['provenance'], record['build']
+    if named is not None:
+        require(named == resolve_execution(root=ROOT).environment, 'view is not of the active environment')
+        probe.require_committed_build(record, named)
+        # Input, routines and call edges stay those of the fixture; its build facts do not apply here.
+        for key in ('executable_sha256', 'artifacts_sha256', 'retained_run_evidence_sha256', 'run_manifest'):
+            provenance.pop(key)
+        provenance.update(docker_image_id=build['docker_image_id'], environment=named,
+                          reference_manifest=record['reference']['manifest'],
+                          build_cache_key=build['cache_key'], build_receipt_sha256=build['receipt_sha256'],
+                          linked_objects_sha256={name: record['objects_sha256'][name]
+                                                 for name in provenance['linked_objects_sha256']})
+        return frozen, named
     require(build['cache_key'] == provenance['build_cache_key'] and
             build['receipt_sha256'] == provenance['build_receipt_sha256'] and
             build['docker_image_id'] == provenance['docker_image_id'], 'view is not the #333 qualified build')
     require(all(record['objects_sha256'].get(name) == value
                 for name, value in provenance['linked_objects_sha256'].items()),
             'view objects differ from the #333 linked objects')
-    return frozen
+    return frozen, None
+
+
+def check_compiler(original, reported, environment):
+    """A fixture run repeats its compiler line; an environment names the qualified version."""
+    if environment is None:
+        require(reported == original['provenance']['compiler'], 'compiler identity')
+        return
+    probe.require_compiler(reported, json.loads(probe.qualified_receipt(environment).read_text()))
+    original['provenance']['compiler'] = reported
 
 
 def replay(path, parent, software=False, hardware=False, execute=True):
@@ -206,8 +229,10 @@ def replay(path, parent, software=False, hardware=False, execute=True):
     report, inputs = device(path, software, hardware)
     target = met_b_reference.selected() == '11.2'
     if target:
-        original, fixture, objects = target_original(parent), TARGET_INTERIOR_W, probe.CONTAINER_VIEW + '/src'
+        original, environment = target_original(parent)
+        fixture, objects = TARGET_INTERIOR_W, probe.CONTAINER_VIEW + '/src'
     else:
+        environment = None
         original, fixture, objects = verified_run(parent), parent, '/oracle/build/upstream'
     raw, requests = control_input(fixture, report)
     directory = path.parent / 'oracle-replay'
@@ -225,7 +250,7 @@ def replay(path, parent, software=False, hardware=False, execute=True):
         code = probe.run_probe(parent, directory, [
             'env', f'DRIVER={probe_root}/interior_w_driver.f90', 'bash',
             f'{probe.CONTAINER_REPOSITORY}/scripts/interpolation/w_production_oracle.sh',
-            f'{probe_root}/build', f'{probe_root}/input.txt', f'{probe_root}/output.txt'])
+            f'{probe_root}/build', f'{probe_root}/input.txt', f'{probe_root}/output.txt'], environment)
         require(code == 0, '11.2 genuine #186 replay failed')
     elif execute:
         harness_path.write_text(adapted)
@@ -251,7 +276,7 @@ def replay(path, parent, software=False, hardware=False, execute=True):
                       r'\s+w-production-oracle-driver.o$', links, re.M), 'initializer binding')
     linked = sorted(re.findall(r'^LOAD ' + re.escape(objects) + r'/([^/\s]+\.o)$', links, re.M))
     require(linked == list(original['provenance']['linked_objects_sha256']), 'exact unchanged pinned object linkage')
-    require((build/'compiler-identity.txt').read_text().strip() == original['provenance']['compiler'], 'compiler identity')
+    check_compiler(original, (build/'compiler-identity.txt').read_text().strip(), environment)
     require(input_path.read_bytes() == raw, 'replay input bytes')
     # Bind all candidate canonical lanes to the independent genuine input, not just hashes.
     from prepare_interior_w_oracle import decode_input

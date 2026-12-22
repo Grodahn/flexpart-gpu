@@ -5,11 +5,10 @@
 //! 11.1 fixtures stay byte-identical. A consumer binds either the 11.1 fixture
 //! or its 11.2 successor, never a mixture.
 //!
-//! The repository's active legacy validation reference remains 11.1 until #327
-//! activates the target (`docs/reference-environment.md`), so an unset
-//! selection replays 11.1. The target is selected explicitly with
-//! `FLEXPART_GPU_MET_B_REFERENCE=11.2`. Every other value, including an empty
-//! string, is rejected rather than defaulted.
+//! #327 made 11.2 the active reference (`docs/reference-environment.md`), so an
+//! unset selection binds the 11.2 artifacts. The historical release is replayed
+//! only with an explicit `FLEXPART_GPU_MET_B_REFERENCE=11.1`. Every other value,
+//! including an empty string, is rejected rather than defaulted.
 //!
 //! Consumers name both fixture paths literally (the reference inventory binds
 //! consumers by path); this module chooses one and rejects a report whose
@@ -69,14 +68,14 @@ impl MetBReference {
 
     /// Resolve the selection from [`MET_B_REFERENCE_ENV`].
     ///
-    /// An unset variable selects the active legacy reference 11.1.
+    /// An unset variable selects the active reference 11.2.
     ///
     /// # Errors
     /// Returns [`MetBReferenceError::Unsupported`] for an invalid or
     /// non-Unicode value.
     pub fn from_env() -> Result<Self, MetBReferenceError> {
         match std::env::var(MET_B_REFERENCE_ENV) {
-            Err(std::env::VarError::NotPresent) => Ok(Self::Historical11_1),
+            Err(std::env::VarError::NotPresent) => Ok(Self::Target11_2),
             Ok(value) => Self::parse(&value),
             Err(std::env::VarError::NotUnicode(_)) => Err(MetBReferenceError::Unsupported {
                 value: "<non-unicode>".to_string(),
@@ -268,12 +267,12 @@ mod tests {
         let historical = MetBReference::Historical11_1.pinned_commit();
         let target = MetBReference::Target11_2.pinned_commit();
         assert_eq!(
-            historical,
+            target,
             crate::reference::ReferenceManifest::bundled()
                 .expect("bundled manifest")
                 .pinned_commit
         );
-        assert_eq!(target.len(), 40);
+        assert_eq!(historical.len(), 40);
         assert_ne!(historical, target);
     }
 

@@ -1,50 +1,54 @@
-# FLEXPART 11.1 reference environment (RISK-03.3G-01)
+# FLEXPART reference environment
 
-This document describes the established FLEXPART 11.1 execution environment
-and the reference selection contract for migration to 11.2 (#316/#317).
-The upstream repository is read-only for this project: it is never modified,
-and no issues or pull requests are filed there from this work.
+The default reference of the project is **FLEXPART 11.2** in the toolchain
+environment **`resolute-eccodes-2.34.1`** (#327,
+[cutover record](reference-cutover-327/README.md)). This document describes its
+selection and execution, the frozen #318 toolchain and the historical 11.1
+replay. The upstream repository is read-only for this project: it is never
+modified, and no issues or pull requests are filed there from this work.
 
-## Reference selection during migration
+## Reference selection
 
-FLEXPART v11.2 is the new scientific migration target. The upstream
-[tag list](https://gitlab.phaidra.org/flexpart/flexpart/-/tags) and its
-full commit link were checked on 2026-12-16. The exact source identity
-is stored in [the 11.2 pin](../reference/flexpart-11.2.json).
-The [selection registry](../reference/flexpart-selection.json) distinguishes
-the target (11.2), the current active legacy execution reference (11.1),
-and the explicitly replayable historical reference (11.1). Selection does
-not certify a build, runtime profile, seed strategy, or scientific result.
+The [selection registry](../reference/flexpart-selection.json) names the active
+version and environment. The source identity is stored in
+[the 11.2 pin](../reference/flexpart-11.2.json), the toolchain in
+[the environment manifest](../reference/environments/resolute-eccodes-2.34.1.json).
+Selection does not certify a build, a runtime profile or a scientific result.
+
+| Wanted | Selection | Where |
+| --- | --- | --- |
+| 11.2 in `resolute-eccodes-2.34.1` | none | every selector, runner, consumer and gate |
+| Frozen #318 toolchain (Jammy, ecCodes 2.24.2) of the same 11.2 pin | `--reference target --environment jammy-eccodes-2.24.2` | `run-corpus.sh oracle`, `oracle_ci_images.py` |
+| Historical FLEXPART 11.1 | `--reference historical --version 11.1` | `run-corpus.sh`, `oracle_ci_images.py`; `--reference historical` for `agent_validation.py` |
+| 11.1 fixtures in Rust tests | `FLEXPART_GPU_<FAMILY>_REFERENCE=11.1` | `MET_A`, `MET_B`, `MET_C`, `SETTLING`, `TRANSPORT_TOP`; M1 uses `FLEXPART_270_REFERENCE` |
 
 ```bash
-python scripts/oracle_reference.py target
-python scripts/oracle_reference.py active
+python scripts/oracle_reference.py
 python scripts/oracle_reference.py historical --version 11.1
 python scripts/test_oracle_reference.py
 ```
 
-The standard-library selector requires one of these explicit modes.
-It validates all registered per-release pins, rejects duplicate identities,
-unknown versions and conflicting requests, and never resolves a floating
-tag or falls back to another reference. Full SHA-1 values live in the
-per-release pin files. The JSON result names the selected version, pinned
-commit, manifest path and SHA-256, active/target versions, and the migration
-state. Its status is `REFERENCE_IDENTITY_ONLY`, not PASS.
+The standard-library selector validates all registered pins and the active
+environment for every request. It rejects duplicate identities, unknown
+versions, the Jammy name under any other selection and conflicting requests. It
+never resolves a floating tag or falls back to another reference. The JSON
+result names version, environment, pinned commit, manifest path and SHA-256. Its
+status is `REFERENCE_IDENTITY_ONLY`, not PASS.
 
-Existing manifest-aware consumers can take the resolved path directly,
-for example the existing pristine-checkout verifier:
+In the selector itself, `target` without an environment names the frozen #318
+release manifest, because receipts are bound to it. Execution entry points
+resolve `target` without an environment to the active reference.
+
+Manifest-aware consumers take the resolved path directly, for example the
+pristine-checkout verifier:
 
 ```bash
-manifest="$(python scripts/oracle_reference.py target --format manifest-path)" || exit 1
+manifest="$(python scripts/oracle_reference.py --format manifest-path)" || exit 1
 cargo run --bin reference-check -- verify --checkout ../flexpart-11.2 --manifest "$manifest"
 ```
 
-The default corpus, Rust and CI paths use 11.1. The target build and
-corpus commands below select 11.2 explicitly. Issue #323 owns the stochastic
-profile and #327 owns default activation.
-
 The Python API in [oracle_reference.py](../scripts/oracle_reference.py)
-provides `resolve_reference(mode, version=...)`, the immutable
+provides `resolve_execution()` for entry points, `resolve_reference(mode, version=...)`, the immutable
 `ReferenceSelection`, `require_identity(selection, version=..., pinned_commit=...)`
 and `require_run_reference(selection, document)`. The last function checks
 the expected #53 oracle summary commit and oracle-bound execution revisions;
@@ -52,7 +56,7 @@ it does not replace the existing #53 integrity, artifact-byte and coverage
 verification. Use it in addition to those checks before scoring.
 
 ```bash
-python scripts/oracle_reference.py target --check-run-manifest path/to/run_manifest.json
+python scripts/oracle_reference.py --check-run-manifest path/to/run_manifest.json
 ```
 
 This identity-only check rejects a 11.1 manifest selected as 11.2, including
@@ -63,6 +67,10 @@ executable and qualified profile. The versioned cache separately binds the
 manifest, source revision, build options and toolchain image.
 
 ## FLEXPART 11.2 qualification and handoff (#318)
+
+This section describes the frozen Jammy toolchain in which 11.2 was first
+qualified. Its commands select it explicitly. New work uses the
+[active environment](#modern-toolchain-environment-358).
 
 The target profile in [the 11.2 reference manifest](../reference/flexpart-11.2.json)
 uses the pinned upstream release under GPL-3.0-or-later. The release
@@ -95,14 +103,14 @@ python scripts/oracle_release_build.py prepare --reference target --status-outpu
 # Repeat this command to verify and reuse the published build.
 python scripts/oracle_release_build.py prepare --reference target --status-output "$status"
 
-bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target
+bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target --environment jammy-eccodes-2.24.2
 ```
 
 With a pre-existing clean v11.2 checkout, pass `--oracle-checkout PATH` to
 the Python commands and set `FLEXPART_DIR=PATH` for the corpus runner.
 Without `FLEXPART_DATA_ROOT`, the target uses this checkout's `target/`
 directory. For CI-style preparation use
-`python scripts/oracle_ci_images.py fortran --reference target --status-output "$status"`.
+`python scripts/oracle_ci_images.py fortran --reference target --environment jammy-eccodes-2.24.2 --status-output "$status"`.
 Both entry points select the same locked image and cache. The release
 adapter uses the existing cache validation, artifact hashing and status
 format. The historical cache owner retains the exact script bytes bound
@@ -161,8 +169,8 @@ committed receipt. [The #321 research note](research/flexpart-11.2-meteorology-3
 lists the regeneration commands per package.
 
 ```bash
-python scripts/oracle_routine_probe.py view --build-status "$status" --output target/oracle-11.2/<new-run>/view
-python scripts/oracle_routine_probe.py verify fixtures/interpolation/contract-v2
+python scripts/oracle_routine_probe.py view --environment jammy-eccodes-2.24.2 --build-status "$status" --output target/oracle-11.2/<new-run>/view
+python scripts/oracle_routine_probe.py verify --environment jammy-eccodes-2.24.2 fixtures/interpolation/contract-v2
 ```
 
 The qualification run retains the exact normalized `ADV-ANA-001` Fortran
@@ -196,13 +204,12 @@ UTC on 2024-01-01.
 
 ## Modern toolchain environment (#358)
 
-`resolute-eccodes-2.34.1` is an additive, explicitly selected environment for
-the same pristine FLEXPART 11.2 pin. It uses the versions selected in
-[#355](research/oracle-environment-modernization.md). The Jammy profile of
-#318 stays the default for `--reference target` and keeps its image, build
-cache key and receipts. Active execution remains 11.1.
+`resolute-eccodes-2.34.1` is the active environment (#327) for the same pristine
+FLEXPART 11.2 pin. It uses the versions selected in
+[#355](research/oracle-environment-modernization.md). The Jammy profile of #318
+keeps its image, build cache key and receipts and is selected by name only.
 
-| | `--reference target` (#318) | with `--environment resolute-eccodes-2.34.1` |
+| | `--reference target --environment jammy-eccodes-2.24.2` (#318) | default |
 | --- | --- | --- |
 | Manifest | [`flexpart-11.2.json`](../reference/flexpart-11.2.json) | [`resolute-eccodes-2.34.1.json`](../reference/environments/resolute-eccodes-2.34.1.json) |
 | Image lock | [`oracle-ci-images.json`](../docker/oracle-ci-images.json) | [`oracle-ci-images.resolute-eccodes-2.34.1.json`](../docker/oracle-ci-images.resolute-eccodes-2.34.1.json) |
@@ -222,10 +229,10 @@ export FLEXPART_DATA_ROOT=/absolute/path/to/shared/flexpart-data
 environment=resolute-eccodes-2.34.1
 status=target/oracle-11.2/build-status-$environment.json
 python scripts/oracle_release_build.py fetch-release
-python scripts/oracle_reference.py target --environment $environment
+python scripts/oracle_reference.py
 python scripts/oracle_environment.py qualify --environment $environment
-python scripts/oracle_ci_images.py fortran --reference target --environment $environment --status-output "$status"
-bash scripts/run-corpus.sh oracle ADV-ANA-001 --reference target --environment $environment
+python scripts/oracle_ci_images.py fortran --status-output "$status"
+bash scripts/run-corpus.sh oracle ADV-ANA-001
 ```
 
 The synthetic weather of this environment is cached in
@@ -308,8 +315,7 @@ environment needs the profile id above, and an `execution_receipt` with
   [probe link recipe](#flexpart-112-qualification-and-handoff-318) works with
   the environment's status file. A probe that uses the ecCodes module also
   needs `-I$ECCODES_DIR/include`. `oracle_routine_probe.py` takes
-  `--environment resolute-eccodes-2.34.1`; without it the #318 environment is
-  used, and a build, view or family of the other environment is rejected.
+  an `--environment`; without it the active environment is used, and a build, view or family of the other environment is rejected.
   `oracle_release_probe.py` still selects #318 only. The
   [#357 matrix](research/grib2-compatibility-matrix-357.md) is executed. Both
   readers store bit-identical fields from every file that both can read, so
@@ -332,7 +338,8 @@ and image lock through the same selector.
 images with the workflow token (`contents: read`, `packages: read`). It builds the
 pristine 11.2 pin, executes the original `ADV-ANA-001` and runs the #207 `darain`
 route. It runs on pull requests that touch the modern environment and on manual
-dispatch. It is separate from the existing gates and changes no default.
+dispatch. It qualifies the environment itself; the per-PR gate
+[`gate_oracle.py`](../scripts/gate_oracle.py) runs the default route.
 [`modern_oracle_ci.py`](../scripts/modern_oracle_ci.py) compares without a
 tolerance and fails on any difference:
 
@@ -380,8 +387,8 @@ without a Jammy image (#415).
 
 `resolute-eccodes-2.34.1` is qualified with restrictions as the reference
 environment for #327. The [record](environment-qualification-361/README.md) lists
-the admitted input classes, the open obligations and what #327 has to do. The
-default environment is unchanged until #327.
+the admitted input classes and the open obligations. #327 made it the default
+([cutover record](reference-cutover-327/README.md)).
 
 ### flex_extract 7.1.2 producer (#359)
 
@@ -390,9 +397,8 @@ runs on this environment. The producer image
 [`Dockerfile.flex-extract-resolute`](../docker/Dockerfile.flex-extract-resolute)
 extends the #358 image with Genshi 0.7.10 and the EMOSLIB 4.5.9-12 archive.
 EMOSLIB is extracted, not installed, so ecCodes 2.34.1 stays the only ecCodes.
-The image is locked as `flex_extract` in the environment's image lock. The
-Jammy producer of [section 4](#4-flex_extract-calc_etadot-oracle-70) and all of
-its consumers are unchanged.
+The image is locked as `flex_extract` in the environment's image lock. The #70
+gate of [section 4](#4-flex_extract-calc_etadot-oracle-70) uses it since #327.
 
 | Route | Result on the modern environment |
 | --- | --- |
@@ -446,8 +452,7 @@ and takes about three minutes. The complete published run is
 `Target/issue-359/run-1` in the data root. `verify` needs neither Docker nor the
 data root. This is producer evidence, not parity of the whole preprocessor.
 
-The following sections cover the established **11.1** setup and its
-historical evidence.
+Sections 1 to 3 cover the **historical 11.1** replay and its evidence.
 
 ## 1. Fetch the unmodified oracle sources
 
@@ -464,9 +469,9 @@ Always read the exact commit from `reference/flexpart-11.1.json` (field
 
 ```bash
 # Rust verifier (works on any host with git; no Fortran needed)
-cargo run --bin reference-check -- verify --checkout ../flexpart
+cargo run --bin reference-check -- verify --checkout ../flexpart --manifest reference/flexpart-11.1.json
 
-# Show the bundled manifest
+# Show the manifest of the active reference
 cargo run --bin reference-check -- show
 ```
 
@@ -485,8 +490,9 @@ The Fortran worker needs gfortran, ecCodes, and NetCDF-Fortran. Build the
 in-fork oracle image and compile the pinned sources:
 
 ```bash
+export FLEXPART_ORACLE_IMAGE_ID=flexpart-fortran:latest
 docker compose -f docker/docker-compose.fortran.yml build flexpart-fortran
-scripts/compare-fortran.sh compose setup
+ORACLE_REFERENCE=historical scripts/compare-fortran.sh compose setup
 ```
 
 The setup compiles with the v11.1 build system (`make -f makefile_gfortran
@@ -521,8 +527,8 @@ Invalid seeds are rejected with actionable error — no silent fallback.
 Reproduce the seedable evidence (requires pristine #49 baseline first):
 
 ```bash
-scripts/run-corpus.sh oracle-repeatability WIND-UNI-002 5
-scripts/run-corpus.sh oracle-seed-identities WIND-UNI-002
+scripts/run-corpus.sh oracle-repeatability WIND-UNI-002 5 --reference historical --version 11.1
+scripts/run-corpus.sh oracle-seed-identities WIND-UNI-002 --reference historical --version 11.1
 ```
 
 The evidence report at `target/corpus/oracle_seed_identity_report.json`
@@ -599,9 +605,9 @@ is an isolated worktree; on Windows use a space-free path such as the 8.3
 short path):
 
 ```bash
-scripts/run-corpus.sh oracle-repeatability all 5
+scripts/run-corpus.sh oracle-repeatability all 5 --reference historical --version 11.1
 # Single-case debugging yields a valid single-case report:
-scripts/run-corpus.sh oracle-repeatability ADV-ANA-001 5
+scripts/run-corpus.sh oracle-repeatability ADV-ANA-001 5 --reference historical --version 11.1
 ```
 
 Observed result (2026-09-18, Docker Desktop, `flexpart-fortran:latest`
@@ -639,7 +645,7 @@ as omega is validated against **flex_extract v7.1.2** at the commit pinned in
 `reference/flex-extract.json` (`calc_etadot`, regular-grid META=1,
 METADIFF=0, MOMEGA=0, MDPDETA=1). This oracle is documented as
 `flex-extract-7.1.2-calc-etadot` (revision 1) in the manifest's
-`execution_profile`. It is separate from the FLEXPART 11.1 oracle above.
+`execution_profile`. It is separate from the FLEXPART oracle.
 
 ### Fetch and verify
 
@@ -659,13 +665,12 @@ the pinned commit with an empty `git status --porcelain`.
 
 The `calc_etadot` build needs gfortran, ecCodes, EMOSLIB (`-lemosR64`, which
 resolves the spectral routines `set90`/`set99`/`jsspol`/`fft99`) and OpenJPEG
-(`-lopenjp2`, a static-link dependency of ecCodes). The container image comes
-from `docker/Dockerfile.flex-extract` (base `flexpart-fortran:latest` plus
-`libemos-dev`/`libemos-bin`/`libemos-data`/`libopenjp2-7-dev`, all resolved
-from the same pinned Ubuntu snapshot):
+(`-lopenjp2`, a static-link dependency of ecCodes). The driver uses the locked
+`flex_extract` image of the active environment
+([#359](#flex_extract-712-producer-359)) and its qualified make arguments:
 
 ```bash
-docker compose -f docker/docker-compose.fortran.yml build flex-extract
+python scripts/oracle_ci_images.py all
 scripts/vertical/flex_extract_etadot_oracle.sh --flex-extract-checkout ../flex_extract
 ```
 

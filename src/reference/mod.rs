@@ -1,10 +1,10 @@
 //! Pinned FLEXPART oracle reference (RISK-03.3G-01).
 //!
 //! This module is the single source of truth for the normative FLEXPART
-//! revision used in all validation comparisons. The pinned revision lives in
-//! `reference/flexpart-11.1.json` and is embedded into the library, so every
-//! consumer (binaries, scripts, tests) reads the same commit hash instead of
-//! hard-coding its own copy.
+//! revision used by default. #327 made FLEXPART 11.2 in the environment
+//! `resolute-eccodes-2.34.1` that default; `reference/flexpart-selection.json`
+//! records the selection and a test keeps both in step. Every consumer reads the
+//! commit hash from the manifest instead of hard-coding its own copy.
 //!
 //! Verification is fail-closed: a reference checkout must be an unmodified
 //! upstream tree at exactly the pinned commit. A different commit, a dirty
@@ -23,8 +23,9 @@ pub mod met_a;
 pub mod met_b;
 pub mod met_c;
 
-/// Relative path of the bundled FLEXPART oracle manifest from the crate root.
-pub const BUNDLED_MANIFEST_RELATIVE_PATH: &str = "reference/flexpart-11.1.json";
+/// Relative path of the active FLEXPART oracle manifest from the crate root.
+pub const BUNDLED_MANIFEST_RELATIVE_PATH: &str =
+    "reference/environments/resolute-eccodes-2.34.1.json";
 
 /// Relative path of the bundled flex_extract oracle manifest from the crate root.
 pub const BUNDLED_FLEX_EXTRACT_MANIFEST_RELATIVE_PATH: &str = "reference/flex-extract.json";
@@ -34,7 +35,7 @@ pub const BUNDLED_FLEX_EXTRACT_MANIFEST_RELATIVE_PATH: &str = "reference/flex-ex
 pub struct ReferenceManifest {
     /// Model name (expected: `FLEXPART`).
     pub name: String,
-    /// Model version (expected: `11.1`).
+    /// Model version (active reference: `11.2`).
     pub version: String,
     /// Human-readable role of the oracle.
     pub role: String,
@@ -84,7 +85,7 @@ impl ReferenceManifest {
         Self::parse(&content)
     }
 
-    /// Load the manifest bundled with this crate (`reference/flexpart-11.1.json`).
+    /// Load the active manifest bundled with this crate ([`BUNDLED_MANIFEST_RELATIVE_PATH`]).
     ///
     /// # Errors
     ///
@@ -278,12 +279,28 @@ mod tests {
     }
 
     #[test]
-    fn test_bundled_manifest_pins_flexpart_11_1_oracle() {
+    fn test_bundled_manifest_is_the_registered_active_reference() {
         let manifest = ReferenceManifest::bundled().expect("bundled manifest loads");
+        let selection: serde_json::Value =
+            serde_json::from_str(include_str!("../../reference/flexpart-selection.json"))
+                .expect("selection registry parses");
         assert_eq!(manifest.name, "FLEXPART");
-        assert_eq!(manifest.version, "11.1");
-        assert_eq!(manifest.pinned_tag, "v11.1");
-        assert_eq!(manifest.pinned_commit, PINNED_COMMIT);
+        assert_eq!(manifest.version, "11.2");
+        assert_eq!(selection["active_version"], manifest.version.as_str());
+        assert_eq!(
+            BUNDLED_MANIFEST_RELATIVE_PATH,
+            format!(
+                "reference/environments/{}.json",
+                selection["active_environment"]
+                    .as_str()
+                    .expect("active environment")
+            )
+        );
+        assert_eq!(manifest.pinned_tag, "v11.2");
+        assert_eq!(
+            manifest.pinned_commit,
+            "d511c8cf8877a7fd1e57c48308706d0930687a62"
+        );
     }
 
     #[test]

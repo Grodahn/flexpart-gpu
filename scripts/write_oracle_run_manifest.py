@@ -285,6 +285,9 @@ def make_manifest(args):
     packages = command("docker", "run", "--rm", args.image, "dpkg-query", "-W")
     compiler = command("docker", "run", "--rm", args.image, "gfortran", "--version").splitlines()[0]
     meteorology_contract = meteorology_contract_identity(args.candidate_checkout)
+    build = reference["execution_profile"]["build"]
+    oracle_profile = {"id": reference["execution_profile"]["id"],
+                      "version": reference["execution_profile"]["version"]}
     report = {
         "status": "PROVENANCE_ONLY_NO_PARITY_VERDICT",
         "scenario": args.scenario,
@@ -301,8 +304,8 @@ def make_manifest(args):
             "packages": packages.splitlines(),
         },
         "compiler": {"version": compiler,
-                     "make_arguments": "eta=no arch=x86-64",
-                     "makefile_sha256": digest(Path(args.oracle_checkout) / "src/makefile_gfortran")},
+                     "make_arguments": build["make_arguments"],
+                     "makefile_sha256": digest(Path(args.oracle_checkout) / build["makefile"])},
         "random_seed": args.seed,
         "random_seed_note": ("candidate seed is not exposed by this runner"
                              if args.seed is None else None),
@@ -360,8 +363,7 @@ def make_manifest(args):
         oracle_kind=args.oracle_kind,
         oracle_revision=reference.get("pinned_commit"),
         oracle_executable_sha256=oracle_exe_sha,
-        oracle_profile={"id": provenance.ORACLE_PROFILE_ID,
-                        "version": provenance.ORACLE_PROFILE_VERSION},
+        oracle_profile=dict(oracle_profile),
         oracle_strategy=oracle_strategy,
         runtime_adapter=report["adapter"],
         inputs_sha256=dict(report["input_sha256"]),
@@ -377,11 +379,10 @@ def make_manifest(args):
         oracle_kind=args.oracle_kind,
         oracle_revision=reference.get("pinned_commit"),
         oracle_executable_sha256=oracle_exe_sha,
-        oracle_profile={"id": provenance.ORACLE_PROFILE_ID,
-                        "version": provenance.ORACLE_PROFILE_VERSION},
+        oracle_profile=dict(oracle_profile),
         oracle_strategy=oracle_strategy,
         runtime_adapter=None,
-        cpu_runtime="flexpart-11.1-single-thread",
+        cpu_runtime=oracle_profile["id"],
         inputs_sha256=dict(report["input_sha256"]),
         outputs_sha256=oracle_outputs,
     )
@@ -395,8 +396,7 @@ def make_manifest(args):
         oracle_kind=args.oracle_kind,
         oracle_revision=reference.get("pinned_commit"),
         oracle_executable_sha256=oracle_exe_sha,
-        oracle_profile={"id": provenance.ORACLE_PROFILE_ID,
-                        "version": provenance.ORACLE_PROFILE_VERSION},
+        oracle_profile=dict(oracle_profile),
         oracle_strategy=oracle_strategy,
         runtime_adapter="validation-provenance-writer-v1",
         inputs_sha256=dict(report["input_sha256"]),
@@ -426,8 +426,7 @@ def make_manifest(args):
             "pinned_commit": reference.get("pinned_commit", ""),
             "worktree_dirty": oracle.get("worktree_dirty"),
             "executable_sha256": oracle_exe_sha,
-            "execution_profile": {"id": provenance.ORACLE_PROFILE_ID,
-                                  "version": provenance.ORACLE_PROFILE_VERSION},
+            "execution_profile": dict(oracle_profile),
             "strategy": oracle_strategy,
             "requested_identity": (int(args.oracle_requested_identity)
                                    if args.oracle_requested_identity is not None
@@ -435,7 +434,7 @@ def make_manifest(args):
             "patch_sha256": None,
         },
         runtime={"adapter": report["adapter"],
-                 "cpu_runtime": "flexpart-11.1-single-thread"},
+                 "cpu_runtime": oracle_profile["id"]},
         executions=[candidate_execution, oracle_execution] +
         ([validation_execution] if validation_execution else []),
         base="target/etex" if case_label.startswith("ETEX") else "target/corpus",
@@ -856,7 +855,7 @@ def main():
     parser.add_argument(
         "--meteorology-input", action="append", default=[],
         help="actual canonical meteorology snapshot used by this run; may be repeated")
-    parser.add_argument("--image", default="flexpart-fortran:latest")
+    parser.add_argument("--image", required=True, help="immutable image that ran the oracle")
     parser.add_argument("--seed", type=int, default=None)
     parser.add_argument("--input", action="append", default=[])
     parser.add_argument("--artifact", action="append", default=[])

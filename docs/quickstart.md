@@ -4,16 +4,17 @@ This guide shows the simplest way to run an ETEX-style simulation
 with `flexpart-gpu`, without modifying the engine source code.
 
 The paired ETEX workflow runs both `flexpart-gpu` and the pinned FLEXPART
-11.1 oracle. It reports diagnostics against station observations and does
-not assert scientific parity.
+11.2 original. It reports diagnostics against station observations and does
+not assert scientific parity. No 11.2 original of the ETEX mini case is
+qualified yet ([#392](https://github.com/Grodahn/flexpart-gpu/issues/392)).
 
 ## 1) Prerequisites
 
 - Rust toolchain (`cargo`)
 - Python 3 with `numpy`, `eccodes`, `xarray`, `gcsfs`, and `zarr`
 - Docker + Docker Compose
-- the unmodified FLEXPART 11.1 checkout at `../flexpart` (see
-  [reference-environment.md](reference-environment.md))
+- access to the locked toolchain image (see
+  [reference-environment.md](reference-environment.md#modern-toolchain-environment-358))
 
 Optional (for GPU execution inside Docker):
 
@@ -46,7 +47,7 @@ The script chains:
 1. parsing ETEX measurements,
 2. downloading ERA5,
 3. preparing both model inputs from the same ERA5 arrays,
-4. running the pinned FLEXPART 11.1 oracle,
+4. running the pinned FLEXPART 11.2 original,
 5. running the WGSL candidate,
 6. comparing paired three-hour windows with observations.
 

@@ -1,5 +1,8 @@
 # FLEXPART 11.2 regression and discrepancy ledger (#326)
 
+The [closing report](consolidation.md) gives the current result of all ten
+packages. The sections below keep each package as it was recorded.
+
 Each child issue owns `plan-<issue>.json` and `result-<issue>.json`. A plan
 lists the concrete checks and their existing comparison policies, keyed by
 family, inventoried consumer and check. Independent packages can add files
@@ -30,6 +33,7 @@ qualified original fixtures retain their established provenance schemas.
 python scripts/check_regression_ledger.py --package 344
 python scripts/check_regression_ledger.py --package 344 --require-pass
 python scripts/check_regression_ledger.py
+python scripts/check_regression_consolidation.py
 python -m unittest discover -s scripts -p test_check_regression_ledger.py
 ```
 

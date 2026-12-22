@@ -1430,6 +1430,7 @@ def run_etex(args, case_id, oracle_manifest):
         raise FileNotFoundError(f"missing oracle artifact: {header_txt_path}")
     if not dates_path.is_file():
         raise FileNotFoundError(f"missing oracle artifact: {dates_path}")
+    io_fortran.require_release_mass(fortran_dir, measurements_data["release"]["mass_kg"])
     fortran_grid_raw = io_fortran.parse_header_txt(str(header_txt_path))
     if fortran_grid_raw["interval_s"] <= 0 or \
             fortran_grid_raw["interval_s"] != fortran_grid_raw["averaging_s"]:
@@ -1448,7 +1449,7 @@ def run_etex(args, case_id, oracle_manifest):
             raise ValueError(f"oracle concentration file is incomplete: {field_path}")
         nested = io_fortran.read_grid_conc_txt_format(
             str(field_path), fortran_grid_raw["nx"], fortran_grid_raw["ny"], fortran_grid_raw["nz"])
-        surface = [[float(nested[ix][iy][0]) for ix in range(fortran_grid_raw["nx"])]
+        surface = [[float(nested[ix][iy][0]) * io_fortran.PG_PER_NG for ix in range(fortran_grid_raw["nx"])]
                    for iy in range(fortran_grid_raw["ny"])]
         fortran_windows.append({"start": start, "end": end, "surface": surface,
                                 "name": field_path.name})
@@ -1456,7 +1457,8 @@ def run_etex(args, case_id, oracle_manifest):
     labeled = ([("measurements", str(args.measurements), "input"),
                 ("candidate_output", str(args.gpu_output), "candidate"),
                 ("fortran_header_txt", str(header_txt_path), "oracle"),
-                ("fortran_dates", str(dates_path), "oracle")] +
+                ("fortran_dates", str(dates_path), "oracle"),
+                ("fortran_releases", str(fortran_dir / "header_txt_releases"), "oracle")] +
                [("fortran_concentration", str(fortran_dir / name), "oracle")
                 for name in conc_hashes])
     provenance_evidence = {}

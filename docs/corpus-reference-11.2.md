@@ -91,7 +91,7 @@ states exactly.
 | --- | --- | --- |
 | GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
 | UNCHANGED | CORPUS-SYNTH-GRIB, ETEX-OBS | Keep the existing analytical/independent references |
-| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363, #392), CORPUS-RESTART-010 (#364) | Record as BLOCKED with these owners; never PASS |
+| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363), CORPUS-RESTART-010 (#364) | Record as BLOCKED with these owners; never PASS |
 
 The outside-scope rows (M1 #320, REPEAT-009 #323, DECAY-011/CONV-012,
 #116 workloads) are listed with their owners. Benchmark timing is

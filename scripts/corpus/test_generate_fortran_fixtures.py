@@ -537,18 +537,13 @@ class OracleOverrideTest(unittest.TestCase):
         ).read_text(encoding="utf-8")
         for key in (
             "SPECNUM_REL", "IDATE1", "ITIME1", "IDATE2", "ITIME2",
-            "LON1", "LON2", "LAT1", "LAT2", "Z1", "Z2", "ZKIND", "PARTS",
+            "LON1", "LON2", "LAT1", "LAT2", "Z1", "Z2", "ZKIND", "PARTS", "MASS",
         ):
             generated = float(GEN.namelist_value(generated_releases, key).replace("D", "E"))
             actual = float(GEN.namelist_value(actual_releases, key).replace("D", "E"))
             self.assertAlmostEqual(generated, actual, places=6, msg=f"ETEX RELEASES {key}")
-        # #259 proved kg for the generated forward MASS and left the ETEX
-        # inventory undecided. Both values stay pinned until #392 decides it;
-        # input_equivalence.py keeps this field NOT_DEMONSTRATED.
-        for text, expected in ((generated_releases, 340.0), (actual_releases, 340000.0)):
-            self.assertEqual(
-                float(GEN.namelist_value(text, "MASS", unique=True)), expected
-            )
+        # #392 proved kg for the timed ETEX release as well.
+        self.assertEqual(float(GEN.namelist_value(actual_releases, "MASS", unique=True)), 340.0)
 
         # OUTGRID is distinct from the 65x41 meteorology domain.
         self.assertEqual(case["output_grid"], {

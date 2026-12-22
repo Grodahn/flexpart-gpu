@@ -746,15 +746,7 @@ def build_report(case_id, case, oracle_dir, *, derived_from=None):
         candidate_inv = {"species": case["release"]["species"]["id"], "quantity_kg": total_kg, "unit": "kg"}
         oracle_inv = {"SPECNUM_REL": o_specnum, "MASS_kg": native_mass, "unit": "kg"}
         rel_err = abs(native_mass - total_kg) / total_kg
-        if case_id == "ETEX-MINI-013" and o_specnum != specnum:
-            fields.append(_mismatch(FIELD_RELEASE_SPECIES_INVENTORY,
-                f"Expected SPECNUM_REL={specnum}, oracle has {o_specnum}.",
-                candidate_inv, {"SPECNUM_REL": o_specnum, "MASS": native_mass}, None))
-        elif case_id == "ETEX-MINI-013":
-            fields.append(_not_demonstrated(FIELD_RELEASE_SPECIES_INVENTORY,
-                "The ETEX native RELEASES inventory and its derivation from the observed source require independent evidence.",
-                candidate_inv, {"SPECNUM_REL": o_specnum, "MASS": native_mass}))
-        elif (ldirect, ind_source, mdomainfill) != (1, 1, 0):
+        if (ldirect, ind_source, mdomainfill) != (1, 1, 0):
             fields.append(_mismatch(FIELD_RELEASE_SPECIES_INVENTORY,
                 "Forward mass inventory requires LDIRECT=1, IND_SOURCE=1 and MDOMAINFILL=0.",
                 candidate_inv, {"LDIRECT": ldirect, "IND_SOURCE": ind_source, "MDOMAINFILL": mdomainfill}, None))

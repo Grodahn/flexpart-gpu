@@ -47,7 +47,8 @@ fn test_real_etex_release_matches_documented_source_term() {
         "IDATE2  =       19941024",
         "LON1    =         -2.000",
         "LAT1    =         48.058",
-        "MASS    =   3.4000E+05",
+        // Native MASS is in kg for this release (#392).
+        "MASS    =   3.4000E+02",
         "ETEX1_PMCH",
     ] {
         assert!(

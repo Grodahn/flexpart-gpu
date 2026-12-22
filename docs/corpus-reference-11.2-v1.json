@@ -41,14 +41,13 @@
       "cases": [
         "ETEX-MINI-013"
       ],
-      "blocker": "Unsupported original profile: the historical ETEX release is a timed window (1994-10-23 16:00 to 1994-10-24 03:40 UTC) with 5-15 m vertical extent at LSYNCTIME=900, which draws ran1 release positions interleaved with turbulence ran3 draws (11.2 initialise_mod.f90:150-270). The #323 instrument and the #335 admissions qualify only instantaneous zero-extent point releases; scripts/run-etex.sh runs the active 11.2 original, but no output of it is admitted. The mass unit of the case is undecided (#392). The #52 input-equivalence blocker remains.",
+      "blocker": "Unsupported original profile: the historical ETEX release is a timed window (1994-10-23 16:00 to 1994-10-24 03:40 UTC) with 5-15 m vertical extent at LSYNCTIME=900, which draws ran1 release positions interleaved with turbulence ran3 draws (11.2 initialise_mod.f90:150-270). The #323 instrument and the #335 admissions qualify only instantaneous zero-extent point releases; scripts/run-etex.sh runs the active 11.2 original, but no output of it is admitted. The #52 input-equivalence blocker remains.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/ETEX-MINI-013.json": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
       },
       "owner_issues": [
         362,
-        363,
-        392
+        363
       ],
       "unsupported_path": "11.2 original stochastic seed admission (#362) and version-aware original-only ETEX execution (#363)."
     },
@@ -61,7 +60,7 @@
         "fixtures/etex/data/meas-t1.txt": "149fe7a6680103eb1dd0b78c6c3878546a307e6140bcef4333bbbf30f3b7685b",
         "fixtures/etex/data/readme.txt": "103b10e43d83ef69cb579506d2616d503823a62fc2045530a1470c85bb83dd30",
         "fixtures/etex/data/stations.txt": "2d68cbf26db030052fb1ac097f8ba75a2190f638bb69d4c1793a663bd8510bfc",
-        "fixtures/etex/PROVENANCE.md": "0d8f32b49ba5a5bf655b5330e119e20e4246af3f5fc21c5e4e9498ea49b6a529"
+        "fixtures/etex/PROVENANCE.md": "94748f752a41d2d3adf0360f5e60110ad319d068f204dbfdf6afe130818aa27f"
       }
     },
     {
@@ -231,8 +230,7 @@
     "blocked": {
       "CORPUS-ETEX-MINI-013": [
         362,
-        363,
-        392
+        363
       ],
       "CORPUS-RESTART-010": [
         364

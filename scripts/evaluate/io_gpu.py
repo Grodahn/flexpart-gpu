@@ -23,6 +23,7 @@ import json
 import math
 
 EARTH_RADIUS_M = 6_371_000.0
+PG_PER_KG = 1e15
 
 
 def _require_keys(mapping, keys, label):
@@ -173,7 +174,7 @@ def gpu_mass_to_surface_concentration_pg_m3(mass_flat, nx, ny, nz, dx_deg, dy_de
         volume = cell_volume_m3(lat, dx_deg, dy_deg, dz_surface)
         for ix in range(nx):
             flat = (ix * ny + iy) * nz + 0
-            surface[iy][ix] = mass[flat] * 1e12 / volume
+            surface[iy][ix] = mass[flat] * PG_PER_KG / volume
     for row in surface:
         for value in row:
             if not math.isfinite(value) or value < 0:

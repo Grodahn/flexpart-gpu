@@ -22,6 +22,9 @@ from datetime import datetime, timedelta
 
 import numpy as np
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "evaluate"))
+from io_fortran import PG_PER_NG, require_release_mass  # noqa: E402
+
 
 def parse_header_txt(path: str) -> dict:
     """Parse FLEXPART header_txt file to get grid metadata."""
@@ -127,7 +130,7 @@ def read_grid_conc(path: str, nx: int, ny: int, nz: int) -> np.ndarray:
     grid = np.zeros((ny, nx, nz), dtype=np.float32)
     for kz in range(1, nz + 1):
         level = grid_flat[kz * nx * ny: (kz + 1) * nx * ny].reshape((ny, nx))
-        grid[:, :, kz - 1] = level
+        grid[:, :, kz - 1] = level * PG_PER_NG
     return grid
 
 
@@ -204,6 +207,7 @@ def main():
 
     with open(args.measurements) as f:
         meas_data = json.load(f)
+    require_release_mass(args.fortran_output, meas_data["release"]["mass_kg"])
 
     dates_path = os.path.join(args.fortran_output, "dates")
     with open(dates_path) as f:
@@ -302,7 +306,7 @@ def main():
             "ERA5 pressure-level data converted to hybrid-level format for FLEXPART",
             "Simulation crashed at t+18h due to particles leaving limited-area domain",
             "Comparison uses surface-level concentration (layer 0-100m)",
-            "Concentrations in pg/m³ (1e12 factor applied by FLEXPART concoutput)",
+            "Concentrations in pg/m³ (FLEXPART writes ng/m³ for a release in kg)",
         ],
     }
 

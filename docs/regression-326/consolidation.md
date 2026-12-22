@@ -11,9 +11,10 @@ As of 2026-12-22, candidate `f3c5452`. Machine-readable result:
   family and consumer.
 - **The scientific status stays NONPASSING.** 394 rows PASS, 8 FAIL, 99 are
   BLOCKED and 17 are OUT_OF_SCOPE.
-- **No remaining FAIL is a migration regression.** All 8 also exist without the
-  change from 11.1 to 11.2. BLOCKED rows have no valid comparison, so they
-  neither show nor exclude a regression.
+- **No remaining FAIL is attributed to the migration.** The 3 numerical ones are
+  identical against 11.1 and 11.2. The 5 crashes happen without a comparison
+  against FLEXPART; 3 of them were not tried on an older revision. BLOCKED rows
+  have no valid comparison, so they neither show nor exclude a regression.
 - **Every remaining problem has an open issue.** One was missing and is now
   [#409](https://github.com/Grodahn/flexpart-gpu/issues/409).
 

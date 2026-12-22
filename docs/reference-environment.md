@@ -373,8 +373,8 @@ execution evidence, not candidate parity.
 
 No admitted 11.2 reference changes under this environment and no fixture needs
 regeneration before the cutover. The [report](environment-impact-360/README.md)
-gives the evidence, the open admissions (#413, #414, #415) and the handoff to
-#361. The default environment is unchanged.
+gives the evidence, the open admissions (#413, #414), the M1 and MET-C recipes
+that run without a Jammy image (#415) and the handoff to #361. The default environment is unchanged.
 
 ### flex_extract 7.1.2 producer (#359)
 

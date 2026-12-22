@@ -107,6 +107,9 @@ python scripts/precipitation/check_met_c_11_2.py && python scripts/precipitation
 cargo test --test grib2_cp_units --test precipitation_member_mapping
 ```
 
+In the modern environment the same recipe runs
+[without a Jammy image](../environment-impact-360/README.md#recipes-without-a-jammy-image-415).
+
 The negative controls in `test_met_c_11_2.py` cover:
 
 - a wrong revision or a relabelled 11.1 replay;

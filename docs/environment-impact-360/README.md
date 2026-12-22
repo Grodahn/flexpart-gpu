@@ -82,7 +82,7 @@ The three follow-ups touch disjoint files and can run in parallel.
 | --- | --- | --- | --- |
 | [#413](https://github.com/Grodahn/flexpart-gpu/issues/413) | Admit the seed instrument and the `-FP112` cases | #361 | `run-corpus.sh`, `write_oracle_run_manifest.py` |
 | [#414](https://github.com/Grodahn/flexpart-gpu/issues/414) | Modern images and 11.2 original in CI | #361, #327 | one new workflow |
-| [#415](https://github.com/Grodahn/flexpart-gpu/issues/415) | M1 and MET-C recipes run without a Jammy image | archiving Jammy | the two recipes, observer image |
+| [#415](https://github.com/Grodahn/flexpart-gpu/issues/415), done [below](#recipes-without-a-jammy-image-415) | M1 and MET-C recipes run without a Jammy image | archiving Jammy | the two recipes, observer image |
 
 Existing owners keep #212, #362, #363, #364, #392 and #199. No further
 regeneration issue is justified by the evidence.
@@ -104,8 +104,8 @@ regeneration issue is justified by the evidence.
    EA output with `RRINT 0` is covered by the reader probe, `RRINT 1` is not.
 5. **Explicitly open.** #212, #364 and #392/#362/#363 stay blocked or undecided
    in both environments and are not migration regressions.
-6. **After the cutover.** #327 changes the default. Finish #415 before the Jammy
-   environment is archived. The 11.1 compatibility is archived separately.
+6. **After the cutover.** #327 changes the default. #415 is done, so no M1 or
+   MET-C recipe needs the archived Jammy environment. The 11.1 compatibility is archived separately.
 
 ## Limits
 
@@ -114,12 +114,56 @@ regeneration issue is justified by the evidence.
   but does not admit the instrument.
 - Logs, compiler identities, build products and timings differ as expected and
   are not compared.
-- The M1 observer image takes GDB 12.1 from the Jammy observer and runs it on
-  the modern glibc (#415).
+- The M1 observer image of this probe took GDB 12.1 from the Jammy observer. #415
+  replaced it, so `--only m1` no longer builds. Rerun M1 with the recipe below.
 - `era5-etex-native-v1.json` was extracted outside both reference images with
   ecCodes 2.48.0. Some of its hybrid coefficients differ from the GRIB `pv`
   values by up to 3e-4 Pa. Both reference images agree with each other, so
   this is not an environment effect.
+
+## Recipes without a Jammy image (#415)
+
+The original M1 (#320) and MET-C (#334) recipes run end to end in the locked
+modern images. The [receipt](recipes-415.json) holds hashes only:
+
+| Recipe | Compared with | Result |
+| --- | --- | --- |
+| M1, stages `probes reader trajectory fields` | the 221 files of [`probes.json`](probes.json), decoded trajectory | byte-identical |
+| MET-C member mapping and time sampling | the committed #334 inputs and outputs | byte-identical |
+| MET-C prepared files and CP reader | the three modern reader rows of the #357 matrix | byte-identical |
+
+- **NetCDF.** The 12 M1 trajectory files differ from the retained #320 files exactly as
+  in #360: the `history` attribute, and one file by one float32 step in `lat_av`.
+- **ecCodes.** It is no package in these images. The
+  [identity check](../../scripts/oracle_eccodes_identity.py) records
+  `codes_info -v` and the hash of the library that every executable and Python
+  load. A missing, foreign or second ecCodes stops the recipe.
+- **Observer.** The [image](../../scripts/corpus/m1_reference_11_2_observer_resolute.Dockerfile)
+  adds only GDB 17.1 from the Ubuntu snapshot of the environment. The tracers
+  are unchanged.
+- **Inputs.** M1 reuses the prepared #320 inputs. The published run manifest
+  binds every file. The #211 tracer reads the definitions below
+  `/usr/share/eccodes`, so the producer container links that path to the
+  installed ecCodes.
+- **Not run here.** The ecCodes 2.50.0 variant of #334 belongs to the Jammy
+  reader decision and has no modern matrix row.
+- Without `ORACLE_ENVIRONMENT` both recipes still write the Jammy records of
+  #320 and #334. That branch goes away with the Jammy environment.
+
+```bash
+export ORACLE_ENVIRONMENT=resolute-eccodes-2.34.1
+status=target/oracle-11.2/build-status-$ORACLE_ENVIRONMENT.json
+python scripts/oracle_ci_images.py fortran --reference target \
+  --environment "$ORACLE_ENVIRONMENT" --status-output "$status"
+docker build --platform linux/amd64 --provenance=false --sbom=false -t flexpart-415-observer:resolute \
+  -f scripts/corpus/m1_reference_11_2_observer_resolute.Dockerfile scripts/corpus
+ORACLE_11_2_SOURCE="$FLEXPART_DATA_ROOT/Target/oracle-cache/sources/flexpart-11.2" \
+RETAINED_INPUTS="$FLEXPART_DATA_ROOT/Target/issue-320/run-4/inputs" \
+  bash scripts/corpus/m1_reference_11_2_run.sh "$FLEXPART_DATA_ROOT/Target/issue-415/NEW_RUN/m1"
+bash scripts/precipitation/regenerate_met_c_11_2.sh "$status" \
+  "$FLEXPART_DATA_ROOT/Target/issue-415/NEW_RUN/met-c" /path/to/flex_extract
+python scripts/modern_recipe_receipt.py check
+```
 
 ## Check and rerun
 
@@ -128,9 +172,8 @@ python scripts/check_environment_impact.py
 python scripts/test_check_environment_impact.py
 ```
 
-A rerun needs Docker, `FLEXPART_DATA_ROOT`, both verified builds, a local
-flex_extract clone and the local images `flexpart-320-observer:11.2` and
-`flexpart-gpu-cdo-302:2.6.5` from the #320 recipe. The full run takes about four minutes; `--only GROUP` selects
+A rerun of the other groups needs Docker, `FLEXPART_DATA_ROOT`, both verified builds, a local
+flex_extract clone and the local image `flexpart-gpu-cdo-302:2.6.5`. The full run takes about four minutes; `--only GROUP` selects
 one group. `recipes` in the matrix names the group of each family.
 
 ```bash

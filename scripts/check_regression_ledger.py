@@ -34,7 +34,10 @@ def require(condition, message):
 
 
 def digest(path):
-    if path.suffix == '.f90' or 'docs/research/' in path.as_posix():
+    # Tracked text without an LF attribute is checked out as CRLF on Windows. An attribute is
+    # no option for reference/: retained #335 receipts bind the checked-out profile bytes.
+    if (path.suffix == '.f90' or 'docs/research/' in path.as_posix()
+            or path.suffix == '.json' and 'reference' in path.parts):
         return content_sha256(path)
     return hashlib.sha256(path.read_bytes()).hexdigest()
 

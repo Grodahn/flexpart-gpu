@@ -45,6 +45,12 @@ fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/raw/** -diff
 fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/fortran.log -diff
 fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/oracle_summary.json -diff
 
+# #359 hashes its native producer output and the scripts that made it.
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/run.json -diff
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/native/*.EA* binary
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/native/*.fort.15 binary
+
 # #324 preserves native Oracle 11.2 output and exact process logs.
 fixtures/corpus/proofs/corpus-11.2-v1/** -text !eol whitespace=cr-at-eol
 fixtures/corpus/proofs/corpus-11.2-v1/**/raw/** -diff

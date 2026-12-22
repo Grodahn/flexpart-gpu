@@ -1,0 +1,39 @@
+gfortran   -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -I. -I/opt/eccodes/2.34.1/include -fdefault-real-8 -fopenmp -fconvert=big-endian   -c	./rwgrib2.f90
+gfortran: warning: /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a: linker input file unused because linking not done
+gfortran   -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -I. -I/opt/eccodes/2.34.1/include -fdefault-real-8 -fopenmp -fconvert=big-endian   -c	./phgrreal.f90
+./phgrreal.f90:427:19:
+
+  427 |       DO 14 K=J+2,L
+      |                   1
+Warning: Fortran 2018 deleted feature: Shared DO termination label 14 at (1)
+gfortran: warning: /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a: linker input file unused because linking not done
+gfortran   -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -I. -I/opt/eccodes/2.34.1/include -fdefault-real-8 -fopenmp -fconvert=big-endian   -c	./grphreal.f90
+gfortran: warning: /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a: linker input file unused because linking not done
+gfortran   -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -I. -I/opt/eccodes/2.34.1/include -fdefault-real-8 -fopenmp -fconvert=big-endian   -c	./ftrafo.f90
+gfortran: warning: /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a: linker input file unused because linking not done
+gfortran   -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -I. -I/opt/eccodes/2.34.1/include -fdefault-real-8 -fopenmp -fconvert=big-endian   -c	./calc_etadot.f90
+./calc_etadot.f90:749:17:
+
+  749 |     DO 100 J=1,NJ
+      |                 1
+Warning: Fortran 2018 deleted feature: Shared DO termination label 100 at (1)
+./calc_etadot.f90:750:19:
+
+  750 |       DO 100 I=1,NI
+      |                   1
+Warning: Fortran 2018 deleted feature: Shared DO termination label 100 at (1)
+./calc_etadot.f90:797:16:
+
+  797 |     DO 10 J=1,NJ
+      |                1
+Warning: Fortran 2018 deleted feature: Shared DO termination label 10 at (1)
+./calc_etadot.f90:798:14:
+
+  798 |   DO 10 I=1,NI
+      |              1
+Warning: Fortran 2018 deleted feature: Shared DO termination label 10 at (1)
+gfortran: warning: /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a: linker input file unused because linking not done
+gfortran   -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -I. -I/opt/eccodes/2.34.1/include -fdefault-real-8 -fopenmp -fconvert=big-endian   -c	./posnam.f90
+gfortran: warning: /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a: linker input file unused because linking not done
+gfortran  rwgrib2.o calc_etadot.o ftrafo.o grphreal.o posnam.o phgrreal.o -o calc_etadot_fast.out  -O3  -L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -Wl,--discard-sframe -lm -fopenmp
+ln -sf calc_etadot_fast.out calc_etadot

@@ -32,8 +32,8 @@
         "disposition": "Not adopted. On merge, classify as REQUIRES_CONTRACT owned by #325 (rebaseline after the 11.2 M1 oracle, #316)."
       }
     ],
-    "tracked_scope_files": 1348,
-    "tracked_scope_sha256": "fb746ff662c460dddfbd4799718c17931935cee8c47b3ccbfc3f5e2278303a3a",
+    "tracked_scope_files": 1360,
+    "tracked_scope_sha256": "7593d49d0e8fd9a89103bd33dfebff0ab1efe7b05c4fa8ec09b6dcc6d8c9c246",
     "amendments": [
       {
         "issue": 322,
@@ -89,6 +89,11 @@
         "issue": 357,
         "base_commit": "f3c54523622a2e463b22cda0935cbfdd3aad4b37",
         "change": "Added infrastructure entry ORACLE-GRIB2-COMPATIBILITY-MATRIX-357 (fixtures/accumulation/grib2-compatibility-* and docs/research/grib2-compatibility-matrix-357.md); refreshed the scope receipt for exactly those added files."
+      },
+      {
+        "issue": 359,
+        "base_commit": "f3c54523622a2e463b22cda0935cbfdd3aad4b37",
+        "change": "Added infrastructure entry FLEX-EXTRACT-RESOLUTE-ECCODES-2-34-1 (fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/) and declared the #359 producer qualification as consumer of the compared flex_extract evidence; added the --discard-sframe correction to docs/research/oracle-environment-modernization.md; refreshed the scope receipt for exactly those files."
       }
     ]
   },
@@ -676,6 +681,10 @@
         {
           "path": "tests/era5_etex_decoder.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/flex_extract_probe.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Byte identity (SHA-256) of the retrieved GRIB members.",
@@ -1032,6 +1041,10 @@
         },
         {
           "path": "scripts/corpus/m1_rebaseline_11_2_compare.py",
+          "role": "historical"
+        },
+        {
+          "path": "scripts/flex_extract_environment.py",
           "role": "historical"
         }
       ],
@@ -4520,6 +4533,10 @@
         {
           "path": "src/meteorology/vertical/tests/eta_dot.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/flex_extract_environment.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Tolerances inside the fixture.",
@@ -5385,6 +5402,10 @@
         {
           "path": "tests/precipitation_member_mapping.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/flex_extract_environment.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact raw-output identity with v1; decoded rows equal; decision vocabulary unchanged.",
@@ -5499,6 +5520,10 @@
         {
           "path": "tests/support/grib202.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/flex_extract_environment.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "tolerance_policy inside the fixture.",
@@ -11118,6 +11143,15 @@
       "owner_issue": 357,
       "revision_bound": false,
       "reason": "#357 GRIB2 producer/reader compatibility matrix for ecCodes 2.24.2 and 2.34.1 with one #53 receipt per reader environment and an admission decision per exact identity. It replaces no 11.1 reference value and has no active consumer; MET-CP-211-V2 and the #346 decision stay unchanged, and #32 owns adoption."
+    },
+    {
+      "id": "FLEX-EXTRACT-RESOLUTE-ECCODES-2-34-1",
+      "paths": [
+        "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/"
+      ],
+      "owner_issue": 359,
+      "revision_bound": false,
+      "reason": "#359 qualification of the unchanged flex_extract 7.1.2 producer on the #358 environment: build and execution receipts, comparison with the retained #70/#202/#207/#264/#266 producer evidence, and the route list for #360. Execution infrastructure, not a regenerated reference; existing consumers keep the Jammy producer."
     }
   ],
   "work_packages": [

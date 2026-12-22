@@ -228,6 +228,11 @@ make -f makefile_fast \
   LIB='-L/opt/eccodes/2.34.1/lib -Wl,-rpath,/opt/eccodes/2.34.1/lib -leccodes_f90 -leccodes /opt/emoslib/usr/lib/x86_64-linux-gnu/libemosR64.a -lm'
 ```
 
+Correction from #359: this link line fails with the binutils 2.46 of the base,
+because `ld` cannot merge the SFrame v2 section of `libemosR64.a`. Add
+`-Wl,--discard-sframe`. See the
+[#359 result](../reference-environment.md#flex_extract-712-producer-359).
+
 Besides the routes named in #359, run one GRIB2 case of class `ea` with
 `CWC 1`. If a route fails on the pinned release, keep the reproduction and ask
 the maintainer. Do not switch to a development commit.

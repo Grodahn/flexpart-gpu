@@ -249,5 +249,8 @@ from test_oracle_environment import (  # noqa: E402
     EnvironmentWeatherTests,
 )
 
+# Discover the #359 modern flex_extract producer evidence and negative controls the same way.
+from test_flex_extract_environment import FlexExtractControlTests, FlexExtractEvidenceTests  # noqa: E402
+
 if __name__ == "__main__":
     unittest.main()

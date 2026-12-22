@@ -315,7 +315,8 @@ environment needs the profile id above, and an `execution_receipt` with
   readers store bit-identical fields from every file that both can read, so
   the compiler and NetCDF differences have no effect on this matrix and #356
   is not needed for it.
-- **#359.** Derive the producer image `FROM` the digest above and add a
+- **#359.** Done, see [below](#flex_extract-712-producer-359). Derive the
+  producer image `FROM` the digest above and add a
   `flex_extract` entry with its `dockerfile` to the environment's image lock.
   Genshi, OpenJPEG headers and EMOSLIB are not in this image. Their pins and
   the `calc_etadot` link line are in the
@@ -324,6 +325,68 @@ environment needs the profile id above, and an `execution_receipt` with
 
 #356 is deferred. It can later add `jammy-eccodes-2.34.1` with its own manifest
 and image lock through the same selector.
+
+### flex_extract 7.1.2 producer (#359)
+
+The unchanged release `e0005c99ac81d12faa45a8ff799debbd592b0dc0` builds and
+runs on this environment. The producer image
+[`Dockerfile.flex-extract-resolute`](../docker/Dockerfile.flex-extract-resolute)
+extends the #358 image with Genshi 0.7.10 and the EMOSLIB 4.5.9-12 archive.
+EMOSLIB is extracted, not installed, so ecCodes 2.34.1 stays the only ecCodes.
+The image is locked as `flex_extract` in the environment's image lock. The
+Jammy producer of [section 4](#4-flex_extract-calc_etadot-oracle-70) and all of
+its consumers are unchanged.
+
+| Route | Result on the modern environment |
+| --- | --- |
+| `calc_etadot`, installation example | Native `fort.15` byte-identical to the Jammy run |
+| `calc_etadot`, #70 L137 columns (one real, two synthetic) | Inputs and `fort.15` byte-identical; within the #70 tolerances |
+| `calc_etadot`, six archived #264 analyses | Inputs and `fort.15` byte-identical |
+| `deacc_fluxes`, #202/#207 series, `RRINT 0` with `darain`, and `RRINT 1` | Prepared files byte-identical; genuine and direct `darain` calls identical |
+| `deacc_fluxes`, #266 ERA5 rain | Prepared files identical |
+| `prepare_flexpart.py`, `CLASS EA`, `FORMAT GRIB2`, `CWC 1`, `RRINT 1` and `0` | Completes; structure, units and real fields checked, see limits |
+
+The machine-readable list for #360, with checks, limits and the blocked and not
+executed routes, is
+[`routes.json`](../fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/routes.json).
+
+**Link failure of the #355 recipe.** `ld` 2.46 stops at the SFrame v2 section
+of `libemosR64.a` (`unexpected SFrame format version 2`). A program that only
+calls `fft99` reproduces it. The build therefore adds `-Wl,--discard-sframe`,
+which drops stack-trace metadata from the executable. The archive and the
+release stay unchanged. `routes.json` lists the alternatives.
+
+**Limits of the EA route.** The release contains prepared EA5 files but no
+retrieved ones. The probe rebuilds the retrieval files from them. Wind,
+temperature, humidity, surface and orography fields are real and unchanged. Raw
+eta-dot, the split of total cloud water into `clwc` and `ciwc`, the hourly
+accumulations and `ln(ps)` are controlled values. The case covers 6x6 points
+and levels 130-137.
+
+The release converts to GRIB2 with `productDefinitionTemplateNumber=8` for every
+message. ecCodes 2.34.1 then reports the 2 m temperature as `paramId` 228004
+(`mean2t`) instead of 167, and analysis fields as averages. Values and units do
+not change. No FLEXPART reader ran on these files. The
+[#357 matrix](research/grib2-compatibility-matrix-357.md) covers the conversion
+and the reader runs for files of class `od`, not this EA case. #360 has to
+require reader evidence before it admits an EA GRIB2 consumer.
+
+```bash
+environment=resolute-eccodes-2.34.1
+run="$FLEXPART_DATA_ROOT/Target/issue-359/run-2"
+python scripts/flex_extract_environment.py run --environment $environment \
+  --checkout ../flex_extract --output "$run"
+python scripts/flex_extract_environment.py publish --environment $environment \
+  --output "$run" --evidence target/flex-extract-evidence
+python scripts/flex_extract_environment.py verify --environment $environment \
+  --evidence fixtures/corpus/proofs/flex-extract-7.1.2-$environment-v1
+```
+
+`run` needs both locked images and the archived inputs in
+`Target/issue-264` and the ERA5 rain of #266 in the data root. It works offline
+and takes about three minutes. The complete published run is
+`Target/issue-359/run-1` in the data root. `verify` needs neither Docker nor the
+data root. This is producer evidence, not parity of the whole preprocessor.
 
 The following sections cover the established **11.1** setup and its
 historical evidence.

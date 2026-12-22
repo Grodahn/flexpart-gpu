@@ -1,0 +1,45 @@
+{
+  "artifacts": {
+    "candidate/execution.json": "368f12fa835a5cc6afb722f6e0b2b05eef06e4b8fd9dd36602769914b829c8fb",
+    "candidate/forward-270.json": "3e3ff98d54ab488f348e12ca1d81bcdd5da859713243f3250ac06a99bd732405",
+    "candidate/geometry-293.json": "a671c8ee2f4315b06d56de82d59dadd68b1338a89d054bc58a1e701ab95aab8a",
+    "candidate/initializer-272-observation.json": "09c17dbc336a1225d9cbe3e74dc65d912d4a8f4df171b151594bbc08b0a35e0c",
+    "candidate/initializer-272.json": "4b1170b91a4c26ca03f38ab53d2d20f9e1e8c4985f5b7c5a6065de7e08e2e568",
+    "candidate/petterssen-x-286.json": "150a6a75af98145e99f0bb3b8b3f0e97702791c708976c212b029a7544a4cd99",
+    "candidate/same-point-281.json": "30cb54e3f1985332597e1419ff940b6611748cb79a3d6530e398664d3ff59406",
+    "candidate/trajectory-288-repeat.json": "ba01386fdbfc49f006cc19ccc3db3d9ff1d106e4d54c78329810a87f966b1c00",
+    "candidate/trajectory-288.json": "65ac2f40655e31e41ee5f82b648e9e70985880ae75b807df824c5fb387c1f183",
+    "candidate/wind-294-candidate.json": "e376681dba2aab7f0a310ba7e2a78832a152aa6319758b2a063c1139fabe1c0d",
+    "candidate/wind-294-repeat-candidate.json": "9e0bd0898ec57881355cab3706169afb550087ce70918d54c48b9951cfacfabc",
+    "comparison/forward-422.json": "ed66ba62218dedc78ee6da9bebecad8382f6315d3d59c127db84d25653f686e9",
+    "comparison/gpu-evidence-422.json": "e75c9c242ec9a2e012cc0c34aa86adb559f50bf4c094ad1668ab5ec2862d34b1",
+    "comparison/initializer-422.json": "db50a75138fc07907344db4c03f6a28dc616a788892d7260f21828154e2e393b",
+    "comparison/native-geometry/comparison.json": "bee90857f4f4b9a6c70ee700d4a41b8c4ecfdb013e0fdd0efd8d753c866e5867",
+    "comparison/native-geometry/points.zip": "aab5461cdb2c7c4c4a45d48bcc3d33aa9d8567812bfec99c3756768283e7290a",
+    "comparison/petterssen-x-422.json": "4c7624d88236256c1f8c60b069994ccd29d3944a5331322b3980a50e607251c0",
+    "comparison/prepared-wind/comparison.json": "ebaf9051674ad0b990c0b2a6699698b5fa27fa158d4eda6a68038da2bece6009",
+    "comparison/prepared-wind/exceedances.csv": "2deff2b0ebf616f82c349f4a70d0634b409a6158fb978911b002225975492835",
+    "comparison/prepared-wind/observations.zip": "d7ac5e193bfad9970946f947c8fbe85a42ac91f06b41e46c30cd99f762fdd4fe",
+    "comparison/same-point-422.json": "4fa4293719dee4927d27fb7e3d3edaf53626c89f7f7480d01139b1ba91f0d00b",
+    "comparison/trajectory-422.json": "7f3778a393e8109b1c3642d2054de233284df96f1a9ff82520bdaa57264fb5ca",
+    "input-equivalence.json": "2707f077a59dde577e49210c9fabaa6cb46dfc34d1a73727da3ac5fa7e8e4f3d",
+    "run-manifest.json": "58cb27a47080da9b690bd6b5d6d478836e0a51f31b93dded9c923bd2f31b2ddd",
+    "summary.json": "762a78eeff1dca40798921a6bcfaea412b0dd8075739e5821d9a04670229195d"
+  },
+  "case_id": "M1-ERA5-DET-320",
+  "evidence_level": "paired FLEXPART-11.2 oracle field checks and production-path diagnostic trajectory on real hardware",
+  "input_equivalence_verdict": "INPUT_MISMATCH",
+  "issue": 422,
+  "reference": {
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "reference_verdict": "ADMITTED_WITH_DATA_ROOT_REHASH",
+  "schema": "flexpart-gpu.m1-rebaseline-11.2-handoff.v1",
+  "scientific_m1_verdict": "NOT_ACCEPTED"
+}

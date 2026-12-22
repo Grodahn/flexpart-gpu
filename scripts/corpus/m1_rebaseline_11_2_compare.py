@@ -414,7 +414,7 @@ def compare_trajectory(candidate_dir, trace, particles, same_point_report):
 # ---------------------------------------------------------- input equivalence
 
 
-def input_equivalence(paths, device, trace, candidate_record, results, basis):
+def input_equivalence(paths, device, trace, candidate_record, results, basis, issue):
     """Issue a #52 verdict for M1-ERA5-DET-320 from the 11.2-bound resolved evidence.
 
     Identity, coverage, grid, configuration and representation reuse the
@@ -456,7 +456,7 @@ def input_equivalence(paths, device, trace, candidate_record, results, basis):
     geometry, initializer = results["native_geometry"], results["initializer"]
     vertical_ok = geometry["state"] == "EQUIVALENT" and initializer["outside_policy"] == 0
     detail = {"native_geometry_sha256": results["artifacts"]["comparison/native-geometry/comparison.json"],
-              "initializer_sha256": results["artifacts"]["comparison/initializer-325.json"]}
+              "initializer_sha256": results["artifacts"][f"comparison/initializer-{issue}.json"]}
     fields[audit.FIELD_VERTICAL_COORDINATE] = (audit._equivalent if vertical_ok else audit._mismatch)(
         audit.FIELD_VERTICAL_COORDINATE,
         "All native geometry rows and the shared initializer target pass their existing policies against 11.2."
@@ -487,6 +487,6 @@ def input_equivalence(paths, device, trace, candidate_record, results, basis):
     report["oracle_dir"] = f"{RUN_320}/inputs/trajectory/options"
     report["provenance_dependency"] = dict(report["provenance_dependency"])
     report["provenance_dependency"]["note"] += (
-        " Evaluation basis: #325 rebaseline against FLEXPART 11.2 d511c8cf (#320). The fixture's #53 run manifest "
+        f" Evaluation basis: #{issue} rebaseline against FLEXPART 11.2 d511c8cf (#320). The fixture's #53 run manifest "
         "binds the candidate harness executions and the 11.2 oracle and validation executions.")
     return audit._validate_report(report, expected_case_id=CASE_ID)

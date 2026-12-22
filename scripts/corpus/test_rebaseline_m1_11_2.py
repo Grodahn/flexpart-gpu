@@ -6,12 +6,16 @@ published fixture must verify, the comparison rules must flag an exceedance or a
 tampered fixture must be rejected.
 """
 
+from collections import Counter
 import copy
+import csv
 import importlib.util
+import io
 import json
 import shutil
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest import mock
 
@@ -20,6 +24,28 @@ import rebaseline_m1_11_2 as rebaseline
 NUMPY = importlib.util.find_spec("numpy") is not None
 if NUMPY:
     import m1_rebaseline_11_2_compare as compare
+
+# Later reruns beside the #325 fixture: rows outside the unchanged #184/#186/#188 rule.
+RERUNS = {
+    422: ("m1-json-rounding-422-v1", {"shared_u": 0, "shared_v": 0, "shared_w": 74, "zero_slope_w": 0,
+                                      "x_slope_w": 47, "y_slope_w": 54}),
+}
+ROWS = {"shared_u": 1656, "shared_v": 1656, "shared_w": 1656, "zero_slope_w": 1656, "x_slope_w": 1632,
+        "y_slope_w": 1632}
+
+
+def prepared_rows(fixture):
+    """Rescore the published prepared winds without using their stored verdicts."""
+    rows, outside = Counter(), Counter()
+    with zipfile.ZipFile(fixture / "comparison/prepared-wind/observations.zip") as archive, \
+            archive.open("points.csv") as entry:
+        for row in csv.DictReader(io.TextIOWrapper(entry, encoding="utf-8", newline="")):
+            if row["quantity"] in ROWS:
+                original, candidate = float(row["original"]), float(row["candidate"])
+                rows[row["quantity"]] += 1
+                outside[row["quantity"]] += not abs(candidate - original) <= (
+                    1e-6 + 1e-5 * max(abs(original), abs(candidate)))
+    return rows, outside
 
 
 class HarnessDriverTests(unittest.TestCase):
@@ -174,6 +200,27 @@ class PublishedFixtureTests(unittest.TestCase):
             (fixture / "handoff.json").write_text(json.dumps(handoff), encoding="utf-8")
         with self.assertRaises(ValueError):
             rebaseline.verify(mock.Mock(fixture=self.tampered(edit)))
+
+    def test_rebaseline_reruns_keep_original_and_shaders_and_match_their_counts(self):
+        def wind(fixture):
+            return rebaseline.load(fixture / "comparison/prepared-wind/comparison.json")
+
+        baseline = wind(rebaseline.FIXTURE)
+        for issue, (name, expected) in RERUNS.items():
+            with self.subTest(issue=issue):
+                fixture = rebaseline.FIXTURE.parent / name
+                self.assertEqual(rebaseline.verify(mock.Mock(fixture=fixture)), 0)
+                self.assertEqual(rebaseline.load(fixture / "handoff.json")["issue"], issue)
+                rerun = wind(fixture)
+                for member in rebaseline.MEMBERS:
+                    original = f"{member}.original.f32"
+                    self.assertEqual(rerun["raw_sha256"][original], baseline["raw_sha256"][original])
+                self.assertEqual(rerun["candidate"]["shader_sha256"], baseline["candidate"]["shader_sha256"])
+                self.assertEqual(rerun["candidate"]["adapter"]["adapter_class"], "hardware_gpu")
+                rows, outside = prepared_rows(fixture)
+                self.assertEqual(rows, ROWS)
+                self.assertEqual({quantity: outside[quantity] for quantity in ROWS}, expected)
+                self.assertEqual({q: rerun["statistics"][q]["outside"] for q in ROWS}, expected)
 
 
 if __name__ == "__main__":

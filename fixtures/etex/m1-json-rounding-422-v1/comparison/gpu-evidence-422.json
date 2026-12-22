@@ -1,0 +1,308 @@
+{
+  "forward": {
+    "candidate": {
+      "executable_sha256": "f1573ee0328976f785e6f3f888381814b9b97a818c311d50f2017c4143a3a3f1",
+      "implementation_id": "production ordinary forward Petterssen replay/error-in-limit-units",
+      "revision": "96deb14f88285238785e3735b7f5bbc49b0b0d91"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 18,
+      "compared_value_count": 18,
+      "first_failure": null,
+      "max_absolute_error": 0.14705407617536062,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 18,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "aaac9208d17e27474c6b891f1b27206776cd4a1f69ceda16a70c1a5e4ef767cc",
+      "execution_id": "8a276c157c8a90616bf072b77274c1453bc124cc31cdc38dfd083fe00831ba98",
+      "implementation_id": "FLEXPART 11.2 Petterssen probe",
+      "output_sha256": "5d6f2b4f3b88489378f721f3b87f115c4d215c67833930b588d7b11abca5a09a",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "initializer": {
+    "candidate": {
+      "executable_sha256": "c6b25efc5078c087ea86beca0cb6663754cca59a96a2137c82cf17a5bfe25add",
+      "implementation_id": "production shared-height initializer/error-in-limit-units",
+      "revision": "96deb14f88285238785e3735b7f5bbc49b0b0d91"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 138,
+      "compared_value_count": 138,
+      "first_failure": null,
+      "max_absolute_error": 0.006103515625,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 138,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "57e59030b2082fa089c798ca8d42e40ee86b8df282a5fb1c8182587a6b9130a6",
+      "execution_id": "66ed198cb9ecac2e4e1e4a71dfe42ffdc052b0c2ed7c7f4e1a02ccb076ad2c37",
+      "implementation_id": "FLEXPART 11.2 verttransform_init",
+      "output_sha256": "f2b29f2824b058365edbebc94af132a4120f43e1ed374b2f8c0f29f7194d2a0e",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "native_geometry": {
+    "candidate": {
+      "executable_sha256": "f1573ee0328976f785e6f3f888381814b9b97a818c311d50f2017c4143a3a3f1",
+      "implementation_id": "production native geometry (outside-policy points per quantity)/error-in-limit-units",
+      "revision": "96deb14f88285238785e3735b7f5bbc49b0b0d91"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 8,
+      "compared_value_count": 8,
+      "first_failure": null,
+      "max_absolute_error": 0.0,
+      "max_relative_error": 0.0,
+      "oracle_value_count": 8,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "e3890c21f7a550c877d1e74cb85fa988d65ce6724589f90e707dbb9567320227",
+      "execution_id": "3c465838d1b41ad22f5517965f65b72bdb5060f28f3873d9005d38903faf04c7",
+      "implementation_id": "FLEXPART 11.2 verttransform_ecmwf geometry probe",
+      "output_sha256": "275c6142555441d74b7ae73db2379526075d1752a00a95d9bbc7df4294c92894",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "petterssen_x": {
+    "candidate": {
+      "executable_sha256": "f1573ee0328976f785e6f3f888381814b9b97a818c311d50f2017c4143a3a3f1",
+      "implementation_id": "production stage-local X increment/error-in-limit-units",
+      "revision": "96deb14f88285238785e3735b7f5bbc49b0b0d91"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 8,
+      "compared_value_count": 8,
+      "first_failure": null,
+      "max_absolute_error": 0.008847564458847046,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 8,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "70e4b49d30dc89a4476eb353cdbd9ca6b136fa09df68153ea3c5daada0a7dc6f",
+      "execution_id": "da2f41df10aaedd31353103da79a30c6e3d357bb31725d269415095baed17593",
+      "implementation_id": "FLEXPART 11.2 update_xy (GDB observation build)",
+      "output_sha256": "5f9eae7d63f9bb6427ac26fe64107c7fbb8fc322ea63f00b1b18952f64484086",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "prepared_wind": {
+    "candidate": {
+      "implementation_id": "production-shared-height-uvw/error-in-limit-units",
+      "input_sha256": "19f641c00a39640f23a4c6837fbf5b39d6f13eae7d3407701e9c3f6ebbfbc819",
+      "revision": "96deb14f88285238785e3735b7f5bbc49b0b0d91",
+      "shader_sha256": "b035ed020539a29a521dc53a761d5b1872f92e795d9a5c9a704fe1c3d2a435fc"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 9888,
+      "compared_value_count": 377,
+      "first_failure": {
+        "candidate_value": 1.0583998947617348,
+        "index": 376,
+        "kind": "tolerance_exceeded",
+        "oracle_value": 0.0
+      },
+      "max_absolute_error": 1.0583998947617348,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 9888,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "failed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "810c9ee1e584dff6d89b438088492828fa6db6f8bceb5ce1f12a3110dccd5493",
+      "execution_id": "ed4d1d25a4a0bf14868fbec191f70dbba44aa665e355e89f644499259ea5c804",
+      "implementation_id": "FLEXPART-11.2 verttransform_ecmwf and verttransform_ecmwf_windfields",
+      "output_sha256": "3353e4bcd1a0f4a4a4d872f021b0d4f1f16f5c190d31fc417d177bb65618e72b",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "same_point": {
+    "candidate": {
+      "executable_sha256": "f1573ee0328976f785e6f3f888381814b9b97a818c311d50f2017c4143a3a3f1",
+      "implementation_id": "production same-point wind sampling/error-in-limit-units",
+      "revision": "96deb14f88285238785e3735b7f5bbc49b0b0d91"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 24,
+      "compared_value_count": 24,
+      "first_failure": null,
+      "max_absolute_error": 0.03277438369901789,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 24,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "70e4b49d30dc89a4476eb353cdbd9ca6b136fa09df68153ea3c5daada0a7dc6f",
+      "execution_id": "a7a5a3a410529a8a0c8edd92704d6e3ded0813e00c3e576ce2195cd2b81b9d8b",
+      "implementation_id": "FLEXPART 11.2 frozen trace (GDB observation build)",
+      "output_sha256": "970ebfb9b1098edbb26b6dd208f1021a0978f18d3c339f44e2627e53f3c6ca9d",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  }
+}

@@ -3,6 +3,20 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Canonical JSON samples round through binary64 (#422)
+
+**Impact**: input values of snapshots read from JSON.
+**Files**: `src/meteorology/field.rs`
+
+`Field::values` now rounds each decimal sample to binary64 and then to binary32. This
+gives the words of the 11.2 GRIB reader and of the native ERA5 decoder. Before, the
+text was rounded directly to binary32, which selected the other neighbor at exact
+binary64 ties.
+On the three M1 analyses this changes 91,114 specific-humidity samples by one ULP
+and no other field. All nine committed snapshot fixtures keep every sample.
+Serialized bytes, schema, shaders and tolerances are unchanged. See
+[the paired result](research/m1-json-rounding-422.md).
+
 ## Native ETEX release mass in kilograms (#392)
 
 FLEXPART 11.2 reads the `MASS` of the timed ETEX release in kilograms. The ETEX mini and

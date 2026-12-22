@@ -69,8 +69,8 @@ and derived runtime geometry retain their existing domain modules.
 - Missing/non-finite values are rejected by schema-v1 validation rather than silently
   substituted.
 - Decimal samples in `Field::values` are read as binary64 and then rounded once to
-  binary32, ties to even, as FLEXPART 11.2 stores decoded GRIB samples (#422). A sample
-  that overflows binary32 fails deserialization. Serialized binary32 samples read back
+  binary32, ties to even. This gives the words of the FLEXPART 11.2 GRIB reader (#422). A
+  sample that overflows binary32 fails deserialization. Serialized binary32 samples read back
   unchanged, except the word `0x15ae43fd` and its negative: their shortest text
   `7.038531e-26` is an exact binary64 tie and reads back as `0x15ae43fe`.
 - Time-invariant ancillary fields use explicit `static` semantics. In schema v1 this

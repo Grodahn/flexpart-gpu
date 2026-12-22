@@ -8,7 +8,7 @@
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
-  "FAIL": 8,
+  "FAIL": 7,
   "BLOCKED": 84
  },
  "owners": {
@@ -32,8 +32,6 @@
   "243": "Derive runtime heights from the HHL coordinate.",
   "292": "Preregister a trajectory tolerance.",
   "303": "Implement the GPU point-value reconstruction.",
-  "312": "Attribute the two remaining shared-V points.",
-  "313": "Attribute the W slope-correction exceedances.",
   "345": "Define mass accounting when a deposited slot is reused.",
   "347": "Attribute the serial library test crash.",
   "348": "Attribute the WARP crash of the deposition test.",
@@ -41,30 +39,15 @@
   "363": "Generate the ETEX 11.2 original once #362 admits a seed; #392 decides the mass unit.",
   "364": "Decide the admission of RESTART-010.",
   "392": "Decide the native ETEX release mass unit.",
-  "409": "Reproduce and attribute the multi-realization crash."
+  "409": "Reproduce and attribute the multi-realization crash.",
+  "424": "Reproduce the pinned logf in the hypsometric height integration."
  },
  "findings": [
   {
-   "owner": 312,
+   "owner": 424,
    "verdict": "FAIL",
    "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "The 11.2 originals equal the 11.1 originals on every consumed surface. The same 2 shared-V exceedances exist against 11.1 after #314.",
-   "checks": [
-    {
-     "family": "M1-PAIRED-288",
-     "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
-     "check": "prepared-v"
-    }
-   ],
-   "related_issues": [
-    313
-   ]
-  },
-  {
-   "owner": 313,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "The 11.2 originals equal the 11.1 originals on every consumed surface. The same W exceedances (100 full, 90 X-slope, 54 Y-slope) exist against 11.1 after #314.",
+   "basis": "After #422, 74 full-W, 47 X-slope and 54 Y-slope rows exceed the rule; U and V have none. #313 attributes the rest to the platform logarithm in the native heights.",
    "checks": [
     {
      "family": "M1-PAIRED-288",
@@ -73,14 +56,15 @@
     }
    ],
    "related_issues": [
-    312
+    313,
+    422
    ]
   },
   {
-   "owner": 313,
+   "owner": 424,
    "verdict": "FAIL",
    "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "INPUT_MISMATCH follows from the prepared V and W exceedances, which are identical against 11.1 and 11.2.",
+   "basis": "INPUT_MISMATCH follows from the remaining prepared W exceedances. U and V have none after #422.",
    "checks": [
     {
      "family": "M1-IEQ-291",
@@ -89,7 +73,8 @@
     }
    ],
    "related_issues": [
-    312
+    313,
+    422
    ]
   },
   {

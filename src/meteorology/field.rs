@@ -479,10 +479,10 @@ pub struct Field {
 
 /// One field sample, read as binary64 and then rounded once to binary32.
 ///
-/// FLEXPART 11.2 decodes GRIB samples to binary64 and stores them in default-real
-/// arrays (`windfields_mod::readwind_ecmwf`), as does the native ERA5 decoder.
-/// Rounding the decimal text directly to binary32 can select the other neighbor
-/// where the binary64 value is an exact tie (#312, #422).
+/// This gives the words of the FLEXPART 11.2 GRIB reader (`grib_get_real4_array`
+/// in `windfields_mod::readwind_ecmwf`) and of the native ERA5 decoder. Rounding
+/// the decimal text directly to binary32 can select the other neighbor where the
+/// binary64 value is an exact tie (#312, #422).
 struct Sample(f32);
 
 impl<'de> Deserialize<'de> for Sample {

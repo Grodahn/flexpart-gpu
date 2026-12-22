@@ -135,9 +135,8 @@ Keep `interior_w_slope.wgsl` unchanged. Correct the two causes separately:
 regional, with four columns and three analyses.
 
 **File location.** The diagnostics sit in one directory outside the scan scope of
-the shared [reference inventory](../reference-inventory-v1.json), because that
-file is being changed by the parallel legacy cleanup. They are not registered
-there and not wired into CI. `attribute.py` reads the committed
+the shared [reference inventory](../reference-inventory.json). They are not
+registered there and not wired into CI. `attribute.py` reads the committed
 `fixtures/etex/m1-rebaseline-11.2-v1` archives without changing them.
 
 ## Diagnostic matrix

@@ -1,4 +1,4 @@
-//! Software (fallback) WGSL adapter selection.
+//! Backend and software (fallback) WGSL adapter selection.
 //!
 //! This module centralises how `flexpart-gpu` requests a `wgpu` adapter so that
 //! development machines without a hardware GPU can still run the real
@@ -18,6 +18,18 @@
 //!
 //! A truthy value is one of `1`, `true`, `yes`, `on` (case-insensitive,
 //! surrounding whitespace ignored).
+//!
+//! [`BackendSelector`] decides which `wgpu` backends a context may open. An
+//! explicit request opens only the named backends, so an unavailable one fails
+//! instead of running on another.
+
+use thiserror::Error;
+
+/// Environment variable naming the `wgpu` backends a context may open.
+pub const BACKEND_ENV: &str = "WGPU_BACKEND";
+
+/// Canonical selector that leaves the backend choice to `wgpu`.
+const AUTOMATIC_BACKEND: &str = "auto";
 
 /// Environment variable requesting the software fallback adapter (primary).
 pub const SOFTWARE_ADAPTER_ENV: &str = "FLEXPART_GPU_SOFTWARE";
@@ -31,10 +43,135 @@ pub struct GpuAdapterOptions {
     /// When `true`, request the software fallback adapter
     /// (`force_fallback_adapter: true`).
     pub force_software_fallback: bool,
-    /// Optional backend override forwarded through `WGPU_BACKEND`.
-    /// `None` leaves the current environment unchanged; `auto` clears an
-    /// existing override so `wgpu` can use its defaults.
+    /// Backend selector that takes precedence over [`BACKEND_ENV`], in the
+    /// syntax of [`BackendSelector::parse`]. `None` follows the environment.
     pub backend_override: Option<String>,
+}
+
+/// A backend selector that `wgpu` does not support here.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+#[error("invalid backend selector `{selector}`: {reason}")]
+pub struct InvalidBackendSelector {
+    /// Selector as supplied by the caller or the environment.
+    pub selector: String,
+    /// Why the selector was rejected.
+    pub reason: String,
+}
+
+/// Validated choice of the `wgpu` backends that a context may open.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackendSelector {
+    canonical: String,
+    backends: wgpu::Backends,
+}
+
+impl BackendSelector {
+    /// Parse `auto` (or `all`) or a comma-separated list of backend names.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidBackendSelector`] when the selector is empty or names
+    /// an unknown backend.
+    pub fn parse(selector: &str) -> Result<Self, InvalidBackendSelector> {
+        let invalid = |reason: String| InvalidBackendSelector {
+            selector: selector.to_string(),
+            reason,
+        };
+        let normalized = selector.trim().to_lowercase();
+        if normalized.is_empty() {
+            return Err(invalid("value cannot be empty".to_string()));
+        }
+        if normalized == AUTOMATIC_BACKEND || normalized == "all" {
+            return Ok(Self::automatic());
+        }
+
+        let mut names: Vec<&str> = Vec::new();
+        let mut backends = wgpu::Backends::empty();
+        for token in normalized.split(',').map(str::trim) {
+            let (name, backend) = match token {
+                "vulkan" => ("vulkan", wgpu::Backends::VULKAN),
+                "metal" => ("metal", wgpu::Backends::METAL),
+                "dx12" | "d3d12" => ("dx12", wgpu::Backends::DX12),
+                "gl" | "opengl" => ("gl", wgpu::Backends::GL),
+                "webgpu" | "browser_webgpu" => ("webgpu", wgpu::Backends::BROWSER_WEBGPU),
+                "" => return Err(invalid("contains an empty backend token".to_string())),
+                _ => {
+                    return Err(invalid(format!(
+                        "unsupported backend `{token}` (allowed: auto,vulkan,metal,dx12,gl,webgpu)"
+                    )));
+                }
+            };
+            if !backends.contains(backend) {
+                names.push(name);
+                backends |= backend;
+            }
+        }
+        Ok(Self {
+            canonical: names.join(","),
+            backends,
+        })
+    }
+
+    /// Resolve the explicit override, else [`BACKEND_ENV`], else `auto`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`InvalidBackendSelector`] when the applicable selector is
+    /// invalid, including an environment value that is not Unicode.
+    pub fn resolve(backend_override: Option<&str>) -> Result<Self, InvalidBackendSelector> {
+        Self::resolve_from(backend_override, std::env::var(BACKEND_ENV))
+    }
+
+    fn resolve_from(
+        backend_override: Option<&str>,
+        environment: Result<String, std::env::VarError>,
+    ) -> Result<Self, InvalidBackendSelector> {
+        if let Some(selector) = backend_override {
+            return Self::parse(selector);
+        }
+        match environment {
+            Ok(selector) => Self::parse(&selector),
+            Err(std::env::VarError::NotPresent) => Ok(Self::automatic()),
+            Err(std::env::VarError::NotUnicode(value)) => Err(InvalidBackendSelector {
+                selector: value.to_string_lossy().into_owned(),
+                reason: format!("{BACKEND_ENV} is not valid Unicode"),
+            }),
+        }
+    }
+
+    fn automatic() -> Self {
+        Self {
+            canonical: AUTOMATIC_BACKEND.to_string(),
+            backends: wgpu::Backends::all(),
+        }
+    }
+
+    /// Normalized selector recorded as provenance.
+    #[must_use]
+    pub fn canonical(&self) -> &str {
+        &self.canonical
+    }
+
+    /// Whether the backend choice is left to `wgpu`.
+    #[must_use]
+    pub fn is_automatic(&self) -> bool {
+        self.canonical == AUTOMATIC_BACKEND
+    }
+
+    /// Whether every backend of `other` may be opened under this selection.
+    #[must_use]
+    pub const fn admits(&self, other: &Self) -> bool {
+        self.backends.contains(other.backends)
+    }
+
+    /// Create a `wgpu` instance that opens only the selected backends.
+    #[must_use]
+    pub fn create_instance(&self) -> wgpu::Instance {
+        wgpu::Instance::new(&wgpu::InstanceDescriptor {
+            backends: self.backends,
+            ..wgpu::InstanceDescriptor::default()
+        })
+    }
 }
 
 impl GpuAdapterOptions {
@@ -60,6 +197,7 @@ impl GpuAdapterOptions {
     ///
     /// Reads [`SOFTWARE_ADAPTER_ENV`] and [`SOFTWARE_ADAPTER_ENV_ALIAS`].
     /// Either variable set to a truthy value enables the fallback adapter.
+    /// [`BACKEND_ENV`] is validated when the context is created.
     #[must_use]
     pub fn from_env() -> Self {
         Self {
@@ -128,6 +266,68 @@ mod tests {
         for value in ["", "0", "false", "no", "off", "2", "auto"] {
             assert!(!parse_truthy_flag(value), "expected falsy: {value}");
         }
+    }
+
+    #[test]
+    fn test_backend_selector_maps_each_name_to_exactly_one_backend() {
+        for (selector, canonical, backends) in [
+            ("vulkan", "vulkan", wgpu::Backends::VULKAN),
+            (" DX12 ", "dx12", wgpu::Backends::DX12),
+            ("d3d12", "dx12", wgpu::Backends::DX12),
+            ("metal", "metal", wgpu::Backends::METAL),
+            ("opengl", "gl", wgpu::Backends::GL),
+            ("webgpu", "webgpu", wgpu::Backends::BROWSER_WEBGPU),
+        ] {
+            let parsed = BackendSelector::parse(selector).expect("known backend");
+            assert_eq!(parsed.canonical(), canonical);
+            assert_eq!(parsed.backends, backends);
+            assert!(!parsed.is_automatic());
+        }
+    }
+
+    #[test]
+    fn test_backend_selector_list_opens_only_the_named_backends() {
+        let parsed = BackendSelector::parse("vulkan, gl, vulkan").expect("known backends");
+        assert_eq!(parsed.canonical(), "vulkan,gl");
+        assert_eq!(parsed.backends, wgpu::Backends::VULKAN | wgpu::Backends::GL);
+        assert!(!parsed.admits(&BackendSelector::parse("dx12").expect("known backend")));
+    }
+
+    #[test]
+    fn test_backend_selector_unset_or_auto_keeps_wgpu_default_backends() {
+        let unset = BackendSelector::resolve_from(None, Err(std::env::VarError::NotPresent));
+        for automatic in [
+            unset,
+            BackendSelector::parse("auto"),
+            BackendSelector::parse("ALL"),
+        ] {
+            let automatic = automatic.expect("automatic selection");
+            assert!(automatic.is_automatic());
+            assert_eq!(
+                automatic.backends,
+                wgpu::InstanceDescriptor::default().backends
+            );
+        }
+    }
+
+    #[test]
+    fn test_backend_selector_override_takes_precedence_over_environment() {
+        let environment = || Ok("vulkan".to_string());
+        let from_environment = BackendSelector::resolve_from(None, environment());
+        assert_eq!(from_environment.expect("valid").canonical(), "vulkan");
+        let overridden = BackendSelector::resolve_from(Some("dx12"), environment());
+        assert_eq!(overridden.expect("valid").canonical(), "dx12");
+    }
+
+    #[test]
+    fn test_backend_selector_invalid_values_are_errors() {
+        for selector in ["", "  ", "cuda", "vulkan,", "vulkan,cuda", "auto,vulkan"] {
+            let from_environment = BackendSelector::resolve_from(None, Ok(selector.to_string()));
+            let error = from_environment.expect_err("must not fall back to auto");
+            assert_eq!(error.selector, selector);
+        }
+        let not_unicode = std::env::VarError::NotUnicode("raw".into());
+        assert!(BackendSelector::resolve_from(None, Err(not_unicode)).is_err());
     }
 
     #[test]

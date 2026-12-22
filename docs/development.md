@@ -89,7 +89,8 @@ Development machines without a suitable hardware GPU can still run the real
 WGSL compute path through a software rasterizer:
 
 - Linux: Mesa Lavapipe / LLVMpipe (Vulkan software rasterizer),
-- Windows: D3D12 WARP (software rasterizer).
+- Windows: D3D12 WARP (software rasterizer). `WGPU_BACKEND` must be unset, `auto` or
+  `dx12`; with `vulkan` the request fails unless a software Vulkan driver is installed.
 
 Request the software fallback adapter explicitly:
 
@@ -268,7 +269,7 @@ See [AGENTS.md](../AGENTS.md) for the full coding guidelines. Key points:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `WGPU_BACKEND` | `vulkan` | GPU backend (`vulkan`, `metal`, `gl`) |
+| `WGPU_BACKEND` | unset (`auto`; `vulkan` in the Docker image) | Backends that a context may open: `auto`, or a comma-separated list of `vulkan`, `metal`, `dx12`, `gl`, `webgpu`. An invalid or unavailable backend is an error; no other backend is tried |
 | `FLEXPART_GPU_SOFTWARE` | unset (hardware) | Set to `1`/`true` to request the software fallback adapter (real WGSL path on Lavapipe/WARP) |
 | `WGPU_FORCE_FALLBACK_ADAPTER` | unset (hardware) | Alias for `FLEXPART_GPU_SOFTWARE` |
 | `RUST_LOG` | — | Logging level (`info`, `debug`, `trace`) |

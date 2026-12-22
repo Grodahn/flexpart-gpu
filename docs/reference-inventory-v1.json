@@ -33,7 +33,7 @@
       }
     ],
     "tracked_scope_files": 1360,
-    "tracked_scope_sha256": "7593d49d0e8fd9a89103bd33dfebff0ab1efe7b05c4fa8ec09b6dcc6d8c9c246",
+    "tracked_scope_sha256": "1853bcef3015d2f291ab0093f7da2873f3440d26f50e658f75dc5dfc28ef3559",
     "amendments": [
       {
         "issue": 322,
@@ -5462,6 +5462,10 @@
         {
           "path": "scripts/probe_environment_impact.py",
           "role": "historical"
+        },
+        {
+          "path": "scripts/modern_recipe_receipt.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact raw-output identity with v1; decoded rows equal; decision vocabulary unchanged.",
@@ -5717,6 +5721,10 @@
         {
           "path": "tests/precipitation_temporal_gpu.rs",
           "role": "active"
+        },
+        {
+          "path": "scripts/modern_recipe_receipt.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Recorded per-quantity tolerances unchanged from v1; adapter-dependent failure #306 stays separate.",
@@ -5893,6 +5901,10 @@
         {
           "path": "scripts/precipitation/grib2_matrix_357.py",
           "role": "active"
+        },
+        {
+          "path": "scripts/modern_recipe_receipt.py",
+          "role": "historical"
         }
       ],
       "comparison_policy": "Exact unit decision derived from the decoded rows; #71 policy only for row equality; no tolerance change.",

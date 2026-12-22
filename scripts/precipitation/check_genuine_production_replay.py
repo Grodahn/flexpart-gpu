@@ -50,6 +50,9 @@ REPORT_NAMES = {'hardware': 'genuine-production-replay-hardware_gpu.json',
 TEMPORAL_FIXTURE = ROOT / 'fixtures/interpolation/precipitation-temporal-v2.json'
 TEMPORAL_FIXTURE_SHA256 = '4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad'
 TEMPORAL_FLEXPART_PIN = resolve_reference(root=ROOT).pinned_commit
+# Launcher that made this fixture, at Git revision 9634d1b0. The gate reproduces the
+# fixture with the current launcher, whose bytes the fresh (matched) run must name.
+FIXTURE_LAUNCHER_SHA256 = 'eba800e15f2db2f3d99cf41198452b010a3630c1742876e335c18ab200dd437a'
 
 
 def require(condition, message):
@@ -71,6 +74,16 @@ def harness_digests(path):
     canonical = path.read_bytes().replace(b'\r\n', b'\n')
     return {hashlib.sha256(canonical).hexdigest(),
             hashlib.sha256(canonical.replace(b'\n', b'\r\n')).hexdigest()}
+
+
+def check_fixture_harness(fixture):
+    """The frozen original used the known launcher and the current Fortran driver."""
+    driver = 'direct_interpolation_oracle.f90'
+    harness = fixture['harness_sha256']
+    require(set(harness) == {'direct_oracle.sh', driver}
+            and harness['direct_oracle.sh'] == FIXTURE_LAUNCHER_SHA256
+            and harness[driver] in harness_digests(ROOT / 'scripts/interpolation' / driver),
+            'modified original harness')
 
 
 def f32_from_bits(text):
@@ -270,8 +283,7 @@ def check_temporal(path, software=False, hardware=False, matched=None):
     shaders = {**SHADERS, 'horizontal': ROOT / 'src/shaders/horizontal_interpolation.wgsl',
                'precipitation_temporal': ROOT / 'src/shaders/precipitation_temporal.wgsl'}
     require(r['shaders'] == {k: digest(p) for k, p in shaders.items()}, 'temporal shader hashes')
-    for name, sha in fixture['harness_sha256'].items():
-        require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'modified original harness')
+    check_fixture_harness(fixture)
     require(r['encoders'] == r['submissions'] == 1 and r['host_transfers_between_stages'] == 0,
             'temporal residency')
     require(r['stage_order'] == ['#90 LSP', '#90 CP', '#207 LSP', '#207 CP', '#87 selected planes', '#119'], 'temporal stages')
@@ -532,8 +544,7 @@ def check_resident(path, software=False, hardware=False, matched=None):
         'precipitation_resident_publish', 'precipitation_temporal')},
         'horizontal': ROOT / 'src/shaders/horizontal_interpolation.wgsl'}
     require(r['shaders'] == {k: digest(p) for k, p in shaders.items()}, 'resident shader hashes')
-    for name, sha in fixture['harness_sha256'].items():
-        require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'modified original harness')
+    check_fixture_harness(fixture)
     require(r['encoders'] == r['submissions'] == r['member_reconstructions'] == 1
             and r['host_transfers_between_stages'] == 0 and r['host_coordinate_uploads'] == 0, 'resident residency')
     adapter = r['adapter']

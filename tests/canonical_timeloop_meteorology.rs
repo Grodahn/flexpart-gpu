@@ -1,6 +1,7 @@
 //! #173 production-driver preparation proof; missing device execution is a failure.
 
 use flexpart_gpu::{
+    config::SpeciesConfig,
     coords::GridDomain,
     gpu::{
         compare_finite_values, download_buffer_typed,
@@ -9,7 +10,7 @@ use flexpart_gpu::{
             MeteorologyCompositionError, MeteorologyCompositionKernels, MeteorologyTimeSelection,
         },
         vertical::{vertical_geometry_identity, vertical_model_comparison_policy},
-        GpuAdapterEvidence, NumericalVerdict, ParticleBuffers,
+        GpuAdapterEvidence, GpuContext, NumericalVerdict, ParticleBuffers,
     },
     meteorology::{
         temporal::TemporalError,
@@ -21,11 +22,12 @@ use flexpart_gpu::{
         ContractError, FieldId, SignConvention, Snapshot, TemporalKind, Unit, VerticalStaggering,
     },
     particles::{Particle, ParticleInit},
+    release::{ReleaseProfile, ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseTime},
     simulation::{
         BackwardReceptorConfig, BackwardTimeLoopConfig, BackwardTimeLoopDriver,
         CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardStepForcing,
-        ForwardTimeLoopConfig, ForwardTimeLoopDriver, MetTimeBracket, PreparedCanonicalMeteorology,
-        TimeLoopError, CANONICAL_WIND_FIELDS,
+        ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode, MetTimeBracket,
+        PreparedCanonicalMeteorology, TimeLoopError, CANONICAL_WIND_FIELDS,
     },
     wind::{uniform_wind_field, SurfaceFields, WindFieldGrid},
 };
@@ -419,6 +421,98 @@ fn source_bracket_evidence(
     });
     json!({"snapshot_json":snapshot_json, "native_motion_json":native_motion_json,
         "runtimes":runtimes, "identity":identity})
+}
+
+#[test]
+fn test_caller_owned_context_is_shared_by_drivers_and_still_rejects_foreign_resources() {
+    let lower = snapshot(START_SECONDS, 0.0);
+    let upper = snapshot(START_SECONDS + 4, 4.0);
+    let r0 = runtime(&lower, "caller-owned-context");
+    let r1 = runtime(&upper, "caller-owned-context");
+    let source = || bracket([&lower, &upper], [&r0, &r1]);
+    let species = SpeciesConfig::from_file(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("fixtures/corpus/fortran/WET-008/SPECIES/SPECIES_040"),
+    )
+    .expect("checked-in species");
+    let release: ReleaseSpec = serde_json::from_value(json!({
+        "schema": "flexpart-gpu.release-spec", "schema_version": 1, "release": {
+            "id": "caller-owned-context",
+            "profile": ReleaseProfile::Instant {
+                at: ReleaseTime::parse_utc("20240101000002").unwrap(),
+            },
+            "horizontal_ref": "geographic_wgs84_degrees",
+            "geometry": {"kind": "point", "lon_deg": 6.1, "lat_deg": 50.1},
+            "height": {"kind": "fixed", "reference": "agl", "height_m": 500.0},
+            "inventories": [{"species_id": species.name, "mass_slot": 0,
+                "quantity": ReleaseQuantity::Mass { kg: 1.0 }}],
+            "particle_count": 1,
+            "sampling_seed": null,
+            "source": ReleaseSource::ExplicitV1 {
+                source_id: "issue-426-fixture".into(),
+            },
+        },
+    }))
+    .expect("valid release");
+    let driver = |context: &Arc<GpuContext>| {
+        pollster::block_on(ForwardTimeLoopDriver::new_on_context(
+            Arc::clone(context),
+            ForwardTimeLoopConfig {
+                start_timestamp: "20240101000002".into(),
+                end_timestamp: "20240101000003".into(),
+                ..ForwardTimeLoopConfig::default()
+            },
+            std::slice::from_ref(&release),
+            std::slice::from_ref(&species),
+            GridDomain {
+                xlon0: 6.0,
+                ylat0: 50.0,
+                dx: 0.25,
+                dy: 0.25,
+                nx: 2,
+                ny: 2,
+            },
+            1,
+            ForwardTimeLoopMode::Standard,
+        ))
+        .expect("#426 requires a driver on the caller's context")
+    };
+    let context = || Arc::new(pollster::block_on(GpuContext::new()).expect("#426 requires WGSL"));
+    let shared = context();
+    let mut slot = CanonicalMeteorologySlot::default();
+
+    let first = driver(&shared);
+    assert!(std::ptr::eq(first.meteorology_context(), &*shared));
+    let prepared = first
+        .prepare_canonical_meteorology(source(), &mut slot)
+        .unwrap();
+    assert!(!prepared.reused);
+    let resources = Arc::clone(prepared.resources());
+    drop(first);
+
+    // The device and its resources outlive the first driver.
+    let second = driver(&shared);
+    let prepared = second
+        .prepare_canonical_meteorology(source(), &mut slot)
+        .unwrap();
+    assert!(prepared.reused && Arc::ptr_eq(&resources, prepared.resources()));
+    prove_resident(
+        &prepared,
+        "forward",
+        "caller-owned-context",
+        [&lower, &upper],
+    );
+
+    // The same adapter on another context is still a foreign owner.
+    let foreign = driver(&context());
+    assert!(matches!(
+        foreign.prepare_canonical_meteorology(source(), &mut slot),
+        Err(TimeLoopError::CanonicalMeteorology(
+            MeteorologyCompositionError::Incompatible(
+                "canonical bracket slot belongs to another driver context"
+            )
+        ))
+    ));
 }
 
 #[test]

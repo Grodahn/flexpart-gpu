@@ -1111,5 +1111,588 @@
    }
   ],
   "nvidia_vulkan_ledger_records_identical_to_original": true
+ },
+ "integration_check": {
+  "candidate_440": "ee9f6f4",
+  "main": "b318ae2",
+  "other_load": "Another local cargo test ran during most of this. Its load is recorded per row; wall times are not performance values.",
+  "shaders": {
+   "main": "unchanged shader",
+   "p440": "crash fix only",
+   "p443": "both fixes",
+   "poison": "both fixes; workgroup memory filled with NaN and wrong values before the shader body"
+  },
+  "ledger_records": {
+   "nvidia_vulkan_main_p440_p443_poison_identical": true,
+   "warp_p440_p443_poison_identical": true,
+   "nvidia_against_warp": "differ only in the last f32 bits of accumulated injection of the combined case"
+  },
+  "runs": [
+   {
+    "shader": "main",
+    "label": "main-warp-dep",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.9,
+    "runs": [
+     {
+      "end": "crash",
+      "seconds": 27.0,
+      "cpu_seconds": 16.8
+     }
+    ]
+   },
+   {
+    "shader": "main",
+    "label": "main-warp-dep",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.5,
+    "runs": [
+     {
+      "end": "crash",
+      "seconds": 23.2,
+      "cpu_seconds": 15.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 67.7,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 67.1,
+      "cpu_seconds": 56.7
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 50.4,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 53.2,
+      "cpu_seconds": 49.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-dep-00",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 70.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 6.8,
+      "cpu_seconds": 4.2
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 44.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 37.7,
+      "cpu_seconds": 34.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 32.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 30.3,
+      "cpu_seconds": 29.2
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-dep-10",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 81.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 3.3,
+      "cpu_seconds": 2.3
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 77.5,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 72.8,
+      "cpu_seconds": 53.3
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 72.2,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 70.4,
+      "cpu_seconds": 64.6
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-dep-01",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 65.8,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 3.6,
+      "cpu_seconds": 2.4
+     }
+    ]
+   },
+   {
+    "shader": "main",
+    "label": "main-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 86.8,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 17.3,
+      "cpu_seconds": 11.7
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.3,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 15.5,
+      "cpu_seconds": 10.7
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.4,
+    "runs": [
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 87.5,
+      "cpu_seconds": 58.8
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-determ",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 92.1,
+    "runs": [
+     {
+      "end": "assertion",
+      "seconds": 461.9,
+      "cpu_seconds": 330.4
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-par3",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 3,
+    "other_host_load_percent": 82.8,
+    "runs": [
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 84.6,
+      "cpu_seconds": 57.9
+     },
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 86.8,
+      "cpu_seconds": 65.3
+     },
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 87.4,
+      "cpu_seconds": 57.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 87.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 12.9,
+      "cpu_seconds": 10.5
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 65.7,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 8.9,
+      "cpu_seconds": 8.7
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-dep-00",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 93.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 4.9,
+      "cpu_seconds": 4.2
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-par3-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 3,
+    "other_host_load_percent": 79.5,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 12.5,
+      "cpu_seconds": 10.4
+     },
+     {
+      "end": "clean",
+      "seconds": 12.5,
+      "cpu_seconds": 11.0
+     },
+     {
+      "end": "clean",
+      "seconds": 12.9,
+      "cpu_seconds": 10.8
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 92.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 10.2,
+      "cpu_seconds": 9.9
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 88.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 9.9,
+      "cpu_seconds": 10.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-dep-10",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 53.5,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 2.0,
+      "cpu_seconds": 1.8
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-par3-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 3,
+    "other_host_load_percent": 52.7,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 8.8,
+      "cpu_seconds": 9.0
+     },
+     {
+      "end": "clean",
+      "seconds": 9.0,
+      "cpu_seconds": 9.3
+     },
+     {
+      "end": "clean",
+      "seconds": 9.3,
+      "cpu_seconds": 9.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 53.9,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 8.8,
+      "cpu_seconds": 10.3
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 69.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 10.2,
+      "cpu_seconds": 11.3
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-dep-01",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 93.4,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 3.4,
+      "cpu_seconds": 2.8
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-par3-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 3,
+    "other_host_load_percent": 81.3,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 16.1,
+      "cpu_seconds": 12.7
+     },
+     {
+      "end": "clean",
+      "seconds": 16.7,
+      "cpu_seconds": 13.7
+     },
+     {
+      "end": "clean",
+      "seconds": 17.8,
+      "cpu_seconds": 13.9
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.8,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 17.5,
+      "cpu_seconds": 11.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 72.7,
+      "cpu_seconds": 47.0
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-determ",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 92.2,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 51.4,
+      "cpu_seconds": 42.2
+     }
+    ]
+   },
+   {
+    "shader": "poison",
+    "label": "poison-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 75.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 13.8,
+      "cpu_seconds": 10.8
+     }
+    ]
+   },
+   {
+    "shader": "poison",
+    "label": "poison-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 83.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 40.5,
+      "cpu_seconds": 42.0
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440b-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 64.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 355.7,
+      "cpu_seconds": 329.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440b-warp-determ",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 57.4,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 318.8,
+      "cpu_seconds": 314.1
+     }
+    ]
+   }
+  ]
  }
 }

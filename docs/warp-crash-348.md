@@ -102,6 +102,49 @@ These runs still used the slow compile below.
 | Deterministic forward tests on WARP, with a rejected ledger step | 5 of 5 tests passed, 41 s instead of 422 s |
 | Ledger records against the original shader on NVIDIA Vulkan | Identical in all 9 cases |
 
+### Why the shader does not need the zeroing
+
+The workgroup size is fixed at 64, and each audit dispatches exactly one workgroup.
+No override or runtime setting changes either. The shader has three workgroup
+variables. "Phase" is the code between two barriers:
+
+| Phase | `proceed` | `subtotals[64]`, `first_fault[64]` |
+| --- | --- | --- |
+| 1. Decision | Lane 0 writes it on every path | Not used |
+| 2. `workgroupUniformLoad` | All lanes read it; the call has a barrier before and after | Not used |
+| 3. Scan | Not used | Each lane writes its own element, also after a rejection or with no particle |
+| 4. Six reduction steps, stride 32 to 1 | Not used | Lane `i < stride` reads `i` and `i + stride`, and writes `i`. No lane writes `i + stride` in that step |
+| 5. Decision of lane 0 | Not used | Lane 0 reads element 0 |
+
+So every element is written before its first read, with a barrier between them, and
+no element is written by one lane while another lane uses it. A rejected ledger
+takes the same phases. The largest index is 63.
+
+The device confirms it: a test shader first filled all three variables with NaN and
+wrong values. Its nine ledger records are identical to those of the normal shader,
+on NVIDIA Vulkan and on WARP. `wgpu` applies the option to one pipeline only, and
+the audit pipeline is the only one that sets it.
+
+### Repeat after merging `main`
+
+Another local `cargo test` loaded the host during most of these runs, so the times
+show the effect but are not performance values.
+
+| Check | Crash fix only | Both fixes |
+| --- | --- | --- |
+| Deposition test on WARP, one process, three modes | 6 of 6 clean, 30 to 73 s | 6 of 6 clean, 9 to 13 s |
+| Same, three processes at once | 0 of 3 clean, all timed out | 9 of 9 clean, 9 to 18 s |
+| `test_forward_mass_ledger_production` on WARP | 1 of 2 clean, 356 s; one timed out | 1 of 1 clean, 73 s |
+| Deterministic forward tests on WARP | 1 of 2 clean, 319 s; one failed | 1 of 1 clean, 51 s |
+| Deposition test on NVIDIA Vulkan, three modes | 3 of 3 clean | 3 of 3 clean |
+
+The unchanged shader crashed in 2 of 2 WARP runs.
+
+**Remaining limit.** The 60 s limit of `wgpu` still exists for any other submission.
+The one failed deterministic run shows its effect: no error came up, but the
+particle readback held zeros, and only a test assertion noticed. The ledger status
+fails visibly in this case; a plain buffer download does not.
+
 ## Repeat the experiment
 
 Build [`reproduce.rs`](warp-crash-348/reproduce.rs) as its own crate, then:

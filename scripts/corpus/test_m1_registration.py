@@ -3,13 +3,18 @@ import copy
 import math
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import m1_registration as registration  # noqa: E402
 import m1_registration_budget as budget  # noqa: E402
 
-DOCUMENT = registration.load(registration.FIXTURE / "registration.json")
+ACCEPTED = registration.load(registration.FIXTURE / "registration.json")
+# The accepted text. Changes to it must fail on their own, not only through the acceptance hash.
+DOCUMENT = ACCEPTED | {"status": registration.STATUS, "acceptance": None, "execution_authorized": False}
+
+ACCEPTED_LOAD = registration.load
 
 
 class RegistrationTest(unittest.TestCase):
@@ -20,11 +25,21 @@ class RegistrationTest(unittest.TestCase):
             registration.validate(document)
 
     def test_committed_registration_is_derived_from_its_evidence(self):
-        self.assertIsNone(registration.verify()["acceptance"])
+        self.assertEqual(registration.verify(for_execution=True), ACCEPTED)
+        registration.validate(DOCUMENT)
 
     def test_execution_needs_maintainer_acceptance(self):
-        with self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance|changed bound sources"):
-            registration.verify(for_execution=True)
+        with unittest.mock.patch.object(registration, "load", side_effect=lambda path: DOCUMENT
+                                        if path.name == "registration.json" else ACCEPTED_LOAD(path)):
+            with self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance"):
+                registration.verify(for_execution=True)
+        with unittest.mock.patch.object(registration, "source_hash", return_value="0" * 64):
+            with self.assertRaisesRegex(ValueError, "changed bound sources"):
+                registration.verify(for_execution=True)
+        changed = copy.deepcopy(ACCEPTED)
+        changed["cases"][0]["stages"][1]["corrector"]["budget"]["east_m"] *= 1.01
+        with self.assertRaisesRegex(ValueError, "acceptance of another registration"):
+            registration.validate(changed)
         self.rejected(lambda d: d.update(execution_authorized=True), "without maintainer acceptance")
         self.rejected(lambda d: d.update(status="ACCEPTED", execution_authorized=True,
                                          acceptance={"maintainer": "x", "url": "x", "registration_sha256": "0" * 64}),

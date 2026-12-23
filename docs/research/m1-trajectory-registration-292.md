@@ -1,6 +1,7 @@
 # Independent ERA5 trajectory precision registration (#292)
 
-**Status: awaiting maintainer acceptance. Execution is not authorized.** No paired trajectory
+**Status: accepted by the maintainer on 2026-12-23
+([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)).** No paired trajectory
 was run for these cases, and no residual of #288, #325, #422 or #424 enters a limit.
 
 | Item | Result |
@@ -10,7 +11,8 @@ was run for these cases, and no residual of #288, #325, #422 or #424 enters a li
 | #52 verdict | `INPUT_EQUIVALENT` for all five |
 | Numerical budgets | Finite for every scored predictor and corrector position |
 | Fate | D leaves through the east edge, proven for step 10, predictor stage. A, B, C and E stay inside |
-| Open | Acceptance of the scientific ceilings and of the registration |
+| Accepted | The scientific ceilings and the registration with its budgets |
+| Open | The paired execution, in a separate issue |
 
 The [registration][registration] is the contract. [`m1_registration.py`][tool] derives it from the
 committed evidence and rejects every deviation. The derivation of the bounds is in
@@ -96,7 +98,7 @@ this rule before any budget existed. The ceiling is reported separately: a resul
 budget fails, also when it is below the ceiling. The rule is not a statement about the accuracy of
 ERA5 or of the dispersion model.
 
-**The maintainer has to accept or replace this rule.**
+The maintainer accepted this rule together with the registration.
 
 ## Fate and mass
 
@@ -126,8 +128,9 @@ python scripts/corpus/m1_registration.py collect --run <new directory> --build-s
 python scripts/corpus/m1_registration.py publish --run <directory>
 ```
 
-`verify --for-execution` fails until a maintainer fills `acceptance` and while a bound source differs
-from the registered hash. A separate execution issue has to add the case-driven trajectory runner;
+The acceptance holds the hash of the accepted text, so any later change needs a new acceptance.
+`verify --for-execution` passes only with this acceptance and unchanged bound sources. `publish` writes
+an unaccepted registration again. A separate execution issue has to add the case-driven trajectory runner;
 the current one is fixed to `M1-ERA5-DET-320`.
 
 Evidence level: field, geometry and arithmetic. This is not a trajectory validation and not a parity

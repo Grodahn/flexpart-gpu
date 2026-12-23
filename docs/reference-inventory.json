@@ -305,8 +305,8 @@
     "fixtures/corpus/cases/M1-ERA5-PREC-292-E.json",
     "scripts/etex/m1_registration_fields_oracle.f90"
    ],
-   "sha256": "8ed4349d3383e621899c761861a3cd2333f84824266be268904f4b2502d76563",
-   "comparison": "Budgets derived again from the committed fields (m1_registration.py verify); no trajectory is compared and the limits await maintainer acceptance."
+   "sha256": "ed895b24b29eae73abd85a50516bbb304373820362965b1704905a72a610dda5",
+   "comparison": "Budgets derived again from the committed fields (m1_registration.py verify); no trajectory is compared. The maintainer accepted the limits."
   },
   {
    "id": "LOGF-WORDS-424",

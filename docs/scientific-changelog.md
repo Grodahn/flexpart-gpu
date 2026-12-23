@@ -80,7 +80,7 @@ no production calculation changes; trajectory acceptance stays with #292. See
 Five deterministic ERA5 cases have finite error budgets for every predictor and
 corrector position. The budgets follow from prepared fields and arithmetic, not
 from trajectories. No production calculation changes, no trajectory is scored,
-and the scientific ceilings await maintainer acceptance. See
+and the maintainer accepted the scientific ceilings and the registration. See
 [the registration report](research/m1-trajectory-registration-292.md).
 
 ## GRIB2 producer and reader compatibility (#357)

@@ -1,9 +1,13 @@
 {
  "schema": "flexpart-gpu.m1-trajectory-registration.v1",
  "issue": 292,
- "status": "AWAITING_MAINTAINER_ACCEPTANCE",
- "acceptance": null,
- "execution_authorized": false,
+ "status": "ACCEPTED",
+ "acceptance": {
+  "maintainer": "Grodahn",
+  "url": "https://github.com/Grodahn/flexpart-gpu/pull/297",
+  "registration_sha256": "085afc0f1fedb16ff898b06a7b58b66d4b080a657d63fd11962ce99b05ae1528"
+ },
+ "execution_authorized": true,
  "scope": {
   "direction": "forward",
   "mode": "DeterministicAdvectionOnly",

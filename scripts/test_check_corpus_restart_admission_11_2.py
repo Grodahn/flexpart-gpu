@@ -61,6 +61,12 @@ class RestartAdmissionTests(unittest.TestCase):
             weight, divisor = first_window(command, restart_s)
             self.assertGreater(weight, divisor, restart_s)
 
+    def test_short_averaging_window_is_centred_on_the_output_step(self):
+        command = 'LOUTSTEP=3600\nLOUTAVER=1800\nLOUTSAMPLE=300\nLSYNCTIME=300\n'
+        self.assertEqual(first_window(command, 900), (6.5, 6.0))
+        with self.assertRaisesRegex(ValueError, 'outside an averaging window'):
+            first_window(command, 300)
+
     def test_closed_owner_rejected(self):
         self.decision['owner_issue'] = 364
         self.misrouted('cannot own')

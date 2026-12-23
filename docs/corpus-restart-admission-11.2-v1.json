@@ -59,7 +59,12 @@
   "icbt_initialised": {"path": "src/initialise_mod.f90", "line": 705, "text": "part(ipart)%icbt=1           ! initialize particle to no \"reflection\""},
   "icbt_used": {"path": "src/turbulence_mod.f90", "line": 92, "text": "icbt_r=real(icbt)"},
   "icbt_scales_velocity": {"path": "src/turbulence_mod.f90", "line": 144, "text": "+tlw*(1.-rw)*(dsigwdz+rhoaux*sigw))*icbt_r"},
-  "upstream_smoke_run": {"path": "tests/run_default_options_test.sh", "line": 292, "text": "./FLEXPART pathnames"}
+  "upstream_smoke_run": {"path": "tests/run_default_options_test.sh", "line": 292, "text": "./FLEXPART pathnames"},
+  "recoutnum_reset": {"path": "src/timemanager_mod.f90", "line": 165, "text": "recoutnum(:)=0."},
+  "xmasssave_reset": {"path": "src/readoptions_mod.f90", "line": 2294, "text": "xmasssave(i)=0."},
+  "cbaseflux_reset": {"path": "src/FLEXPART.f90", "line": 388, "text": "cbaseflux(0:nxmin1,0:nymin1)=0."},
+  "averages_reset": {"path": "src/particle_mod.f90", "line": 555, "text": "tmpval_av(count%allocated+1:count%allocated+nmpart,:) = 0"},
+  "flux_down_reset": {"path": "src/outgrid_mod.f90", "line": 328, "text": "! so the downward flux (6) is zeroed also when restarting"}
  },
  "findings": {
   "inputs_first_stage_only": {"statement": "The retained COMMAND has IPIN=0 and no LOUTRESTART. The default -1 disables restart output, so the inputs do not even write a restart file. Restart time, continuation COMMAND and file staging are undefined.", "anchors": ["loutrestart_default", "restart_interval"]},
@@ -68,13 +73,15 @@
   "icbt_not_stored": {"statement": "The reflection flag icbt is neither stored nor reset: init_particle runs only for tstart=itime or itime=0. It has no default value, and it multiplies the vertical turbulent velocity in the first PBL substep after the restart. That step is undefined by the Fortran source.", "anchors": ["write_particle_first", "write_particle_last", "icbt_declared", "icbt_initialised", "init_particle_condition", "icbt_used", "icbt_scales_velocity"]},
   "output_window_not_continued": {"statement": "The restart file is written after the concentration sample of its step and keeps the partial grid, but the sample count is written as the literal 0. The continuation starts at the same step, samples it again and divides by the reduced count. The first window after the restart is therefore biased independently of the RNG.", "anchors": ["sample_before_restart", "restart_interval", "restart_outnum_zero", "write_outnum", "write_grid", "read_grid", "grid_kept_on_restart", "outnum_restored", "loop_reenters_restart_step", "sample_at_restart_step", "concentration_divisor"]},
   "restart_step_repeated": {"statement": "Operators that run before the restart write in a step are applied again by the continuation: wet deposition, active releases and forward convection. RESTART-010 uses none of them at a restart time above 0, so this limits other cases, not this one.", "anchors": ["wetdepo_before_restart", "release_before_restart", "convmix_before_restart", "loop_reenters_restart_step"]},
+  "other_state_reset": {"statement": "A continuation also starts from zero with the receptor sample count (recoutnum), the fractional release remainder (xmasssave), the convective cloud-base mass flux (cbaseflux), the averaged particle output (val_av) and the downward flux field. RESTART-010 uses none of them, but they matter for #19.", "anchors": ["recoutnum_reset", "xmasssave_reset", "cbaseflux_reset", "averages_reset", "flux_down_reset"]},
   "receptor_writer_defect": {"statement": "With receptors, the writer contains a read statement on the input unit instead of a write. RESTART-010 has no receptors.", "anchors": ["receptor_read_in_writer"]},
   "upstream_evidence": {"statement": "The upstream option test only checks that an IPIN=1 process ends successfully. It does not compare the result with a continuous run.", "anchors": ["upstream_smoke_run"]}
  },
  "restart_state": {
-  "stored": ["itime", "loutnext", "lrecoutnext", "position", "npoint", "nclass", "idt", "tstart", "tend", "alive", "turbvel", "mesovel", "mass", "mass_init", "gridunc", "deposition fields when active"],
+  "stored": ["itime", "loutnext", "lrecoutnext", "position", "npoint", "nclass", "idt", "tstart", "tend", "alive", "turbvel", "mesovel", "mass", "mass_init", "gridunc", "deposition, nested-grid, flux (directions 1-5), init_cond and xscav_frac1 fields when active"],
   "stored_with_wrong_value": ["outnum"],
-  "not_stored": ["rannumb", "ran1 state", "ran3 state", "gasdev cache", "iseed1", "iseed2", "icbt"]
+  "not_stored_used_by_case": ["rannumb", "ran1 state", "ran3 state", "gasdev cache", "iseed1", "iseed2", "icbt"],
+  "not_stored_unused_by_case": ["recoutnum", "xmasssave", "cbaseflux", "val_av", "flux direction 6"]
  },
  "first_window_weights": {
   "rule": "Sum of the sample weights in the grid, and the count that divides it, at the end of the window that contains the restart (binary output, unchanged LOUTSTEP, LOUTAVER, LOUTSAMPLE, LSYNCTIME). A continuous run has 6 and 6. The windows of RESTART-010 are contiguous, so every restart time before the end lies in one and no time avoids the bias.",

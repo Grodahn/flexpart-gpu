@@ -845,7 +845,7 @@
     "fixtures/corpus/fortran/RESTART-010/",
     "docs/corpus-restart-admission-11.2-v1.json"
    ],
-   "sha256": "acd8e65bee3a288ba7d4f7cf64bd1be53990d560e62c401d501732e38b6d37bc",
+   "sha256": "44bc30fa254d290ffaa07017bf9b98a20a0d6a571910ca298cff4a8e015dec4a",
    "comparison": "None (blocked). #364 admits no original-only restart reference.",
    "open": [
     {

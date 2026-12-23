@@ -46,10 +46,11 @@ def first_window(command, restart_s):
     """
     step, average, sample, sync = (namelist_integer(command, key)
                                    for key in ('LOUTSTEP', 'LOUTAVER', 'LOUTSAMPLE', 'LSYNCTIME'))
-    end = average
-    while end <= restart_s:
-        end += step
-    start = end - average
+    # The first window is centred on LOUTSTEP/2 (timemanager_mod.f90:161-168).
+    middle = step // 2
+    while middle + average // 2 <= restart_s:
+        middle += step
+    start, end = middle - average // 2, middle + average // 2
     require(start <= restart_s < end, 'restart time outside an averaging window')
     weights = {time: 0.5 if time in (start, end) else 1.0
                for time in range(start, end + 1, sync) if (time - start) % sample == 0}

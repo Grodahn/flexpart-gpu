@@ -1,3 +1,6 @@
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use approx::assert_relative_eq;
 
 use flexpart_gpu::gpu::{dispatch_convective_mixing_gpu, GpuError, ParticleBuffers};
@@ -66,7 +69,7 @@ fn test_convection_chain_matrix_correctness_and_gpu_cpu_parity() {
     )
     .expect("cpu particle convection should succeed");
 
-    let ctx = match pollster::block_on(flexpart_gpu::gpu::GpuContext::new()) {
+    let ctx = match gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => return,
         Err(err) => panic!("unexpected GPU init error: {err}"),

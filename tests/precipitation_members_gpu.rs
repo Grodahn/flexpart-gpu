@@ -6,6 +6,9 @@
 //! `disaggregation.darain`. Every value compared here was read back from WGSL
 //! execution; real device execution is mandatory and absent adapters fail.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::path::PathBuf;
 
 #[path = "support/grib202.rs"]
@@ -51,7 +54,7 @@ fn oracle() -> Value {
 }
 
 fn context() -> GpuContext {
-    pollster::block_on(GpuContext::new()).expect("#207 requires real GPU execution; no skip")
+    gpu_context::open().expect("#207 requires real GPU execution; no skip")
 }
 
 fn f64s(value: &Value) -> Vec<f64> {

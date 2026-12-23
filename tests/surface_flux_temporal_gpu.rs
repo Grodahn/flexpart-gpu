@@ -5,6 +5,9 @@
 //! slots (`fixtures/interpolation/surface-flux-temporal-v2`). Real device
 //! execution is mandatory; absent adapters never pass by skipping.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{
     compare_finite_values, download_buffer_typed,
@@ -214,7 +217,7 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
     if report_path.exists() {
         std::fs::remove_file(&report_path).unwrap();
     }
-    let ctx = pollster::block_on(GpuContext::new()).expect("#120 device execution cannot skip");
+    let ctx = gpu_context::open().expect("#120 device execution cannot skip");
     let kernel = TemporalInterpolationKernel::new(&ctx).unwrap();
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let report = oracle();
@@ -469,7 +472,7 @@ fn with_field(snapshot: &Snapshot, id: FieldId, edit: impl Fn(&mut Field)) -> Sn
 
 #[test]
 fn test_surface_flux_temporal_gpu_rejects_unsupported_representations() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("#120 device execution cannot skip");
+    let ctx = gpu_context::open().expect("#120 device execution cannot skip");
     let report = oracle();
     let snapshots = snapshots(&report);
     let [s0, s1, s2] = [&snapshots[0], &snapshots[1], &snapshots[2]];
@@ -562,7 +565,7 @@ fn test_surface_flux_temporal_gpu_rejects_unsupported_representations() {
         assert!(CanonicalGpuField::upload(&ctx, id, &[s0], &none[..1]).is_err());
 
         // Resources cannot cross independently created device contexts.
-        let other = pollster::block_on(GpuContext::new()).unwrap();
+        let other = gpu_context::open().unwrap();
         assert!(source
             .prepare_sample(&other, surface_request(0.5, 0.5, instant(3600)))
             .is_err());

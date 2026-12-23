@@ -20,8 +20,7 @@ use flexpart_gpu::constants::HREF;
 use flexpart_gpu::coords::GridDomain;
 use flexpart_gpu::gpu::{
     apply_decay_step_gpu, apply_dry_deposition_step_gpu, apply_wet_deposition_step_gpu,
-    DecayStepParams, DryDepositionStepParams, GpuContext, GpuError, ParticleBuffers,
-    WetDepositionStepParams,
+    DecayStepParams, DryDepositionStepParams, GpuError, ParticleBuffers, WetDepositionStepParams,
 };
 use flexpart_gpu::io::TimeBoundsBehavior;
 use flexpart_gpu::particles::{Particle, ParticleInit, MAX_SPECIES};
@@ -152,7 +151,7 @@ fn species_decay_cpu_matches_analytical_per_species() {
 #[test]
 fn species_dry_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter found — skipping per-species dry deposition GPU test");
@@ -201,7 +200,7 @@ fn species_dry_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
 #[test]
 fn species_wet_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter found — skipping per-species wet deposition GPU test");
@@ -251,7 +250,7 @@ fn species_wet_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
 #[test]
 fn species_decay_gpu_matches_cpu_when_adapter_available() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter found — skipping per-species decay GPU test");
@@ -379,12 +378,15 @@ fn timeloop_applies_per_species_wet_and_decay_with_explicit_pbl() {
         velocity_to_grid_scale: VelocityToGridScale::IDENTITY,
         ..ForwardTimeLoopConfig::default()
     };
-    let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config,
-        &releases,
-        release_grid,
-        TL_PARTICLES as usize,
-    )) {
+    let mut driver = match crate::gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(
+            config,
+            &releases,
+            release_grid,
+            TL_PARTICLES as usize,
+        ),
+        ForwardTimeLoopDriver::meteorology_context,
+    ) {
         Ok(driver) => driver,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => {
             eprintln!("No GPU adapter found — skipping per-species timeloop test");

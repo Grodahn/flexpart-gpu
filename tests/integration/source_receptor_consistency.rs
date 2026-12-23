@@ -275,12 +275,15 @@ impl SourceReceptorConsistencyHarness {
         let met = self.shared_met(&wind_t0, &wind_t1, &surface_t0, &surface_t1);
         let forcing = ForwardStepForcing::default();
 
-        let mut forward_driver = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-            Self::forward_config(),
-            &Self::forward_releases(),
-            self.release_grid.clone(),
-            PARTICLE_CAPACITY,
-        ))?;
+        let mut forward_driver = crate::gpu_context::open_owner(
+            ForwardTimeLoopDriver::new_legacy_diagnostic(
+                Self::forward_config(),
+                &Self::forward_releases(),
+                self.release_grid.clone(),
+                PARTICLE_CAPACITY,
+            ),
+            ForwardTimeLoopDriver::meteorology_context,
+        )?;
         let forward_reports =
             pollster::block_on(forward_driver.run_legacy_diagnostic_to_end(&met, &forcing))?;
         assert_eq!(
@@ -295,11 +298,14 @@ impl SourceReceptorConsistencyHarness {
             Self::receptor_bounds(),
         );
 
-        let mut backward_driver = pollster::block_on(BackwardTimeLoopDriver::new(
-            Self::backward_config(),
-            self.release_grid.clone(),
-            PARTICLE_CAPACITY,
-        ))?;
+        let mut backward_driver = crate::gpu_context::open_owner(
+            BackwardTimeLoopDriver::new(
+                Self::backward_config(),
+                self.release_grid.clone(),
+                PARTICLE_CAPACITY,
+            ),
+            BackwardTimeLoopDriver::meteorology_context,
+        )?;
         let backward_reports =
             pollster::block_on(backward_driver.run_legacy_diagnostic_to_end(&met, &forcing))?;
         assert_eq!(

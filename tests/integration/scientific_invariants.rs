@@ -8,8 +8,7 @@ use flexpart_gpu::constants::HREF;
 use flexpart_gpu::gpu::{
     accumulate_concentration_grid_gpu, apply_dry_deposition_step_gpu,
     apply_wet_deposition_step_gpu, ConcentrationGridShape, ConcentrationGriddingParams,
-    DryDepositionStepParams, GpuContext, GpuError, ParticleBuffers, WetDepositionStepParams,
-    MAX_OUTPUT_LEVELS,
+    DryDepositionStepParams, GpuError, ParticleBuffers, WetDepositionStepParams, MAX_OUTPUT_LEVELS,
 };
 use flexpart_gpu::particles::{Particle, ParticleInit, MAX_SPECIES};
 
@@ -87,7 +86,7 @@ fn cpu_concentration_grid(
 #[test]
 fn concentration_gridding_gpu_matches_cpu_reference_with_outheights() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter — skipping concentration gridding parity test");
@@ -175,7 +174,7 @@ fn concentration_gridding_gpu_matches_cpu_reference_with_outheights() {
 #[test]
 fn particle_mass_stays_non_negative_after_deposition() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter — skipping positivity test");
@@ -236,7 +235,7 @@ fn particle_mass_stays_non_negative_after_deposition() {
 #[test]
 fn concentration_gridding_output_is_non_negative() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter — skipping concentration positivity test");
@@ -288,7 +287,7 @@ fn concentration_gridding_output_is_non_negative() {
 #[test]
 fn total_mass_conserved_with_deposition_gpu() {
     let _software = crate::gpu_lock::lock_requested_software_device();
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match crate::gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
             eprintln!("No GPU adapter — skipping mass conservation with deposition test");

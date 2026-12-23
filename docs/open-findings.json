@@ -8,7 +8,7 @@
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
-  "FAIL": 4,
+  "FAIL": 3,
   "BLOCKED": 79
  },
  "owners": {
@@ -31,13 +31,11 @@
   "243": "Derive runtime heights from the HHL coordinate.",
   "292": "Preregister a trajectory tolerance.",
   "303": "Implement the GPU point-value reconstruction.",
-  "307": "Keep concurrent WARP devices out of the test processes; attribute the Linux library crash.",
+  "307": "Keep concurrent WARP devices and repeated NVIDIA device creation out of the test processes; attribute the Linux library crash.",
   "345": "Define mass accounting when a deposited slot is reused.",
-  "347": "Avoid the NVIDIA driver crash of the serial library tests.",
   "348": "Shorten the WARP compile of the ledger audit shader, or accept the idle-host requirement.",
   "362": "Qualify or reject the seed instrument for the ETEX release.",
-  "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
-  "409": "Reproduce and attribute the multi-realization crash."
+  "363": "Generate the ETEX 11.2 original once #362 admits a seed."
  },
  "findings": [
   {
@@ -58,19 +56,20 @@
    ]
   },
   {
-   "owner": 347,
+   "owner": 307,
    "verdict": "FAIL",
    "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "Unchanged main 41bad55 also ends with 0xc0000005 in the serial library test process. The fault is in a worker thread that the NVIDIA driver (nvoglv64.dll, 582.42) starts while a context is created; see docs/integration-crash-307.md. No FLEXPART reference takes part in the crash.",
+   "basis": "NVIDIA Vulkan driver 582.42: a process that releases its last device and creates another can end with 0xc0000005 in a driver thread of the released device. Unchanged main 2ad8f16 shows it in the integration target. The library tests avoid it since #347; the other test targets do not. No FLEXPART reference takes part. See docs/nvidia-context-lifecycle.md.",
    "checks": [
     {
-     "family": "PHYS-TOP-180",
-     "consumer": "src/gpu/meteorology/transport_top_tests.rs",
-     "check": "serial-library-suite"
+     "family": "MET-WPROD-080",
+     "consumer": "tests/integration.rs",
+     "check": "repeated-nvidia-device-creation"
     }
    ],
    "related_issues": [
-    307
+    347,
+    409
    ]
   },
   {
@@ -86,23 +85,6 @@
     }
    ],
    "related_issues": [
-    347
-   ]
-  },
-  {
-   "owner": 409,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "Seen once in a candidate-only process that reads no FLEXPART original. The cause is unknown and it was not tried on an older revision. #347 covers only the serial library tests, so #409 now owns it.",
-   "checks": [
-    {
-     "family": "CORPUS-WIND-002-003",
-     "consumer": "src/bin/corpus-run.rs",
-     "check": "single-process-campaign"
-    }
-   ],
-   "related_issues": [
-    307,
     347
    ]
   },

@@ -1,0 +1,175 @@
+{
+ "issue": 409,
+ "date": "2026-12-23",
+ "base_revision": "a91023c; src/ is identical at c6f747f",
+ "host": {
+  "adapter": "NVIDIA GeForce MX150",
+  "backend": "Vulkan",
+  "driver": "582.42",
+  "wgpu": "24.0.5",
+  "os": "Windows 11 Pro 10.0.26300"
+ },
+ "binaries_sha256": {
+  "corpus-run (one context per process, #426)": "a9094e4fd102c8423a4bc70525e140c3e152dbdcd8e869044f16353be27a8a5b",
+  "corpus-run.rs of a88fdf7 built against the same library": "7193b7e82a3e4e978e7986470c470b6299d5b459a7df54266791d7ea95f19e1d",
+  "new context per realization, comparison-fresh-context.patch": "5df6a7cf47bf3346f7d472f2a2f0fe4dd12e1dd487c461e483bbfb4e1237fc62"
+ },
+ "terms": "See ../nvidia-context-lifecycle/evidence.json. Starved: one CPU core shared with one busy process (exit window: three). All counts were fixed before the first run.",
+ "tree_definition": "First 16 hex digits of the SHA-256 over path and bytes of every member in path order. Members record the checked-out revision, so trees are comparable only within the eight-case and per-case series, or within one other row.",
+ "acceptance": {
+  "per-case series, 8 processes": {
+   "processes": 8,
+   "clean": 8,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 8,
+   "low_priority_workers": 8,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": -0.0,
+    "max": 0.0
+   },
+   "members": [
+    72
+   ],
+   "trees": [
+    "76aad0c4827627fd"
+   ]
+  },
+  "eight cases in one process": {
+   "processes": 10,
+   "clean": 10,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 10,
+   "low_priority_workers": 10,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": -0.0,
+    "max": 0.001
+   },
+   "members": [
+    72
+   ],
+   "trees": [
+    "76aad0c4827627fd"
+   ]
+  },
+  "eight cases in one process, starved": {
+   "processes": 6,
+   "clean": 6,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 6,
+   "low_priority_workers": 6,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": 2.616,
+    "max": 3.433
+   },
+   "members": [
+    72
+   ],
+   "trees": [
+    "76aad0c4827627fd"
+   ]
+  },
+  "WIND-UNI-002 with 10 realizations, starved": {
+   "processes": 8,
+   "clean": 8,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 8,
+   "low_priority_workers": 8,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": 2.465,
+    "max": 2.743
+   },
+   "members": [
+    10
+   ],
+   "trees": [
+    "bf482809cf0fd593"
+   ]
+  },
+  "REPEAT-009 with 1 realization, starved": {
+   "processes": 24,
+   "clean": 24,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 24,
+   "low_priority_workers": 24,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": 2.511,
+    "max": 3.212
+   },
+   "members": [
+    1
+   ],
+   "trees": [
+    "c6ccc33118f6056d"
+   ]
+  },
+  "REPEAT-009 with 1 realization, starved by three busy processes": {
+   "processes": 20,
+   "clean": 20,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 20,
+   "low_priority_workers": 20,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": 2.477,
+    "max": 2.647
+   }
+  }
+ },
+ "attribution": {
+  "before #426, WIND-UNI-002 with 10 realizations, starved": {
+   "processes": 6,
+   "clean": 5,
+   "access_violations": 1,
+   "stopped_by_time_limit": 0,
+   "devices": 105,
+   "low_priority_workers": 105,
+   "invalid_start_objects": 1,
+   "delay_until_first_run_s": {
+    "median": 2.514,
+    "max": 2.67
+   },
+   "fault_addresses": {
+    "nvoglv64.dll+0xa0d195": 1
+   },
+   "members_per_process": [
+    2,
+    10,
+    10,
+    10,
+    10,
+    10
+   ]
+  },
+  "new context per realization, WIND-UNI-002 with 10 realizations, starved": {
+   "processes": 8,
+   "clean": 8,
+   "access_violations": 0,
+   "stopped_by_time_limit": 0,
+   "devices": 80,
+   "low_priority_workers": 80,
+   "invalid_start_objects": 0,
+   "delay_until_first_run_s": {
+    "median": 2.502,
+    "max": 4.261
+   },
+   "members": [
+    10
+   ],
+   "trees": [
+    "bf482809cf0fd593"
+   ]
+  }
+ },
+ "rejected_change": "A variant that never released the context before process exit gave the same results (8 and 24 starved processes, one thread each, no invalid start object). The rule fixed in advance was to drop it unless the released variant showed an invalid start object in 20 further runs. It showed none."
+}

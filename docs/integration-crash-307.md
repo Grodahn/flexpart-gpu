@@ -7,7 +7,8 @@ such tests apart and still runs every test.
 
 A second, rarer crash exists in the NVIDIA driver. It is the one behind
 [#347](https://github.com/Grodahn/flexpart-gpu/issues/347), it can also hit this
-target, and it is **not fixed** here.
+target, and it is **not fixed** here. Its cause is now known:
+[NVIDIA driver crash](nvidia-context-lifecycle.md).
 
 Evidence level: device and test execution on one Windows host. It is not parity
 evidence. Data: [`evidence.json`](integration-crash-307/evidence.json).
@@ -65,6 +66,10 @@ The full hardware run takes as long as before.
 
 ## The NVIDIA driver crash
 
+This section records what was known when the WARP crash was attributed. The
+[later investigation](nvidia-context-lifecycle.md) found the cause: the thread
+belongs to a device that was already destroyed.
+
 | Run | Clean | Crashed |
 | --- | --- | --- |
 | Library tests, `--test-threads=1` (#347) | 2 of 4 | 2 |
@@ -81,8 +86,8 @@ The full hardware run takes as long as before.
 - A probe that only cycles `GpuContext` crashed at the same place, `+0xa0d195` in
   a thread started at `+0xa0d170`
   ([#426](corpus-run-context-409.md#one-context-per-process-426)). The tests are
-  therefore not needed for it. An earlier probe crash and the `corpus-run`
-  crashes of #409 left no thread record, so their cause is still open.
+  therefore not needed for it. The former `corpus-run` of #409 crashes in the
+  same thread ([qualification](corpus-run-context-409.md#qualification-of-the-context-reuse)).
 - All five came from runs that create contexts strictly one after another. The
   guard therefore leaves hardware tests parallel. A comparison under equal load
   did not confirm the link: 24 of 24 runs were clean with and without

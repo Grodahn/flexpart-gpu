@@ -55,7 +55,7 @@ run_candidate() {
   if [ "${case}" = "all" ]; then
     rm -rf "${CANDIDATE_DIR}"
     mkdir -p "${CANDIDATE_DIR}"
-    # One process per case is the supported layout (#409,
+    # One process per case limits a failure to that case (#409,
     # docs/corpus-run-context-409.md). errexit stops at the first failure.
     local member
     for member in ${SYNTHETIC_CASES}; do

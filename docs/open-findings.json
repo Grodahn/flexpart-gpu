@@ -37,7 +37,6 @@
   "348": "Isolate the shader or dispatch that crashes WARP in the deposition test.",
   "362": "Qualify or reject the seed instrument for the ETEX release.",
   "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
-  "364": "Decide the admission of RESTART-010.",
   "409": "Reproduce and attribute the multi-realization crash."
  },
  "findings": [
@@ -175,6 +174,46 @@
     }
    ],
    "related_issues": [
+    364
+   ]
+  },
+  {
+   "owner": 19,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "disposition": "OUT_OF_ADMITTED_SCOPE",
+   "decision": "docs/corpus-restart-admission-11.2-v1.json",
+   "basis": "#364 defers RESTART-010: the restarted original does not continue the interrupted run, and no consumer needs it. No original exists in any release.",
+   "checks": [
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/ci-gate-report.py",
+     "check": "pending-corpus-status"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/corpus/audit_corpus_inputs.py",
+     "check": "corpus-input-audit"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+     "check": "restart-stage-inputs"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/test_agent_validation.py",
+     "check": "focused-target-selection"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "tests/integration/corpus.rs",
+     "check": "blocked-status"
+    }
+   ],
+   "related_issues": [
+    324,
+    327,
     364
    ]
   },
@@ -784,43 +823,6 @@
     44,
     327,
     362
-   ]
-  },
-  {
-   "owner": 364,
-   "verdict": "BLOCKED",
-   "class": "UNQUALIFIED_SCOPE",
-   "basis": "RESTART-010 was never admitted and has no original in any release.",
-   "checks": [
-    {
-     "family": "CORPUS-RESTART-010",
-     "consumer": "scripts/ci-gate-report.py",
-     "check": "pending-corpus-status"
-    },
-    {
-     "family": "CORPUS-RESTART-010",
-     "consumer": "scripts/corpus/audit_corpus_inputs.py",
-     "check": "corpus-input-audit"
-    },
-    {
-     "family": "CORPUS-RESTART-010",
-     "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
-     "check": "restart-stage-inputs"
-    },
-    {
-     "family": "CORPUS-RESTART-010",
-     "consumer": "scripts/test_agent_validation.py",
-     "check": "focused-target-selection"
-    },
-    {
-     "family": "CORPUS-RESTART-010",
-     "consumer": "tests/integration/corpus.rs",
-     "check": "blocked-status"
-    }
-   ],
-   "related_issues": [
-    324,
-    327
    ]
   }
  ]

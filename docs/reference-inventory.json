@@ -838,18 +838,19 @@
   },
   {
    "id": "CORPUS-RESTART-010",
-   "title": "Restart corpus case (oracle-only note)",
+   "title": "Restart corpus case (deferred, OUT_OF_ADMITTED_SCOPE)",
    "kind": "full_executable",
    "basis": "no 11.2 original",
    "paths": [
-    "fixtures/corpus/fortran/RESTART-010/"
+    "fixtures/corpus/fortran/RESTART-010/",
+    "docs/corpus-restart-admission-11.2-v1.json"
    ],
-   "sha256": "ba817e916b4fe2f07ee228bf2698d60253a19b1f3da80aac77c959e69c28c0ed",
-   "comparison": "None (blocked).",
+   "sha256": "44bc30fa254d290ffaa07017bf9b98a20a0d6a571910ca298cff4a8e015dec4a",
+   "comparison": "None (blocked). #364 admits no original-only restart reference.",
    "open": [
     {
-     "owner": 364,
-     "reason": "No 11.2 original exists; its admission is undecided."
+     "owner": 19,
+     "reason": "No 11.2 original exists and #364 does not admit one. #19 decides the restart scope."
     }
    ]
   },

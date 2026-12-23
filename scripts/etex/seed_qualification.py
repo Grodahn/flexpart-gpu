@@ -18,6 +18,7 @@ import argparse
 import ctypes
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -491,6 +492,10 @@ def execute(work, build_status, record):
                              "scripts/etex/prepare_native_era5.py", "scripts/etex/prepare_flexpart_input_from_npy.py",
                              "scripts/etex/verify_native_model_levels.py", "scripts/corpus/decode_oracle_output.py",
                              "scripts/corpus/inspect_oracle_netcdf.py", "scripts/provenance/run_provenance.py"))]
+    # The original writes its user name into the NetCDF history. #323 accepts only a complete
+    # entry, but the user of a CI runner is unknown inside the image.
+    users = work / "passwd"
+    users.write_text(f"oracle:x:{os.getuid()}:{os.getgid()}::/tmp:/bin/sh\n", encoding="utf-8")
     pristine_sha, instrument_sha = digest(metadata), digest(instrument_directory / "build.json")
 
     def stage(label):
@@ -512,7 +517,8 @@ def execute(work, build_status, record):
         settings = dict(profile, **({} if seed is None else {seedable.SEED_ENV: seed}))
         manifest = selection.manifest_path.relative_to(ROOT).as_posix()
         command = container([repository, (meteo, "/oracle-meteo", True), (artifacts, "/oracle-build", True),
-                             (folder, "/run-case", False), (target, "/evidence", False)],
+                             (users, "/etc/passwd", True), (folder, "/run-case", False),
+                             (target, "/evidence", False)],
                             ["bash", "-euc", 'python3 -B "$1" check-runtime-profile --oracle-manifest "$2" '
                              "> /evidence/runtime_profile.json\nexec /oracle-build/FLEXPART", "--",
                              "/workspace/flexpart-gpu/scripts/write_oracle_run_manifest.py",

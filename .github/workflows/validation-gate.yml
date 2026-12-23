@@ -22,6 +22,8 @@ jobs:
       FLEXPART_GPU_SOFTWARE: "1"
       WGPU_BACKEND: vulkan
       LIBGL_ALWAYS_SOFTWARE: "1"
+      # Concurrent contexts race in the Vulkan loader of ubuntu-22.04 (#307).
+      RUST_TEST_THREADS: "1"
     steps:
       - name: Checkout candidate
         uses: actions/checkout@v4

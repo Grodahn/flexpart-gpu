@@ -21,7 +21,8 @@ GATE_WORKFLOW = '.github/workflows/validation-gate.yml'
 WORKFLOWS = (SOFTWARE_WGPU, GATE_WORKFLOW)
 DRIVERS = ('forward_timeloop', 'backward_timeloop')
 CONFIGURATIONS = (('0', '0'), ('0', '1'), ('1', '0'), ('1', '1'))
-SOFTWARE_ADAPTER = {'FLEXPART_GPU_SOFTWARE': '"1"', 'WGPU_BACKEND': 'vulkan', 'LIBGL_ALWAYS_SOFTWARE': '"1"'}
+SOFTWARE_ADAPTER = {'FLEXPART_GPU_SOFTWARE': '"1"', 'WGPU_BACKEND': 'vulkan', 'LIBGL_ALWAYS_SOFTWARE': '"1"',
+                    'RUST_TEST_THREADS': '"1"'}
 CANDIDATE = '${{ github.event.pull_request.head.sha || github.sha }}'
 STATIC_ORDER = 'test_forward_timeloop_operator_call_order_is_preserved'
 LIB_FILTERS = ('meteorology::field::tests', 'meteorology::snapshot::tests',
@@ -32,7 +33,7 @@ DRIVER_MARKERS = ('TIMELOOP-ORDER-126', 'TIMELOOP-DEFERRED-126', 'TIMELOOP-ERROR
 
 def environment(text):
     """Keep explicit workflow and step adapter/requirement settings in the audit."""
-    return dict(re.findall(r'^\s+(FLEXPART_GPU_\w+|WGPU_BACKEND|LIBGL_ALWAYS_SOFTWARE): (.+)$', text, re.M))
+    return dict(re.findall(r'^\s+(FLEXPART_GPU_\w+|WGPU_BACKEND|LIBGL_ALWAYS_SOFTWARE|RUST_TEST_THREADS): (.+)$', text, re.M))
 
 
 def step_invocations(block, defaults):
@@ -161,6 +162,8 @@ def audit(texts=None, contract=None):
         for row in rows[path]:
             changed = [key for key, value in SOFTWARE_ADAPTER.items() if row['env'].get(key) != value]
             require(not changed, f'{path}: software adapter environment changed: {changed}')
+            threads = [value for value in row['argv'] if value.startswith('--test-threads')]
+            require(set(threads) <= {'--test-threads=1'}, f'{path}: concurrent contexts on the CI loader (#307): {threads}')
     for row in drivers:
         require(row['env'].get('FLEXPART_GPU_PBL_CPU', '0') != '1', 'CPU replacement invalidates driver device evidence')
         require(row['env'].get('FLEXPART_GPU_CANDIDATE_REVISION') == CANDIDATE, 'driver provenance environment changed')

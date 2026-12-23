@@ -99,7 +99,7 @@ belongs to a device that was already destroyed.
 | --- | --- |
 | #347, serial library tests | No. NVIDIA driver thread, see above. |
 | #348, deposition test on WARP | No. One device and one test crash every time (2 of 2) at another place, `d3d10warp.dll+0x3aba7d`, [stack](integration-crash-307/stacks/warp-deposition-348.txt). |
-| #307, library tests on Linux with llvmpipe | Not examined: `SIGSEGV` in CI, no backtrace. WARP does not exist there, so neither the cause nor the guard above applies to it. |
+| #307, library tests on Linux with llvmpipe | No. A [race in the Vulkan loader](linux-llvmpipe-crash-307.md) of Ubuntu 22.04. |
 
 ## Repeat the experiment
 

@@ -1,0 +1,41 @@
+0x0000791ff85887a0  0x0000791ff85c4f1d  Yes (*)     /lib/x86_64-linux-gnu/libvulkan.so.1
+rdx            0x0                 0
+=> 0x791ff85893b7:	mov    (%rdx),%rdx
+Thread 1 (Thread 0x791f96ffd640 (LWP 357)):
+#0  0x0000791ff85893b7 in ?? () from /lib/x86_64-linux-gnu/libvulkan.so.1
+#1  0x00005cd8e396b8be in ash::extensions_generated::ext::debug_utils::Device::cmd_begin_debug_utils_label (self=0x791f645ca760, command_buffer=..., label=0x791f96ff59a8) at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ash-0.38.0+1.3.281/src/extensions/ext/debug_utils.rs:34
+#2  0x00005cd8e38c9241 in wgpu_hal::vulkan::command::{impl#2}::begin_debug_marker (self=0x791f648d1b60, group_label=...) at src/vulkan/command.rs:883
+#3  0x00005cd8e38c909f in wgpu_hal::vulkan::command::{impl#2}::begin_compute_pass (self=0x791f648d1b60, desc=0x791f96ff5ac8) at src/vulkan/command.rs:1107
+#4  0x00005cd8e37b0668 in wgpu_hal::dynamic::command::{impl#0}::begin_compute_pass<wgpu_hal::vulkan::CommandEncoder> (self=0x791f648d1b60, desc=0x791f96ff77d0) at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-hal-24.0.4/src/dynamic/command.rs:528
+#5  0x00005cd8e3783c55 in wgpu_core::global::Global::compute_pass_end (self=0x791f640046d0, pass=0x791f96ffa470) at src/command/compute.rs:496
+#6  0x00005cd8e363c394 in wgpu::backend::wgpu_core::{impl#49}::end (self=0x791f96ffa470) at src/backend/wgpu_core.rs:2749
+#7  0x00005cd8e363c5db in wgpu::backend::wgpu_core::{impl#50}::drop (self=0x791f96ffa470) at src/backend/wgpu_core.rs:2762
+#8  0x00005cd8e364fd17 in core::ptr::drop_glue<wgpu::backend::wgpu_core::CoreComputePass> () at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ptr/mod.rs:848
+#9  0x00005cd8e364e7cb in core::ptr::drop_glue<wgpu::dispatch::DispatchComputePass> () at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ptr/mod.rs:848
+#10 0x00005cd8e30609c7 in core::ptr::drop_glue<wgpu::api::compute_pass::ComputePass> () at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ptr/mod.rs:848
+#11 0x00005cd8e2dd79c8 in flexpart_gpu::gpu::hanna::encode_hanna_params_gpu_with_kernel (ctx=0x791f96ffab88, particles=0x791f96ffb488, pbl=0x791f96ffb098, output=0x791f96ffb5b8, kernel=0x791f96ffae30, encoder=0x791f96ffb658) at src/gpu/hanna.rs:367
+#12 0x00005cd8e348d0cc in flexpart_gpu::gpu::hanna::tests::test_hanna_langevin_capacity_output_serves_active_prefix () at src/gpu/hanna.rs:540
+#13 0x00005cd8e323bd57 in flexpart_gpu::gpu::hanna::tests::test_hanna_langevin_capacity_output_serves_active_prefix::{closure#0} () at src/gpu/hanna.rs:470
+#14 0x00005cd8e307bd56 in core::ops::function::FnOnce::call_once<flexpart_gpu::gpu::hanna::tests::test_hanna_langevin_capacity_output_serves_active_prefix::{closure_env#0}, ()> () at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250
+#15 0x00005cd8e3593d0b in core::ops::function::FnOnce::call_once<fn() -> core::result::Result<(), alloc::string::String>, ()> () at library/core/src/ops/function.rs:250
+#16 test::__rust_begin_short_backtrace<core::result::Result<(), alloc::string::String>, fn() -> core::result::Result<(), alloc::string::String>> () at library/test/src/lib.rs:701
+#17 0x00005cd8e35a0ee5 in test::run_test_in_process::{closure#0} () at library/test/src/lib.rs:724
+#18 core::panic::unwind_safe::{impl#23}::call_once<core::result::Result<(), alloc::string::String>, test::run_test_in_process::{closure_env#0}> () at library/core/src/panic/unwind_safe.rs:275
+#19 std::panicking::catch_unwind::do_call<core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure_env#0}>, core::result::Result<(), alloc::string::String>> () at library/std/src/panicking.rs:573
+#20 std::panicking::catch_unwind<core::result::Result<(), alloc::string::String>, core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure_env#0}>> () at library/std/src/panicking.rs:541
+#21 std::panic::catch_unwind<core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure_env#0}>, core::result::Result<(), alloc::string::String>> () at library/std/src/panic.rs:359
+#22 test::run_test_in_process () at library/test/src/lib.rs:724
+#23 test::run_test::{closure#0} () at library/test/src/lib.rs:645
+#24 0x00005cd8e359a7d4 in test::run_test::{closure#1} () at library/test/src/lib.rs:675
+#25 std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::{closure_env#1}, ()> () at library/std/src/sys/backtrace.rs:166
+#26 0x00005cd8e35a3f72 in std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure#0}<test::run_test::{closure_env#1}, ()> () at library/std/src/thread/lifecycle.rs:70
+#27 core::panic::unwind_safe::{impl#23}::call_once<(), std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>> () at library/core/src/panic/unwind_safe.rs:275
+#28 std::panicking::catch_unwind::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>>, ()> () at library/std/src/panicking.rs:573
+#29 std::panicking::catch_unwind<(), core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>>> () at library/std/src/panicking.rs:541
+#30 std::panic::catch_unwind<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>>, ()> () at library/std/src/panic.rs:359
+#31 std::thread::lifecycle::spawn_unchecked::{closure#1}<test::run_test::{closure_env#1}, ()> () at library/std/src/thread/lifecycle.rs:68
+#32 core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::{closure_env#1}<test::run_test::{closure_env#1}, ()>, ()> () at library/core/src/ops/function.rs:250
+#33 0x00005cd8e3eb7c8f in alloc::boxed::{impl#31}::call_once<(), (dyn core::ops::function::FnOnce<(), Output=()> + core::marker::Send), alloc::alloc::Global> () at library/alloc/src/boxed.rs:2395
+#34 std::sys::thread::unix::{impl#2}::new::thread_start () at library/std/src/sys/thread/unix.rs:127
+#35 0x0000791ff86849b3 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:442
+#36 0x0000791ff8716720 in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:81

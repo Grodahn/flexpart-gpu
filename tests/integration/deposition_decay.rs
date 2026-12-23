@@ -270,6 +270,7 @@ fn deposition_mass_evolution_cpu_matches_analytical_exponential_decay() {
 
 #[test]
 fn deposition_mass_evolution_gpu_matches_analytical_exponential_decay_when_adapter_available() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {

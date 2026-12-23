@@ -151,6 +151,7 @@ fn species_decay_cpu_matches_analytical_per_species() {
 
 #[test]
 fn species_dry_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
@@ -199,6 +200,7 @@ fn species_dry_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
 
 #[test]
 fn species_wet_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
@@ -248,6 +250,7 @@ fn species_wet_deposition_gpu_per_species_matches_cpu_when_adapter_available() {
 
 #[test]
 fn species_decay_gpu_matches_cpu_when_adapter_available() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
@@ -345,6 +348,7 @@ fn tl_surface_fields() -> SurfaceFields {
 
 #[test]
 fn timeloop_applies_per_species_wet_and_decay_with_explicit_pbl() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let release_grid = GridDomain {
         xlon0: 6.0,
         ylat0: 6.0,

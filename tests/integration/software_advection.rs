@@ -144,6 +144,7 @@ fn mean_geo(particles: &[Particle], domain: &GridDomain) -> GeoCoord {
 
 #[test]
 fn test_sw_wgpu_advection_001_constant_wind_displacement() {
+    let _software = crate::gpu_lock::lock_software_device();
     let domain = release_domain();
     let start = GeoCoord {
         lat: START_LAT_DEG,

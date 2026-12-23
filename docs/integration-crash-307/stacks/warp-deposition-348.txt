@@ -1,0 +1,138 @@
+exception 0xc0000005 at d3d10warp.dll+0x3aba7d: write of 0x2b837ac0d0c
+
+thread 30828 FAULTING name=<unnamed>
+  d3d10warp.dll+0x3aba7d
+  d3d10warp.dll+0x183f1b
+  d3d10warp.dll+0xc6bc8
+  d3d10warp.dll+0xc69a1
+  d3d10warp.dll+0x162913
+  d3d10warp.dll+0xdafce
+  d3d10warp.dll+0xdabf8
+  ntdll.dll+0x238f0
+  ntdll.dll+0x25191
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 8704 name=main
+  ntdll.dll+0x16a064
+  ntdll.dll+0x88fe3
+  KernelBase.dll+0xddd18
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11d5061 std::thread::thread::Thread::park (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:121)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c18f8 std::sync::mpmc::list::impl$3::recv::closure$1<test::event::CompletedTest> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:453)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7d3194 std::sync::mpmc::list::Channel::recv<test::event::CompletedTest> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:442)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7dec07 test::console::run_tests_console (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\console.rs:328)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c60f8 test::test_main_static (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\lib.rs:195)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x68d405 flexpart_gpu::main (src\lib.rs:1)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x56272b core::ops::function::FnOnce::call_once<void (*)(),tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x2260fe std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x8f8e1 std::rt::lang_start::closure$0<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:206)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11dbbd0 std::rt::lang_start_internal (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:171)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x8f8ca std::rt::lang_start<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:205)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x68d759 main
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x120567c __scrt_common_main_seh (D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288)
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 30044 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 4956 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 30964 name=gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction
+  ntdll.dll+0x166474
+  KernelBase.dll+0x1427f
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb9ee87 windows::Win32::System::Threading::WaitForSingleObject<windows::Win32::Foundation::HANDLE> (windows-0.58.0\src\Windows\Win32\System\Threading\mod.rs:2360)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb3b826 wgpu_hal::dx12::device::impl$1::wait (wgpu-hal-24.0.4\src\dx12\device.rs:1871)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x90110a wgpu_hal::dynamic::device::impl$0::wait<wgpu_hal::dx12::Device> (wgpu-hal-24.0.4\src\dynamic\device.rs:468)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x962974 wgpu_core::device::resource::Device::maintain (wgpu-core-24.0.5\src\device\resource.rs:423)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x9fb400 wgpu_core::global::Global::poll_single_device (wgpu-core-24.0.5\src\device\global.rs:1956)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x9f9010 wgpu_core::global::Global::device_poll (wgpu-core-24.0.5\src\device\global.rs:1943)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x89bccc wgpu::backend::wgpu_core::impl$13::poll (wgpu-24.0.5\src\backend\wgpu_core.rs:1618)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x85f148 wgpu::api::device::Device::poll (wgpu-24.0.5\src\api\device.rs:47)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x23bef6 flexpart_gpu::gpu::buffers::download_buffer_bytes::async_fn$0 (src\gpu\buffers.rs:144)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x2385ee flexpart_gpu::gpu::buffers::download_buffer_typed::async_fn$0<flexpart_gpu::simulation::timeloop::forward::ledger::LedgerStatus> (src\gpu\buffers.rs:162)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x512cc9 flexpart_gpu::simulation::timeloop::forward::ledger::impl$1::require_success::async_fn$0 (src\simulation\timeloop\forward\ledger.rs:305)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x51287d flexpart_gpu::simulation::timeloop::forward::ledger::impl$2::require_forward_ledger_success::async_fn$0 (src\simulation\timeloop\forward\ledger.rs:412)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x666f28 flexpart_gpu::simulation::timeloop::forward::timestep::impl$0::run_timestep_impl::async_fn$0 (src\simulation\timeloop\forward\timestep.rs:373)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x6635d9 flexpart_gpu::simulation::timeloop::forward::timestep::impl$0::run_timestep::async_fn$0<ref$<flexpart_gpu::simulation::timeloop::meteorology::MetTimeBracket> > (src\simulation\timeloop\forward\timestep.rs:43)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x771f53 pollster::block_on<enum2$<flexpart_gpu::simulation::timeloop::forward::timestep::impl$0::run_timestep::async_fn_env$0<ref$<flexpart_gpu::simulation::timeloop::meteorology::MetTimeBracket> > > > (pollster-0.4.0\src\lib.rs:126)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x1b1151 flexpart_gpu::gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction (src\gpu\meteorology\deposition_production_tests.rs:321)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x96c38 flexpart_gpu::gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction::closure$0 (src\gpu\meteorology\deposition_production_tests.rs:125)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x567bd2 core::ops::function::FnOnce::call_once<flexpart_gpu::gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction::closure_env$0,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7b24d0 test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\lib.rs:724)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c039b test::run_test::closure$0 (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\lib.rs:668)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7bad7d std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c43e5 core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ec3 std::sys::thread::windows::impl$0::new::thread_start (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:58)
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 24840 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 18160 name=<unnamed>
+  ntdll.dll+0x166f44
+  KernelBase.dll+0x1ab53
+  crypt32.dll+0x9a257
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 31588 name=<unnamed>
+  d3d10warp.dll+0x90f6f
+  d3d10warp.dll+0x90cd5
+  d3d10warp.dll+0x949f7
+  d3d10warp.dll+0x9527b
+  d3d10warp.dll+0xd14d6
+  d3d10warp.dll+0xc69e0
+  d3d10warp.dll+0x162913
+  d3d10warp.dll+0xdafce
+  d3d10warp.dll+0xdabf8
+  ntdll.dll+0x238f0
+  ntdll.dll+0x25191
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 31240 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 13688 name=<unnamed>
+  ntdll.dll+0x166474
+  KernelBase.dll+0x1427f
+  d3d10warp.dll+0xe2ca3
+  d3d10warp.dll+0xdafce
+  d3d10warp.dll+0xdabf8
+  ntdll.dll+0x238f0
+  ntdll.dll+0x25191
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 28412 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 31972 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 31204 name=<unnamed>
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c

@@ -202,6 +202,7 @@ fn mass_is_conserved_cpu_advection_plus_turbulence_without_deposition() {
 
 #[test]
 fn mass_is_conserved_gpu_advection_plus_turbulence_without_deposition() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {

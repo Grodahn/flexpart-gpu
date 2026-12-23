@@ -86,6 +86,7 @@ fn cpu_concentration_grid(
 
 #[test]
 fn concentration_gridding_gpu_matches_cpu_reference_with_outheights() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
@@ -173,6 +174,7 @@ fn concentration_gridding_gpu_matches_cpu_reference_with_outheights() {
 
 #[test]
 fn particle_mass_stays_non_negative_after_deposition() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
@@ -233,6 +235,7 @@ fn particle_mass_stays_non_negative_after_deposition() {
 
 #[test]
 fn concentration_gridding_output_is_non_negative() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {
@@ -284,6 +287,7 @@ fn concentration_gridding_output_is_non_negative() {
 
 #[test]
 fn total_mass_conserved_with_deposition_gpu() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let ctx = match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => {

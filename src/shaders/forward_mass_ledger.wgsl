@@ -25,6 +25,7 @@ struct Params { capacity: u32, first_release: u32, release_count: u32, species: 
 @group(0) @binding(5) var<storage, read> advection: array<u32>;
 @group(0) @binding(6) var<storage, read_write> ledger: State;
 @group(0) @binding(7) var<uniform> params: Params;
+// Not zeroed by the pipeline (ledger.rs): every lane must write these before any read.
 var<workgroup> subtotals: array<Totals, 64>;
 var<workgroup> first_fault: array<u32, 64>;
 var<workgroup> proceed: u32;
@@ -71,12 +72,15 @@ fn main(@builtin(local_invocation_index) lane: u32) {
             else { proceed = 1u; }
         }
     }
-    if (workgroupUniformLoad(&proceed) == 0u) { return; }
+    // Every lane must reach the barriers below. With an early return here, WARP
+    // crashes or keeps running the returned lanes (docs/warp-crash-348.md).
+    let accepted = workgroupUniformLoad(&proceed) != 0u;
+    let scan_end = select(0u, params.capacity, accepted);
     let zero = vec4<f32>(0.0);
     var sum = Totals(zero, zero, zero, zero, zero);
     var err = sum;
     var fault = NO_FAULT;
-    for (var slot = lane; slot < params.capacity; slot += 64u) {
+    for (var slot = lane; slot < scan_end; slot += 64u) {
         let old = original[slot];
         let pre = released[slot];
         let post = staged[slot];
@@ -127,7 +131,7 @@ fn main(@builtin(local_invocation_index) lane: u32) {
         }
         workgroupBarrier();
     }
-    if (lane != 0u) { return; }
+    if (lane != 0u || !accepted) { return; }
     if (first_fault[0] != NO_FAULT) { reject(2u, first_fault[0]); return; }
     let step = subtotals[0];
     let injection = compensated_add(ledger.injected, ledger.injected_correction, step.release);

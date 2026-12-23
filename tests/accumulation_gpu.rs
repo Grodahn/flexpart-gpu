@@ -8,6 +8,9 @@
 //! CPU `#75` results are used diagnostically where noted; the pinned
 //! oracle/canonical expected values remain authoritative.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::{
     build_accumulated_gpu_report, build_transform_inputs,
     encode_accumulated_intervals_gpu_with_kernel, transform_accumulated_intervals_gpu,
@@ -33,7 +36,7 @@ fn observation(valid_time: i64, reset: i64, amount: f64) -> AccumulatedObservati
 const FIXTURE_SOURCE: &str = include_str!("../fixtures/accumulation/contract-v2.json");
 
 fn gpu_context_or_skip() -> Option<GpuContext> {
-    match pollster::block_on(GpuContext::new()) {
+    match gpu_context::open() {
         Ok(ctx) => Some(ctx),
         Err(GpuError::NoAdapter) => {
             assert!(
@@ -737,7 +740,7 @@ mod packing_216_gpu {
     const NEGATIVE_ZERO_BITS: u32 = 0x8000_0000;
 
     fn context() -> GpuContext {
-        pollster::block_on(GpuContext::new()).expect("#219 requires real GPU execution; no skip")
+        crate::gpu_context::open().expect("#219 requires real GPU execution; no skip")
     }
 
     fn series(

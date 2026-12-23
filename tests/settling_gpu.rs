@@ -10,6 +10,9 @@
 //! authoritative. Production composition uses `encode_settling_velocities`
 //! (caller-owned encoder, no submit/wait/readback).
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::config::SpeciesConfig;
 use flexpart_gpu::gpu::{
     build_settling_gpu_row, compute_settling_velocities_gpu, default_settling_comparison_policy,
@@ -190,7 +193,7 @@ fn candidate_revision() -> String {
 }
 
 fn try_gpu_context() -> Option<flexpart_gpu::gpu::GpuContext> {
-    match pollster::block_on(flexpart_gpu::gpu::GpuContext::new()) {
+    match gpu_context::open() {
         Ok(ctx) => Some(ctx),
         Err(flexpart_gpu::gpu::GpuError::NoAdapter) => {
             assert_ne!(

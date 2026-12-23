@@ -1,0 +1,90 @@
+{
+  "strategy": "flexpart-11.2-validation-seed-offset",
+  "version": 2,
+  "issue": 444,
+  "predecessor": {
+    "contract": "reference/oracle-stochastic-identity-11.2-v1.json",
+    "sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+    "status": "unchanged; stays valid for its admitted cases"
+  },
+  "oracle_kinds": [
+    "pristine-oracle",
+    "seedable-validation-oracle"
+  ],
+  "native_seed_control": "unavailable",
+  "seed_control": "validation-patch",
+  "canonical_identity": {
+    "representation": "canonical ASCII decimal integer in FLEXPART_VALIDATION_SEED",
+    "minimum": 1,
+    "maximum": 80
+  },
+  "default_mode": "variable absent; empty rejected",
+  "derivation_mapping": {
+    "iseed1": "-(7+S)",
+    "iseed2": "-(88+S)",
+    "rannumb_table_idummy": "-(320+S)",
+    "release_idummy": "-(7+S)",
+    "default_offset": 0
+  },
+  "execution_profile": {
+    "id": "flexpart-11.2-single-thread",
+    "version": 1,
+    "manifest": "reference/flexpart-11.2.json"
+  },
+  "validation_patch": {
+    "file": "reference/flexpart-11.2-seedable-v2.patch",
+    "sha256": "81d57c2c9af112caf928a8708d05e00e2c96e945d25f0338bb93f528177485c5",
+    "target_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "touched_files": [
+      "src/random_mod.f90",
+      "src/FLEXPART.f90",
+      "src/initialise_mod.f90"
+    ]
+  },
+  "scope": "Fresh forward releases of WIND-UNI-002 and ETEX-MINI-013, one thread, IPIN=0, MDOMAINFILL=0, CBLFLAG=0, LCONVECTION=0. The versioned admission record binds the exact ETEX inputs.",
+  "pristine_repeatability": {
+    "cases": [
+      "ETEX-MINI-013",
+      "WIND-UNI-002"
+    ],
+    "minimum_repetitions": 5
+  },
+  "prescribed_identities": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "repeatability_identity": 3,
+  "repeatability_repetitions": 5,
+  "rng_namespaces": "Original ran3/ran1 and candidate Philox are distinct; numeric identity is not a pairing key.",
+  "limitations": "Distinct initial seeds of the ran1 release stream and the ran3 stream. Neither statistical independence nor scientific parity is established. Restart, domain filling, convection, CBL and multithreading are unqualified.",
+  "qualified_case_manifest_sha256": "65bf25c4b0af287fd34014d613f39760125f4f7835a8a7df751229b52dce3cad",
+  "qualified_fixture_sha256": {
+    "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+    "COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+    "INPUT_DERIVATION.json": "ed78a13fc09fb8ea181050467147582fa972525126094313c0144ecaf2f440f1",
+    "METEO.txt": "b7c802223f6bd4f75c446689a7dcf0151bd72a67f075c102468d2201cbdce8f7",
+    "METEO_ARGS.txt": "c77a9bce8a035154968e370d209d647304755608e78b66454de476c91dfbb704",
+    "OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+    "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+    "RELEASES": "758ab0094c4fb8180365c29c8f24f39bc3a2cb074b89d4d1fd505ee750345fe6",
+    "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "applied_state_markers": {
+    "VALIDATION_RNG_INITIAL_STATE": [
+      "iseed1",
+      "iseed2",
+      "rannumb_table_idummy"
+    ],
+    "VALIDATION_RNG_RELEASE_STATE": [
+      "release_idummy"
+    ]
+  }
+}

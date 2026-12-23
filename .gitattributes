@@ -101,3 +101,12 @@ fixtures/accumulation/rrint1-timing-11.2-v1/*.gz binary
 # #292 hashes the raw field extracts and same-point samples of its registration.
 fixtures/etex/m1-registration-292-v1/**/*.f32 binary
 fixtures/etex/m1-registration-292-v1/**/*.bin binary
+
+# #444 binds the exact bytes of the second instrument version, its admissions and
+# the unchanged #362 record.
+reference/flexpart-11.2-seedable-v2.patch text eol=lf whitespace=-blank-at-eol
+reference/oracle-stochastic-identity-11.2-v2.json text eol=lf
+docs/corpus-stochastic-environment-admission-11.2-v2.json text eol=lf
+docs/corpus-stochastic-admission-etex-11.2-v1.json text eol=lf
+docs/corpus-stochastic-admission-etex-11.2-v2.json text eol=lf
+scripts/etex/seed_qualification.py text eol=lf

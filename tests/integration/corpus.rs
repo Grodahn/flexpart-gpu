@@ -75,7 +75,7 @@ fn corpus_fixture(name: &str) -> PathBuf {
 }
 
 fn gpu_context_or_skip(test: &str) -> Option<GpuContext> {
-    match pollster::block_on(GpuContext::new()) {
+    match crate::gpu_context::open() {
         Ok(context) => Some(context),
         Err(GpuError::NoAdapter) => {
             eprintln!("{CORPUS_ID}: {test}: no WGSL adapter — skipping");
@@ -267,12 +267,15 @@ fn neutral_driver(
         nx,
         ny,
     };
-    let driver = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config,
-        &releases,
-        release_grid,
-        NEUTRAL_PARTICLES,
-    ))?;
+    let driver = crate::gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(
+            config,
+            &releases,
+            release_grid,
+            NEUTRAL_PARTICLES,
+        ),
+        ForwardTimeLoopDriver::meteorology_context,
+    )?;
     let start_secs = 1_704_067_200_i64;
     let met = MetTimeBracket {
         canonical: None,

@@ -1,0 +1,1698 @@
+{
+ "issue": 348,
+ "date": "2026-12-23",
+ "base_revision": "a91023c",
+ "host": {
+  "os": "Windows 11 Pro 10.0.26300",
+  "software_adapter": "Microsoft Basic Render Driver (WARP), Dx12, d3d10warp.dll 10.0.26100.10248",
+  "hardware_adapter": "NVIDIA GeForce MX150, driver 582.42",
+  "wgpu": "24.0.5",
+  "other_load": "Other local work ran at the same time and was not controlled."
+ },
+ "fault": {
+  "code": "0xc0000005",
+  "address": "d3d10warp.dll+0x3aba7d",
+  "access": "write"
+ },
+ "shader_sha256_lf": {
+  "unchanged": "d74f0fa169450e7d9d30ecc58e39bf08a21720d5918562b01498561e5e69d412",
+  "fixed": "236f3b21e40ba262c6cc53891160fefac0708dc29ce1ce7acc5120365313c192"
+ },
+ "ends": {
+  "clean": "test passed",
+  "crash": "0xc0000005",
+  "assertion": "test panicked, expected where dispatches were left out",
+  "wgpu_wait_timeout": "a submission took more than 60 s; the test panicked and aborted while dropping the device"
+ },
+ "baseline_unpatched_wgpu": [
+  {
+   "label": "baseline",
+   "environment": [],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 9.6
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 7.4
+    }
+   ]
+  },
+  {
+   "label": "ledger-production-warp",
+   "test": "test_forward_mass_ledger_production",
+   "environment": [],
+   "clean": 0,
+   "crashed": 1,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 5.5
+    }
+   ]
+  }
+ ],
+ "dispatch_isolation": [
+  {
+   "label": "full",
+   "environment": [],
+   "clean": 0,
+   "crashed": 1,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.1
+    }
+   ]
+  },
+  {
+   "label": "upto74",
+   "environment": [
+    "DIAG_KEEP=0-74"
+   ],
+   "clean": 0,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 9.2
+    },
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 8.5
+    }
+   ]
+  },
+  {
+   "label": "upto139",
+   "environment": [
+    "DIAG_KEEP=0-139"
+   ],
+   "clean": 0,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 8.6
+    },
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 8.9
+    }
+   ]
+  },
+  {
+   "label": "upto142",
+   "environment": [
+    "DIAG_KEEP=0-142"
+   ],
+   "clean": 0,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 9.2
+    },
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 8.7
+    }
+   ]
+  },
+  {
+   "label": "upto143",
+   "environment": [
+    "DIAG_KEEP=0-143"
+   ],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.5
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.6
+    }
+   ]
+  },
+  {
+   "label": "drop142",
+   "environment": [
+    "DIAG_DROP=142"
+   ],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.8
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.7
+    }
+   ]
+  },
+  {
+   "label": "drop143",
+   "environment": [
+    "DIAG_DROP=143"
+   ],
+   "clean": 0,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 8.5
+    },
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 8.3
+    }
+   ]
+  },
+  {
+   "label": "drop144",
+   "environment": [
+    "DIAG_DROP=144"
+   ],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.8
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.6
+    }
+   ]
+  },
+  {
+   "label": "only143",
+   "environment": [
+    "DIAG_KEEP=143"
+   ],
+   "clean": 0,
+   "crashed": 1,
+   "other": 1,
+   "runs": [
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 26.0
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 5.1
+    }
+   ]
+  }
+ ],
+ "shader_variants": [
+  {
+   "label": "v-same",
+   "change": "none",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=same.wgsl"
+   ],
+   "clean": 1,
+   "crashed": 1,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 8.6
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 25.0
+    }
+   ]
+  },
+  {
+   "label": "v-unchanged6",
+   "change": "none",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=unchanged.wgsl"
+   ],
+   "clean": 0,
+   "crashed": 6,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 5.3
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 6.2
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 6.0
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 6.1
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 6.1
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 5.7
+    }
+   ]
+  },
+  {
+   "label": "v-noreduce",
+   "change": "without the reduction loop",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=noreduce.wgsl"
+   ],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 2.6
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 2.3
+    }
+   ]
+  },
+  {
+   "label": "v-noslotloop",
+   "change": "without the particle loop",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=noslotloop.wgsl"
+   ],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 7.9
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 7.3
+    }
+   ]
+  },
+  {
+   "label": "v-tail_only_status",
+   "change": "without the balance checks",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=tail_only_status.wgsl"
+   ],
+   "clean": 0,
+   "crashed": 2,
+   "other": 0,
+   "runs": [
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 2.6
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 2.5
+    }
+   ]
+  },
+  {
+   "label": "v-noproceed",
+   "change": "without the flag test and early return",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=noproceed.wgsl"
+   ],
+   "clean": 2,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 24.6
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 22.2
+    }
+   ]
+  },
+  {
+   "label": "v-fixed",
+   "change": "fixed shader",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=fixed.wgsl"
+   ],
+   "clean": 6,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 25.5
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 25.1
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 57.8
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 36.5
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 47.9
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 41.5
+    }
+   ]
+  }
+ ],
+ "compile_time": [
+  {
+   "label": "long-zero",
+   "change": "fixed shader, wgpu wait limit 900 s",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=fixed.wgsl"
+   ],
+   "clean": 1,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 39.3
+    }
+   ]
+  },
+  {
+   "label": "long-nozero",
+   "change": "same, without zeroing of workgroup memory",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=fixed.wgsl",
+    "DIAG_NOZERO=1"
+   ],
+   "clean": 2,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 7.9
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 7.7
+    }
+   ]
+  },
+  {
+   "label": "old-nozero",
+   "change": "unchanged shader without zeroing",
+   "environment": [
+    "DIAG_NOZERO=1"
+   ],
+   "clean": 1,
+   "crashed": 5,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 7.8
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 2.7
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 3.6
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 3.3
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 3.2
+    },
+    {
+     "end": "crash",
+     "exit": "0xc0000005",
+     "seconds": 3.5
+    }
+   ]
+  },
+  {
+   "label": "long-par3",
+   "change": "fixed shader, wgpu wait limit 900 s, three processes at once",
+   "environment": [
+    "DIAG_SHADER=forward mass audit=fixed.wgsl"
+   ],
+   "clean": 3,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 79.7
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 82.8
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 86.7
+    }
+   ]
+  }
+ ],
+ "minimal_shader": {
+  "dispatches_per_run": 300,
+  "warp_dx12": {
+   "early_return": {
+    "runs": 60,
+    "crashed": 54,
+    "wrong_result": 5,
+    "correct": 1
+   },
+   "gated": {
+    "runs": 60,
+    "correct": 60
+   }
+  },
+  "nvidia_dx12": {
+   "early_return": {
+    "runs": 16,
+    "correct": 16
+   },
+   "gated": {
+    "runs": 16,
+    "correct": 16
+   }
+  },
+  "nvidia_vulkan": {
+   "early_return": {
+    "runs": 10,
+    "correct": 10
+   },
+   "gated": {
+    "runs": 10,
+    "correct": 10
+   }
+  }
+ },
+ "fixed_warp": [
+  {
+   "label": "fix-alone",
+   "environment": [],
+   "clean": 2,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 46.6
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 36.8
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-0-0",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=0",
+    "FLEXPART_GPU_COMPACTION=0"
+   ],
+   "clean": 2,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 60.1
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 49.7
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-1-0",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=1",
+    "FLEXPART_GPU_COMPACTION=0"
+   ],
+   "clean": 2,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 50.9
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 73.3
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-0-1",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=0",
+    "FLEXPART_GPU_COMPACTION=1"
+   ],
+   "clean": 2,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 41.7
+    },
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 35.9
+    }
+   ]
+  },
+  {
+   "label": "ledger-warp",
+   "test": "test_forward_mass_ledger_production",
+   "environment": [],
+   "clean": 1,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 508.8
+    }
+   ]
+  },
+  {
+   "label": "fatal-warp",
+   "test": "test_deterministic_forward",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=0"
+   ],
+   "clean": 1,
+   "crashed": 0,
+   "other": 0,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 422.1
+    }
+   ]
+  }
+ ],
+ "fixed_warp_busy_host": [
+  {
+   "label": "fix-par-a",
+   "environment": [],
+   "clean": 0,
+   "crashed": 0,
+   "other": 1,
+   "runs": [
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 83.0
+    }
+   ]
+  },
+  {
+   "label": "fix-par-b",
+   "environment": [],
+   "clean": 0,
+   "crashed": 0,
+   "other": 1,
+   "runs": [
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 83.4
+    }
+   ]
+  },
+  {
+   "label": "fix-par-c",
+   "environment": [],
+   "clean": 0,
+   "crashed": 0,
+   "other": 1,
+   "runs": [
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 83.3
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-0-0",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=0",
+    "FLEXPART_GPU_COMPACTION=0"
+   ],
+   "clean": 1,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 37.1
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 74.2
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 84.6
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-0-1",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=0",
+    "FLEXPART_GPU_COMPACTION=1"
+   ],
+   "clean": 1,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 37.7
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 76.2
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 86.8
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-1-0",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=1",
+    "FLEXPART_GPU_COMPACTION=0"
+   ],
+   "clean": 1,
+   "crashed": 0,
+   "other": 2,
+   "runs": [
+    {
+     "end": "clean",
+     "exit": "0x00000000",
+     "seconds": 36.8
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 74.2
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 84.5
+    }
+   ]
+  },
+  {
+   "label": "fix-warp-0-0-two-processes",
+   "environment": [
+    "FLEXPART_GPU_VALIDATION=0",
+    "FLEXPART_GPU_COMPACTION=0"
+   ],
+   "clean": 0,
+   "crashed": 0,
+   "other": 3,
+   "runs": [
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 86.2
+    },
+    {
+     "end": "assertion",
+     "exit": "0x00000065",
+     "seconds": 88.9
+    },
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 89.9
+    }
+   ]
+  },
+  {
+   "label": "ledger-warp-two-processes",
+   "test": "test_forward_mass_ledger_production",
+   "environment": [],
+   "clean": 0,
+   "crashed": 0,
+   "other": 1,
+   "runs": [
+    {
+     "end": "wgpu_wait_timeout",
+     "exit": "0xc0000409",
+     "seconds": 86.7
+    }
+   ]
+  }
+ ],
+ "nvidia_vulkan": {
+  "deposition_test": [
+   {
+    "mode": "0-0",
+    "log_result": "ok"
+   },
+   {
+    "mode": "1-0",
+    "log_result": "ok"
+   },
+   {
+    "mode": "0-1",
+    "log_result": "ok"
+   }
+  ],
+  "ledger_records": {
+   "cases": [
+    "injection",
+    "exit",
+    "corrector_exit",
+    "combined",
+    "missing_exit",
+    "negative",
+    "double_debit",
+    "duplicate",
+    "unresolved_transfer"
+   ],
+   "identical_old_and_new": true
+  }
+ },
+ "without_zeroing": {
+  "three_processes": [
+   {
+    "label": "ct-par-0-0",
+    "environment": [
+     "FLEXPART_GPU_VALIDATION=0",
+     "FLEXPART_GPU_COMPACTION=0"
+    ],
+    "clean": 3,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 5.9
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 7.6
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 6.2
+     }
+    ]
+   },
+   {
+    "label": "ct-par-1-0",
+    "environment": [
+     "FLEXPART_GPU_VALIDATION=1",
+     "FLEXPART_GPU_COMPACTION=0"
+    ],
+    "clean": 3,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 5.8
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 7.5
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 6.1
+     }
+    ]
+   },
+   {
+    "label": "ct-par-0-1",
+    "environment": [
+     "FLEXPART_GPU_VALIDATION=0",
+     "FLEXPART_GPU_COMPACTION=1"
+    ],
+    "clean": 3,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 7.0
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 8.6
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 6.1
+     }
+    ]
+   }
+  ],
+  "three_processes_beside_full_build": {
+   "host_load_percent": [
+    49,
+    60,
+    100,
+    100,
+    100
+   ],
+   "arms": [
+    {
+     "label": "ct-busy-0-0",
+     "environment": [
+      "FLEXPART_GPU_VALIDATION=0",
+      "FLEXPART_GPU_COMPACTION=0"
+     ],
+     "clean": 3,
+     "crashed": 0,
+     "other": 0,
+     "runs": [
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.4
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 6.8
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.3
+      }
+     ]
+    },
+    {
+     "label": "ct-busy-1-0",
+     "environment": [
+      "FLEXPART_GPU_VALIDATION=1",
+      "FLEXPART_GPU_COMPACTION=0"
+     ],
+     "clean": 3,
+     "crashed": 0,
+     "other": 0,
+     "runs": [
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.4
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 7.0
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.0
+      }
+     ]
+    },
+    {
+     "label": "ct-busy-0-1",
+     "environment": [
+      "FLEXPART_GPU_VALIDATION=0",
+      "FLEXPART_GPU_COMPACTION=1"
+     ],
+     "clean": 3,
+     "crashed": 0,
+     "other": 0,
+     "runs": [
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 11.4
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 8.3
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 14.4
+      }
+     ]
+    }
+   ]
+  },
+  "other_tests": [
+   {
+    "label": "ct-ledger-warp",
+    "test": "test_forward_mass_ledger_production",
+    "environment": [],
+    "clean": 1,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 43.2
+     }
+    ]
+   },
+   {
+    "label": "ct-fatal-warp",
+    "test": "test_deterministic_forward",
+    "environment": [],
+    "clean": 1,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 41.3
+     }
+    ]
+   }
+  ],
+  "nvidia_vulkan_ledger_records_identical_to_original": true
+ },
+ "integration_check": {
+  "candidate_440": "ee9f6f4",
+  "main": "b318ae2",
+  "other_load": "Another local cargo test ran during most of this. Its load is recorded per row; wall times are not performance values.",
+  "shaders": {
+   "main": "unchanged shader",
+   "p440": "crash fix only",
+   "p443": "both fixes",
+   "poison": "both fixes; workgroup memory filled with NaN and wrong values before the shader body"
+  },
+  "ledger_records": {
+   "nvidia_vulkan_main_p440_p443_poison_identical": true,
+   "warp_p440_p443_poison_identical": true,
+   "nvidia_against_warp": "differ only in the last f32 bits of accumulated injection of the combined case"
+  },
+  "runs": [
+   {
+    "shader": "main",
+    "label": "main-warp-dep",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.9,
+    "runs": [
+     {
+      "end": "crash",
+      "seconds": 27.0,
+      "cpu_seconds": 16.8
+     }
+    ]
+   },
+   {
+    "shader": "main",
+    "label": "main-warp-dep",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.5,
+    "runs": [
+     {
+      "end": "crash",
+      "seconds": 23.2,
+      "cpu_seconds": 15.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 67.7,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 67.1,
+      "cpu_seconds": 56.7
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 50.4,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 53.2,
+      "cpu_seconds": 49.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-dep-00",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 70.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 6.8,
+      "cpu_seconds": 4.2
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 44.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 37.7,
+      "cpu_seconds": 34.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 32.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 30.3,
+      "cpu_seconds": 29.2
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-dep-10",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 81.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 3.3,
+      "cpu_seconds": 2.3
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 77.5,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 72.8,
+      "cpu_seconds": 53.3
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 72.2,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 70.4,
+      "cpu_seconds": 64.6
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-dep-01",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 65.8,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 3.6,
+      "cpu_seconds": 2.4
+     }
+    ]
+   },
+   {
+    "shader": "main",
+    "label": "main-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 86.8,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 17.3,
+      "cpu_seconds": 11.7
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.3,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 15.5,
+      "cpu_seconds": 10.7
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.4,
+    "runs": [
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 87.5,
+      "cpu_seconds": 58.8
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-determ",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 92.1,
+    "runs": [
+     {
+      "end": "assertion",
+      "seconds": 461.9,
+      "cpu_seconds": 330.4
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440-warp-par3",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 3,
+    "other_host_load_percent": 82.8,
+    "runs": [
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 84.6,
+      "cpu_seconds": 57.9
+     },
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 86.8,
+      "cpu_seconds": 65.3
+     },
+     {
+      "end": "wgpu_wait_timeout",
+      "seconds": 87.4,
+      "cpu_seconds": 57.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 87.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 12.9,
+      "cpu_seconds": 10.5
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 65.7,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 8.9,
+      "cpu_seconds": 8.7
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-dep-00",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 93.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 4.9,
+      "cpu_seconds": 4.2
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-par3-00",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 3,
+    "other_host_load_percent": 79.5,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 12.5,
+      "cpu_seconds": 10.4
+     },
+     {
+      "end": "clean",
+      "seconds": 12.5,
+      "cpu_seconds": 11.0
+     },
+     {
+      "end": "clean",
+      "seconds": 12.9,
+      "cpu_seconds": 10.8
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 92.0,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 10.2,
+      "cpu_seconds": 9.9
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 88.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 9.9,
+      "cpu_seconds": 10.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-dep-10",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "1-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 53.5,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 2.0,
+      "cpu_seconds": 1.8
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-par3-10",
+    "adapter": "WARP DX12",
+    "mode": "1-0",
+    "processes_at_once": 3,
+    "other_host_load_percent": 52.7,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 8.8,
+      "cpu_seconds": 9.0
+     },
+     {
+      "end": "clean",
+      "seconds": 9.0,
+      "cpu_seconds": 9.3
+     },
+     {
+      "end": "clean",
+      "seconds": 9.3,
+      "cpu_seconds": 9.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 53.9,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 8.8,
+      "cpu_seconds": 10.3
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-dep-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 69.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 10.2,
+      "cpu_seconds": 11.3
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-dep-01",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-1",
+    "processes_at_once": 1,
+    "other_host_load_percent": 93.4,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 3.4,
+      "cpu_seconds": 2.8
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-par3-01",
+    "adapter": "WARP DX12",
+    "mode": "0-1",
+    "processes_at_once": 3,
+    "other_host_load_percent": 81.3,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 16.1,
+      "cpu_seconds": 12.7
+     },
+     {
+      "end": "clean",
+      "seconds": 16.7,
+      "cpu_seconds": 13.7
+     },
+     {
+      "end": "clean",
+      "seconds": 17.8,
+      "cpu_seconds": 13.9
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.8,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 17.5,
+      "cpu_seconds": 11.1
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 94.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 72.7,
+      "cpu_seconds": 47.0
+     }
+    ]
+   },
+   {
+    "shader": "p443",
+    "label": "p443-warp-determ",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 92.2,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 51.4,
+      "cpu_seconds": 42.2
+     }
+    ]
+   },
+   {
+    "shader": "poison",
+    "label": "poison-nv-ledger",
+    "adapter": "NVIDIA Vulkan",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 75.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 13.8,
+      "cpu_seconds": 10.8
+     }
+    ]
+   },
+   {
+    "shader": "poison",
+    "label": "poison-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 83.1,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 40.5,
+      "cpu_seconds": 42.0
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440b-warp-ledger",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 64.6,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 355.7,
+      "cpu_seconds": 329.5
+     }
+    ]
+   },
+   {
+    "shader": "p440",
+    "label": "p440b-warp-determ",
+    "adapter": "WARP DX12",
+    "mode": "0-0",
+    "processes_at_once": 1,
+    "other_host_load_percent": 57.4,
+    "runs": [
+     {
+      "end": "clean",
+      "seconds": 318.8,
+      "cpu_seconds": 314.1
+     }
+    ]
+   }
+  ]
+ }
+}

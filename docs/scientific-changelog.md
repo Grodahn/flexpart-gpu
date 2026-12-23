@@ -3,6 +3,20 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Forward ledger audit without an early return before barriers (#348)
+
+**Impact**: none on results; avoids a crash and wrong execution on Windows WARP.
+**Files**: `src/shaders/forward_mass_ledger.wgsl`, `src/simulation/timeloop/forward/ledger.rs`
+
+A rejected ledger now passes all workgroup barriers with an empty particle scan
+and returns before it writes anything. Equations, tolerances and checks are the same.
+The audit pipeline also skips the generated zeroing of workgroup memory, which the
+shader overwrites before any read; it made WARP compile for about 30 s.
+
+**Validation**: device execution, not parity evidence. All nine ledger cases give
+identical records with the old and new shader on NVIDIA Vulkan. The deposition and
+ledger tests pass on WARP. See [the attribution](warp-crash-348.md).
+
 ## Pinned `logf` in the hypsometric height integration (#424)
 
 **Impact**: native model-level and interface heights on every platform.
@@ -122,6 +136,14 @@ RNG state on the qualified fresh point-release path. Default mode reproduces
 the pristine logical outputs. The original source and RNG algorithms remain
 unchanged outside the versioned initialization-only patch. See the
 [stochastic identity contract and execution evidence](oracle-stochastic-identity-11.2.md).
+
+## Release seed of the stochastic validation instrument (#444)
+
+Version 2 of the instrument also derives the initial `ran1` seed of `releaseparticles`
+from the requested identity (`initialise_mod.f90:110`). Without an identity the seed stays
+-7. The random generators, distributions, number and order of the draws and the release
+physics are unchanged, and version 1 stays available. See
+[version 2](oracle-stochastic-identity-11.2.md#version-2-release-seed-444).
 
 ## ECMWF binary32 full-level pressure (#314)
 

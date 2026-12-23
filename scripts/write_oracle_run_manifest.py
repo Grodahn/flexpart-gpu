@@ -491,11 +491,18 @@ def require_seedable_case(project, case, selection):
 
 
 ENVIRONMENT_ADMISSION = "docs/corpus-stochastic-environment-admission-11.2-v1.json"
+# Each instrument version has its own admission and the issue that qualified it.
+ENVIRONMENT_ADMISSIONS = {
+    1: (ENVIRONMENT_ADMISSION, 360),
+    2: ("docs/corpus-stochastic-environment-admission-11.2-v2.json", 444),
+}
 
 
-def require_instrument_environment(project, selection, metadata=None, build=None, instrument=None):
+def require_instrument_environment(project, selection, metadata=None, build=None, instrument=None, version=1):
     """Bind the selected instrument to its pristine parent and explicit environment admission."""
-    _, patch = seedable.contract(project, selection)
+    _, patch = seedable.contract(project, selection, version)
+    contract_path = project / seedable.INSTRUMENTS[version].contract
+    admission_path, issue = ENVIRONMENT_ADMISSIONS[version]
     if build is not None:
         require_environment_build(selection, build)
         require_committed_products(selection, build)
@@ -504,17 +511,17 @@ def require_instrument_environment(project, selection, metadata=None, build=None
         if (identity["pristine_build_sha256"] != digest(metadata)
                 or identity["pristine_executable_sha256"] != build["oracle_executable_sha256"]
                 or identity["docker_image_id"] != build["identity"]["docker_image_id"]
-                or identity["contract_sha256"] != digest(project / seedable.CONTRACT)
+                or identity["contract_sha256"] != digest(contract_path)
                 or identity["patch_sha256"] != digest(patch)):
             raise ValueError("seedable instrument belongs to another parent build or contract")
-    admission = json.loads((project / ENVIRONMENT_ADMISSION).read_bytes())
+    admission = json.loads((project / admission_path).read_bytes())
     expected = {
         "schema": "flexpart-gpu.oracle-seedable-environment-admission.v1",
         "environment": selection.environment,
         "environment_manifest_sha256": selection.manifest_sha256,
-        "contract_sha256": digest(project / seedable.CONTRACT),
+        "contract_sha256": digest(contract_path),
         "patch_sha256": digest(patch),
-        "qualification_issue": 360,
+        "qualification_issue": issue,
     }
     if build is not None:
         expected["pristine_executable_sha256"] = build["oracle_executable_sha256"]

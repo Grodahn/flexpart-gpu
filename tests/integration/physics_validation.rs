@@ -159,12 +159,15 @@ fn physics_validation_advection_turbulence_pbl() {
         ..ForwardTimeLoopConfig::default()
     };
 
-    let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config,
-        &releases,
-        release_grid,
-        PARTICLE_COUNT as usize,
-    )) {
+    let mut driver = match crate::gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(
+            config,
+            &releases,
+            release_grid,
+            PARTICLE_COUNT as usize,
+        ),
+        ForwardTimeLoopDriver::meteorology_context,
+    ) {
         Ok(d) => d,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => {
             eprintln!("No GPU adapter — skipping physics validation test");

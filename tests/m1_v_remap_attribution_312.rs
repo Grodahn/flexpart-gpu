@@ -3,6 +3,9 @@
 //! Research only. The unchanged production shader runs on the frozen original and
 //! candidate operands, and one dispatch per operation exposes its binary32 graph.
 //! No result of this harness enters the production path.
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::{
     gpu::{
         download_buffer_typed, shared_height::SHARED_HEIGHT_SHADER, vertical::sha256_hex,
@@ -357,7 +360,7 @@ fn test_m1_v_remap_attribution_matrix() {
     let heights = [heights, &narrowed].concat();
 
     let device = pollster::block_on(async {
-        let ctx = GpuContext::new().await.unwrap();
+        let ctx = gpu_context::open().unwrap();
         ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
         let first = device_matrix(&ctx, &targets, &heights, native, ps).await;
         let second = device_matrix(&ctx, &targets, &heights, native, ps).await;

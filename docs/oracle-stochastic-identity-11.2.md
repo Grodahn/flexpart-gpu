@@ -61,6 +61,7 @@ index seed both reset the same thread-0 table at their first use. The
 ran1 seed is unchanged and the point release has no stochastic displacement.
 A release with a vertical or horizontal extent does not meet this condition;
 [#362 rejects the instrument for the ETEX release](corpus-stochastic-11.2.md#etex-release-rejected-362).
+[Version 2](#version-2-release-seed-444) controls that draw.
 
 The patch was reconstructed from the pinned 11.2 source and reviewed line
 by line. Only the parser, two existing seed assignments, the idummy
@@ -82,6 +83,34 @@ Linked library hashes match. The instrument executable differs from the
 pristine executable and the pristine checkout stays clean. Each required
 run observes and verifies the applied state, and hashes its own raw/decoded
 output, runtime, logs and build identity.
+
+## Version 2: release seed (#444)
+
+Version 2 has its own [contract](../reference/oracle-stochastic-identity-11.2-v2.json) and
+[patch](../reference/flexpart-11.2-seedable-v2.patch). The patch is the unchanged version 1
+patch plus one change in `initialise_mod.f90`: the first call of `releaseparticles`
+subtracts S from its saved local seed -7 and prints the applied value. The seed is set
+before the first draw. No draw is added, removed or moved, and the distributions, the
+release and all other `ran1` users (domain filling, restart) stay as they are.
+
+| State | Generator | Version 1 | Version 2 |
+| --- | --- | --- | --- |
+| `iseed1` | `ran3` | -(7+S) | -(7+S) |
+| `iseed2` | `ran3` | -(88+S) | -(88+S) |
+| `rannumb` table | `ran3` | -(320+S) | -(320+S) |
+| `releaseparticles` | `ran1` | -7 | -(7+S) |
+
+`ran1` and `ran3` are different generators with separate tables, so the equal numbers in
+the first and the last row do not couple them. The mapping is injective for S = 0-80. In
+addition, the 81 `ran1` streams share no generator state within 40,000 draws, which is the
+number that ETEX-MINI-013 uses (`release_state_proof`). This is a statement about distinct
+streams, not about statistical independence.
+
+A run must print `VALIDATION_RNG_RELEASE_STATE` exactly once with the expected seed.
+Output of version 1 therefore cannot pass as version 2. Version 1 stays the default of all
+functions; its contract, patch, receipts and admissions are unchanged and stay valid for
+the point releases. Version 2 is admitted for
+[ETEX-MINI-013](corpus-stochastic-11.2.md#etex-release-admitted-with-version-2-444).
 
 ## Experiment results
 

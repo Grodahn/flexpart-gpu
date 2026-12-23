@@ -2,6 +2,9 @@
 //! #90 -> #207 once -> per-step #171 particle lanes -> #87 -> lane-parallel #119.
 //! One encoder and one submission; readback happens only after completion.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::path::PathBuf;
 
 #[path = "support/grib202.rs"]
@@ -265,7 +268,7 @@ fn test_precipitation_resident_genuine_pair_shared_matches_batch_and_original() 
     assert_eq!(steps.len(), 49);
     assert!(steps.iter().all(|s| s.rows.len() == POSITION_LANES.len()));
     let snapshots = grib202::snapshots(&grib202::observations());
-    let ctx = pollster::block_on(GpuContext::new()).expect("required #227 GPU, no skip");
+    let ctx = gpu_context::open().expect("required #227 GPU, no skip");
     let adapter = GpuAdapterEvidence::from_context(&ctx);
     let class = serde_json::to_value(adapter.adapter_class).expect("class");
     let path = report_path(class.as_str().expect("class"));
@@ -601,8 +604,8 @@ fn execute_step(
 #[allow(clippy::too_many_lines)]
 fn test_precipitation_resident_fail_closed_matrix() {
     let snapshots = grib202::snapshots(&grib202::observations());
-    let ctx = pollster::block_on(GpuContext::new()).expect("required GPU");
-    let other = pollster::block_on(GpuContext::new()).expect("independent context");
+    let ctx = gpu_context::open().expect("required GPU");
+    let other = gpu_context::open().expect("independent context");
     let lsp = upload(&ctx, FieldId::LargeScalePrecipitation, &snapshots);
     let cp = upload(&ctx, FieldId::ConvectivePrecipitation, &snapshots);
     for preparation in [

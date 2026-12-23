@@ -1,4 +1,7 @@
 //! #184 preparation-only device proof against every #118 U/V shared row.
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{shared_height::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::reconstruct_vertical_geometry, *};
@@ -82,7 +85,7 @@ fn consume(
 
 #[test]
 fn test_shared_height_every_pinned_uv_row_and_reuse() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("required device execution cannot skip");
+    let ctx = gpu_context::open().expect("required device execution cannot skip");
     let preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
     let snapshots = [snapshot(1), snapshot(2)];
     let geometry: Vec<_> = snapshots
@@ -323,8 +326,8 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
 
 #[test]
 fn test_shared_height_negative_inputs_and_ownership() {
-    let ctx = pollster::block_on(GpuContext::new()).unwrap();
-    let other = pollster::block_on(GpuContext::new()).unwrap();
+    let ctx = gpu_context::open().unwrap();
+    let other = gpu_context::open().unwrap();
     let preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
     let s = snapshot(1);
     let geometry = reconstruct_vertical_geometry(&s).unwrap();
@@ -614,7 +617,7 @@ fn test_shared_height_negative_inputs_and_ownership() {
 
 #[test]
 fn test_shared_height_interior_above_native_top_copies_top() {
-    let ctx = pollster::block_on(GpuContext::new()).unwrap();
+    let ctx = gpu_context::open().unwrap();
     let preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
     let initial = snapshot(1);
     let initial_geometry = reconstruct_vertical_geometry(&initial).unwrap();

@@ -18,8 +18,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
+use super::spec::is_identity;
 use super::{validate_release_bindings, ReleaseProfile, ReleaseQuantity, ReleaseSpec, ReleaseTime};
 use crate::config::{ConfigError, SpeciesConfig};
 use crate::particles::MAX_SPECIES;
@@ -315,6 +317,145 @@ impl TryFrom<ReleaseAllocationDocument> for ReleaseAllocation {
     }
 }
 
+/// Authoritative #53 artifact and input hashes selected by the consuming workflow.
+///
+/// The caller must obtain these values from the verified run manifest for its
+/// intended execution. They must never be derived from an untrusted allocation
+/// document. The input artifacts are the compact JSON encodings of the ordered
+/// `ReleaseSpec` and `SpeciesConfig` slices, respectively.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ReleaseAllocationReceipt {
+    /// #53 run identity, a lowercase SHA-256 digest.
+    pub run_id: String,
+    /// #53 normalized, case-scoped key of the allocation output artifact.
+    pub artifact_key: String,
+    /// SHA-256 of the exact allocation artifact bytes.
+    pub allocation_sha256: String,
+    /// SHA-256 of `serde_json::to_vec(releases)` in canonical release order.
+    pub release_specs_sha256: String,
+    /// SHA-256 of `serde_json::to_vec(species)` in configured slot order.
+    pub species_table_sha256: String,
+}
+
+/// Errors that prevent publication of an allocation with authoritative attribution.
+#[derive(Debug, Error)]
+pub enum AllocationVerificationError {
+    /// The caller did not provide a valid run and case-scoped artifact identity.
+    #[error("invalid expected allocation run or artifact identity")]
+    InvalidContext,
+    /// The receipt belongs to a different run.
+    #[error("release allocation run identity mismatch")]
+    RunMismatch,
+    /// The receipt identifies another artifact within the run.
+    #[error("release allocation artifact identity mismatch")]
+    ArtifactMismatch,
+    /// The allocation bytes differ from the recorded output artifact.
+    #[error("release allocation artifact SHA-256 mismatch")]
+    ArtifactHashMismatch,
+    /// The ordered canonical releases differ from the recorded input.
+    #[error("ordered ReleaseSpec input SHA-256 mismatch")]
+    ReleaseSpecsMismatch,
+    /// The complete configured species table differs from the recorded input.
+    #[error("species table input SHA-256 mismatch")]
+    SpeciesTableMismatch,
+    /// The allocation cannot be constructed from the authoritative inputs.
+    #[error(transparent)]
+    Allocation(#[from] AllocationError),
+    /// The authoritative input serialization failed.
+    #[error("cannot encode authoritative allocation inputs: {0}")]
+    InputEncoding(serde_json::Error),
+    /// The document is malformed or fails internal allocation validation.
+    #[error("invalid release allocation document: {0}")]
+    Document(serde_json::Error),
+    /// The internally valid document allocates a different logical population.
+    #[error("release allocation does not match the authoritative inputs and policy")]
+    AllocationMismatch,
+}
+
+/// An allocation verified against the intended run, exact artifact bytes and
+/// complete authoritative source inputs before downstream particle injection.
+#[derive(Debug, Clone)]
+pub struct VerifiedReleaseAllocation {
+    allocation: ReleaseAllocation,
+    receipt: ReleaseAllocationReceipt,
+}
+
+impl VerifiedReleaseAllocation {
+    /// Verify a serialized allocation before publishing it to a consumer.
+    ///
+    /// `receipt` comes from the independently verified #53 artifact maps.
+    /// `expected_run_id` and `expected_artifact_key` select the intended run
+    /// and allocation in the calling workflow. The same bytes checked against
+    /// the receipt are deserialized and compared with a fresh allocation.
+    ///
+    /// # Errors
+    /// Rejects invalid context, stale identities, mismatched input or output
+    /// hashes, malformed evidence and differences from the expected allocation.
+    pub fn verify(
+        bytes: &[u8],
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        policy: AllocationPolicy,
+        expected_run_id: &str,
+        expected_artifact_key: &str,
+        receipt: &ReleaseAllocationReceipt,
+    ) -> Result<Self, AllocationVerificationError> {
+        use AllocationVerificationError as Error;
+
+        if expected_run_id.len() != 64
+            || !expected_run_id
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+            || !expected_artifact_key.contains('/')
+            || expected_artifact_key.contains(['\\', ':'])
+            || expected_artifact_key
+                .split('/')
+                .any(|part| !is_identity(part) || matches!(part, "." | ".."))
+        {
+            return Err(Error::InvalidContext);
+        }
+        if receipt.run_id != expected_run_id {
+            return Err(Error::RunMismatch);
+        }
+        if receipt.artifact_key != expected_artifact_key {
+            return Err(Error::ArtifactMismatch);
+        }
+        if receipt.allocation_sha256 != format!("{:x}", Sha256::digest(bytes)) {
+            return Err(Error::ArtifactHashMismatch);
+        }
+        let expected = ReleaseAllocation::new(releases, species, policy)?;
+        let release_bytes = serde_json::to_vec(releases).map_err(Error::InputEncoding)?;
+        if receipt.release_specs_sha256 != format!("{:x}", Sha256::digest(&release_bytes)) {
+            return Err(Error::ReleaseSpecsMismatch);
+        }
+        let species_bytes = serde_json::to_vec(species).map_err(Error::InputEncoding)?;
+        if receipt.species_table_sha256 != format!("{:x}", Sha256::digest(&species_bytes)) {
+            return Err(Error::SpeciesTableMismatch);
+        }
+        let allocation: ReleaseAllocation =
+            serde_json::from_slice(bytes).map_err(Error::Document)?;
+        if allocation != expected {
+            return Err(Error::AllocationMismatch);
+        }
+        Ok(Self {
+            allocation,
+            receipt: receipt.clone(),
+        })
+    }
+
+    /// Validated allocation for the complete logical population.
+    #[must_use]
+    pub fn allocation(&self) -> &ReleaseAllocation {
+        &self.allocation
+    }
+
+    /// Exact authoritative identities that were checked before publication.
+    #[must_use]
+    pub fn receipt(&self) -> &ReleaseAllocationReceipt {
+        &self.receipt
+    }
+}
+
 /// Initial state of one logical particle as defined by the allocation.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LogicalParticleInit {
@@ -509,8 +650,9 @@ fn build(
 fn check_identities(inputs: &[ReleaseInput<'_>]) -> Result<(), AllocationError> {
     let mut release_ids = BTreeSet::new();
     let mut lane_species = BTreeMap::new();
+    let mut species_slots = BTreeMap::new();
     for input in inputs {
-        if input.id.is_empty() || !release_ids.insert(input.id) {
+        if !is_identity(input.id) || !release_ids.insert(input.id) {
             return Err(AllocationError::Identity(format!(
                 "empty or duplicate release ID `{}`",
                 input.id
@@ -523,7 +665,16 @@ fn check_identities(inputs: &[ReleaseInput<'_>]) -> Result<(), AllocationError> 
                 .entry(lane.mass_slot)
                 .or_insert(lane.species_id)
                 == lane.species_id;
-            if usize::from(lane.mass_slot) >= MAX_SPECIES || !ordered || !consistent {
+            let unique_slot = *species_slots
+                .entry(lane.species_id.to_ascii_lowercase())
+                .or_insert(lane.mass_slot)
+                == lane.mass_slot;
+            if !is_identity(lane.species_id)
+                || usize::from(lane.mass_slot) >= MAX_SPECIES
+                || !ordered
+                || !consistent
+                || !unique_slot
+            {
                 return Err(AllocationError::Identity(format!(
                     "release `{}`: species `{}` in lane {} is unordered, duplicate or inconsistent",
                     input.id, lane.species_id, lane.mass_slot

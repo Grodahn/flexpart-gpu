@@ -1,8 +1,9 @@
 # Paired execution of the registered M1 cases (#446)
 
-**Status: BLOCKED. The runner is ready, and no registered case has been executed.** The bound sources
-changed on `main` with #460. The renewed registration of #445 needs an acceptance by the maintainer
-before the first step. This page describes the runner. It contains no scientific result.
+**Status: BLOCKED. The runner is ready, and no registered case has been executed.** Five bound sources
+changed on `main` with #460. The maintainer accepted the renewed registration `1e5ed607…`
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477)), but #463 is not on `main` yet.
+A run needs a checkout that contains both. This page describes the runner. It contains no scientific result.
 
 The [registration](m1-trajectory-registration-292.md) owns the cases, tubes, budgets, ceilings, fates and
 projection bounds. The runner adds no limit and changes none.
@@ -89,6 +90,12 @@ interrupted and later cases are `BLOCKED`, and so is the verdict.
 | `test_m1_registered_*` in Rust, including the 8x4 exit control | synthetic, on a hardware adapter | pass |
 | `M1-ERA5-DET-320` through the shared GPU loop | regression on a hardware adapter | device words equal the #424 observation |
 | `M1-ERA5-DET-320` through the case stages of the original (`stage --qualification`, `qualify`) | regression of the original | trace equals the published #320 trace |
+| `stage`, `observe` for the cases A to E, commit `473a9e1` | observed identity on MX150/Vulkan and in the original container; no time step | no difference from the registered identity |
+| `admit`, `execute` and `compare` on the same directory | lock | rejected: changed bound sources, then no permit |
+
+The last two rows are in `Target/issue-446/lock-check-2`, the regression of the original in
+`Target/issue-446/qualification-3`, both below `FLEXPART_DATA_ROOT`. The renewed registration has the same cases and the
+same execution identity.
 
 These checks do not score a registered case. The exit row of the original has only synthetic controls until
 case D runs.

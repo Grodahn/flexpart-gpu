@@ -8,7 +8,7 @@
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
-  "FAIL": 5,
+  "FAIL": 3,
   "BLOCKED": 79
  },
  "owners": {
@@ -33,7 +33,7 @@
   "303": "Implement the GPU point-value reconstruction.",
   "345": "Define mass accounting when a deposited slot is reused.",
   "347": "Attribute the serial library test crash.",
-  "348": "Attribute the WARP crash of the deposition test.",
+  "348": "Shorten the WARP compile of the ledger audit shader, or accept the idle-host requirement.",
   "362": "Qualify or reject the seed instrument for the ETEX release.",
   "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
   "364": "Decide the admission of RESTART-010.",
@@ -60,33 +60,12 @@
    "owner": 348,
    "verdict": "FAIL",
    "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "Unchanged main 41bad55 reproduces this isolated crash. The process ends before any comparison.",
+   "basis": "The WARP crash is attributed to an early return before a workgroup barrier in forward_mass_ledger.wgsl and fixed; all three driver modes pass on an idle host. On a busy host WARP compiles that shader too slowly for the fixed 60 s wait in wgpu, and the test ends with MassLedgerUnavailable before any comparison. See docs/warp-crash-348.md.",
    "checks": [
     {
      "family": "PHYS-DEPO-INV-114",
      "consumer": "tests/deposition_meteorology_inventory.rs",
-     "check": "coefficient-software-0-0"
-    }
-   ],
-   "related_issues": [
-    347
-   ]
-  },
-  {
-   "owner": 348,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "Unchanged main 41bad55 reproduces the crash of the same test in mode 0-0; this mode was not repeated on main. The process ends before any comparison.",
-   "checks": [
-    {
-     "family": "PHYS-DEPO-INV-114",
-     "consumer": "tests/deposition_meteorology_inventory.rs",
-     "check": "coefficient-software-1-0"
-    },
-    {
-     "family": "PHYS-DEPO-INV-114",
-     "consumer": "tests/deposition_meteorology_inventory.rs",
-     "check": "coefficient-software-0-1"
+     "check": "coefficient-software-busy-host"
     }
    ],
    "related_issues": [

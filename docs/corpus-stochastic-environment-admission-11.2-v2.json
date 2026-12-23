@@ -1,0 +1,11 @@
+{
+  "schema": "flexpart-gpu.oracle-seedable-environment-admission.v1",
+  "environment": "resolute-eccodes-2.34.1",
+  "environment_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+  "contract_sha256": "7255b64698e67653d4070f8a0474d593e2a9c8ab38d37d2e6558b25bd0d2513e",
+  "patch_sha256": "81d57c2c9af112caf928a8708d05e00e2c96e945d25f0338bb93f528177485c5",
+  "pristine_build_sha256": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809",
+  "pristine_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+  "instrument_executable_sha256": "de5949318b14525e9b6bc004ea41a67a4f61402f567071717e0ea80910c18555",
+  "qualification_issue": 444
+}

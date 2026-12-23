@@ -90,13 +90,72 @@ binds the archive with the #53 receipts, logs, resolved options, native output a
 summaries. The particle files are not in the archive. The receipts hold their hashes, and
 their exact values are bound by the NetCDF inventory.
 
-ETEX-MINI-013 stays BLOCKED. #444 owns a successor of the instrument that also controls
-the release draws, and #363 depends on it. This result does not affect the point releases
+This decision stays valid for the #323 instrument. Version 2 of the instrument (next
+section) also controls the release draws. This result does not affect the point releases
 above and makes no statement about statistical independence.
 
 ```bash
 python scripts/etex/seed_qualification.py verify
-python scripts/etex/seed_qualification.py require-admitted   # fails while REJECTED
+python scripts/etex/seed_qualification.py require-admitted   # fails: REJECTED
+```
+
+## ETEX release: admitted with version 2 (#444)
+
+Version 2 of the instrument is **ADMITTED** for ETEX-MINI-013. It also offsets the `ran1`
+seed of the release positions
+([contract and patch](oracle-stochastic-identity-11.2.md#version-2-release-seed-444)).
+The [admission record](corpus-stochastic-admission-etex-11.2-v2.json) binds the exact
+options, weather, instrument, identities and every random draw of the pinned source. The
+seed was the only uncontrolled draw that changed the result.
+
+The campaign has 54 successful original runs, each in a fresh directory, and 10 rejected
+ones ([report](../fixtures/corpus/proofs/etex-seed-qualification-v2/report.json)). ETEX uses the corrected #392 configuration (340 kg, 10,000 particles) and the
+checked-in ERA5 weather.
+
+| Criterion | ETEX-MINI-013 | WIND-UNI-002 |
+| --- | --- | --- |
+| Pristine repeats are identical (5 runs) | passed | passed |
+| Instrument without an identity equals pristine | passed | passed |
+| Identity 3 repeats (5 runs) | passed | passed |
+| Default and identities 1-10 give distinct output | passed | passed |
+| Identity 3 of version 1 and version 2 are identical | not applicable | passed |
+| Invalid spellings stop before the first draw (10 runs) | passed | not run |
+
+The last comparison shows that the patch leaves the other draws alone: a point release has
+no random position, so both versions must give the same realization.
+
+A second ETEX series sets `LTURBULENCE=0`, so that the release position is the only random
+input. The default equals pristine, and the identities 1-10 now differ. In each run the
+final heights keep the order of the `ran1` draws of the seed -(7+S) within every release
+step, and of none of the other ten seeds. The old instrument still gives the pristine
+result there, so this control would reject it again.
+
+What the admission says, and what it does not say:
+
+- **Repeatability:** equal identities give equal native values. Only the NetCDF `history`
+  attribute is excluded, as in #323.
+- **Distinct realizations:** the executed identities 1-10 and the default differ. The seed
+  mapping covers 1-80; the identities 11-80 were not executed.
+- **Statistical independence:** not demonstrated. The same holds for an adequate ensemble
+  size.
+
+ETEX-MINI-013 stays BLOCKED until #363 generates its original reference. That run must
+use version 2 and pass this gate first:
+
+```bash
+python scripts/etex/seed_qualification.py verify --instrument-version 2
+python scripts/etex/seed_qualification.py require-admitted --instrument-version 2 --identity 1
+```
+
+Without `--instrument-version 2` the gate checks the rejected version 1 and fails.
+
+The campaign needs Docker and the active original build:
+
+```bash
+python scripts/oracle_ci_images.py fortran --status-output target/etex/build.json
+python scripts/etex/seed_qualification.py run --instrument-version 2 --jobs 8 \
+    --build-status target/etex/build.json --work target/etex/seed-qualification \
+    --output target/etex/seed-qualification-proof
 ```
 
 ## Original execution and #326 handoff

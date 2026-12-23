@@ -86,10 +86,10 @@ jobs:
               scripts/run-etex.sh mini
               ;;
             etex-seed-qualification)
-              # Original only (#362): no candidate and no ETEX reference.
+              # Original only (#444): no candidate and no ETEX reference.
               python3 scripts/oracle_ci_images.py fortran \
                 --status-output target/etex/seed-qualification-build.json --expect REUSED
-              python3 scripts/etex/seed_qualification.py run \
+              python3 scripts/etex/seed_qualification.py run --instrument-version 2 --jobs 4 \
                 --build-status target/etex/seed-qualification-build.json \
                 --work target/etex/seed-qualification \
                 --output target/etex/seed-qualification-proof

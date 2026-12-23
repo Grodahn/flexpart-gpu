@@ -41,15 +41,14 @@
       "cases": [
         "ETEX-MINI-013"
       ],
-      "blocker": "Unsupported original profile: the historical ETEX release is a timed window (1994-10-23 16:00 to 1994-10-24 03:40 UTC) with 5-15 m vertical extent at LSYNCTIME=900, which draws ran1 release positions interleaved with turbulence ran3 draws (11.2 initialise_mod.f90:150-270). #362 rejects the #323 instrument for this release (docs/corpus-stochastic-admission-etex-11.2-v1.json): the vertical draw at line 270 uses a fixed seed, so all identities share one release height sample. scripts/run-etex.sh runs the active 11.2 original, but no output of it is admitted. The #52 input-equivalence blocker remains.",
+      "blocker": "Unsupported original profile: the historical ETEX release is a timed window (1994-10-23 16:00 to 1994-10-24 03:40 UTC) with 5-15 m vertical extent at LSYNCTIME=900, which draws ran1 release positions interleaved with turbulence ran3 draws (11.2 initialise_mod.f90:150-270). #362 rejects the #323 instrument for this release (docs/corpus-stochastic-admission-etex-11.2-v1.json): the vertical draw at line 270 uses a fixed seed, so all identities share one release height sample. #444 admits instrument version 2, which offsets that seed too (docs/corpus-stochastic-admission-etex-11.2-v2.json). scripts/run-etex.sh runs the active 11.2 original, but no output of it is admitted. The #52 input-equivalence blocker remains.",
       "physical_input_sha256": {
         "fixtures/corpus/cases/ETEX-MINI-013.json": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
       },
       "owner_issues": [
-        363,
-        444
+        363
       ],
-      "unsupported_path": "Seed instrument that also controls the release draws (#444) and version-aware original-only ETEX execution (#363)."
+      "unsupported_path": "Version-aware original-only ETEX execution (#363)."
     },
     {
       "id": "ETEX-OBS",
@@ -230,8 +229,7 @@
     ],
     "blocked": {
       "CORPUS-ETEX-MINI-013": [
-        363,
-        444
+        363
       ],
       "CORPUS-RESTART-010": [
         19

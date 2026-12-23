@@ -283,7 +283,7 @@ fail-closed until separately demonstrated against an independent oracle.
 - ETEX-1 runs (`scripts/run-etex.sh all`, or `mini` with the checked-in inputs):
   both models get inputs from the same ERA5 arrays, and complete three-hour windows
   are compared with DATEM observations. No 11.2 original of the case is admitted
-  (#363, #444) and the candidate inputs need #32, so the pair is incomplete
+  (#363) and the candidate inputs need #32, so the pair is incomplete
   and its metrics are diagnostic. See
   [the mini fixture](../fixtures/etex/mini/README.md).
 

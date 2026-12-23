@@ -45,6 +45,49 @@ class StochasticReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             seedable.verify_applied(log, "4")
 
+    def test_first_version_is_unchanged(self):
+        # The qualified #323 bytes: the second version is additive.
+        self.assertEqual(sha256(ROOT / seedable.CONTRACT),
+                         "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4")
+        self.assertEqual(sha256(ROOT / "reference/flexpart-11.2-seedable.patch"),
+                         "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73")
+        first = (ROOT / "reference/flexpart-11.2-seedable.patch").read_bytes()
+        second = (ROOT / "reference/flexpart-11.2-seedable-v2.patch").read_bytes()
+        self.assertTrue(second.startswith(first))
+        self.assertEqual(second[len(first):].count(b"diff --git"), 1)
+
+    def test_release_seed_is_injective_over_the_finite_domain(self):
+        contract, _ = seedable.contract(ROOT, release_pin(root=ROOT), 2)
+        self.assertEqual(contract["derivation_mapping"]["release_idummy"], "-(7+S)")
+        states = [seedable.requested_state(value, 2) for value in [None, *range(1, 81)]]
+        self.assertEqual([state["release_idummy"] for state in states], [-7 - offset for offset in range(81)])
+        for value, state in zip([None, *range(1, 81)], states):
+            del state["release_idummy"]
+            self.assertEqual(state, seedable.requested_state(value))
+        # ETEX draws x, y, class and z for each of its 10,000 particles.
+        self.assertEqual(seedable.release_state_proof(40000), 81 * 40040)
+        with self.assertRaises(ValueError):
+            seedable.requested_state("81", 2)
+
+    def test_release_seed_must_be_reported_by_the_second_version_only(self):
+        initial, applied = "VALIDATION_RNG_INITIAL_STATE -10 -91 -323\n", "VALIDATION_RNG_RELEASE_STATE -10\n"
+        self.assertEqual(seedable.verify_applied(initial + applied, "3", 2)["release_idummy"], -10)
+        for log in (initial, initial + applied * 2, initial + applied.replace("-10", "-7")):
+            with self.subTest(log), self.assertRaisesRegex(ValueError, "release seed"):
+                seedable.verify_applied(log, "3", 2)
+        with self.assertRaisesRegex(ValueError, "release seed"):
+            seedable.verify_applied(initial + applied, "3")
+
+    def test_each_version_may_change_only_its_own_build_products(self):
+        original = dict.fromkeys(("random_mod.o", "FLEXPART.o", "initialise_mod.o", "advance_mod.o"), "a")
+        first = {**original, "random_mod.o": "b", "FLEXPART.o": "b"}
+        second = {**first, "initialise_mod.o": "b"}
+        self.assertEqual(seedable.changed_products(first, original, 1), {"random_mod.o", "FLEXPART.o"})
+        self.assertEqual(len(seedable.changed_products(second, original, 2)), 3)
+        for artifacts, version in ((second, 1), (first, 2), ({**second, "advance_mod.o": "b"}, 2)):
+            with self.subTest(version=version), self.assertRaises(ValueError):
+                seedable.changed_products(artifacts, original, version)
+
     def test_source_diff_rejects_unexpected_file(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)

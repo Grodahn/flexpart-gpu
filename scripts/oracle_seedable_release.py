@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""FLEXPART 11.2 seedable instrument, derived from a verified pristine build."""
+"""FLEXPART 11.2 seedable instruments, derived from a verified pristine build.
+
+Version 1 (#323) offsets the ran3 seeds. Version 2 (#444) also offsets the ran1 seed of
+the release positions. Version 1 stays the default and keeps its contract and patch.
+"""
+from dataclasses import dataclass
 import hashlib
 import json
 from pathlib import Path
@@ -14,15 +19,39 @@ CONTRACT = "reference/oracle-stochastic-identity-11.2-v1.json"
 KIND = "seedable-validation-oracle"
 SEED_ENV = "FLEXPART_VALIDATION_SEED"
 INITIAL_STATE_MARKER = "VALIDATION_RNG_INITIAL_STATE"
+RELEASE_STATE_MARKER = "VALIDATION_RNG_RELEASE_STATE"
 PATCH_FILES = {"src/random_mod.f90", "src/FLEXPART.f90"}
 MAX_IDENTITY = 80
+# releaseparticles starts its saved local ran1 seed at -7 (initialise_mod.f90:110).
+RELEASE_SEED = 7
 
 
-def contract(project, selection):
-    path = project / CONTRACT
-    data = json.loads(path.read_bytes())
+@dataclass(frozen=True)
+class Instrument:
+    """The files that define one instrument version and the build products it may change."""
+
+    contract: str
+    cache: str
+    patch_files: frozenset
+    recompiled: frozenset
+    interfaces: frozenset
+
+
+INSTRUMENTS = {
+    1: Instrument(CONTRACT, "flexpart-11.2-seedable", frozenset(PATCH_FILES),
+                  frozenset({"random_mod.o", "FLEXPART.o"}), frozenset({"random_mod.mod"})),
+    2: Instrument("reference/oracle-stochastic-identity-11.2-v2.json", "flexpart-11.2-seedable-v2",
+                  frozenset(PATCH_FILES | {"src/initialise_mod.f90"}),
+                  frozenset({"random_mod.o", "initialise_mod.o", "FLEXPART.o"}),
+                  frozenset({"random_mod.mod", "initialise_mod.mod"})),
+}
+
+
+def contract(project, selection, version=1):
+    instrument = INSTRUMENTS[version]
+    data = json.loads((project / instrument.contract).read_bytes())
     patch = project / data["validation_patch"]["file"]
-    if (selection.version != "11.2" or data["version"] != 1
+    if (selection.version != "11.2" or data["version"] != version
             or data["strategy"] != "flexpart-11.2-validation-seed-offset"
             or data["validation_patch"]["target_commit"] != selection.pinned_commit
             or release.sha256(patch) != data["validation_patch"]["sha256"]
@@ -30,8 +59,13 @@ def contract(project, selection):
                 "manifest": "reference/flexpart-11.2.json"}
             or data["canonical_identity"]["minimum"] != 1
             or data["canonical_identity"]["maximum"] != MAX_IDENTITY
-            or set(data["validation_patch"]["touched_files"]) != PATCH_FILES):
+            or set(data["validation_patch"]["touched_files"]) != instrument.patch_files):
         raise ValueError("unqualified stochastic contract or patch")
+    if version > 1:
+        predecessor = data["predecessor"]
+        if (predecessor["contract"] != INSTRUMENTS[version - 1].contract
+                or predecessor["sha256"] != release.sha256(project / predecessor["contract"])):
+            raise ValueError("the predecessor of the stochastic contract changed")
     case = project / "fixtures/corpus/cases/WIND-UNI-002.json"
     fixture = project / "fixtures/corpus/fortran/WIND-UNI-002"
     inputs = {path.relative_to(fixture).as_posix(): release.sha256(path)
@@ -42,7 +76,7 @@ def contract(project, selection):
     return data, patch
 
 
-def requested_state(value):
+def requested_state(value, version=1):
     """Map a requested identity to the state `validation_seed_offset()` applies.
 
     ``None`` is the pristine default. Only canonical decimal spellings in the
@@ -56,9 +90,12 @@ def requested_state(value):
         offset = int(value)
         if offset > MAX_IDENTITY:
             raise ValueError("11.2 stochastic identity outside qualified range")
-    return {"requested_identity": offset or None, "offset": offset,
-            "iseed1": [-(7 + offset)], "iseed2": [-(88 + offset)],
-            "rannumb_table_idummy": -(320 + offset)}
+    state = {"requested_identity": offset or None, "offset": offset,
+             "iseed1": [-(7 + offset)], "iseed2": [-(88 + offset)],
+             "rannumb_table_idummy": -(320 + offset)}
+    if version > 1:
+        state["release_idummy"] = -(RELEASE_SEED + offset)
+    return state
 
 
 # Integer replica of the ran3 initialization in random_mod.f90.
@@ -110,52 +147,85 @@ def state_proof():
             for table, label in tables.items()}
 
 
-def verify_applied(log, value):
-    state = requested_state(value)
+def ran1_states(seed, count):
+    """Yield the generator state of ran1 (random_mod.f90:61-90) after each of ``count`` steps.
+
+    The first 40 steps fill the shuffle table; every later step belongs to one draw.
+    """
+    state = max(-seed, 1)
+    for _ in range(count):
+        state = 16807 * state % 2147483647
+        yield state
+
+
+def release_state_proof(draws):
+    """Prove that no two identities reach a common ran1 state within ``draws`` draws.
+
+    The generator is one cycle, so disjoint state segments also mean injective seeds.
+    This is no statement about statistical independence.
+    """
+    states = {}
+    for value in [None, *range(1, MAX_IDENTITY + 1)]:
+        seed = requested_state(value, 2)["release_idummy"]
+        for state in ran1_states(seed, 40 + draws):
+            if states.setdefault(state, seed) != seed:
+                raise ValueError(f"release streams of the seeds {states[state]} and {seed} overlap")
+    return len(states)
+
+
+def verify_applied(log, value, version=1):
+    state = requested_state(value, version)
     expected = [state["iseed1"][0], state["iseed2"][0], state["rannumb_table_idummy"]]
     rows = re.findall(r"^VALIDATION_RNG_INITIAL_STATE\s+(-?\d+)\s+(-?\d+)\s+(-?\d+)\s*$",
                       log, flags=re.MULTILINE)
     if len(rows) != 1 or list(map(int, rows[0])) != expected:
         raise ValueError("instrument did not report the requested initial state")
+    released = re.findall(rf"^{RELEASE_STATE_MARKER}\s+(-?\d+)\s*$", log, flags=re.MULTILINE)
+    if list(map(int, released)) != ([state["release_idummy"]] if version > 1 else []):
+        raise ValueError("instrument did not report the requested release seed")
     return state
 
 
-def instrument_identity(project, selection, pristine_metadata, pristine):
-    _, patch = contract(project, selection)
+def instrument_identity(project, selection, pristine_metadata, pristine, version=1):
+    instrument = INSTRUMENTS[version]
+    _, patch = contract(project, selection, version)
     parent = pristine_metadata.parent
     parent_identity = pristine["identity"]
     if not release.valid_release(parent, parent_identity):
         raise ValueError("instrument requires intact pristine parent build")
     build_log = (parent / "build.log").read_text(encoding="utf-8")
+    sources = tuple(f" {name.removesuffix('.o')}.f90".replace(" FLEXPART.", " FLEXPART_build.")
+                    for name in sorted(instrument.recompiled))
     commands = [shlex.split(line) for line in build_log.splitlines()
                 if line.startswith("gfortran ") and
-                (line.endswith("random_mod.f90") or line.endswith("FLEXPART_build.f90")
-                 or line.startswith("gfortran -o FLEXPART "))]
-    if len(commands) != 3:
+                (line.endswith(sources) or line.startswith("gfortran -o FLEXPART "))]
+    if len(commands) != len(sources) + 1:
         raise ValueError("cannot identify qualified pristine compile/link commands")
     identity = {
         "oracle_kind": KIND,
         "pristine_build_sha256": release.sha256(pristine_metadata),
         "pristine_executable_sha256": pristine["oracle_executable_sha256"],
         "patch_sha256": release.sha256(patch),
-        "contract_sha256": release.sha256(project / CONTRACT),
+        "contract_sha256": release.sha256(project / instrument.contract),
         "builder_sha256": release.text_sha256(Path(__file__)),
         "reference_version": selection.version,
         "oracle_commit": selection.pinned_commit,
         "docker_image_id": parent_identity["docker_image_id"],
         "compile_and_link_commands": commands,
     }
+    if version > 1:
+        identity["instrument_version"] = version
     return identity
 
 
-def build_instrument(project, selection, checkout, pristine_metadata, pristine):
-    _, patch = contract(project, selection)
-    identity = instrument_identity(project, selection, pristine_metadata, pristine)
+def build_instrument(project, selection, checkout, pristine_metadata, pristine, version=1):
+    _, patch = contract(project, selection, version)
+    identity = instrument_identity(project, selection, pristine_metadata, pristine, version)
     parent = pristine_metadata.parent
     parent_identity = pristine["identity"]
     commands = identity["compile_and_link_commands"]
     key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
-    root = release.shared_cache(project) / "flexpart-11.2-seedable"
+    root = release.shared_cache(project) / INSTRUMENTS[version].cache
     directory = root / key
     with release.publication_lock(root / (key + ".lock")):
         if not directory.exists():
@@ -190,13 +260,8 @@ ldd FLEXPART | awk '/=> \// {print $3} /^[[:space:]]*\// {print $1}' |
             with (stage / "build.log").open("wb") as stream:
                 subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT, check=True)
             artifacts = release.build_artifacts(stage / "artifacts/FLEXPART")
-            original = pristine["artifacts_sha256"]
-            changed = {name for name in artifacts if artifacts[name] != original.get(name)}
-            if (set(artifacts) != set(original)
-                    or not {"random_mod.o", "FLEXPART.o"} <= changed
-                    or changed - {"random_mod.o", "FLEXPART.o", "random_mod.mod"}):
-                raise ValueError(f"instrument changed unexpected build products: {changed}")
-            source_changes = verify_source_changes(stage)
+            changed = changed_products(artifacts, pristine["artifacts_sha256"], version)
+            source_changes = verify_source_changes(stage, version)
             record = {"identity": identity, "cache_key": key, "artifacts_sha256": artifacts,
                       "changed_products": sorted(changed),
                       "oracle_executable_sha256": release.sha256(stage / "artifacts/FLEXPART"),
@@ -215,17 +280,29 @@ ldd FLEXPART | awk '/=> \// {print $3} /^[[:space:]]*\// {print $1}' |
     return directory, record
 
 
-def verify_source_changes(directory):
+def changed_products(artifacts, original, version):
+    """Only the patched translation units and their module interfaces may differ."""
+    instrument = INSTRUMENTS[version]
+    changed = {name for name in artifacts if artifacts[name] != original.get(name)}
+    if (set(artifacts) != set(original) or not instrument.recompiled <= changed
+            or changed - instrument.recompiled - instrument.interfaces):
+        raise ValueError(f"instrument changed unapproved object/module bytes: {sorted(changed)}")
+    return changed
+
+
+def verify_source_changes(directory, version=1):
+    patched = INSTRUMENTS[version].patch_files
     before, after = ({name: sha for sha, name in (line.split(maxsplit=1) for line in
                       (directory / f"source-{phase}.sha256").read_text().splitlines())}
                      for phase in ("before", "after"))
-    if set(before) != set(after) or {name for name in before if before[name] != after[name]} != PATCH_FILES:
+    if set(before) != set(after) or {name for name in before if before[name] != after[name]} != patched:
         raise ValueError("unexpected source changes in seedable instrument")
-    return {name: {"before": before[name], "after": after[name]} for name in sorted(PATCH_FILES)}
+    return {name: {"before": before[name], "after": after[name]} for name in sorted(patched)}
 
 
 def validate_instrument(directory, identity, pristine):
     record = json.loads((directory / "build.json").read_bytes())
+    version = identity.get("instrument_version", 1)
     executable = directory / "artifacts/FLEXPART"
     expected_key = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
     if (record["identity"] != identity or record["cache_key"] != directory.name
@@ -236,15 +313,11 @@ def validate_instrument(directory, identity, pristine):
             or record["build_log_sha256"] != release.sha256(directory / "build.log")
             or record["source_before_sha256"] != release.sha256(directory / "source-before.sha256")
             or record["source_after_sha256"] != release.sha256(directory / "source-after.sha256")
-            or record["source_changes"] != verify_source_changes(directory)
+            or record["source_changes"] != verify_source_changes(directory, version)
             or record["linked_libraries"] != release.linked_libraries(directory)
             or record["linked_libraries"] != pristine["linked_libraries"]):
         raise ValueError("unknown or modified seedable instrument build")
-    original = pristine["artifacts_sha256"]
-    artifacts = record["artifacts_sha256"]
-    changed = {name for name in artifacts if artifacts[name] != original.get(name)}
-    if (set(original) != set(artifacts) or changed != set(record["changed_products"])
-            or not {"random_mod.o", "FLEXPART.o"} <= changed
-            or changed - {"random_mod.o", "FLEXPART.o", "random_mod.mod"}):
-        raise ValueError("instrument changed unapproved object/module bytes")
+    if changed_products(record["artifacts_sha256"], pristine["artifacts_sha256"], version) != set(
+            record["changed_products"]):
+        raise ValueError("the recorded build products differ")
     return record

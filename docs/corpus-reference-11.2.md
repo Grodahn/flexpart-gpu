@@ -62,8 +62,9 @@ or whose owners differ from the inventory blockers.
   (`advance_mod.f90:160`). The #323 qualification and the #335 admissions
   cover only instantaneous, zero-extent point releases. #362
   [rejects the #323 instrument](corpus-stochastic-11.2.md#etex-release-rejected-362)
-  for this release: the vertical draw uses a fixed seed. #444 owns the
-  successor of the instrument. #363 owns the version-aware original-only
+  for this release: the vertical draw uses a fixed seed. #444
+  [admits version 2 of the instrument](corpus-stochastic-11.2.md#etex-release-admitted-with-version-2-444),
+  which offsets that seed too. #363 owns the version-aware original-only
   runner and the `ETEX-MINI-013-FP112` successor. The inventory
   classifies the family as REQUIRES_CONTRACT, so #363 can register a
   REGENERATED successor. The #52 input-equivalence blocker remains.
@@ -101,7 +102,7 @@ states exactly.
 | --- | --- | --- |
 | GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
 | UNCHANGED | CORPUS-SYNTH-GRIB, ETEX-OBS | Keep the existing analytical/independent references |
-| BLOCKED | CORPUS-ETEX-MINI-013 (#363, #444), CORPUS-RESTART-010 (#19, deferred by #364) | Record as BLOCKED with these owners; never PASS |
+| BLOCKED | CORPUS-ETEX-MINI-013 (#363), CORPUS-RESTART-010 (#19, deferred by #364) | Record as BLOCKED with these owners; never PASS |
 
 The outside-scope rows (M1 #320, REPEAT-009 #323, DECAY-011/CONV-012,
 #116 workloads) are listed with their owners. Benchmark timing is

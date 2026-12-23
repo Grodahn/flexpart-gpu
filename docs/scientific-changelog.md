@@ -98,7 +98,7 @@ and the maintainer accepted the scientific ceilings and the registration (#297).
 #445 adds the missing proof for the exit step, the complete dependency list and
 the execution identity, and corrects the rationale of the ceiling. No case or
 limit changes. #460 changed five bound sources without an effect on a calculation, so
-the text is bound again and waits for a new acceptance; #446 owns the execution. See
+the text is bound again. The maintainer accepted it in #463; #446 owns the execution. See
 [the registration report](research/m1-trajectory-registration-292.md).
 
 ## GRIB2 producer and reader compatibility (#357)

@@ -1,6 +1,8 @@
 # Independent ERA5 trajectory precision registration (#292)
 
-**Status: AWAITING_MAINTAINER_ACCEPTANCE. No execution is authorized.** The maintainer accepted the
+**Status: ACCEPTED on 2026-12-24. The maintainer accepted the current text `1e5ed607…`
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477)).**
+An execution also needs a matching observed identity. The maintainer had accepted the
 [#445](https://github.com/Grodahn/flexpart-gpu/issues/445) text `051592f2…` on 2026-12-23
 ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110)). After its merge,
 [PR #460](https://github.com/Grodahn/flexpart-gpu/pull/460) changed five bound sources on `main`, so that text
@@ -11,7 +13,7 @@ Earlier acceptances stay on record and do not carry over: `085afc0f…`
 ([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)), `3ccfe397…`
 ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864)) and `fe52ac95…`
 ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020)). The agent posted the three
-comments in #450 on the explicit instruction of the maintainer. No paired trajectory was run for these
+comments in #450 and the one in #463 on the explicit instruction of the maintainer. No paired trajectory was run for these
 cases, and no residual of #288, #325, #422 or #424 enters a limit.
 
 | Item | Result |
@@ -21,8 +23,8 @@ cases, and no residual of #288, #325, #422 or #424 enters a limit.
 | #52 verdict | `INPUT_EQUIVALENT` for all five |
 | Numerical budgets | Finite for every scored predictor and corrector position |
 | Fate | D leaves through the east edge, proven for step 10, predictor stage. A, B, C and E stay inside |
-| Last accepted (#450) | `051592f2…`, no longer valid for the sources on `main` |
-| Open | The [decision](#decision-of-the-maintainer) on the current text, then the paired execution (#446) |
+| Accepted (#463) | The complete text with hash `1e5ed607…` ([decision](#decision-of-the-maintainer)) |
+| Open | The paired execution (#446) |
 
 The [registration][registration] is the contract. [`m1_registration.py`][tool] derives it from the
 committed evidence and rejects every deviation. The derivation of the bounds is in
@@ -273,12 +275,14 @@ keep it with its #53 receipts.
 | Execution identity, run options | bound | unchanged |
 | Bound sources | 55 | the same 55; five with the file state of #460, two derivation modules with the new records |
 | Reviewed source changes | 4 | 9 |
-| Execution | authorized, but blocked by the changed sources | not authorized |
+| Execution | authorized, but blocked by the changed sources | authorized, with a matching execution identity |
 
 The cases and limits are also those of the first accepted text,
 `085afc0f1fedb16ff898b06a7b58b66d4b080a657d63fd11962ce99b05ae1528` (#297); `verify` compares them.
 
-Question: *Is the text with the new hash accepted as the contract for #446?*
+Question: *Is the text with the new hash accepted as the contract for #446?* The answer is **yes**
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477), reviewed commit `1ae12df`). The agent posted the comment
+on the explicit instruction of the maintainer. The options were:
 
 - **Yes:** the maintainer states the hash and the reviewed commit in one comment. A separate commit then sets
   `status` to `ACCEPTED`, `execution_authorized` to `true` and `acceptance` to `maintainer`, `url`,

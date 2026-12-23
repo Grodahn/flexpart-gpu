@@ -1,0 +1,141 @@
+{
+ "schema": "flexpart-gpu.linux-llvmpipe-crash.v1",
+ "issue": 307,
+ "date": "2026-12-23",
+ "ci_crash": {
+  "run": 50996622978,
+  "attempt": 1,
+  "step": "cargo test --lib",
+  "signal": "SIGSEGV",
+  "tests_ok_before": 183,
+  "runner_image": "ubuntu-22.04 20261213.390.1",
+  "kernel": "6.8.0-1077-azure",
+  "rustc": "1.100.1",
+  "mesa_vulkan_drivers": "23.2.1-1ubuntu3.1~22.04.4",
+  "llvm": "15.0.7",
+  "native_stack": null
+ },
+ "container": {
+  "image": "ubuntu:22.04",
+  "kernel": "WSL2 6.18.33.2",
+  "cpu": "i7-9850H",
+  "mesa_vulkan_drivers": "23.2.1-1ubuntu3.1~22.04.4",
+  "llvm": "15.0.7",
+  "libvulkan1": "1.3.204.1-2",
+  "glibc": "2.35-0ubuntu3.19",
+  "rustc": "1.100.1",
+  "wgpu": "24.0.5",
+  "wgpu_hal": "24.0.4",
+  "ash": "0.38.0",
+  "library_test_revision": "b318ae2"
+ },
+ "cores": [
+  {
+   "call": "vkCmdBeginDebugUtilsLabelEXT",
+   "text_offset": "0xc17",
+   "test": "test_hanna_langevin_capacity_output_serves_active_prefix",
+   "stack": "stack-begin-label.txt"
+  },
+  {
+   "call": "vkSetDebugUtilsObjectNameEXT",
+   "text_offset": "0x73d7",
+   "test": "test_production_deposition_consumes_coefficients_on_canonical_transaction",
+   "stack": "stack-object-name.txt"
+  }
+ ],
+ "loader_race": {
+  "seconds": 8,
+  "churn_threads": 4,
+  "runs_per_mode": 5,
+  "crashed_1.3.204.1-2": {
+   "name": 5,
+   "label": 5,
+   "control": 0,
+   "serial": 0
+  },
+  "crashed_1.3.275.0-1build1": {
+   "name": 0,
+   "label": 0,
+   "control": 0,
+   "serial": 0
+  },
+  "fault_text_offsets_under_gdb": {
+   "name": [
+    "0x73d7"
+   ],
+   "label": [
+    "0xc17",
+    "0xcf7"
+   ]
+  },
+  "note": "0xc17 is the begin label call. 0xcf7 also occurs only in label mode, which additionally ends labels."
+ },
+ "overlaps": {
+  "parallel_4_threads": [
+   {
+    "devices": 291,
+    "calls": 385020,
+    "overlaps": 1327,
+    "seconds": 81.28,
+    "exit": 0
+   },
+   {
+    "devices": 291,
+    "calls": 385016,
+    "overlaps": 1722,
+    "seconds": 72.51,
+    "exit": 0
+   },
+   {
+    "devices": 291,
+    "calls": 385002,
+    "overlaps": 1833,
+    "seconds": 77.57,
+    "exit": 0
+   },
+   {
+    "devices": 291,
+    "calls": 385029,
+    "overlaps": 1510,
+    "seconds": 63.68,
+    "exit": 0
+   }
+  ],
+  "serial": [
+   {
+    "devices": 291,
+    "calls": 384964,
+    "overlaps": 0,
+    "seconds": 136.43,
+    "exit": 0
+   }
+  ]
+ },
+ "uninstrumented_runs": [
+  {
+   "tests": "complete",
+   "threads": "default (12)",
+   "runs": 1,
+   "sigsegv": 1
+  },
+  {
+   "tests": "gpu::",
+   "threads": 4,
+   "runs": 5,
+   "sigsegv": 1
+  },
+  {
+   "tests": "complete",
+   "threads": 4,
+   "runs": 5,
+   "sigsegv": 0
+  },
+  {
+   "tests": "complete",
+   "threads": 1,
+   "runs": 3,
+   "sigsegv": 0
+  }
+ ],
+ "not_counted": "Runs under gdb or with a stack-capture preload library, and runs stopped early, did not crash and are not used as evidence."
+}

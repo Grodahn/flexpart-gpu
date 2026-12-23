@@ -1,0 +1,46 @@
+0x000072b1d3f1d7a0  0x000072b1d3f59f1d  Yes (*)     /lib/x86_64-linux-gnu/libvulkan.so.1
+rdx            0x0                 0
+=> 0x72b1d3f24b77:	mov    (%rdx),%rdx
+Thread 1 (Thread 0x72b1ac6b6640 (LWP 10553)):
+#0  0x000072b1d3f24b77 in ?? () from /lib/x86_64-linux-gnu/libvulkan.so.1
+#1  0x0000641b65ac68e7 in ash::extensions_generated::ext::debug_utils::Device::set_debug_utils_object_name (self=0x72b115b328b0, name_info=0x72b1ac69a8c8) at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/ash-0.38.0+1.3.281/src/extensions/ext/debug_utils.rs:15
+#2  0x0000641b65a109d6 in wgpu_hal::vulkan::DeviceShared::set_object_name<ash::vk::definitions::Buffer> (self=0x72b115b32870, object=..., name=...) at src/vulkan/device.rs:58
+#3  0x0000641b65a26880 in wgpu_hal::vulkan::device::{impl#4}::create_buffer (self=0x72b115be3430, desc=0x72b1ac69b2e0) at src/vulkan/device.rs:1085
+#4  0x0000641b65909609 in wgpu_hal::dynamic::device::{impl#0}::create_buffer<wgpu_hal::vulkan::Device> (self=0x72b115be3430, desc=0x72b1ac69b2e0) at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/wgpu-hal-24.0.4/src/dynamic/device.rs:171
+#5  0x0000641b6596fd68 in wgpu_core::device::resource::Device::create_buffer (self=0x72b1ac69bcd8, desc=0x72b1ac69c038) at src/device/resource.rs:564
+#6  0x0000641b658ce51f in wgpu_core::global::Global::device_create_buffer (self=0x72b11411e280, device_id=..., desc=0x72b1ac69c038, id_in=...) at src/device/global.rs:122
+#7  0x0000641b65797ecd in wgpu::backend::wgpu_core::{impl#13}::create_buffer (self=0x72b11411ea50, desc=0x72b1ac69c288) at src/backend/wgpu_core.rs:1398
+#8  0x0000641b657d7c25 in wgpu::api::device::Device::create_buffer (self=0x72b1ac6ab060, desc=0x72b1ac69c288) at src/api/device.rs:215
+#9  0x0000641b656220de in flexpart_gpu::gpu::vertical::resources::{impl#4}::new::{closure#0} (label=..., size=2080) at src/gpu/vertical/resources.rs:119
+#10 0x0000641b64fc569e in flexpart_gpu::gpu::vertical::resources::VerticalBatchBuffers::new (ctx=0x72b1ac6ab000, levels=4, lanes=130) at src/gpu/vertical/resources.rs:128
+#11 0x0000641b65225fbf in flexpart_gpu::gpu::meteorology::resident::ResidentSpatial::new (ctx=0x72b1ac6ab000, batch=0x72b1ac69f9e8, member=0x72b1144007a8) at src/gpu/meteorology/resident.rs:704
+#12 0x0000641b652b2022 in flexpart_gpu::gpu::meteorology::CanonicalGpuField::prepare_resident (self=0x72b11440c9d0, ctx=0x72b1ac6ab000, batch=0x72b1ac69f9e8, time=...) at src/gpu/meteorology/resident.rs:769
+#13 0x0000641b654ba831 in flexpart_gpu::gpu::advection_resident::ResidentAdvectionStep::encode (ctx=0x72b1ac6ab000, original=0x72b1ac6ab3f0, staged=0x72b1ac6ab450, settling=0x72b1ac6ab0c0, fields=0x72b11440c8e8, grid=0x72b1ac6aa140, times=..., signed_dt=-1, forward_exits=false, scale=..., x_scaling=flexpart_gpu::simulation::timeloop::config::ForwardXDisplacementScaling::FixedRunScale, kernels=0x72b1ac6ab4b0, sampling=0x72b1ac6a4738, resident=0x72b1ac6a4ac0, encoder=0x72b1ac6a4cf0) at src/gpu/advection_resident.rs:548
+#14 0x0000641b65467c03 in flexpart_gpu::simulation::timeloop::backward::{impl#0}::run_timestep_impl::{async_fn#0} () at src/simulation/timeloop/backward.rs:661
+#15 0x0000641b6546454b in flexpart_gpu::simulation::timeloop::backward::{impl#0}::run_timestep::{async_fn#0} () at src/simulation/timeloop/backward.rs:443
+#16 0x0000641b651f4fbc in pollster::block_on<flexpart_gpu::simulation::timeloop::backward::{impl#0}::run_timestep::{async_fn_env#0}> (fut=...) at /root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/pollster-0.4.0/src/lib.rs:126
+#17 0x0000641b655c890c in flexpart_gpu::gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction () at src/gpu/meteorology/deposition_production_tests.rs:224
+#18 0x0000641b65536287 in flexpart_gpu::gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction::{closure#0} () at src/gpu/meteorology/deposition_production_tests.rs:125
+#19 0x0000641b651d69d6 in core::ops::function::FnOnce::call_once<flexpart_gpu::gpu::meteorology::deposition_production_tests::test_production_deposition_consumes_coefficients_on_canonical_transaction::{closure_env#0}, ()> () at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/ops/function.rs:250
+#20 0x0000641b656eed0b in core::ops::function::FnOnce::call_once<fn() -> core::result::Result<(), alloc::string::String>, ()> () at library/core/src/ops/function.rs:250
+#21 test::__rust_begin_short_backtrace<core::result::Result<(), alloc::string::String>, fn() -> core::result::Result<(), alloc::string::String>> () at library/test/src/lib.rs:701
+#22 0x0000641b656fbee5 in test::run_test_in_process::{closure#0} () at library/test/src/lib.rs:724
+#23 core::panic::unwind_safe::{impl#23}::call_once<core::result::Result<(), alloc::string::String>, test::run_test_in_process::{closure_env#0}> () at library/core/src/panic/unwind_safe.rs:275
+#24 std::panicking::catch_unwind::do_call<core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure_env#0}>, core::result::Result<(), alloc::string::String>> () at library/std/src/panicking.rs:573
+#25 std::panicking::catch_unwind<core::result::Result<(), alloc::string::String>, core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure_env#0}>> () at library/std/src/panicking.rs:541
+#26 std::panic::catch_unwind<core::panic::unwind_safe::AssertUnwindSafe<test::run_test_in_process::{closure_env#0}>, core::result::Result<(), alloc::string::String>> () at library/std/src/panic.rs:359
+#27 test::run_test_in_process () at library/test/src/lib.rs:724
+#28 test::run_test::{closure#0} () at library/test/src/lib.rs:645
+#29 0x0000641b656f57d4 in test::run_test::{closure#1} () at library/test/src/lib.rs:675
+#30 std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::{closure_env#1}, ()> () at library/std/src/sys/backtrace.rs:166
+#31 0x0000641b656fef72 in std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure#0}<test::run_test::{closure_env#1}, ()> () at library/std/src/thread/lifecycle.rs:70
+#32 core::panic::unwind_safe::{impl#23}::call_once<(), std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>> () at library/core/src/panic/unwind_safe.rs:275
+#33 std::panicking::catch_unwind::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>>, ()> () at library/std/src/panicking.rs:573
+#34 std::panicking::catch_unwind<(), core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>>> () at library/std/src/panicking.rs:541
+#35 std::panic::catch_unwind<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::{closure#1}::{closure_env#0}<test::run_test::{closure_env#1}, ()>>, ()> () at library/std/src/panic.rs:359
+#36 std::thread::lifecycle::spawn_unchecked::{closure#1}<test::run_test::{closure_env#1}, ()> () at library/std/src/thread/lifecycle.rs:68
+#37 core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::{closure_env#1}<test::run_test::{closure_env#1}, ()>, ()> () at library/core/src/ops/function.rs:250
+#38 0x0000641b66012c8f in alloc::boxed::{impl#31}::call_once<(), (dyn core::ops::function::FnOnce<(), Output=()> + core::marker::Send), alloc::alloc::Global> () at library/alloc/src/boxed.rs:2395
+#39 std::sys::thread::unix::{impl#2}::new::thread_start () at library/std/src/sys/thread/unix.rs:127
+#40 0x000072b1d40279b3 in start_thread (arg=<optimized out>) at ./nptl/pthread_create.c:442
+#41 0x000072b1d40b9720 in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:81

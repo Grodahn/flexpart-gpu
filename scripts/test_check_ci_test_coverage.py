@@ -118,13 +118,23 @@ class CoverageTests(unittest.TestCase):
 
     def test_inline_adapter_override_fails(self):
         for key, value in [('FLEXPART_GPU_SOFTWARE', '0'), ('WGPU_BACKEND', 'dx12'),
-                           ('LIBGL_ALWAYS_SOFTWARE', '0'), ('FLEXPART_GPU_CANDIDATE_REVISION', 'wrong')]:
+                           ('LIBGL_ALWAYS_SOFTWARE', '0'), ('RUST_TEST_THREADS', '4'),
+                           ('FLEXPART_GPU_CANDIDATE_REVISION', 'wrong')]:
             texts = self.workflows()
             p = coverage.WORKFLOWS[0]
             texts[p] = texts[p].replace('FLEXPART_GPU_COMPACTION=1 FLEXPART_GPU_VALIDATION=',
                                        f'{key}={value} FLEXPART_GPU_COMPACTION=1 FLEXPART_GPU_VALIDATION=')
             with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'adapter environment|provenance environment'):
                 coverage.audit(texts)
+
+    def test_concurrent_software_contexts_fail(self):
+        for path in coverage.WORKFLOWS:
+            for old, new in (('      RUST_TEST_THREADS: "1"\n', ''), ('--test-threads=1', '--test-threads=2')):
+                texts = self.workflows()
+                self.assertIn(old, texts[path])
+                texts[path] = texts[path].replace(old, new)
+                with self.subTest(path=path, new=new), self.assertRaisesRegex(ValueError, 'adapter environment|concurrent'):
+                    coverage.audit(texts)
 
     def test_commented_required_audit_fails(self):
         texts = self.workflows()

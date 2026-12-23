@@ -123,6 +123,10 @@ targets on WARP with one test thread:
 FLEXPART_GPU_SOFTWARE=1 cargo test --test backward_timeloop -- --test-threads=1
 ```
 
+Use one test thread on Linux too if the Vulkan loader is that of Ubuntu 22.04: debug
+builds with several contexts can end with `SIGSEGV`
+([#307](linux-llvmpipe-crash-307.md)). CI sets `RUST_TEST_THREADS=1`.
+
 End-to-end infrastructure smoke test through the WGSL advection kernel:
 
 ```bash

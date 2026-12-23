@@ -20,12 +20,6 @@ pub const MAX_SPECIES: usize = 4;
 /// Bit flag: particle is active in the simulation.
 pub const FLAG_ACTIVE: u32 = 1;
 
-mod identity;
-pub use identity::{
-    LogicalParticleId, LogicalParticleIdentityError, LogicalParticlePopulation,
-    MAX_LOGICAL_PARTICLE_POPULATION,
-};
-
 /// Sentinel Morton key used for inactive particle slots.
 ///
 /// Active particles always receive keys in the 63-bit Morton range for up to
@@ -169,9 +163,8 @@ pub struct Particle {
     /// for GPU-friendly alignment.
     pub cbt: i32,
 
-    /// Encoded immutable logical particle identity (zero means unassigned).
-    /// Occupies the former padding word; the storage layout remains 96 bytes.
-    pub logical_id: u32,
+    /// Explicit padding to bring struct size to 96 bytes (multiple of 16).
+    pub pad0: u32,
 }
 
 impl Particle {
@@ -205,22 +198,8 @@ impl Particle {
             release_point: init.release_point,
             class: init.class,
             cbt: 0,
-            logical_id: 0,
+            pad0: 0,
         }
-    }
-
-    /// Create an active particle carrying its independently assigned logical identity.
-    #[must_use]
-    pub fn new_with_logical_id(init: &ParticleInit, identity: LogicalParticleId) -> Self {
-        let mut particle = Self::new(init);
-        particle.logical_id = identity.encoded();
-        particle
-    }
-
-    /// Immutable zero-based logical identity, if explicitly assigned.
-    #[must_use]
-    pub fn logical_identity(&self) -> Option<LogicalParticleId> {
-        LogicalParticleId::from_encoded(self.logical_id)
     }
 
     /// Whether this particle is active in the simulation.

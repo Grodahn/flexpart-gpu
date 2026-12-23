@@ -394,7 +394,7 @@ mod tests {
     #[test]
     fn test_logical_particle_rng_survives_device_repack_and_cohorts() {
         use crate::gpu::{encode_compaction_with_reorder, CompactionBuffers, CompactionPipelines};
-        use crate::particles::{LogicalParticleId, LogicalParticlePopulation};
+        use crate::particle_identity::{LogicalParticleId, LogicalParticlePopulation};
         use crate::physics::{
             LogicalPhiloxLayout, ParticlePhiloxProcess, LOGICAL_PHILOX_ADDRESSING_V1,
         };
@@ -412,7 +412,7 @@ mod tests {
         let input: Vec<_> = (0..6)
             .map(|index| {
                 let mut particle = make_particle(1.0, 1.0, 100.0);
-                particle.logical_id = LogicalParticleId::new(index).unwrap().index() + 1;
+                particle.pad0 = LogicalParticleId::new(index).unwrap().index() + 1;
                 particle
             })
             .collect();
@@ -599,7 +599,7 @@ mod tests {
         assert_eq!(actual.release_point, expected.release_point);
         assert_eq!(actual.class, expected.class);
         assert_eq!(actual.cbt, expected.cbt);
-        assert_eq!(actual.logical_id, expected.logical_id);
+        assert_eq!(actual.pad0, expected.pad0);
         assert_relative_eq!(actual.pos_x, expected.pos_x, epsilon = 1.0e-7);
         assert_relative_eq!(actual.pos_y, expected.pos_y, epsilon = 1.0e-7);
         assert_relative_eq!(actual.pos_z, expected.pos_z, epsilon = 1.0e-7);

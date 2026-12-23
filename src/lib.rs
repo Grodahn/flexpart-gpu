@@ -9,6 +9,9 @@ pub mod coords;
 pub mod gpu;
 pub mod io;
 pub mod meteorology;
+/// Logical particle identities and immutable release-order addressing.
+#[path = "particles/identity.rs"]
+pub mod particle_identity;
 pub mod particles;
 pub mod pbl;
 pub mod physics;

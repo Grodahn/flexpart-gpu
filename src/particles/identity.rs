@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use thiserror::Error;
 
-use super::Particle;
+use crate::particles::{Particle, ParticleInit, ParticleStore};
 
 /// Maximum logical population supported by particle-addressed Philox v1.
 /// Two Philox blocks per member must fit the shader's 32-bit block offset.
@@ -43,6 +43,88 @@ impl LogicalParticleId {
         encoded
             .checked_sub(1)
             .and_then(|index| Self::new(u64::from(index)).ok())
+    }
+}
+
+impl Particle {
+    /// Construct a particle with a validated logical member identity.
+    #[must_use]
+    pub fn new_with_logical_id(init: &ParticleInit, identity: LogicalParticleId) -> Self {
+        let mut particle = Self::new(init);
+        particle.pad0 = identity.encoded();
+        particle
+    }
+
+    /// Logical identity encoded in the existing reserved particle word.
+    #[must_use]
+    pub fn logical_identity(&self) -> Option<LogicalParticleId> {
+        LogicalParticleId::from_encoded(self.pad0)
+    }
+}
+
+/// Assign logical IDs at the release boundary without changing the existing scheduler.
+#[derive(Clone)]
+pub(crate) struct LogicalReleaseIdentity {
+    population: LogicalParticlePopulation,
+    ranges: Vec<std::ops::Range<u64>>,
+}
+
+impl LogicalReleaseIdentity {
+    pub(crate) fn new(
+        counts: impl IntoIterator<Item = u64>,
+    ) -> Result<Self, LogicalParticleIdentityError> {
+        let mut total = 0_u64;
+        let mut ranges = Vec::new();
+        for count in counts {
+            let end = total
+                .checked_add(count)
+                .ok_or(LogicalParticleIdentityError::PopulationRange { count: u64::MAX })?;
+            ranges.push(total..end);
+            total = end;
+        }
+        Ok(Self {
+            population: LogicalParticlePopulation::new(total)?,
+            ranges,
+        })
+    }
+
+    pub(crate) fn population(&self) -> LogicalParticlePopulation {
+        self.population
+    }
+
+    /// Assign the next member of an explicitly identified release.
+    pub(crate) fn assign(
+        &mut self,
+        particle: &mut Particle,
+    ) -> Result<(), LogicalParticleIdentityError> {
+        let release = usize::try_from(particle.release_point)
+            .ok()
+            .and_then(|ordinal| self.ranges.get_mut(ordinal))
+            .ok_or(LogicalParticleIdentityError::InvalidReleaseOrdinal {
+                ordinal: particle.release_point,
+            })?;
+        let index = release
+            .next()
+            .ok_or(LogicalParticleIdentityError::InvalidReleaseOrdinal {
+                ordinal: particle.release_point,
+            })?;
+        particle.pad0 = LogicalParticleId::new(index)?.encoded();
+        Ok(())
+    }
+
+    /// Assign a release batch through its explicit new-slot list.
+    pub(crate) fn assign_slots(
+        &mut self,
+        store: &mut ParticleStore,
+        slots: &[usize],
+    ) -> Result<(), LogicalParticleIdentityError> {
+        for &slot in slots {
+            let particle = store
+                .get_mut(slot)
+                .ok_or(LogicalParticleIdentityError::Missing { slot })?;
+            self.assign(particle)?;
+        }
+        Ok(())
     }
 }
 
@@ -115,6 +197,9 @@ impl LogicalParticlePopulation {
 /// Invalid logical identity or population before device calculation.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum LogicalParticleIdentityError {
+    /// The release ordinal is absent from the declared population or already exhausted.
+    #[error("logical release ordinal {ordinal} is invalid or exhausted")]
+    InvalidReleaseOrdinal { ordinal: i32 },
     /// Requested population lies outside the supported v1 address space.
     #[error(
         "logical particle population {count} is outside 1..={MAX_LOGICAL_PARTICLE_POPULATION}"
@@ -132,4 +217,37 @@ pub enum LogicalParticleIdentityError {
     /// Two active particles claim the same immutable identity.
     #[error("duplicate active logical particle index {index}")]
     Duplicate { index: u32 },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_logical_identity_uses_release_order_even_when_emission_is_interleaved() {
+        let mut schedule = LogicalReleaseIdentity::new([12, 2]).unwrap();
+        let mut particles = [Particle::new(&ParticleInit {
+            cell_x: 0,
+            cell_y: 0,
+            pos_x: 0.0,
+            pos_y: 0.0,
+            pos_z: 0.0,
+            mass: [0.0; 4],
+            release_point: 1,
+            class: 0,
+            time: 0,
+        }); 14];
+        for particle in &mut particles[2..] {
+            particle.release_point = 0;
+        }
+        for particle in &mut particles {
+            schedule.assign(particle).unwrap();
+        }
+        assert_eq!(schedule.population().count(), 14);
+        assert_eq!(
+            particles.map(|particle| particle.logical_identity().unwrap().index()),
+            [12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        );
+        assert!(schedule.assign(&mut particles[0]).is_err());
+    }
 }

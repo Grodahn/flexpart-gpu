@@ -54,6 +54,7 @@ pub struct ForwardTimeLoopDriver {
     step_index: usize,
     philox_counter: PhiloxCounter,
     release_manager: ReleaseManager,
+    release_identity: Option<crate::particle_identity::LogicalReleaseIdentity>,
     transport_settling: Option<super::settling::TransportSettlingRoute>,
     release_grid: GridDomain,
     particle_store: ParticleStore,
@@ -388,15 +389,17 @@ impl ForwardTimeLoopDriver {
                 }
             }
         }
-        let logical_population = if matches!(sources, ForwardSources::Canonical(_)) {
-            Some(release_manager.logical_population().ok_or_else(|| {
-                ReleaseError::from(
-                    crate::particles::LogicalParticleIdentityError::PopulationRange { count: 0 },
-                )
-            })?)
-        } else {
-            None
+        let release_identity = match sources {
+            ForwardSources::Canonical(releases) => {
+                Some(crate::particle_identity::LogicalReleaseIdentity::new(
+                    releases.iter().map(|release| release.particle_count),
+                )?)
+            }
+            ForwardSources::LegacyDiagnostic(_) => None,
         };
+        let logical_population = release_identity
+            .as_ref()
+            .map(crate::particle_identity::LogicalReleaseIdentity::population);
         let particle_store = ParticleStore::with_capacity(particle_capacity);
         let gpu_context = match gpu_context {
             Some(shared) => shared,
@@ -502,6 +505,7 @@ impl ForwardTimeLoopDriver {
             step_index: 0,
             philox_counter: initial_philox_counter,
             release_manager,
+            release_identity,
             transport_settling,
             release_grid,
             particle_store,
@@ -579,7 +583,7 @@ impl ForwardTimeLoopDriver {
 
     #[cfg(test)]
     pub(crate) fn test_prepared_releases(&self) -> Vec<crate::particles::Particle> {
-        let (_, batch) = self
+        let (_, mut batch) = self
             .release_manager
             .prepare_batch(
                 &self.config.start_timestamp,
@@ -587,6 +591,11 @@ impl ForwardTimeLoopDriver {
             )
             .expect("test source preparation")
             .expect("test source is due");
+        if let Some(mut identity) = self.release_identity.clone() {
+            for particle in batch.as_mut_slice() {
+                identity.assign(particle).unwrap();
+            }
+        }
         let mut particles = self.particle_store.as_slice().to_vec();
         particles[..batch.capacity()].copy_from_slice(batch.as_slice());
         particles

@@ -15,9 +15,8 @@ use ndarray::{Array2, Array3};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::particles::{
-    LogicalParticleIdentityError, LogicalParticlePopulation, Particle, ParticleStore,
-};
+use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
+use crate::particles::{Particle, ParticleStore};
 use crate::pbl::PblState;
 use crate::physics::rng::{
     langevin_blocks, philox_counter_add, LogicalPhiloxError, LogicalPhiloxLayout,

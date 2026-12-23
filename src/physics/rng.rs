@@ -3,7 +3,7 @@
 //! This is a deterministic implementation of Philox4x32-10 intended to be
 //! paired with WGSL kernels for reproducible GPU/CPU parity tests.
 
-use crate::particles::{
+use crate::particle_identity::{
     LogicalParticleId, LogicalParticleIdentityError, LogicalParticlePopulation,
 };
 use thiserror::Error;
@@ -289,7 +289,7 @@ mod tests {
 
     #[test]
     fn logical_address_boundaries_and_domains_do_not_alias() {
-        use crate::particles::MAX_LOGICAL_PARTICLE_POPULATION;
+        use crate::particle_identity::MAX_LOGICAL_PARTICLE_POPULATION;
         let population = LogicalParticlePopulation::new(MAX_LOGICAL_PARTICLE_POPULATION).unwrap();
         let first = LogicalParticleId::new(0).unwrap();
         let last = LogicalParticleId::new(MAX_LOGICAL_PARTICLE_POPULATION - 1).unwrap();

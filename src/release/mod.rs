@@ -15,10 +15,7 @@ mod spec;
 
 use crate::coords::{geo_to_grid, GeoCoord, GridDomain};
 use crate::gpu::{GpuBufferError, GpuContext, ParticleBuffers};
-use crate::particles::{
-    LogicalParticleId, LogicalParticleIdentityError, LogicalParticlePopulation, Particle,
-    ParticleError, ParticleInit, ParticleStore, MAX_SPECIES,
-};
+use crate::particles::{Particle, ParticleError, ParticleInit, ParticleStore, MAX_SPECIES};
 pub use allocation::{
     aggregate_relative_bound, lane_relative_bound, AllocationError, AllocationPolicy,
     AllocationVerificationError, InventoryCheck, LaneAllocation, LogicalParticleInit,
@@ -65,9 +62,6 @@ pub enum ReleaseError {
     Particle(#[from] ParticleError),
     #[error("gpu upload failed: {0}")]
     Gpu(#[from] GpuBufferError),
-    /// A complete release population cannot be assigned stable logical identities.
-    #[error(transparent)]
-    LogicalIdentity(#[from] LogicalParticleIdentityError),
 }
 
 /// Manages source-term activation and particle injection over time.
@@ -79,7 +73,6 @@ pub enum ReleaseError {
 pub struct ReleaseManager {
     grid: GridDomain,
     states: Vec<ReleaseState>,
-    logical_population: Option<LogicalParticlePopulation>,
 }
 
 impl ReleaseManager {
@@ -104,7 +97,6 @@ impl ReleaseManager {
                 start_seconds,
                 end_seconds,
                 released_count: 0,
-                first_logical_index: 0,
                 release_point: i32::try_from(release_idx).map_err(|_| {
                     ReleaseError::TimeOutOfRange {
                         value: format!("release index {release_idx}"),
@@ -112,7 +104,7 @@ impl ReleaseManager {
                 })?,
             });
         }
-        Self::with_logical_offsets(grid, states)
+        Ok(Self { grid, states })
     }
 
     /// Construct the existing schedule from canonical inputs before allocating a particle store.
@@ -136,34 +128,7 @@ impl ReleaseManager {
             .enumerate()
             .map(|(index, source)| ReleaseState::from_spec(source, &grid, index))
             .collect::<Result<Vec<_>, _>>()?;
-        Self::with_logical_offsets(grid, states)
-    }
-
-    fn with_logical_offsets(
-        grid: GridDomain,
-        mut states: Vec<ReleaseState>,
-    ) -> Result<Self, ReleaseError> {
-        let mut next = 0_u64;
-        for state in &mut states {
-            state.first_logical_index = next;
-            next = next
-                .checked_add(state.particle_count)
-                .ok_or(LogicalParticleIdentityError::PopulationRange { count: u64::MAX })?;
-        }
-        let logical_population = (next != 0)
-            .then(|| LogicalParticlePopulation::new(next))
-            .transpose()?;
-        Ok(Self {
-            grid,
-            states,
-            logical_population,
-        })
-    }
-
-    /// Full ordered logical population, independent of capacity and release tick order.
-    #[must_use]
-    pub(crate) fn logical_population(&self) -> Option<LogicalParticlePopulation> {
-        self.logical_population
+        Ok(Self { grid, states })
     }
 
     /// Emit particles at `timestamp` and inject them into `store`.
@@ -206,23 +171,17 @@ impl ReleaseManager {
                 }
                 let rel = grid_coord.to_relative();
 
-                // #169 assigns contiguous logical ranges in declared release order;
-                // temporal interleaving and free-slot selection do not alter identity.
-                let identity = LogicalParticleId::new(state.first_logical_index + sample_index)?;
-                let particle = Particle::new_with_logical_id(
-                    &ParticleInit {
-                        cell_x: rel.cell_x,
-                        cell_y: rel.cell_y,
-                        pos_x: rel.frac_x,
-                        pos_y: rel.frac_y,
-                        pos_z: z_m as f32,
-                        mass: mass_per_slot,
-                        release_point: state.release_point,
-                        class: 0,
-                        time: particle_time,
-                    },
-                    identity,
-                );
+                let particle = Particle::new(&ParticleInit {
+                    cell_x: rel.cell_x,
+                    cell_y: rel.cell_y,
+                    pos_x: rel.frac_x,
+                    pos_y: rel.frac_y,
+                    pos_z: z_m as f32,
+                    mass: mass_per_slot,
+                    release_point: state.release_point,
+                    class: 0,
+                    time: particle_time,
+                });
                 let slot = store.add(particle)?;
                 released_slots.push(slot);
             }
@@ -288,7 +247,6 @@ struct ReleaseState {
     start_seconds: i64,
     end_seconds: i64,
     released_count: u64,
-    first_logical_index: u64,
     release_point: i32,
 }
 
@@ -341,7 +299,6 @@ impl ReleaseState {
             start_seconds,
             end_seconds,
             released_count: 0,
-            first_logical_index: 0,
             release_point: i32::try_from(index)
                 .map_err(|_| invalid("index exceeds the particle layout"))?,
         };
@@ -535,32 +492,6 @@ mod tests {
             nx: 40,
             ny: 80,
         }
-    }
-
-    #[test]
-    fn test_logical_identity_uses_release_order_even_when_emission_is_interleaved() {
-        let first = sample_release();
-        let mut second = sample_release();
-        second.name = "earlier source".into();
-        second.start_time = "20240101000000".into();
-        second.end_time = second.start_time.clone();
-        second.particle_count = 2;
-        let mut manager = ReleaseManager::new_legacy(&[first, second], sample_grid()).unwrap();
-        let mut store = ParticleStore::with_capacity(16);
-        assert_eq!(manager.logical_population().unwrap().count(), 14);
-        manager
-            .inject_for_time("20240101000000", &mut store)
-            .unwrap();
-        manager
-            .inject_for_time("20240101020000", &mut store)
-            .unwrap();
-        let indices: Vec<_> = store
-            .as_slice()
-            .iter()
-            .filter(|p| p.is_active())
-            .map(|p| p.logical_identity().unwrap().index())
-            .collect();
-        assert_eq!(indices, [12, 13, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
     }
 
     #[test]

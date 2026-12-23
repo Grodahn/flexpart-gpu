@@ -60,7 +60,7 @@ struct Particle {
     release_point: i32,
     class_id: i32,
     cbt: i32,
-    pad0: u32,
+    logical_id: u32,
 };
 
 struct HannaParams {
@@ -96,7 +96,7 @@ struct FusedLangevinParams {
     min_height_m: f32,
     pbl_nx: u32,
     pbl_ny: u32,
-    _pad0: u32,
+    logical_population: u32,
     _pad1: u32,
     _pad2: u32,
 };
@@ -435,12 +435,13 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     let n_vert = max(params.n_substeps, 1u);
     let blocks_needed = (2u + n_vert + 3u) / 4u;
 
+    let stream_index = select(particle_id, particle.logical_id - 1u, params.logical_population != 0u);
     let block0 = philox4x32_10(
-        counter_add(base_counter, particle_id * blocks_needed), key);
+        counter_add(base_counter, stream_index * blocks_needed), key);
     var block1 = vec4<u32>(0u, 0u, 0u, 0u);
     if (blocks_needed > 1u) {
         block1 = philox4x32_10(
-            counter_add(base_counter, particle_id * blocks_needed + 1u), key);
+            counter_add(base_counter, stream_index * blocks_needed + 1u), key);
     }
 
     let eta_uv = box_muller_normals(

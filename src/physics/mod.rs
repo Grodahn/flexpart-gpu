@@ -52,7 +52,8 @@ pub use langevin::{
 };
 pub use rng::{
     philox4x32, philox4x32_uniforms, philox4x32_with_rounds, philox_counter_add, u32_to_uniform01,
-    PhiloxCounter, PhiloxKey, PhiloxRng, PHILOX_ROUNDS,
+    LogicalPhiloxError, LogicalPhiloxLayout, ParticlePhiloxProcess, PhiloxCounter, PhiloxKey,
+    PhiloxRng, LOGICAL_PHILOX_ADDRESSING_V1, PHILOX_ROUNDS,
 };
 pub use species::{
     aerosol_below_cloud_params, aerosol_in_cloud_params, apply_decay_mass_step,

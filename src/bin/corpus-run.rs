@@ -81,6 +81,8 @@ struct SeedOutput {
     seed_index: u32,
     philox_key: [u32; 2],
     philox_counter: [u32; 4],
+    #[serde(skip_serializing_if = "Option::is_none")]
+    logical_particle_rng_addressing: Option<&'static str>,
     adapter: String,
     is_software_adapter: bool,
     candidate_revision: String,
@@ -843,6 +845,7 @@ fn run_advective_case(
         seed_index: 0,
         philox_key: [0, 0],
         philox_counter: [0, 0, 0, 0],
+        logical_particle_rng_addressing: None,
         adapter: adapter.clone(),
         is_software_adapter: software,
         candidate_revision: revision.to_string(),
@@ -1119,6 +1122,11 @@ fn run_driver_case(
         seed_index,
         philox_key: key,
         philox_counter: counter,
+        logical_particle_rng_addressing: manifest
+            .stochastic
+            .candidate_philox
+            .as_ref()
+            .map(|_| flexpart_gpu::physics::LOGICAL_PHILOX_ADDRESSING_V1),
         adapter: adapter.clone(),
         is_software_adapter: software,
         candidate_revision: revision.to_string(),

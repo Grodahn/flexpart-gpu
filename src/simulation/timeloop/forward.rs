@@ -366,6 +366,10 @@ impl ForwardTimeLoopDriver {
             }
         };
         if let ForwardSources::Canonical(releases) = sources {
+            super::config::validate_logical_step_range(
+                end_time_seconds - start_time_seconds,
+                config.timestep_seconds,
+            )?;
             let run_start = crate::release::ReleaseTime::parse_utc(&config.start_timestamp)
                 .map_err(ReleaseError::from)?
                 .unix_seconds();
@@ -384,6 +388,15 @@ impl ForwardTimeLoopDriver {
                 }
             }
         }
+        let logical_population = if matches!(sources, ForwardSources::Canonical(_)) {
+            Some(release_manager.logical_population().ok_or_else(|| {
+                ReleaseError::from(
+                    crate::particles::LogicalParticleIdentityError::PopulationRange { count: 0 },
+                )
+            })?)
+        } else {
+            None
+        };
         let particle_store = ParticleStore::with_capacity(particle_capacity);
         let gpu_context = match gpu_context {
             Some(shared) => shared,
@@ -410,9 +423,15 @@ impl ForwardTimeLoopDriver {
                 }
             })
             .transpose()?;
-        let particle_buffers = ParticleBuffers::from_store(&gpu_context, &particle_store);
-        let staged_particles = ParticleBuffers::from_store(&gpu_context, &particle_store);
-        let released_particles = ParticleBuffers::from_store(&gpu_context, &particle_store);
+        let particle_buffers = || match logical_population {
+            Some(population) => {
+                ParticleBuffers::from_logical_store(&gpu_context, &particle_store, population)
+            }
+            None => Ok(ParticleBuffers::from_store(&gpu_context, &particle_store)),
+        };
+        let staged_particles = particle_buffers()?;
+        let released_particles = particle_buffers()?;
+        let particle_buffers = particle_buffers()?;
         let mass_ledger = ledger::ForwardMassLedger::new(&gpu_context)?;
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
 

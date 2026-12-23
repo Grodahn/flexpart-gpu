@@ -26,6 +26,9 @@ pub enum TimeLoopError {
     InvalidBackwardTimeRange { start: String, end: String },
     #[error("invalid config timestep_seconds: {value} (must be > 0)")]
     InvalidTimestep { value: i64 },
+    /// The logical Philox address space admits at most 2^32 integration steps.
+    #[error("logical Philox step count exceeds 2^32: {steps}")]
+    LogicalPhiloxStepRange { steps: u64 },
     #[error("invalid spatial sort interval_steps: {value} (must be > 0)")]
     InvalidSpatialSortInterval { value: usize },
     #[error(

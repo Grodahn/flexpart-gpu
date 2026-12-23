@@ -1134,7 +1134,7 @@ mod tests {
         assert_eq!(actual.release_point, expected.release_point);
         assert_eq!(actual.class, expected.class);
         assert_eq!(actual.cbt, expected.cbt);
-        assert_eq!(actual.pad0, expected.pad0);
+        assert_eq!(actual.logical_id, expected.logical_id);
 
         assert_relative_eq!(actual.pos_x, expected.pos_x, epsilon = 1.0e-5);
         assert_relative_eq!(actual.pos_y, expected.pos_y, epsilon = 1.0e-5);

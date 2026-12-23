@@ -1007,3 +1007,12 @@ normalization, query or production-consumer contract changes. Evaluate the
 pinned latitude cosine with an f32 degree-14 even polynomial because native
 GPU cosine rounding can exceed the unchanged velocity budget near
 cancellation; see [the numerical proof and scope](shared-height-w-preparation.md).
+
+## Logical particle Philox addressing (#168)
+
+Production candidate turbulence draws are assigned to immutable logical release
+members through the versioned [logical identity contract](logical-particle-identity.md).
+The ordinary full-population slot order preserves existing Philox draws. The
+candidate now retains those draws under reordering, repacking and artificial
+cohorts. FLEXPART oracle identities and the stochastic physics formulas are
+unchanged.

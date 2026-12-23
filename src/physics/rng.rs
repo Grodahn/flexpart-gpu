@@ -3,6 +3,11 @@
 //! This is a deterministic implementation of Philox4x32-10 intended to be
 //! paired with WGSL kernels for reproducible GPU/CPU parity tests.
 
+use crate::particles::{
+    LogicalParticleId, LogicalParticleIdentityError, LogicalParticlePopulation,
+};
+use thiserror::Error;
+
 /// 128-bit Philox counter as 4 x 32-bit lanes (lane 0 is least significant).
 pub type PhiloxCounter = [u32; 4];
 /// 64-bit Philox key as 2 x 32-bit lanes.
@@ -86,6 +91,120 @@ pub fn philox_counter_add(counter: PhiloxCounter, offset: u64) -> PhiloxCounter 
     [c0, c1, c2, c3]
 }
 
+/// Address version for the complete logical population, independent of dispatch layout.
+pub const LOGICAL_PHILOX_ADDRESSING_V1: &str = "logical_population_v1";
+
+/// Independent particle random domains within one candidate Philox identity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ParticlePhiloxProcess {
+    /// A fixed number of vertical Langevin substeps throughout this run.
+    Turbulence { vertical_substeps: u32 },
+    /// Initial release position sampling, reserved separately from turbulence.
+    ReleaseSampling,
+}
+
+/// Immutable per-process block layout for the full logical particle population.
+#[derive(Debug, Clone, Copy)]
+pub struct LogicalPhiloxLayout {
+    population: LogicalParticlePopulation,
+    blocks_per_particle: u32,
+    process: ParticlePhiloxProcess,
+}
+
+/// Unsupported or invalid logical Philox draw address.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum LogicalPhiloxError {
+    /// Missing or out-of-population logical identity.
+    #[error(transparent)]
+    Identity(#[from] LogicalParticleIdentityError),
+    /// The current WGSL Langevin kernels admit one through four vertical substeps.
+    #[error("logical Langevin addressing requires 1..=4 vertical substeps, got {count}")]
+    InvalidSubsteps { count: u32 },
+    /// A draw block lies outside the process's fixed block allocation.
+    #[error("Philox block {block} is outside the per-particle allocation of {blocks}")]
+    BlockRange { block: u32, blocks: u32 },
+}
+
+impl LogicalPhiloxLayout {
+    /// Construct the fixed run/process address layout from the complete population.
+    ///
+    /// # Errors
+    /// Rejects unsupported turbulence substeps before any draw is requested.
+    pub fn new(
+        population: LogicalParticlePopulation,
+        process: ParticlePhiloxProcess,
+    ) -> Result<Self, LogicalPhiloxError> {
+        let blocks_per_particle = match process {
+            ParticlePhiloxProcess::Turbulence { vertical_substeps } => {
+                if !(1..=4).contains(&vertical_substeps) {
+                    return Err(LogicalPhiloxError::InvalidSubsteps {
+                        count: vertical_substeps,
+                    });
+                }
+                langevin_blocks(vertical_substeps)
+            }
+            ParticlePhiloxProcess::ReleaseSampling => 1,
+        };
+        Ok(Self {
+            population,
+            blocks_per_particle,
+            process,
+        })
+    }
+
+    /// Number of Philox blocks reserved for one logical step over the whole population.
+    #[must_use]
+    pub fn blocks_per_step(self) -> u64 {
+        u64::from(self.population.count()) * u64::from(self.blocks_per_particle)
+    }
+
+    /// Compute the per-process base for a logical step from the #51 base counter.
+    ///
+    /// Turbulence preserves the historic contiguous sequence for a full population
+    /// in logical order. Release sampling occupies the disjoint offset interval
+    /// starting at 2^64; initial sampling always uses step zero.
+    #[must_use]
+    pub fn step_counter(self, mut base: PhiloxCounter, step: u32) -> PhiloxCounter {
+        if self.process == ParticlePhiloxProcess::ReleaseSampling {
+            let (next, carry) = base[2].overflowing_add(1);
+            base[2] = next;
+            base[3] = base[3].wrapping_add(u32::from(carry));
+        }
+        philox_counter_add(base, u64::from(step) * self.blocks_per_step())
+    }
+
+    /// Return the exact Philox counter for a logical particle and draw block.
+    ///
+    /// # Errors
+    /// Rejects an identity outside the population or a block outside its process.
+    pub fn counter(
+        self,
+        base: PhiloxCounter,
+        step: u32,
+        identity: LogicalParticleId,
+        block: u32,
+    ) -> Result<PhiloxCounter, LogicalPhiloxError> {
+        self.population.validate_id(identity)?;
+        if block >= self.blocks_per_particle {
+            return Err(LogicalPhiloxError::BlockRange {
+                block,
+                blocks: self.blocks_per_particle,
+            });
+        }
+        let offset =
+            u64::from(identity.index()) * u64::from(self.blocks_per_particle) + u64::from(block);
+        Ok(philox_counter_add(self.step_counter(base, step), offset))
+    }
+}
+
+pub(crate) const fn langevin_blocks(substeps: u32) -> u32 {
+    if substeps <= 2 {
+        1
+    } else {
+        2
+    }
+}
+
 /// Convert one `u32` to a reproducible uniform random value in `[0, 1)`.
 ///
 /// Uses the high 24 bits so conversion is exactly representable in `f32`.
@@ -167,6 +286,61 @@ impl PhiloxRng {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn logical_address_boundaries_and_domains_do_not_alias() {
+        use crate::particles::MAX_LOGICAL_PARTICLE_POPULATION;
+        let population = LogicalParticlePopulation::new(MAX_LOGICAL_PARTICLE_POPULATION).unwrap();
+        let first = LogicalParticleId::new(0).unwrap();
+        let last = LogicalParticleId::new(MAX_LOGICAL_PARTICLE_POPULATION - 1).unwrap();
+        let turbulence = LogicalPhiloxLayout::new(
+            population,
+            ParticlePhiloxProcess::Turbulence {
+                vertical_substeps: 4,
+            },
+        )
+        .unwrap();
+        let release =
+            LogicalPhiloxLayout::new(population, ParticlePhiloxProcess::ReleaseSampling).unwrap();
+        let base = [u32::MAX; 4];
+        assert_eq!(turbulence.blocks_per_step(), 1_u64 << 32);
+        assert_eq!(
+            turbulence.counter(base, u32::MAX, last, 1).unwrap(),
+            philox_counter_add(base, u64::MAX)
+        );
+        assert_eq!(
+            release.counter(base, 0, first, 0).unwrap(),
+            [u32::MAX, u32::MAX, 0, 0]
+        );
+        assert_ne!(
+            turbulence.counter(base, u32::MAX, last, 1).unwrap(),
+            release.counter(base, 0, first, 0).unwrap()
+        );
+        assert!(turbulence.counter(base, 0, first, 2).is_err());
+        assert!(LogicalParticlePopulation::new(MAX_LOGICAL_PARTICLE_POPULATION + 1).is_err());
+        assert!(LogicalParticleId::new(MAX_LOGICAL_PARTICLE_POPULATION).is_err());
+        let small = LogicalParticlePopulation::new(7).unwrap();
+        let mut counters = std::collections::BTreeSet::new();
+        for process in [
+            ParticlePhiloxProcess::ReleaseSampling,
+            ParticlePhiloxProcess::Turbulence {
+                vertical_substeps: 4,
+            },
+        ] {
+            let layout = LogicalPhiloxLayout::new(small, process).unwrap();
+            for step in 0..3 {
+                for index in 0..7 {
+                    for block in 0..layout.blocks_per_particle {
+                        assert!(counters.insert(
+                            layout
+                                .counter(base, step, LogicalParticleId::new(index).unwrap(), block)
+                                .unwrap()
+                        ));
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn philox_zero_vector_matches_reference_block() {

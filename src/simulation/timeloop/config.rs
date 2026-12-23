@@ -267,6 +267,19 @@ impl Default for BackwardTimeLoopConfig {
     }
 }
 
+pub(super) fn validate_logical_step_range(
+    duration_seconds: i64,
+    timestep_seconds: i64,
+) -> Result<(), TimeLoopError> {
+    let steps = duration_seconds
+        .unsigned_abs()
+        .div_ceil(timestep_seconds.unsigned_abs());
+    if steps > 1_u64 << 32 {
+        return Err(TimeLoopError::LogicalPhiloxStepRange { steps });
+    }
+    Ok(())
+}
+
 pub(super) fn validate_config(config: &ForwardTimeLoopConfig) -> Result<(i64, i64), TimeLoopError> {
     let start_seconds = parse_timestamp_seconds(&config.start_timestamp)?;
     let end_seconds = parse_timestamp_seconds(&config.end_timestamp)?;
@@ -340,6 +353,7 @@ pub(super) fn validate_backward_config(
             value: config.dry_reference_height_m,
         });
     }
+    validate_logical_step_range(start_seconds - end_seconds, config.timestep_seconds)?;
     if config.receptors.is_empty() {
         return Err(TimeLoopError::MissingReceptors);
     }

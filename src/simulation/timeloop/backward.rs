@@ -333,8 +333,15 @@ impl BackwardTimeLoopDriver {
                 )
             })
             .transpose()?;
-        let particle_buffers = ParticleBuffers::from_store(&gpu_context, &particle_store);
-        let staged_particles = ParticleBuffers::from_store(&gpu_context, &particle_store);
+        let logical_population = release_manager.logical_population().ok_or_else(|| {
+            crate::release::ReleaseError::from(
+                crate::particles::LogicalParticleIdentityError::PopulationRange { count: 0 },
+            )
+        })?;
+        let particle_buffers =
+            ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
+        let staged_particles =
+            ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
 
         let dual_wind_sampling_path = if gpu_context.supports_wind_texture_sampling() {

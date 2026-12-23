@@ -20,9 +20,7 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::physics::{
-    philox_counter_add, LangevinStep, PhiloxCounter, PhiloxKey, VelocityToGridScale,
-};
+use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey, VelocityToGridScale};
 
 use super::buffers::DualWindBuffers;
 use super::{
@@ -306,7 +304,7 @@ pub struct ParticleStepParams {
     pbl_nx: u32,
     pbl_ny: u32,
     reference_height_m: f32,
-    _pad0: u32,
+    logical_population: u32,
     _pad1: u32,
     _pad2: u32,
     level_heights: [f32; 16],
@@ -416,6 +414,8 @@ pub fn supports_mega_kernel(ctx: &GpuContext) -> bool {
 /// Errors returned by the mega-kernel particle step dispatch.
 #[derive(Debug, Error)]
 pub enum GpuParticleStepError {
+    #[error(transparent)]
+    LogicalPhilox(#[from] crate::physics::LogicalPhiloxError),
     #[error("invalid dt_seconds: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
     #[error("PBL grid dimensions must be non-zero, got {shape:?}")]
@@ -441,6 +441,7 @@ fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuParticleSte
 fn build_params(
     input: &ParticleStepInput,
     particle_count: u32,
+    logical_population: u32,
     wind_shape: (usize, usize, usize),
     pbl_shape: (usize, usize),
     key: PhiloxKey,
@@ -468,7 +469,7 @@ fn build_params(
         pbl_nx: usize_to_u32(pbl_shape.0, "pbl_nx")?,
         pbl_ny: usize_to_u32(pbl_shape.1, "pbl_ny")?,
         reference_height_m: input.reference_height_m,
-        _pad0: 0,
+        logical_population,
         _pad1: 0,
         _pad2: 0,
         level_heights: input.scale.level_heights_m,
@@ -615,7 +616,7 @@ pub fn encode_particle_step_gpu_persistent(
 ) -> Result<PhiloxCounter, GpuParticleStepError> {
     let particle_count = particles.particle_count();
     if particle_count == 0 {
-        return Ok(base_counter);
+        return Ok(particles.next_langevin_counter(base_counter, input.langevin.n_substeps)?);
     }
     if !input.dt_seconds.is_finite() || input.dt_seconds <= 0.0 {
         return Err(GpuParticleStepError::InvalidTimeStep {
@@ -627,6 +628,7 @@ pub fn encode_particle_step_gpu_persistent(
     let params = build_params(
         input,
         pc_u32,
+        particles.logical_population_word(),
         resources.wind_shape,
         resources.packed_pbl.shape,
         key,
@@ -645,11 +647,7 @@ pub fn encode_particle_step_gpu_persistent(
         super::dispatch_1d(&mut cpass, pc_u32, kernel.workgroup_size_x);
     }
 
-    let blocks_per_particle: u64 = if input.langevin.n_substeps <= 2 { 1 } else { 2 };
-    Ok(philox_counter_add(
-        base_counter,
-        (particle_count as u64) * blocks_per_particle,
-    ))
+    Ok(particles.next_langevin_counter(base_counter, input.langevin.n_substeps)?)
 }
 
 /// Encode the mega-kernel, allocating fresh buffers and bind group each call.
@@ -670,7 +668,7 @@ pub fn encode_particle_step_gpu(
 ) -> Result<PhiloxCounter, GpuParticleStepError> {
     let particle_count = particles.particle_count();
     if particle_count == 0 {
-        return Ok(base_counter);
+        return Ok(particles.next_langevin_counter(base_counter, input.langevin.n_substeps)?);
     }
     if !input.dt_seconds.is_finite() || input.dt_seconds <= 0.0 {
         return Err(GpuParticleStepError::InvalidTimeStep {
@@ -692,6 +690,7 @@ pub fn encode_particle_step_gpu(
     let params = build_params(
         input,
         pc_u32,
+        particles.logical_population_word(),
         dual_wind.shape,
         packed_pbl.shape,
         key,
@@ -726,11 +725,7 @@ pub fn encode_particle_step_gpu(
         super::dispatch_1d(&mut cpass, pc_u32, kernel.workgroup_size_x);
     }
 
-    let blocks_per_particle: u64 = if input.langevin.n_substeps <= 2 { 1 } else { 2 };
-    Ok(philox_counter_add(
-        base_counter,
-        (particle_count as u64) * blocks_per_particle,
-    ))
+    Ok(particles.next_langevin_counter(base_counter, input.langevin.n_substeps)?)
 }
 
 /// Dispatch the mega-kernel as a standalone GPU submission (submit + wait).

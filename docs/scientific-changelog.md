@@ -6,10 +6,12 @@ shaders, physics kernels, or advection logic must add an entry here.
 ## Forward ledger audit without an early return before barriers (#348)
 
 **Impact**: none on results; avoids a crash and wrong execution on Windows WARP.
-**Files**: `src/shaders/forward_mass_ledger.wgsl`
+**Files**: `src/shaders/forward_mass_ledger.wgsl`, `src/simulation/timeloop/forward/ledger.rs`
 
 A rejected ledger now passes all workgroup barriers with an empty particle scan
 and returns before it writes anything. Equations, tolerances and checks are the same.
+The audit pipeline also skips the generated zeroing of workgroup memory, which the
+shader overwrites before any read; it made WARP compile for about 30 s.
 
 **Validation**: device execution, not parity evidence. All nine ledger cases give
 identical records with the old and new shader on NVIDIA Vulkan. The deposition and

@@ -8,7 +8,7 @@
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
-  "FAIL": 3,
+  "FAIL": 2,
   "BLOCKED": 79
  },
  "owners": {
@@ -33,7 +33,6 @@
   "303": "Implement the GPU point-value reconstruction.",
   "307": "Keep concurrent WARP devices and repeated NVIDIA device creation out of the test processes; attribute the Linux library crash.",
   "345": "Define mass accounting when a deposited slot is reused.",
-  "348": "Shorten the WARP compile of the ledger audit shader, or accept the idle-host requirement.",
   "362": "Qualify or reject the seed instrument for the ETEX release.",
   "363": "Generate the ETEX 11.2 original once #362 admits a seed."
  },
@@ -70,22 +69,6 @@
    "related_issues": [
     347,
     409
-   ]
-  },
-  {
-   "owner": 348,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "The WARP crash is attributed to an early return before a workgroup barrier in forward_mass_ledger.wgsl and fixed; all three driver modes pass on an idle host. On a busy host WARP compiles that shader too slowly for the fixed 60 s wait in wgpu, and the test ends with MassLedgerUnavailable before any comparison. See docs/warp-crash-348.md.",
-   "checks": [
-    {
-     "family": "PHYS-DEPO-INV-114",
-     "consumer": "tests/deposition_meteorology_inventory.rs",
-     "check": "coefficient-software-busy-host"
-    }
-   ],
-   "related_issues": [
-    347
    ]
   },
   {

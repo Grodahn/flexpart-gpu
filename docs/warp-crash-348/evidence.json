@@ -901,5 +901,215 @@
    ],
    "identical_old_and_new": true
   }
+ },
+ "without_zeroing": {
+  "three_processes": [
+   {
+    "label": "ct-par-0-0",
+    "environment": [
+     "FLEXPART_GPU_VALIDATION=0",
+     "FLEXPART_GPU_COMPACTION=0"
+    ],
+    "clean": 3,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 5.9
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 7.6
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 6.2
+     }
+    ]
+   },
+   {
+    "label": "ct-par-1-0",
+    "environment": [
+     "FLEXPART_GPU_VALIDATION=1",
+     "FLEXPART_GPU_COMPACTION=0"
+    ],
+    "clean": 3,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 5.8
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 7.5
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 6.1
+     }
+    ]
+   },
+   {
+    "label": "ct-par-0-1",
+    "environment": [
+     "FLEXPART_GPU_VALIDATION=0",
+     "FLEXPART_GPU_COMPACTION=1"
+    ],
+    "clean": 3,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 7.0
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 8.6
+     },
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 6.1
+     }
+    ]
+   }
+  ],
+  "three_processes_beside_full_build": {
+   "host_load_percent": [
+    49,
+    60,
+    100,
+    100,
+    100
+   ],
+   "arms": [
+    {
+     "label": "ct-busy-0-0",
+     "environment": [
+      "FLEXPART_GPU_VALIDATION=0",
+      "FLEXPART_GPU_COMPACTION=0"
+     ],
+     "clean": 3,
+     "crashed": 0,
+     "other": 0,
+     "runs": [
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.4
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 6.8
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.3
+      }
+     ]
+    },
+    {
+     "label": "ct-busy-1-0",
+     "environment": [
+      "FLEXPART_GPU_VALIDATION=1",
+      "FLEXPART_GPU_COMPACTION=0"
+     ],
+     "clean": 3,
+     "crashed": 0,
+     "other": 0,
+     "runs": [
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.4
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 7.0
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 10.0
+      }
+     ]
+    },
+    {
+     "label": "ct-busy-0-1",
+     "environment": [
+      "FLEXPART_GPU_VALIDATION=0",
+      "FLEXPART_GPU_COMPACTION=1"
+     ],
+     "clean": 3,
+     "crashed": 0,
+     "other": 0,
+     "runs": [
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 11.4
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 8.3
+      },
+      {
+       "end": "clean",
+       "exit": "0x00000000",
+       "seconds": 14.4
+      }
+     ]
+    }
+   ]
+  },
+  "other_tests": [
+   {
+    "label": "ct-ledger-warp",
+    "test": "test_forward_mass_ledger_production",
+    "environment": [],
+    "clean": 1,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 43.2
+     }
+    ]
+   },
+   {
+    "label": "ct-fatal-warp",
+    "test": "test_deterministic_forward",
+    "environment": [],
+    "clean": 1,
+    "crashed": 0,
+    "other": 0,
+    "runs": [
+     {
+      "end": "clean",
+      "exit": "0x00000000",
+      "seconds": 41.3
+     }
+    ]
+   }
+  ],
+  "nvidia_vulkan_ledger_records_identical_to_original": true
  }
 }

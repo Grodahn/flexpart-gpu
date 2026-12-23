@@ -1,14 +1,9 @@
 {
  "schema": "flexpart-gpu.m1-trajectory-registration.v1",
  "issue": 292,
- "status": "ACCEPTED",
- "acceptance": {
-  "maintainer": "Grodahn",
-  "url": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020",
-  "registration_sha256": "fe52ac95c9dd81e56aaa278e8c392d35fd6b4af88b21685f10577adfa59219b2",
-  "reviewed_revision": "3012dcc5e33156b2418458f6a65625063970be0d"
- },
- "execution_authorized": true,
+ "status": "AWAITING_MAINTAINER_ACCEPTANCE",
+ "acceptance": null,
+ "execution_authorized": false,
  "scope": {
   "direction": "forward",
   "mode": "DeterministicAdvectionOnly",
@@ -4201,7 +4196,7 @@
   "src/simulation/timeloop/forward/operators.rs": "571c2b871552586d9db6275b23de1bc45b3fa71bfa9597c5b18591667af53b9e",
   "scripts/corpus/generate_fortran_fixtures.py": "cffb7a4768e3f2ae0b6d04f0e19c210a7da4f201196872039ed0f1a734faea2e",
   "scripts/corpus/validation_case_schema.py": "b291c08100a10b686602f5da94d7a404a0f2f8c6b50cd2ebcdfbb1b9ed4c75e8",
-  "scripts/corpus/input_equivalence.py": "5686f921515e01c393221dd45cb78dc661907702fdceeb1b6d6db10175b00b1e",
+  "scripts/corpus/input_equivalence.py": "7883a25dde3f94cb591afd214e8fb7a405d5bccae124adb550953b36594075a3",
   "fixtures/corpus/cases/M1-ERA5-DET-320.json": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e",
   "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
   "fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json": "e45ec4ec084288c417be0e934cb6e97d4a8726114204875de5e88b55a136d8e9",
@@ -4209,8 +4204,8 @@
   "reference/environments/resolute-eccodes-2.34.1.json": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
   "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809",
   "scripts/corpus/m1_registration_budget.py": "9e2e303ad2dd09f347d9dac3fe038edf2d58b7def00772f00f324d61ee1ce63d",
-  "scripts/corpus/m1_registration_binding.py": "3e9e04ddf7f9fc91a87db05a570a7217d1aa1ea8d537b66d47a89a5ca9e80e80",
-  "scripts/corpus/m1_registration.py": "dc4cae26b7fd60a3f0e3fb752bd0d4e8b6e533612975e42374ad8805e0bb0571"
+  "scripts/corpus/m1_registration_binding.py": "763da7977b47485d923f8d86651955331ea5f91cd939ba5915ff529f2b143823",
+  "scripts/corpus/m1_registration.py": "8ade9c49a208b66e4c6ba96a1ccd09ba7d6e444d1f66c33ba6f2d09e84b5fd8d"
  },
  "reviewed_source_changes": {
   "src/gpu/meteorology/resident.rs": {
@@ -4227,6 +4222,11 @@
    "evidence_sha256": "d74f0fa169450e7d9d30ecc58e39bf08a21720d5918562b01498561e5e69d412",
    "bound_sha256": "97c47907d3b2ddb44cf523d217775ab425d5999e612fe7ff83568323526240c5",
    "reason": "#348: after a rejected step all lanes still reach the barriers. For an accepted step the scan is the same. The audit reads positions and never writes one."
+  },
+  "scripts/corpus/input_equivalence.py": {
+   "evidence_sha256": "5686f921515e01c393221dd45cb78dc661907702fdceeb1b6d6db10175b00b1e",
+   "bound_sha256": "7883a25dde3f94cb591afd214e8fb7a405d5bccae124adb550953b36594075a3",
+   "reason": "#108: an optional path binds a report to verified #53 artifacts. The field audit is the same; the five committed reports are derived again with this version and compared in every verify."
   }
  },
  "execution_identity": {
@@ -4453,14 +4453,22 @@
   "merge_revision": "b318ae28a9a4d1c8d0add36f1a692c9c60b79dda",
   "reason": "#445: exit-stage proof, bound dependencies, execution identity and ceiling rationale. No case, budget, ceiling, fate or pass rule changed."
  },
- "accepted_without_execution": {
-  "registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
-  "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
-  "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864",
-  "reason": "Three bound sources changed on main (#308, #348) before the acceptance was recorded. Only the source binding differs."
- },
+ "accepted_without_execution": [
+  {
+   "registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
+   "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
+   "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864",
+   "reason": "Three bound sources changed on main (#308, #348). Only the source binding differs."
+  },
+  {
+   "registration_sha256": "fe52ac95c9dd81e56aaa278e8c392d35fd6b4af88b21685f10577adfa59219b2",
+   "reviewed_revision": "3012dcc5e33156b2418458f6a65625063970be0d",
+   "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020",
+   "reason": "The input audit changed on main (#108). Only the source binding differs."
+  }
+ ],
  "evidence": {
-  "binding.json": "fa58a2093b21646fe8a3b4dc2fd81024b7a8aa83c88e4b0095968f16182abb02",
+  "binding.json": "1c0a8383d87154b14880913a8c3484bc2a2ebdf9f007004363e0681f1f10d335",
   "fields/A.f32": "d95c20a4418ae3b10474a3ff58f8e5bc135db55e34ad8b5ab4ca752cd88da010",
   "fields/B.f32": "b5cfa50e30046425e54b0202e39d703c03ce2f23d8799c9bfc89c188432ebe57",
   "fields/C.f32": "c01773361b2f57a424c6396a260672c27ba2cfb124a047ce249906d484b828a2",

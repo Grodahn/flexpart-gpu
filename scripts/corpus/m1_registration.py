@@ -79,13 +79,17 @@ SUPERSEDED = {
     "reason": "#445: exit-stage proof, bound dependencies, execution identity and ceiling rationale. "
               "No case, budget, ceiling, fate or pass rule changed.",
 }
-# Accepted, but bound to sources that main had already changed. Its text stays in the reviewed revision.
-ACCEPTED_WITHOUT_EXECUTION = {
-    "registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
-    "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
-    "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864",
-    "reason": "Three bound sources changed on main (#308, #348) before the acceptance was recorded. Only the source binding differs.",
-}
+# Accepted, but main changed a bound source before the merge. Each text stays in its reviewed revision.
+ACCEPTED_WITHOUT_EXECUTION = [
+    {"registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
+     "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
+     "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864",
+     "reason": "Three bound sources changed on main (#308, #348). Only the source binding differs."},
+    {"registration_sha256": "fe52ac95c9dd81e56aaa278e8c392d35fd6b4af88b21685f10577adfa59219b2",
+     "reviewed_revision": "3012dcc5e33156b2418458f6a65625063970be0d",
+     "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020",
+     "reason": "The input audit changed on main (#108). Only the source binding differs."},
+]
 OPTION_FILES = ("AGECLASSES", "COMMAND", "OUTGRID", "RECEPTORS", "RELEASES", "SPECIES/SPECIES_024")
 RUN_OPTIONS = {
     "generator": "scripts/corpus/generate_fortran_fixtures.py from the registered manifest",

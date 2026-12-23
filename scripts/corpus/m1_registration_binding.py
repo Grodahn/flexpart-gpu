@@ -83,6 +83,11 @@ REVIEWED_CHANGES = {
         "bound_sha256": "97c47907d3b2ddb44cf523d217775ab425d5999e612fe7ff83568323526240c5",
         "reason": "#348: after a rejected step all lanes still reach the barriers. For an accepted step the scan is the same. "
                   "The audit reads positions and never writes one."},
+    "scripts/corpus/input_equivalence.py": {
+        "evidence_sha256": "5686f921515e01c393221dd45cb78dc661907702fdceeb1b6d6db10175b00b1e",
+        "bound_sha256": "7883a25dde3f94cb591afd214e8fb7a405d5bccae124adb550953b36594075a3",
+        "reason": "#108: an optional path binds a report to verified #53 artifacts. The field audit is the same; the five "
+                  "committed reports are derived again with this version and compared in every verify."},
 }
 NOT_BOUND = {
     "GRIB decoding, vertical geometry and pinned logf": "their outputs are the prepared winds and target heights, compared as bytes",

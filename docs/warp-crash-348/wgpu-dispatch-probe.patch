@@ -1,0 +1,154 @@
+--- a/src/api/command_encoder.rs
++++ b/src/api/command_encoder.rs
+@@ -101,6 +101,7 @@
+     ) -> ComputePass<'encoder> {
+         let cpass = self.inner.begin_compute_pass(desc);
+         ComputePass {
++            diag_label: "unset".into(),
+             inner: cpass,
+             _encoder_guard: api::PhantomDrop::default(),
+         }
+--- a/src/api/compute_pass.rs
++++ b/src/api/compute_pass.rs
+@@ -8,6 +8,7 @@
+ /// https://gpuweb.github.io/gpuweb/#compute-pass-encoder).
+ #[derive(Debug)]
+ pub struct ComputePass<'encoder> {
++    pub(crate) diag_label: std::sync::Arc<str>,
+     pub(crate) inner: dispatch::DispatchComputePass,
+ 
+     /// This lifetime is used to protect the [`CommandEncoder`] from being used
+@@ -36,6 +37,7 @@
+     /// regardless of the lifetime constraint or its absence.
+     pub fn forget_lifetime(self) -> ComputePass<'static> {
+         ComputePass {
++            diag_label: self.diag_label,
+             inner: self.inner,
+             _encoder_guard: crate::api::PhantomDrop::default(),
+         }
+@@ -58,6 +60,7 @@
+ 
+     /// Sets the active compute pipeline.
+     pub fn set_pipeline(&mut self, pipeline: &ComputePipeline) {
++        self.diag_label = pipeline.diag_label.clone();
+         self.inner.set_pipeline(&pipeline.inner);
+     }
+ 
+@@ -80,7 +83,9 @@
+     ///
+     /// `x`, `y` and `z` denote the number of work groups to dispatch in each dimension.
+     pub fn dispatch_workgroups(&mut self, x: u32, y: u32, z: u32) {
+-        self.inner.dispatch_workgroups(x, y, z);
++        if diag_run(&self.diag_label, &format!("{x}x{y}x{z}")) {
++            self.inner.dispatch_workgroups(x, y, z);
++        }
+     }
+ 
+     /// Dispatches compute work operations, based on the contents of the `indirect_buffer`.
+@@ -91,8 +96,10 @@
+         indirect_buffer: &Buffer,
+         indirect_offset: BufferAddress,
+     ) {
+-        self.inner
+-            .dispatch_workgroups_indirect(&indirect_buffer.inner, indirect_offset);
++        if diag_run(&self.diag_label, "indirect") {
++            self.inner
++                .dispatch_workgroups_indirect(&indirect_buffer.inner, indirect_offset);
++        }
+     }
+ }
+ 
+@@ -176,3 +183,21 @@
+ }
+ #[cfg(send_sync)]
+ static_assertions::assert_impl_all!(ComputePassDescriptor<'_>: Send, Sync);
++
++/// Diagnostic (#348): number, name and optionally suppress every dispatch.
++/// DIAG_KEEP lists the numbers to run (`a-b,c`); DIAG_DROP the ones to suppress.
++fn diag_run(label: &str, size: &str) -> bool {
++    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
++    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++    let listed = |name| {
++        std::env::var(name).ok().map(|list| {
++            list.split(',').filter(|t| !t.is_empty()).any(|t| {
++                let (a, b) = t.split_once('-').unwrap_or((t, t));
++                (a.parse::<usize>().unwrap()..=b.parse::<usize>().unwrap()).contains(&n)
++            })
++        })
++    };
++    let run = listed("DIAG_KEEP").unwrap_or(true) && !listed("DIAG_DROP").unwrap_or(false);
++    eprintln!("DIAG dispatch {n} {} {size} {label}", if run { "run" } else { "DROPPED" });
++    run
++}
+--- a/src/api/compute_pipeline.rs
++++ b/src/api/compute_pipeline.rs
+@@ -9,6 +9,7 @@
+ #[derive(Debug, Clone)]
+ pub struct ComputePipeline {
+     pub(crate) inner: dispatch::DispatchComputePipeline,
++    pub(crate) diag_label: std::sync::Arc<str>,
+ }
+ #[cfg(send_sync)]
+ static_assertions::assert_impl_all!(ComputePipeline: Send, Sync);
+--- a/src/api/device.rs
++++ b/src/api/device.rs
+@@ -78,9 +78,21 @@
+     /// </div>
+     #[must_use]
+     pub fn create_shader_module(&self, desc: ShaderModuleDescriptor<'_>) -> ShaderModule {
+-        let module = self
+-            .inner
+-            .create_shader_module(desc, wgt::ShaderRuntimeChecks::checked());
++        let mut desc = desc;
++        if let (Some(label), Ok(spec)) = (desc.label, std::env::var("DIAG_SHADER")) {
++            if let Some((name, path)) = spec.split_once('=') {
++                if name == label {
++                    eprintln!("DIAG shader `{label}` replaced by {path}");
++                    desc.source = ShaderSource::Wgsl(std::fs::read_to_string(path).expect("DIAG shader").into());
++                }
++            }
++        }
++        let checks = if std::env::var_os("DIAG_UNCHECKED").is_some() {
++            wgt::ShaderRuntimeChecks::unchecked()
++        } else {
++            wgt::ShaderRuntimeChecks::checked()
++        };
++        let module = self.inner.create_shader_module(desc, checks);
+         ShaderModule { inner: module }
+     }
+ 
+@@ -201,7 +213,10 @@
+     #[must_use]
+     pub fn create_compute_pipeline(&self, desc: &ComputePipelineDescriptor<'_>) -> ComputePipeline {
+         let pipeline = self.inner.create_compute_pipeline(desc);
+-        ComputePipeline { inner: pipeline }
++        ComputePipeline {
++            inner: pipeline,
++            diag_label: format!("{} [{}]", desc.label.unwrap_or("?"), desc.entry_point.unwrap_or("?")).into(),
++        }
+     }
+ 
+     /// Creates a [`Buffer`].
+--- a/src/api/queue.rs
++++ b/src/api/queue.rs
+@@ -218,6 +218,7 @@
+                 .expect("Command buffer already submitted")
+         });
+ 
++        eprintln!("DIAG submit");
+         let index = self.inner.submit(&mut command_buffers);
+ 
+         SubmissionIndex { index }
+--- a/src/backend/wgpu_core.rs
++++ b/src/backend/wgpu_core.rs
+@@ -1328,9 +1328,7 @@
+                 module: desc.module.inner.as_core().id,
+                 entry_point: desc.entry_point.map(Borrowed),
+                 constants: Borrowed(desc.compilation_options.constants),
+-                zero_initialize_workgroup_memory: desc
+-                    .compilation_options
+-                    .zero_initialize_workgroup_memory,
++                zero_initialize_workgroup_memory: std::env::var_os("DIAG_NOZERO").is_none(),
+             },
+             cache: desc.cache.map(|cache| cache.inner.as_core().id),
+         };

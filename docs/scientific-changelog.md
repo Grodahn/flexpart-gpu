@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Forward ledger audit without an early return before barriers (#348)
+
+**Impact**: none on results; avoids a crash and wrong execution on Windows WARP.
+**Files**: `src/shaders/forward_mass_ledger.wgsl`
+
+A rejected ledger now passes all workgroup barriers with an empty particle scan
+and returns before it writes anything. Equations, tolerances and checks are the same.
+
+**Validation**: device execution, not parity evidence. All nine ledger cases give
+identical records with the old and new shader on NVIDIA Vulkan. The deposition and
+ledger tests pass on WARP. See [the attribution](warp-crash-348.md).
+
 ## Pinned `logf` in the hypsometric height integration (#424)
 
 **Impact**: native model-level and interface heights on every platform.

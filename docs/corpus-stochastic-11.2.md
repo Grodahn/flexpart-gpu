@@ -50,6 +50,55 @@ meteorology representations. WET-008 also has the species physics
 difference. The original-only audit checks the successor and exact
 historical source inputs while retaining those unresolved fields.
 
+## ETEX release: rejected (#362)
+
+The unchanged #323 instrument is **REJECTED** for ETEX-MINI-013. The
+[admission record](corpus-stochastic-admission-etex-11.2-v1.json) lists every random
+draw in the pinned source and says whether this configuration reaches it, whether it
+changes the result and whether it follows the identity.
+
+One draw fails. `releaseparticles` draws the release height with `ran1` and a local
+seed that is always -7 (`initialise_mod.f90:110` and `:270`). The ETEX release extends
+from 5 m to 15 m, so this draw sets the release heights. The instrument offsets only the
+`ran3` seeds. All identities therefore share one release height sample, and only the
+turbulence differs between them. The draws for x, y and the uncertainty class use the
+same fixed seed but have no effect: the release is a point in the horizontal, and there
+is only one class.
+
+The campaign ran the original with the corrected #392 configuration (340 kg, 10,000
+particles) and the checked-in ERA5 weather, each run in a fresh directory:
+
+| Criterion | Runs | Result |
+| --- | --- | --- |
+| Pristine repeats are identical | 5 | passed |
+| Instrument without an identity equals pristine | 1 | passed |
+| Equal identities repeat | identity 3, five runs | passed |
+| Identities give distinct output | default and 1-10 | passed |
+| Invalid spellings stop before the first draw | 10 | passed |
+| Every effective random draw follows the identity | `LTURBULENCE=0`: pristine, default and 1-10 | **failed**: all 12 outputs are identical |
+
+The last series is a control. Without turbulence, the release position is the only
+remaining random input. The final heights also keep the order of the fixed `ran1` draws
+within each release step.
+
+The original resolved the release window to 0-42,300 s (16:00 to 03:45 UTC) in 48 steps
+of 900 s. The first and the last step release half of the regular amount.
+
+"Identical" means equal native values; only the NetCDF `history` attribute is excluded,
+as in #323. The [report](../fixtures/corpus/proofs/etex-seed-qualification-v1/report.json)
+binds the archive with the #53 receipts, logs, resolved options, native output and decoded
+summaries. The particle files are not in the archive. The receipts hold their hashes, and
+their exact values are bound by the NetCDF inventory.
+
+ETEX-MINI-013 stays BLOCKED. #444 owns a successor of the instrument that also controls
+the release draws, and #363 depends on it. This result does not affect the point releases
+above and makes no statement about statistical independence.
+
+```bash
+python scripts/etex/seed_qualification.py verify
+python scripts/etex/seed_qualification.py require-admitted   # fails while REJECTED
+```
+
 ## Original execution and #326 handoff
 
 The [reference handoff](corpus-reference-11.2-v1.json) links the seven

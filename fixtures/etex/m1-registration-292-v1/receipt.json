@@ -1,0 +1,191 @@
+{
+ "schema": "flexpart-gpu.m1-registration-receipt.v1",
+ "revision": "5fb4339e747f8b4e9a49ea1a287fe8f02c0fd861",
+ "sources": {
+  "src/shaders/advection_predictor_query.wgsl": "f4b6fe2c3e790c2fcca777e19e1ed71499fdf6c8d0c4d6dd86b8f56e0aad3fab",
+  "src/shaders/advection_corrector.wgsl": "081f63a718fd1196ace473617d5dcf3bc4adfe2b11965c42bb01e2b77807c97e",
+  "src/shaders/resident_query_adapter.wgsl": "f0d98688a7c0827dd5e5af5e0263bc560d30b192ea12f73c7e2487dfcd4b41a0",
+  "src/shaders/horizontal_interpolation.wgsl": "c6daee5c81c64c07e7ac100a30c929841d4c8025846a9c22e6f32b8ab15b3164",
+  "src/shaders/vertical_sample.wgsl": "10ed87fd068370d9fd6f63b7ef0376e5538254176cd73bdabc72a7462df8ff50",
+  "src/shaders/temporal_interpolation.wgsl": "93b76d096df5749bdeea7c2c9b76639f1daf7d8ac88005c31ce3dc8e251bfa62",
+  "scripts/etex/m1_registration_fields.sh": "fa138d70ecc8095129849bc19e1c99cfbf48fd71393b74015f62652139bef8c1",
+  "scripts/etex/m1_registration_fields_oracle.f90": "e5c7aa1fc15d08eecb64e94b199bdadf2858b99c1797b11c13d051c84fd3427c",
+  "src/gpu/meteorology/m1_registration_fields.rs": "693fa8fc343400ad1ab25f36b9bd36e3b27f0c431eca18801c8cb4df67d729cc",
+  "scripts/corpus/m1_registration_budget.py": "5aaef7e8169a14bdfd7e6d634384f84fa56a8ac6b52ae490ceb8470eb075e818",
+  "scripts/corpus/m1_registration.py": "bc75b74e7108a5d742d80af2a7b6006c43d6ecf89966d4d631defc599f271e69"
+ },
+ "original": {
+  "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "build": {
+   "build_profile": {
+    "eccodes": "2.34.1",
+    "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+    "fortran_compiler": "gfortran 15.2.0",
+    "make_arguments": [
+     "FC=gfortran",
+     "eta=no",
+     "arch=x86-64",
+     "ncf=yes",
+     "serial=no",
+     "debug=no",
+     "shared=no",
+     "O_LEV=3",
+     "V=1",
+     "-j4"
+    ],
+    "makefile": "src/makefile",
+    "netcdf_fortran": "4.6.2"
+   },
+   "cache_key": "c91e31a511a9b484e0912a539173db17e1771323cff7a39556fd44085908055f",
+   "docker_image_id": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+   "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+   "receipt_sha256": "8c20f2e9ec1c4be424655cd712ab041ba7df06fa3f2093eaab72f65a468847da"
+  },
+  "execution_profile": {
+   "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+   "runtime_environment": {
+    "OMP_DYNAMIC": "FALSE",
+    "OMP_MAX_ACTIVE_LEVELS": "1",
+    "OMP_NESTED": "FALSE",
+    "OMP_NUM_THREADS": "1",
+    "OMP_PROC_BIND": "FALSE",
+    "OMP_SCHEDULE": "static",
+    "OMP_THREAD_LIMIT": "1",
+    "OMP_WAIT_POLICY": "PASSIVE"
+   },
+   "version": 1
+  },
+  "linked_routines": [
+   "__windfields_mod_MOD_readwind_ecmwf",
+   "__verttransform_mod_MOD_verttransform_ecmwf",
+   "__interpol_mod_MOD_interpol_wind",
+   "__interpol_mod_MOD_interpol_wind_short",
+   "__interpol_mod_MOD_interpol_pbl",
+   "__interpol_mod_MOD_interpol_pbl_short"
+  ],
+  "envelope_sha256": [
+   "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+   "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+   "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+  ],
+  "heights_sha256": "2f1ff8cd40d7f98f35073d644028e438e148d8f99677d68cafa14d21d5af6ed6",
+  "prepared_sha256": [
+   "6a1e92e13c9d82df1bd2dd0711aafa744930f36b679f6efba90aa88c9b393fab",
+   "bbe26b7d49615bb8ca036624bb85cef26610846980a03bf2998423afe6ba45c4",
+   "36f5977e1cc8122003f1c21b147f3808cb5ae6f0fbfbafb8234823dd9ea8a80f"
+  ],
+  "cosine": "1061167159 1064095336  4.9644448858575877E-08"
+ },
+ "candidate": {
+  "adapter": {
+   "adapter_class": "hardware_gpu",
+   "backend": "vulkan",
+   "device_id": 7312,
+   "device_type": "discrete_gpu",
+   "driver": "NVIDIA",
+   "driver_info": "582.42",
+   "name": "NVIDIA GeForce MX150",
+   "software_fallback_requested": false,
+   "vendor_id": 4318
+  },
+  "executable_sha256": "5470c456d3fe447361de9bbecf020712066f806a6066eab2d1bdd0234bc47c7e",
+  "calculation_path": "wgsl_device",
+  "envelope_sha256": [
+   "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+   "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+   "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+  ],
+  "input": {
+   "case_sha256": "51f6a46c9bf5713753d285c87af8903f58867f228aaa0cfe64bbd7aefa0b5b4e",
+   "handoff_sha256": "beb50e61c70fb4370e7c1b92e4597d39dcf45293f6cee7f8ec49c0a1dc7b86af",
+   "height_reference_sha256": "ff075211a7e591449a46401e26daaf5c70ce0387eca99b6958db2c4a5489625d",
+   "original_decision_sha256": "1db4245d0cf015ffcdea08880120a057d98649ee77b34d411e50b51a32584642",
+   "original_executable_sha256": "70e4b49d30dc89a4476eb353cdbd9ca6b136fa09df68153ea3c5daada0a7dc6f",
+   "original_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+   "original_trace_sha256": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9",
+   "preflight_sha256": "e45ec4ec084288c417be0e934cb6e97d4a8726114204875de5e88b55a136d8e9",
+   "reader_comparison_sha256": "e2e03e3927684bc7706643b509e767e4310884453bbd9cf92b6d71186f294b40",
+   "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+   "staged_manifest_sha256": "b0ddfe685f261cf6ff9936c3768043672d95d8014c03871c59a7b9cc2c554240"
+  },
+  "heights_sha256": "2f1ff8cd40d7f98f35073d644028e438e148d8f99677d68cafa14d21d5af6ed6",
+  "dispatches": {
+   "interior_w_slope": 3,
+   "shared_height_initialize": 1,
+   "shared_height_uv": 3,
+   "shared_height_w_remap": 3
+  },
+  "prepared_sha256": [
+   "2c8f8b2244b9db48ae21ac6d15c47f4398631e609370238a92ae613ff95854ec",
+   "ce8c185147a2096dda6f83e0d888ab366c642ec067f00fe1053e13cc5b992a50",
+   "988f21bdda59c1158caaabdf29e0035e1b0ee89e8f17e27618c71df768b6c0db"
+  ]
+ },
+ "complete_field_difference_m_s": {
+  "u": 2.002716064453125e-05,
+  "v": 1.621246337890625e-05,
+  "w": 5.580484867095947e-06
+ },
+ "support": {
+  "A": {
+   "origin": [
+    26,
+    18,
+    0
+   ],
+   "shape": [
+    3,
+    2,
+    2
+   ]
+  },
+  "B": {
+   "origin": [
+    40,
+    21,
+    13
+   ],
+   "shape": [
+    12,
+    6,
+    4
+   ]
+  },
+  "C": {
+   "origin": [
+    51,
+    15,
+    32
+   ],
+   "shape": [
+    7,
+    4,
+    3
+   ]
+  },
+  "D": {
+   "origin": [
+    56,
+    26,
+    52
+   ],
+   "shape": [
+    9,
+    5,
+    2
+   ]
+  },
+  "E": {
+   "origin": [
+    54,
+    26,
+    52
+   ],
+   "shape": [
+    11,
+    6,
+    2
+   ]
+  }
+ }
+}

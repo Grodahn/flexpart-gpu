@@ -87,6 +87,14 @@ envelope under the unchanged conditional comparison. No tolerance is added and
 no production calculation changes; trajectory acceptance stays with #292. See
 [the #375 note](research/transport-precision-11.2-375.md).
 
+## Independent ERA5 trajectory registration (#292)
+
+Five deterministic ERA5 cases have finite error budgets for every predictor and
+corrector position. The budgets follow from prepared fields and arithmetic, not
+from trajectories. No production calculation changes, no trajectory is scored,
+and the maintainer accepted the scientific ceilings and the registration. See
+[the registration report](research/m1-trajectory-registration-292.md).
+
 ## GRIB2 producer and reader compatibility (#357)
 
 The unmodified 11.2 reader stores LSP, CP, SD and TCC of flex_extract 7.1.2

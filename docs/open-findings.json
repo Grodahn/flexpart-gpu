@@ -34,8 +34,8 @@
   "307": "Keep concurrent WARP devices and repeated NVIDIA device creation out of the test processes; attribute the Linux library crash.",
   "345": "Define mass accounting when a deposited slot is reused.",
   "348": "Shorten the WARP compile of the ledger audit shader, or accept the idle-host requirement.",
-  "362": "Qualify or reject the seed instrument for the ETEX release.",
-  "363": "Generate the ETEX 11.2 original once #362 admits a seed."
+  "363": "Generate the ETEX 11.2 original once #444 admits a seed.",
+  "444": "Version the seed instrument so that the ETEX release draws follow the identity."
  },
  "findings": [
   {
@@ -421,8 +421,8 @@
    ],
    "related_issues": [
     263,
-    362,
-    363
+    363,
+    444
    ]
   },
   {
@@ -602,7 +602,7 @@
    "owner": 292,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only. After #422 and #424, the representation differences are the only audited input without demonstrated equivalence.",
+   "basis": "No accepted trajectory tolerance exists for this case; the residuals are diagnostic only. The accepted registration covers five other cases and does not score this one. After #422 and #424, the representation differences are the only audited input of this case without demonstrated equivalence.",
    "checks": [
     {
      "family": "M1-TRAJ-280",
@@ -653,10 +653,10 @@
    ]
   },
   {
-   "owner": 362,
+   "owner": 444,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No 11.2 seed identity is admitted for the ETEX release window.",
+   "basis": "#362 rejects the #323 seed instrument for the ETEX release: the release heights do not follow the identity.",
    "checks": [
     {
      "family": "CORPUS-ETEX-MINI-013",
@@ -675,6 +675,7 @@
     }
    ],
    "related_issues": [
+    362,
     363
    ]
   },
@@ -783,7 +784,7 @@
    "related_issues": [
     44,
     327,
-    362
+    444
    ]
   }
  ]

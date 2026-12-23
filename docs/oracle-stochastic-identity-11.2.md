@@ -59,6 +59,8 @@ a basis for distinct initial states, not proof of disjoint trajectories,
 statistical independence or an adequate ensemble size. The precompute and
 index seed both reset the same thread-0 table at their first use. The
 ran1 seed is unchanged and the point release has no stochastic displacement.
+A release with a vertical or horizontal extent does not meet this condition;
+[#362 rejects the instrument for the ETEX release](corpus-stochastic-11.2.md#etex-release-rejected-362).
 
 The patch was reconstructed from the pinned 11.2 source and reviewed line
 by line. Only the parser, two existing seed assignments, the idummy

@@ -1,0 +1,573 @@
+{
+ "schema_version": 1,
+ "schema_id": "schemas/input-equivalence-v1.schema.json",
+ "case_id": "M1-ERA5-PREC-292-B",
+ "case_file": "fixtures/corpus/cases/M1-ERA5-PREC-292-B.json",
+ "oracle_dir": "rendered by scripts/corpus/generate_fortran_fixtures.py",
+ "verdict": "INPUT_EQUIVALENT",
+ "fields": [
+  {
+   "field_id": "release.geometry",
+   "status": "equivalent",
+   "candidate": {
+    "kind": "point",
+    "lon_deg": 2.125,
+    "lat_deg": 48.375,
+    "z_m": 500.0
+   },
+   "oracle": {
+    "LON1": 2.125,
+    "LON2": 2.125,
+    "LAT1": 48.375,
+    "LAT2": 48.375
+   },
+   "conversion": "lonlat_deg_to_releases:v1",
+   "detail": "RELEASES lon/lat mirror release geometry exactly."
+  },
+  {
+   "field_id": "release.timing",
+   "status": "equivalent",
+   "candidate": {
+    "kind": "instant",
+    "at": "19941023213000"
+   },
+   "oracle": {
+    "IDATE1": 19941023,
+    "ITIME1": 213000,
+    "IDATE2": 19941023,
+    "ITIME2": 213000
+   },
+   "conversion": "time_yyyymmddhhmmss_to_ibdate_ibtime:v1",
+   "detail": "RELEASES dates mirror release timing exactly."
+  },
+  {
+   "field_id": "release.vertical_ref",
+   "status": "equivalent",
+   "candidate": "agl",
+   "oracle": {
+    "Z1": 500.0,
+    "Z2": 500.0,
+    "ZKIND": 1
+   },
+   "conversion": "z_agl_to_zkind1:v1",
+   "detail": "Release heights are AGL with ZKIND=1 on both sides."
+  },
+  {
+   "field_id": "release.species_inventory",
+   "status": "equivalent",
+   "candidate": {
+    "species": "SPECIES_024",
+    "quantity_kg": 16.0,
+    "unit": "kg"
+   },
+   "oracle": {
+    "SPECNUM_REL": 24,
+    "MASS_kg": 16.0,
+    "unit": "kg"
+   },
+   "conversion": "forward_mass_kg_identity:v1",
+   "detail": "RELEASES MASS matches the inventory directly in kg (rel_err=0.00e+00) and SPECNUM_REL=24 matches 24."
+  },
+  {
+   "field_id": "release.particle_count",
+   "status": "equivalent",
+   "candidate": 16,
+   "oracle": 16,
+   "conversion": null,
+   "detail": "RELEASES PARTS=16 matches release.particle_count."
+  },
+  {
+   "field_id": "species_physics_contract",
+   "status": "equivalent",
+   "candidate": {
+    "contract_version": 1,
+    "contract_id": "species-024-inert-v1",
+    "species_id": "SPECIES_024",
+    "candidate_physics": {
+     "dry_deposition": false,
+     "wet_deposition": false,
+     "decay": false
+    },
+    "oracle_physics": {
+     "dry_deposition": false,
+     "wet_deposition": false,
+     "decay": false
+    },
+    "oracle_species_source": {
+     "oracle_reference": "reference/flexpart-11.1.json",
+     "path": "examples/Tracer/SPECIES/SPECIES_024",
+     "sha256": "aabf59fdd1f51192a4843272b1b5b5d67a9d15cef05663d5fb4fca94a904f723"
+    },
+    "checked_in_fixture": {
+     "path": "fixtures/corpus/fortran/WIND-UNI-002/SPECIES/SPECIES_024",
+     "git_blob_sha": "051755a530c03a096113859e2eb7d49bb55294a0"
+    },
+    "derivation": {
+     "kind": "verbatim_upstream"
+    }
+   },
+   "oracle": {
+    "SPECNUM_REL": 24,
+    "git_blob_sha": "051755a530c03a096113859e2eb7d49bb55294a0",
+    "oracle_physics": {
+     "dry_deposition": false,
+     "wet_deposition": false,
+     "decay": false
+    }
+   },
+   "conversion": null,
+   "detail": "Species contract species_024_inert_v1 matches pinned SPECIES_024 blob 051755a530c03a096113859e2eb7d49bb55294a0 (no PNDIA) and SPECNUM_REL=24."
+  },
+  {
+   "field_id": "meteorology.identity",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "members": [
+     "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+     "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+     "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+    ]
+   },
+   "oracle": {
+    "members": [
+     "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+     "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+     "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+    ]
+   },
+   "conversion": "m1_era5_member_lineage:v1",
+   "detail": "Both field probes read the same three complete envelopes, equal to the qualified #320 members."
+  },
+  {
+   "field_id": "meteorology.coverage",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "pairs": [
+     [
+      782947800,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782948700,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782949600,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782950500,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782951400,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782952300,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782953200,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782954100,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782955000,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782955900,
+      "1994102321",
+      "1994102400"
+     ],
+     [
+      782956800,
+      "1994102400",
+      "1994102403"
+     ],
+     [
+      782957700,
+      "1994102400",
+      "1994102403"
+     ],
+     [
+      782958600,
+      "1994102400",
+      "1994102403"
+     ],
+     [
+      782959500,
+      "1994102400",
+      "1994102403"
+     ],
+     [
+      782960400,
+      "1994102400",
+      "1994102403"
+     ],
+     [
+      782961300,
+      "1994102400",
+      "1994102403"
+     ]
+    ]
+   },
+   "oracle": {
+    "probe": "scripts/etex/m1_registration_fields_oracle.f90",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+   },
+   "conversion": "m1_era5_analysis_brackets:v1",
+   "detail": "Every current and endpoint time lies inside its analysis pair, without extrapolation."
+  },
+  {
+   "field_id": "meteorology.candidate_transformation",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "difference_m_s": {
+     "u": 1.1126200358083035e-06,
+     "v": 9.536743164071174e-07,
+     "w": 1.7074247201299302e-09
+    },
+    "support_sha256": "b5cfa50e30046425e54b0202e39d703c03ce2f23d8799c9bfc89c188432ebe57"
+   },
+   "oracle": {
+    "probe": "scripts/etex/m1_registration_fields_oracle.f90",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+   },
+   "conversion": "m1_prepared_wind_difference_in_budget:v1",
+   "detail": "The prepared winds agree on the complete case support up to the listed rounding difference. The registered budget contains it."
+  },
+  {
+   "field_id": "meteorology.oracle_transformation",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "difference_m_s": {
+     "u": 1.1126200358083035e-06,
+     "v": 9.536743164071174e-07,
+     "w": 1.7074247201299302e-09
+    },
+    "support_sha256": "b5cfa50e30046425e54b0202e39d703c03ce2f23d8799c9bfc89c188432ebe57"
+   },
+   "oracle": {
+    "probe": "scripts/etex/m1_registration_fields_oracle.f90",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+   },
+   "conversion": "m1_prepared_wind_difference_in_budget:v1",
+   "detail": "The prepared winds agree on the complete case support up to the listed rounding difference. The registered budget contains it."
+  },
+  {
+   "field_id": "physics_switches",
+   "status": "equivalent",
+   "candidate": {
+    "turbulence": false,
+    "convection": false,
+    "dry_deposition": false,
+    "wet_deposition": false,
+    "decay": false
+   },
+   "oracle": {
+    "LTURBULENCE": 0,
+    "LCONVECTION": 0
+   },
+   "conversion": null,
+   "detail": "COMMAND LTURBULENCE=0/LCONVECTION=0 mirror physics_switches."
+  },
+  {
+   "field_id": "physics.formulation",
+   "status": "equivalent",
+   "candidate": {
+    "turbulence_formulation": "fixed_sync_w",
+    "ctl": -5.0,
+    "ifine": 1,
+    "lsynctime_s": 900
+   },
+   "oracle": {
+    "CTL": -5.0,
+    "IFINE": 1,
+    "LSYNCTIME": 900
+   },
+   "conversion": "ctl_formulation:v1",
+   "detail": "COMMAND CTL=-5.0/IFINE=1/LSYNCTIME=900 mirror formulation fixed_sync_w."
+  },
+  {
+   "field_id": "simulation_direction",
+   "status": "equivalent",
+   "candidate": "forward",
+   "oracle": 1,
+   "conversion": "direction_to_ldirect:v1",
+   "detail": "COMMAND LDIRECT=1 mirrors simulation_direction=forward."
+  },
+  {
+   "field_id": "domain_grid",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "grid": {
+     "nx": 65,
+     "ny": 41,
+     "xlon0_deg": -8.0,
+     "ylat0_deg": 43.0,
+     "dx_deg": 0.25,
+     "dy_deg": 0.25
+    },
+    "difference_m_s": {
+     "u": 2.002716064453125e-05,
+     "v": 1.621246337890625e-05,
+     "w": 5.580484867095947e-06
+    }
+   },
+   "oracle": {
+    "probe": "scripts/etex/m1_registration_fields_oracle.f90",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+   },
+   "conversion": "m1_era5_scan_to_southwest:v1",
+   "detail": "The complete 65x41x138 winds of both programs agree node by node, so origin, spacing and scan order agree."
+  },
+  {
+   "field_id": "output_grid",
+   "status": "equivalent",
+   "candidate": {
+    "nx": 64,
+    "ny": 40,
+    "nz": 5,
+    "dx_deg": 0.25,
+    "dy_deg": 0.25,
+    "xlon0_deg": -8,
+    "ylat0_deg": 43,
+    "horizontal_ref": "geographic_lon_lat_degrees",
+    "heights_m": [
+     100,
+     500,
+     1000,
+     2000,
+     5000
+    ],
+    "heights_ref": "agl"
+   },
+   "oracle": {
+    "OUTLON0": -8.0,
+    "OUTLAT0": 43.0,
+    "NUMXGRID": 64,
+    "NUMYGRID": 40,
+    "DXOUT": 0.25,
+    "DYOUT": 0.25,
+    "OUTHEIGHTS": [
+     100.0,
+     500.0,
+     1000.0,
+     2000.0,
+     5000.0
+    ]
+   },
+   "conversion": "outgrid_from_output_grid:v1",
+   "detail": "OUTGRID mirrors output_grid exactly (origin, counts, spacing, heights)."
+  },
+  {
+   "field_id": "vertical_coordinate",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "heights_sha256": "2f1ff8cd40d7f98f35073d644028e438e148d8f99677d68cafa14d21d5af6ed6"
+   },
+   "oracle": {
+    "heights_sha256": "2f1ff8cd40d7f98f35073d644028e438e148d8f99677d68cafa14d21d5af6ed6"
+   },
+   "conversion": "m1_shared_target_heights:v1",
+   "detail": "All 138 target heights are bit-identical."
+  },
+  {
+   "field_id": "integration.timestep",
+   "status": "equivalent",
+   "candidate": {
+    "dt_s": 900.0,
+    "steps": 16,
+    "total_s": 14400
+   },
+   "oracle": {
+    "LSYNCTIME": 900,
+    "IFINE": 1,
+    "CTL": -5.0
+   },
+   "conversion": "ctl_formulation:v1",
+   "detail": "Timestep/sub-step declared: candidate dt=900.0s x16 (total 14400s); oracle LSYNCTIME=900s/IFINE=1. Oracle file mirrors case overrides."
+  },
+  {
+   "field_id": "integration.window",
+   "status": "equivalent",
+   "candidate": {
+    "start": "19941023213000",
+    "total_s": 14400
+   },
+   "oracle": {
+    "IBDATE": 19941023,
+    "IBTIME": 213000,
+    "IEDATE": 19941024,
+    "IETIME": 13000
+   },
+   "conversion": "time_yyyymmddhhmmss_to_ibdate_ibtime:v1",
+   "detail": "COMMAND IBDATE/IBTIME/IEDATE/IETIME mirror integration start + total_s."
+  },
+  {
+   "field_id": "output.windows",
+   "status": "equivalent",
+   "candidate": {
+    "interval_s": 1800,
+    "averaging_window_s": 1800,
+    "sampling_interval_s": 900,
+    "quantity": "time_averaged_mass_concentration_kg_m3"
+   },
+   "oracle": {
+    "LOUTSTEP": 1800,
+    "LOUTAVER": 1800,
+    "LOUTSAMPLE": 900
+   },
+   "conversion": "output_to_lout:v1",
+   "detail": "COMMAND LOUTSTEP/LOUTAVER/LOUTSAMPLE=1800/1800/900 mirror output windows; quantity=time_averaged_mass_concentration_kg_m3."
+  },
+  {
+   "field_id": "conversions.units_sign_coordinates",
+   "status": "equivalent",
+   "candidate": {
+    "wind": "m/s",
+    "pressure": "Pa",
+    "temperature": "K",
+    "heat_flux": "W/m2",
+    "height": "m",
+    "mass": "kg",
+    "time": "s",
+    "concentration": "kg/m3",
+    "inv_obukhov": "1/m"
+   },
+   "oracle": {
+    "wind": "m/s",
+    "pressure": "Pa",
+    "temperature": "K",
+    "heat_flux": "W/m2",
+    "height": "m",
+    "mass": "kg",
+    "time": "s",
+    "concentration": "kg/m3",
+    "inv_obukhov": "1/m"
+   },
+   "conversion": "units_canonical_si:v1",
+   "detail": "Units are canonical SI (wind m/s, height m, mass kg, time s, concentration kg/m3); sign/coordinate conventions: lon/lat degrees geographic, heights AGL, forward RELEASES mass in native kg, time Gregorian YYYYMMDDHHMMSS."
+  },
+  {
+   "field_id": "representation_differences",
+   "status": "equivalent",
+   "candidate": {
+    "evidence": "fixtures/etex/m1-registration-292-v1/registration.json",
+    "case": "M1-ERA5-PREC-292-B",
+    "dispositions": {
+     "ground reflection or clamp": "inactive: every position stays at least 500.000 m above ground",
+     "top placement": "inactive: at least 75964 m below the top",
+     "lateral edge": "equal predicate; the tube touches no edge",
+     "PBL or upper-air route": "same interpolant in real arithmetic; every operation order is inside the rounding bound",
+     "binary64 or split binary32 position": "placement and query rounding of both programs is in every step",
+     "cosine and scales": "equal binary32 constants, registered in scope.grid_scales_per_m; both cosine errors are bounded on all grid latitudes",
+     "prepared wind rounding": "largest node difference of the tube is in every step"
+    },
+    "largest_corrector_budget": {
+     "native": [
+      8.003209886297634e-05,
+      3.141635465345374e-05,
+      0.005156890447493136
+     ],
+     "east_m": 1.4489711288820029,
+     "north_m": 0.8733348127825575,
+     "vertical_m": 0.005156890447493136
+    }
+   },
+   "oracle": {
+    "probe": "scripts/etex/m1_registration_fields_oracle.f90",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+   },
+   "conversion": "m1_registered_error_budget:v1",
+   "detail": "Each remaining difference is inactive on the proven tube or has a finite bound inside the budget. The proof uses fields and arithmetic only, no trajectory."
+  }
+ ],
+ "conversions": [
+  {
+   "id": "forward_mass_kg_identity",
+   "version": "v1",
+   "description": "MASS_kg = mass_kg (forward mass mode)"
+  },
+  {
+   "id": "time_yyyymmddhhmmss_to_ibdate_ibtime",
+   "version": "v1",
+   "description": "IBDATE/ITIME/IEDATE/IETIME derived from YYYYMMDDHHMMSS via Gregorian calendar; release window must lie inside integration window."
+  },
+  {
+   "id": "lonlat_deg_to_releases",
+   "version": "v1",
+   "description": "RELEASES LON1/LON2/LAT1/LAT2 mirror release geometry lon/lat in decimal degrees (geographic_lon_lat_degrees)."
+  },
+  {
+   "id": "z_agl_to_zkind1",
+   "version": "v1",
+   "description": "ZKIND=1 selects meters above ground; only vertical_ref=agl is established (ASL conversion is not implemented)."
+  },
+  {
+   "id": "output_to_lout",
+   "version": "v1",
+   "description": "LOUTSTEP/LOUTAVER/LOUTSAMPLE mirror output interval_s/averaging_window_s/sampling_interval_s with LOUTSAMPLE<=LOUTAVER<=LOUTSTEP, multiples of LSYNCTIME, and averaging/interval >= 2*LSYNCTIME."
+  },
+  {
+   "id": "direction_to_ldirect",
+   "version": "v1",
+   "description": "LDIRECT=1 for simulation_direction=forward (readoptions_mod.f90); backward uses source-receptor semantics and is unsupported by schema v2 output quantity."
+  },
+  {
+   "id": "outgrid_from_output_grid",
+   "version": "v1",
+   "description": "OUTGRID OUTLON0/OUTLAT0/NUMXGRID/NUMYGRID/DXOUT/DYOUT/OUTHEIGHTS mirror output_grid exactly; concentration grid is separate from the meteorology/candidate domain."
+  },
+  {
+   "id": "synthetic_meteorology_pinned",
+   "version": "flexpart-synthetic-grib-v1",
+   "description": "Synthetic oracle meteorology uses the pinned 32x32x12 global regular_ll grid at 10800 s cadence with the 12-level simplified hybrid-eta coordinate; candidate uses the local case domain with fixed AGL levels. Both derive from the same case wind/surface via scripts/generate_synthetic_grib.py flags (METEO_ARGS.txt)."
+  },
+  {
+   "id": "candidate_physics_pinned",
+   "version": "candidate-forward-timeloop-v1",
+   "description": "Candidate runner physics/runtime pinned by reference/candidate-physics/candidate-forward-timeloop-v1.json; never from executable defaults."
+  },
+  {
+   "id": "ctl_formulation",
+   "version": "v1",
+   "description": "CTL>=0.1 selects adaptive_w_sigw (method=1, turbswitch w/sigw); CTL<0 selects fixed_sync_w (method=0/mintime=lsynctime, w formulation, effective IFINE=1). Declared turbulence_formulation must agree with CTL (readoptions_mod.f90:626,645-650,786-795)."
+  },
+  {
+   "id": "units_canonical_si",
+   "version": "v1",
+   "description": "Canonical SI units: wind m/s, height m, mass kg, time s, pressure Pa, temperature K, heat flux W/m2, shear 1/s, inv_obukhov 1/m, deposition_velocity m/s, scavenging 1/s, concentration kg/m3."
+  }
+ ],
+ "provenance_dependency": {
+  "owner": "#53",
+  "note": "Execution provenance (executable/build hashes, runtime/adapter identity, immutable input/output hashes, concrete execution-instance identity) belongs to #53 and is not evaluated here. This verdict covers declared-vs-resolved scientific inputs only; downstream scoring must additionally verify #53 attribution before any parity claim."
+ }
+}

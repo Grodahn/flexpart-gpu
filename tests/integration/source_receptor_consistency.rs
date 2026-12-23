@@ -324,6 +324,7 @@ impl SourceReceptorConsistencyHarness {
 
 #[test]
 fn backward_source_receptor_consistency_matches_forward_transport() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let harness = SourceReceptorConsistencyHarness::new();
     let metric = match harness.run() {
         Ok(metric) => metric,

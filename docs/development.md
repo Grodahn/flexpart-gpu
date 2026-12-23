@@ -113,13 +113,18 @@ rasterizer. It checks signed eastward displacement for every particle against
 the 36.0 ± 0.2 km bound. The `software-wgpu` CI job runs this test through
 Lavapipe on Ubuntu; local Windows runs can use WARP.
 
-Known limitation: the Windows software rasterizer (WARP) can crash with
-`STATUS_ACCESS_VIOLATION` when many GPU test binaries run back to back in one
-`cargo test` invocation. Running targets serially is stable:
+Known limitation: the Windows software rasterizer (WARP) crashes with
+`STATUS_ACCESS_VIOLATION` when two of its devices work at the same time in one
+process ([#307](integration-crash-307.md)). The `integration` and
+`forward_timeloop` targets keep such tests apart themselves. Run other GPU
+targets on WARP with one test thread:
 
 ```bash
-FLEXPART_GPU_SOFTWARE=1 cargo test --test integration -- --test-threads=1
+FLEXPART_GPU_SOFTWARE=1 cargo test --test backward_timeloop -- --test-threads=1
 ```
+
+One test thread does not help against the separate WARP crash of
+[#348](https://github.com/Grodahn/flexpart-gpu/issues/348).
 
 End-to-end infrastructure smoke test through the WGSL advection kernel:
 

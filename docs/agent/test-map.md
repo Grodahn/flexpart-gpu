@@ -191,6 +191,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
   `python scripts/test_check_resident_advection_evidence.py` to reject incomplete status,
   stale/missing evidence, nonfinite samples and loss of mixed-lane atomicity coverage.
 
+- `integration` target, process crashes: a new GPU test there takes a guard from [gpu_lock](../../tests/integration/gpu_lock.rs) before it creates a context; [cause and evidence](../integration-crash-307.md) (#307).
 - Focused analytical device check: `cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact`; explicitly select the software adapter as in [CI](../../.github/workflows/software-wgpu.yml).
 - Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (retained 11.2 original of `ADV-ANA-001-FP112`).
 - Evidence: analytical displacement/device marker; paired runner inputs, raw oracle/candidate outputs and manifest. Corpus scientific verdict remains diagnostic.

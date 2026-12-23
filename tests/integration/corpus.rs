@@ -87,6 +87,7 @@ fn gpu_context_or_skip(test: &str) -> Option<GpuContext> {
 
 #[test]
 fn corpus_analytic_advection_matches_expectation() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let Some(context) = gpu_context_or_skip("analytic-advection") else {
         return;
     };
@@ -287,6 +288,7 @@ fn neutral_driver(
 
 #[test]
 fn corpus_production_neutral_smoke_conserves_mass_and_confines_pbl() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let key = [0xDECA_FBAD, 0x1234_5678];
     let (mut driver, met) = match neutral_driver(key) {
         Ok(pair) => pair,
@@ -335,6 +337,7 @@ fn corpus_production_neutral_smoke_conserves_mass_and_confines_pbl() {
 
 #[test]
 fn corpus_repeatability_is_bit_identical() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let key = [0xDECA_FBAD, 0x1234_5678];
     let run_once = || -> Vec<(f64, f64, f32, f32)> {
         let (mut driver, met) = neutral_driver(key).expect("driver init");

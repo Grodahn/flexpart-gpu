@@ -120,6 +120,7 @@ fn velocity_scale() -> VelocityToGridScale {
 
 #[test]
 fn physics_validation_advection_turbulence_pbl() {
+    let _software = crate::gpu_lock::lock_requested_software_device();
     let release_grid = GridDomain {
         xlon0: XLON0,
         ylat0: YLAT0,

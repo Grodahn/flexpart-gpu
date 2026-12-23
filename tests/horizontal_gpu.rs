@@ -9,6 +9,9 @@
 //! authoritative. Production composition uses `encode_horizontal_samples`
 //! (caller-owned encoder, no submit/wait/readback/field allocation).
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::{
     build_horizontal_gpu_row, create_horizontal_output_buffer, create_horizontal_query_buffers,
     create_horizontal_uniform_buffer, dispatch_horizontal_samples_and_wait,
@@ -47,7 +50,7 @@ fn assert_close(actual: f64, expected: f64, what: &str) {
 }
 
 fn try_gpu_context() -> Option<flexpart_gpu::gpu::GpuContext> {
-    match pollster::block_on(flexpart_gpu::gpu::GpuContext::new()) {
+    match gpu_context::open() {
         Ok(ctx) => Some(ctx),
         Err(flexpart_gpu::gpu::GpuError::NoAdapter) => {
             assert_ne!(

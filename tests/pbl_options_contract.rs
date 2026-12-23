@@ -1,3 +1,6 @@
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::io::{self, pbl_params};
 use flexpart_gpu::pbl;
 use flexpart_gpu::simulation::{BackwardTimeLoopConfig, ForwardTimeLoopConfig};
@@ -116,11 +119,9 @@ fn test_pbl_options_profile_preserves_all_eight_bits_and_field_mapping() {
 
 #[test]
 fn test_pbl_options_public_paths_preserve_required_device_results() {
-    use flexpart_gpu::gpu::{
-        dispatch_pbl_diagnostics_gpu, GpuContext, PblBuffers, SurfaceFieldBuffer,
-    };
+    use flexpart_gpu::gpu::{dispatch_pbl_diagnostics_gpu, PblBuffers, SurfaceFieldBuffer};
 
-    let ctx = pollster::block_on(GpuContext::new()).expect("required WGSL device execution");
+    let ctx = gpu_context::open().expect("required WGSL device execution");
     if flexpart_gpu::gpu::is_software_adapter_requested_from_env() {
         assert!(ctx.is_software_adapter(), "required software WGSL adapter");
     }

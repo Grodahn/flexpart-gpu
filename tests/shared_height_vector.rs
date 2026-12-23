@@ -1,4 +1,7 @@
 //! #190 complete-vector adoption through existing #76/#171 APIs.
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::{
     gpu::{
         evidence::GpuEvidenceSchema,
@@ -251,7 +254,7 @@ fn run_vector(
 }
 #[test]
 fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("#190 requires actual WGSL execution");
+    let ctx = gpu_context::open().expect("#190 requires actual WGSL execution");
     for filter in [
         wgpu::ErrorFilter::OutOfMemory,
         wgpu::ErrorFilter::Internal,
@@ -567,7 +570,7 @@ fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
         CanonicalGpuField::from_shared_height_vector(&ctx, &refs, &views, &duplicate_uv, &w)
     );
     // Diagnostic correction types deliberately have no conversion into PreparedSharedHeightW.
-    let other = pollster::block_on(GpuContext::new()).unwrap();
+    let other = gpu_context::open().unwrap();
     rejected!(
         "wrong-context",
         CanonicalGpuField::from_shared_height_vector(&other, &refs, &views, &prepared, &w)

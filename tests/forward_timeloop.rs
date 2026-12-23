@@ -1,3 +1,6 @@
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::collections::BTreeMap;
 
 use flexpart_gpu::coords::GridDomain;
@@ -94,12 +97,10 @@ fn test_forward_timeloop_synthetic_uniform_wind_is_deterministic() {
         ny: 64,
     };
 
-    let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config,
-        &releases,
-        release_grid,
-        8,
-    )) {
+    let mut driver = match gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, release_grid, 8),
+        ForwardTimeLoopDriver::meteorology_context,
+    ) {
         Ok(driver) => driver,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => return,
         Err(err) => panic!("driver initialization failed: {err}"),
@@ -250,12 +251,10 @@ fn test_forward_timeloop_optional_spatial_sort_reorders_particle_slots() {
         ny: 64,
     };
 
-    let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config,
-        &releases,
-        release_grid,
-        8,
-    )) {
+    let mut driver = match gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, release_grid, 8),
+        ForwardTimeLoopDriver::meteorology_context,
+    ) {
         Ok(driver) => driver,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => return,
         Err(err) => panic!("driver initialization failed: {err}"),
@@ -433,9 +432,10 @@ fn check_transport_deposition_prefix(particle_count: usize, wet_coefficient_s_in
         ..ForwardTimeLoopConfig::default()
     };
     // Required regression: missing device execution must fail, never become a successful skip.
-    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config, &releases, grid, 8,
-    ))
+    let mut driver = gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, grid, 8),
+        ForwardTimeLoopDriver::meteorology_context,
+    )
     .expect("order regression requires a WGSL adapter");
     let start = driver.current_time_seconds();
     let wind_grid = synthetic_wind_grid(64, 64, 64);
@@ -558,9 +558,10 @@ fn test_forward_timeloop_deferred_readback_preserves_gpu_output_and_cached_host_
         nx: 64,
         ny: 64,
     };
-    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config, &releases, grid, 8,
-    ))
+    let mut driver = gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, grid, 8),
+        ForwardTimeLoopDriver::meteorology_context,
+    )
     .expect("deferred output regression requires a WGSL adapter");
     let start = driver.current_time_seconds();
     let wind = uniform_wind_field(&synthetic_wind_grid(64, 64, 16), 1.0, 0.0, 0.0);
@@ -641,9 +642,10 @@ fn test_forward_timeloop_preparation_errors_preserve_release_and_retry_state() {
         nx: 64,
         ny: 64,
     };
-    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config, &releases, grid, 8,
-    ))
+    let mut driver = gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, grid, 8),
+        ForwardTimeLoopDriver::meteorology_context,
+    )
     .expect("error/retry regression requires a WGSL adapter");
     let start = driver.current_time_seconds();
     let wind = uniform_wind_field(&synthetic_wind_grid(64, 64, 16), 0.0, 0.0, 0.0);

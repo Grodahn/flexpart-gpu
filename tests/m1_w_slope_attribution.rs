@@ -5,6 +5,9 @@
 //! operands of the candidate height integration. Neither probe is a production path; staging,
 //! scoring and the original side live in `docs/w-slope-attribution-313/`.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use bytemuck::{Pod, Zeroable};
 use flexpart_gpu::constants::{GA, R_AIR};
 use flexpart_gpu::gpu::{
@@ -353,7 +356,7 @@ fn test_w_slope_factor_matrix_on_device() {
     let operands = directory("FLEXPART_313_OPERANDS");
     let out = directory("FLEXPART_313_DEVICE");
     pollster::block_on(async {
-        let ctx = GpuContext::new().await.expect("GPU context");
+        let ctx = gpu_context::open().expect("GPU context");
         let adapter = GpuAdapterEvidence::from_context(&ctx);
         assert!(!ctx.is_software_adapter(), "hardware adapter required");
         let instrumented = instrumented_shader();

@@ -1,5 +1,8 @@
 //! #173 production-driver preparation proof; missing device execution is a failure.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::{
     config::SpeciesConfig,
     coords::GridDomain,
@@ -477,7 +480,7 @@ fn test_caller_owned_context_is_shared_by_drivers_and_still_rejects_foreign_reso
         ))
         .expect("#426 requires a driver on the caller's context")
     };
-    let context = || Arc::new(pollster::block_on(GpuContext::new()).expect("#426 requires WGSL"));
+    let context = || Arc::new(gpu_context::open().expect("#426 requires WGSL"));
     let shared = context();
     let mut slot = CanonicalMeteorologySlot::default();
 
@@ -534,35 +537,41 @@ fn test_canonical_forward_backward_preparation_reuse_transition_and_resident_exe
         nx: 2,
         ny: 2,
     };
-    let mut forward = pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        ForwardTimeLoopConfig {
-            start_timestamp: "20240101000002".into(),
-            end_timestamp: "20240101000003".into(),
-            ..ForwardTimeLoopConfig::default()
-        },
-        &[],
-        grid.clone(),
-        1,
-    ))
+    let mut forward = gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(
+            ForwardTimeLoopConfig {
+                start_timestamp: "20240101000002".into(),
+                end_timestamp: "20240101000003".into(),
+                ..ForwardTimeLoopConfig::default()
+            },
+            &[],
+            grid.clone(),
+            1,
+        ),
+        ForwardTimeLoopDriver::meteorology_context,
+    )
     .expect("#173 requires actual driver device preparation");
-    let mut backward = pollster::block_on(BackwardTimeLoopDriver::new(
-        BackwardTimeLoopConfig {
-            start_timestamp: "20240101000002".into(),
-            end_timestamp: "20240101000001".into(),
-            receptors: vec![BackwardReceptorConfig {
-                species_masses_kg: None,
-                name: "canonical-receptor".into(),
-                lon: 6.0,
-                lat: 50.0,
-                z_m: 500.0,
-                particle_count: 1,
-                mass_kg: 1.0,
-            }],
-            ..BackwardTimeLoopConfig::default()
-        },
-        grid,
-        1,
-    ))
+    let mut backward = gpu_context::open_owner(
+        BackwardTimeLoopDriver::new(
+            BackwardTimeLoopConfig {
+                start_timestamp: "20240101000002".into(),
+                end_timestamp: "20240101000001".into(),
+                receptors: vec![BackwardReceptorConfig {
+                    species_masses_kg: None,
+                    name: "canonical-receptor".into(),
+                    lon: 6.0,
+                    lat: 50.0,
+                    z_m: 500.0,
+                    particle_count: 1,
+                    mass_kg: 1.0,
+                }],
+                ..BackwardTimeLoopConfig::default()
+            },
+            grid,
+            1,
+        ),
+        BackwardTimeLoopDriver::meteorology_context,
+    )
     .expect("#173 requires actual backward device preparation");
     let mut forward_slot = CanonicalMeteorologySlot::default();
     let first = forward

@@ -1,6 +1,9 @@
 //! #119 genuine accumulated GRIB -> #90 -> #207 -> #87 -> temporal WGSL proof.
 //! Readback happens only after the single composition submission.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::path::PathBuf;
 
 #[path = "support/grib202.rs"]
@@ -101,7 +104,7 @@ fn test_precipitation_temporal_genuine_same_encoder_original_comparison() {
     let original_text = pinned_original();
     let original = grib202::exact_json(original_text);
     let snapshots = grib202::snapshots(&grib202::observations());
-    let ctx = pollster::block_on(GpuContext::new()).expect("required #119 GPU, no skip");
+    let ctx = gpu_context::open().expect("required #119 GPU, no skip");
     let adapter = GpuAdapterEvidence::from_context(&ctx);
     let class = serde_json::to_value(adapter.adapter_class).expect("class");
     let path = report_path(class.as_str().expect("class"));
@@ -284,8 +287,8 @@ fn test_precipitation_temporal_genuine_same_encoder_original_comparison() {
 #[test]
 fn test_precipitation_temporal_window_context_and_query_rejections() {
     let snapshots = grib202::snapshots(&grib202::observations());
-    let ctx = pollster::block_on(GpuContext::new()).expect("required GPU");
-    let other = pollster::block_on(GpuContext::new()).expect("independent context");
+    let ctx = gpu_context::open().expect("required GPU");
+    let other = gpu_context::open().expect("independent context");
     let lsp = upload(&ctx, FieldId::LargeScalePrecipitation, &snapshots);
     let cp = upload(&ctx, FieldId::ConvectivePrecipitation, &snapshots);
     let mut producer = prepare_precipitation_members(
@@ -421,7 +424,7 @@ fn test_precipitation_temporal_device_producer_failure_invalidates_entire_batch(
             }
         }
     }
-    let ctx = pollster::block_on(GpuContext::new()).expect("GPU");
+    let ctx = gpu_context::open().expect("GPU");
     let lsp = upload(&ctx, FieldId::LargeScalePrecipitation, &snapshots);
     let cp = upload(&ctx, FieldId::ConvectivePrecipitation, &snapshots);
     let mut producer = prepare_precipitation_members(

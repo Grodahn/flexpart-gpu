@@ -1,4 +1,7 @@
 //! #185 public #76/#171 U/V queries against every direct pinned #118 QUERY row.
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::{
     gpu::{
         evidence::GpuEvidenceSchema,
@@ -119,7 +122,7 @@ fn inject(
 
 #[test]
 fn test_shared_height_all_public_query_rows_identity_and_fatal_atomicity() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("#185 requires actual WGSL execution");
+    let ctx = gpu_context::open().expect("#185 requires actual WGSL execution");
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let resident = ResidentQueryKernels::new(&ctx).unwrap();
     let preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
@@ -303,7 +306,7 @@ fn test_shared_height_all_public_query_rows_identity_and_fatal_atomicity() {
         &[Arc::clone(&prepared[0]), alternate]
     )
     .is_err());
-    let other = pollster::block_on(GpuContext::new()).unwrap();
+    let other = gpu_context::open().unwrap();
     assert!(CanonicalGpuField::from_shared_height(
         &other,
         FieldId::WindU,

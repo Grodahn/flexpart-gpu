@@ -454,7 +454,7 @@ impl ReleaseSpec {
     }
 }
 
-fn is_identity(value: &str) -> bool {
+pub(super) fn is_identity(value: &str) -> bool {
     !value.is_empty() && value == value.trim() && !value.chars().any(char::is_control)
 }
 

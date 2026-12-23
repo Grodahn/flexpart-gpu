@@ -1,0 +1,398 @@
+{
+ "issue": 307,
+ "date": "2026-12-23",
+ "base_revision": "b318ae2",
+ "host": {
+  "os": "Windows 11 Pro 10.0.26300",
+  "adapter": "NVIDIA GeForce MX150",
+  "driver": "582.42",
+  "wgpu": "24.0.5",
+  "other_load": "Compilation and Linux containers of the same investigation ran at the same time. Unchanged and changed processes were interleaved."
+ },
+ "terms": "As in evidence.json. The plans are fixed in measure_targets.py.",
+ "counts": {
+  "plan": "Every target once per build and thread setting, no CPU restriction. All processes were clean.",
+  "targets": {
+   "accumulation_gpu": {
+    "tests_ok": 12,
+    "devices": 9,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 9,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "backward_timeloop": {
+    "tests_ok": 2,
+    "devices": 1,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "canonical_timeloop_meteorology": {
+    "tests_ok": 4,
+    "devices": 4,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 2,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "convection_chain": {
+    "tests_ok": 1,
+    "devices": 1,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "cpu_gpu_comparison": {
+    "tests_ok": 6,
+    "devices": 7,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 7,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "forward_timeloop": {
+    "tests_ok": 8,
+    "devices": 11,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 11,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "horizontal_gpu": {
+    "tests_ok": 15,
+    "devices": 15,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 15,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "integration": {
+    "tests_ok": 44,
+    "devices": 18,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 16,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "meteorology_composition": {
+    "tests_ok": 4,
+    "devices": 4,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 3,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "meteorology_resident": {
+    "tests_ok": 1,
+    "devices": 2,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "pbl_options_contract": {
+    "tests_ok": 4,
+    "devices": 1,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "precipitation_members_gpu": {
+    "tests_ok": 6,
+    "devices": 7,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 6,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "precipitation_resident_gpu": {
+    "tests_ok": 2,
+    "devices": 3,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 2,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "precipitation_temporal_gpu": {
+    "tests_ok": 3,
+    "devices": 4,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 3,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "settling_gpu": {
+    "tests_ok": 8,
+    "devices": 4,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 4,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "shared_height_gpu": {
+    "tests_ok": 3,
+    "devices": 4,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 3,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "shared_height_query": {
+    "tests_ok": 1,
+    "devices": 2,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "shared_height_vector": {
+    "tests_ok": 1,
+    "devices": 2,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "shared_height_w_gpu": {
+    "tests_ok": 2,
+    "devices": 3,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 2,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "surface_flux_temporal_gpu": {
+    "tests_ok": 2,
+    "devices": 6,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 2,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "temporal_gpu": {
+    "tests_ok": 10,
+    "devices": 10,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 10,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "validation_etex": {
+    "tests_ok": 2,
+    "devices": 1,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 1,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   },
+   "vertical_gpu": {
+    "tests_ok": 24,
+    "devices": 21,
+    "low_priority_workers": {
+     "unchanged, 1 thread": 21,
+     "device kept, default threads": 1,
+     "device kept, 1 thread": 1
+    }
+   }
+  }
+ },
+ "starved": {
+  "plan": "6 processes per row, one CPU core shared with one busy process, --test-threads=1, selections as in measure_targets.py.",
+  "arms": {
+   "cpu_gpu_comparison, unchanged": {
+    "processes": 6,
+    "clean": 5,
+    "access_violations": 1,
+    "stopped_by_time_limit": 0,
+    "failed_assertions": 0,
+    "devices": 22,
+    "low_priority_workers": 22,
+    "invalid_start_objects": 1,
+    "fault_addresses": [
+     "<no loaded module> 0x0"
+    ]
+   },
+   "cpu_gpu_comparison, device kept": {
+    "processes": 6,
+    "clean": 6,
+    "access_violations": 0,
+    "stopped_by_time_limit": 0,
+    "failed_assertions": 0,
+    "devices": 24,
+    "low_priority_workers": 6,
+    "invalid_start_objects": 0,
+    "fault_addresses": []
+   },
+   "integration, unchanged": {
+    "processes": 6,
+    "clean": 3,
+    "access_violations": 3,
+    "stopped_by_time_limit": 0,
+    "failed_assertions": 0,
+    "devices": 42,
+    "low_priority_workers": 42,
+    "invalid_start_objects": 3,
+    "fault_addresses": [
+     "<no loaded module> 0x0",
+     "<no loaded module> 0x205527d09b0",
+     "<no loaded module> 0x5"
+    ]
+   },
+   "integration, device kept": {
+    "processes": 6,
+    "clean": 6,
+    "access_violations": 0,
+    "stopped_by_time_limit": 0,
+    "failed_assertions": 0,
+    "devices": 54,
+    "low_priority_workers": 6,
+    "invalid_start_objects": 0,
+    "fault_addresses": []
+   },
+   "temporal_gpu, unchanged": {
+    "processes": 6,
+    "clean": 5,
+    "access_violations": 1,
+    "stopped_by_time_limit": 0,
+    "failed_assertions": 0,
+    "devices": 55,
+    "low_priority_workers": 55,
+    "invalid_start_objects": 3,
+    "fault_addresses": [
+     "<no loaded module> 0x0"
+    ]
+   },
+   "temporal_gpu, device kept": {
+    "processes": 6,
+    "clean": 6,
+    "access_violations": 0,
+    "stopped_by_time_limit": 0,
+    "failed_assertions": 0,
+    "devices": 60,
+    "low_priority_workers": 6,
+    "invalid_start_objects": 0,
+    "fault_addresses": []
+   }
+  }
+ },
+ "binaries_sha256": {
+  "accumulation_gpu": {
+   "unchanged": "b8a3034eb4dbf731a3d653abf92e43b97a0e588dff352229074d830bb8df6d94",
+   "device kept": "c09d3f83db1c64e7450824b5c9fbee184ed34472844e6ea11c1f8172ec1d33dc"
+  },
+  "backward_timeloop": {
+   "unchanged": "5f1e7a96dfe6791437c050dbf9405b21034665a359ff392acb65bcb0a34172ae",
+   "device kept": "c2d2ae24372bc600d0af3b7c066048499488ef1c29f81196d6e891c9930ffe8b"
+  },
+  "canonical_timeloop_meteorology": {
+   "unchanged": "1a17f3c1fc9b8e9e5c7b2dc5a9e36b4f43f5b09f28a31776ada0c09e8e336815",
+   "device kept": "5f7ffd2e9a6ade96d5749f56c1024cab124ab19bdd21d416ad29aa4f3918bc4a"
+  },
+  "convection_chain": {
+   "unchanged": "1f58512e54bd630fe9a787c6dc4e2368fde70474317bb412e2528c6278963d2e",
+   "device kept": "58ecc2d51df9986208f4992d843c7d895ba18359aafe0fa3b068a4c49521bb82"
+  },
+  "cpu_gpu_comparison": {
+   "unchanged": "93408af27538f7c7eef357128ee4c05e8fa9721d757f4af06bc387738d5a7259",
+   "device kept": "06bcc2be218da159098ec1093fc2c6ca0cc5819eee1bd45882e96f8ebeb5f41a"
+  },
+  "forward_timeloop": {
+   "unchanged": "3962abfeba7751cfc7ca4aaa4dd2453bdaae5746d47a402c5a88118f78d3bdfc",
+   "device kept": "1c6e6a76a86ee9f1c6b2baa0b42fd96e709ed1f8a9042437bb792f74c73be794"
+  },
+  "horizontal_gpu": {
+   "unchanged": "987a21fc0a446a9a2e88aa7a65357ff5055478a91e4d7028c5b76aedfb8b1822",
+   "device kept": "f4a6cb548ed6cb37c66832502a046adb7d451faa27e24fb41110f4e0648b73bf"
+  },
+  "integration": {
+   "unchanged": "680ad27ae44d70dc2b59dc0dde346371c124bf9aca2a8169cbc2d86d5ce3439b",
+   "device kept": "a2615ebbb938a0d29b7252920d675d8949d2b49b5480a9d7ce9ce0f9bb315ce0"
+  },
+  "meteorology_composition": {
+   "unchanged": "868950fc1ae066204ce44354bc90c9dcc6b69764fcaf51a30c4e1b7b03b9f305",
+   "device kept": "1fb22cab3ac6c8d782e945d1bf0614359b0b8b9bb61ff623077dd60db353cbfd"
+  },
+  "meteorology_resident": {
+   "unchanged": "b60cacdd6ff74b9c8ab07804263876aa67f0091e40bb3b0534883c909c4e6296",
+   "device kept": "b7b1d3a49dd14a6115d83fe9b11f318c2fc36884af07c71d04c5f64501169f39"
+  },
+  "pbl_options_contract": {
+   "unchanged": "a307026ba05b3550212b2f8e5dde82c7228de251c08d2421abb8ae5fea580a22",
+   "device kept": "a372737dd50f143a473696a572c01f8986b2c2fc11c916de3bca15cf9845649e"
+  },
+  "precipitation_members_gpu": {
+   "unchanged": "d2e269cbc62390502e0ca5a0f4dfe4ea1eb177d74fbbca053234c78681fe8a37",
+   "device kept": "985d7be9ed6c9b3d2d19b5315f2d5b85a764f304a1b35ff536b9771a7aed24f0"
+  },
+  "precipitation_resident_gpu": {
+   "unchanged": "e55b0073c5e753e56d9daa0478c0cf28efe544bcaf77a5ac997f30f669981946",
+   "device kept": "9d35546dd77e790befd137b9e0bfde3e1468243a3a1176f28684bc29d8106abc"
+  },
+  "precipitation_temporal_gpu": {
+   "unchanged": "3d4aa11ef5e76ddfad35713bff013a610bcec1abd80f56d6fabb747f90e8452f",
+   "device kept": "8a908829d19ad30be52c7f1ee24e9dde8c412442d0116f56a85ad736781c0736"
+  },
+  "settling_gpu": {
+   "unchanged": "91cdafcfeba7b73259bab774858fee442ad7a6305927ec4a304786ce03b6b5ae",
+   "device kept": "1db581b2862ac45a4a18572cb6cd6ce664c34e75e919bbdc641007d1fa87725f"
+  },
+  "shared_height_gpu": {
+   "unchanged": "b22c1621148dbe4ba983d7358ab3a35e9affe768313fcb4232d5f72a7e8cb131",
+   "device kept": "dc76aa3ed5ae8e3a131275e0361c1adcb6dc28c12f7302faab044787e2866823"
+  },
+  "shared_height_query": {
+   "unchanged": "031206e531c18ee6223708d6dececc3877418c98591ea5345c164e60e05390aa",
+   "device kept": "e31731aa7f6163208f5945840fa3dd6dfc87d397db0bcdc37abb563d6d6a65c6"
+  },
+  "shared_height_vector": {
+   "unchanged": "3743a66d294a2dc042be943e58ebfde73d276e2700f17f757ff52aa240b65a71",
+   "device kept": "a5b592842386eaa4e2308e0894c95a29c6173b220776b33c6a73335c5de624da"
+  },
+  "shared_height_w_gpu": {
+   "unchanged": "c128f61c99412939a42d235bcad322de0e361e30a1b15cf82cc6a98caeafbb6c",
+   "device kept": "ee6801b5f79149d6d8ffbaba1f3bdc7a82f0637d2318d4a08b099cdbb8140d33"
+  },
+  "surface_flux_temporal_gpu": {
+   "unchanged": "6410825666d6408f513bc94c889af0bc68727e6c3c0c82db9e8d86aaa0039321",
+   "device kept": "d5679712dc8cfd54a8dbbbab72bedb3629e8a36b845b3834844624d6cf1d67c8"
+  },
+  "temporal_gpu": {
+   "unchanged": "3dad288f6ceaa34fbaddf0de293ee46cd5cb96595e3f167b4d5db04a513ef860",
+   "device kept": "8f31dc00384e77fe14eda35dd1e4eddf2047e1d34083c8652f12a71c8046ddc9"
+  },
+  "validation_etex": {
+   "unchanged": "75db6316172f45a285eb505b0e8374bfa3b379cb57a99ad07df8e6791106fda1",
+   "device kept": "75db6316172f45a285eb505b0e8374bfa3b379cb57a99ad07df8e6791106fda1"
+  },
+  "vertical_gpu": {
+   "unchanged": "09c1cd40e4b168874b6cca18cd271ec92c97f0671e4775aaf7b4235b0d1fa5d3",
+   "device kept": "d5050a4b871706b421b4f928bcaff1ab139bb0e2ee8967a9ac67ad15fdfb5f80"
+  }
+ }
+}

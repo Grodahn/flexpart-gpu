@@ -157,7 +157,54 @@ The allocation contains the following fields:
 The per-lane mass, the count and the time rule describe every logical particle
 losslessly. Deserialization rejects an unknown schema, version, field or
 policy. It then recomputes the allocation from the requested inputs and rejects
-any difference, so an edited mass, count, time or residual cannot be accepted.
+any difference, so a change to a derived mass, count, time or residual without
+consistent recomputation cannot be accepted. Species identities and mass slots
+must form a bijection across releases, with identical spelling for a repeated
+slot and case-insensitive species uniqueness as in `validate_release_bindings`.
+
+### Verified consumption (#308)
+
+A v1 allocation document can be internally valid even when it was computed
+from another source. `VerifiedReleaseAllocation::verify` is the handoff for
+consuming a persisted allocation. It takes the exact artifact bytes, the
+independently authoritative ordered `ReleaseSpec` slice, complete `SpeciesConfig`
+slice in slot order, expected policy, intended #53 run ID and normalized
+allocation artifact key, and a `ReleaseAllocationReceipt`.
+
+The caller obtains the receipt from the
+[#53 verified run manifest](run-provenance.md), using its intended execution's
+input and output artifact maps. The three recorded hashes are lowercase SHA-256
+of the following exact bytes:
+
+| Receipt field | Artifact bytes |
+| --- | --- |
+| `release_specs_sha256` | `serde_json::to_vec(releases)` including each v1 ReleaseSpec envelope, in canonical order. |
+| `species_table_sha256` | `serde_json::to_vec(species)` including all configured species fields, in slot order. |
+| `allocation_sha256` | Persisted allocation document, including its exact whitespace and encoding. |
+
+The producer must register those exact compact JSON input artifacts with #53.
+They include geometry, seeds, source provenance and unused species, which may
+be absent from the allocation itself. Their hashes are ordinary #53 artifact
+hashes over bytes, independent of the manifest's canonical JSON execution-ID
+encoding. Use #53's normalized case-scoped key and `run_id` unchanged.
+
+The caller must establish receipt trust using #53 `verify_run_manifest` and
+`verify_artifact_set` for the intended execution and exact input/output artifact
+set. The receipt is an in-memory projection of those identities. This local
+Rust boundary neither parses a run manifest nor issues #53 attribution states.
+The generic bridge from a verified workflow manifest to the Rust receipt is a
+#108 dependency. A receipt computed from the document being consumed is not
+authoritative.
+
+Verification rejects a stale run or wrong artifact key, a changed byte hash,
+invalid authoritative bindings, either changed input hash, invalid allocation
+evidence, and any difference from a fresh `ReleaseAllocation::new` over the
+ordered authoritative inputs and policy. Success yields an immutable
+`VerifiedReleaseAllocation` with access to the checked allocation and receipt.
+No wire-format change is needed: allocation schema version 1 and its numerical
+policy remain unchanged. The focused host tests exercise fully recomputed
+substitutions, stale identities, changed bytes, and exact valid allocation and
+cohort preservation. No injection execution is required for this check.
 
 ## Acceptance mapping
 
@@ -181,8 +228,10 @@ binary32 masses and the first tick at or after each nominal instant. It is not
 
 ## Handoffs
 
-- **#27** calls `ReleaseAllocation::new` once for the complete release list
-  before creating any particle. It takes the count, mass bits and nominal
+- **#27** constructs the complete allocation before creating any particle.
+  When consuming persisted evidence, it must first obtain a
+  `VerifiedReleaseAllocation` using the #308 interface above. It takes the
+  count, mass bits and nominal
   instant of each member from `logical_particle`, and does not recompute them.
   It emits the allocation evidence alongside its injection summary. It must
   release member `k` at the first sync boundary at or after its instant and

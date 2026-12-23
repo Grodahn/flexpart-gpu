@@ -108,11 +108,17 @@ impl ForwardMassLedger {
                 "absent forward operator input",
                 std::mem::size_of::<Particle>() as u64,
             ),
-            audit: QueryPass::new(
+            audit: QueryPass::with_compilation_options(
                 ctx,
                 "forward mass audit",
                 include_str!("../../../shaders/forward_mass_ledger.wgsl"),
                 &[true, true, true, true, true, true, false],
+                wgpu::PipelineCompilationOptions {
+                    // The shader writes all workgroup memory before it reads it. The
+                    // generated zeroing makes WARP compile for about 30 s (#348).
+                    zero_initialize_workgroup_memory: false,
+                    ..Default::default()
+                },
             ),
             publish: QueryPass::new(
                 ctx,

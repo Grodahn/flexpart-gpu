@@ -214,9 +214,10 @@ PROVENANCE_DEPENDENCY = {
     "note": (
         "Execution provenance (executable/build hashes, runtime/adapter "
         "identity, immutable input/output hashes, concrete execution-instance "
-        "identity) belongs to #53. An unbound report covers declared-vs-resolved "
-        "scientific inputs only. Paired scoring with a v1 manifest requires "
-        "the independently checked #53 binding."
+        "identity) belongs to #53 and is not evaluated here. This verdict "
+        "covers declared-vs-resolved scientific inputs only; downstream "
+        "scoring must additionally verify #53 attribution before any parity "
+        "claim."
     ),
 }
 
@@ -1463,6 +1464,11 @@ def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection,
         if _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, roots) != binding:
             raise InputEquivalenceError("provenance binding changed while evaluating inputs")
         report["case_file"] = str(case_path)
+        report["provenance_dependency"] = {
+            "owner": "#53",
+            "note": "The selected producer input identities were verified through #53. "
+                    "Reverify the report binding against the actual producer pair before scoring.",
+        }
         report["provenance_binding"] = binding
         return report
     except (OSError, ValueError, KeyError, TypeError, StopIteration, SystemExit) as exc:
@@ -1586,7 +1592,11 @@ def render_summary(report):
                   f"Candidate execution: {binding['candidate']['execution_id']}",
                   f"Oracle execution: {binding['oracle']['execution_id']}"]
     else:
-        lines += ["", "Provenance: unbound input diagnostic; v1 paired scoring requires a verified #53 binding."]
+        lines += [
+            "",
+            f"Provenance: {report.get('provenance_dependency', {}).get('owner')} owns executable/build/runtime/output attribution; "
+            "verify #53 separately before any parity claim.",
+        ]
     return "\n".join(lines) + "\n"
 
 

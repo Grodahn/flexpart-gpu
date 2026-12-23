@@ -1,0 +1,353 @@
+exception 0xc0000005 at nvoglv64.dll+0xa0d195: read of 0xffffffffffffffff
+
+thread 34368 FAULTING name=<unnamed> start=nvoglv64.dll+0xa0d170
+  nvoglv64.dll+0xa0d195
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 34108 name=main start=None
+  ntdll.dll+0x16a064
+  ntdll.dll+0x88fe3
+  KernelBase.dll+0xddd18
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11d5061 std::thread::thread::Thread::park (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:121)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c18f8 std::sync::mpmc::list::impl$3::recv::closure$1<test::event::CompletedTest> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:453)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7d3194 std::sync::mpmc::list::Channel::recv<test::event::CompletedTest> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\list.rs:442)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7dec07 test::console::run_tests_console (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\console.rs:328)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c60f8 test::test_main_static (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\lib.rs:195)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x68d405 flexpart_gpu::main (src\lib.rs:1)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x56272b core::ops::function::FnOnce::call_once<void (*)(),tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x2260fe std::sys::backtrace::__rust_begin_short_backtrace<void (*)(),tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x8f8e1 std::rt::lang_start::closure$0<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:206)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11dbbd0 std::rt::lang_start_internal (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:171)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x8f8ca std::rt::lang_start<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\rt.rs:205)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x68d759 main
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x120567c __scrt_common_main_seh (D:\a\_work\1\s\src\vctools\crt\vcstartup\src\startup\exe_common.inl:288)
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 24204 name=<unnamed> start=ntdll.dll+0x24990
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 32380 name=<unnamed> start=ntdll.dll+0x24990
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 32216 name=<unnamed> start=ntdll.dll+0x24990
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 33912 name=<unnamed> start=crypt32.dll+0x9a220
+  ntdll.dll+0x166f44
+  KernelBase.dll+0x1ab53
+  crypt32.dll+0x9a257
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 1524 name=<unnamed> start=nvoglv64.dll+0xa3d3d0
+  ntdll.dll+0x166f44
+  KernelBase.dll+0x1ab53
+  KernelBase.dll+0x1aa21
+  nvoglv64.dll+0xa3de77
+  nvoglv64.dll+0xa3d428
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 10000 name=<unnamed> start=ig9icd64.dll+0x5da700
+  ntdll.dll+0x166f44
+  KernelBase.dll+0x1ab53
+  KernelBase.dll+0x1aa21
+  ig9icd64.dll+0x5da8a0
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 30116 name=<unnamed> start=ig9icd64.dll+0x57ccd0
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  ig9icd64.dll+0x545295
+  ig9icd64.dll+0x54538b
+  ig9icd64.dll+0x1b2da
+  ig9icd64.dll+0x5c21da
+  ig9icd64.dll+0x1c1e2
+  ig9icd64.dll+0x57cd2a
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 13676 name=<unnamed> start=ntdll.dll+0x24990
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 19912 name=<unnamed> start=ntdll.dll+0x24990
+  ntdll.dll+0x16a0c4
+  ntdll.dll+0x24d0e
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 30268 name=gpu::compaction::tests::test_compaction_non_power_of_two_count start=flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ce0
+  ntdll.dll+0xd61b9
+  ucrtbase.dll+0x9341
+  ucrtbase.dll+0x9a19
+  ucrtbase.dll+0x49840
+  dxilconv.dll+0xdcd7d
+  dxilconv.dll+0xdce9d
+  ntdll.dll+0x12147a
+  ntdll.dll+0x1b2e3
+  ntdll.dll+0x7ee40
+  ntdll.dll+0x7d12e
+  ntdll.dll+0x7cf74
+  ntdll.dll+0x7ce10
+  KernelBase.dll+0x19739
+  D3D12Core.dll+0x940d7
+  D3D12Core.dll+0x16ccc
+  D3D12Core.dll+0x6c75e
+  D3D12.dll+0x2008
+  D3D12.dll+0x1e4a
+  D3D12.dll+0x1cdb
+  D3D12Core.dll+0xe022
+  D3D12Core.dll+0x1f9315
+  D3D12Core.dll+0x1a016
+  D3D12Core.dll+0x19e08
+  D3D12.dll+0x8023
+  D3D12.dll+0x6b8b
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb21368 wgpu_hal::dx12::D3D12Lib::create_device (wgpu-hal-24.0.4\src\dx12\mod.rs:123)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb2229a wgpu_hal::dx12::Adapter::expose (wgpu-hal-24.0.4\src\dx12\adapter.rs:68)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xbd4127 wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure$0 (wgpu-hal-24.0.4\src\dx12\instance.rs:145)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xbe17dd core::ops::function::impls::impl$3::call_mut<tuple$<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter> >,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:298)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xbeee73 core::iter::traits::iterator::Iterator::find_map::check::closure$0<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,ref_mut$<wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\iter\traits\iterator.rs:2998)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb57ccf alloc::vec::into_iter::impl$6::try_fold<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global,tuple$<>,core::iter::traits::iterator::Iterator::find_map::check::closure_env$0<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,ref_mut$<wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> >,enum2$<core::ops::control_flow::ControlFlow<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,tuple$<> > > > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\vec\into_iter.rs:401)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb5879b core::iter::traits::iterator::Iterator::find_map<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,ref_mut$<wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\iter\traits\iterator.rs:3004)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xbb12dd core::iter::adapters::filter_map::impl$2::next<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\iter\adapters\filter_map.rs:64)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc06a28 alloc::vec::Vec<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,alloc::alloc::Global>::extend_desugared<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,alloc::alloc::Global,core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\vec\mod.rs:4045)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc17f9e alloc::vec::spec_extend::impl$0::spec_extend<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0>,alloc::alloc::Global> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\vec\spec_extend.rs:18)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc18851 alloc::vec::spec_from_iter_nested::impl$0::from_iter<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\vec\spec_from_iter_nested.rs:41)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc1bddd alloc::vec::in_place_collect::impl$1::from_iter<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\vec\in_place_collect.rs:245)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc0b197 alloc::vec::impl$16::from_iter<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\alloc\src\vec\mod.rs:3941)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb9fc91 core::iter::traits::iterator::Iterator::collect<core::iter::adapters::filter_map::FilterMap<alloc::vec::into_iter::IntoIter<enum2$<wgpu_hal::auxil::dxgi::factory::DxgiAdapter>,alloc::alloc::Global>,wgpu_hal::dx12::instance::impl$0::enumerate_adapters::closure_env$0>,alloc::vec::Vec<wgpu_hal::ExposedAdapter<wgpu_hal::dx12::Api>,alloc::alloc::Global> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\iter\traits\iterator.rs:2090)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb260ac wgpu_hal::dx12::instance::impl$0::enumerate_adapters (wgpu-hal-24.0.4\src\dx12\instance.rs:147)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x9067ba wgpu_hal::dynamic::instance::impl$2::enumerate_adapters<wgpu_hal::dx12::Instance> (wgpu-hal-24.0.4\src\dynamic\instance.rs:59)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xaa752f wgpu_core::instance::Instance::request_adapter (wgpu-core-24.0.5\src\instance.rs:338)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xa10801 wgpu_core::global::Global::request_adapter (wgpu-core-24.0.5\src\instance.rs:855)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x891953 wgpu::backend::wgpu_core::impl$10::request_adapter (wgpu-24.0.5\src\backend\wgpu_core.rs:826)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x87863d wgpu::api::instance::Instance::request_adapter (wgpu-24.0.5\src\api\instance.rs:254)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x5ec9c9 flexpart_gpu::gpu::impl$0::with_options::async_fn$0 (src\gpu\mod.rs:312)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x5ed9b9 flexpart_gpu::gpu::impl$0::new::async_fn$0 (src\gpu\mod.rs:294)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7728b3 pollster::block_on<enum2$<flexpart_gpu::gpu::impl$0::new::async_fn_env$0> > (pollster-0.4.0\src\lib.rs:126)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x44b495 flexpart_gpu::gpu::compaction::tests::run_compaction_test (src\gpu\compaction.rs:585)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x44c76c flexpart_gpu::gpu::compaction::tests::test_compaction_non_power_of_two_count (src\gpu\compaction.rs:691)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xa4428 flexpart_gpu::gpu::compaction::tests::test_compaction_non_power_of_two_count::closure$0 (src\gpu\compaction.rs:687)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x5676d2 core::ops::function::FnOnce::call_once<flexpart_gpu::gpu::compaction::tests::test_compaction_non_power_of_two_count::closure_env$0,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7b24d0 test::__rust_begin_short_backtrace<enum2$<core::result::Result<tuple$<>,alloc::string::String> >,enum2$<core::result::Result<tuple$<>,alloc::string::String> > (*)()> (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\lib.rs:724)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c039b test::run_test::closure$0 (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\test\src\lib.rs:668)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7bad7d std::sys::backtrace::__rust_begin_short_backtrace<test::run_test::closure_env$1,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x7c43e5 core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<test::run_test::closure_env$1,tuple$<> >,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ec3 std::sys::thread::windows::impl$0::new::thread_start (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:58)
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 31916 name=wgpu-hal WGL Instance Thread start=flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ce0
+  ntdll.dll+0x16a064
+  ntdll.dll+0x88fe3
+  KernelBase.dll+0xddd18
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11d5061 std::thread::thread::Thread::park (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\thread.rs:121)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc4fec8 std::sync::mpmc::context::Context::wait_until (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:128)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb93d45 std::sync::mpmc::zero::impl$3::recv::closure$1<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\zero.rs:262)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc4eab1 std::sync::mpmc::context::impl$0::with::closure$1<std::sync::mpmc::zero::impl$3::recv::closure_env$1<tuple$<> >,enum2$<core::result::Result<tuple$<>,std::sync::mpsc::RecvTimeoutError> > > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:57)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc2355f std::thread::local::LocalKey<core::cell::Cell<enum2$<core::option::Option<std::sync::mpmc::context::Context> > > >::try_with<core::cell::Cell<enum2$<core::option::Option<std::sync::mpmc::context::Context> > >,std::sync::mpmc::context::impl$0::with::closure_env$1<std::sync::mpmc::zero::impl$3::recv::closure_env$1<tuple$<> >,enum2$<core::result::Result<tuple$<>,std::sync::mpsc::RecvTimeoutError> > >,enum2$<core::result::Result<tuple$<>,std::sync::mpsc::RecvTimeoutError> > > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\local.rs:463)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc44857 std::sync::mpmc::context::Context::with<std::sync::mpmc::zero::impl$3::recv::closure_env$1<tuple$<> >,enum2$<core::result::Result<tuple$<>,std::sync::mpsc::RecvTimeoutError> > > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\context.rs:53)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb9622a std::sync::mpmc::zero::Channel<tuple$<> >::recv<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\zero.rs:252)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc7c4ce std::sync::mpmc::Receiver<tuple$<> >::recv<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpmc\mod.rs:1015)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc93b8e std::sync::mpsc::Receiver<tuple$<> >::recv<tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sync\mpsc.rs:882)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xc2cb0d wgpu_hal::gles::wgl::create_instance_device::closure$0 (wgpu-hal-24.0.4\src\gles\wgl.rs:415)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb18bd9 std::sys::backtrace::__rust_begin_short_backtrace<wgpu_hal::gles::wgl::create_instance_device::closure_env$0,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\backtrace.rs:166)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb19cff std::thread::lifecycle::spawn_unchecked::closure$1::closure$0<wgpu_hal::gles::wgl::create_instance_device::closure_env$0,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:70)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xca09c4 core::panic::unwind_safe::impl$25::call_once<tuple$<>,std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<wgpu_hal::gles::wgl::create_instance_device::closure_env$0,tuple$<> > > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\panic\unwind_safe.rs:275)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb6e959 std::panicking::catch_unwind::do_call<core::panic::unwind_safe::AssertUnwindSafe<std::thread::lifecycle::spawn_unchecked::closure$1::closure_env$0<wgpu_hal::gles::wgl::create_instance_device::closure_env$0,tuple$<> > >,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\panicking.rs:576)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb3c683 bitflags::traits::Flags::is_empty<wgpu_hal::dx12::TableTypes>
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb19a46 std::thread::lifecycle::spawn_unchecked::closure$1<wgpu_hal::gles::wgl::create_instance_device::closure_env$0,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\thread\lifecycle.rs:68)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0xb5987e core::ops::function::FnOnce::call_once<std::thread::lifecycle::spawn_unchecked::closure_env$1<wgpu_hal::gles::wgl::create_instance_device::closure_env$0,tuple$<> >,tuple$<> > (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\core\src\ops\function.rs:250)
+  flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ec3 std::sys::thread::windows::impl$0::new::thread_start (/rustc/48a229ceaefd4985c50990b14116b6d856af0985/library\std\src\sys\thread\windows.rs:58)
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 34444 name=<unnamed> start=ig9icd64.dll+0x5beb50
+  ntdll.dll+0x1675a4
+  dwmapi.dll+0x16a8d
+  dwmapi.dll+0x1668f
+  dwmapi.dll+0x44b4
+  dwmapi.dll+0x43b7
+  ig9icd64.dll+0x5beb9a
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 22180 name=D3D Background Thread 1 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 33012 name=D3D Background Thread 0 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 27312 name=D3D Background Thread 2 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 10456 name=D3D Background Thread 3 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 2296 name=<unnamed> start=nvwgf2umx.dll+0xef74cc
+  ntdll.dll+0x166474
+  KernelBase.dll+0x1427f
+  nvwgf2umx.dll+0x91799b
+  nvwgf2umx.dll+0xef7526
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 26828 name=<unnamed> start=nvwgf2umx.dll+0xef74cc
+  ntdll.dll+0x166f44
+  KernelBase.dll+0x1ab53
+  KernelBase.dll+0x1aa21
+  nvwgf2umx.dll+0x10be76
+  nvwgf2umx.dll+0xef7526
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 34776 name=<unnamed> start=nvwgf2umx.dll+0xef74cc
+  ntdll.dll+0x166474
+  KernelBase.dll+0x1427f
+  nvwgf2umx.dll+0x97b8bf
+  nvwgf2umx.dll+0xef7526
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 15984 name=D3D Background Thread 0 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 34568 name=D3D Background Thread 3 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x61e2b
+  ntdll.dll+0x61ad1
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 32328 name=D3D Background Thread 1 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x166594
+  ntdll.dll+0x61c88
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+thread 31436 name=D3D Background Thread 2 start=ucrtbase.dll+0x2cd00
+  ntdll.dll+0x16a064
+  ntdll.dll+0x618ee
+  KernelBase.dll+0x1ae38
+  msvcp_win.dll+0x23d2d
+  msvcp_win.dll+0x1f4a9
+  D3D12Core.dll+0x81796
+  D3D12Core.dll+0x11e834
+  ucrtbase.dll+0x2cd30
+  kernel32.dll+0x2dda7
+  ntdll.dll+0xc9c6c
+
+last module and thread events (seconds since start):
+    44.145 unload D3D12.dll
+    44.184 thread 6168 ends
+    44.190 thread 9632 ends
+    44.199 thread 7868 ends
+    44.209 thread 30268 starts at flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ce0
+    44.224 load vulkan-1.dll
+    44.247 load igvk64.dll
+    44.288 load igdmd64.dll
+    44.767 load D3D12.dll
+    44.775 load D3D12Core.dll
+    44.810 thread 31916 starts at flexpart_gpu-d0e549f7b85a94d0.exe+0x11e4ce0
+    44.833 thread 34444 starts at ig9icd64.dll+0x5beb50
+    45.049 load igd12umd64.dll
+    45.061 load igd12um64kbl.dll
+    45.176 load D3DSCache.dll
+    45.187 load igdinfo64.dll
+    45.210 load dxilconv.dll
+    45.227 unload dxilconv.dll
+    45.232 thread 22180 starts at ucrtbase.dll+0x2cd00
+    45.237 thread 33012 starts at ucrtbase.dll+0x2cd00
+    45.243 thread 27312 starts at ucrtbase.dll+0x2cd00
+    45.251 thread 10456 starts at ucrtbase.dll+0x2cd00
+    45.264 load nvldumdx.dll
+    45.470 load NvMemMapStoragex.dll
+    45.477 load winmm.dll
+    45.915 load nvwgf2umx.dll
+    45.953 thread 18076 starts at nvwgf2umx.dll+0x1245b0
+    45.981 thread 2296 starts at nvwgf2umx.dll+0xef74cc
+    45.990 thread 26828 starts at nvwgf2umx.dll+0xef74cc
+    46.011 thread 18076 ends
+    46.051 thread 34776 starts at nvwgf2umx.dll+0xef74cc
+    46.242 load dxilconv.dll
+    46.262 unload dxilconv.dll
+    46.302 thread 15984 starts at ucrtbase.dll+0x2cd00
+    46.310 thread 34568 starts at ucrtbase.dll+0x2cd00
+    46.326 thread 32328 starts at ucrtbase.dll+0x2cd00
+    46.353 thread 31436 starts at ucrtbase.dll+0x2cd00
+    46.374 load d3d10warp.dll
+    46.405 load dxilconv.dll
+    46.421 thread 34368 starts at nvoglv64.dll+0xa0d170

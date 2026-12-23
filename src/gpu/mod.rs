@@ -263,6 +263,23 @@ pub fn dispatch_1d(cpass: &mut wgpu::ComputePass<'_>, total_items: u32, workgrou
     }
 }
 
+/// Test builds only: the first NVIDIA Vulkan device of the process, never released (#347).
+///
+/// The driver creates one low-priority worker thread when no other device is alive.
+/// If that thread first runs after its device is gone, it reads freed memory and
+/// ends the process. One living device limits a test process to a single such thread.
+/// Every test still creates its own context. See `docs/nvidia-context-lifecycle.md`.
+#[cfg(all(test, windows))]
+static FIRST_NVIDIA_TEST_DEVICE: std::sync::OnceLock<wgpu::Device> = std::sync::OnceLock::new();
+
+#[cfg(all(test, windows))]
+fn keep_first_nvidia_test_device(device: &wgpu::Device, adapter: &wgpu::AdapterInfo) {
+    const NVIDIA_PCI_VENDOR: u32 = 0x10DE;
+    if adapter.vendor == NVIDIA_PCI_VENDOR && adapter.backend == wgpu::Backend::Vulkan {
+        FIRST_NVIDIA_TEST_DEVICE.get_or_init(|| device.clone());
+    }
+}
+
 /// Central GPU context holding the wgpu device, queue, and adapter info.
 pub struct GpuContext {
     /// Unique runtime token; backend handle equality can collide across instances.
@@ -364,6 +381,8 @@ impl GpuContext {
                 None,
             )
             .await?;
+        #[cfg(all(test, windows))]
+        keep_first_nvidia_test_device(&device, &adapter_info);
 
         Ok(Self {
             identity: std::sync::Arc::new(()),

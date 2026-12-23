@@ -7,7 +7,8 @@ such tests apart and still runs every test.
 
 A second, rarer crash exists in the NVIDIA driver. It is the one behind
 [#347](https://github.com/Grodahn/flexpart-gpu/issues/347), it can also hit this
-target, and it is **not fixed** here.
+target, and it is **not fixed** here. Its cause is now known:
+[NVIDIA driver crash](nvidia-context-lifecycle.md).
 
 Evidence level: device and test execution on one Windows host. It is not parity
 evidence. Data: [`evidence.json`](integration-crash-307/evidence.json).
@@ -64,6 +65,10 @@ No test is skipped, and no test content, tolerance or production code changed.
 The full hardware run takes as long as before.
 
 ## The NVIDIA driver crash
+
+This section records what was known when the WARP crash was attributed. The
+[later investigation](nvidia-context-lifecycle.md) found the cause: the thread
+belongs to a device that was already destroyed.
 
 | Run | Clean | Crashed |
 | --- | --- | --- |

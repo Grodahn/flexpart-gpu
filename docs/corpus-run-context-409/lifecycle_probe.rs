@@ -303,7 +303,8 @@ fn main() {
     let mut n = 0usize;
     let mut stale_iters = 0usize;
     show("before");
-    while t.elapsed().as_secs() < secs {
+    let max = std::env::var("FP_CYCLES").map_or(usize::MAX, |s| s.parse().unwrap());
+    while t.elapsed().as_secs() < secs && n < max {
         veh::iter(n);
         veh::phase(1);
         match mode.as_str() {

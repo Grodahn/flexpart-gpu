@@ -8,6 +8,7 @@
 
 use std::mem::size_of;
 use std::sync::mpsc;
+use std::time::{Duration, Instant};
 
 use bytemuck::Pod;
 use ndarray::{Array2, Array3};
@@ -45,6 +46,10 @@ pub enum GpuBufferError {
     NdarrayShape(#[from] ndarray::ShapeError),
     #[error("map callback channel closed unexpectedly")]
     MapChannelClosed,
+    #[error(
+        "GPU readback not confirmed: the wait for the copy took {waited:?}, which reaches the wgpu wait limit"
+    )]
+    ReadbackTimedOut { waited: Duration },
     #[error("index out of bounds for {field}: index {index}, len {len}")]
     IndexOutOfBounds {
         field: &'static str,
@@ -52,6 +57,15 @@ pub enum GpuBufferError {
         len: usize,
     },
 }
+
+/// Longest device wait that still proves completion of the submitted copy.
+///
+/// `wgpu-core` 24 ends `Maintain::Wait` after 60 s (`CLEANUP_WAIT_MS`), drops the
+/// timeout result and reports the submission as complete. The public API gives no
+/// other sign of it, so the elapsed time decides. The margin of 1 s covers
+/// backends that round the remaining wait down. Check this value when `wgpu`
+/// changes; `tests/readback_timeout.rs` proves it against a stalled queue.
+const MAX_CONFIRMED_WAIT: Duration = Duration::from_secs(59);
 
 fn storage_rw_usage() -> wgpu::BufferUsages {
     wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC
@@ -107,11 +121,45 @@ fn write_exact_pod_slice<T: Pod>(
     Ok(())
 }
 
+/// Block until the device reports its submitted work as complete and return the
+/// time this took.
+fn wait_for_device(device: &wgpu::Device) -> Duration {
+    let start = Instant::now();
+    let _ = device.poll(wgpu::Maintain::Wait);
+    start.elapsed()
+}
+
+/// Reject a wait that may have ended by timeout instead of by completion.
+///
+/// Waiting again is not an option: `wgpu` has then already released the resources
+/// of the work that still runs.
+fn require_confirmed_wait(waited: Duration) -> Result<(), GpuBufferError> {
+    if waited >= MAX_CONFIRMED_WAIT {
+        return Err(GpuBufferError::ReadbackTimedOut { waited });
+    }
+    Ok(())
+}
+
 /// Download raw bytes from `source` using an internal MAP_READ staging buffer.
+///
+/// # Errors
+///
+/// Returns [`GpuBufferError::ReadbackTimedOut`] when completion of the copy is not
+/// confirmed, and an error for an invalid size or a failed mapping.
 pub async fn download_buffer_bytes(
     ctx: &GpuContext,
     source: &wgpu::Buffer,
     byte_len: usize,
+) -> Result<Vec<u8>, GpuBufferError> {
+    download_buffer_bytes_with_wait(ctx, source, byte_len, wait_for_device)
+}
+
+/// Body of [`download_buffer_bytes`]; tests replace `wait` to report a timeout.
+fn download_buffer_bytes_with_wait(
+    ctx: &GpuContext,
+    source: &wgpu::Buffer,
+    byte_len: usize,
+    wait: impl FnOnce(&wgpu::Device) -> Duration,
 ) -> Result<Vec<u8>, GpuBufferError> {
     if byte_len == 0 {
         return Ok(Vec::new());
@@ -141,7 +189,8 @@ pub async fn download_buffer_bytes(
         let _ = tx.send(result);
     });
 
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    // The map callback also succeeds after a timeout, so it proves nothing alone.
+    require_confirmed_wait(wait(&ctx.device))?;
 
     let map_result = rx.recv().map_err(|_| GpuBufferError::MapChannelClosed)?;
     map_result?;
@@ -1176,6 +1225,46 @@ mod tests {
         let bytes =
             checked_byte_len::<Particle>(store.capacity(), "particles").expect("no overflow");
         assert_eq!(bytes, 16 * Particle::GPU_SIZE);
+    }
+
+    #[test]
+    fn test_readback_wait_at_wgpu_limit_is_rejected() {
+        for confirmed_ms in [0, 58_999] {
+            require_confirmed_wait(Duration::from_millis(confirmed_ms)).expect("confirmed wait");
+        }
+        // DX12 can time out just below 60 s because it truncates to milliseconds.
+        for timed_out_ms in [59_000, 59_999, 60_000, 90_000] {
+            assert!(matches!(
+                require_confirmed_wait(Duration::from_millis(timed_out_ms)),
+                Err(GpuBufferError::ReadbackTimedOut { .. })
+            ));
+        }
+    }
+
+    #[test]
+    fn test_readback_timed_out_wait_returns_error_despite_successful_map() {
+        let ctx = match pollster::block_on(GpuContext::new()) {
+            Ok(ctx) => ctx,
+            Err(GpuError::NoAdapter) => return,
+            Err(e) => panic!("unexpected GPU init error: {e}"),
+        };
+        let words: Vec<u32> = (0..1024_u32).map(|i| i.wrapping_mul(0x9E37_79B9)).collect();
+        let expected: &[u8] = bytemuck::cast_slice(&words);
+        let source = create_storage_buffer_from_pod(&ctx.device, "readback_test_source", &words);
+
+        // The callback succeeds here, exactly as it does after a wgpu timeout.
+        let timed_out = download_buffer_bytes_with_wait(&ctx, &source, expected.len(), |device| {
+            wait_for_device(device);
+            Duration::from_secs(60)
+        });
+        assert!(matches!(
+            timed_out,
+            Err(GpuBufferError::ReadbackTimedOut { .. })
+        ));
+
+        let confirmed = pollster::block_on(download_buffer_bytes(&ctx, &source, expected.len()))
+            .expect("confirmed readback");
+        assert_eq!(confirmed, expected);
     }
 
     #[test]

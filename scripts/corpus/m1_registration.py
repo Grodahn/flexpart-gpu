@@ -79,6 +79,13 @@ SUPERSEDED = {
     "reason": "#445: exit-stage proof, bound dependencies, execution identity and ceiling rationale. "
               "No case, budget, ceiling, fate or pass rule changed.",
 }
+# Accepted, but bound to sources that main had already changed. Its text stays in the reviewed revision.
+ACCEPTED_WITHOUT_EXECUTION = {
+    "registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
+    "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
+    "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864",
+    "reason": "Three bound sources changed on main (#308, #348) before the acceptance was recorded. Only the source binding differs.",
+}
 OPTION_FILES = ("AGECLASSES", "COMMAND", "OUTGRID", "RECEPTORS", "RELEASES", "SPECIES/SPECIES_024")
 RUN_OPTIONS = {
     "generator": "scripts/corpus/generate_fortran_fixtures.py from the registered manifest",
@@ -473,6 +480,8 @@ def derive(files):
     require(bound["evidence_revision"] == receipt["revision"]
             and all(bound["sources"][path] == receipt["sources"][path] for path in PROBE_SOURCES),
             "the bound sources did not produce the evidence")
+    require(all(bound["sources"][path] == change["bound_sha256"] for path, change in binding.REVIEWED_CHANGES.items()),
+            "a bound source is not in its reviewed state")
     reports, cases, identities = {}, [], {}
     for name in CASES:
         block = receipt["support"][name]
@@ -502,12 +511,12 @@ def derive(files):
         "arithmetic": {"cosine_relative_error": evidence.cosine, "gpu_sampler_steps": budget.GPU_SAMPLER_STEPS,
                        "original_sampler_steps": budget.CPU_SAMPLER_STEPS, "tube_margin_per_step": list(PAD)},
         "excluded_envelope": EXCLUDED, "handoff": HANDOFF,
-        "bound_sources": bound["sources"],
+        "bound_sources": bound["sources"], "reviewed_source_changes": binding.REVIEWED_CHANGES,
         "execution_identity": binding.execution_identity(
             receipt, HANDOFF["original"]["environment"], SCOPE, evidence.scales[1], identities,
             load(REFERENCE / "preflight-11.2.json")["ancillary_options_sha256"]),
         "run_options": RUN_OPTIONS, "unbound_dependencies": binding.NOT_BOUND,
-        "supersedes": SUPERSEDED,
+        "supersedes": SUPERSEDED, "accepted_without_execution": ACCEPTED_WITHOUT_EXECUTION,
         "evidence": {path: sha256(files[path]) for path in sorted(files)},
     }
     return json.loads(encode(document)), reports
@@ -661,6 +670,10 @@ def verify(for_execution=False, identity=None):
 
 def git(*arguments):
     return subprocess.run(["git", "-C", str(ROOT), *arguments], check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
+
+
+def git_bytes(*arguments):
+    return subprocess.run(["git", "-C", str(ROOT), *arguments], check=True, capture_output=True).stdout
 
 
 def data_root():
@@ -823,8 +836,9 @@ def bind():
 def write_fixture(files):
     """Bind the current sources to the evidence and write the unaccepted registration."""
     revision = json.loads(files["receipt.json"])["revision"]
-    changed = git("diff", "--name-only", revision, "--", *binding.EVIDENCE_SOURCES)
-    require(not changed, f"sources of the evidence changed after its run: {changed.split()}")
+    changed = git("diff", "--name-only", revision, "--", *binding.EVIDENCE_SOURCES).split()
+    binding.check_reviewed_changes(changed, lambda path: sha256(git_bytes("show", f"{revision}:{path}").replace(b"\r\n", b"\n")),
+                                   source_hash)
     files["binding.json"] = encode({"schema": binding.SCHEMA, "evidence_revision": revision,
                                     "sources": {path: source_hash(path) for path in BOUND_SOURCES}})
     document, reports = derive(files)

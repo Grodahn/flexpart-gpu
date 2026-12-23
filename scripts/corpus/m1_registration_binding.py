@@ -66,6 +66,24 @@ SOURCES = {
 BOUND_SOURCES = tuple(path for paths in SOURCES.values() for path in paths)
 # The derivation may change after the probes ran. Everything else belongs to their evidence.
 EVIDENCE_SOURCES = tuple(path for group, paths in SOURCES.items() if group != "derivation" for path in paths)
+# Changes of evidence sources after the probes ran, each reviewed for its effect on the registered numbers.
+# Only these exact file states are admitted. A probe source is never admitted: it needs a new ``collect``.
+REVIEWED_CHANGES = {
+    "src/gpu/meteorology/resident.rs": {
+        "evidence_sha256": "d1e699bb21041752ff457aebf7c9f1b23d65bb3ddfdf07f5247f91a277fbe9e4",
+        "bound_sha256": "78b413bd58c23c68010576d5f6dfca85cfa9301398bf84d9cb228c5d064549b8",
+        "reason": "#348: QueryPass::new passes the default compilation options explicitly. Its layouts, shaders and options "
+                  "are the same; only the ledger audit uses the new constructor."},
+    "src/release/mod.rs": {
+        "evidence_sha256": "41f93af09f34866d9d45250b4198a11f82857b92fea3b3d873b01a90a0687126",
+        "bound_sha256": "a24b38b803726dcc8d2e03e2054b1613d56c94e926151b2c2ce5f4b6e1dbeda6",
+        "reason": "#308: three more re-exported names. No placement or encoding code changed."},
+    "src/shaders/forward_mass_ledger.wgsl": {
+        "evidence_sha256": "d74f0fa169450e7d9d30ecc58e39bf08a21720d5918562b01498561e5e69d412",
+        "bound_sha256": "97c47907d3b2ddb44cf523d217775ab425d5999e612fe7ff83568323526240c5",
+        "reason": "#348: after a rejected step all lanes still reach the barriers. For an accepted step the scan is the same. "
+                  "The audit reads positions and never writes one."},
+}
 NOT_BOUND = {
     "GRIB decoding, vertical geometry and pinned logf": "their outputs are the prepared winds and target heights, compared as bytes",
     "driver configuration": "its values are the control words and release words, compared as bits",
@@ -83,6 +101,16 @@ def sha256(data):
 def source_hash(path):
     """Hash of the committed LF text, independent of the checkout's line endings."""
     return sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n"))
+
+
+def check_reviewed_changes(changed, old_hash, new_hash):
+    """Admit exactly the reviewed changes of evidence sources, and none of a probe source."""
+    require(set(changed) == set(REVIEWED_CHANGES), f"sources of the evidence changed after its run: "
+                                                   f"{sorted(set(changed) ^ set(REVIEWED_CHANGES))}")
+    for path, change in REVIEWED_CHANGES.items():
+        require(path in EVIDENCE_SOURCES and path not in PROBE_SOURCES, f"a probe source needs new evidence: {path}")
+        require((old_hash(path), new_hash(path)) == (change["evidence_sha256"], change["bound_sha256"]),
+                f"unreviewed change of {path}")
 
 
 def binary32(value):

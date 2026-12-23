@@ -121,6 +121,27 @@ class RegistrationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "incomplete source binding"):
             registration.derive(files | {"binding.json": registration.encode(bound)})
 
+    def test_only_reviewed_source_changes_are_admitted(self):
+        reviewed = binding.REVIEWED_CHANGES
+        old, new = (lambda p: reviewed[p]["evidence_sha256"]), (lambda p: reviewed[p]["bound_sha256"])
+        binding.check_reviewed_changes(list(reviewed), old, new)
+        path = next(iter(reviewed))
+        for changed in ([*reviewed, "src/gpu/temporal.rs"], [p for p in reviewed if p != path]):
+            with self.assertRaisesRegex(ValueError, "changed after its run"):
+                binding.check_reviewed_changes(changed, old, new)
+        with self.assertRaisesRegex(ValueError, f"unreviewed change of {path}"):
+            binding.check_reviewed_changes(list(reviewed), old, lambda p: "0" * 64 if p == path else new(p))
+        probe = binding.PROBE_SOURCES[0]
+        with unittest.mock.patch.dict(reviewed, {probe: reviewed[path]}):
+            with self.assertRaisesRegex(ValueError, "a probe source needs new evidence"):
+                binding.check_reviewed_changes(list(reviewed), old, new)
+        files = registration.fixture_files()
+        bound = json.loads(files["binding.json"])
+        bound["sources"][path] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "not in its reviewed state"):
+            registration.derive(files | {"binding.json": registration.encode(bound)})
+        self.assertEqual(DOCUMENT["reviewed_source_changes"], reviewed)
+
     def test_every_recorded_shader_is_bound(self):
         text = (registration.ROOT / "src/gpu/meteorology/era5_forward_tests.rs").read_text(encoding="utf-8")
         names = re.findall(r'"(\w+)"', text.split("hash_shaders!(\n")[1].split(")")[0])

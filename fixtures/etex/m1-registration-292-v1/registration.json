@@ -4171,16 +4171,16 @@
   "src/shaders/resident_sample_status.wgsl": "0dd8d787ff3a4b7a63d514a7f0cd4a45ce28950b16a11b69cd89edf45d4ed7b2",
   "src/shaders/advection_step_guard.wgsl": "6fd6622ab5c00e3c239e403a345e232f01788e5a9736cc56bcb42803a82a3a59",
   "src/shaders/advection_step_commit.wgsl": "6f502d427d87d342e6d85500630cd04b50abe76a9cd69b9f9ec399da93f54632",
-  "src/shaders/forward_mass_ledger.wgsl": "d74f0fa169450e7d9d30ecc58e39bf08a21720d5918562b01498561e5e69d412",
+  "src/shaders/forward_mass_ledger.wgsl": "97c47907d3b2ddb44cf523d217775ab425d5999e612fe7ff83568323526240c5",
   "src/shaders/forward_mass_commit.wgsl": "78618c391c4641916ae33086cd777f9f93418793d428f6193840a9989bf2a467",
   "src/gpu/shared_height.rs": "03f2152549f37fd15436cd5e96349e9de909c9f15ebd606bbdb7436cadf0746b",
   "src/gpu/shared_height_w.rs": "990c001fd9d28c92eff79e6470921ce843023a690b912310ae9a1e6e9a295859",
   "src/coords/mod.rs": "3f5b38c78b1debd26e1bfa1426f29b9154dc94bcc1cc794c6d4e2458a55ab65c",
-  "src/release/mod.rs": "41f93af09f34866d9d45250b4198a11f82857b92fea3b3d873b01a90a0687126",
+  "src/release/mod.rs": "a24b38b803726dcc8d2e03e2054b1613d56c94e926151b2c2ce5f4b6e1dbeda6",
   "src/validation/release_adapter.rs": "00f64c09b52705b757001ced82bc3aeab2c7c07f5f0e3a827465d1f90f910b15",
   "src/particles/mod.rs": "2600ba2cb06884b770bfd562217cfb17c4d1cba65a048672e1b38735e20b9cb6",
   "src/gpu/meteorology.rs": "e7ad86efd8c0c0170d7d80e6b8db5a35a282305fc42b4784061804dd2f16d361",
-  "src/gpu/meteorology/resident.rs": "d1e699bb21041752ff457aebf7c9f1b23d65bb3ddfdf07f5247f91a277fbe9e4",
+  "src/gpu/meteorology/resident.rs": "78b413bd58c23c68010576d5f6dfca85cfa9301398bf84d9cb228c5d064549b8",
   "src/gpu/meteorology/shared_uv.rs": "5233afb61150c1dcaa2f91bbdec42249ccc24530c77d09480b23783a356fb65b",
   "src/gpu/meteorology/shared_w.rs": "45f0bd5cd77956ebabff785eb49aa9be933f9a4d21fd583eeb1b9d7e61640ab1",
   "src/gpu/horizontal.rs": "7deee8b4ead29de9944218a5d0fb0d4f6bed0f3250fc6de758f12945ca84c55c",
@@ -4204,8 +4204,25 @@
   "reference/environments/resolute-eccodes-2.34.1.json": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
   "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809",
   "scripts/corpus/m1_registration_budget.py": "9e2e303ad2dd09f347d9dac3fe038edf2d58b7def00772f00f324d61ee1ce63d",
-  "scripts/corpus/m1_registration_binding.py": "8e13f92d8d9f36f71f80d0e191dd067f23e70bad26ab9842618bc2dc25c61e71",
-  "scripts/corpus/m1_registration.py": "d6145162a538e11832abd5d80b80b7cdcf89f2b83e1c694ee982a5ee65d3f320"
+  "scripts/corpus/m1_registration_binding.py": "3e9e04ddf7f9fc91a87db05a570a7217d1aa1ea8d537b66d47a89a5ca9e80e80",
+  "scripts/corpus/m1_registration.py": "dc4cae26b7fd60a3f0e3fb752bd0d4e8b6e533612975e42374ad8805e0bb0571"
+ },
+ "reviewed_source_changes": {
+  "src/gpu/meteorology/resident.rs": {
+   "evidence_sha256": "d1e699bb21041752ff457aebf7c9f1b23d65bb3ddfdf07f5247f91a277fbe9e4",
+   "bound_sha256": "78b413bd58c23c68010576d5f6dfca85cfa9301398bf84d9cb228c5d064549b8",
+   "reason": "#348: QueryPass::new passes the default compilation options explicitly. Its layouts, shaders and options are the same; only the ledger audit uses the new constructor."
+  },
+  "src/release/mod.rs": {
+   "evidence_sha256": "41f93af09f34866d9d45250b4198a11f82857b92fea3b3d873b01a90a0687126",
+   "bound_sha256": "a24b38b803726dcc8d2e03e2054b1613d56c94e926151b2c2ce5f4b6e1dbeda6",
+   "reason": "#308: three more re-exported names. No placement or encoding code changed."
+  },
+  "src/shaders/forward_mass_ledger.wgsl": {
+   "evidence_sha256": "d74f0fa169450e7d9d30ecc58e39bf08a21720d5918562b01498561e5e69d412",
+   "bound_sha256": "97c47907d3b2ddb44cf523d217775ab425d5999e612fe7ff83568323526240c5",
+   "reason": "#348: after a rejected step all lanes still reach the barriers. For an accepted step the scan is the same. The audit reads positions and never writes one."
+  }
  },
  "execution_identity": {
   "schema": "flexpart-gpu.m1-execution-identity.v1",
@@ -4431,8 +4448,14 @@
   "merge_revision": "b318ae28a9a4d1c8d0add36f1a692c9c60b79dda",
   "reason": "#445: exit-stage proof, bound dependencies, execution identity and ceiling rationale. No case, budget, ceiling, fate or pass rule changed."
  },
+ "accepted_without_execution": {
+  "registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
+  "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
+  "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864",
+  "reason": "Three bound sources changed on main (#308, #348) before the acceptance was recorded. Only the source binding differs."
+ },
  "evidence": {
-  "binding.json": "bc3153a44ae2e393378a8ed48784c6b3aecb38296698041dd17bf4a51b43f061",
+  "binding.json": "fa58a2093b21646fe8a3b4dc2fd81024b7a8aa83c88e4b0095968f16182abb02",
   "fields/A.f32": "d95c20a4418ae3b10474a3ff58f8e5bc135db55e34ad8b5ab4ca752cd88da010",
   "fields/B.f32": "b5cfa50e30046425e54b0202e39d703c03ce2f23d8799c9bfc89c188432ebe57",
   "fields/C.f32": "c01773361b2f57a424c6396a260672c27ba2cfb124a047ce249906d484b828a2",

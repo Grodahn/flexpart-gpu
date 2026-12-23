@@ -1,3 +1,6 @@
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::coords::GridDomain;
 use flexpart_gpu::gpu::GpuError;
 use flexpart_gpu::io::TimeBoundsBehavior;
@@ -82,8 +85,10 @@ fn test_backward_timeloop_receptor_release_and_source_collection() {
         ny: 64,
     };
 
-    let mut driver = match pollster::block_on(BackwardTimeLoopDriver::new(config, release_grid, 8))
-    {
+    let mut driver = match gpu_context::open_owner(
+        BackwardTimeLoopDriver::new(config, release_grid, 8),
+        BackwardTimeLoopDriver::meteorology_context,
+    ) {
         Ok(driver) => driver,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => return,
         Err(err) => panic!("driver initialization failed: {err}"),
@@ -174,7 +179,10 @@ fn test_backward_config_requires_receptor() {
         nx: 32,
         ny: 32,
     };
-    let result = pollster::block_on(BackwardTimeLoopDriver::new(config, release_grid, 8));
+    let result = gpu_context::open_owner(
+        BackwardTimeLoopDriver::new(config, release_grid, 8),
+        BackwardTimeLoopDriver::meteorology_context,
+    );
     match result {
         Err(TimeLoopError::MissingReceptors) => {}
         Err(other) => panic!("unexpected error: {other}"),

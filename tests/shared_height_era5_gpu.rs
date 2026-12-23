@@ -1,5 +1,8 @@
 //! Opt-in #272 original ERA5 initializer proof, requiring the staged #264 replay.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::meteorology::{
     CanonicalGpuField, MeteorologyCompositionKernels, MeteorologyHeight, MeteorologySampleRequest,
     MeteorologyTimeSelection,
@@ -197,7 +200,7 @@ fn test_shared_height_era5_matches_original_initializer() {
     let views = geometries
         .each_ref()
         .map(|geometry| geometry.runtime_view().unwrap());
-    let ctx = pollster::block_on(GpuContext::new()).expect("hardware device required");
+    let ctx = gpu_context::open().expect("hardware device required");
     assert!(
         !ctx.is_software_adapter(),
         "#272 requires a hardware adapter"

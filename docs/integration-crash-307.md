@@ -7,8 +7,8 @@ such tests apart and still runs every test.
 
 A second, rarer crash exists in the NVIDIA driver. It is the one behind
 [#347](https://github.com/Grodahn/flexpart-gpu/issues/347), it can also hit this
-target, and it is **not fixed** here. Its cause is now known:
-[NVIDIA driver crash](nvidia-context-lifecycle.md).
+target, and the guard below does not address it. Its cause is now known, and all
+test targets avoid it: [NVIDIA driver crash](nvidia-context-lifecycle.md#test-targets-under-tests-307).
 
 Evidence level: device and test execution on one Windows host. It is not parity
 evidence. Data: [`evidence.json`](integration-crash-307/evidence.json).

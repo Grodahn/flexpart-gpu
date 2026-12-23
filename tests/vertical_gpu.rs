@@ -8,6 +8,9 @@
 //! CPU `#73` results are used diagnostically where noted; the pinned
 //! FLEXPART oracles remain authoritative.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::{
     build_vertical_model_gpu_row, build_vertical_w_gpu_row, create_vertical_grid_buffers,
     create_vertical_output_buffer, create_vertical_query_buffers, create_vertical_shared_grid,
@@ -43,7 +46,7 @@ const ABS_TOL_W: f64 = 1.0e-6;
 const REL_TOL_W: f64 = 1.0e-5;
 
 fn gpu_context_or_skip() -> Option<GpuContext> {
-    match pollster::block_on(GpuContext::new()) {
+    match gpu_context::open() {
         Ok(ctx) => Some(ctx),
         Err(GpuError::NoAdapter) => {
             assert_ne!(

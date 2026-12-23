@@ -1,4 +1,7 @@
 //! #171 same-encoder resident-query proof. A missing adapter is a failure.
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::{
     gpu::{
         compare_finite_values, download_buffer_typed,
@@ -223,7 +226,7 @@ fn test_resident_query_chain_device_status_and_per_lane_geometry() {
     if report.exists() {
         std::fs::remove_file(&report).unwrap();
     }
-    let ctx = pollster::block_on(GpuContext::new()).expect("#171 requires actual WGSL execution");
+    let ctx = gpu_context::open().expect("#171 requires actual WGSL execution");
     eprintln!("#171 adapter {:?}", GpuAdapterEvidence::from_context(&ctx));
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let resident = ResidentQueryKernels::new(&ctx).unwrap();
@@ -525,7 +528,7 @@ fn test_resident_query_chain_device_status_and_per_lane_geometry() {
         .prepare_resident(&ctx, &mut batch, MeteorologyTimeSelection::Static)
         .is_err());
     assert!(ResidentQueryBatch::new(&ctx, &s0.horizontal_grid, 1, 2).is_err());
-    let other = pollster::block_on(GpuContext::new()).unwrap();
+    let other = gpu_context::open().unwrap();
     assert!(surface
         .prepare_resident(&other, &mut batch, instant(0))
         .is_err());

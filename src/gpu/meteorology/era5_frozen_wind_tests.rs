@@ -841,3 +841,6 @@ mod m1_native_geometry;
 
 #[path = "m1_prepared_wind.rs"]
 mod m1_prepared_wind;
+
+#[path = "m1_registration_fields.rs"]
+mod m1_registration_fields;

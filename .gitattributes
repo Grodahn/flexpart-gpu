@@ -97,3 +97,7 @@ fixtures/interpolation/interior-w-v2/**/*.sha256 text eol=lf
 
 # #212 hashes its compressed driver output in its receipt.
 fixtures/accumulation/rrint1-timing-11.2-v1/*.gz binary
+
+# #292 hashes the raw field extracts and same-point samples of its registration.
+fixtures/etex/m1-registration-292-v1/**/*.f32 binary
+fixtures/etex/m1-registration-292-v1/**/*.bin binary

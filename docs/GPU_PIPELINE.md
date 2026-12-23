@@ -97,7 +97,7 @@ This current path is evidence for the architecture; it is **not** the final cano
 
 | Concern | Current surface | Residency/transfer consequence |
 | --- | --- | --- |
-| Runtime | `gpu::GpuContext` | One device/queue/adapter owner for the run |
+| Runtime | `gpu::GpuContext` | One device/queue/adapter owner for the run; a caller can share it with successive forward drivers through `ForwardTimeLoopDriver::new_on_context` |
 | Particle state | `gpu::ParticleBuffers` | Persistent device state; incremental release H2D; named diagnostic/output D2H |
 | Production wind brackets | `simulation::CanonicalMeteorologyResources` / `CanonicalMeteorologySlot` | Validated canonical fields/geometry uploaded on source change and reused by resident advection |
 | Legacy wind brackets | `gpu::DualWindBuffers` / `WindBuffers` | Explicit standalone/legacy diagnostics only; unavailable as a production fallback |

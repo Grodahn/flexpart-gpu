@@ -6,6 +6,10 @@ an access violation, while it created a context after releasing the previous
 one. No code fix is supported by this evidence, so this note defines the
 supported process layout.
 
+Update from [#426](#one-context-per-process-426): `corpus-run` now uses one
+context per process. While that was measured, the former build and the probe
+each crashed once more. The cause is still unresolved.
+
 Evidence level: device and tooling execution on one Windows host. It is not
 parity evidence. Data: [`evidence.json`](corpus-run-context-409/evidence.json).
 
@@ -20,9 +24,9 @@ parity evidence. Data: [`evidence.json`](corpus-run-context-409/evidence.json).
 - Do not collect evidence with several `--case` arguments or `--all` in one
   process. `corpus-run` still accepts them.
 
-This layout limits a crash to one case. It does not prevent one: the recorded
-crash came in the second realization of the first case, which a per-case
-process also reaches.
+This layout limits a crash to one case. It does not prevent one. Since #426 a
+process creates only one context, but no evidence shows that this removes the
+defect.
 
 ## Reproduction
 
@@ -37,10 +41,10 @@ base `9634d1b`.
 
 The 72 member files are byte-identical in all six series.
 
-## What a realization does
+## What a realization did before #426
 
-`corpus-run` creates one context to record the adapter and releases it. The
-driver then creates its own and releases it at the end. In these measurements
+`corpus-run` created one context to record the adapter and released it. The
+driver then created its own and released it at the end. In these measurements
 `GpuContext` opened the Vulkan, DX12 and OpenGL backends each time, whatever
 `WGPU_BACKEND` said (corrected later by
 [#427](https://github.com/Grodahn/flexpart-gpu/issues/427)). Releasing the
@@ -51,7 +55,7 @@ last context unloads `vulkan-1.dll`, `igvk64.dll`, `d3d12.dll` and
 
 | Lifetime | `corpus-run` members | Probe cycles | Crashes |
 | --- | --- | --- | --- |
-| New context each time (current) | 200 | 4,664 | 1, in the probe |
+| New context each time (before #426) | 200 | 4,664 | 1, in the probe |
 | Same, with one extra context held open | 180 | 4,061 | 0 |
 | One shared context | 1,380 | 144 | 0 |
 
@@ -78,12 +82,50 @@ Not known:
 
 Nothing here attributes #307, #347 or #348.
 
-## Follow-up
+## One context per process (#426)
 
-A shared context removes every later creation and is byte-identical in this
-experiment. It needs a new constructor in the production forward driver, so
-it is a separate issue:
-[#426](https://github.com/Grodahn/flexpart-gpu/issues/426).
+[#426](https://github.com/Grodahn/flexpart-gpu/issues/426) added
+`ForwardTimeLoopDriver::new_on_context`. `corpus-run` creates one `GpuContext`
+and passes it to every realization. Data:
+[`evidence-426.json`](corpus-run-context-409/evidence-426.json), same host and
+driver, base `a88fdf7`.
+
+**Output.** All 72 members are byte-identical to a per-case series of the base,
+both with one process per case and with eight cases in one process. For two
+realizations the base creates four contexts, the new build one.
+
+**Wall time**, one process at a time. Other load on the host was not
+controlled:
+
+| Work | Base, median | One context, median |
+| --- | --- | --- |
+| `WIND-UNI-002`, 10 members, 8 alternating pairs | 18.8 s | 2.0 s (8.4 to 10.4 times faster per pair) |
+| Eight cases in one process, 5 and 30 processes | 107.2 s | 3.3 s |
+
+The gain is saved context creation. It says nothing about the speed of the
+kernels or of one long simulation.
+
+**Crashes** (access violation `0xC0000005`):
+
+| Run | Amount | Crashes |
+| --- | --- | --- |
+| Base `corpus-run` | 723 members, 25 processes | 1, after member 65 of 72 |
+| `corpus-run` with one context | 2,530 members, 50 processes | 0 |
+| Probe `ctx` | 725 cycles, 5 processes | 1 |
+| Probe `shared` | 264,911 cycles, 5 processes | 0 |
+
+The base crash left no fault address. The 65 files written before it are
+correct, so only the exit code shows the failure.
+
+The probe crash names a module this time. The failing thread started in
+`nvoglv64.dll`, the NVIDIA driver, at `+0xa0d170` and failed at `+0xa0d195`,
+while the main thread was inside `GpuContext::new` after 112 completed cycles.
+This places that one failure in a driver thread. It does not show what caused
+it, or that the other crashes are the same defect.
+
+One context per process avoids the repeated creation in which the probe
+crashed. It is not a proven fix, and one creation per process remains.
+The backward driver still creates its own context.
 
 ## Repeat the experiment
 
@@ -95,7 +137,7 @@ a number of seconds:
 cargo run --release --example lifecycle_probe -- ctx 60
 ```
 
-For the `corpus-run` arms, apply
+For the #409 `corpus-run` arms, check out `9634d1b`, then apply
 [`comparison-arms.patch`](corpus-run-context-409/comparison-arms.patch) with
 `git apply --unidiff-zero` and set `FP_KEEP=1` or `FP_SHARED=1`. Both files
 are diagnostics and are not part of the build.

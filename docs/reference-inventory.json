@@ -768,7 +768,7 @@
     "reference/oracle-stochastic-identity-11.2-v2.json",
     "reference/flexpart-11.2-seedable-v2.patch"
    ],
-   "sha256": "10309e75800dd6df58b632404b1d48ee1f55ae6e382a85049678a0814a211d57",
+   "sha256": "caa48ecd4ec90b7d924f66049ded2620a8ac44f147bd382af9e46d194eccd0a9",
    "comparison": "Exact seed identity and applied initial state; exact logical repeatability (NetCDF history attribute excluded)."
   },
   {
@@ -914,7 +914,7 @@
    "paths": [
     "fixtures/corpus/proofs/etex-seed-qualification-v2/"
    ],
-   "sha256": "",
+   "sha256": "e0efe6c1fb5f666ac77c6ccc926c165380865a6ccd65dba9659f2e1be0bcd8c6",
    "comparison": "Exact native values except the NetCDF history attribute; release heights keep the order of the predicted ran1 draws. No ETEX reference and no paired comparison."
   },
   {

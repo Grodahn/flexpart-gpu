@@ -2,7 +2,7 @@
  "schema": "flexpart-gpu.corpus-stochastic-admission-etex.v2",
  "issue": 444,
  "case": "ETEX-MINI-013",
- "decision": "PENDING",
+ "decision": "ADMITTED",
  "uncontrolled_consumers": [],
  "reason": "Instrument version 2 also offsets the ran1 seed of releaseparticles. Every reached random draw that changes the ETEX-MINI-013 result now follows the identity, and all #323 criteria pass.",
  "scope": "Seed instrument version 2, corrected ETEX-MINI-013 configuration (340 kg), original FLEXPART 11.2 only, one thread. No ETEX reference, parity, input equivalence or observations.",
@@ -440,6 +440,6 @@
  ],
  "evidence": {
   "report": "fixtures/corpus/proofs/etex-seed-qualification-v2/report.json",
-  "report_sha256": null
+  "report_sha256": "bbebf771460b7c4b84fc82f1d2aae2d8917a4018c220da5f178e04a66bf555a5"
  }
 }

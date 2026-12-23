@@ -332,6 +332,7 @@ def derive(evidence, record, bindings, sites):
 
 def expected_bindings(report):
     """Bind the evidence to the active reference, the #413 admission and the case."""
+    from oracle_ci_images import load_lock
     from oracle_environment import committed_build
     from oracle_reference import resolve_reference
     import oracle_seedable_release as seedable
@@ -341,6 +342,9 @@ def expected_bindings(report):
     require_instrument_environment(ROOT, selection)
     admission = json.loads((ROOT / ENVIRONMENT_ADMISSION).read_bytes())
     build = json.loads(committed_build(selection.environment).read_bytes())
+    image = load_lock(ROOT, selection.environment)["images"]["fortran"]
+    # Classic Docker reports the config digest, containerd can report the manifest digest.
+    image_ids = {image["config_id"], image["reference"].rsplit("@", 1)[1]}
     require(report["pinned_commit"] == selection.pinned_commit and report["environment"] == selection.environment
             and report["reference_manifest_sha256"] == selection.manifest_sha256
             and report["contract_sha256"] == digest(ROOT / seedable.CONTRACT)
@@ -349,10 +353,11 @@ def expected_bindings(report):
             "evidence belongs to another reference or instrument contract")
     require(report["pristine"]["executable_sha256"] == build["oracle_executable_sha256"]
             and report["instrument"]["executable_sha256"] == admission["instrument_executable_sha256"]
-            and report["docker_image_id"] == build["docker_image_id"],
+            and report["docker_image_reference"] == image["reference"]
+            and report["docker_image_id"] in image_ids,
             "evidence belongs to another executable or toolchain image")
     return {"selection": selection, "pristine": report["pristine"], "instrument": report["instrument"],
-            "image": build["docker_image_id"],
+            "image": report["docker_image_id"],
             "case_sha256": provenance.case_manifest_identity(str(ROOT / CASE_PATH))["case_manifest_sha256"]}
 
 

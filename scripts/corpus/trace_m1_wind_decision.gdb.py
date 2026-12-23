@@ -1,4 +1,8 @@
-"""Trace the unchanged eta=no executable; optional isolated W controls."""
+"""Trace the unchanged eta=no executable; optional isolated W controls.
+
+``M1_EXIT_TRACE=1`` (#446) also reads every placed predictor after ``update_xy`` with its
+stop flag. A particle that leaves the domain there has no later row in its step.
+"""
 
 import json
 import os
@@ -7,6 +11,7 @@ import gdb
 
 
 CONTROL = os.getenv("M1_GROUND_CONTROL") == "1"
+EXIT_TRACE = os.getenv("M1_EXIT_TRACE") == "1"
 # First-step diagnostic lanes only. W in m/s, given at the two sampler exits.
 WINDS = {1: (0.0, 0.0), 2: (-0.03125, -0.03125), 3: (0.0, -0.03125)}
 PARTICLE = "part(ipart)%"
@@ -68,7 +73,7 @@ class Tracepoint(gdb.Breakpoint):
                 row["sample_time_s"] = identity["itime"] + number(PARTICLE + "idt")
             if self.stage in ("predictor_raw_pbl", "predictor_raw_above", "corrector_raw"):
                 row["h_m"] = number("h")
-            if self.stage == "final":
+            if self.stage in ("predictor_placed", "final"):
                 row["nstop"] = bool(gdb.parse_and_eval(PARTICLE + "nstop"))
             print("M1_TRACE " + json.dumps(row, allow_nan=False, sort_keys=True))
             return False
@@ -90,6 +95,8 @@ for line, stage in (
     (708, "endpoint"), (762, "corrector_raw"), (774, "final"),
 ):
     Tracepoint(line, stage)
+if EXIT_TRACE:
+    Tracepoint(280, "predictor_placed")
 gdb.execute("run > stdout.log 2> stderr.log")
 if failed or exit_code != 0:
     gdb.execute("quit 1")

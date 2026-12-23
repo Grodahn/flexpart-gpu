@@ -186,8 +186,11 @@ def compare(observation, trace, native):
     return result
 
 
-def replay_payload(observation):
-    """Retain every observed value except wall times and device-context-local handles."""
+def replay_payload(observation, members=3):
+    """Retain every observed value except wall times and device-context-local handles.
+
+    ``members`` is the number of analyses that the steps of this run sample.
+    """
     payload = deepcopy(observation)
     target = payload["target"]["identity"]
     source = target["initial_source"]
@@ -205,7 +208,7 @@ def replay_payload(observation):
                 handle = wind.pop("prepared_uv_sha256")
                 require(len(handle) == 64 and uv_handles.setdefault(upload, handle) == handle,
                         "inconsistent run-local prepared U/V handle")
-    require(len(uv_handles) == len(set(uv_handles.values())) == 3,
+    require(len(uv_handles) == len(set(uv_handles.values())) == members,
             "wrong prepared U/V member inventory")
     # SharedHeightSourceIdentity hashes an in-process device-context address.
     # Its descendant target and prepared U/V handles are process-local as well.

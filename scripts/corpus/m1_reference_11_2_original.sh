@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# Original-only FLEXPART 11.2 M1 reference regeneration (#320).
+# Original-only FLEXPART 11.2 M1 reference regeneration (#320) and registered cases (#446).
 #
 # Runs inside the locked Fortran image extended only by GDB (#415). Mounts:
 #   /repo    this repository (read-only)
 #   /cache   the verified cache entry of that image: build.json and artifacts/ (read-only)
 #   /source  the pristine v11.2 checkout (read-only)
 #   /data    FLEXPART_DATA_ROOT (read-only)
-#   /run     the new run directory staged by m1_reference_11_2.py (writable)
-# Stages run in order: probes, reader, trajectory, fields. Every stage writes a
-# new directory below /run/original and fails non-zero on any missing receipt.
+#   /run     the new run directory staged by m1_reference_11_2.py or m1_registered_run.py (writable)
+# Stages of #320 run in order: probes, reader, trajectory, fields. Stages of #446 run in
+# order: cases-build, cases. Every stage writes a new directory below /run/original and
+# fails non-zero on any missing receipt. A registered case also needs /run/permit.json.
 set -euo pipefail
 shopt -s extglob
 
-stage=${1:?stage required: probes, reader, trajectory or fields}
+stage=${1:?stage required: probes, reader, trajectory, fields, cases-build or cases}
 root=/repo
 run=/run
 original="$run/original"
@@ -76,7 +77,7 @@ link_probe() {
     (cd "$out" && sha256sum "$binary" driver.f90 driver.o call-sites.txt linked-routines.txt > build.sha256)
 }
 
-stage_probes() {
+open_original() {
     mkdir "$original"
     verify_checkout > "$original/checkout-before.txt"
     verify_build "$pin" > "$original/cache-key.txt"
@@ -87,7 +88,10 @@ stage_probes() {
         dpkg-query -W libnetcdff7 gdb python3-numpy
     } > "$original/toolchain.txt"
     git -C /source ls-tree -r HEAD src options > "$original/source-blobs.txt"
+}
 
+stage_probes() {
+    open_original
     link_probe reader "$root/scripts/etex/era5_reader_oracle.f90" era5-reader-oracle \
         windfields_mod_MOD_gridcheck_ecmwf windfields_mod_MOD_readwind_ecmwf
     link_probe columns "$root/scripts/vertical/direct_oracle_driver.f90" vertical-direct-oracle \
@@ -107,7 +111,11 @@ stage_probes() {
     link_probe petterssen "$root/scripts/interpolation/era5_petterssen_oracle.f90" era5-petterssen-oracle \
         windfields_mod_MOD_readwind_ecmwf verttransform_mod_MOD_verttransform_ecmwf \
         interpol_mod_MOD_interpol_wind interpol_mod_MOD_interpol_wind_short
+    build_observation "$original"/probes/*/*-oracle
+}
 
+# Build the traced executable, and measure it with the qualified one and the given probes.
+build_observation() {
     # Observation build for line-level GDB tracing: the same pristine source and
     # qualified make arguments, except O_LEV=0 and debug symbols. FUSER replaces
     # the makefile's -march default, so it restates the qualified architecture.
@@ -138,7 +146,7 @@ PY
     )
     (cd "$build" && sha256sum FLEXPART > "$original/pristine-executable.sha256")
     python3 "$root/scripts/oracle_eccodes_identity.py" --output "$original/eccodes-identity.json" \
-        "$build/FLEXPART" "$observation/FLEXPART" "$original"/probes/*/*-oracle
+        "$build/FLEXPART" "$observation/FLEXPART" "$@"
     verify_checkout > "$original/checkout-after-probes.txt"
 }
 
@@ -151,21 +159,25 @@ stage_reader() {
         > "$original/reader-logs/check.log" 2>&1
 }
 
+# Staged inputs and results of run_flexpart. The registered cases replace both.
+staged="$inputs/trajectory"
+results="$original/trajectory"
+
 run_flexpart() {
     # $1 mode, $2 executable, remaining arguments select the GDB tracer.
-    local mode=$1 executable=$2 tracer=${3:-} control=${4:-0}
-    local dir="$original/trajectory/$mode"
-    cp -a "$inputs/trajectory" "$dir"
+    local mode=$1 executable=$2 tracer=${3:-} control=${4:-0} exits=${5:-0}
+    local dir="$results/$mode"
+    cp -a "$staged" "$dir"
     (
         cd "$dir"
         find options -type f -print0 | sort -z | xargs -0 sha256sum > staged.sha256
         sha256sum pathnames AVAILABLE >> staged.sha256
-        cmp staged.sha256 "$inputs/trajectory.sha256"
+        cmp staged.sha256 "$staged.sha256"
         rc=0
         if [[ -z "$tracer" ]]; then
             "$executable" > stdout.log 2> stderr.log || rc=$?
         else
-            M1_GROUND_CONTROL=$control gdb -nx -batch -ex 'set disable-randomization off' \
+            M1_GROUND_CONTROL=$control M1_EXIT_TRACE=$exits gdb -nx -batch -ex 'set disable-randomization off' \
                 -ex "source $tracer" "$executable" > gdb.log 2>&1 || rc=$?
         fi
         printf '%s\n' "$rc" > exit-code.txt
@@ -175,13 +187,17 @@ run_flexpart() {
     )
 }
 
+verify_executables() {
+    (cd "$original/observation-build" && sha256sum --quiet -c "$original/source.sha256" \
+        && sha256sum --quiet -c "$original/observation-executable.sha256")
+    (cd "$build" && sha256sum --quiet -c "$original/pristine-executable.sha256")
+}
+
 stage_trajectory() {
     mkdir "$original/trajectory"
     ln -sfn "$readers/reader-review-4" /meteo
     local observation="$original/observation-build/FLEXPART"
-    (cd "$original/observation-build" && sha256sum --quiet -c "$original/source.sha256" \
-        && sha256sum --quiet -c "$original/observation-executable.sha256")
-    (cd "$build" && sha256sum --quiet -c "$original/pristine-executable.sha256")
+    verify_executables
     run_flexpart pristine "$build/FLEXPART"
     run_flexpart pristine-repeat "$build/FLEXPART"
     run_flexpart observation "$observation"
@@ -191,6 +207,58 @@ stage_trajectory() {
     grep '^M1_X ' "$original/trajectory/update-xy/gdb.log" > "$original/trajectory/update-xy.txt"
     test "$(wc -l < "$original/trajectory/update-xy.txt")" -eq 8
     verify_checkout > "$original/checkout-after-trajectory.txt"
+}
+
+stage_cases_build() {
+    open_original
+    build_observation
+    observe_execution > "$original/execution.json"
+}
+
+# What this container consumes. Every value is measured here, none is copied from a receipt.
+observe_execution() {
+    python3 - "$inputs/cases" "$readers/reader-review-4" <<'PY'
+import hashlib, json, os, subprocess, sys
+from pathlib import Path
+digest = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
+cases, meteo = map(Path, sys.argv[1:])
+identity = json.loads(Path("/cache/build.json").read_bytes())["identity"]
+json.dump({
+    "revision": subprocess.check_output(["git", "-C", "/source", "rev-parse", "HEAD"], text=True).strip(),
+    "oracle_executable_sha256": digest("/cache/artifacts/FLEXPART"),
+    "build_receipt_sha256": digest("/cache/build.json"), "build_profile": identity["build_profile"],
+    "docker_image_id": identity["docker_image_id"],
+    "runtime_environment": {key: os.environ[key] for key in sorted(os.environ) if key.startswith("OMP_")},
+    "envelope_sha256": {path.parent.name: digest(path) for path in sorted(meteo.glob("*/complete.grib"))},
+    "cases": {case.name: {path.relative_to(case).as_posix(): digest(path)
+                          for path in sorted(case.rglob("*")) if path.is_file()}
+              for case in sorted(cases.iterdir()) if case.is_dir()},
+}, sys.stdout, indent=1, sort_keys=True)
+PY
+}
+
+stage_cases() {
+    ln -sfn "$readers/reader-review-4" /meteo
+    local observation="$original/observation-build/FLEXPART"
+    local tracer="$root/scripts/corpus/trace_m1_wind_decision.gdb.py"
+    verify_executables
+    observe_execution | cmp - "$original/execution.json"
+    local names=() name
+    for name in "$inputs/cases"/*/; do names+=("$(basename "$name")"); done
+    # A registered case never starts without the permit of m1_registered_run.py.
+    python3 "$root/scripts/corpus/m1_execution_permit.py" "$run" "${names[@]}"
+    mkdir "$original/cases"
+    for name in "${names[@]}"; do
+        staged="$inputs/cases/$name"
+        results="$original/cases/$name"
+        mkdir "$results"
+        run_flexpart pristine "$build/FLEXPART"
+        run_flexpart pristine-repeat "$build/FLEXPART"
+        run_flexpart observation "$observation"
+        run_flexpart trace "$observation" "$tracer" 0 1
+        run_flexpart trace-repeat "$observation" "$tracer" 0 1
+    done
+    verify_checkout > "$original/checkout-after-cases.txt"
 }
 
 stage_fields() {
@@ -266,5 +334,7 @@ case "$stage" in
     reader) stage_reader ;;
     trajectory) stage_trajectory ;;
     fields) stage_fields ;;
+    cases-build) stage_cases_build ;;
+    cases) stage_cases ;;
     *) echo "unknown stage: $stage" >&2; exit 2 ;;
 esac

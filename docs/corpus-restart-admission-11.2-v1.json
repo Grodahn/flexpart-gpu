@@ -1,0 +1,105 @@
+{
+ "schema": "flexpart-gpu.corpus-restart-admission.v1",
+ "issue": 364,
+ "case": "RESTART-010",
+ "family": "CORPUS-RESTART-010",
+ "outcome": "OUT_OF_ADMITTED_SCOPE",
+ "owner_issue": 19,
+ "rationale": "The restarted original neither continues the interrupted run nor is an independent realization of it, its first vertical step depends on state that the source leaves undefined, and no consumer needs the result. RESTART-010 stays blocked and no reference is generated.",
+ "evidence_level": "Source tracing of the pinned original. Nothing was executed; numeric effects below follow from the source arithmetic.",
+ "reference": {
+  "version": "11.2",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "source_blobs": {"src/FLEXPART.f90": "c1f70c946dc9a4cb5ffcee18d9a51bdf8758f21e", "src/advance_mod.f90": "8c18451026b8660db887b304d3ba23b06b6c9e55", "src/binary_output_mod.f90": "8de358808ca71adda4fd32d2096ad673f4565302", "src/initialise_mod.f90": "b19616ec72abbbe723013adc691983bf32832803", "src/outgrid_mod.f90": "4b22022438f29d0b932c629fe9fc515ea1e0f366", "src/output_mod.f90": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77", "src/particle_mod.f90": "3d08525a4b5fa3c44c80528c572b3524414e0222", "src/random_mod.f90": "f43075ac775d1658e2318fc6bc7cf4626db7849d", "src/readoptions_mod.f90": "befadeef83f9f9392b1b393cbd885810c6086de5", "src/restart_mod.f90": "04cd316fc27f268ab433421c60e0d184d9901163", "src/timemanager_mod.f90": "6f63ed3f64aba5de624e172d2a377ce67b067990", "src/turbulence_mod.f90": "99ef144419016e811e2e62da84ea44dfe6597c1d", "src/verttransform_mod.f90": "656598adfa622d3b9c386ca2d635cc2f4d17f877", "tests/run_default_options_test.sh": "accb227d16610f5b71996b3464fce18474828d4a"}
+ },
+ "physical_input_sha256": {
+  "fixtures/corpus/fortran/RESTART-010/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+  "fixtures/corpus/fortran/RESTART-010/COMMAND": "c635aa3c330c21155ddf44cccd8e5bd6b05423cceaf302ca169aa2301fedfff1",
+  "fixtures/corpus/fortran/RESTART-010/INPUT_DERIVATION.json": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f",
+  "fixtures/corpus/fortran/RESTART-010/METEO.txt": "fd6147c8f1cfd39dac4b026e085274c00e18290c974d455c6ab0dca1128b0515",
+  "fixtures/corpus/fortran/RESTART-010/METEO_ARGS.txt": "2d01f2fdf2e4bd8caf9ffca3b298e0c19cf9029cc535aa31305d72bf08660e13",
+  "fixtures/corpus/fortran/RESTART-010/OUTGRID": "9a1ef70eca8f1b7a0baecbc09c0d9e4cfdfca23b793d98c023591ec3b9e81f56",
+  "fixtures/corpus/fortran/RESTART-010/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+  "fixtures/corpus/fortran/RESTART-010/RELEASES": "6b23af3835cf275c435a56cfc1d960d58413784ea112f1f135a44d07000908a3",
+  "fixtures/corpus/fortran/RESTART-010/RESTART-NOTE.txt": "53bf402c0f1584d951558f06547413db3919adf7fb9686b9e387a03fc8dc2f70",
+  "fixtures/corpus/fortran/RESTART-010/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+ },
+ "anchors": {
+  "restart_interval": {"path": "src/timemanager_mod.f90", "line": 414, "text": "if ((itime.ne.itime_init).and.(loutrestart.ne.-1).and.(mod(itime,loutrestart).eq.0)) then"},
+  "restart_outnum_zero": {"path": "src/timemanager_mod.f90", "line": 415, "text": "call output_restart(itime,loutnext,lrecoutnext,0.)"},
+  "sample_before_restart": {"path": "src/timemanager_mod.f90", "line": 398, "text": "call output_conc(itime,loutstart,loutend,loutnext,outnum)"},
+  "loop_reenters_restart_step": {"path": "src/timemanager_mod.f90", "line": 187, "text": "do itime=itime_init,ideltas,lsynctime"},
+  "outnum_restored": {"path": "src/timemanager_mod.f90", "line": 159, "text": "outnum=outnum_init"},
+  "init_particle_condition": {"path": "src/timemanager_mod.f90", "line": 473, "text": "if ((part(j)%tstart.eq.itime).or.(itime.eq.0)) then"},
+  "wetdepo_before_restart": {"path": "src/timemanager_mod.f90", "line": 244, "text": "call wetdepo(itime,lsynctime,loutnext)"},
+  "release_before_restart": {"path": "src/timemanager_mod.f90", "line": 353, "text": "call releaseparticles(itime)"},
+  "convmix_before_restart": {"path": "src/timemanager_mod.f90", "line": 369, "text": "call convmix(itime) !OMP (not the nested part yet), conv_mod.f90"},
+  "loutrestart_default": {"path": "src/readoptions_mod.f90", "line": 546, "text": "loutrestart=-1"},
+  "restart_name": {"path": "src/restart_mod.f90", "line": 47, "text": "restart_filename1 = path(2)(1:length(2))//'restart_'//adate//atime"},
+  "write_outnum": {"path": "src/restart_mod.f90", "line": 88, "text": "write(unitrestart) outnum"},
+  "write_particle_first": {"path": "src/restart_mod.f90", "line": 98, "text": "write(unitrestart) part(ipart)%xlon,part(ipart)%ylat,part(ipart)%z, &"},
+  "write_particle_last": {"path": "src/restart_mod.f90", "line": 106, "text": "(mass_init(ipart,j),j=1,nspec)"},
+  "write_grid": {"path": "src/restart_mod.f90", "line": 123, "text": "write(unitrestart) gridunc(ix,jy,kz,ks,kp,l,nage)"},
+  "receptor_read_in_writer": {"path": "src/restart_mod.f90", "line": 175, "text": "read(unitpartin) creceptor(n,ks)"},
+  "read_restart_bin": {"path": "src/restart_mod.f90", "line": 209, "text": "open(unitpartin,file=path(2)(1:length(2))//'restart.bin', &"},
+  "read_grid": {"path": "src/restart_mod.f90", "line": 262, "text": "read(unitpartin) gridunc(ix,jy,kz,ks,kp,l,nage)"},
+  "grid_kept_on_restart": {"path": "src/outgrid_mod.f90", "line": 355, "text": "if ((ipin.ne.1).and.(ipin.ne.4)) gridunc(:,:,:,:,:,:,:)=0."},
+  "sample_at_restart_step": {"path": "src/output_mod.f90", "line": 514, "text": "outnum=outnum+weight"},
+  "concentration_divisor": {"path": "src/binary_output_mod.f90", "line": 1035, "text": "factor3d(ix,jy,kz)=1.e12/volume(ix,jy,kz)/outnum"},
+  "heightlevels_read": {"path": "src/verttransform_mod.f90", "line": 305, "text": "call read_heightlevels(height,nmixz)"},
+  "heightlevels_written": {"path": "src/verttransform_mod.f90", "line": 351, "text": "call output_heightlevels(height,nmixz)"},
+  "dates_must_exist": {"path": "src/binary_output_mod.f90", "line": 906, "text": "file_stat='OLD'"},
+  "initialise_branch": {"path": "src/FLEXPART.f90", "line": 460, "text": "if ((ipin.eq.1).or.(ipin.eq.4)) then ! Restarting from restart.bin file"},
+  "rng_seeded_per_process": {"path": "src/FLEXPART.f90", "line": 227, "text": "call alloc_random(numthreads)"},
+  "rng_table_per_process": {"path": "src/FLEXPART.f90", "line": 232, "text": "call gasdev1(idummy,rannumb(j),rannumb(j+1))"},
+  "rng_seed": {"path": "src/random_mod.f90", "line": 42, "text": "iseed1(i) = -7-i"},
+  "rng_reinitialise": {"path": "src/random_mod.f90", "line": 150, "text": "if(idum.lt.0 .or. ran3_iff(ithread).eq.0)then"},
+  "rng_index_draw": {"path": "src/advance_mod.f90", "line": 160, "text": "nrand=int(ran3(iseed1(ithread),ithread)*real(maxrand-1))+1"},
+  "icbt_declared": {"path": "src/particle_mod.f90", "line": 71, "text": "icbt                          ! Forbidden state flag"},
+  "icbt_initialised": {"path": "src/initialise_mod.f90", "line": 705, "text": "part(ipart)%icbt=1           ! initialize particle to no \"reflection\""},
+  "icbt_used": {"path": "src/turbulence_mod.f90", "line": 92, "text": "icbt_r=real(icbt)"},
+  "icbt_scales_velocity": {"path": "src/turbulence_mod.f90", "line": 144, "text": "+tlw*(1.-rw)*(dsigwdz+rhoaux*sigw))*icbt_r"},
+  "upstream_smoke_run": {"path": "tests/run_default_options_test.sh", "line": 292, "text": "./FLEXPART pathnames"}
+ },
+ "findings": {
+  "inputs_first_stage_only": {"statement": "The retained COMMAND has IPIN=0 and no LOUTRESTART. The default -1 disables restart output, so the inputs do not even write a restart file. Restart time, continuation COMMAND and file staging are undefined.", "anchors": ["loutrestart_default", "restart_interval"]},
+  "native_files": {"statement": "The writer creates restart_YYYYMMDDhhmmss without a suffix; IPIN=1 reads restart.bin from the output directory, so a file must be renamed by hand. The continuation also needs heightlevels.bin and, for binary output, the existing dates file. IBDATE and IBTIME stay those of the first run.", "anchors": ["restart_name", "initialise_branch", "read_restart_bin", "heightlevels_written", "heightlevels_read", "dates_must_exist"]},
+  "rng_not_stored": {"statement": "No generator state is stored. Each process builds the same Gaussian table and seeds iseed1 with -7, so with one thread the continuation replays the leading part of the first stage index sequence. It is neither the continued stream nor an independent one.", "anchors": ["rng_seeded_per_process", "rng_table_per_process", "rng_seed", "rng_reinitialise", "rng_index_draw"]},
+  "icbt_not_stored": {"statement": "The reflection flag icbt is neither stored nor reset: init_particle runs only for tstart=itime or itime=0. It has no default value, and it multiplies the vertical turbulent velocity in the first PBL substep after the restart. That step is undefined by the Fortran source.", "anchors": ["write_particle_first", "write_particle_last", "icbt_declared", "icbt_initialised", "init_particle_condition", "icbt_used", "icbt_scales_velocity"]},
+  "output_window_not_continued": {"statement": "The restart file is written after the concentration sample of its step and keeps the partial grid, but the sample count is written as the literal 0. The continuation starts at the same step, samples it again and divides by the reduced count. The first window after the restart is therefore biased independently of the RNG.", "anchors": ["sample_before_restart", "restart_interval", "restart_outnum_zero", "write_outnum", "write_grid", "read_grid", "grid_kept_on_restart", "outnum_restored", "loop_reenters_restart_step", "sample_at_restart_step", "concentration_divisor"]},
+  "restart_step_repeated": {"statement": "Operators that run before the restart write in a step are applied again by the continuation: wet deposition, active releases and forward convection. RESTART-010 uses none of them at a restart time above 0, so this limits other cases, not this one.", "anchors": ["wetdepo_before_restart", "release_before_restart", "convmix_before_restart", "loop_reenters_restart_step"]},
+  "receptor_writer_defect": {"statement": "With receptors, the writer contains a read statement on the input unit instead of a write. RESTART-010 has no receptors.", "anchors": ["receptor_read_in_writer"]},
+  "upstream_evidence": {"statement": "The upstream option test only checks that an IPIN=1 process ends successfully. It does not compare the result with a continuous run.", "anchors": ["upstream_smoke_run"]}
+ },
+ "restart_state": {
+  "stored": ["itime", "loutnext", "lrecoutnext", "position", "npoint", "nclass", "idt", "tstart", "tend", "alive", "turbvel", "mesovel", "mass", "mass_init", "gridunc", "deposition fields when active"],
+  "stored_with_wrong_value": ["outnum"],
+  "not_stored": ["rannumb", "ran1 state", "ran3 state", "gasdev cache", "iseed1", "iseed2", "icbt"]
+ },
+ "first_window_weights": {
+  "rule": "Sum of the sample weights in the grid, and the count that divides it, at the end of the window that contains the restart (binary output, unchanged LOUTSTEP, LOUTAVER, LOUTSAMPLE, LSYNCTIME). A continuous run has 6 and 6. The windows of RESTART-010 are contiguous, so every restart time before the end lies in one and no time avoids the bias.",
+  "rows": [{"restart_s": 900, "grid_weight": 7.0, "divisor": 3.5}, {"restart_s": 1800, "grid_weight": 6.5, "divisor": 6.0}]
+ },
+ "comparison_semantics": [
+  {"comparison": "Continuous run equals restarted run, per particle or cell", "result": "REJECTED", "reason": "RNG, icbt and output-window state differ by construction.", "findings": ["rng_not_stored", "icbt_not_stored", "output_window_not_continued"]},
+  {"comparison": "Same distribution over seeds", "result": "NOT_DEFINED", "reason": "Needs a seed strategy for the continuation outside the #323 IPIN=0 envelope, a resolved icbt, an exclusion of the biased window and a new tolerance. #364 may define none of them by assumption.", "findings": ["rng_not_stored", "icbt_not_stored", "output_window_not_continued"]},
+  {"comparison": "Frozen output of the second stage alone", "result": "REJECTED", "reason": "It would lock an undefined start value and a normalization error as reference. It adds no physics to PBL-NEUTRAL-005-FP112, which has the same physical input.", "findings": ["icbt_not_stored", "output_window_not_continued"]},
+  {"comparison": "Restart of a case without turbulence", "result": "OUT_OF_CASE", "reason": "It avoids RNG and icbt, but it is another case. It would test Fortran file input and output, keeps the biased window and has no consumer.", "findings": ["output_window_not_continued"]}
+ ],
+ "consumers": [
+  {"issue": 19, "need": "State inventory for the candidate restart decision", "served_by": "findings and restart_state of this record", "needs_reference_run": false},
+  {"issue": 57, "need": "Distinct original realizations", "served_by": "the registered #323 seeds; a continuation replays its own stream", "needs_reference_run": false},
+  {"issue": 64, "need": "PBL vertical transport", "served_by": "the PBL -FP112 successors with the same physics", "needs_reference_run": false}
+ ],
+ "follow_up_issues": [],
+ "reopen_when_all_hold": [
+  "An open issue names a consumer that needs a restarted original. A candidate restart can be checked by a continuous against a split candidate run and does not need one.",
+  "A successor of #323 qualifies the continuation seed and the value of icbt for IPIN=1.",
+  "That consumer defines the restart time, the staged files, the treatment of the biased window and the comparison with its tolerance."
+ ],
+ "not_claimed": [
+  "Execution or numerical result of an original restart",
+  "Candidate restart capability or parity",
+  "Correctness of the original restart for other configurations"
+ ]
+}

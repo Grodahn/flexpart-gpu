@@ -66,16 +66,25 @@ or whose owners differ from the inventory blockers.
   runner and the `ETEX-MINI-013-FP112` successor. The inventory
   classifies the family as REQUIRES_CONTRACT, so #363 can register a
   REGENERATED successor. The #52 input-equivalence blocker remains.
-- **CORPUS-RESTART-010 (not an admitted case).** `fixtures/corpus/corpus.json`
-  lists RESTART-010 as blocked. No historical 11.1 original output, receipt
-  or threshold exists, so there is nothing to regenerate. The retained
-  inputs are only the IPIN=0 first stage. The IPIN=1/LOUTRESTART
-  continuation, the restart file contract and the re-seeded RNG state are
-  undefined; restart files carry no RNG state, and IPIN other than 0 is
-  outside the #323 envelope. Admitting the case would add a new case,
-  which the #324 stop rule excludes. The missing candidate restart API
-  only prevents a paired run. #364 owns the admission decision. No restart
-  implementation belongs to #324.
+- **CORPUS-RESTART-010 (`OUT_OF_ADMITTED_SCOPE`).** #364 decided from the
+  pinned source that RESTART-010 is not admitted as an original-only
+  reference. The [decision record](corpus-restart-admission-11.2-v1.json) quotes
+  the source line behind each reason:
+  - The retained inputs are only the IPIN=0 first stage and write no restart
+    file. The second stage is undefined.
+  - Restart files hold no RNG state. A continuation replays the start of the
+    same index sequence.
+  - The reflection flag `icbt` is neither stored nor reset, although it scales
+    the first vertical turbulent step after the restart.
+  - The partial output grid is stored, but its sample count is written as 0,
+    and the sample at the restart time is taken twice. For a restart at 900 s,
+    the first window sums 7.0 sample weights and divides by 3.5.
+  - No open issue needs a restarted original. #19 needs the state inventory,
+    which the record contains.
+
+  The case stays BLOCKED under #19, which decides the restart scope. No
+  follow-up issue is needed now. The record lists the conditions to reopen the
+  decision. This is source tracing; no restart was executed.
 
 The independent ETEX observation data and analytical synthetic GRIB profile
 remain unchanged. M1 belongs to #320, REPEAT-009 to #323, and the legacy
@@ -91,7 +100,7 @@ states exactly.
 | --- | --- | --- |
 | GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
 | UNCHANGED | CORPUS-SYNTH-GRIB, ETEX-OBS | Keep the existing analytical/independent references |
-| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363), CORPUS-RESTART-010 (#364) | Record as BLOCKED with these owners; never PASS |
+| BLOCKED | CORPUS-ETEX-MINI-013 (#362, #363), CORPUS-RESTART-010 (#19, deferred by #364) | Record as BLOCKED with these owners; never PASS |
 
 The outside-scope rows (M1 #320, REPEAT-009 #323, DECAY-011/CONV-012,
 #116 workloads) are listed with their owners. Benchmark timing is
@@ -106,6 +115,7 @@ Run from the repository root with the shared data root set:
 bash scripts/run-corpus.sh oracle ADV-ANA-001-FP112
 python scripts/check_corpus_reference_11_2.py --shared-root "$FLEXPART_DATA_ROOT"
 python scripts/test_check_corpus_reference_11_2.py
+python scripts/check_corpus_restart_admission_11_2.py --checkout PATH/TO/flexpart-11.2
 python scripts/reference_inventory.py
 ```
 

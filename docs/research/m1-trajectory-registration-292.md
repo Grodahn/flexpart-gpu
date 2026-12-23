@@ -1,7 +1,8 @@
 # Independent ERA5 trajectory precision registration (#292)
 
-**Status: BLOCKED for execution. The current text of
-[#445](https://github.com/Grodahn/flexpart-gpu/issues/445) awaits the maintainer.** The first text was
+**Status: ACCEPTED on 2026-12-23. The maintainer accepted the current text of
+[#445](https://github.com/Grodahn/flexpart-gpu/issues/445) ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110)).**
+An execution also needs a matching observed identity. The first text was
 accepted on 2026-12-23 ([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)). #445 closes gaps in
 its proof and bindings, so the hash changed and the old acceptance does not apply to the new text. Cases,
 budgets, ceilings, fates and pass rules are the accepted ones. The maintainer also accepted the
@@ -17,8 +18,8 @@ cases, and no residual of #288, #325, #422 or #424 enters a limit.
 | #52 verdict | `INPUT_EQUIVALENT` for all five |
 | Numerical budgets | Finite for every scored predictor and corrector position |
 | Fate | D leaves through the east edge, proven for step 10, predictor stage. A, B, C and E stay inside |
-| Accepted (#297, #450) | The five cases, the scientific ceilings and the numerical budgets |
-| Open | The [acceptance of the current text](#decision-of-the-maintainer), then the paired execution (#446) |
+| Accepted (#450) | The complete text with hash `051592f2…` ([decision](#decision-of-the-maintainer)) |
+| Open | The paired execution (#446) |
 
 The [registration][registration] is the contract. [`m1_registration.py`][tool] derives it from the
 committed evidence and rejects every deviation. The derivation of the bounds is in
@@ -259,13 +260,15 @@ keep it with its #53 receipts.
 | Exit stage of D | margin only | plus local defect, pad and distance to the other boundaries |
 | Bound sources | 11 | 55 |
 | Execution identity, run options | not bound | bound |
-| Execution | authorized | **blocked** until accepted, then only with a matching execution identity |
+| Execution | authorized | authorized, with a matching execution identity |
 
 Compared with the accepted revisions `3ccfe397…` (commit `78dcc2e`) and `fe52ac95…` (commit `3012dcc`), only the
 source binding differs: the reviewed files, the hashes of two derivation modules, and the records of both.
 These acceptances do not carry over.
 
-Question: *Is the text with the new hash accepted as the contract for #446?*
+Question: *Is the text with the new hash accepted as the contract for #446?* The answer is **yes**
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110), reviewed commit `28cac25`). The agent posted the comment
+on the explicit instruction of the maintainer. The options were:
 
 - **Yes:** the maintainer states the hash and the reviewed commit in one comment. A separate commit then sets
   `status` to `ACCEPTED`, `execution_authorized` to `true` and `acceptance` to `maintainer`, `url`,

@@ -120,6 +120,14 @@ the pristine logical outputs. The original source and RNG algorithms remain
 unchanged outside the versioned initialization-only patch. See the
 [stochastic identity contract and execution evidence](oracle-stochastic-identity-11.2.md).
 
+## Release seed of the stochastic validation instrument (#444)
+
+Version 2 of the instrument also derives the initial `ran1` seed of `releaseparticles`
+from the requested identity (`initialise_mod.f90:110`). Without an identity the seed stays
+-7. The random generators, distributions, number and order of the draws and the release
+physics are unchanged, and version 1 stays available. See
+[version 2](oracle-stochastic-identity-11.2.md#version-2-release-seed-444).
+
 ## ECMWF binary32 full-level pressure (#314)
 
 Canonical hybrid geometry averages adjacent A and B coefficients before

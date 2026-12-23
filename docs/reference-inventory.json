@@ -764,7 +764,9 @@
    "basis": "FLEXPART 11.2",
    "paths": [
     "reference/oracle-stochastic-identity-11.2-v1.json",
-    "reference/flexpart-11.2-seedable.patch"
+    "reference/flexpart-11.2-seedable.patch",
+    "reference/oracle-stochastic-identity-11.2-v2.json",
+    "reference/flexpart-11.2-seedable-v2.patch"
    ],
    "sha256": "10309e75800dd6df58b632404b1d48ee1f55ae6e382a85049678a0814a211d57",
    "comparison": "Exact seed identity and applied initial state; exact logical repeatability (NetCDF history attribute excluded)."
@@ -905,6 +907,17 @@
    "comparison": "Exact native values except the NetCDF history attribute; no ETEX reference and no paired comparison."
   },
   {
+   "id": "STOCH-ETEX-444",
+   "title": "Admission of seed instrument version 2 for the timed ETEX release, original-only campaign with the ERA5 mini weather and WIND-UNI-002",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/proofs/etex-seed-qualification-v2/"
+   ],
+   "sha256": "",
+   "comparison": "Exact native values except the NetCDF history attribute; release heights keep the order of the predicted ran1 draws. No ETEX reference and no paired comparison."
+  },
+  {
    "id": "CORPUS-SPECIES",
    "title": "FLEXPART 11.2 upstream SPECIES source identities",
    "kind": "input_definition",
@@ -943,10 +956,6 @@
    "sha256": "7b209be8c71a92338e01e5c01a18f4366d807acea3d8843999bd28b9ff83fedc",
    "comparison": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
    "open": [
-    {
-     "owner": 444,
-     "reason": "#362 rejects the #323 seed instrument: the release heights do not follow the identity."
-    },
     {
      "owner": 363,
      "reason": "No 11.2 original exists."

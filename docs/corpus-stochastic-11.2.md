@@ -90,14 +90,18 @@ binds the archive with the #53 receipts, logs, resolved options, native output a
 summaries. The particle files are not in the archive. The receipts hold their hashes, and
 their exact values are bound by the NetCDF inventory.
 
-ETEX-MINI-013 stays BLOCKED. #444 owns a successor of the instrument that also controls
-the release draws, and #363 depends on it. This result does not affect the point releases
+This decision stays valid for the #323 instrument. Version 2 of the instrument (next
+section) also controls the release draws. This result does not affect the point releases
 above and makes no statement about statistical independence.
 
 ```bash
 python scripts/etex/seed_qualification.py verify
-python scripts/etex/seed_qualification.py require-admitted   # fails while REJECTED
+python scripts/etex/seed_qualification.py require-admitted   # fails: REJECTED
 ```
+
+## ETEX release: admitted with version 2 (#444)
+
+The qualification campaign runs from this revision; the record is still pending.
 
 ## Original execution and #326 handoff
 

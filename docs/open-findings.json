@@ -34,8 +34,7 @@
   "307": "Keep concurrent WARP devices and repeated NVIDIA device creation out of the test processes; attribute the Linux library crash.",
   "345": "Define mass accounting when a deposited slot is reused.",
   "348": "Isolate the shader or dispatch that crashes WARP in the deposition test.",
-  "363": "Generate the ETEX 11.2 original once #444 admits a seed.",
-  "444": "Version the seed instrument so that the ETEX release draws follow the identity."
+  "363": "Generate the ETEX 11.2 original with seed instrument version 2, which #444 admits."
  },
  "findings": [
   {
@@ -674,37 +673,10 @@
    ]
   },
   {
-   "owner": 444,
-   "verdict": "BLOCKED",
-   "class": "UNQUALIFIED_SCOPE",
-   "basis": "#362 rejects the #323 seed instrument for the ETEX release: the release heights do not follow the identity.",
-   "checks": [
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/corpus/generate_fortran_fixtures.py",
-     "check": "seed-contract-selection"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/run-etex.sh",
-     "check": "original-11.2-execution"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "src/validation/case/oracle.rs",
-     "check": "oracle-seed-identity"
-    }
-   ],
-   "related_issues": [
-    362,
-    363
-   ]
-  },
-  {
    "owner": 363,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists. #444 admits seed instrument version 2; the runner and the case do not use it yet.",
    "checks": [
     {
      "family": "CORPUS-ETEX-MINI-013",
@@ -800,6 +772,21 @@
      "family": "CORPUS-ETEX-MINI-013",
      "consumer": "tests/integration/reference_environment.rs",
      "check": "release-reference-binding"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+     "check": "seed-contract-selection"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/run-etex.sh",
+     "check": "original-11.2-execution"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/oracle.rs",
+     "check": "oracle-seed-identity"
     }
    ],
    "related_issues": [

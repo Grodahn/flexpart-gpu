@@ -224,7 +224,7 @@ scripts/run-etex.sh status
 profiles manually (`synthetic-validate`, `etex-mini-audit`, `etex-mini`)
 with a 120-minute timeout and 30-day artifacts. Its profile
 `etex-seed-qualification` repeats the original-only
-[#362 campaign](corpus-stochastic-11.2.md#etex-release-rejected-362). Enable a schedule only
+[#444 campaign](corpus-stochastic-11.2.md#etex-release-admitted-with-version-2-444). Enable a schedule only
 once runtime, data access, and artifact size are proven justifiable; the
 checked-in mini fixtures are ~32 MB (four model-level GRIB files plus one
 surface archive), while full ERA5 downloads are larger and network-bound.

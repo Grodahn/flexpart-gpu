@@ -438,6 +438,24 @@ impl GpuContext {
         entry_point: &str,
         bind_group_layouts: &[&wgpu::BindGroupLayout],
     ) -> wgpu::ComputePipeline {
+        self.create_compute_pipeline_with_options(
+            label,
+            shader,
+            entry_point,
+            bind_group_layouts,
+            wgpu::PipelineCompilationOptions::default(),
+        )
+    }
+
+    /// Create a compute pipeline whose shader needs non-default compilation options.
+    pub(crate) fn create_compute_pipeline_with_options(
+        &self,
+        label: &str,
+        shader: &wgpu::ShaderModule,
+        entry_point: &str,
+        bind_group_layouts: &[&wgpu::BindGroupLayout],
+        compilation_options: wgpu::PipelineCompilationOptions<'_>,
+    ) -> wgpu::ComputePipeline {
         let layout = self
             .device
             .create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
@@ -452,7 +470,7 @@ impl GpuContext {
                 layout: Some(&layout),
                 module: shader,
                 entry_point: Some(entry_point),
-                compilation_options: Default::default(),
+                compilation_options,
                 cache: None,
             })
     }

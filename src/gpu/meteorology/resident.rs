@@ -374,6 +374,23 @@ pub(crate) struct QueryPass {
 impl QueryPass {
     // This helper only builds the issue-owned query/status/fixture layouts.
     pub(crate) fn new(ctx: &GpuContext, label: &str, shader: &str, read_only: &[bool]) -> Self {
+        Self::with_compilation_options(
+            ctx,
+            label,
+            shader,
+            read_only,
+            wgpu::PipelineCompilationOptions::default(),
+        )
+    }
+
+    /// Build the same layout for a shader that needs non-default compilation options.
+    pub(crate) fn with_compilation_options(
+        ctx: &GpuContext,
+        label: &str,
+        shader: &str,
+        read_only: &[bool],
+        compilation_options: wgpu::PipelineCompilationOptions<'_>,
+    ) -> Self {
         let mut entries: Vec<_> = read_only
             .iter()
             .enumerate()
@@ -407,7 +424,13 @@ impl QueryPass {
                 entries: &entries,
             });
         let shader = ctx.load_shader(label, shader);
-        let pipeline = ctx.create_compute_pipeline(label, &shader, "main", &[&layout]);
+        let pipeline = ctx.create_compute_pipeline_with_options(
+            label,
+            &shader,
+            "main",
+            &[&layout],
+            compilation_options,
+        );
         Self { layout, pipeline }
     }
 

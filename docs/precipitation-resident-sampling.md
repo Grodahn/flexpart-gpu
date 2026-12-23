@@ -20,7 +20,7 @@ final-timestamp rules. Out of scope:
 
 - per-particle `itime`;
 - nested or periodic grids;
-- `numpf=3`/`RRINT=1` (#212);
+- `numpf=3`/`RRINT=1` ([`MISALIGNED`, #212](research/rrint1-numpf3-timing-11.2-212.md));
 - backward time;
 - wet scavenging and cloud logic (#33);
 - production wet-deposition wiring and parity (#34);
@@ -134,7 +134,7 @@ replay. No wet-deposition consumption or parity is claimed.
   queries, bit for bit. The rows split into interior (432), exact interior
   member (144) and final (12).
 - **Pinned original:** every row matches
-  [the pinned original fixture](../fixtures/interpolation/precipitation-temporal-v1.json)
+  [the pinned original fixture](../fixtures/interpolation/precipitation-temporal-v2.json)
   under `|c-o| <= 1e-6 + 1e-5|o|`.
 - **Fail-closed matrix:**
   - foreign contexts, kernels and batches;

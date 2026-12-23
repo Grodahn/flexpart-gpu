@@ -10,7 +10,7 @@ ETEX_PROFILE="${ETEX_PROFILE:-full}"
 # ETEX-1 Real Data Validation Pipeline
 #
 # Paired workflow: prepare both models from the same independent ERA5 arrays,
-# run the pinned FLEXPART 11.1 oracle and the WGSL candidate, then compare
+# run the active FLEXPART reference and the WGSL candidate, then compare
 # complete three-hour concentration windows with ETEX station measurements.
 #
 # Usage:
@@ -29,23 +29,19 @@ ETEX_PROFILE="${ETEX_PROFILE:-full}"
 #   report       Print final report
 #   status       Show current pipeline status
 #
+# The original is the active reference (FLEXPART 11.2, resolute-eccodes-2.34.1).
+#
 # Prerequisites:
 #   - Python 3 with eccodes, numpy, xarray, gcsfs and zarr
 #   - Rust toolchain (for flexpart-gpu)
-#   - Docker + docker-compose for the FLEXPART 11.1 oracle
+#   - Docker + docker-compose for the FLEXPART original
 # ===========================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-FLEXPART_DIR="${PROJECT_ROOT}/../flexpart"
-# Optional override for the legacy external sibling layout
-# (../flexpart-fortran-docker/docker-compose.yml). When unset, the in-fork
-# oracle environment (docker/docker-compose.fortran.yml) is used.
-FORTRAN_DOCKER_DIR="${FORTRAN_DOCKER_DIR:-}"
+# The original is the active reference; see scripts/active_oracle.sh.
+source "${SCRIPT_DIR}/active_oracle.sh"
 FORTRAN_COMPOSE_FILE="${PROJECT_ROOT}/docker/docker-compose.fortran.yml"
-if [ -n "${FORTRAN_DOCKER_DIR}" ]; then
-    FORTRAN_COMPOSE_FILE="${FORTRAN_DOCKER_DIR}/docker-compose.yml"
-fi
 
 ETEX_DIR="${PROJECT_ROOT}/target/etex"
 if [ "${ETEX_PROFILE}" = "mini" ]; then
@@ -86,7 +82,6 @@ if [ "${ETEX_PROFILE}" = "mini" ]; then
     CONFIG_DIR="${PROJECT_ROOT}/fixtures/etex/mini/config"
 fi
 
-C_FLEXPART="/workspace/flexpart"
 C_ETEX="/workspace/target/etex"
 if [ "${ETEX_PROFILE}" = "mini" ]; then
     C_ETEX="${C_ETEX}/mini"
@@ -96,6 +91,14 @@ RED='\033[0;31m'; GREEN='\033[0;32m'; BLUE='\033[0;34m'; NC='\033[0m'
 log_info()  { echo -e "${GREEN}[INFO]${NC}  $*"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
 log_step()  { echo -e "\n${BLUE}=== Step: $* ===${NC}"; }
+
+# Inputs, original and audit must use one toolchain, so every container step
+# resolves the selected reference first. The build is reused within a run.
+require_oracle_toolchain() {
+    if [ -z "${ORACLE_EXECUTABLE_DIR:-}" ]; then
+        prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"
+    fi
+}
 
 fortran_run_succeeded() {
     [ -f "${ETEX_DIR}/fortran.log" ] && grep -q "CONGRATULATIONS" "${ETEX_DIR}/fortran.log" 2>/dev/null
@@ -116,7 +119,7 @@ check_prereqs() {
         return 1
     fi
     if ! command -v docker &>/dev/null; then
-        log_error "Docker is required for the pinned FLEXPART 11.1 run"
+        log_error "Docker is required for the pinned FLEXPART run"
         return 1
     fi
     if ! command -v cargo &>/dev/null; then
@@ -135,6 +138,7 @@ step_download() {
     log_step "Download ERA5 data"
 
     if [ "${ETEX_PROFILE}" = "mini" ]; then
+        require_oracle_toolchain
         docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
             flexpart-fortran python3 \
             /workspace/flexpart-gpu/scripts/etex/verify_native_model_levels.py
@@ -174,6 +178,7 @@ step_prepare() {
     fi
 
     if [ "${ETEX_PROFILE}" = "mini" ]; then
+        require_oracle_toolchain
         docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
             flexpart-fortran python3 \
             /workspace/flexpart-gpu/scripts/etex/prepare_native_era5.py \
@@ -218,24 +223,6 @@ step_fortran() {
         return 1
     fi
 
-    if [ ! -d "${FLEXPART_DIR}" ] || [ ! -d "${FLEXPART_DIR}/src" ]; then
-        log_error "Fortran checkout not found at ${FLEXPART_DIR}"
-        return 1
-    fi
-    # Fail closed on unpinned or modified oracle sources (RISK-03.3G-01).
-    local manifest="${PROJECT_ROOT}/reference/flexpart-11.1.json"
-    local pinned actual
-    pinned="$(sed -n 's/^[[:space:]]*"pinned_commit": *"\([0-9a-f]*\)".*/\1/p' "${manifest}" | head -1)"
-    if ! printf '%s' "${pinned}" | grep -qE '^[0-9a-f]{40}$'; then
-        log_error "Could not read pinned_commit from ${manifest}"
-        return 1
-    fi
-    if ! actual="$(git -C "${FLEXPART_DIR}" rev-parse HEAD 2>/dev/null)" \
-        || [ "${actual}" != "${pinned}" ] \
-        || [ -n "$(git -C "${FLEXPART_DIR}" status --porcelain)" ]; then
-        log_error "Fortran checkout is not the pinned unmodified oracle (see docs/reference-environment.md)"
-        return 1
-    fi
     if [ ! -f "${FORTRAN_COMPOSE_FILE}" ]; then
         log_error "Fortran compose file not found at ${FORTRAN_COMPOSE_FILE}"
         return 1
@@ -245,6 +232,9 @@ step_fortran() {
         log_error "Meteorological data not prepared. Run: scripts/run-etex.sh prepare"
         return 1
     fi
+
+    require_oracle_toolchain
+    log_info "Original: ${ORACLE_MANIFEST} (${ORACLE_EXECUTABLE_DIR}/FLEXPART)"
 
     mkdir -p "${FORTRAN_RUN}/options/SPECIES"
     rm -rf "${FORTRAN_RUN}/output"
@@ -275,37 +265,12 @@ PATHEOF
         fi
     done
 
-    log_info "Building Docker images..."
     cd "${PROJECT_ROOT}"
-    docker compose -f "${FORTRAN_COMPOSE_FILE}" build flexpart-fortran
-
-    log_info "Compiling FLEXPART Fortran..."
-    docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
-        flexpart-fortran bash -c "
-            set -euo pipefail
-            cd ${C_FLEXPART}/src
-            make -f makefile_gfortran clean >/dev/null 2>&1 || true
-            FC=gfortran make -f makefile_gfortran eta=no arch=x86-64 -j4 2>&1 | tail -5
-            test -x FLEXPART
-            rm -f gitversion.txt
-        "
-    # Restore oracle checkout: the makefile modifies tracked src/FLEXPART.f90
-    # and creates untracked gitversion.txt. Restore both so the pinned checkout
-    # stays clean for subsequent verification steps.
-    git -C "${FLEXPART_DIR}" checkout -- src/FLEXPART.f90
-    rm -f "${FLEXPART_DIR}/src/gitversion.txt"
-    # Verify cleanliness (fail closed, no || true)
-    if [ -n "$(git -C "${FLEXPART_DIR}" status --porcelain)" ]; then
-        log_error "Oracle checkout not clean after build"
-        git -C "${FLEXPART_DIR}" status --porcelain
-        exit 1
-    fi
-
     log_info "Running FLEXPART Fortran (ETEX-1)..."
     docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm \
-        flexpart-fortran bash -c "
+        -v "${ORACLE_EXECUTABLE_DIR}:/oracle-build:ro" flexpart-fortran bash -c "
             set -euo pipefail
-            cd ${C_ETEX}/fortran_run && ${C_FLEXPART}/src/FLEXPART
+            cd ${C_ETEX}/fortran_run && /oracle-build/FLEXPART
         " 2>&1 | tee "${ETEX_DIR}/fortran.log"
 
     if grep -q "CONGRATULATIONS" "${ETEX_DIR}/fortran.log" 2>/dev/null; then
@@ -355,6 +320,7 @@ step_audit() {
         log_error "Prepare inputs and run the Fortran step before auditing"
         return 1
     fi
+    require_oracle_toolchain
     docker compose -f "${FORTRAN_COMPOSE_FILE}" run --rm flexpart-fortran python3 \
         /workspace/flexpart-gpu/scripts/etex/audit_input_equivalence.py \
         --native-dir /workspace/flexpart-gpu/fixtures/etex/native-mini \
@@ -375,20 +341,16 @@ step_compare() {
     fi
 
     if ! fortran_run_succeeded || [ ! -d "${FORTRAN_RUN}/output" ]; then
-        log_error "Pinned FLEXPART 11.1 output is missing or incomplete"
+        log_error "Pinned FLEXPART output is missing or incomplete"
         return 1
     fi
     if [ ! -s "${GPU_OUTPUT}" ]; then
         log_error "GPU ETEX output is missing"
         return 1
     fi
-    local pinned actual candidate_revision
-    pinned="$(sed -n 's/^[[:space:]]*"pinned_commit": *"\([0-9a-f]*\)".*/\1/p' "${PROJECT_ROOT}/reference/flexpart-11.1.json" | head -1)"
-    actual="$(git -C "${FLEXPART_DIR}" rev-parse HEAD 2>/dev/null)" || return 1
-    if [ "${actual}" != "${pinned}" ] || [ -n "$(git -C "${FLEXPART_DIR}" status --porcelain)" ]; then
-        log_error "Current FLEXPART checkout is not the pinned unmodified oracle"
-        return 1
-    fi
+    # Verifies the pristine source and the receipt of the build that ran.
+    prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"
+    local candidate_revision
     candidate_revision="$(git -C "${PROJECT_ROOT}" rev-parse HEAD)"
     local -a candidate_dirty_args=()
     local -a audit_artifact_args=()
@@ -410,7 +372,7 @@ step_compare() {
         --gpu-manifest "${ETEX_DIR}/gpu_meteo/manifest.json" \
         --gpu-log "${ETEX_DIR}/gpu.log" \
         --fortran-log "${ETEX_DIR}/fortran.log" \
-        --oracle-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
+        --oracle-manifest "${ORACLE_MANIFEST}" \
         --candidate-revision "${candidate_revision}" \
         "${candidate_dirty_args[@]}" \
         --output "${REPORT}"
@@ -418,9 +380,10 @@ step_compare() {
     "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/write_oracle_run_manifest.py" \
         --output "${ETEX_DIR}/run_manifest.json" \
         --scenario ETEX-1 \
-        --oracle-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
+        --image "${FLEXPART_ORACLE_IMAGE_ID}" \
+        --oracle-manifest "${ORACLE_MANIFEST}" \
         --oracle-checkout "${FLEXPART_DIR}" \
-        --oracle-executable "${FLEXPART_DIR}/src/FLEXPART" \
+        --oracle-executable "${ORACLE_EXECUTABLE_DIR}/FLEXPART" \
         --candidate-checkout "${PROJECT_ROOT}" \
         --candidate-executable "${GPU_BINARY}" \
         --candidate-log "${ETEX_DIR}/gpu.log" \

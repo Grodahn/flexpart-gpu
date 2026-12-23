@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Negative fixtures for #175's coverage audit and changed workflow shell steps."""
+"""Negative fixtures for the CI contract, its obligations and fail-closed shell steps."""
 from __future__ import annotations
 
 import os
@@ -13,40 +13,57 @@ import unittest
 from unittest.mock import patch
 
 import check_ci_test_coverage as coverage
+import ci_contract
+
+SHELL_STEPS = {
+    'Preserve simulation timestep order and output boundaries (#126)',
+    'Prove dry-deposition capacity/prefix handoff (#135)',
+    'Prove wet-deposition capacity/prefix handoff (#138)',
+    'Prove separated Hanna-Langevin capacity/prefix handoff (#139)',
+    'Run corpus deterministic subset (Issue #6, point 2)',
+    'Run full Rust library test suite',
+}
 
 
 class CoverageTests(unittest.TestCase):
     """Every baseline configuration and protected evidence assertion must survive."""
 
     def workflows(self):
-        return {p: (coverage.ROOT / p).read_text(encoding='utf-8') for p in coverage.WORKFLOWS}
+        return ci_contract.workflow_texts()
 
-    def test_baseline_maps_and_invocations_decrease(self):
+    def assert_unreviewed(self, texts, message):
+        """The obligations still hold, so only the reviewed bytes can reject the edit."""
+        with self.assertRaisesRegex(ValueError, message):
+            coverage.audit(texts)
+
+    def test_current_workflows_meet_the_contract(self):
         result = coverage.audit()
-        self.assertEqual(result['forward_invocations'], [12, 4])
-        self.assertEqual(result['full_forward_targets'], [6, 2])
-        # #214 adds one required host preflight suite beyond the frozen #177 selection.
-        route_gate = 'cargo test --lib simulation::timeloop::settling::tests'
-        self.assertEqual(self.workflows()[coverage.WORKFLOWS[0]].count(route_gate), 1)
-        # #119 adds two device runs and one isolated arithmetic gate. Keep the
-        # original #175 reduction claim restricted to its original selection.
-        temporal = sum(text.count('cargo test --test precipitation_temporal_gpu') +
-                       text.count('cargo test --lib precipitation_temporal')
-                       for text in self.workflows().values())
-        self.assertEqual(temporal, 3)
-        # #114 adds the deposition inventory lock and one driver-mode loop of the
-        # production deposition boundary regression.
-        deposition = sum(text.count('cargo test --test deposition_meteorology_inventory') +
-                         text.count('cargo test --lib gpu::meteorology::deposition_production_tests')
-                         for text in self.workflows().values())
-        self.assertEqual(deposition, 2)
-        # #227 adds two resident device runs and one isolated lane-kernel gate.
-        resident = sum(text.count('cargo test --test precipitation_resident_gpu') +
-                       text.count('cargo test --lib precipitation_resident')
-                       for text in self.workflows().values())
-        self.assertEqual(resident, 3)
-        self.assertLess(result['after_invocations'] - 1 - temporal - deposition - resident,
-                        result['baseline_invocations'])
+        self.assertEqual((result['state'], result['driver_configuration_cells']), ('PASS', 31))
+
+    def test_unreviewed_workflow_edits_fail(self):
+        gate = coverage.GATE_WORKFLOW
+        for before, after, message in (
+                ('  pull_request:\n', '  pull_request_target:\n', 'triggers differ'),
+                ('packages: read', 'packages: write', 'job header differs'),
+                ('          python3 scripts/check_original_fixtures.py\n', '', 'step differs'),
+                ('--expect REBUILT', '', 'step differs'),
+                ('      - name: Install Lavapipe (software Vulkan)\n', '      - name: Other\n', 'added, removed or reordered')):
+            texts = self.workflows()
+            self.assertIn(before, texts[gate])
+            texts[gate] = texts[gate].replace(before, after)
+            with self.subTest(before=before):
+                self.assert_unreviewed(texts, message)
+        self.assert_unreviewed({**self.workflows(), '.github/workflows/new.yml': 'on:\njobs:\n'}, 'set of workflows')
+        with patch.object(ci_contract, 'gate_sha256', return_value='0' * 64):
+            self.assert_unreviewed(self.workflows(), 'ci-gate.sh differs')
+
+    def test_removed_test_command_fails(self):
+        for path, command in ((coverage.SOFTWARE_WGPU, 'cargo test --test settling_gpu'),
+                              (coverage.GATE_WORKFLOW, 'cargo test --test release_allocation')):
+            texts = self.workflows()
+            texts[path] = texts[path].replace(command, 'true')
+            with self.subTest(command=command):
+                self.assert_unreviewed(texts, 'required test command missing')
 
     def test_missing_secondary_validation_cell_fails(self):
         texts = self.workflows()
@@ -67,14 +84,14 @@ class CoverageTests(unittest.TestCase):
         texts = self.workflows()
         p = coverage.WORKFLOWS[0]
         texts[p] = texts[p].replace('assert report["status"] == "pass"', 'assert True')
-        with self.assertRaisesRegex(ValueError, 'protected evidence'):
+        with self.assertRaisesRegex(ValueError, 'step differs'):
             coverage.audit(texts)
 
     def test_removed_device_requirement_fails(self):
         texts = self.workflows()
         p = coverage.WORKFLOWS[0]
         texts[p] = texts[p].replace('FLEXPART_GPU_SOFTWARE: "1"', 'FLEXPART_GPU_SOFTWARE: "0"')
-        with self.assertRaisesRegex(ValueError, 'trigger/job/env'):
+        with self.assertRaisesRegex(ValueError, 'software adapter environment'):
             coverage.audit(texts)
 
     def test_removed_library_audit_fails(self):
@@ -96,7 +113,7 @@ class CoverageTests(unittest.TestCase):
         current = {target: coverage.driver_tests(target) for target in ('forward_timeloop', 'backward_timeloop')}
         current['forward_timeloop'].remove('test_forward_timeloop_dry_deposition_multiple_active_and_full_capacity')
         with patch.object(coverage, 'driver_tests', side_effect=lambda target: current[target]):
-            with self.assertRaisesRegex(ValueError, 'baseline driver test removed'):
+            with self.assertRaisesRegex(ValueError, 'registered driver test removed'):
                 coverage.audit()
 
     def test_inline_adapter_override_fails(self):
@@ -106,7 +123,7 @@ class CoverageTests(unittest.TestCase):
             p = coverage.WORKFLOWS[0]
             texts[p] = texts[p].replace('FLEXPART_GPU_COMPACTION=1 FLEXPART_GPU_VALIDATION=',
                                        f'{key}={value} FLEXPART_GPU_COMPACTION=1 FLEXPART_GPU_VALIDATION=')
-            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'adapter/provenance'):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'adapter environment|provenance environment'):
                 coverage.audit(texts)
 
     def test_commented_required_audit_fails(self):
@@ -133,14 +150,14 @@ class CoverageTests(unittest.TestCase):
             coverage.audit(texts)
 
     def library_fixture(self):
-        baseline = json.loads(coverage.BASELINE.read_text(encoding='utf-8'))
+        baseline = ci_contract.load()
         names = sorted({name for subset in baseline['library_tests'].values() for name in subset})
         return '\n'.join([*(f'test {name} ... ok' for name in names),
                           f'test result: ok. {len(names)} passed; 0 failed; 0 ignored'])
 
     def test_partial_library_subset_fails(self):
         output = self.library_fixture()
-        name = json.loads(coverage.BASELINE.read_text(encoding='utf-8'))['library_tests'][coverage.LIB_FILTERS[0]][0]
+        name = ci_contract.load()['library_tests'][coverage.LIB_FILTERS[0]][0]
         with self.assertRaisesRegex(ValueError, 'library subset incomplete'):
             coverage.check_library_log(output.replace(f'test {name} ... ok', ''))
 
@@ -192,12 +209,10 @@ class CoverageTests(unittest.TestCase):
         # compiler/device work. This is a shell fixture, not another test runner.
         bash = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else shutil.which('bash')
         self.assertTrue(bash and Path(bash).exists(), 'Bash required for workflow shell negative fixtures')
-        text = self.workflows()[coverage.WORKFLOWS[0]]
-        blocks = coverage.steps(text)
-        technical = coverage.steps(self.workflows()[coverage.WORKFLOWS[1]])
-        blocks['Run full Rust library test suite'] = technical['Run full Rust library test suite']
-        names = [n for n in coverage.CHANGED_STEPS if n in blocks]
-        for name in names:
+        blocks = {title: block for path in coverage.WORKFLOWS
+                  for job in ci_contract.split_jobs(self.workflows()[path]).values()
+                  for title, block in ci_contract.step_blocks(job)}
+        for name in SHELL_STEPS:
             body = blocks[name].split('        run: |\n', 1)[1]
             body = '\n'.join(line[10:] for line in body.splitlines())
             body = body.replace('python3 scripts/check_ci_test_coverage.py',

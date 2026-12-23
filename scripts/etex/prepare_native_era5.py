@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare paired FLEXPART 11.1 and GPU inputs from native-level ERA5."""
+"""Prepare paired FLEXPART and GPU inputs from native-level ERA5."""
 
 import argparse
 import calendar

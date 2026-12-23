@@ -1,28 +1,26 @@
 #!/usr/bin/env python3
-"""Freeze the original flex_extract ``darain`` oracle for #207 precipitation members.
+"""Original flex_extract ``darain`` sections of the #207 precipitation oracle.
 
-Two oracle sections are written, both produced by unmodified pinned code:
+``flex_extract_probe.py precipitation`` executes both sections with unmodified
+pinned code; the technical gate compares them with
+``fixtures/accumulation/precipitation-darain-oracle-v1.json`` on every run:
 
 * ``genuine``: decoded from the #202 raw trace (``flex_extract_member_trace.py``
   executed unmodified ``EcFlexpart.deacc_fluxes`` on the declared accumulated
-  GRIB example). The trace hash must equal the #202 decision artifact. The
-  section carries the GRIB-decoded accumulated inputs, every interval-mean rate
-  (``deac_vals``) exactly as handed to ``darain`` before its in-place clipping,
-  and every float64 ``darain`` result with its member time.
+  GRIB example). The section carries the GRIB-decoded accumulated inputs, every
+  interval-mean rate (``deac_vals``) exactly as handed to ``darain`` before its
+  in-place clipping, and every float64 ``darain`` result with its member time.
 * ``direct``: the pinned ``disaggregation.darain`` (git blob checked) executed
   on declared float32-representable interval-mean sequences with the original
   sliding-window call pattern of ``deacc_fluxes`` (append, call with four live
   arrays, pop). It covers negative inputs, both zero-denominator branches and
   the canonical accumulated sequence used by the #90 -> #207 production test.
 
-Nothing here re-implements ``darain``. Must run inside the pinned
-``flex-extract`` container. See docs/precipitation-members.md.
+Nothing here re-implements ``darain``. See docs/precipitation-members.md.
 """
 
-import argparse
 import datetime as dt
 import hashlib
-import json
 import os
 import subprocess
 import sys
@@ -33,8 +31,7 @@ import numpy as np
 FLEX_EXTRACT_PIN = "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
 DISAGGREGATION_PATH = "Source/Python/Mods/disaggregation.py"
 DISAGGREGATION_BLOB = "12ec74a7ee4cc0d0fe4555406160fcd7b4b9945e"
-DECISION_PATH = "fixtures/accumulation/precipitation-member-mapping-v1.json"
-EVIDENCE_PATH = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json"
+EVIDENCE_PATH = "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json"
 ABSOLUTE_TOLERANCE = 1.0e-6
 RELATIVE_TOLERANCE = 1.0e-5
 PARAMS = {"lsp": 142, "cp": 143}
@@ -292,49 +289,3 @@ def direct_section(darain):
         },
         "production_handoff": production_case(darain),
     }
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--trace", required=True, help="#202 flex-extract-trace.json")
-    parser.add_argument("--flex-extract-git", required=True)
-    parser.add_argument("--repo", required=True, help="flexpart-gpu checkout")
-    parser.add_argument("--out", required=True)
-    args = parser.parse_args()
-
-    decision_path = os.path.join(args.repo, DECISION_PATH)
-    evidence_path = os.path.join(args.repo, EVIDENCE_PATH)
-    decision = json.load(open(decision_path))
-    trace_sha = sha256_file(args.trace)
-    if trace_sha != decision["evidence"]["raw_trace_sha256"]:
-        fail("trace hash does not match the #202 decision artifact")
-    if sha256_file(evidence_path) != decision["evidence"]["decoded_sha256"]:
-        fail("#202 decoded evidence hash does not match the decision artifact")
-    evidence = json.load(open(evidence_path))
-    trace = json.load(open(args.trace))
-    darain, darain_sha = load_pinned_darain(args.flex_extract_git)
-
-    oracle = {
-        "schema": "flexpart-gpu/precipitation-darain-oracle/v1",
-        "issue": 207,
-        "decision_issue": 202,
-        "tolerance_policy": {"absolute": ABSOLUTE_TOLERANCE, "relative": RELATIVE_TOLERANCE,
-                             "rule": "|candidate - oracle| <= absolute + relative * |oracle|",
-                             "source": "#71 (src/meteorology/temporal.rs DEFAULT_ABS_TOL / DEFAULT_REL_TOL)"},
-        "flex_extract": {"pinned_commit": FLEX_EXTRACT_PIN, "routine": DISAGGREGATION_PATH + ":106-157",
-                         "blob": DISAGGREGATION_BLOB, "source_sha256": darain_sha},
-        "runtime": {"python": sys.version.split()[0], "numpy": np.__version__},
-        "consumed": {"trace_sha256": trace_sha,
-                     "decision_sha256": sha256_file(decision_path),
-                     "decoded_evidence_sha256": sha256_file(evidence_path)},
-        "genuine": genuine_section(trace, {"prepared": evidence["prepared_members_rrint0"]}),
-        "direct": direct_section(darain),
-    }
-    with open(args.out, "w", newline="\n") as handle:
-        json.dump(oracle, handle, indent=1, sort_keys=True)
-        handle.write("\n")
-    print(args.out, sha256_file(args.out))
-
-
-if __name__ == "__main__":
-    main()

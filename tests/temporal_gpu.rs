@@ -161,6 +161,8 @@ fn candidate_revision() -> String {
         .to_string()
 }
 
+const CONTRACT_SOURCE: &str = include_str!("../fixtures/interpolation/contract-v2.json");
+
 fn pinned_oracle_queries() -> Vec<OracleQuery> {
     vec![
         OracleQuery {
@@ -512,8 +514,7 @@ fn test_gpu_vs_oracle_parity() {
     let refs: Vec<&Snapshot> = snapshots.iter().collect();
 
     let contract: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json"))
-            .expect("parse interpolation contract");
+        serde_json::from_str(CONTRACT_SOURCE).expect("parse interpolation contract");
     let temporal = contract["cases"]
         .as_array()
         .expect("cases")
@@ -701,6 +702,17 @@ fn test_gpu_evidence_fails_closed_on_contradiction() {
         .max_absolute_error = Some(0.25);
     assert!(contradictory_comparison.validate().is_err());
 
+    // #365 negative control: another FLEXPART release identity must fail closed.
+    let mut mixed_release = report.rows[0].clone();
+    let oracle = mixed_release
+        .gpu_evidence
+        .oracle
+        .as_mut()
+        .expect("oracle identity");
+    oracle.implementation_id = "FLEXPART-0.0 temporal_interpolation".to_string();
+    oracle.revision = "0".repeat(40);
+    assert!(mixed_release.validate().is_err());
+
     let original_revision = report.rows[1].gpu_evidence.candidate.revision.clone();
     report.rows[1].gpu_evidence.candidate.revision =
         "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_string();
@@ -726,7 +738,7 @@ fn test_gpu_evidence_fails_closed_on_contradiction() {
             skip_reason: Some("adapter unavailable".to_string()),
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1".to_string(),
+            implementation_id: "FLEXPART-11.2".to_string(),
             revision: "rev".to_string(),
             executable_sha256: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
                 .to_string(),

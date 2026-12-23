@@ -1,0 +1,144 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/contract-v2/recipe.json": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
+      "fixtures/interpolation/contract-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
+    },
+    "outputs": {
+      "fixtures/interpolation/contract-v2.json": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
+      "fixtures/interpolation/contract-v2.provenance.json": "bb85180ebc53a23517637d84e7d25adff3a3c3bf1f6aaed6a9523fc2ef7cb652",
+      "fixtures/interpolation/contract-v2/build/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/interpolation/contract-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/interpolation/contract-v2/oracle-input/horizontal-geographic-interior.txt": "054352237f4c42cd1797c4f48c8f385e4eae490e82c83227b6ad61adfe95b76c",
+      "fixtures/interpolation/contract-v2/oracle-input/horizontal-interior.txt": "851a0dc0739da3d858ef9b7328c80aafd728208b36a4df81bb6674ed3bd79b05",
+      "fixtures/interpolation/contract-v2/oracle-input/horizontal-periodic-wrap.txt": "62716c643e7d2794554a386859c577295f0e63f6970e4a4dd6ad6f3fe3ab1274",
+      "fixtures/interpolation/contract-v2/oracle-input/rain-layer-fields.txt": "9bc24090709c6c299969fec4f9c7c86511284b431d019c36c1fbcfd28085d97c",
+      "fixtures/interpolation/contract-v2/oracle-input/real-era5-etex-temperature-column.txt": "f9c8bfb5767aab9a1dac39810ba2a4e4959aab56f0bc9548ea814a210874e3af",
+      "fixtures/interpolation/contract-v2/oracle-input/temporal-bilinear.txt": "833772dfe610a9cd5f4856be05d7ec31f2b198574af060504c5a8990125fa091",
+      "fixtures/interpolation/contract-v2/oracle-input/vertical-interface-wzlev.txt": "d84b2de604ace19b39b70d0b067f098f58c308cc117851038383fe09b525a46b",
+      "fixtures/interpolation/contract-v2/oracle-input/vertical-model-levels.txt": "d29e93fd8a7915396337c08ca29d90699a115d2d405ed1a2a3d6d149f7d78833",
+      "fixtures/interpolation/contract-v2/oracle-output/horizontal-geographic-interior.out": "1858607f1f5a976af7476f8754fd74bd84b5986f2eeeb32241378edf115fec6e",
+      "fixtures/interpolation/contract-v2/oracle-output/horizontal-interior.out": "9bfc39be93f5b743f1b2c46c5ea589c7cd2c9a6847dc9af24f638bc8abc68662",
+      "fixtures/interpolation/contract-v2/oracle-output/horizontal-periodic-wrap.out": "4da71b7aeded048f40d35ccccb2eafb09226c23fab40d8cf27f105b381061003",
+      "fixtures/interpolation/contract-v2/oracle-output/rain-layer-fields.out": "a0182f4ad823f67971a14304be7814021a09e52d93d21fc044308684508451d0",
+      "fixtures/interpolation/contract-v2/oracle-output/real-era5-etex-temperature-column.out": "5679760f10c75679ecd597979b5caadfd3bf30debbbf9b0fa1fc6af1aa9e3771",
+      "fixtures/interpolation/contract-v2/oracle-output/temporal-bilinear.out": "ae44f1e5dba664011bb51029d2a58693d39f5aa975a00214baf6aa9cb5f92085",
+      "fixtures/interpolation/contract-v2/oracle-output/vertical-interface-wzlev.out": "f0ff2a2eca1b15f1574d9ee603a30a5fc6199cabcd800bfa2f0c009971c0e9c5",
+      "fixtures/interpolation/contract-v2/oracle-output/vertical-model-levels.out": "95f72332cb4b5e8e2878debaba12bb41f4a45234514687a86d7ec9e7abcc2520"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-INTERP-071-V2/interpolation",
+      "case_manifest_sha256": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/contract-v2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-17T12:42:21Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-INTERP-071-V2/interpolation",
+      "case_manifest_sha256": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "c04b6b4cf65030ae460864062bed664c861addbaa3e0cabce544b07ba5166731",
+      "inputs_sha256": {
+        "fixtures/interpolation/contract-v2/recipe.json": "8c60e26186f90d46c8c219955c2e9430a8e85adffc04ebbf8756ac6f1992f9e1",
+        "fixtures/interpolation/contract-v2/view.json": "bf4d02ecd1cbaf8386872cce6917560cac46b2202cc651ad6bea07ad8f2bb12d"
+      },
+      "oracle_executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/contract-v2.json": "1994434c3f3031361cfbb55b03e2432be697a6b6c8e6588978cdcf47122d34bb",
+        "fixtures/interpolation/contract-v2.provenance.json": "bb85180ebc53a23517637d84e7d25adff3a3c3bf1f6aaed6a9523fc2ef7cb652",
+        "fixtures/interpolation/contract-v2/build/compiler-version.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/interpolation/contract-v2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/interpolation/contract-v2/oracle-input/horizontal-geographic-interior.txt": "054352237f4c42cd1797c4f48c8f385e4eae490e82c83227b6ad61adfe95b76c",
+        "fixtures/interpolation/contract-v2/oracle-input/horizontal-interior.txt": "851a0dc0739da3d858ef9b7328c80aafd728208b36a4df81bb6674ed3bd79b05",
+        "fixtures/interpolation/contract-v2/oracle-input/horizontal-periodic-wrap.txt": "62716c643e7d2794554a386859c577295f0e63f6970e4a4dd6ad6f3fe3ab1274",
+        "fixtures/interpolation/contract-v2/oracle-input/rain-layer-fields.txt": "9bc24090709c6c299969fec4f9c7c86511284b431d019c36c1fbcfd28085d97c",
+        "fixtures/interpolation/contract-v2/oracle-input/real-era5-etex-temperature-column.txt": "f9c8bfb5767aab9a1dac39810ba2a4e4959aab56f0bc9548ea814a210874e3af",
+        "fixtures/interpolation/contract-v2/oracle-input/temporal-bilinear.txt": "833772dfe610a9cd5f4856be05d7ec31f2b198574af060504c5a8990125fa091",
+        "fixtures/interpolation/contract-v2/oracle-input/vertical-interface-wzlev.txt": "d84b2de604ace19b39b70d0b067f098f58c308cc117851038383fe09b525a46b",
+        "fixtures/interpolation/contract-v2/oracle-input/vertical-model-levels.txt": "d29e93fd8a7915396337c08ca29d90699a115d2d405ed1a2a3d6d149f7d78833",
+        "fixtures/interpolation/contract-v2/oracle-output/horizontal-geographic-interior.out": "1858607f1f5a976af7476f8754fd74bd84b5986f2eeeb32241378edf115fec6e",
+        "fixtures/interpolation/contract-v2/oracle-output/horizontal-interior.out": "9bfc39be93f5b743f1b2c46c5ea589c7cd2c9a6847dc9af24f638bc8abc68662",
+        "fixtures/interpolation/contract-v2/oracle-output/horizontal-periodic-wrap.out": "4da71b7aeded048f40d35ccccb2eafb09226c23fab40d8cf27f105b381061003",
+        "fixtures/interpolation/contract-v2/oracle-output/rain-layer-fields.out": "a0182f4ad823f67971a14304be7814021a09e52d93d21fc044308684508451d0",
+        "fixtures/interpolation/contract-v2/oracle-output/real-era5-etex-temperature-column.out": "5679760f10c75679ecd597979b5caadfd3bf30debbbf9b0fa1fc6af1aa9e3771",
+        "fixtures/interpolation/contract-v2/oracle-output/temporal-bilinear.out": "ae44f1e5dba664011bb51029d2a58693d39f5aa975a00214baf6aa9cb5f92085",
+        "fixtures/interpolation/contract-v2/oracle-output/vertical-interface-wzlev.out": "f0ff2a2eca1b15f1574d9ee603a30a5fc6199cabcd800bfa2f0c009971c0e9c5",
+        "fixtures/interpolation/contract-v2/oracle-output/vertical-model-levels.out": "95f72332cb4b5e8e2878debaba12bb41f4a45234514687a86d7ec9e7abcc2520"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/contract-v2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "1225eacaf452892f3b73c456f74e86a98450a6c04e4c724666ea7f19a84c8ac8",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/contract-v2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "ea0e733bfc188d5ee73d560846aecf58c14517f63d64f6a67a7f19dfa3f4d450",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

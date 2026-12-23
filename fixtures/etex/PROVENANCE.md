@@ -23,11 +23,12 @@ Centre (JRC) Ispra. Canonical references:
 | Start | 23 Oct 1994, 16:00 UTC | 23 Oct 1994, 16:00 UTC |
 | End | 24 Oct 1994, 03:40 UTC (~11.7 h) | ~12 h release duration |
 | Tracer | PMCH (`ETEX1_PMCH`) | PMCH (perfluoromethylcyclohexane) |
-| Mass | 3.4E+05 g (FLEXPART `MASS` is in grams) | 340 kg |
+| Mass | 3.4E+02 kg (FLEXPART 11.2 `MASS` is in kilograms) | 340 kg |
 
 Any future change to these values must re-verify them against the references
-above and record the deviation here. Model-specific tuning of the source term
-to fit `flexpart-gpu` output is not permitted in this directory.
+above and record the deviation here. The fixture held 3.4E+05, read as grams, until
+[#392](../../docs/science/forward-release-mass.md#timed-etex-release-392). Model-specific
+tuning of the source term to fit `flexpart-gpu` output is not permitted in this directory.
 
 ## Measurements (`data/mea95t1.txt`, `data/stations.txt`)
 
@@ -68,7 +69,7 @@ mini concentration metrics remain diagnostic, not a scientific parity claim.
 ## Reference outputs (not bundled)
 
 FLEXPART Fortran oracle outputs are produced at validation time by the pinned
-reference environment (`reference/flexpart-11.1.json`,
+reference environment (`reference/flexpart-11.2.json`,
 `docs/reference-environment.md`) and are never stored as fixtures.
 
 ## Guard rails
@@ -78,6 +79,6 @@ reference environment (`reference/flexpart-11.1.json`,
   stay explicitly labeled `fixture_scaffold`.
 - The `scaffold/` directory holds synthetic plumbing fixtures only and must
   not be cited as ETEX evidence.
-- `scripts/run-etex.sh all` requires both the pinned FLEXPART 11.1 run and the
+- `scripts/run-etex.sh all` requires both the pinned FLEXPART 11.2 run and the
   WGSL candidate run. Missing output or incomplete time coverage is an error.
   The paired report is diagnostic and cannot by itself establish parity.

@@ -1,0 +1,1025 @@
+{
+ "schema": "flexpart-gpu.rrint1-timing-decision.v1",
+ "issue": 212,
+ "verdict": "MISALIGNED",
+ "statement": "FLEXPART 11.2 with numpf=3 does not use the three RRINT=1 members of flex_extract 7.1.2 at the times they describe. Forward, every member is used exactly one meteorological interval too late. Backward, the offsets are +1, +1/3 and -1/3 interval, so the order inside each interval is also reversed.",
+ "claim_level": [
+  "execution of the unmodified flex_extract 7.1.2 prepare_flexpart.py",
+  "execution of FLEXPART 11.2 routines and of the complete model from an INSTRUMENTED ORIGINAL with numpf=3",
+  "execution of unmodified FLEXPART 11.2 objects with numpf=1 for the RRINT=0 control and for the refusal of RRINT=1 input"
+ ],
+ "not_claimed": [
+  "behaviour of a released numpf=1 FLEXPART 11.2 build with RRINT=1 input: it stops",
+  "GPU execution, candidate parity or wet-deposition parity",
+  "admission of any input class",
+  "a verdict outside the declared envelope"
+ ],
+ "envelope": {
+  "producer": "flex_extract 7.1.2, RRINT=1, PUREFC=0, BASETIME unset, no ensemble members",
+  "consumer": "FLEXPART 11.2, eta=no, numpf=3, mother domain, ECMWF reader",
+  "cases": {
+   "od-3h-grib1-rrint1": "class OD, DTIME 3 h, GRIB1, 8 files",
+   "ea-1h-grib1-rrint1": "class EA, DTIME 1 h, GRIB1, 24 files",
+   "ea-1h-grib2-rrint1": "class EA, DTIME 1 h, GRIB2 written and read with ecCodes 2.34.1, 24 files"
+  },
+  "file_spacing": "equal to DTIME, no missing file",
+  "units": "LSP and CP as mm/h; raw accumulations in m",
+  "period": "2018-12-01 00 UTC to the last file of the day",
+  "directions": [
+   "forward",
+   "backward"
+  ],
+  "times": "first, interior and last interval; every third of an interval; 1 s before and after each file time; both ends with equal memory times",
+  "inputs": "controlled rain histories on 36 nodes and a controlled stable temperature profile; the other fields are those of #359"
+ },
+ "outside_the_envelope": [
+  "PUREFC=1",
+  "BASETIME",
+  "ensemble members",
+  "nested grids",
+  "eta=yes",
+  "file spacing different from DTIME",
+  "other producers or ecCodes pairs"
+ ],
+ "time_tables": {
+  "convention": "T is the time of the file and of its AVAILABLE entry, D is DTIME, j is the member with stepRange j",
+  "preparation": {
+   "source": "physical time that the member describes",
+   "raw_interval": "file T holds the reconstruction of the amount accumulated in (T-D, T]",
+   "members": {
+    "0": "T-D",
+    "1": "T-2D/3",
+    "2": "T-D/3"
+   }
+  },
+  "consumption": {
+   "source": "model time at which interpol_rain returns exactly the member",
+   "forward": {
+    "0": "T",
+    "1": "T+D/3",
+    "2": "T+2D/3"
+   },
+   "backward": {
+    "0": "T",
+    "1": "T-D/3",
+    "2": "T-2D/3"
+   }
+  },
+  "use_minus_physical": {
+   "forward": {
+    "0": "+D",
+    "1": "+D",
+    "2": "+D"
+   },
+   "backward": {
+    "0": "+D",
+    "1": "+D/3",
+    "2": "-D/3"
+   }
+  },
+  "example": "DTIME 3 h: rain that fell only in (06,09] UTC is in file 09. A forward run uses it in (09,12). A backward run uses it in (06,09], in reversed order.",
+  "ends": "Members 1 and 2 of the last file (forward) or of the first file (backward) are never used. At the end both memory times are equal and member 0 is used."
+ },
+ "source_anchors": {
+  "flex_extract": {
+   "pinned_commit": "e0005c99ac81d12faa45a8ff799debbd592b0dc0",
+   "anchors": [
+    {
+     "file": "Source/Python/Mods/disaggregation.py",
+     "lines": "159-",
+     "meaning": "IA3 returns three values per interval, the first at the start of the interval"
+    },
+    {
+     "file": "Source/Python/Classes/EcFlexpart.py",
+     "lines": "1343-1348",
+     "meaning": "series of interval amounts to IA3; the closing value is dropped"
+    },
+    {
+     "file": "Source/Python/Classes/EcFlexpart.py",
+     "lines": "1364-1457",
+     "meaning": "values 3i, 3i+1, 3i+2 go to the flux file of date i with stepRange 0, 1, 2; date i is the end of interval i"
+    }
+   ]
+  },
+  "flexpart": {
+   "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+   "anchors": [
+    {
+     "file": "src/windfields_mod.f90",
+     "lines": "2152-2173",
+     "meaning": "the reader stores stepRange j as member j+1 of the file time"
+    },
+    {
+     "file": "src/windfields_mod.f90",
+     "lines": "4213-4300",
+     "meaning": "mark_precip_field and check_precip_fields: the number of members must match numpf"
+    },
+    {
+     "file": "src/getfields_mod.f90",
+     "lines": "159-203",
+     "meaning": "memory rotation; member and file time are not changed"
+    },
+    {
+     "file": "src/interpol_mod.f90",
+     "lines": "1307-1345",
+     "meaning": "members at memtime(1), +dt/3 and +2dt/3; equal memory times at the end"
+    },
+    {
+     "file": "src/interpol_mod.f90",
+     "lines": "1554-1555",
+     "meaning": "linear interpolation between neighbouring members"
+    },
+    {
+     "file": "src/timemanager_mod.f90",
+     "lines": "244",
+     "meaning": "wetdepo is called with itime"
+    },
+    {
+     "file": "src/wetdepo_mod.f90",
+     "lines": "124, 327",
+     "meaning": "itime reaches interpol_rain unchanged"
+    }
+   ]
+  }
+ },
+ "consumer_guidance": [
+  "Reject RRINT=1 / numpf=3 input. It stays outside every admitted input class.",
+  "Do not move the AVAILABLE times. All other fields of the file are valid at T, so a new time would shift them instead. It also cannot repair the backward order.",
+  "Do not add a time correction without its own issue, original evidence and admission decision. Matching the original would mean reproducing the offset.",
+  "RRINT=0 with numpf=1 is not affected. The #202, #207 and #119 decisions stay in force."
+ ],
+ "follow_up": "None is created. No supported or planned path uses numpf=3.",
+ "evidence": {
+  "directory": "fixtures/accumulation/rrint1-timing-11.2-v1/",
+  "receipt_sha256": "c15b7bd6008cb52c36be93c98dce81b102c19a2908bc85328c8bfb3a9ca76f97",
+  "reproduced": "two complete runs with identical evidence bytes",
+  "recipe": "python scripts/precipitation/rrint1_timing.py run --build-status <status> --flex-extract <checkout> --output <new directory>",
+  "check": "python scripts/precipitation/rrint1_timing.py verify"
+ },
+ "measured": {
+  "verdict": "MISALIGNED",
+  "use_minus_physical_in_intervals": {
+   "forward": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "backward": [
+    1.0,
+    0.333333,
+    -0.333333
+   ]
+  },
+  "unresolved_reasons": [],
+  "cases": {
+   "od-3h-grib1-rrint1": {
+    "dtime_s": 10800,
+    "files": 8,
+    "numpf": 3,
+    "rate_tolerance_mm_h": 2.3780043480979196e-06,
+    "prepared_members": {
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 4.638671875,
+       "intervals": 6
+      },
+      "-2": {
+       "max_error_mm": 4.436139106750488,
+       "intervals": 6
+      },
+      "-1": {
+       "max_error_mm": 4.6850056648254395,
+       "intervals": 6
+      },
+      "0": {
+       "max_error_mm": 4.8828125,
+       "intervals": 7
+      },
+      "1": {
+       "max_error_mm": 4.001193583011627,
+       "intervals": 7
+      },
+      "2": {
+       "max_error_mm": 1.9666883945465088,
+       "intervals": 7
+      },
+      "3": {
+       "max_error_mm": 2.384185791015625e-07,
+       "intervals": 7
+      },
+      "4": {
+       "max_error_mm": 1.6925057172775269,
+       "intervals": 7
+      },
+      "5": {
+       "max_error_mm": 3.876565098762512,
+       "intervals": 7
+      },
+      "6": {
+       "max_error_mm": 4.882812440395355,
+       "intervals": 6
+      }
+     },
+     "conserving_shifts": [
+      3
+     ],
+     "ia3": {
+      "max_abs_difference_mm_h": 1.1841529801159822e-07,
+      "max_packing_error_mm_h": 1.1920928955078125e-07
+     },
+     "label_minus_physical_s": 10800
+    },
+    "forward": {
+     "conserving_shifts": [
+      3
+     ],
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 4.638671942194445,
+       "intervals": 6
+      },
+      "-2": {
+       "max_error_mm": 4.436139124875,
+       "intervals": 6
+      },
+      "-1": {
+       "max_error_mm": 4.685005769473611,
+       "intervals": 6
+      },
+      "0": {
+       "max_error_mm": 4.8828125,
+       "intervals": 7
+      },
+      "1": {
+       "max_error_mm": 3.8443286508972223,
+       "intervals": 6
+      },
+      "2": {
+       "max_error_mm": 1.6215855008972224,
+       "intervals": 6
+      },
+      "3": {
+       "max_error_mm": 2.770555553865961e-07,
+       "intervals": 7
+      },
+      "4": {
+       "max_error_mm": 1.5970865721888887,
+       "intervals": 6
+      },
+      "5": {
+       "max_error_mm": 3.628746178077778,
+       "intervals": 6
+      },
+      "6": {
+       "max_error_mm": 4.882812412669444,
+       "intervals": 6
+      }
+     },
+     "impulse_lag": {
+      "intervals": [
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "min_s": 10800.0,
+      "max_s": 10800.0
+     },
+     "members_used": 22,
+     "members_never_used": [
+      [
+       "EA18120121",
+       1
+      ],
+      [
+       "EA18120121",
+       2
+      ]
+     ],
+     "use_minus_physical_s": {
+      "0": [
+       10800
+      ],
+      "1": [
+       10800
+      ],
+      "2": [
+       10800
+      ]
+     }
+    },
+    "backward": {
+     "conserving_shifts": [],
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 5.24675576765,
+       "intervals": 6
+      },
+      "-2": {
+       "max_error_mm": 4.391258670888889,
+       "intervals": 6
+      },
+      "-1": {
+       "max_error_mm": 2.2071992708888892,
+       "intervals": 6
+      },
+      "0": {
+       "max_error_mm": 0.8138021999894454,
+       "intervals": 7
+      },
+      "1": {
+       "max_error_mm": 1.3390894070347223,
+       "intervals": 6
+      },
+      "2": {
+       "max_error_mm": 3.407002450922222,
+       "intervals": 6
+      },
+      "3": {
+       "max_error_mm": 4.445486298186111,
+       "intervals": 7
+      },
+      "4": {
+       "max_error_mm": 3.90625,
+       "intervals": 6
+      },
+      "5": {
+       "max_error_mm": 3.90625,
+       "intervals": 6
+      },
+      "6": {
+       "max_error_mm": 4.150390619493056,
+       "intervals": 6
+      }
+     },
+     "impulse_lag": {
+      "intervals": [
+       2,
+       3,
+       4,
+       5,
+       6
+      ],
+      "min_s": -0.0,
+      "max_s": 0.0
+     },
+     "members_used": 22,
+     "members_never_used": [
+      [
+       "EA18120100",
+       1
+      ],
+      [
+       "EA18120100",
+       2
+      ]
+     ],
+     "use_minus_physical_s": {
+      "0": [
+       10800
+      ],
+      "1": [
+       3600
+      ],
+      "2": [
+       -3600
+      ]
+     }
+    }
+   },
+   "ea-1h-grib1-rrint1": {
+    "dtime_s": 3600,
+    "files": 24,
+    "numpf": 3,
+    "rate_tolerance_mm_h": 1.1983562059007294e-05,
+    "prepared_members": {
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 4.638671875,
+       "intervals": 22
+      },
+      "-2": {
+       "max_error_mm": 4.133830229441325,
+       "intervals": 22
+      },
+      "-1": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "0": {
+       "max_error_mm": 3.9062500000000004,
+       "intervals": 23
+      },
+      "1": {
+       "max_error_mm": 3.2009549140930176,
+       "intervals": 23
+      },
+      "2": {
+       "max_error_mm": 1.5733507474263506,
+       "intervals": 23
+      },
+      "3": {
+       "max_error_mm": 3.178914393942023e-07,
+       "intervals": 23
+      },
+      "4": {
+       "max_error_mm": 1.5733506679534912,
+       "intervals": 23
+      },
+      "5": {
+       "max_error_mm": 3.2009548346201577,
+       "intervals": 23
+      },
+      "6": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      }
+     },
+     "conserving_shifts": [
+      3
+     ],
+     "ia3": {
+      "max_abs_difference_mm_h": 4.7668808811351937e-07,
+      "max_packing_error_mm_h": 4.76837158203125e-07
+     },
+     "label_minus_physical_s": 3600
+    },
+    "forward": {
+     "conserving_shifts": [
+      3
+     ],
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 4.638671872042778,
+       "intervals": 22
+      },
+      "-2": {
+       "max_error_mm": 4.133830288458333,
+       "intervals": 22
+      },
+      "-1": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "0": {
+       "max_error_mm": 3.90625,
+       "intervals": 23
+      },
+      "1": {
+       "max_error_mm": 2.9296875,
+       "intervals": 22
+      },
+      "2": {
+       "max_error_mm": 1.1268028499888887,
+       "intervals": 22
+      },
+      "3": {
+       "max_error_mm": 4.412500000938735e-07,
+       "intervals": 23
+      },
+      "4": {
+       "max_error_mm": 1.5733506666888886,
+       "intervals": 22
+      },
+      "5": {
+       "max_error_mm": 3.2009548333555555,
+       "intervals": 22
+      },
+      "6": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      }
+     },
+     "impulse_lag": {
+      "intervals": [
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22
+      ],
+      "min_s": 3600.0,
+      "max_s": 3600.0
+     },
+     "members_used": 70,
+     "members_never_used": [
+      [
+       "EA18120123",
+       1
+      ],
+      [
+       "EA18120123",
+       2
+      ]
+     ],
+     "use_minus_physical_s": {
+      "0": [
+       3600
+      ],
+      "1": [
+       3600
+      ],
+      "2": [
+       3600
+      ]
+     }
+    },
+    "backward": {
+     "conserving_shifts": [],
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "-2": {
+       "max_error_mm": 2.9839409167027777,
+       "intervals": 22
+      },
+      "-1": {
+       "max_error_mm": 1.6902044012222222,
+       "intervals": 22
+      },
+      "0": {
+       "max_error_mm": 0.6510416846944445,
+       "intervals": 23
+      },
+      "1": {
+       "max_error_mm": 0.9765625,
+       "intervals": 22
+      },
+      "2": {
+       "max_error_mm": 2.9296875,
+       "intervals": 22
+      },
+      "3": {
+       "max_error_mm": 3.90625,
+       "intervals": 23
+      },
+      "4": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "5": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "6": {
+       "max_error_mm": 4.1318354798611105,
+       "intervals": 22
+      }
+     },
+     "impulse_lag": {
+      "intervals": [
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22
+      ],
+      "min_s": -0.0,
+      "max_s": 0.0
+     },
+     "members_used": 70,
+     "members_never_used": [
+      [
+       "EA18120100",
+       1
+      ],
+      [
+       "EA18120100",
+       2
+      ]
+     ],
+     "use_minus_physical_s": {
+      "0": [
+       3600
+      ],
+      "1": [
+       1200
+      ],
+      "2": [
+       -1200
+      ]
+     }
+    }
+   },
+   "ea-1h-grib2-rrint1": {
+    "dtime_s": 3600,
+    "files": 24,
+    "numpf": 3,
+    "rate_tolerance_mm_h": 1.1983562059007294e-05,
+    "prepared_members": {
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 4.638671875,
+       "intervals": 22
+      },
+      "-2": {
+       "max_error_mm": 4.133830229441325,
+       "intervals": 22
+      },
+      "-1": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "0": {
+       "max_error_mm": 3.9062500000000004,
+       "intervals": 23
+      },
+      "1": {
+       "max_error_mm": 3.2009549140930176,
+       "intervals": 23
+      },
+      "2": {
+       "max_error_mm": 1.5733507474263506,
+       "intervals": 23
+      },
+      "3": {
+       "max_error_mm": 3.178914393942023e-07,
+       "intervals": 23
+      },
+      "4": {
+       "max_error_mm": 1.5733506679534912,
+       "intervals": 23
+      },
+      "5": {
+       "max_error_mm": 3.2009548346201577,
+       "intervals": 23
+      },
+      "6": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      }
+     },
+     "conserving_shifts": [
+      3
+     ],
+     "ia3": {
+      "max_abs_difference_mm_h": 4.7668808811351937e-07,
+      "max_packing_error_mm_h": 4.76837158203125e-07
+     },
+     "label_minus_physical_s": 3600
+    },
+    "forward": {
+     "conserving_shifts": [
+      3
+     ],
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 4.638671872042778,
+       "intervals": 22
+      },
+      "-2": {
+       "max_error_mm": 4.133830288458333,
+       "intervals": 22
+      },
+      "-1": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "0": {
+       "max_error_mm": 3.90625,
+       "intervals": 23
+      },
+      "1": {
+       "max_error_mm": 2.9296875,
+       "intervals": 22
+      },
+      "2": {
+       "max_error_mm": 1.1268028499888887,
+       "intervals": 22
+      },
+      "3": {
+       "max_error_mm": 4.412500000938735e-07,
+       "intervals": 23
+      },
+      "4": {
+       "max_error_mm": 1.5733506666888886,
+       "intervals": 22
+      },
+      "5": {
+       "max_error_mm": 3.2009548333555555,
+       "intervals": 22
+      },
+      "6": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      }
+     },
+     "impulse_lag": {
+      "intervals": [
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22
+      ],
+      "min_s": 3600.0,
+      "max_s": 3600.0
+     },
+     "members_used": 70,
+     "members_never_used": [
+      [
+       "EA18120123",
+       1
+      ],
+      [
+       "EA18120123",
+       2
+      ]
+     ],
+     "use_minus_physical_s": {
+      "0": [
+       3600
+      ],
+      "1": [
+       3600
+      ],
+      "2": [
+       3600
+      ]
+     }
+    },
+    "backward": {
+     "conserving_shifts": [],
+     "amount_errors": {
+      "-3": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "-2": {
+       "max_error_mm": 2.9839409167027777,
+       "intervals": 22
+      },
+      "-1": {
+       "max_error_mm": 1.6902044012222222,
+       "intervals": 22
+      },
+      "0": {
+       "max_error_mm": 0.6510416846944445,
+       "intervals": 23
+      },
+      "1": {
+       "max_error_mm": 0.9765625,
+       "intervals": 22
+      },
+      "2": {
+       "max_error_mm": 2.9296875,
+       "intervals": 22
+      },
+      "3": {
+       "max_error_mm": 3.90625,
+       "intervals": 23
+      },
+      "4": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "5": {
+       "max_error_mm": 3.90625,
+       "intervals": 22
+      },
+      "6": {
+       "max_error_mm": 4.1318354798611105,
+       "intervals": 22
+      }
+     },
+     "impulse_lag": {
+      "intervals": [
+       2,
+       3,
+       4,
+       5,
+       6,
+       7,
+       8,
+       9,
+       10,
+       11,
+       12,
+       13,
+       14,
+       15,
+       16,
+       17,
+       18,
+       19,
+       20,
+       21,
+       22
+      ],
+      "min_s": -0.0,
+      "max_s": 0.0
+     },
+     "members_used": 70,
+     "members_never_used": [
+      [
+       "EA18120100",
+       1
+      ],
+      [
+       "EA18120100",
+       2
+      ]
+     ],
+     "use_minus_physical_s": {
+      "0": [
+       3600
+      ],
+      "1": [
+       1200
+      ],
+      "2": [
+       -1200
+      ]
+     }
+    }
+   }
+  },
+  "control_rrint0_numpf1": {
+   "dtime_s": 10800,
+   "files": 8,
+   "numpf": 1,
+   "rate_tolerance_mm_h": 2.23020691158631e-06,
+   "forward": {
+    "conserving_shifts": [],
+    "amount_errors": {
+     "-3": {
+      "max_error_mm": 4.8828125,
+      "intervals": 6
+     },
+     "-2": {
+      "max_error_mm": 4.53920718332963,
+      "intervals": 6
+     },
+     "-1": {
+      "max_error_mm": 3.50839123332963,
+      "intervals": 6
+     },
+     "0": {
+      "max_error_mm": 2.3526276333333334,
+      "intervals": 7
+     },
+     "1": {
+      "max_error_mm": 3.50839123332963,
+      "intervals": 6
+     },
+     "2": {
+      "max_error_mm": 4.53920718332963,
+      "intervals": 6
+     },
+     "3": {
+      "max_error_mm": 4.8828125,
+      "intervals": 7
+     },
+     "4": {
+      "max_error_mm": 4.4181889900185185,
+      "intervals": 6
+     },
+     "5": {
+      "max_error_mm": 4.847799603412038,
+      "intervals": 6
+     },
+     "6": {
+      "max_error_mm": 5.081380208314815,
+      "intervals": 6
+     }
+    },
+    "impulse_lag": {
+     "intervals": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "min_s": -0.0,
+     "max_s": 0.0
+    }
+   },
+   "backward": {
+    "conserving_shifts": [],
+    "amount_errors": {
+     "-3": {
+      "max_error_mm": 4.8828125,
+      "intervals": 6
+     },
+     "-2": {
+      "max_error_mm": 4.53920718332963,
+      "intervals": 6
+     },
+     "-1": {
+      "max_error_mm": 3.50839123332963,
+      "intervals": 6
+     },
+     "0": {
+      "max_error_mm": 2.3526276333333334,
+      "intervals": 7
+     },
+     "1": {
+      "max_error_mm": 3.50839123332963,
+      "intervals": 6
+     },
+     "2": {
+      "max_error_mm": 4.53920718332963,
+      "intervals": 6
+     },
+     "3": {
+      "max_error_mm": 4.8828125,
+      "intervals": 7
+     },
+     "4": {
+      "max_error_mm": 4.4181889900185185,
+      "intervals": 6
+     },
+     "5": {
+      "max_error_mm": 4.847799603412038,
+      "intervals": 6
+     },
+     "6": {
+      "max_error_mm": 5.081380208314815,
+      "intervals": 6
+     }
+    },
+    "impulse_lag": {
+     "intervals": [
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     "min_s": -0.0,
+     "max_s": 0.0
+    }
+   }
+  },
+  "complete_model_numpf3": {
+   "forward": {
+    "calls": 298,
+    "nonzero_rates": 596,
+    "query_times": 84,
+    "first_s": 900,
+    "last_s": 75600,
+    "max_residual_mm_h": 1.6e-07
+   },
+   "backward": {
+    "calls": 319,
+    "nonzero_rates": 638,
+    "query_times": 84,
+    "first_s": 0,
+    "last_s": 74700,
+    "max_residual_mm_h": 1.3e-07
+   }
+  }
+ }
+}

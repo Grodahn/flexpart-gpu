@@ -8,8 +8,11 @@ import os
 from pathlib import Path
 import re
 import struct
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'scripts'))
+from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
 
 
 def require(condition, message):
@@ -90,10 +93,7 @@ def check_oracle_inputs(snapshot, oracle, memory):
 def check(path, software=False, hardware=False):
     """Audit every supported row against the selected frozen or fresh direct oracle."""
     record = json.loads(path.read_text())
-    oracle_path = Path(os.environ.get('FLEXPART_GPU_SHARED_HEIGHT_ORACLE',
-                                     ROOT / 'fixtures/interpolation/shared-height-v1/report.json'))
-    oracle = json.loads(oracle_path.read_text())
-    pin = json.loads((ROOT / 'reference/flexpart-11.1.json').read_text())['pinned_commit']
+    oracle = verified_report('shared-height')
     evidence = record['gpu_evidence']
     require(evidence['case_id'] == 'SHARED-HEIGHT-UV-184', 'wrong GPU case')
     require(evidence['schema'] == {'id': 'flexpart-gpu.gpu-execution-evidence', 'version': 1}, 'schema')
@@ -112,12 +112,7 @@ def check(path, software=False, hardware=False):
         require(adapter['adapter_class'] == 'software_wgsl', 'required software device')
     if hardware:
         require(adapter['adapter_class'] == 'hardware_gpu', 'required hardware device')
-    provenance = oracle['provenance']
-    require(provenance['pinned_commit'] == pin and provenance['checkout_clean'], 'wrong/dirty oracle')
-    require(record['oracle_provenance'] == provenance, 'unbound oracle provenance')
-    require(evidence['oracle']['revision'] == pin, 'oracle revision')
-    require(evidence['oracle']['executable_sha256'] == provenance['artifacts_sha256']['build/w-production-oracle'], 'oracle binary')
-    require(evidence['oracle']['output_sha256'] == provenance['artifacts_sha256']['output.txt'], 'oracle output')
+    require_oracle_identity(record['oracle_provenance'], evidence['oracle'], oracle, 'direct #118 shared_rows')
     candidate = evidence['candidate']
     require(candidate['implementation_id'] == 'shared_height_uv_preparation_only' and
             isinstance(candidate['revision'], str) and candidate['revision'].strip(), 'missing candidate identity')
@@ -178,7 +173,8 @@ def check(path, software=False, hardware=False):
                 provenance['source_schema_version'] == snapshot['schema']['version'] and
                 provenance['source_vertical_ordering'] == 'increasing' and
                 provenance['source_level_count'] == 3 and
-                provenance['pressure_algorithm_id'] == 'hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1' and
+                provenance['pressure_algorithm_id'] in ('hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1',
+                    'ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2') and
                 provenance['height_algorithm_id'] == 'flexpart11_verttransform_ecmwf_heights_v1' and
                 provenance['w_height_algorithm_id'] == 'flexpart11_wzlev_from_uvzlev_v1', '#30 algorithm binding')
         geometry_identity = (f'snapshot={source_hash}:ordering=Increasing:levels=3:nx=2:ny=2:'

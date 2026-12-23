@@ -10,7 +10,10 @@ use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use super::adapter::{is_software_adapter_requested_from_env, GpuAdapterOptions};
+use super::adapter::{
+    is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
+    InvalidBackendSelector, BACKEND_ENV,
+};
 use super::evidence::{GpuAdapterEvidence, GpuEvidenceSchema, GpuExecutionStatus};
 use super::{GpuContext, GpuError};
 
@@ -57,7 +60,7 @@ impl GpuPreflightOptions {
     /// software fallback request.
     #[must_use]
     pub fn from_env() -> Self {
-        let backend_override = std::env::var("WGPU_BACKEND").ok();
+        let backend_override = std::env::var(BACKEND_ENV).ok();
         Self {
             backend_override,
             run_smoke_test: true,
@@ -242,8 +245,8 @@ impl GpuPreflightRecord {
 /// smoke calculation, or validating its machine-readable record.
 #[derive(Debug, Error)]
 pub enum GpuPreflightError {
-    #[error("invalid backend selector `{selector}`: {reason}")]
-    InvalidBackendSelector { selector: String, reason: String },
+    #[error(transparent)]
+    InvalidBackendSelector(#[from] InvalidBackendSelector),
     #[error("no suitable GPU adapter found (requested backend: {requested_backend})")]
     NoAdapter { requested_backend: String },
     #[error("failed to request GPU device: {0}")]
@@ -267,66 +270,7 @@ pub enum GpuPreflightError {
 /// Returns [`GpuPreflightError::InvalidBackendSelector`] when the selector is
 /// empty or contains a backend name that wgpu does not support here.
 pub fn normalize_backend_selector(selector: &str) -> Result<String, GpuPreflightError> {
-    let trimmed = selector.trim().to_lowercase();
-    if trimmed.is_empty() {
-        return Err(GpuPreflightError::InvalidBackendSelector {
-            selector: selector.to_string(),
-            reason: "value cannot be empty".to_string(),
-        });
-    }
-
-    if trimmed == "auto" || trimmed == "all" {
-        return Ok("auto".to_string());
-    }
-
-    let mut normalized_tokens: Vec<String> = Vec::new();
-    for token in trimmed.split(',') {
-        let token = token.trim();
-        let canonical = match token {
-            "vulkan" => "vulkan",
-            "metal" => "metal",
-            "dx12" | "d3d12" => "dx12",
-            "gl" | "opengl" => "gl",
-            "webgpu" | "browser_webgpu" => "webgpu",
-            "" => {
-                return Err(GpuPreflightError::InvalidBackendSelector {
-                    selector: selector.to_string(),
-                    reason: "contains an empty backend token".to_string(),
-                });
-            }
-            _ => {
-                return Err(GpuPreflightError::InvalidBackendSelector {
-                    selector: selector.to_string(),
-                    reason: format!(
-                        "unsupported backend `{token}` (allowed: auto,vulkan,metal,dx12,gl,webgpu)"
-                    ),
-                });
-            }
-        };
-
-        if !normalized_tokens.iter().any(|value| value == canonical) {
-            normalized_tokens.push(canonical.to_string());
-        }
-    }
-
-    if normalized_tokens.is_empty() {
-        return Err(GpuPreflightError::InvalidBackendSelector {
-            selector: selector.to_string(),
-            reason: "no usable backend tokens".to_string(),
-        });
-    }
-
-    Ok(normalized_tokens.join(","))
-}
-
-fn resolve_requested_backend(options: &GpuPreflightOptions) -> Result<String, GpuPreflightError> {
-    if let Some(cli_value) = options.backend_override.as_deref() {
-        return normalize_backend_selector(cli_value);
-    }
-    if let Ok(env_value) = std::env::var("WGPU_BACKEND") {
-        return normalize_backend_selector(&env_value);
-    }
-    Ok("auto".to_string())
+    Ok(BackendSelector::parse(selector)?.canonical().to_string())
 }
 
 /// Run GPU preflight:
@@ -346,17 +290,17 @@ fn resolve_requested_backend(options: &GpuPreflightOptions) -> Result<String, Gp
 pub async fn run_preflight(
     options: GpuPreflightOptions,
 ) -> Result<GpuPreflightReport, GpuPreflightError> {
-    let requested_backend = resolve_requested_backend(&options)?;
+    let requested_backend = BackendSelector::resolve(options.backend_override.as_deref())?
+        .canonical()
+        .to_string();
     let fallback_requested = options.software_fallback_requested();
-    let backend_was_explicit =
-        options.backend_override.is_some() || std::env::var_os("WGPU_BACKEND").is_some();
     let adapter_options = GpuAdapterOptions {
         force_software_fallback: fallback_requested,
-        backend_override: backend_was_explicit.then(|| requested_backend.clone()),
+        backend_override: Some(requested_backend.clone()),
     };
     let context = match GpuContext::with_options(adapter_options).await {
         Ok(context) => context,
-        Err(GpuError::NoAdapter) => {
+        Err(GpuError::NoAdapter | GpuError::BackendUnavailable { .. }) => {
             return Err(GpuPreflightError::NoAdapter { requested_backend });
         }
         Err(GpuError::DeviceRequest(error)) => {
@@ -398,13 +342,12 @@ pub async fn run_preflight(
 /// smoke failures. Callers must still fail their gate unless `status` is
 /// [`GpuExecutionStatus::Passed`].
 pub async fn run_preflight_record(options: GpuPreflightOptions) -> GpuPreflightRecord {
-    let requested_backend = resolve_requested_backend(&options).unwrap_or_else(|_| {
-        options
-            .backend_override
-            .clone()
-            .or_else(|| std::env::var("WGPU_BACKEND").ok())
-            .unwrap_or_else(|| "auto".to_string())
-    });
+    let requested_backend = match BackendSelector::resolve(options.backend_override.as_deref()) {
+        Ok(selector) => selector.canonical().to_string(),
+        // Quote a blank selector: a record must name what was requested.
+        Err(error) if error.selector.trim().is_empty() => format!("{:?}", error.selector),
+        Err(error) => error.selector,
+    };
     match run_preflight(options).await {
         Ok(report) => {
             let status = report.smoke_test.status;
@@ -658,6 +601,14 @@ fn validate_preflight_report(
         .adapter
         .validate()
         .map_err(|error| GpuPreflightError::InvalidRecord(error.to_string()))?;
+    let requested = BackendSelector::parse(&report.requested_backend)?;
+    let selected = BackendSelector::parse(&report.adapter.backend)?;
+    if !requested.admits(&selected) {
+        return Err(GpuPreflightError::InvalidRecord(format!(
+            "adapter backend `{}` was not requested (requested: {})",
+            report.adapter.backend, report.requested_backend
+        )));
+    }
     let [multiplicand, multiplier, addend] = report.smoke_test.input_values;
     let derived_expected = multiplicand.wrapping_mul(multiplier).wrapping_add(addend);
     if report.smoke_test.expected_value != derived_expected {
@@ -804,6 +755,37 @@ mod tests {
             dishonest.validate(),
             Err(GpuPreflightError::InvalidRecord(_))
         ));
+    }
+
+    #[test]
+    fn test_preflight_record_rejects_an_adapter_on_an_unrequested_backend() {
+        let mut record: GpuPreflightRecord = serde_json::from_value(serde_json::json!({
+            "schema": preflight_schema(), "status": "passed", "requested_backend": "dx12",
+            "report": {
+                "schema": preflight_schema(), "requested_backend": "dx12",
+                "adapter": {
+                    "name": "fixture", "backend": "dx12", "device_type": "discrete_gpu",
+                    "vendor_id": 0, "device_id": 0, "driver": "", "driver_info": "",
+                    "adapter_class": "hardware_gpu", "software_fallback_requested": false,
+                },
+                "limits": DeviceLimitsSummary::from(wgpu::Limits::default()),
+                "supports_wind_texture_sampling": false,
+                "smoke_test": {
+                    "status": "passed",
+                    "input_values": [SMOKE_MULTIPLICAND, SMOKE_MULTIPLIER, SMOKE_ADDEND],
+                    "expected_value": SMOKE_EXPECTED_VALUE,
+                    "actual_value": SMOKE_EXPECTED_VALUE,
+                },
+            },
+            "failure": null, "skip_reason": null,
+        }))
+        .expect("fixture record");
+        record.validate().expect("matching backend");
+
+        let report = record.report.as_mut().expect("fixture report");
+        report.adapter.backend = "vulkan".to_string();
+        let error = record.validate().expect_err("another backend ran");
+        assert!(error.to_string().contains("was not requested"), "{error}");
     }
 
     #[test]

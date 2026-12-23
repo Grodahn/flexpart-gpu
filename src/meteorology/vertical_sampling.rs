@@ -28,11 +28,11 @@ use super::{
     vertical::{
         NativeVerticalMotionKind, NativeVerticalMotionSign, NativeVerticalMotionUnit,
         NormalizedVerticalMotion, VerticalRuntimeView, VerticalTransformError,
+        PRESSURE_ALGORITHM_IDS,
     },
     FieldId, VerticalOrdering, VerticalReference, VerticalStaggering,
 };
 
-const PRESSURE_ALGORITHM_ID: &str = "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1";
 const HEIGHT_ALGORITHM_ID: &str = "flexpart11_verttransform_ecmwf_heights_v1";
 const W_HEIGHT_ALGORITHM_ID: &str = "flexpart11_wzlev_from_uvzlev_v1";
 const INTERFACE_OMEGA_ALGORITHM_ID: &str = "omega_interface_flexpart11_pinmconv_v1";
@@ -374,7 +374,7 @@ fn validate_interface_runtime_contract(
             reason: "runtime level count differs from the #30 source provenance",
         });
     }
-    if runtime_provenance.pressure_algorithm_id != PRESSURE_ALGORITHM_ID {
+    if !PRESSURE_ALGORITHM_IDS.contains(&runtime_provenance.pressure_algorithm_id.as_str()) {
         return Err(VerticalSamplingError::UnsupportedInterfaceRuntime {
             reason: "pressure reconstruction is not the #30 hybrid-interface contract",
         });
@@ -772,7 +772,7 @@ mod tests {
             .expect("geometry with motion");
         let runtime = geometry.runtime_view().expect("runtime view");
         let report: serde_json::Value = serde_json::from_str(include_str!(
-            "../../fixtures/interpolation/w-production-oracle-v1.json"
+            "../../fixtures/interpolation/w-production-oracle-v2.json"
         ))
         .expect("#80 report must parse");
         let absolute = report["tolerances"]["absolute_m_s"]
@@ -1058,7 +1058,7 @@ mod tests {
     }
 
     fn vertical_case(id: &str) -> serde_json::Value {
-        let source = include_str!("../../fixtures/interpolation/contract-v1.json");
+        let source = include_str!("../../fixtures/interpolation/contract-v2.json");
         let contract: serde_json::Value =
             serde_json::from_str(source).expect("parse interpolation contract");
         contract["cases"]
@@ -1131,8 +1131,10 @@ mod tests {
                 oracle_value,
                 &format!("{id} query {index} value (zt={zt})"),
             );
-            let indz = golden["LEVELS"][0].as_u64().expect("indz") as usize;
-            let indzp = golden["LEVELS"][1].as_u64().expect("indzp") as usize;
+            let indz =
+                crate::reference::integral_json_u64(&golden["LEVELS"][0]).expect("indz") as usize;
+            let indzp =
+                crate::reference::integral_json_u64(&golden["LEVELS"][1]).expect("indzp") as usize;
             assert_eq!(
                 sample.lower_physical_index + 1,
                 indz,

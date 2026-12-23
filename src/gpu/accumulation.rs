@@ -103,12 +103,12 @@ const WORKGROUP_SIZE_X: u32 = 64;
 /// Candidate implementation identity for machine-readable evidence.
 pub const ACCUMULATED_GPU_IMPLEMENTATION_ID: &str = "accumulation-interval-reset-gpu-90";
 
-/// Pinned FLEXPART revision owning the #71 interpolation oracle.
-pub const PINNED_FLEXPART_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+/// FLEXPART 11.2 revision owning the #332 `contract-v2` rain-layer oracle.
+pub const PINNED_FLEXPART_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
-/// Stable identity of the pinned #71/#75 FLEXPART oracle path.
+/// Stable identity of the #332 FLEXPART 11.2 `interpol_rain` accumulation path.
 pub const PINNED_ORACLE_IMPLEMENTATION_ID: &str =
-    "FLEXPART-11.1-interpol_rain-canonical-accumulation-71-75";
+    "FLEXPART-11.2-interpol_rain-canonical-accumulation-71-75";
 
 /// Pinned oracle executable identity (linked object set from #71 provenance).
 pub const PINNED_ORACLE_EXECUTABLE_SHA256: &str =
@@ -116,7 +116,7 @@ pub const PINNED_ORACLE_EXECUTABLE_SHA256: &str =
 
 /// Pinned canonical accumulation fixture digest (issues #71/#75 oracle chain).
 pub const PINNED_ACCUMULATION_FIXTURE_SHA256: &str =
-    "4bf7d901be71210dea9a072069d8551318455b4fe9bace8bcb45b04729517ef1";
+    "aa6ed15abcd1c1d35a2a7f30289bdbb9f31823852e4e91f063462e0dbdfacc8d";
 
 /// Relative tolerance inherited from #75 (`1e-6`).
 pub const ACCUMULATION_GPU_RELATIVE_TOLERANCE: f64 = RELATIVE_TOLERANCE;

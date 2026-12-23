@@ -3,12 +3,13 @@
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-const REPORT: &str = include_str!("../fixtures/interpolation/w-production-oracle-v1.json");
+const REPORT: &str = include_str!("../fixtures/interpolation/w-production-oracle-v2.json");
 const SNAPSHOT: &[u8] = include_bytes!("../fixtures/vertical/synthetic-column-v1.json");
 const MOTION: &[u8] =
     include_bytes!("../fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json");
 const REAL_FIXTURE: &[u8] = include_bytes!("../fixtures/meteorology/era5-etex-native-v1.json");
-const REFERENCE: &str = include_str!("../reference/flexpart-11.1.json");
+const REFERENCE: &str = include_str!("../reference/flexpart-11.2.json");
+
 const VERTICAL_SAMPLING_SOURCE: &str = include_str!("../src/meteorology/vertical_sampling.rs");
 
 fn sha256_hex(bytes: &[u8]) -> String {

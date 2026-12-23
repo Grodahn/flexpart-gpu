@@ -41,16 +41,16 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 
 ## Early performance baseline
 
-- Focused: `python scripts/test_benchmark_early.py`; [tests](../../scripts/test_benchmark_early.py) reject missing hardware/identity/samples, scaled matrices, invalid elapsed values and Stage A production changes, and exercise existing Fortran count/mass input derivation.
-- Device instrumentation: `cargo test --bin bench-canonical`; preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
-- Actual performance: `python scripts/benchmark_early.py --checkout <pristine-flexpart> --output target/early-benchmark/<new-series-run>`; [methodology](../benchmarks/early-11.1.md), [manifest](../../fixtures/benchmarks/early-11.1-v1.json). Requires hardware GPU and pristine pinned Fortran; missing runs fail closed. `NON_COMPARABLE` never authorizes a speedup.
+- Device instrumentation: `cargo test --bin bench-canonical`; rejects legacy-bracket construction from v2 inputs, the legacy diagnostic timestep and missing or geometric W on the driver, and preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
+- No launcher is active: a paired 11.2 series does not exist and belongs to #199. [Methodology](../benchmarks.md); the original receipts are checked by `python scripts/check_corpus_reference_11_2.py`.
 
 ## GPU runtime
 
 - Fast host falsification: `cargo test --lib gpu::evidence::tests`.
 - Device evidence: `cargo run --bin gpu-preflight -- --software --json-output target/gpu-preflight.json`; require passed smoke and correct adapter class.
+- Backend selection (#427): `cargo test --test backend_selection -- --nocapture --test-threads=1`. It checks Vulkan, DX12, Metal and OpenGL against the adapters of the host; a backend that is not available must fail. Vulkan and DX12 together need a Windows host.
 - Final infrastructure gate: [software WGSL workflow](../../.github/workflows/software-wgpu.yml). Smoke proves runtime transfers/execution, not physics.
-- CI orchestration: `python scripts/software_wgpu_evidence.py audit` and `python scripts/test_software_wgpu_evidence.py`; [domain ownership and artifact diagnosis](../software-wgpu-parallel.md). Both independent GPU domains run preflight; the required `software-wgpu` aggregate validates their current-run artifacts.
+- CI orchestration: `python scripts/check_ci_test_coverage.py`, `python scripts/test_check_ci_test_coverage.py` and `python scripts/test_software_wgpu_evidence.py`; every offline suite: `python scripts/run_offline_tests.py`. [Contract and failure diagnosis](../ci-gates.md#7-ci-contract-and-software-wgsl-evidence). After an intended workflow edit run `python scripts/ci_contract.py --write`.
 
 ## Meteorology
 
@@ -69,17 +69,20 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 - #216 admission (#219): `cargo test --test accumulation_contract packing_216` replays all 32 controls through the production classifier and the genuine #75 admissions; `cargo test --test accumulation_gpu packing_216` and `cargo test --test meteorology_composition test_meteorology_216 -- --test-threads=1` prove mode 2 and #76 `+0.0` on the device. The genuine replay is `test_precipitation_members_genuine_production_replay_same_encoder` below; audit both adapters with `python scripts/precipitation/check_genuine_production_replay.py --both target/ci-gate/precipitation-members` after running each adapter on a clean commit.
 
 - Precipitation members (#207): `cargo test --lib precipitation_members`, then `cargo test --test precipitation_members_gpu -- --test-threads=1` on software (`FLEXPART_GPU_SOFTWARE=1`) and hardware adapters; reports in `target/ci-gate/precipitation-members/`, including `genuine-production-replay-<adapter class>.json` (#219). Oracle regeneration and the #216 admission evidence are in [the contract](../precipitation-members.md#evidence).
-- GRIB2 CP units (#211): `cargo test --test grib2_cp_units` locks the decision and its decoded producer/reader evidence offline. Research evidence only, not a GPU or production check; regeneration follows [the decision note](../research/grib2-cp-units-211.md#reproduction).
+- GRIB2 CP units (#334, #346): `cargo test --test grib2_cp_units` locks the decision, the admission (`REJECT`) and its decoded evidence offline. Research evidence only, not a GPU or production check; [decision note](../research/grib2-cp-units-11.2-334.md).
 
 - ICON-EU provider audit (#230): `python -I scripts/provider/test_icon_eu_audit.py` (offline, raw fixtures plus negative integrity mutations; ecCodes/libaec cross-checks run when installed) and `cargo test --test icon_eu_provider_contract` (contract lock against `FIELD_SPECS`). Research evidence only, not a decoder, GPU or parity check; regeneration follows [the decision note](../research/icon-eu-provider-230.md#reproduction).
+- ICON-EU native product via external CDO (#302): `python -I scripts/provider/test_icon_eu_cdo_302.py` (offline: hash bindings, v3 request expansion and fetch retry, target vs #230 geometry, evidence invariants, carry-over coverage, fail-closed handoff validator mutations) and `cargo test --test icon_eu_cdo_302_decision` (decision lock, admitted operator, target = #230 canonical grid). Research evidence only, not a decoder, GPU or parity check; the CDO replay and evaluation follow [the decision note](../research/icon-eu-cdo-regridding-302.md#reproduction).
 - ICON-EU averaged surface fluxes (#233): `python -I scripts/provider/test_icon_eu_flux_audit.py` (offline formulas, mutated-octet identity rejections, decision/evidence/hash consistency) and `cargo test --test icon_eu_flux_decision` (decision lock against `FIELD_SPECS` and the #230 contract). Research evidence only, not a decoder, GPU or parity check; regeneration follows [the decision note](../research/icon-eu-surface-fluxes-233.md#reproduction).
+- ICON-EU flux point values (#244): `python -I scripts/provider/test_icon_eu_flux_points_244.py` (offline: hash bindings, schedule-derived boundary classes, point bound, synthetic and `deacc_fluxes` edge records, frozen cell replay; bitwise pinned `dapoly` replay with `FLEX_EXTRACT_GIT`) and `cargo test --test icon_eu_flux_points_decision` (decision lock against `FIELD_SPECS`, #233 and the observed schedule). Research evidence only, not a decoder, GPU or parity check; regeneration follows [the decision note](../research/icon-eu-flux-point-reconstruction-244.md#reproduction).
 - ICON-EU vertical geometry (#231): `python -I scripts/provider/test_icon_eu_vertical_231.py` (offline summarizer refusals and analytical geometry) and `cargo test --test icon_eu_vertical_geometry` (decision/evidence hash lock, per-column offline re-derivation, FLEXPART replay vs pinned routine output). Research evidence only, not a decoder, GPU or parity check; regeneration follows [the decision note](../research/icon-eu-vertical-231.md#reproduction).
+- ICON-EU interface pressure (#242): `python -I scripts/provider/test_icon_eu_interface_pressure_242.py` (offline analytical `diag_pres` columns, refusals, evidence regeneration) and `cargo test --test icon_eu_interface_pressure_decision` (decision/evidence/source hash lock, offline re-derivation of identity residuals and candidate spreads). Research evidence only, not a decoder, GPU or parity check; regeneration follows [the decision note](../research/icon-eu-interface-pressure-242.md#reproduction).
 - ICON-EU precipitation admission (#232): `cargo test --test icon_eu_precipitation_decision` (offline lock: independent predicate over all controls and genuine rows, evidence invariants, raw octets) and `python -I scripts/provider/test_icon_eu_precipitation_decision.py` (the ecCodes/libaec two-decoder re-decode runs when both are installed). Research evidence only, not a decoder, GPU or parity check; regeneration follows [the decision note](../research/icon-eu-precipitation-232.md#reproduction).
 - ICON-EU precipitation forcing time (#235): `python -I scripts/provider/test_icon_eu_precipitation_time.py` locks the raw checksums, cadence and halo cases, and original outputs. The [reproduction commands](../research/icon-eu-precipitation-time-235.md#reproduction) rerun the pinned flex_extract and FLEXPART routines.
 
 - Shared-height W preparation: `cargo test --test shared_height_w_gpu`; then `python scripts/interpolation/check_shared_height_w_gpu.py target/ci-gate/interior-w-gpu/comparison.json --hardware` for the hardware proof. Required software CI uses `--software`; direct oracle/reproducibility and unsupported routes are defined in [the preparation handoff](../shared-height-w-preparation.md).
 
-- Real ERA5 shared target (#272): [stage the checksum-bound #264 member, run the pristine Fortran initializer, and compare all 138 levels](../research/shared-height-initializer-272.md#replay). Required hardware target `cargo test --test shared_height_era5_gpu -- --ignored --nocapture --test-threads=1`; the ordinary test run leaves the external-data gate opt-in.
+- Real ERA5 shared target (#272): required hardware target `cargo test --test shared_height_era5_gpu -- --ignored --nocapture --test-threads=1` compares all 138 levels with the 11.2 original; the ordinary test run leaves the external-data gate opt-in.
 - Shared-height U/V preparation: `cargo test --test shared_height_gpu -- --test-threads=1`; [evidence audit](../../scripts/interpolation/check_shared_height_gpu.py). Required actual device execution; compare all #118 rows, then repeat with the freshly regenerated direct oracle. [Lifecycle and unsupported routes](../shared-height-preparation.md).
 
 Choose the subdomain; do not run every row for one field edit.
@@ -95,8 +98,9 @@ Choose the subdomain; do not run every row for one field edit.
 
 - Canonical metadata validation lives in the private owners linked by the [repository map](repo-map.md#meteorology); snapshot boundary tests exercise grid/coordinate/time checks through the supported facade. Sampling/device tests retain their public entry points.
 - Composition regression: `cargo test --test meteorology_composition -- --test-threads=1`; [existing composition tests](../../tests/meteorology_composition.rs).
-- Surface-flux time eligibility (#120): `cargo test --test temporal_interpolation test_temporal_surface_flux_instantaneous_semantics_and_rejections -- --exact`; device: `cargo test --test surface_flux_temporal_gpu -- --test-threads=1`, then `python scripts/interpolation/check_surface_flux_temporal_gpu.py target/ci-gate/surface-flux-temporal-gpu/report.json [--software]`; oracle: `python scripts/interpolation/test_surface_flux_temporal_oracle.py`, and `python scripts/interpolation/run_surface_flux_temporal_oracle.py --checkout <pristine-flexpart> --flex-extract <pristine-flex_extract> --output-dir target/<new-dir>` for the fresh pinned run. Pinned memory-slot evidence only, not PBL/deposition parity.
-- Nonuniform-column research (#118): `python scripts/interpolation/test_shared_height_oracle.py`; direct pinned gate: `python scripts/interpolation/run_shared_height_oracle.py --checkout <pristine-flexpart> --output-dir target/shared-height-run-1`. [Decision and limitations](../research/shared-height-118.md); use a new output directory per run. This proves the scoped direct-routine result, not GPU execution or consumer adoption.
+- Surface-flux time eligibility (#120): `cargo test --test temporal_interpolation test_temporal_surface_flux_instantaneous_semantics_and_rejections -- --exact`; device: `cargo test --test surface_flux_temporal_gpu -- --test-threads=1`, then `python scripts/interpolation/check_surface_flux_temporal_gpu.py target/ci-gate/surface-flux-temporal-gpu/report.json [--software]`; oracle: `python scripts/interpolation/test_surface_flux_temporal_oracle.py`. Pinned memory-slot evidence only, not PBL/deposition parity.
+- Nonuniform-column originals (#118, #186): `python scripts/interpolation/test_shared_height_oracle.py`, `python scripts/interpolation/test_interior_w_oracle.py`; fresh run: `python scripts/gate_oracle.py originals`. Direct pinned-routine evidence, not GPU execution or consumer adoption.
+- RRINT=1 / `numpf=3` timing original (#212): `python scripts/precipitation/test_rrint1_timing.py`; audit: `python scripts/precipitation/rrint1_timing.py verify`. Offline derivation from retained original output, not GPU evidence.
 - Host geometry has its own [focused verification entry](#vertical-geometry); [direct oracle driver](../../scripts/vertical/direct_oracle_driver.f90) and [production W driver](../../scripts/interpolation/w_production_oracle.sh) are owned by the linked geometry/spatial contracts.
 - Broader gates: [software WGSL workflow](../../.github/workflows/software-wgpu.yml) for device fixtures; [technical gate](../../.github/workflows/validation-gate.yml) for pinned geometry/flex_extract oracles. Kernel evidence does not prove #76/#77 production adoption.
 
@@ -108,7 +112,7 @@ Choose the subdomain; do not run every row for one field edit.
 
 - Focused required device proof: `cargo test --test meteorology_resident -- --nocapture --test-threads=1`; [test](../../tests/meteorology_resident.rs). Missing adapters fail.
 - Evidence: `target/ci-gate/meteorology-resident/report.json` records source/grid/#30 identities, split inputs, capacities/prefixes, stages, status, adapter and one-submission/no-intermediate-D2H proof. Tests gate fixture writes on-device and compare fatal-state bytes.
-- Scientific gates remain the existing horizontal/vertical/temporal rows above, using their pinned oracles and unchanged tolerances. [Software CI](../../.github/workflows/software-wgpu.yml) requires this chain and those existing gates. This is #171 composition evidence, not #112–#115 migration or a new parity claim.
+- Scientific gates remain the existing horizontal/vertical/temporal rows above, using their pinned oracles and unchanged tolerances. [Software CI](../../.github/workflows/software-wgpu.yml) requires this chain and those existing gates. This is #171 composition evidence, not #112â€“#115 migration or a new parity claim.
 
 ## Vertical geometry
 
@@ -119,6 +123,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 | --- | --- | --- |
 | Hybrid pressure, local surface anchor and storage direction | `cargo test --lib meteorology::vertical::pressure::tests` | [pressure](../../src/meteorology/vertical/tests/pressure.rs) |
 | Model-level integration and surface thermodynamics | `cargo test --lib meteorology::vertical::model_levels::tests` | [model levels](../../src/meteorology/vertical/tests/model_levels.rs) |
+| Logarithm words of the pinned `logf` (#424) | `cargo test --lib meteorology::vertical::pinned_logf::tests`; `python scripts/vertical/test_pinned_logf.py` | [pinned logf](../../src/meteorology/vertical/tests/pinned_logf.rs) |
 | W/interface construction and derived ASL validity | `cargo test --lib meteorology::vertical::interfaces::tests` | [interfaces](../../src/meteorology/vertical/tests/interfaces.rs) |
 | Motion kind/unit/sign/staggering and rejection | `cargo test --lib meteorology::vertical::motion::tests` | [motion](../../src/meteorology/vertical/tests/motion.rs) |
 | Validation-only calc_etadot | `cargo test --lib meteorology::vertical::eta_dot::tests` | [eta-dot](../../src/meteorology/vertical/tests/eta_dot.rs) |
@@ -136,6 +141,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 - First preservation checks: `cargo test --lib config::`, then `cargo test --test config_contract`.
 - Select the owner for narrower inspection: `cargo test --lib config::command::tests`, `cargo test --lib config::output::tests`, or `cargo test --lib config::species::tests`. Aggregate configuration and required file-path checks use `cargo test --test config_contract`.
+- Release allocation (#169): `cargo test --lib release::allocation`, then `cargo test --test release_allocation`. Evidence is in `target/ci-gate/release-allocation/`. This is an analytical contract with no injection or device evidence; see [the contract](../release-allocation.md#acceptance-mapping).
 - Release normalization and compatibility (#26): `cargo test --test config_contract release_spec` exercises the real RELEASES parser, canonical serialization, species binding and the #51 adapter. The [ReleaseSpec crosswalk](../release-spec.md) defines the input claim and downstream handoffs.
 - Public boundary evidence: the pre-decomposition transcript checks compact/pretty serialized bytes, defaults, aliases/precedence, timestamps, sentinels/conversions, process predicates, rejected inputs/error text, validation order and Serde round trips. File-loading tests check required-path failures and sorted species ownership. These are configuration preservation checks, not scientific parity evidence.
 - Representative OUTGRID task: `cargo test --lib config::output::tests::test_output_grid_inferred_spacing_and_zero_dimensions_are_preserved -- --exact`; [source context comparison](config-decomposition.md#final-layout-and-representative-context).
@@ -151,7 +157,6 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Shared-resource consumer: `cargo test --test meteorology_composition -- --test-threads=1`; it must retain caller-owned submission and zero intermediate readbacks. Host-only checks: `cargo test --lib gpu::vertical::tests`.
 - Broader: final Rust checks, [software WGSL](../../.github/workflows/software-wgpu.yml), [technical oracle gate](../../.github/workflows/validation-gate.yml), [navigation checks](../../scripts/check_agent_navigation.py). [Inventory/context](gpu-vertical-decomposition.md). These preserve #88 evidence and do not add a scientific claim.
 
-- Interior W research: `python scripts/interpolation/test_interior_w_oracle.py`; reproduce two fresh builds with the [shared launcher](../../scripts/interpolation/run_shared_height_oracle.py) `--interior-w` mode and audit both with [the paired build verifier](../../scripts/interpolation/compare_interior_w_builds.py). Direct pinned-routine evidence only; [decision and commands](../research/interior-w-186.md#reproduction-and-fail-closed-evidence).
 
 ## Simulation
 
@@ -169,26 +174,25 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 ## Transport-advection
 
-- Original upper transport action and zero-carrier stop lifecycle (#198/#214): `cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1`, then `python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --oracle-run <fresh-top-run> --software` and `python scripts/transport/test_check_transport_top.py`. The same target requires all 64 #213 rows, mixed stops/fatal peers and two-step inactivation. Host route checks: `cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1`. Repeat real software/hardware adapters and validation/compaction configurations; [scope, raw evidence and precision exclusions](../transport-top.md).
+- Original upper transport action and zero-carrier stop lifecycle (#198/#214): `cargo test --lib gpu::meteorology::advection_production_tests::transport_top_tests -- --nocapture --test-threads=1`, then `python scripts/transport/check_transport_top.py --report target/ci-gate/transport-top/validation-0-compaction-0/report.json --software` and `python scripts/transport/test_check_transport_top.py`. The same target requires all 64 #213 rows, mixed stops/fatal peers and two-step inactivation. Qualified 11.2 fixture audit: `python scripts/transport/top_boundary_fixture.py`. Host route checks: `cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1`. Repeat real software/hardware adapters and validation/compaction configurations; [scope, raw evidence and precision exclusions](../transport-top.md). Scenario 8 placement precision on 11.2 (#375): `python scripts/transport/check_placement_precision.py` and `python scripts/transport/test_check_placement_precision.py`; [decision and replay](../research/transport-precision-11.2-375.md).
 
 - Shared-vector production adoption (#197): `cargo test --lib gpu::meteorology::advection_production_tests -- --nocapture --test-threads=1`; repeat software/hardware and validation/compaction configurations. [Exact commands and supported envelope](../shared-advection.md); [device and genuine replay auditor](../../scripts/transport/shared_advection_evidence.py). Missing device, source or complete status is a failure. #198 adds the separately verified ordinary upper-boundary action.
 
-- Settling/sticky-stop contract (#203): `python scripts/transport/check_settling_stop_contract.py --checkout <pristine-pin>` and `python scripts/transport/test_check_settling_stop_contract.py`; [decision](../research/settling-stop-203.md). Contract consistency only, never settling or transport parity.
+- Settling/sticky-stop contract (#203): `python scripts/transport/check_settling_stop_contract.py --matrix docs/research/settling-stop-203-matrix-v2.json --checkout <pristine-pin>` and `python scripts/transport/test_check_settling_stop_contract.py`; [decision](../research/settling-stop-203.md). Contract consistency only, never settling or transport parity.
 
-- Flagged original evidence (#213): `python scripts/transport/test_top_boundary_oracle.py` includes the [v2 mutation regressions](../../scripts/transport/test_flagged_top_boundary_oracle.py). Run two fresh executions with [the flagged launcher](../../scripts/transport/run_flagged_top_boundary_oracle.py), the existing paired verifier, `python scripts/transport/verify_flagged_top_boundary_oracle.py --fixture fixtures/transport/top-boundary-v2`, and the #203 auditor with the pristine pin. [Exact commands and original-only scope](../research/flagged-top-213.md). Missing execution/coverage or nonzero velocity fails.
+- Direct and flagged top-boundary originals (#180, #213): `python scripts/transport/top_boundary_fixture.py` and `python scripts/transport/test_top_boundary_fixture.py`; stop contract: `python scripts/transport/check_settling_stop_contract.py --checkout <pristine-flexpart>`; fresh run: `python scripts/gate_oracle.py originals`. [Scope of #180](../research/transport-top-180.md), [scope of #213](../research/flagged-top-213.md). Original evidence, not GPU parity.
 
-- Direct top-boundary research (#180): `python scripts/transport/test_top_boundary_oracle.py`; reproduce two fresh builds with [the launcher](../../scripts/transport/run_top_boundary_oracle.py) and audit with [the paired verifier](../../scripts/transport/compare_top_boundary_builds.py). [Exact commands, scope and precision limitation](../research/transport-top-180.md#reproduction-and-audit); [CI](../../.github/workflows/transport-top-oracle.yml). This is direct pinned-routine evidence, not GPU parity.
 
-- Stage-local regional X scaling (#286): `cargo test --lib deterministic_forward -- --nocapture --test-threads=1` covers same-lane stage latitudes, injected predictor-state faults, the fixed default and admission. The opt-in hardware gate `cargo test --features era5-petterssen-replay --lib test_m1_frozen_petterssen_x_displacement -- --nocapture --test-threads=1` with `FLEXPART_286_REPORT` set compares all eight frozen #284 increments; [replay and evidence](../research/m1-petterssen-x-286.md#replay).
+- Stage-local regional X scaling (#286): `cargo test --lib deterministic_forward -- --nocapture --test-threads=1` covers same-lane stage latitudes, injected predictor-state faults, the fixed default and admission. The opt-in hardware gate `cargo test --features era5-petterssen-replay --lib test_m1_frozen_petterssen_x_displacement -- --nocapture --test-threads=1` with `FLEXPART_286_REPORT` set compares all eight frozen #284 increments.
 
-- Real ERA5/ETEX forward production replay (#270): use the [read-only verified source and hardware replay](../research/era5-petterssen-270.md#replay). The opt-in hardware test requires the #264 and #266 analyses and checks original-routine U/V/W, shared AGL heights, current and predicted queries, particle states and ledger publication.
+- Real ERA5/ETEX forward production replay (#270): the opt-in hardware tests need the M1 inputs of the data root and check original-routine U/V/W, shared AGL heights, current and predicted queries, particle states and ledger publication; [commands and results](../research/m1-rebaseline-11.2-325.md).
 
 - Canonical production adoption: `cargo test --lib gpu::meteorology::advection_production_tests`; repeat with validation and compaction environments, retaining [real-driver evidence](../resident-advection.md). Legacy diagnostic timeloop checks do not replace it. After the real-driver target, run
   `python scripts/test_check_resident_advection_evidence.py` to reject incomplete status,
   stale/missing evidence, nonfinite samples and loss of mixed-lane atomicity coverage.
 
 - Focused analytical device check: `cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact`; explicitly select the software adapter as in [CI](../../.github/workflows/software-wgpu.yml).
-- Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001`.
+- Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (retained 11.2 original of `ADV-ANA-001-FP112`).
 - Evidence: analytical displacement/device marker; paired runner inputs, raw oracle/candidate outputs and manifest. Corpus scientific verdict remains diagnostic.
 - Broader: software workflow and owning production/oracle gate.
 
@@ -199,7 +203,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Typed separated handoff/prefix: `cargo test --lib gpu::hanna::tests::test_hanna_langevin_capacity_output_serves_active_prefix -- --exact --nocapture --test-threads=1`; [stage tests](../../src/gpu/hanna.rs) compare typed/raw WGSL output at capacity=8, active=1/3/8, substeps=0/4 and retain inactive-tail sentinels/counters.
 - Typed/raw fail-closed bounds: `cargo test --lib gpu::hanna::tests::test_hanna_langevin_undersized_prefix_fails_before_submission -- --exact --nocapture --test-threads=1`; logical then physical undersizing precede timestep validation and binding. Run both Hanna and [Langevin module tests](../../src/gpu/langevin.rs) and the existing software-WGSL compaction x validation matrix.
 - Fast equation diagnostics: `cargo test --lib physics::hanna::tests` (CPU analytical level).
-- Production integration: `cargo test --test integration physics_validation`; focused paired stable case: `python scripts/agent_validation.py --check comparison --case PBL-STABLE-004`.
+- Production integration: `cargo test --test integration physics_validation`. No paired 11.2 comparison is admitted for the stochastic PBL cases ([owners](../open-findings.json)).
 - Evidence: issue-owned stable/neutral/unstable Hanna and ensemble metrics, seeds, device provenance and pinned oracle when required; one trajectory or CPU/GPU agreement is insufficient.
 - Broader: relevant three PBL corpus cases and [corpus gate policy](../corpus-matrix.md), not an inferred parity verdict.
 
@@ -212,7 +216,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 ## Wet-deposition
 
 - Fast analytical mass evolution: `cargo test --test integration deposition_decay::deposition_mass_evolution_cpu_matches_analytical_exponential_decay -- --exact`.
-- Device diagnostic: `cargo test --lib gpu::wet_deposition::tests`; paired production case: `python scripts/agent_validation.py --check comparison --case WET-008`.
+- Device diagnostic: `cargo test --lib gpu::wet_deposition::tests`. No paired 11.2 comparison is admitted for WET-008 yet ([owner](../open-findings.json)).
 - Evidence: species/scavenging/precipitation identities, GPU execution, retained paired budgets and inert calibration dependency. [Corpus thresholds](../../fixtures/corpus/thresholds.json) are diagnostic.
 - Broader: owning deposition production gate; canonical rate/consumer changes additionally use the meteorology row.
 - #114 boundary: `cargo test --test deposition_meteorology_inventory` (inventory/binding lock, offline), then `cargo test --lib deposition_production_tests -- --nocapture --test-threads=1` on hardware and with `FLEXPART_GPU_SOFTWARE=1`; reports in `target/ci-gate/deposition-meteorology/report-<adapter_class>.json`. Software CI step "Prove canonical deposition consumer boundary (#114)" runs both in the production, separated-validation and compaction driver modes. Production-path boundary and atomicity evidence only; no migrated field or deposition parity.
@@ -220,15 +224,15 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 ## Dry-deposition-settling
 
 - Fast resistance diagnostics: `cargo test --lib physics::deposition::tests`.
-- Device diagnostic: `cargo test --lib gpu::deposition::tests`; paired constant-deposition case: `python scripts/agent_validation.py --check comparison --case DRY-007`.
-- Settling gate: set `FLEXPART_GPU_REQUIRE_SETTLING=1` and run `cargo test --test settling_gpu`; frozen provenance: `python scripts/generate_settling_oracle.py --audit`; direct reference regeneration: `python scripts/generate_settling_oracle.py --oracle-checkout <pinned-clean-checkout> --check`.
+- Device diagnostic: `cargo test --lib gpu::deposition::tests`. No paired 11.2 comparison is admitted for DRY-007 yet ([owner](../open-findings.json)).
+- Settling gate: set `FLEXPART_GPU_REQUIRE_SETTLING=1` and run `cargo test --test settling_gpu`; fixture audit: `python scripts/settling_oracle.py` and `python scripts/test_settling_oracle.py`.
 - Evidence: deposition needs mapped species/velocity, actual GPU mass removal and paired budgets. #35 settling needs all 32 canonical rows, pinned raw-output/input/driver identities, downward velocities, unchanged device particle masses and actual WGSL adapter evidence; constant dry velocity does not prove settling physics.
 - Broader: owning deposition gate and required software-WGSL CI. The standalone #35 gate does not prove #37 timeloop composition, ground handling or deposition resistance.
 
 ## Decay-mass-ledger
 
 - Resident production ledger: `cargo test --lib test_forward_mass_ledger_production -- --nocapture --test-threads=1`. Requires WGSL execution. The test replays injection and horizontal exit and records two-species closure and transition faults in `target/ci-gate/forward-mass-ledger/report.json`.
-- Stable ledger record audit: `cargo test --test mass_ledger`. Check the pinned source anchors with `python scripts/check_mass_ledger_reference.py --repository <FLEXPART repository>`. [Scope and remaining production handoffs](../mass-ledger.md).
+- Stable ledger record audit: `cargo test --test mass_ledger`. Check the pinned source anchors with `python scripts/check_mass_ledger_reference.py --checkout <pristine-flexpart>`. [Scope and remaining production handoffs](../mass-ledger.md).
 - Fast conservation diagnostic: `cargo test --lib physics::species::tests::decay_mass_step_conserves_mass -- --exact`.
 - Device diagnostic: `cargo test --lib gpu::decay::tests`; integration: `cargo test --test integration mass_conservation` and `cargo test --test integration scientific_invariants`.
 - Evidence: per-species decay and released/remaining/removed mass under issue-owned tolerances; adapter execution and full driver budgets for production claims.
@@ -243,11 +247,25 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 ## Validation-provenance
 
+
 Choose the artifact contract being changed.
 
-- Focused wrapper: `python scripts/test_agent_validation.py`.
+- Reference selection (#317): `python scripts/test_oracle_reference.py` (retired selections and variables, wrong version/commit, missing pin and stale run-reference controls; identity only).
+- Fresh originals (#327): `python scripts/gate_oracle.py environment`, `originals`, `vertical` and `corpus` run in `scripts/ci-gate.sh`; controls: `python scripts/test_gate_oracle.py`. Images and build: `python scripts/test_oracle_ci_images.py`, `python scripts/test_oracle_build_cache.py`.
+- Toolchain environment (#358): `python scripts/test_oracle_environment.py` (offline: receipts plus cross-environment, relabel, library, definitions, object and recipe controls). With Docker and the locked image: `python scripts/oracle_environment.py qualify`. Original build and execution identity only.
+- flex_extract 7.1.2 producer (#359): `python scripts/test_flex_extract_environment.py` (offline: receipts, route derivation, and image, library, script, output, missing-stage and relabel controls). Fresh execution needs Docker, both locked producer images and the data root: [commands](../reference-environment.md#flex_extract-712-producer). Producer evidence only; no FLEXPART reader.
+- Original stochastic identity (#323): `python scripts/test_oracle_seedable_release.py` and the [35-invocation qualification experiment](../oracle-stochastic-identity-11.2.md#reproduction-and-handoff). Original execution identity only.
+- Reference inventory, open findings and qualification: `python scripts/reference_inventory.py` and `python scripts/test_reference_inventory.py`. After an intended fixture change run it with `--write` and review the changed family hash.
+- Routine originals (MET-A, MET-B, MET-C, settling, GRIB2 matrix): `python scripts/check_original_fixtures.py` derives goldens and reports again from the raw outputs, offline; controls: `python scripts/test_check_original_fixtures.py`. `cargo test --test grib2_cp_units --test precipitation_member_mapping` locks the precipitation decisions. Original-routine evidence only, not GPU parity.
+- Original corpus migration (#324): `python scripts/check_corpus_reference_11_2.py` (shared original inputs/outputs and receipt coverage) and `python scripts/test_check_corpus_reference_11_2.py` (offline negative controls). #335 adds `python scripts/check_corpus_stochastic_11_2.py` and `python scripts/test_check_corpus_stochastic_11_2.py` for the shared native outputs, exact case/seed admission and negative controls.
+- Native ETEX release mass (#392): `python scripts/etex/test_release_mass.py` (offline: committed proof, thousandfold-mass controls, rejected historical output) and `python scripts/etex/test_oracle_comparison.py` (NumPy).
+- FLEXPART 11.2 M1 reference (#320): `python -m unittest discover -s scripts/corpus -p test_m1_reference_11_2.py` (handoff admission, support re-derivation from the 11.2 trace, preflight semantics and the wrong-reference, missing member/level/stencil and mixed-artifact controls). `python scripts/corpus/m1_reference_11_2.py verify --data-root "$FLEXPART_DATA_ROOT"` also rehashes the data-root outputs.
+- M1 11.2 rebaseline (#325): `python -m unittest discover -s scripts/corpus -p test_rebaseline_m1_11_2.py` (libtest pass counting, harness-lock identity against #320, same-point and X exceedance/foreign-original/software-adapter controls, tampered-fixture rejection, rescored later reruns #422 and #424) and `python scripts/corpus/rebaseline_m1_11_2.py verify`. Hardware refresh: `stage`, `execute` (real adapter, clean checkout) and `compare` with `FLEXPART_DATA_ROOT`.
+- W slope attribution (#313): `python docs/w-slope-attribution-313/test_attribute.py` (needs `numpy`; [decoder CI](../../.github/workflows/era5-etex-decoder.yml) runs it).
+- Focused wrapper: `python scripts/test_agent_validation.py`; retained 11.2 original and paired binding (#379): `python scripts/corpus/test_retained_original.py`.
+- Corpus launcher: `bash scripts/test_run_corpus_shell.sh`; [one `corpus-run` process per case](../corpus-run-context-409.md#supported-process-layout) (#409).
 - Input equivalence: `python scripts/corpus/test_audit_corpus_inputs.py`.
-- Corpus manifest: `python scripts/corpus/test_write_corpus_manifest_v1.py`; shared provenance: `python scripts/provenance/test_run_provenance.py`.
+- Shared provenance: `python scripts/provenance/test_run_provenance.py`.
 - Evaluation report and deterministic invariants (#54): `python scripts/evaluate/test_evaluate.py` and `python scripts/evaluate/test_invariants.py` (positive, adversarial, contract-mutation and CLI exit-code cases).
 - Distributional metric contract (#55): `python scripts/evaluate/test_distributional.py` (analytical particle/grid/paired cases, adversarial states, contract mutation, CLI and aggregation handoff), with `python scripts/evaluate/test_metrics.py` for the shared formulas.
 - Canonical case validation: `cargo test --lib validation::case::` (all eight private responsibility modules).

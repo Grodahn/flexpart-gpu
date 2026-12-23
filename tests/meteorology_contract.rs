@@ -3,7 +3,11 @@ use flexpart_gpu::meteorology::{
 };
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
-use std::{fs, process::Command};
+use std::{
+    fs,
+    io::{Seek, Write},
+    process::Command,
+};
 
 #[path = "meteorology_contract/terrain_following.rs"]
 mod terrain_following;
@@ -38,7 +42,7 @@ const REAL_DATA_SOURCE_SURFACE_SHA256: &str =
 /// Selected valid time: 1994-10-23 15:00 UTC.
 const REAL_DATA_EPOCH_SECONDS: i64 = 782_924_400;
 
-/// Pinned FLEXPART oracle revision referenced by the provenance file.
+/// Retired FLEXPART 11.1 pin recorded by the sealed provenance file.
 const REAL_DATA_ORACLE_PINNED_COMMIT: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
 
 #[test]
@@ -274,7 +278,7 @@ fn real_data_fixture_provenance_metadata_is_present_and_consistent() {
         .is_empty());
     assert!(!provenance.normalization.is_empty());
 
-    // The oracle reference must name the pinned FLEXPART 11.1 revision.
+    // The sealed provenance names the revision it was prepared against.
     assert_eq!(provenance.oracle_reference.name, "FLEXPART");
     assert_eq!(provenance.oracle_reference.version, "11.1");
     assert_eq!(
@@ -324,7 +328,8 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
     let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
     let safe_directory = format!("safe.directory={}", repository.display());
     let fixture_path = "fixtures/meteorology/era5-etex-native-v1.json";
-    let particle_output = "fixtures/etex/m1-wind-decision-v1/partoutput_19941023233000_init.nc";
+    let particle_output =
+        "fixtures/etex/m1-reference-11.2-v1/trajectory/partoutput_19941023233000_init.nc";
     let tracked = Command::new("git")
         .args(["-c", &safe_directory, "ls-files", "-z", "fixtures"])
         .current_dir(repository)
@@ -342,36 +347,62 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         .filter(|path| !path.is_empty())
         .map(|path| std::str::from_utf8(path).expect("tracked fixture path must be UTF-8"))
         .collect();
+    // Captured original output and execution receipts retain their actual bytes
+    // (including platform line endings) because the run manifests hash them.
+    let exact_original_evidence = |path: &str| {
+        path.starts_with("fixtures/corpus/proofs/corpus-11.2-v1/")
+            || path.starts_with("fixtures/corpus/proofs/corpus-stochastic-11.2-v1/")
+            || path.starts_with(
+                "fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/",
+            )
+            || path.starts_with("fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/")
+            || path.starts_with("fixtures/corpus/proofs/etex-release-mass-v1/")
+            || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
+            || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")
+            || path.starts_with("fixtures/etex/m1-reference-11.2-v1/")
+    };
+    let original_paths: Vec<&str> = paths
+        .iter()
+        .copied()
+        .filter(|path| exact_original_evidence(path))
+        .collect();
+    assert!(!original_paths.is_empty());
     let text_paths: Vec<&str> = paths
         .iter()
         .copied()
         .filter(|path| {
-            !path.ends_with(".grib")
+            !exact_original_evidence(path)
+                && !path.ends_with(".bin")
+                && !path.ends_with(".grib")
                 && !path.ends_with(".grib2")
                 && !path.ends_with(".npz")
                 && !path.ends_with(".zip")
+                && !path.ends_with(".gz")
                 && *path != particle_output
-                && !(path.starts_with("fixtures/corpus/proofs/forward-mass-v1/")
-                    && (path.ends_with("/header") || path.ends_with(".nc")))
         })
         .collect();
     assert!(!text_paths.is_empty());
 
-    let mut command = Command::new("git");
-    command
+    // The full reference inventory exceeds the Windows command-line limit.
+    // Feed the tracked paths through a file so Git can inspect every fixture.
+    let mut input = tempfile::tempfile().expect("create fixture path input");
+    for path in text_paths.iter().chain(&original_paths) {
+        writeln!(input, "{path}").expect("write fixture path input");
+    }
+    input.rewind().expect("rewind fixture path input");
+    let attributes = Command::new("git")
         .args([
             "-c",
             &safe_directory,
             "-c",
             "core.autocrlf=true",
             "check-attr",
+            "--stdin",
             "text",
             "eol",
-            "--",
         ])
-        .args(&text_paths)
-        .current_dir(repository);
-    let attributes = command
+        .stdin(input)
+        .current_dir(repository)
         .output()
         .expect("git must be available to resolve fixture attributes");
     assert!(
@@ -380,6 +411,16 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         String::from_utf8_lossy(&attributes.stderr)
     );
     let attributes = String::from_utf8(attributes.stdout).expect("attribute output must be UTF-8");
+    for path in original_paths {
+        assert!(
+            attributes.contains(&format!("{path}: text: unset")),
+            "original evidence requires exact bytes: {path}"
+        );
+        assert!(
+            attributes.contains(&format!("{path}: eol: unspecified")),
+            "original evidence must not have a line-ending conversion: {path}"
+        );
+    }
     for path in text_paths {
         assert!(
             attributes.contains(&format!("{path}: text: set")),
@@ -566,6 +607,59 @@ fn canonical_serialized_bytes_are_preserved() {
         assert_eq!(format!("{:x}", Sha256::digest(&compact)), expected_compact);
         assert_eq!(format!("{:x}", Sha256::digest(&pretty)), expected_pretty);
     }
+}
+
+/// #422: rounding through binary64 leaves every committed snapshot fixture unchanged.
+#[test]
+fn test_committed_snapshot_fixtures_keep_their_binary32_samples() {
+    #[derive(Deserialize)]
+    struct DirectField {
+        values: Vec<f32>,
+    }
+    #[derive(Deserialize)]
+    struct DirectSnapshot {
+        fields: Vec<DirectField>,
+    }
+    fn json_files(directory: &std::path::Path, found: &mut Vec<std::path::PathBuf>) {
+        for entry in fs::read_dir(directory).expect("fixture directory") {
+            let path = entry.expect("fixture entry").path();
+            if path.is_dir() {
+                json_files(&path, found);
+            } else if path
+                .extension()
+                .is_some_and(|extension| extension == "json")
+            {
+                found.push(path);
+            }
+        }
+    }
+
+    let mut paths = Vec::new();
+    json_files(
+        &std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures"),
+        &mut paths,
+    );
+    let (mut snapshots, mut samples, mut changed) = (0, 0, Vec::new());
+    for path in paths {
+        let bytes = fs::read(&path).expect("read fixture");
+        let Ok(admitted) = serde_json::from_slice::<Snapshot>(&bytes) else {
+            continue;
+        };
+        let direct: DirectSnapshot = serde_json::from_slice(&bytes).expect("direct samples");
+        snapshots += 1;
+        for (field, direct) in admitted.fields.iter().zip(&direct.fields) {
+            assert_eq!(field.values.len(), direct.values.len());
+            for (index, (new, old)) in field.values.iter().zip(&direct.values).enumerate() {
+                samples += 1;
+                if new.to_bits() != old.to_bits() {
+                    changed.push(format!("{}: {:?}[{index}]", path.display(), field.id));
+                }
+            }
+        }
+    }
+    println!("{snapshots} snapshots, {samples} samples");
+    assert_eq!(snapshots, 9, "committed snapshot inventory changed");
+    assert_eq!(changed, Vec::<String>::new());
 }
 
 #[path = "support/grib202.rs"]

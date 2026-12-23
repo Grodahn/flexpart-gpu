@@ -62,6 +62,7 @@ use crate::meteorology::horizontal::{
     HorizontalError, HorizontalSampleGeometry,
 };
 use crate::meteorology::{HorizontalGrid, HorizontalStaggering, SchemaIdentity};
+use crate::reference::integral_json_u64;
 
 /// WGSL source for canonical horizontal bilinear sampling.
 const SHADER_SOURCE: &str = include_str!("../shaders/horizontal_interpolation.wgsl");
@@ -80,17 +81,20 @@ pub const HORIZONTAL_GPU_IMPLEMENTATION_ID: &str =
 pub const HORIZONTAL_GPU_CANDIDATE_DESCRIPTION: &str =
     "meteorology::horizontal-gpu::encode_horizontal_samples (WGSL device)";
 
-/// Pinned FLEXPART routine owning the horizontal oracle.
-pub const HORIZONTAL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.1 hor_interpol_4d";
+/// FLEXPART 11.2 routine owning the #332 `contract-v2` horizontal oracle.
+pub const HORIZONTAL_ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART-11.2 hor_interpol_4d";
 
-/// Pinned FLEXPART 11.1 revision owning the #71 horizontal oracle.
-pub const HORIZONTAL_ORACLE_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+/// FLEXPART 11.2 revision owning the #332 `contract-v2` horizontal oracle.
+pub const HORIZONTAL_ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
 
 /// Pinned oracle linked-object-set identity from #71 provenance.
+///
+/// `contract-v2.provenance.json` records this digest; the horizontal GPU
+/// test rejects any divergence from it.
 pub const HORIZONTAL_ORACLE_EXECUTABLE_SHA256: &str =
     "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c";
 
-/// Pinned per-case oracle output digests from #71 provenance.
+/// Pinned per-case oracle output digests from #71 provenance (unchanged in #332 v2).
 pub const HORIZONTAL_ORACLE_OUTPUT_SHA256_INTERIOR: &str =
     "9bfc39be93f5b743f1b2c46c5ea589c7cd2c9a6847dc9af24f638bc8abc68662";
 /// Pinned per-case oracle output digest for the periodic seam case.
@@ -1313,7 +1317,7 @@ pub struct HorizontalGpuReport {
 
 fn pinned_horizontal_contract() -> Result<serde_json::Value, GpuEvidenceError> {
     serde_json::from_str(include_str!(
-        "../../fixtures/interpolation/contract-v1.json"
+        "../../fixtures/interpolation/contract-v2.json"
     ))
     .map_err(|_| GpuEvidenceError::InvalidComparisonState("invalid pinned horizontal fixture"))
 }
@@ -1339,12 +1343,10 @@ fn validate_pinned_row(row: &HorizontalGpuRow) -> Result<(), GpuEvidenceError> {
         .collect::<Result<_, _>>()
         .map_err(|_| invalid())?;
     let golden = &case["golden"];
-    let nx = golden["CANONICAL_NX"]
-        .as_u64()
+    let nx = integral_json_u64(&golden["CANONICAL_NX"])
         .and_then(|v| usize::try_from(v).ok())
         .ok_or_else(invalid)?;
-    let ny = golden["CANONICAL_NY"]
-        .as_u64()
+    let ny = integral_json_u64(&golden["CANONICAL_NY"])
         .and_then(|v| usize::try_from(v).ok())
         .ok_or_else(invalid)?;
     let field: Vec<f32> = input[4..4 + nx * ny]
@@ -1379,7 +1381,8 @@ fn validate_pinned_row(row: &HorizontalGpuRow) -> Result<(), GpuEvidenceError> {
         })
         .ok_or_else(invalid)?;
     for index in 0..4 {
-        if query["INDICES"][index].as_u64() != u64::try_from(row.oracle_indices[index]).ok()
+        if integral_json_u64(&query["INDICES"][index])
+            != u64::try_from(row.oracle_indices[index]).ok()
             || query["WEIGHTS"][index].as_f64() != Some(row.oracle_weights[index])
         {
             return Err(invalid());

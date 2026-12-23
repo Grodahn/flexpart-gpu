@@ -16,10 +16,31 @@ The successful default output is one JSON line. `state` describes execution
 (`PASS`, `FAIL`, `BLOCKED`, or `ERROR`); it is not a scientific parity verdict.
 `scientific_verdict` is copied from the existing corpus comparison report and
 remains `DIAGNOSTIC_NO_PARITY_VERDICT`. The JSON names the candidate revision,
-the pinned FLEXPART 11.1 commit, build-cache disposition, elapsed time, complete
+the pinned FLEXPART 11.2 commit, build-cache disposition, elapsed time, complete
 stage logs, and evidence directories.
 
-Use an oracle-only check when candidate execution is irrelevant:
+The reference is FLEXPART 11.2. The comparison maps the case to its registered deterministic successor
+(`ADV-ANA-001-FP112`) and never builds or runs FLEXPART. It
+
+1. copies the original retained in Git after verifying its #53 receipt and all
+   native and decoded hashes ([owner](../scripts/corpus/retained_original.py));
+2. requires #52 `INPUT_EQUIVALENT` for the successor against the unchanged
+   predecessor fixture;
+3. runs the candidate under the successor identity, then the existing input
+   audit and corpus comparison;
+4. writes a #53 manifest that carries the receipt's original execution unchanged
+   next to the new candidate execution; and
+5. runs the [evaluator](evaluation.md) with
+   that manifest. The summary's `evaluation` block reports the invariant
+   verdict and requires paired scoring to be `ELIGIBLE`.
+
+All artifacts stay in the run directory. `ELIGIBLE` means that both sides are
+bound and their inputs are equivalent; it is not parity. The comparison remains
+diagnostic until #59 defines acceptance gates. It rejects `--clean`, stochastic
+successors and cases without a retained deterministic original.
+
+Use an oracle-only check when candidate execution is irrelevant. It builds and
+runs the 11.2 original in the active environment:
 
 ```bash
 python scripts/agent_validation.py --check oracle --case ADV-ANA-001
@@ -126,85 +147,12 @@ Failure output contains the failed stage and at most 30 trailing log lines of
 at most 500 characters each. The complete transcript is never truncated on
 disk.
 
-## Cache identity and invalidation
+## Cache identity
 
-`scripts/run-corpus.sh oracle` now prepares the oracle once before executing
-one or several cases. It reuses the retained image and executable only when all
-of these identities match:
-
-- pinned oracle Git commit;
-- `docker/Dockerfile.fortran` SHA-256 (therefore base image, Ubuntu snapshot,
-  and package/toolchain recipe);
-- `docker/docker-compose.fortran.yml` SHA-256;
-- `reference/flexpart-11.1.json` SHA-256;
-- pinned checkout `src/makefile_gfortran` SHA-256;
-- literal build arguments `FC=gfortran eta=no arch=x86-64 -j4`;
-- resolved Docker image ID;
-- retained FLEXPART executable SHA-256;
-- retained full build-log SHA-256.
-
-Issue #176 extends this same owner to `scripts/ci-gate.sh` and direct-driver
-compilation. The v2 identity additionally verifies relevant source bytes,
-compiler/linker/package identity, and every retained object/module hash. Old
-v1 records rebuild once. Metadata publication is atomic. Driver records inherit
-the verified parent identity and check their recipe/source/binary artifacts.
-Scientific executions and comparison/provenance checks always run again.
-See [the build-cache audit](build-cache-audit.md) for measurements, trusted Cargo
-cache boundaries, invalidation checks and the full cold/warm/clean audit.
-
-A missing or malformed record, missing image/executable, changed hash, changed
-revision, or explicit `--clean` produces a rebuild. The normal path performs no
-package installation or source download; Docker may resolve packages only when
-the deterministic image inputs require a rebuild. The pinned checkout is still
-verified clean before reuse and restored/verified after compilation.
-
-Cargo's existing `target/` cache and Docker's layer cache continue to persist.
-The new record makes reuse of the previously persistent-but-unconditionally-
-discarded Fortran executable explicit and fail-closed.
-
-## Before/after audit
-
-The pre-change paths were inspected at issue #92's starting revision. For a
-single paired `ADV-ANA-001` check, an agent had to select and interpret four
-commands (candidate, oracle, input audit, comparison). The oracle command
-always invoked `docker compose build`, `make clean`, and a complete Fortran
-compile. `run-corpus.sh oracle all` performed that sequence once per oracle
-case because it lived inside `step_oracle_case`. Docker layers and Cargo output
-persisted, but the retained oracle objects/executable were unconditionally
-discarded. Successful compiler, container, candidate, audit, and comparison
-output all went to the terminal even when artifacts already contained it.
-
-The new focused path uses one agent command, runs the unchanged existing stages,
-builds at most once for a multi-case oracle invocation, and reuses an exactly
-identified image/executable on an unchanged second run. Successful terminal
-output is one JSON line; full output moves to named logs. Wall-clock and byte
-measurements for each run are recorded in `summary.json` and the stage logs.
-Before each selected case runs, only that case's generated candidate/oracle
-directories are cleared, preventing stale seeds or raw slices from entering a
-focused report while leaving unrelated cases untouched.
-
-Measured on Windows/Docker Desktop with the pinned checkout and `ADV-ANA-001`
-(2026-09-28):
-
-| Representative path | Agent commands | Build behavior | Terminal bytes | Wall time |
-|---|---:|---|---:|---:|
-| Legacy-equivalent warm image build + unconditional clean Fortran compile + oracle run | 1 oracle command (4 commands for a manual paired comparison) | image layers reused, executable rebuilt | 10,167 | 44.7 s |
-| Compact oracle, unchanged retained inputs | 1 | image and executable reused | 1,809 | 5.2 s |
-| Compact paired comparison plus provenance manifest, warm Cargo + oracle caches | 1 | image and executable reused | 2,873 | 9.1 s |
-
-The legacy-equivalent preparation component was measured independently at
-40.2 s and 4,105 terminal bytes; its oracle-run component was 4.5 s and 6,062
-log bytes. The compact warm oracle was therefore about 8.6x faster and emitted
-about 82.2% fewer terminal bytes. The first explicit `--clean` run also passed
-(260.7 s), then the unchanged run reported `REUSED`; this proves that reuse is
-an optimization rather than a hidden prerequisite. The paired report retained
-the existing `DIAGNOSTIC_NO_PARITY_VERDICT` status.
-
-Before Docker and the pinned checkout were prepared, the same command returned
-`BLOCKED` with a bounded diagnostic and non-zero status. Missing prerequisites
-therefore never become a successful paired validation. Repository unit tests
-also exercise cache invalidation, focused command selection, bounded
-diagnostics, and the existing focused audit/report selectors.
+The original build is reused only while every identity in its receipt matches; see
+[build cache](reference-environment.md#build-cache). Scientific executions and
+comparison or provenance checks always run again. Before a case runs, only its own
+candidate and oracle directories are cleared.
 
 ## Compact domain test orchestration
 

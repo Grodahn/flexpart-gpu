@@ -1,20 +1,16 @@
 #!/usr/bin/env python3
 """Fail-closed regression checks for the #120 direct oracle evidence consumer."""
 
-import contextlib
-import io
 import json
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 import prepare_surface_flux_temporal_oracle as oracle
-from run_surface_flux_temporal_oracle import main as launch
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURE = ROOT / 'fixtures/interpolation/surface-flux-temporal-v1'
+FIXTURE = ROOT / 'fixtures/interpolation/surface-flux-temporal-v2'
 
 
 def tampered(transform):
@@ -68,16 +64,6 @@ class SurfaceFluxOracleEvidenceTests(unittest.TestCase):
         with patch.dict(oracle.FIELDS[0], {'values': values}):
             with self.assertRaisesRegex(ValueError, 'both signs'):
                 oracle.validate_declaration()
-
-    def test_missing_call_edge_fails(self):
-        with self.assertRaisesRegex(ValueError, 'nm evidence lacks'):
-            oracle.verify_call_edges('', '<MAIN__>:\n movabs $0x10,%r11\n lea x # 10 <a>', ['missing'])
-
-    def test_launcher_rejects_output_outside_target(self):
-        argv = ['run', '--checkout', str(ROOT), '--flex-extract', str(ROOT), '--output-dir', str(ROOT)]
-        with patch.object(sys, 'argv', argv), contextlib.redirect_stderr(io.StringIO()):
-            with self.assertRaises((SystemExit, ValueError)):
-                launch()
 
 
 if __name__ == '__main__':

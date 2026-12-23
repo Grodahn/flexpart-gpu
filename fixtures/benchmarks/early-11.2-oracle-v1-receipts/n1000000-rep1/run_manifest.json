@@ -1,0 +1,219 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  },
+  "run_id": "898b414b5cd7f802952a5c504852ac95cc7a6af68d986f5e45770452a0984d19",
+  "created_utc": "2026-12-17T06:52:18Z",
+  "cases": [
+    {
+      "case_id": "ADV-ANA-001-FP112-BENCH-1000000",
+      "case_manifest_sha256": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "case_schema_version": 2,
+      "manifest_path": "case-1000000.json"
+    }
+  ],
+  "candidate": {},
+  "oracle": {
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "worktree_dirty": false,
+    "strategy": null
+  },
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "executions": [
+    {
+      "execution_id": "fc688fa00ca7e79abbcd44236def202a07e84df12de29cdfab8c0bc014b85e2d",
+      "role": "oracle",
+      "case_id": "ADV-ANA-001-FP112-BENCH-1000000",
+      "case_manifest_sha256": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "case_schema_version": 2,
+      "realization": {},
+      "candidate_revision": null,
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "oracle_kind": "pristine-oracle",
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_strategy": null,
+      "runtime_adapter": null,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "inputs_sha256": {
+        "case.json": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+        "workload.json": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10",
+        "build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+        "reference.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+        "pathnames": "5fa6c76a2519871820741ae97cbb7a86a42013dcfded4ccbb86c23d776869342",
+        "options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "options/COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "options/OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "options/RELEASES": "e3f6c7477be2b07c7223bdf01a32b95b3ce84f7406b60d863e16f0b1dbffebc8",
+        "options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+        "meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+        "meteo/EN2024010100": "2869f1320e1688272a1befb9c1199dda8a61948edd137c5a71e95c92964c5fd5",
+        "meteo/EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
+        "meteo/meteo.json": "ed1d456860a2931a8feaeed8177045c955bb70cfb290d1d04d8e8c1c58b4783f",
+        "repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+        "repository/fixtures/corpus/fortran/ADV-ANA-001/METEO_ARGS.txt": "fa07a45adf7e4cb5571074a9c257144facca1305d8de2dfa2dfc63d11e5a423d",
+        "repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+        "repository/scripts/benchmark_early.py": "ce1b57e900b4e1f8f3f52bcc16295356e0198db682e0633c8fd93503c13cb643",
+        "repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c"
+      },
+      "outputs_sha256": {
+        "decode.log": "5d992619a5b99141ef2d0d76a3a6eea5e2a25a3d46d2f6289328a1aadde384b2",
+        "fortran.log": "dbea699a36347de06a67412ec53d4127b9b3e56b584c6b6260bcd0e6922d7dd3",
+        "oracle-summary.json": "f7e398d5856abcf84828223f8ed21a4cac55e440172c85105100bc69a4f578f0",
+        "output/COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "output/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "output/factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "output/grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+        "output/grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+        "output/header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+        "output/header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "output/header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+        "output/OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "output/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "output/partoutput_20240101000000_init.nc": "bf74d779efe171a63f9b5e7fa5a67688f6da20ec8d953f7c1c1d1a2e513d46df",
+        "output/RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+        "output/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "output/totals.nc": "98c9e978519a9bf07778970867ed49e3803dc004a7459fa9d18e5922a0cf0482",
+        "runtime-profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121",
+        "timing.json": "a14b37e08ca2c435315649005b1e7a9f6bf6a85845fb9c9082d96f408fc2b20d"
+      },
+      "attribution": "VERIFIED"
+    }
+  ],
+  "artifacts": {
+    "inputs": {
+      "case.json": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "workload.json": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10",
+      "build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "reference.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "pathnames": "5fa6c76a2519871820741ae97cbb7a86a42013dcfded4ccbb86c23d776869342",
+      "options/AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+      "options/COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+      "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+      "options/OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+      "options/PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+      "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+      "options/RELEASES": "e3f6c7477be2b07c7223bdf01a32b95b3ce84f7406b60d863e16f0b1dbffebc8",
+      "options/sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+      "options/sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+      "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+      "meteo/AVAILABLE": "7d8a3ddcd94d8e6cee9bf11a46b64f47c37adb8977dbdfdcc9e199bf15124687",
+      "meteo/EN2024010100": "2869f1320e1688272a1befb9c1199dda8a61948edd137c5a71e95c92964c5fd5",
+      "meteo/EN2024010103": "f08f6a2c64507cbf0d4793d4ce7d9cbe48ca770f2efe242aebfabd1b03d36f3d",
+      "meteo/meteo.json": "ed1d456860a2931a8feaeed8177045c955bb70cfb290d1d04d8e8c1c58b4783f",
+      "repository/scripts/generate_synthetic_grib.py": "b537e50eae27333e2bed5d592d2381a6136a60a22d3130bbc6add8217effc353",
+      "repository/fixtures/corpus/fortran/ADV-ANA-001/METEO_ARGS.txt": "fa07a45adf7e4cb5571074a9c257144facca1305d8de2dfa2dfc63d11e5a423d",
+      "repository/reference/oracle-meteorology/synthetic-grib-v1.json": "3c2e66381adbff8f35b32b292a8643f3aaa5dcd1b43024f26c71a64adfd1c56b",
+      "repository/scripts/benchmark_early.py": "ce1b57e900b4e1f8f3f52bcc16295356e0198db682e0633c8fd93503c13cb643",
+      "repository/scripts/corpus/decode_oracle_output.py": "60e2f677a379e419d7392a7f0daaed50e25157b27c7a6a286ada06d84134134c"
+    },
+    "outputs": {
+      "decode.log": "5d992619a5b99141ef2d0d76a3a6eea5e2a25a3d46d2f6289328a1aadde384b2",
+      "fortran.log": "dbea699a36347de06a67412ec53d4127b9b3e56b584c6b6260bcd0e6922d7dd3",
+      "oracle-summary.json": "f7e398d5856abcf84828223f8ed21a4cac55e440172c85105100bc69a4f578f0",
+      "output/COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+      "output/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+      "output/factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+      "output/grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+      "output/grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+      "output/header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+      "output/header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+      "output/header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+      "output/OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+      "output/PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+      "output/partoutput_20240101000000_init.nc": "bf74d779efe171a63f9b5e7fa5a67688f6da20ec8d953f7c1c1d1a2e513d46df",
+      "output/RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+      "output/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+      "output/totals.nc": "98c9e978519a9bf07778970867ed49e3803dc004a7459fa9d18e5922a0cf0482",
+      "runtime-profile.json": "6699678ae6919a2a525d5e6002375836ebc62dfdfb715cc915da2f078048b121",
+      "timing.json": "a14b37e08ca2c435315649005b1e7a9f6bf6a85845fb9c9082d96f408fc2b20d"
+    }
+  },
+  "attribution": {
+    "state": "PARTIAL",
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Original-only benchmark workload; no paired or performance comparison verdict."
+    ]
+  },
+  "layout": {
+    "version": 1,
+    "base": "target/benchmarks/early-11.2-oracle-v1",
+    "run_dir": "target/benchmarks/early-11.2-oracle-v1/issue-324/n1000000-rep1",
+    "non_overwriting": true
+  },
+  "execution_receipt": {
+    "exit_code": 0,
+    "decode_exit_code": 0,
+    "source_before": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "source_after": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "runtime": {
+      "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "runtime_environment": {
+        "OMP_DYNAMIC": "FALSE",
+        "OMP_MAX_ACTIVE_LEVELS": "1",
+        "OMP_NESTED": "FALSE",
+        "OMP_NUM_THREADS": "1",
+        "OMP_PROC_BIND": "FALSE",
+        "OMP_SCHEDULE": "static",
+        "OMP_THREAD_LIMIT": "1",
+        "OMP_WAIT_POLICY": "PASSIVE"
+      }
+    }
+  }
+}

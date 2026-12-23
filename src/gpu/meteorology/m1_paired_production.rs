@@ -1,4 +1,6 @@
-//! Observe an uninterrupted frozen #277 run through the production forward driver.
+//! Observe an uninterrupted frozen M1 run through the production forward driver.
+//!
+//! The case is `M1-ERA5-DET-320` with its #320 FLEXPART 11.2 receipts.
 
 use super::*;
 use crate::{
@@ -160,9 +162,10 @@ async fn observe_step(
 }
 
 async fn run(report: &mut Value) {
+    let frozen = &FROZEN;
     let case = ValidationCaseManifest::parse(
-        std::str::from_utf8(CASE).unwrap(),
-        Path::new("fixtures/corpus/cases/M1-ERA5-DET-277.json"),
+        std::str::from_utf8(frozen.case).unwrap(),
+        Path::new(FROZEN_CASE_PATH),
     )
     .unwrap();
     assert_eq!(case.integration.start, START_TIME);
@@ -180,11 +183,10 @@ async fn run(report: &mut Value) {
             || switches.dry_deposition
             || switches.decay)
     );
-    let (_, original) = frozen_queries();
-    let (members, reference_heights) = admit_sources(report, &original);
+    let (members, reference_heights) = admit_sources(report, frozen);
     let options = replay_dir("FLEXPART_288_ORIGINAL").join("frozen/options");
     let species_path = options.join("SPECIES").join(SPECIES);
-    let preflight = json_bytes(PREFLIGHT);
+    let preflight = json_bytes(frozen.preflight);
     verified_bytes(
         &species_path,
         preflight["staged_options_sha256"]["SPECIES/SPECIES_024"]
@@ -379,8 +381,8 @@ fn test_m1_paired_production_trajectory() {
         .create_new(true)
         .open(path)
         .unwrap();
-    let mut report = json!({"schema":"flexpart-gpu.m1-production-observations.v1","case_id":"M1-ERA5-DET-277",
-        "state":"BLOCKED","calculation_path":"wgsl_device","steps":[],"oracle_revision":ORIGINAL,
+    let mut report = json!({"schema":"flexpart-gpu.m1-production-observations.v1","case_id":m1::CASE_ID,
+        "state":"BLOCKED","calculation_path":"wgsl_device","steps":[],"oracle_revision":pinned_commit(),
         "trajectory_policy":"DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE",
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "replay_source_sha256":sha256_hex(include_bytes!("m1_paired_production.rs")),"shader_sha256":shaders()});

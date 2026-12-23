@@ -190,7 +190,7 @@ longer windows, not misreported as three-hour forcing.
 
 The [#216/#219 packing admission](../accumulation-contract.md#same-run-decreases-from-grib-packing-216)
 is for its frozen GRIB1 class; it does not admit this GRIB2 product.
-[#211](grib2-cp-units-211.md) covers one pinned flex_extract producer/reader
+[#211](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/grib2-cp-units-211.md) covers one pinned flex_extract producer/reader
 class and its `/1000`, not these raw amount messages. Shared ECMWF names do
 not establish compatibility. [#202](precipitation-interval-mapping-202.md)
 requires original point-member preparation; interval means cannot be passed

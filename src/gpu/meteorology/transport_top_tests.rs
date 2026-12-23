@@ -124,7 +124,8 @@ fn test_transport_top_pinned_production_driver_matrix() {
     let root = std::path::Path::new(&root);
     std::fs::create_dir_all(root).unwrap();
     let _ = std::fs::remove_file(root.join("report.json"));
-    let oracle_bytes = std::fs::read("fixtures/transport/top-boundary-v1/report.json").unwrap();
+    let oracle_bytes =
+        std::fs::read("fixtures/transport/top-boundary-v3/direct-180/report.json").unwrap();
     let oracle: serde_json::Value = serde_json::from_slice(&oracle_bytes).unwrap();
     let grid = GridDomain {
         xlon0: 0.0,
@@ -156,8 +157,15 @@ fn test_transport_top_pinned_production_driver_matrix() {
     surface.temperature_2m_k.fill(280.0);
     surface.dewpoint_2m_k.fill(275.0);
     surface.mixing_height_m.fill(100.0);
-    let flagged_bytes = std::fs::read("fixtures/transport/top-boundary-v2/report.json").unwrap();
+    let flagged_bytes =
+        std::fs::read("fixtures/transport/top-boundary-v3/flagged-213/report.json").unwrap();
     let flagged_oracle: serde_json::Value = serde_json::from_slice(&flagged_bytes).unwrap();
+    let expected_revision = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+    assert_eq!(oracle["provenance"]["pinned_commit"], expected_revision);
+    assert_eq!(
+        flagged_oracle["provenance"]["pinned_commit"],
+        expected_revision
+    );
     let lifecycle = mixed_lifecycle(&flagged_oracle, &grid, &wind, &surface);
     let mut flagged_rows = Vec::new();
     let mut rows = Vec::new();

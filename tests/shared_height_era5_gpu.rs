@@ -13,11 +13,20 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+#[path = "support/shared_height_attribution.rs"]
+mod attribution;
+
 const CASES: [&str; 3] = ["1994102321", "1994102400", "1994102403"];
 const NX: usize = 65;
 const NY: usize = 41;
 const LEVELS: usize = 138;
-const ORACLE_REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
+
+/// Pinned original whose `verttransform_init` outputs the opt-in run compares (#320, #325).
+const ORACLE_VERSION: &str = "11.2";
+const ORACLE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+const ORACLE_IMPLEMENTATION_ID: &str = "FLEXPART 11.2 verttransform_init";
+const ORACLE_OUTPUT_LOCK: &str =
+    include_str!("../fixtures/etex/m1-reference-11.2-v1/initializer/oracle-output.sha256.txt");
 
 fn env_path(name: &str) -> PathBuf {
     std::env::var_os(name)
@@ -132,15 +141,11 @@ fn test_shared_height_era5_matches_original_initializer() {
     let oracle_inputs = read_json(&oracle.join("inputs.json"));
     let member_inputs = read_json(&members.join("members.json"));
     let handoff_lock: Value = serde_json::from_str(include_str!(
-        "../fixtures/etex/eta-w-handoff-v1/handoff-manifest.json"
+        "../fixtures/etex/m1-reference-11.2-v1/eta-w/handoff-manifest.json"
     ))
     .unwrap();
     assert_eq!(oracle_inputs["source"], handoff_lock["cases"][CASES[0]]);
-    for line in include_str!(
-        "../fixtures/interpolation/shared-height-initializer-v1/oracle-output.sha256.txt"
-    )
-    .lines()
-    {
+    for line in ORACLE_OUTPUT_LOCK.lines() {
         let (expected, name) = line.split_once("  ").unwrap();
         assert_eq!(sha256_hex(&fs::read(oracle.join(name)).unwrap()), expected);
     }
@@ -336,6 +341,19 @@ fn test_shared_height_era5_matches_original_initializer() {
         };
         results.insert((*name).into(), row);
     }
+    if let Some(path) = std::env::var_os("FLEXPART_311_CANDIDATE") {
+        attribution::write_candidate(
+            Path::new(&path),
+            &ctx,
+            &snapshots[0],
+            views[0],
+            &sources[0],
+            &target,
+            &prepared,
+            &oracle,
+        );
+    }
+
     let member_statuses = prepared
         .iter()
         .zip(&w)
@@ -391,7 +409,7 @@ fn test_shared_height_era5_matches_original_initializer() {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART 11.1 verttransform_init".into(),
+            implementation_id: ORACLE_IMPLEMENTATION_ID.into(),
             revision: ORACLE_REVISION.into(),
             executable_sha256,
             output_sha256,
@@ -409,7 +427,8 @@ fn test_shared_height_era5_matches_original_initializer() {
         "#272 compared {} levels on {} with maximum absolute error {:?} m",
         LEVELS, adapter.name, evidence.comparison.max_absolute_error
     );
-    let report = json!({"state":"PASS","gpu_evidence":evidence,"cases":results,"original_inputs":oracle_inputs,
+    let report = json!({"state":"PASS","oracle_reference_version":ORACLE_VERSION,
+        "gpu_evidence":evidence,"cases":results,"original_inputs":oracle_inputs,
         "fortran_artifacts_sha256":run_hashes,"member_inputs":member_inputs,"member_statuses":member_statuses,
         "sources":sources.each_ref().map(SharedHeightSource::identity),"canonical_queries":sampled,
         "one_encoder_one_submission":true,"adjacent_bracket_reuse_checked":true,

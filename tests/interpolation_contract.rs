@@ -1,6 +1,6 @@
-//! Issue #71: validation of the frozen FLEXPART 11.1 interpolation oracle contract.
+//! Issue #71: validation of the frozen FLEXPART interpolation oracle contract.
 //!
-//! `fixtures/interpolation/contract-v1.json` embeds inputs and the golden outputs of
+//! `fixtures/interpolation/contract-v2.json` embeds inputs and the golden outputs of
 //! the direct interpolation oracle driver (`scripts/interpolation/
 //! direct_interpolation_oracle.f90`), which calls the real pinned routines
 //! (find_grid_indices, find_grid_distances, find_z_level_meters, find_vert_vars,
@@ -21,9 +21,14 @@ struct ReferenceManifest {
     pinned_commit: String,
 }
 
+/// #71 interpolation contract regenerated on FLEXPART 11.2 (#332).
+const CONTRACT_SOURCE: &str = include_str!("../fixtures/interpolation/contract-v2.json");
+
+const MANIFEST_PATH: &str = "reference/flexpart-11.2.json";
+
 fn reference_manifest() -> ReferenceManifest {
-    serde_json::from_str(include_str!("../reference/flexpart-11.1.json"))
-        .expect("reference/flexpart-11.1.json must be valid")
+    serde_json::from_str(include_str!("../reference/flexpart-11.2.json"))
+        .expect("selected FLEXPART reference manifest must be valid")
 }
 
 const REL_TOL: f64 = 1.0e-4;
@@ -410,7 +415,7 @@ fn run_rain_check(case: &FixtureCase) {
 
 #[test]
 fn contract_fixture_metadata_is_frozen() {
-    let source = include_str!("../fixtures/interpolation/contract-v1.json");
+    let source = CONTRACT_SOURCE;
     let contract: ContractFixture =
         serde_json::from_str(source).expect("parse interpolation contract");
 
@@ -420,7 +425,8 @@ fn contract_fixture_metadata_is_frozen() {
     let reference = reference_manifest();
     assert_eq!(
         contract.pinned_flexpart.pinned_commit, reference.pinned_commit,
-        "contract must pin the same FLEXPART revision as reference/flexpart-11.1.json"
+        "contract must pin the same FLEXPART revision as {}",
+        MANIFEST_PATH
     );
     assert_eq!(
         contract.pinned_flexpart.version, reference.version,
@@ -753,7 +759,7 @@ fn contract_fixture_metadata_is_frozen() {
 
 #[test]
 fn contract_provenance_matches_fixture() {
-    let provenance_source = include_str!("../fixtures/interpolation/contract-v1.provenance.json");
+    let provenance_source = include_str!("../fixtures/interpolation/contract-v2.provenance.json");
     let provenance: ContractProvenance = serde_json::from_str(provenance_source)
         .expect("interpolation provenance must be well-formed");
     let provenance_value: serde_json::Value =
@@ -807,7 +813,7 @@ fn contract_provenance_matches_fixture() {
     );
     assert_eq!(
         provenance.fixture_artifact["path"],
-        "fixtures/interpolation/contract-v1.json"
+        "fixtures/interpolation/contract-v2.json"
     );
     assert_eq!(
         provenance.fixture_artifact["hash_kind"],
@@ -815,7 +821,7 @@ fn contract_provenance_matches_fixture() {
     );
     assert_eq!(
         provenance.fixture_artifact["sha256"],
-        "d537a239e69d609131abbddf870d0067272a6e675cd4c50ba059e223793cfaed"
+        "b135779a6ab85ec4d89e27f1c108b513cb60cbe2414e54aee7f7225e7f82e6ca"
     );
     assert_eq!(
         provenance.generator_source["path"],
@@ -829,10 +835,7 @@ fn contract_provenance_matches_fixture() {
         provenance.real_extraction_source["path"],
         "scripts/vertical/extract_real_etex_column.py"
     );
-    assert_eq!(
-        provenance.reference_manifest["path"],
-        "reference/flexpart-11.1.json"
-    );
+    assert_eq!(provenance.reference_manifest["path"], MANIFEST_PATH);
 
     assert_eq!(
         provenance.linked_flexpart.link_strategy,
@@ -924,7 +927,7 @@ fn contract_provenance_matches_fixture() {
 
 #[test]
 fn goldens_satisfy_flexpart_closed_forms() {
-    let source = include_str!("../fixtures/interpolation/contract-v1.json");
+    let source = CONTRACT_SOURCE;
     let contract: ContractFixture =
         serde_json::from_str(source).expect("parse interpolation contract");
 

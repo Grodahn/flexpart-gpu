@@ -1,0 +1,709 @@
+{
+  "schema": "flexpart-gpu.early-benchmark.v2",
+  "series": "early-11.1-v2",
+  "issue": 225,
+  "historical_series": {
+    "id": "stage-a-pre-197-pre-198",
+    "manifest": "fixtures/benchmarks/early-11.1-v1.json",
+    "state": "immutable; not a destination for new results"
+  },
+  "baseline_commit": "c434d7a8971d8a221e10a20d5176f9495d56a7ef",
+  "particle_counts": [
+    100000,
+    1000000
+  ],
+  "repetitions": 5,
+  "warmup_seconds": 3.0,
+  "hash_rule": "sha256 of file bytes after CRLF->LF normalization; anchors match after whitespace runs collapse to one space",
+  "candidate": {
+    "steps": 12,
+    "dt_seconds": 300,
+    "start_timestamp": "20240101000000",
+    "end_timestamp": "20240102000000",
+    "coverage_seconds": 86400,
+    "max_warmup_steps": 270,
+    "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+    "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+    "grid": {
+      "nx": 72,
+      "ny": 32,
+      "xlon0_deg": 6.0,
+      "ylat0_deg": 47.0,
+      "dx_deg": 0.25,
+      "dy_deg": 0.25
+    },
+    "meteorology": {
+      "surface_pressure_pa": 101325.0,
+      "wind_u_m_s": 10.0,
+      "wind_v_m_s": 0.0,
+      "wind_u10m_m_s": 10.0,
+      "wind_v10m_m_s": 0.0,
+      "native_omega_pa_s": 0.0
+    },
+    "transport": {
+      "mode": "deterministic_advection_only",
+      "x_displacement_scaling": "stage_local_latitude",
+      "shared_height_initialization": "regional_mother",
+      "initial_member": 0
+    },
+    "release": {
+      "lon_deg": 10.0,
+      "lat_deg": 50.0,
+      "z_m": 100.0,
+      "vertical_ref": "agl",
+      "mass_kg_per_particle": 1.0,
+      "species_name": "AIRTRACER",
+      "species_pdensity_raw": "-0.9E+9"
+    },
+    "philox_key": [
+      3737844653,
+      305419896
+    ],
+    "initial_philox_counter": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "provenance": [
+    {
+      "quantity": "surface_pressure",
+      "unit": "Pa",
+      "candidate": {
+        "pointer": "/candidate/meteorology/surface_pressure_pa"
+      },
+      "value": 101325.0,
+      "sources": [
+        {
+          "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+          "sha256": "2081292d3c083a8253fcb9c7ebddf03698222d40cb942b821e184734f0c41e35",
+          "pointer": "/fixed_surface_fields/surface_pressure_pa"
+        },
+        {
+          "path": "scripts/generate_synthetic_grib.py",
+          "sha256": "0b70c35024ce89709c762f2b5b5281ece79e4452bb2e3fa228cba04911c220fe",
+          "anchor": "SURFACE_PRESSURE_PA = 101325.0"
+        }
+      ],
+      "replaces": {
+        "path": "fixtures/vertical/synthetic-column-v1.json",
+        "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "pointer": "/fields/0/values/0",
+        "value": 100000.0
+      },
+      "oracle": {
+        "relation": "same_value",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/fixed_surface_fields/surface_pressure_pa"
+      },
+      "consumer": "#30 reconstruct_vertical_geometry_with_motion (hybrid interface pressures and heights); SharedHeightSource::upload pressure lanes and the RegionalMother first y-then-x ps > 100000 Pa column selection",
+      "reason": "The paired pinned meteorology consumes 101325 Pa. The v1 value 100000 Pa was the #30 fixture's own reference pressure, not an oracle input. Every v2 column uses one value."
+    },
+    {
+      "quantity": "pbl_surface_fields",
+      "unit": null,
+      "candidate": null,
+      "value": null,
+      "sources": [
+        {
+          "path": "src/simulation/timeloop/config.rs",
+          "sha256": "9e300994cc73dba23de844ef7c9d1901ff89b585b3d6062e9d08ba282b5051c0",
+          "anchor": "DeterministicAdvectionOnly,"
+        }
+      ],
+      "oracle": {
+        "relation": "not_consumed"
+      },
+      "consumer": "none: DeterministicAdvectionOnly runs from ForwardStepMeteorology::CanonicalOnly and reads no legacy wind or PBL SurfaceFields",
+      "reason": "The v1 candidate.surface block (including its separate 100000 Pa PBL surface pressure) has no v2 consumer and was removed."
+    },
+    {
+      "quantity": "wind_u_model_levels",
+      "unit": "m/s",
+      "candidate": {
+        "pointer": "/candidate/meteorology/wind_u_m_s"
+      },
+      "value": 10.0,
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/wind/u_m_s"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "scripts/generate_synthetic_grib.py",
+        "anchor": "write_grib1_message(fout, PARAM_U, LEVEL_HYBRID, k, nx, ny, uniform(u_level), date, time, nz)"
+      },
+      "consumer": "SharedHeightSource::upload native U lanes; #184 shared-height U remap",
+      "reason": "Uniform case wind; the generator writes it unsheared (u_shear_per_m = 0) on every hybrid level."
+    },
+    {
+      "quantity": "wind_v_model_levels",
+      "unit": "m/s",
+      "candidate": {
+        "pointer": "/candidate/meteorology/wind_v_m_s"
+      },
+      "value": 0.0,
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/wind/v_m_s"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "scripts/generate_synthetic_grib.py",
+        "anchor": "write_grib1_message(fout, PARAM_V, LEVEL_HYBRID, k, nx, ny, uniform(v_wind), date, time, nz)"
+      },
+      "consumer": "SharedHeightSource::upload native V lanes; #184 shared-height V remap",
+      "reason": "Uniform case wind."
+    },
+    {
+      "quantity": "wind_u_10m",
+      "unit": "m/s",
+      "candidate": {
+        "pointer": "/candidate/meteorology/wind_u10m_m_s"
+      },
+      "value": 10.0,
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/wind/u_m_s"
+        },
+        {
+          "path": "scripts/generate_synthetic_grib.py",
+          "sha256": "0b70c35024ce89709c762f2b5b5281ece79e4452bb2e3fa228cba04911c220fe",
+          "anchor": "write_grib1_message(fout, PARAM_U10M, LEVEL_SURFACE, 0, nx, ny, uniform(u_wind), date, time, nz)"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "scripts/generate_synthetic_grib.py",
+        "anchor": "write_grib1_message(fout, PARAM_U10M, LEVEL_SURFACE, 0, nx, ny, uniform(u_wind), date, time, nz)"
+      },
+      "consumer": "SharedHeightSource::upload artificial-ground lane (z = 0 m AGL) of the #184 U remap",
+      "reason": "The pinned generator writes 10U equal to the case model-level wind; the v1 candidate had no 10 m wind."
+    },
+    {
+      "quantity": "wind_v_10m",
+      "unit": "m/s",
+      "candidate": {
+        "pointer": "/candidate/meteorology/wind_v10m_m_s"
+      },
+      "value": 0.0,
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/wind/v_m_s"
+        },
+        {
+          "path": "scripts/generate_synthetic_grib.py",
+          "sha256": "0b70c35024ce89709c762f2b5b5281ece79e4452bb2e3fa228cba04911c220fe",
+          "anchor": "write_grib1_message(fout, PARAM_V10M, LEVEL_SURFACE, 0, nx, ny, uniform(v_wind), date, time, nz)"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "scripts/generate_synthetic_grib.py",
+        "anchor": "write_grib1_message(fout, PARAM_V10M, LEVEL_SURFACE, 0, nx, ny, uniform(v_wind), date, time, nz)"
+      },
+      "consumer": "SharedHeightSource::upload artificial-ground lane (z = 0 m AGL) of the #184 V remap",
+      "reason": "The pinned generator writes 10V equal to the case model-level wind."
+    },
+    {
+      "quantity": "native_vertical_motion",
+      "unit": "Pa/s",
+      "candidate": {
+        "pointer": "/candidate/meteorology/native_omega_pa_s"
+      },
+      "value": 0.0,
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/wind/w_m_s"
+        },
+        {
+          "path": "scripts/generate_synthetic_grib.py",
+          "sha256": "0b70c35024ce89709c762f2b5b5281ece79e4452bb2e3fa228cba04911c220fe",
+          "anchor": "PARAM_W = 135"
+        },
+        {
+          "path": "src/meteorology/vertical/motion.rs",
+          "sha256": "28f0f69655cb3be89b6d94af27be5da403a91e929d4bebded4313a7f9ca6879c",
+          "anchor": "\"omega_interface_flexpart11_pinmconv_v1\".to_string(),"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "scripts/generate_synthetic_grib.py",
+        "anchor": "write_grib1_message(fout, PARAM_W, LEVEL_HYBRID, k, nx, ny, uniform(w_wind), date, time, nz)"
+      },
+      "consumer": "#30 reconstruct_vertical_geometry_with_motion (PressureVelocityOmega, PositivePressureIncreasing, LevelInterface; omega_interface_flexpart11_pinmconv_v1) -> SharedHeightWSource/SharedHeightWPreparer",
+      "reason": "The generator writes the case w into GRIB parameter 135 (omega). Zero is unit-invariant; any nonzero value would need a m/s to Pa/s rule that #52 does not define, so the binary rejects it."
+    },
+    {
+      "quantity": "vertical_coordinate",
+      "unit": "Pa (hybrid A), 1 (hybrid B)",
+      "candidate": {
+        "source_pointer": "/vertical_coordinate"
+      },
+      "value": {
+        "kind": "hybrid_sigma_pressure",
+        "reference": "model_native",
+        "ordering": "increasing",
+        "level_values": [
+          50000.0,
+          70000.0,
+          90000.0
+        ],
+        "interface_values": [
+          40000.0,
+          60000.0,
+          80000.0,
+          100000.0
+        ],
+        "hybrid_a_interface_pa": [
+          1000.0,
+          2000.0,
+          3000.0,
+          0.0
+        ],
+        "hybrid_b_interface": [
+          0.39,
+          0.58,
+          0.77,
+          1.0
+        ],
+        "reference_surface_pressure_pa": 100000.0,
+        "surface_pressure_dependency": "surface_pressure"
+      },
+      "sources": [
+        {
+          "path": "fixtures/vertical/synthetic-column-v1.json",
+          "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+          "pointer": "/vertical_coordinate"
+        }
+      ],
+      "oracle": {
+        "relation": "different",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/hybrid_half_level_a_pa",
+        "value_key": "hybrid_a_interface_pa"
+      },
+      "consumer": "#30 reconstruct_vertical_geometry_with_motion: 3 native levels, 4 interfaces; SharedHeightSource adds the artificial ground level (4 shared levels)",
+      "reason": "The candidate keeps the existing #30 three-level hybrid column. The oracle uses the profile's 12-level global hybrid grid; no #52 rule maps one onto the other."
+    },
+    {
+      "quantity": "orography",
+      "unit": "m",
+      "candidate": {
+        "source_pointer": "/fields/3/values/0"
+      },
+      "value": 250.0,
+      "sources": [
+        {
+          "path": "fixtures/vertical/synthetic-column-v1.json",
+          "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+          "pointer": "/fields/3/values/0"
+        }
+      ],
+      "oracle": {
+        "relation": "not_comparable",
+        "path": "scripts/generate_synthetic_grib.py"
+      },
+      "consumer": "#30 geometry (AGL heights above the terrain datum)",
+      "reason": "AGL transport heights are terrain-relative; the generator writes no orography message for comparison here."
+    },
+    {
+      "quantity": "model_level_temperature",
+      "unit": "K",
+      "candidate": {
+        "source_pointer": "/fields/1/values"
+      },
+      "value": [
+        270.0,
+        280.0,
+        290.0
+      ],
+      "sources": [
+        {
+          "path": "fixtures/vertical/synthetic-column-v1.json",
+          "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+          "pointer": "/fields/1/values"
+        }
+      ],
+      "oracle": {
+        "relation": "different",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/upper_air_profile"
+      },
+      "consumer": "#30 hypsometric level heights",
+      "reason": "Existing #30 column thermodynamics; the oracle profile has its own 12-level profile."
+    },
+    {
+      "quantity": "model_level_specific_humidity",
+      "unit": "kg/kg",
+      "candidate": {
+        "source_pointer": "/fields/2/values"
+      },
+      "value": [
+        0.002,
+        0.005,
+        0.01
+      ],
+      "sources": [
+        {
+          "path": "fixtures/vertical/synthetic-column-v1.json",
+          "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+          "pointer": "/fields/2/values"
+        }
+      ],
+      "oracle": {
+        "relation": "different",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/upper_air_profile"
+      },
+      "consumer": "#30 virtual temperature for level heights",
+      "reason": "Existing #30 column thermodynamics."
+    },
+    {
+      "quantity": "temperature_2m",
+      "unit": "K",
+      "candidate": {
+        "source_pointer": "/fields/4/values/0"
+      },
+      "value": 292.0,
+      "sources": [
+        {
+          "path": "fixtures/vertical/synthetic-column-v1.json",
+          "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+          "pointer": "/fields/4/values/0"
+        }
+      ],
+      "oracle": {
+        "relation": "different",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/fixed_surface_fields/temperature_2m_k"
+      },
+      "consumer": "#30 lowest-layer virtual temperature",
+      "reason": "Existing #30 column value; listed, not aligned."
+    },
+    {
+      "quantity": "dewpoint_2m",
+      "unit": "K",
+      "candidate": {
+        "source_pointer": "/fields/5/values/0"
+      },
+      "value": 285.0,
+      "sources": [
+        {
+          "path": "fixtures/vertical/synthetic-column-v1.json",
+          "sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+          "pointer": "/fields/5/values/0"
+        }
+      ],
+      "oracle": {
+        "relation": "different",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/fixed_surface_fields/dewpoint_2m_k"
+      },
+      "consumer": "#30 lowest-layer virtual temperature",
+      "reason": "Existing #30 column value; listed, not aligned."
+    },
+    {
+      "quantity": "horizontal_grid",
+      "unit": "deg",
+      "candidate": {
+        "pointer": "/candidate/grid"
+      },
+      "value": {
+        "nx": 72,
+        "ny": 32,
+        "xlon0_deg": 6.0,
+        "ylat0_deg": 47.0,
+        "dx_deg": 0.25,
+        "dy_deg": 0.25
+      },
+      "sources": [
+        {
+          "path": "fixtures/benchmarks/early-11.1-v1.json",
+          "sha256": "c3c8b0f542da5c0ed494fa152885ac77488ed1dd2a2d0d5cbb4948ef925839e4",
+          "pointer": "/candidate/ny",
+          "value_key": "ny"
+        },
+        {
+          "path": "fixtures/benchmarks/early-11.1-v1.json",
+          "sha256": "c3c8b0f542da5c0ed494fa152885ac77488ed1dd2a2d0d5cbb4948ef925839e4",
+          "pointer": "/candidate/xlon0_deg",
+          "value_key": "xlon0_deg"
+        },
+        {
+          "path": "fixtures/benchmarks/early-11.1-v1.json",
+          "sha256": "c3c8b0f542da5c0ed494fa152885ac77488ed1dd2a2d0d5cbb4948ef925839e4",
+          "pointer": "/candidate/ylat0_deg",
+          "value_key": "ylat0_deg"
+        },
+        {
+          "path": "fixtures/benchmarks/early-11.1-v1.json",
+          "sha256": "c3c8b0f542da5c0ed494fa152885ac77488ed1dd2a2d0d5cbb4948ef925839e4",
+          "pointer": "/candidate/dx_deg",
+          "value_key": "dx_deg"
+        },
+        {
+          "path": "fixtures/benchmarks/early-11.1-v1.json",
+          "sha256": "c3c8b0f542da5c0ed494fa152885ac77488ed1dd2a2d0d5cbb4948ef925839e4",
+          "pointer": "/candidate/dy_deg",
+          "value_key": "dy_deg"
+        },
+        {
+          "path": "src/gpu/shared_height.rs",
+          "sha256": "03f2152549f37fd15436cd5e96349e9de909c9f15ebd606bbdb7436cadf0746b",
+          "anchor": "Err(Error::Unsupported(\"shared-height global/polar geometry\"))"
+        }
+      ],
+      "oracle": {
+        "relation": "different",
+        "path": "reference/oracle-meteorology/synthetic-grib-v1.json",
+        "pointer": "/grid"
+      },
+      "consumer": "SharedHeightSource::upload (regional, non-periodic, nonpolar only); driver release grid; #286 regional X geometry",
+      "reason": "v1 origin and 0.25 deg spacing; nx widened from 32 to 72 so the complete 24 h run window at 10 m/s (<= 22.1 E) stays inside the grid for any warm-up length. The oracle grid is regular_ll_global 32x32, which the shared-height initializer does not support."
+    },
+    {
+      "quantity": "shared_agl_target",
+      "unit": "m AGL",
+      "candidate": {
+        "pointer": "/candidate/transport/shared_height_initialization"
+      },
+      "value": "regional_mother",
+      "sources": [
+        {
+          "path": "src/gpu/shared_height.rs",
+          "sha256": "03f2152549f37fd15436cd5e96349e9de909c9f15ebd606bbdb7436cadf0746b",
+          "anchor": "\"regional_mother_nonrestart_first_y_then_x_ps_gt_100000_ground_zero\""
+        },
+        {
+          "path": "src/gpu/shared_height.rs",
+          "sha256": "03f2152549f37fd15436cd5e96349e9de909c9f15ebd606bbdb7436cadf0746b",
+          "anchor": "const INITIAL_SELECTION_PRESSURE_PA: f32 = 100_000.0;"
+        }
+      ],
+      "runtime": "/shared_height/target_identity_sha256, /shared_height/device_heights_m_agl, /shared_height/selected_column",
+      "oracle": {
+        "relation": "not_comparable"
+      },
+      "consumer": "SharedHeightPreparer::initialize from member 0; every U/V/W member remaps onto this run-owned target",
+      "reason": "Existing #184/#272 RegionalMother initializer; the device selects the first y-then-x column with ps > 100000 Pa. The oracle selects on its own global grid."
+    },
+    {
+      "quantity": "transport_top",
+      "unit": "m AGL",
+      "candidate": null,
+      "value": null,
+      "sources": [
+        {
+          "path": "src/gpu/meteorology/transport_boundary.rs",
+          "sha256": "e0ce0e01211172b1ac14ef31a0eab2d4fc264acfa3022e6814b33d943c3c634d",
+          "anchor": "const EPS_NX_DIVISOR: f32 = 3.0e5;"
+        },
+        {
+          "path": "src/gpu/meteorology/transport_boundary.rs",
+          "sha256": "e0ce0e01211172b1ac14ef31a0eab2d4fc264acfa3022e6814b33d943c3c634d",
+          "anchor": "const TOP_MARGIN_SCALE_M: f32 = 100.0;"
+        }
+      ],
+      "runtime": "/shared_height/transport_top_m_agl, /shared_height/top_margin_m",
+      "oracle": {
+        "relation": "not_comparable"
+      },
+      "consumer": "SharedHeightTransportBoundary (#198): highest shared target level minus 100*nxmax/3e5 m",
+      "reason": "Derived on the device from the shared target; recorded per run and checked against nx."
+    },
+    {
+      "quantity": "physics_operators",
+      "unit": null,
+      "candidate": {
+        "pointer": "/candidate/transport/mode"
+      },
+      "value": "deterministic_advection_only",
+      "sources": [
+        {
+          "path": "src/simulation/timeloop/config.rs",
+          "sha256": "9e300994cc73dba23de844ef7c9d1901ff89b585b3d6062e9d08ba282b5051c0",
+          "anchor": "DeterministicAdvectionOnly,"
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/physics_switches/turbulence",
+          "expect": false
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/physics_switches/convection",
+          "expect": false
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/physics_switches/dry_deposition",
+          "expect": false
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/physics_switches/wet_deposition",
+          "expect": false
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/physics_switches/decay",
+          "expect": false
+        },
+        {
+          "path": "fixtures/corpus/fortran/ADV-ANA-001/COMMAND",
+          "sha256": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+          "anchor": "LTURBULENCE= 0,"
+        }
+      ],
+      "oracle": {
+        "relation": "not_demonstrated",
+        "path": "fixtures/corpus/fortran/ADV-ANA-001/COMMAND",
+        "anchor": "LCONVECTION= 0,"
+      },
+      "consumer": "ForwardTimeLoopDriver::new_with_mode(DeterministicAdvectionOnly): release, resident Petterssen, mass-ledger audit/publish; no PBL, Hanna, Langevin, convection, deposition, decay or settling",
+      "reason": "#273 mode matches the oracle's disabled turbulence/convection/deposition/decay switches by name only; #52 defines no rule binding candidate operator selection, and Fortran CTL/IFINE substeps differ."
+    },
+    {
+      "quantity": "x_displacement_scaling",
+      "unit": null,
+      "candidate": {
+        "pointer": "/candidate/transport/x_displacement_scaling"
+      },
+      "value": "stage_local_latitude",
+      "sources": [
+        {
+          "path": "src/simulation/timeloop/config.rs",
+          "sha256": "9e300994cc73dba23de844ef7c9d1901ff89b585b3d6062e9d08ba282b5051c0",
+          "anchor": "StageLocalLatitude,"
+        }
+      ],
+      "oracle": {
+        "relation": "not_demonstrated"
+      },
+      "consumer": "#286 regional Petterssen X conversion at each stage's latitude (advance_mod.f90:776-794)",
+      "reason": "Existing admitted option of the deterministic route; replaces v1's fixed release-latitude scale."
+    },
+    {
+      "quantity": "synchronization_interval",
+      "unit": "s",
+      "candidate": {
+        "pointer": "/candidate/dt_seconds"
+      },
+      "value": 300,
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/oracle_command_overrides/lsynctime_s"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "fixtures/corpus/fortran/ADV-ANA-001/COMMAND",
+        "anchor": "LSYNCTIME= 300,"
+      },
+      "consumer": "ForwardTimeLoopConfig::timestep_seconds",
+      "reason": "Same synchronization interval; Fortran CTL=5/IFINE=4 internal substeps are not reproduced."
+    },
+    {
+      "quantity": "release_point",
+      "unit": "deg, m AGL",
+      "candidate": {
+        "pointers": {
+          "lon_deg": "/candidate/release/lon_deg",
+          "lat_deg": "/candidate/release/lat_deg",
+          "z_m": "/candidate/release/z_m"
+        }
+      },
+      "value": {
+        "lon_deg": 10.0,
+        "lat_deg": 50.0,
+        "z_m": 100.0
+      },
+      "sources": [
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/release/geometry/lon_deg",
+          "value_key": "lon_deg"
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/release/geometry/lat_deg",
+          "value_key": "lat_deg"
+        },
+        {
+          "path": "fixtures/corpus/cases/ADV-ANA-001.json",
+          "sha256": "6a5b8c95f69cb857daadf7960061a3a4e30a3da35e4f04b8d47c760ffc689917",
+          "pointer": "/release/geometry/z_m",
+          "value_key": "z_m"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "fixtures/corpus/fortran/ADV-ANA-001/RELEASES",
+        "anchor": "LON1 = 10.000, LON2 = 10.000, LAT1 = 50.000, LAT2 = 50.000, Z1 = 100.000, Z2 = 100.000, ZKIND = 1,"
+      },
+      "consumer": "ReleaseConfig::parse_many point release, VERTICAL_REF=agl",
+      "reason": "Case release geometry."
+    },
+    {
+      "quantity": "species_carrier",
+      "unit": null,
+      "candidate": {
+        "pointer": "/candidate/release/species_pdensity_raw"
+      },
+      "value": "-0.9E+9",
+      "sources": [
+        {
+          "path": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+          "sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+          "anchor": "PDENSITY=-0.9E+9,"
+        }
+      ],
+      "oracle": {
+        "relation": "same_value",
+        "path": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+        "anchor": "PDENSITY=-0.9E+9,"
+      },
+      "consumer": "TransportSettlingConfig gas carrier (#214), AIRTRACER",
+      "reason": "Explicit SPECIES_024/AIRTRACER carrier retained from v1."
+    }
+  ],
+  "fortran": {
+    "case": "fixtures/corpus/cases/ADV-ANA-001.json",
+    "overrides": "particle count and inventory only; one kg per particle",
+    "reference_manifest": "reference/flexpart-11.1.json",
+    "physics": "pristine full executable, LTURBULENCE=0, LCONVECTION=0, SPECIES_024",
+    "timing_scope": "model_wall_seconds times the full FLEXPART executable inside Docker, including ingestion/integration/output; host Docker invocation including runtime guard, build/generation/decode recorded separately"
+  },
+  "scientific_verdict": "NON_COMPARABLE",
+  "speedup": null,
+  "blockers": [
+    "#52 has no rule binding the bench-canonical candidate inputs to the ADV-ANA-001 oracle inputs; the pair stays INPUT_EQUIVALENCE_NOT_DEMONSTRATED.",
+    "Candidate regional 72x32 three-level hybrid column and oracle regular_ll_global 32x32x12 hybrid meteorology differ; the shared-height initializer supports RegionalMother only.",
+    "Both disable turbulence, convection, deposition and decay, but the candidate integrates one Petterssen step per 300 s while Fortran uses CTL=5/IFINE=4 internal steps.",
+    "Instantaneous candidate particle state and time-averaged Fortran concentration output have no accepted paired comparison here."
+  ]
+}

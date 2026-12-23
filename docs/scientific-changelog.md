@@ -3,6 +3,135 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Pinned `logf` in the hypsometric height integration (#424)
+
+**Impact**: native model-level and interface heights on every platform.
+**Files**: `src/meteorology/vertical/model_levels.rs`, `src/meteorology/vertical/pinned_logf.rs`
+
+The pressure and temperature logarithms of the layer thickness
+(`verttransform_ecmwf_heights`) now return the words of the pinned `logf` (glibc 2.43)
+instead of those of the platform. On Windows this changes about 5 % of these logarithms
+by one ULP. The M1 heights above ground are now bit-equal to FLEXPART 11.2, and full W,
+X-slope and Y-slope have no exceedance of the unchanged rule. Shaders, tolerances and
+schemas are unchanged. See [the paired result](research/m1-pinned-logf-424.md).
+
+## RRINT=1 member timing in FLEXPART 11.2 (#212)
+
+With `numpf=3`, FLEXPART 11.2 uses the RRINT=1 members of flex_extract 7.1.2 one
+meteorological interval too late in forward runs. In backward runs their order
+inside each interval is reversed. RRINT=1 input stays rejected. The RRINT=0 path,
+production calculations and tolerances do not change; see
+[the #212 note](research/rrint1-numpf3-timing-11.2-212.md).
+
+## Canonical JSON samples round through binary64 (#422)
+
+**Impact**: input values of snapshots read from JSON.
+**Files**: `src/meteorology/field.rs`
+
+`Field::values` now rounds each decimal sample to binary64 and then to binary32. This
+gives the words of the 11.2 GRIB reader and of the native ERA5 decoder. Before, the
+text was rounded directly to binary32, which selected the other neighbor at exact
+binary64 ties.
+On the three M1 analyses this changes 91,114 specific-humidity samples by one ULP
+and no other field. All nine committed snapshot fixtures keep every sample.
+Serialized bytes, schema, shaders and tolerances are unchanged. See
+[the paired result](research/m1-json-rounding-422.md).
+
+## Native ETEX release mass in kilograms (#392)
+
+FLEXPART 11.2 reads the `MASS` of the timed ETEX release in kilograms. The ETEX mini and
+real configurations change from `3.4000E+05` to `3.4000E+02`, the published 340 kg. The
+ETEX comparisons read native `grid_conc` as ng/m³ instead of pg/m³ and reject output of a
+release that is not 340 kg. They also scale the candidate mass by 1e15 pg/kg instead of
+1e12, which made its station values 1,000 times too small. The candidate already released
+340 kg; no production calculation, shader, tolerance or verdict changes.
+
+ETEX original runs before this change used `3.4000E+05`, including the two ETEX mini runs
+of 2026-09-16 below. These records stay as written. See
+[the proof and the affected evidence](science/forward-release-mass.md#timed-etex-release-392).
+
+## Retired FLEXPART 11.1 and Jammy references
+
+FLEXPART 11.2 in `resolute-eccodes-2.34.1` is the only reference. The 11.1 fixtures,
+runners, selectors and the Ubuntu 22.04 toolchain are removed; their evidence stays in Git
+at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/tree/9634d1b08de0d4544953db4d21bc9520ac7339a1).
+No production calculation, tolerance, reference value or admission changes. The accumulated-field
+provenance (`PINNED_ACCUMULATION_FIXTURE_SHA256`) now names the 11.2 fixture
+`contract-v2.json` (`aa6ed15a…`) instead of `contract-v1.json` (`4bf7d901…`); the files differ
+only in the path of their source fixture.
+
+## FLEXPART 11.2 as default reference (#327)
+
+FLEXPART 11.2 in `resolute-eccodes-2.34.1` replaces 11.1 as the default of
+selectors, runners, fixture consumers and CI. No production calculation,
+tolerance or fixture changes, and no result becomes a parity claim. See
+[the cutover record](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/reference-cutover-327/README.md).
+
+## FLEXPART 11.2 placement precision (#375)
+
+The #204 decision is renewed for FLEXPART 11.2: split-cell X/Y and binary32
+AGL height are retained for the deterministic, non-crossing Scenario 8
+envelope under the unchanged conditional comparison. No tolerance is added and
+no production calculation changes; trajectory acceptance stays with #292. See
+[the #375 note](research/transport-precision-11.2-375.md).
+
+## GRIB2 producer and reader compatibility (#357)
+
+The unmodified 11.2 reader stores LSP, CP, SD and TCC of flex_extract 7.1.2
+GRIB2 output correctly only when both the conversion and the reader use
+ecCodes 2.34.1. That exact pair is admitted for the opt-in
+`resolute-eccodes-2.34.1` reference. The #346 `REJECT` stays in force and also
+holds for the 2.34.1 reader, because the factor 1000 is in the file. No
+conversion, tolerance or production calculation changes; see
+[the #357 note](research/grib2-compatibility-matrix-357.md).
+
+## FLEXPART 11.2 GRIB2 CP admission (#346)
+
+The maintainer decided `REJECT` for flex_extract 7.1.2 GRIB2 output converted
+by ecCodes 2.24.2 under FLEXPART 11.2. Every 11.2-bound run and paired
+comparison rejects this class fail-closed. No `/1000` conversion is
+admitted, so no deviation from the 11.2 reader is introduced. GRIB1 stays
+accepted, and the other GRIB2 classes stay unresolved (#357). No production
+calculation changes; see [the #346 note](research/grib2-cp-units-admission-11.2-346.md).
+
+## FLEXPART 11.2 precipitation references (#334)
+
+Re-executing the #202, #119 and #211 controlled inputs through unmodified
+FLEXPART 11.2 leaves the `numpf=1` member mapping and time sampling unchanged.
+11.2 no longer divides GRIB2 CP by 1000: for flex_extract 7.1.2 GRIB2 output
+converted by ecCodes 2.24.2 it stores CP at 1000 x the prepared mm/h. The
+#211 `/1000` handoff therefore no longer describes the 11.2 reference, and
+the 11.2 admission of that class is blocked on #346. No production
+calculation changes; see [the 321-C note](research/grib2-cp-units-11.2-334.md).
+
+## FLEXPART 11.2 stochastic validation instrument (#323)
+
+The separate seedable validation executable selects and reports the initial
+RNG state on the qualified fresh point-release path. Default mode reproduces
+the pristine logical outputs. The original source and RNG algorithms remain
+unchanged outside the versioned initialization-only patch. See the
+[stochastic identity contract and execution evidence](oracle-stochastic-identity-11.2.md).
+
+## ECMWF binary32 full-level pressure (#314)
+
+Canonical hybrid geometry averages adjacent A and B coefficients before
+computing full-level pressure, matching the pinned FLEXPART reader's
+binary32 multiply and addition. The real ERA5 initializer column matches all
+137 original pressure words and retains nine height residuals with maximum
+0.0001220703125 m. The fresh native geometry comparison passes. The prepared
+wind comparison retains V and terrain-slope discrepancies under the existing
+policies. See the [replay and handoff](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-full-level-pressure-314.md).
+
+## Prepared ERA5 winds on the frozen M1 support (#294)
+
+The paired comparison detects prepared U/V/W differences against FLEXPART 11.1
+for M1-ERA5-DET-277. Native winds, geometric W before remapping and the
+zero-slope W comparison meet their existing checks. Some remapped U/V and
+both directional W slope contributions exceed the prepared velocity policy.
+See the [prepared wind study](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-prepared-wind-294.md) for the
+paired evidence and the scope of the comparison. The production calculation
+is unchanged.
+
 ## Stage-local regional Petterssen X scaling (#286)
 
 `ForwardXDisplacementScaling::StageLocalLatitude` adopts the FLEXPART 11.1
@@ -19,7 +148,7 @@ error bound exceeds the budget. FLEXPART calls the C library `cosf`. The
 measured scale difference is at most two binary32 ulps. Positions remain
 binary32 split coordinates rather than binary64. All eight frozen #284
 X increments pass the 3e-6 grid-interval budget on hardware. See the
-[#286 report](research/m1-petterssen-x-286.md).
+[#286 report](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-petterssen-x-286.md).
 
 ## Deterministic forward advection-only mode (#273)
 
@@ -37,6 +166,22 @@ snapshot of ADV-ANA-001 records 1 kg per particle with the corrected input
 and 1,000 kg with the historical input. The
 [execution evidence](science/forward-release-mass.md) records affected
 comparisons and replay requirements.
+
+## Release allocation v1 (#169)
+
+The [allocation contract](release-allocation.md) assigns each logical particle
+a fixed release, a binary32 mass per lane and a nominal release instant before
+any execution partitioning. The particle ABI, transport and the existing M1
+scheduler are unchanged. The contract deviates from pinned FLEXPART 11.1 in
+two places. The lane mass is the correctly rounded binary32 quotient of the
+`f64` inventory and count, while `initialise_mod.f90:249-251` divides
+binary32-rounded inputs. For `npart > 2^24` the two can differ by about one
+ulp. A uniform window releases exactly `N` members at
+`s + ceil((k + 1) D / N)`, while FLEXPART uses per-step fractions with
+half-weight endpoints and a binary32 carry (`initialise_mod.f90:191-209`).
+Analytical tests cover inventory bounds, cohort partitions and the #38 record
+audit. No production injection or device evidence exists yet. #27 and #28 own
+those proofs.
 
 ## ReleaseSpec v1 (#26)
 
@@ -59,13 +204,30 @@ run-window clipping or short-window collapse. See the
 
 ---
 
+### 2026-12-16 - Decide dapoly point values for ICON-EU de-averaged surface fluxes (#244)
+**Impact**: none (research decision; no production scientific behavior changes).
+**Files**: `docs/research/icon-eu-flux-point-reconstruction-244.md`, decision,
+oracle evidence and manifests under `fixtures/meteorology/icon-eu-flux-points-244-v1/`,
+research-only tooling (`scripts/provider/icon_eu_flux_points_244.py`, step listing capture, fetcher
+request v2, grid template 3.101 identity in the octet reader).
+**Validation**: unmodified pinned flex_extract `dapoly`/`deacc_fluxes` executed in
+the pinned oracle image on synthetic cases with analytical expectations and on
+408 real native-grid ICON-EU messages (ecCodes and libaec agree exactly).
+Night-stencil short-wave points stay within the propagated packing bound
+(largest ratio 0.989). Deliberate deviation from the original for ICON: the
+flex_extract period-edge records are not admitted as point values. They are
+the forward mean at the run start, a `dapoly` with a fabricated zero at the
+first boundary, and a shifted duplicate plus the backward mean at the last two
+boundaries. Cadence-change stencils are also excluded. These boundaries stay
+`IntervalMean` only. No FLEXPART parity claim is made.
+
 ### 2026-12-03 - Select the first eligible regional ERA5 shared target on the GPU (#272)
 
 The shared-height initializer copies the existing #30 AGL profile at the
 first x-fastest column with pressure above 100,000 Pa. The complete 138-level
 profile agrees with pinned FLEXPART 11.1 under the unchanged #30 tolerance.
 Without a candidate the GPU rejects initialization. FLEXPART instead uses
-the northwest column in that branch. The [initializer evidence](research/shared-height-initializer-272.md)
+the northwest column in that branch. The [initializer evidence](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/shared-height-initializer-272.md)
 records the scope and comparisons.
 
 ### 2026-11-29 - Validate the spherical settling input and evidence contract (#35)
@@ -296,7 +458,7 @@ preserve the scoped no-boundary-crossing envelope; #198 still owns the known
 `pushpartdown` and adjusted-predictor sequencing difference from pinned
 `advance_mod.f90:287-333,664-779,872-900`. No upper-boundary parity is claimed.
 
-## 2026-10-20 � Adopt prepared shared-height U/V/W queries (#190)
+## 2026-10-20 — Adopt prepared shared-height U/V/W queries (#190)
 **Impact**: numerics (validated prepared full-vector route only)
 **Files**: `src/gpu/meteorology.rs`, `src/gpu/meteorology/shared_uv.rs`,
 `src/gpu/meteorology/shared_w.rs`

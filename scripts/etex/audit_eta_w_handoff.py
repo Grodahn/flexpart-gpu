@@ -17,11 +17,11 @@ import eccodes as ec
 import numpy as np
 
 from check_reader_envelope import (
-    GRAVITY, SURFACE, describe, decode_inputs, compare, era5, grid, messages, values,
+    GRAVITY, MISSING_RAIN_DIAGNOSTIC, SURFACE, describe, decode_inputs, compare, era5, grid, messages, values,
 )
-from replay_reader_w_inputs import stage_day, FORT_FILES
+from replay_reader_w_inputs import FORT_FILES, NAMELIST, stage_day
 from prepare_reader_precipitation import audited_intervals, compare_members
-from retrieve_reader_precipitation import digest, rain_directory
+from retrieve_reader_precipitation import READER_REPORT, digest, rain_directory
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "vertical"))
 from compare_oracle_column import (
     HEIGHT_ABS_TOL_M, HEIGHT_REL_TOL, PRESSURE_ABS_TOL_PA, PRESSURE_REL_TOL,
@@ -30,15 +30,14 @@ from compare_oracle_column import (
 
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = ROOT / "fixtures/etex/native-mini"
-GEOMETRY_LOCK = ROOT / "fixtures/etex/eta-w-handoff-v1/geometry-output.sha256.txt"
+GEOMETRY_LOCK = ROOT / "fixtures/etex/m1-reference-11.2-v1/eta-w/geometry-output.sha256.txt"
 CASES = ("1994102315", "1994102318", "1994102321", "1994102400", "1994102403", "1994102406")
 READER_CASES = CASES[2:]
 DEPENDENCY = {
-    "vertical-inputs.json": "41e2b3ba89d5b3da4d29759ba3716119327b2522fd90b9f0502eb1a80f58d7aa",
-    "run-manifest.json": "cb71cda1af9feaffaed35b3f9fa7a0151e40d95bc0d87182d5fd6528491068fc",
-    "comparison.json": "dc00319c7cbc42fb6cb2e77cd55b15606cd27dd3e60a23a088d6bfe497146c16",
+    ROOT / "fixtures/etex/reader-envelope-v1/vertical-inputs.json":
+        "41e2b3ba89d5b3da4d29759ba3716119327b2522fd90b9f0502eb1a80f58d7aa",
+    READER_REPORT: "e2e03e3927684bc7706643b509e767e4310884453bbd9cf92b6d71186f294b40",
 }
-GEOMETRY_ORACLE = "4deb0b71fc352eabca7d0fde4755cb6ca0f3f9d59aea4836c09649ee92df5847"
 COLUMNS = {"etex": (-2., 48.), "pyrenees": (-.25, 43.25)}
 
 
@@ -238,7 +237,7 @@ def check_reader(case, analysis, directory, source, rain, frozen, replay):
         verify(path, current["sha256"][name])
     require(current["positive_exit_code"] == 0 and current["negative_exit_code"] != 0
             and not (directory / "missing-rain.float32").exists()
-            and "Conditions for precipitation interpolation not fulfilled!" in paths["missing-rain.log"].read_text(),
+            and MISSING_RAIN_DIAGNOSTIC in paths["missing-rain.log"].read_text(),
             f"Reader execution evidence failed: {case}")
     fields, pv = decode_inputs(paths["fort.15"], rain, paths["surface.grib"], analysis)
     return compare(fields, pv, paths["complete.float32"])
@@ -247,10 +246,10 @@ def check_reader(case, analysis, directory, source, rain, frozen, replay):
 def reader_replay(path, frozen):
     report = load(path / "comparison.json")
     require(report["state"] == "PASS"
-            and report["reader_sha256"] == frozen["reader_sha256"]
+            and report["flexpart_reference"] == frozen["flexpart_reference"]
             and report["cds_responses"] == frozen["cds_responses"]
             and set(report["cases"]) == set(READER_CASES),
-            "Reader replay does not attest the frozen executable, source and analysis scope")
+            "Reader replay does not attest the reference, source and analysis scope")
     return report
 
 
@@ -483,8 +482,6 @@ def main():
     data_root = Path(os.environ["FLEXPART_DATA_ROOT"])
     require(data_root.is_absolute(), "FLEXPART_DATA_ROOT must be absolute")
     ancillary = args.ancillary_dir or data_root / "ERA5/ETEX-1994/cds-complete-reader-ancillary"
-    if args.direct_oracle:
-        verify(args.direct_oracle, GEOMETRY_ORACLE)
     args.geometry_digests = {
         name: sha256 for sha256, name in (line.split() for line in GEOMETRY_LOCK.read_text().splitlines())
     }
@@ -492,19 +489,15 @@ def main():
 
 
 def audit(args, ancillary):
-    receipt_dir = ROOT / "fixtures/etex/reader-envelope-v1"
-    for filename, hash_value in DEPENDENCY.items():
-        verify(receipt_dir / filename, hash_value)
-    receipts = load(receipt_dir / "vertical-inputs.json")
-    prior = load(receipt_dir / "comparison.json")
+    for path, hash_value in DEPENDENCY.items():
+        verify(path, hash_value)
+    receipts = load(ROOT / "fixtures/etex/reader-envelope-v1/vertical-inputs.json")
+    prior = load(READER_REPORT)
+    require(tuple(sorted(prior["cases"])) == READER_CASES, "Unexpected #266 reader scope")
     replay = reader_replay(args.reader_output, prior)
-    manifest = load(receipt_dir / "run-manifest.json")
-    require(manifest["reader"]["binary_sha256"] == prior["reader_sha256"]
-            and tuple(manifest["supported_analyses_utc"]) == READER_CASES,
-            "Unexpected #266 reader identity or scope")
     times = {case: datetime.strptime(case, "%Y%m%d%H") for case in CASES}
     _, observations, _, responses = audited_intervals(rain_directory(), [times[case] for case in READER_CASES])
-    require(responses == manifest["cds_responses"], "Missing matching original precipitation responses")
+    require(responses == prior["cds_responses"], "Missing matching original precipitation responses")
     verify_staging(args.inputs, ancillary, receipts)
     regular = {file["request"]["date"]: file for file in (
         load(path) for path in FIXTURE.glob("*-lnsp.request.json"))}
@@ -518,10 +511,7 @@ def audit(args, ancillary):
             source = args.inputs / analysis.strftime("run-%d-%H")
             for name, hash_value in receipts["cases"][source.name].items():
                 verify(source / name, hash_value)
-            calc_receipt = manifest["vertical_replay"][source.name]
-            verify(source / "fort.4", calc_receipt["namelist_sha256"])
-            verify(source / "calc.log", calc_receipt["calc_log_sha256"])
-            require(calc_receipt["calc_exit_code"] == 0
+            require((source / "fort.4").read_text() == NAMELIST
                     and "CONGRATULATIONS" in (source / "calc.log").read_text(),
                     f"Missing successful original calc_etadot execution: {case}")
             prepared, pv, packing = decode(source / "fort.15", analysis, {77: 137, 130: 137, 131: 137, 132: 137, 133: 137, 134: 1})
@@ -555,8 +545,8 @@ def audit(args, ancillary):
         if args.handoff_dir:
             publish_handoff(args.handoff_dir, Path(temp), prior, result)
     report = {"state": "PASS_BOUNDED_OFFLINE_HANDOFF", "eccodes": ec.codes_get_api_version(),
-              "reader_manifest_sha256": DEPENDENCY["run-manifest.json"],
-              "pinmconv_driver_sha256": GEOMETRY_ORACLE,
+              "reader_comparison_sha256": DEPENDENCY[READER_REPORT],
+              "geometry_output_lock_sha256": digest(GEOMETRY_LOCK),
               "direct_column_scope": "pinned routine, distinct from reader execution",
               "cases": result}
     with args.report.open("x", encoding="utf-8", newline="\n") as output:
@@ -585,7 +575,7 @@ def publish_handoff(destination, staged, reader, result):
     # Consumers require this final receipt and all matching digests.
     write(destination / "manifest.json", {
         "pressure_representation": "same_fort15_parameter_134_pa",
-        "original_reader_manifest_sha256": DEPENDENCY["run-manifest.json"],
+        "original_reader_comparison_sha256": DEPENDENCY[READER_REPORT],
         "cases": manifest,
     })
 

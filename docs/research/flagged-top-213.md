@@ -10,7 +10,7 @@ The unchanged reference is FLEXPART 11.1
 `c70586c2b7f5258850705325881c61f557ea9bd8`. The existing
 [#180 decision](transport-top-180.md) and [#203 contract](settling-stop-203.md)
 remain normative. The source hashes below come from both audited scratch archives;
-the full inventory is in the [decoded fixture](../../fixtures/transport/top-boundary-v2/report.json).
+the full inventory is in the [decoded fixture](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/transport/top-boundary-v2/report.json).
 
 | Original file | SHA-256 |
 | --- | --- |
@@ -139,40 +139,16 @@ original frozen scenarios, with no manufactured forcing or new tolerance.
 
 ## Reproduction and audits
 
-Use a pristine LF checkout of the pin and the existing immutable Fortran image.
-The launcher independently archives original sources into a new scratch tree on
-each call. Original routines use the pinned `FC=gfortran eta=no arch=x86-64 -j4`
-make recipe (-O3, METRE); driver/observers use -O0 -fopenmp -mcmodel=large.
-All OMP settings are the existing single-thread profile. Use new output paths:
+`python scripts/gate_oracle.py originals` runs the flagged driver against the 11.2 objects and
+requires the output of [top-boundary-v3](../../fixtures/transport/top-boundary-v3/). Audits:
 
 ```text
-python scripts/transport/run_flagged_top_boundary_oracle.py --checkout <pristine-pin> --output-dir target/flagged-first
-python scripts/transport/run_flagged_top_boundary_oracle.py --checkout <pristine-pin> --output-dir target/flagged-second
-python scripts/transport/compare_top_boundary_builds.py --first target/flagged-first --second target/flagged-second --output target/flagged-pair.json
-python scripts/transport/verify_flagged_top_boundary_oracle.py --fixture fixtures/transport/top-boundary-v2
+python scripts/transport/top_boundary_fixture.py
+python scripts/transport/test_top_boundary_fixture.py
 python scripts/transport/check_settling_stop_contract.py --checkout <pristine-pin>
-python scripts/transport/test_top_boundary_oracle.py
-python scripts/transport/test_check_settling_stop_contract.py
-python scripts/check_agent_navigation.py
 ```
 
-The frozen [manifest](../../fixtures/transport/top-boundary-v2/manifest.json)
-contains every fixture digest, raw/decoded identity and all three historical v1
-file hashes. The [paired proof](../../fixtures/transport/top-boundary-v2/reproducibility.json)
-contains both independent scratch identities, original/driver/object/executable,
-compiler and immutable image identities and full artifact hash inventories.
-Full sources, binaries, disassemblies and logs remain under each run's `build/`;
-CI retains both complete run directories. The compact committed fixture retains
-raw rows, decoded rows/verdicts, input scenario manifest and both inventories,
-as in #180. `--record` only captures audited execution for inspection, never a
-regression PASS; the inspected baseline is then checked by both actual run audits
-and the exact independent-build comparison before acceptance.
-
-The v1 files are byte-identical. Its verifier identity remains historical; the
-paired comparator now dispatches v2 in addition to its unchanged v1 path. No v1
-expected results or historical provenance hashes are refreshed. The #203 matrix
-schema remains v1 because the selector shape is unchanged; `FLAGGED_ADVANCE_V2` is
-a named table resolving only to v2 `science.cases` after the full fixture audit.
+The first execution, its launcher and its images are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flagged-top-213.md).
 
 ## Verified capture identities and results
 

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Audit the #203 settling/sticky-stop contract matrix without running scientific validation.
 
-The matrix references frozen #180/v1 and #213/v2 rows; it never carries oracle values. This checker
-confirms that every reference resolves to genuine rows with the stated stop classification,
-that cited pinned source lines contain the cited statements, and that every named repository
-owner still exists. A PASS is contract consistency, never settling or transport parity.
+The matrix (schema version 2, #322) traces the contract to FLEXPART 11.2 and references rows of
+top-boundary-v3; it carries no oracle values. This checker confirms that every reference resolves
+to genuine rows with the stated stop classification, that cited pinned source lines contain the
+cited statements, and that every named repository owner still exists. A PASS is contract
+consistency, never settling or transport parity.
 """
 from __future__ import annotations
 
@@ -17,9 +18,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-MATRIX = ROOT / 'docs/research/settling-stop-203-matrix.json'
-SCHEMA_ID = 'flexpart-gpu.settling-stop-contract'
-SCHEMA_VERSION = 1
+MATRIX = ROOT / 'docs/research/settling-stop-203-matrix-v2.json'
+SCHEMA = {'id': 'flexpart-gpu.settling-stop-contract', 'version': 2}
 REQUIRED_CASES = [f'C{index:02d}' for index in range(1, 20)]
 CASE_FIELDS = ('id', 'required', 'title', 'original', 'input', 'predictor', 'corrector', 'nstop',
                'downstream', 'gpu_classification', 'evidence', 'status', 'owner', 'blocked_by')
@@ -182,9 +182,22 @@ def check_sources(matrix: dict, checkout: Path) -> int:
     return len(matrix['source_anchors'])
 
 
+def flagged_cases(authority: dict) -> list[dict]:
+    """Audit the top-boundary fixture, then return its #213 cases."""
+    from top_boundary_fixture import audit
+    audit()
+    flagged = json.loads((ROOT / authority['frozen_flagged_fixture']).read_text(encoding='utf-8'))
+    require(flagged['provenance']['pinned_commit'] == authority['pinned_commit'], 'flagged fixture pin differs')
+    return flagged['science']['cases']
+
+
 def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
     matrix = json.loads(matrix_path.read_text(encoding='utf-8'))
-    require(matrix.get('schema') == {'id': SCHEMA_ID, 'version': SCHEMA_VERSION}, 'unexpected matrix schema')
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from oracle_reference import resolve_reference
+    require(matrix.get('schema') == SCHEMA, 'unexpected matrix schema')
+    require(matrix['authority']['pinned_commit'] == resolve_reference(root=ROOT).pinned_commit,
+            'matrix is bound to the wrong reference pin')
     require(matrix.get('issue') == 203, 'matrix must belong to #203')
     require(matrix.get('validation_level') == 'architecture_contract_definition', 'unexpected validation level')
     require(matrix.get('claims') and not any(matrix['claims'].values()), 'a contract matrix must not claim parity, proof or tolerance')
@@ -194,11 +207,9 @@ def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
     require(digest(raw) == authority['frozen_raw_output_sha256'], 'frozen #180 raw output changed')
     fixture = json.loads((ROOT / authority['frozen_fixture']).read_text(encoding='utf-8'))
     require(fixture['provenance']['pinned_commit'] == authority['pinned_commit'], 'fixture pin differs')
-    from verify_flagged_top_boundary_oracle import audit_fixture, FIXTURE as flagged_fixture
-    audit_fixture(flagged_fixture)
-    flagged = json.loads((flagged_fixture / 'report.json').read_text(encoding='utf-8'))
     tables = fixture_tables(fixture)
-    tables['FLAGGED_ADVANCE_V2'] = flagged['science']['cases']
+    # The table name identifies the #213 flagged-case schema, not the fixture version.
+    tables['FLAGGED_ADVANCE_V2'] = flagged_cases(authority)
     top_m = fixture['science']['target_top_m_agl']
 
     anchor_ids = [anchor['id'] for anchor in matrix['source_anchors']]
@@ -215,7 +226,6 @@ def check(matrix_path: Path = MATRIX, checkout: Path | None = None) -> dict:
     anchors_checked = check_sources(matrix, checkout) if checkout else 0
     return {
         'state': 'PASS' if checkout else 'PASS_SOURCE_ANCHORS_NOT_CHECKED',
-        'schema_version': SCHEMA_VERSION,
         'cases': len(case_ids),
         'required_cases': len(REQUIRED_CASES),
         'referenced_oracle_rows': referenced_rows,

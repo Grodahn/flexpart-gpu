@@ -4,16 +4,31 @@ import copy
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
 
+import ci_contract
 import software_wgpu_evidence as evidence
 
 REAL_AUDIT_PAYLOAD = evidence.audit_payload
-REAL_CONTRACT = evidence.contract
+STEP = "name: Runtime smoke\n        id: original-0\n        run: 'true'\n"
+
+
+class RetentionTests(unittest.TestCase):
+    """The real workflow and contract agree on the retained files."""
+
+    def test_inline_assertions_read_only_retained_files(self):
+        """The aggregate repeats them on the uploaded bundle, not on the job's checkout."""
+        for domain, patterns in evidence.artifacts().items():
+            stems = [pattern.split('*')[0] for pattern in patterns]
+            for block in evidence.domain_steps(domain):
+                for check in re.findall(r"<<'PY'\n(.*?) PY\n", block, re.S):
+                    for path in re.findall(r"target/[\w./-]+", check):
+                        self.assertTrue(any(name.startswith(path) or path.startswith(name) for name in stems), path)
 
 
 class AggregateTests(unittest.TestCase):
@@ -27,10 +42,10 @@ class AggregateTests(unittest.TestCase):
                     'GITHUB_RUN_ID': '123', 'GITHUB_RUN_ATTEMPT': '2'}
         self.domains = ('gpu-meteorology', 'gpu-transport-physics')
         self.results = {d: {'result': 'success'} for d in self.domains}
-        self.contract = {'artifacts': {d: ['target/ci-gate/test.log', 'target/ci-gate/gpu-preflight.json'] for d in self.domains},
-                         'steps': [{'block': '', 'name': 'Runtime smoke', 'owners': list(self.domains)}]}
+        self.artifacts = {d: ['target/ci-gate/test.log', 'target/ci-gate/gpu-preflight.json'] for d in self.domains}
         self.addCleanup(patch.stopall)
-        patch.object(evidence, 'contract', return_value=self.contract).start()
+        patch.object(evidence, 'artifacts', return_value=self.artifacts).start()
+        patch.object(evidence, 'domain_steps', return_value=[STEP]).start()
         patch.object(evidence, 'prepare_sources').start()
         patch.object(evidence.subprocess, 'check_output', return_value=self.env['GITHUB_SHA']+'\n').start()
         # Scientific assertions are separately exercised by the unchanged CI
@@ -65,67 +80,27 @@ class AggregateTests(unittest.TestCase):
     def test_all_domains_valid_pass(self):
         self.assertEqual(self.aggregate()['state'], 'PASS')
 
-    def test_frozen_workflow_paths_are_portable(self):
-        baseline = json.loads(evidence.CONTRACT.read_text())
-        for path in baseline['independent_workflow_sha256']:
-            self.assertNotIn('\\', path)
-            self.assertTrue((evidence.ROOT / path).is_file())
+    def test_every_command_of_a_domain_is_a_required_stage(self):
+        jobs = ci_contract.split_jobs((evidence.ROOT / evidence.WORKFLOW).read_text(encoding='utf-8'))
+        for domain in self.domains:
+            blocks = [block for _, block in ci_contract.step_blocks(jobs[domain])]
+            with patch.object(evidence, 'domain_steps', return_value=blocks):
+                stages = evidence.expected_stages(domain)
+            commands = [b for b in blocks if '        run: ' in b and 'software_wgpu_evidence.py seal' not in b]
+            self.assertEqual([b.splitlines()[0] for b in commands if '        id: ' not in b], [])
+            self.assertGreater(len(stages), 10)
+        with patch.object(evidence, 'domain_steps', return_value=[STEP, STEP]), \
+                self.assertRaisesRegex(ValueError, 'duplicate stage'):
+            evidence.expected_stages(self.domains[0])
 
-    def test_transport_top_addition_preserves_independent_workflow(self):
-        path = '.github/workflows/validation-gate.yml'
-        baseline = json.loads(evidence.CONTRACT.read_text())['independent_workflow_sha256'][path]
-        text = (evidence.ROOT / path).read_text()
-        evidence.audit_independent_workflow(path, text, baseline)
-        for changed in (text.replace(evidence.TRANSPORT_TOP_TECHNICAL_STEP, ''),
-                        text.replace('name: Technical validation gate', 'name: changed old gate'),
-                        text.replace(evidence.ORACLE_CI_LOAD_STEP, ''),
-                        text.replace('packages: read', 'packages: write')):
-            with self.assertRaises(ValueError):
-                evidence.audit_independent_workflow(path, changed, baseline)
-
-    def test_original_cache_namespace_is_required(self):
-        baseline = json.loads(evidence.CONTRACT.read_text())
-        text = (evidence.ROOT / '.github/workflows/software-wgpu.yml').read_text()
-        with patch.object(evidence, 'contract', return_value=baseline):
-            evidence.monolithic_view(text, strict=True)
-            with self.assertRaisesRegex(ValueError, 'cache namespace'):
-                evidence.monolithic_view(text.replace('          shared-key: ', '          shared-key: other-'))
-
-    def test_complete_vector_stage_and_artifacts_are_required(self):
-        baseline = REAL_CONTRACT()
-        text = (evidence.ROOT / '.github/workflows/software-wgpu.yml').read_text()
-        with patch.object(evidence, 'contract', return_value=baseline):
-            self.assertIn('shared-height-vector-190', evidence.expected_stages('gpu-meteorology'))
-            self.assertIn('target/ci-gate/shared-height-vector/*.json', baseline['artifacts']['gpu-meteorology'])
-            evidence.monolithic_view(text, strict=True)
-            changed = text.replace('      - '+evidence.VECTOR_STEP, '')
-            self.assertNotEqual(text, changed)
-            with self.assertRaisesRegex(ValueError, 'protected evidence step missing'):
-                evidence.monolithic_view(changed, strict=True)
-
-    def test_surface_flux_stage_and_artifacts_are_required(self):
-        baseline = REAL_CONTRACT()
-        text = (evidence.ROOT / '.github/workflows/software-wgpu.yml').read_text()
-        with patch.object(evidence, 'contract', return_value=baseline):
-            self.assertIn('surface-flux-temporal-120', evidence.expected_stages('gpu-meteorology'))
-            self.assertIn('target/ci-gate/surface-flux-temporal-gpu/*.json', baseline['artifacts']['gpu-meteorology'])
-            evidence.monolithic_view(text, strict=True)
-            changed = text.replace('      - '+evidence.SURFACE_FLUX_STEP, '')
-            self.assertNotEqual(text, changed)
-            with self.assertRaisesRegex(ValueError, 'protected evidence step missing'):
-                evidence.monolithic_view(changed, strict=True)
-
-    def test_shared_height_query_stage_and_artifacts_are_required(self):
-        baseline = REAL_CONTRACT()
-        text = (evidence.ROOT / '.github/workflows/software-wgpu.yml').read_text()
-        with patch.object(evidence, 'contract', return_value=baseline):
-            self.assertIn('shared-height-query-185', evidence.expected_stages('gpu-meteorology'))
-            self.assertIn('target/ci-gate/shared-height-query/*.json', baseline['artifacts']['gpu-meteorology'])
-            evidence.monolithic_view(text, strict=True)
-            changed = text.replace('      - '+evidence.QUERY_STEP, '')
-            self.assertNotEqual(text, changed)
-            with self.assertRaisesRegex(ValueError, 'protected evidence step missing'):
-                evidence.monolithic_view(changed, strict=True)
+    def test_every_report_validator_reads_a_retained_artifact(self):
+        retained = ci_contract.load()['artifacts']
+        self.assertEqual(set(evidence.REPORT_VALIDATORS), set(retained))
+        for domain, validators in evidence.REPORT_VALIDATORS.items():
+            for script, _, report in validators:
+                self.assertTrue((evidence.ROOT / 'scripts' / script).is_file(), script)
+                name = Path('target/ci-gate') / report
+                self.assertTrue(any(name.match(pattern.replace('**', '*')) for pattern in retained[domain]), report)
 
     def test_each_domain_failure_cancellation_skip_rejected(self):
         for domain in self.domains:
@@ -187,7 +162,7 @@ class AggregateTests(unittest.TestCase):
         domain = self.domains[1]
         bundle = self.bundle(domain)
         path = 'target/ci-gate/retained-report.json'
-        self.contract['artifacts'][domain].append(path)
+        self.artifacts[domain].append(path)
         (bundle / path).write_text('{malformed')
         with self.assertRaisesRegex(ValueError, 'invalid required JSON artifact.*retained-report'):
             REAL_AUDIT_PAYLOAD(bundle, domain)
@@ -242,9 +217,6 @@ class AggregateTests(unittest.TestCase):
     def test_seal_rejects_copy_that_differs_from_validated_source(self):
         domain = self.domains[1]
         shutil.copytree(self.bundle(domain) / 'target', self.root / 'target')
-        workflow = self.root / '.github/workflows/software-wgpu.yml'
-        workflow.parent.mkdir(parents=True)
-        workflow.write_text('')
         env = {**self.env, 'DOMAIN_STEPS': json.dumps({'original-0': {'outcome': 'success', 'conclusion': 'success'}})}
         copy_file = shutil.copyfile
 
@@ -254,7 +226,8 @@ class AggregateTests(unittest.TestCase):
                 target.write_text('different uploaded bytes')
             return result
 
-        with patch.object(evidence, 'ROOT', self.root), patch.object(evidence, 'monolithic_view'), \
+        with patch.object(evidence, 'ROOT', self.root), patch.object(evidence.ci_contract, 'check'), \
+                patch.object(evidence.ci_contract, 'workflow_texts'), \
                 patch.object(evidence.shutil, 'copyfile', side_effect=changed_copy):
             with self.assertRaisesRegex(ValueError, 'uploaded evidence differs'):
                 evidence.seal(domain, env)
@@ -282,8 +255,9 @@ class AggregateTests(unittest.TestCase):
                 self.aggregate()
 
     def test_actual_runtime_shell_failure_preserves_exit_despite_pass_marker(self):
-        step = next(s for s in json.loads(evidence.CONTRACT.read_text())['steps'] if s['name'].startswith('Prove H2D'))
-        body = step['block'].split('        run: |\n')[1]
+        jobs = ci_contract.split_jobs((evidence.ROOT / evidence.WORKFLOW).read_text(encoding='utf-8'))
+        step = next(block for title, block in ci_contract.step_blocks(jobs[self.domains[0]]) if title.startswith('Prove H2D'))
+        body = step.split('        run: |\n')[1]
         body = '\n'.join(line[10:] for line in body.splitlines())
         bash = 'C:/Program Files/Git/bin/bash.exe' if os.name == 'nt' else 'bash'
         result = subprocess.run([bash, '-c', 'cargo() { echo PASS; return 37; }\n'+body], cwd=self.root, capture_output=True)

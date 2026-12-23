@@ -6,6 +6,7 @@ never reported as passed and that no scientific parity verdict is claimed.
 
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,11 +18,11 @@ REPORT_SCRIPT = REPO_ROOT / "scripts" / "ci-gate-report.py"
 def run_report(output_dir, status="TECHNICAL_FAIL", failure="unit-test"):
     output = Path(output_dir) / "ci-gate-report.json"
     subprocess.run(
-        ["python", str(REPORT_SCRIPT),
+        [sys.executable, str(REPORT_SCRIPT),
          "--output", str(output),
          "--project-root", str(REPO_ROOT),
          "--output-dir", str(output_dir),
-         "--oracle-checkout", str(REPO_ROOT.parent / "flexpart"),
+         "--oracle-checkout", str(REPO_ROOT / "target/oracle-cache/sources/flexpart-11.2"),
          "--status", status,
          "--particles", "1000",
          "--allowlist", "SW-WGPU-ADVECTION-001 SYNTHETIC-UNIFORM-WIND-SMOKE",
@@ -51,8 +52,23 @@ class CiGateReportTest(unittest.TestCase):
                 self.assertNotIn("PASS", entry["status"])
             # Known corpus IDs from the parallel track stay listed.
             ids = {entry["case_id"] for entry in report["pending_corpus_cases"]}
-            for expected in ("ADV-ANA-001", "PBL-NEUTRAL-005", "ETEX-MINI-013"):
+            for expected in ("PBL-NEUTRAL-005-FP112", "REPEAT-009", "ETEX-MINI-013"):
                 self.assertIn(expected, ids)
+            # Every registered successor of the active release, and no 11.1 row it replaced.
+            successors = json.loads((REPO_ROOT / "fixtures/corpus/corpus.json").read_text())["reference_successors"]
+            active = [row for row in successors if row["reference"] == report["oracle"]["version"]]
+            self.assertEqual(len(active), 8)
+            self.assertLessEqual({row["id"] for row in active}, ids)
+            self.assertFalse({row["predecessor"] for row in active} & ids)
+
+    def test_report_names_the_active_reference_and_only_a_verified_build(self):
+        with tempfile.TemporaryDirectory() as directory:
+            oracle = run_report(directory)["oracle"]
+            self.assertEqual((oracle["version"], oracle["environment"]), ("11.2", "resolute-eccodes-2.34.1"))
+            self.assertEqual(oracle["manifest"], "reference/environments/resolute-eccodes-2.34.1.json")
+            self.assertIsNone(oracle["executable_sha256"])
+            (Path(directory) / "oracle-build.json").write_text(json.dumps({"oracle_executable_sha256": "a" * 64}))
+            self.assertEqual(run_report(directory)["oracle"]["executable_sha256"], "a" * 64)
 
     def test_allowlisted_cases_do_not_claim_science(self):
         with tempfile.TemporaryDirectory() as directory:

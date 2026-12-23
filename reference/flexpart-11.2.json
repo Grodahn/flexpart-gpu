@@ -1,0 +1,67 @@
+{
+  "name": "FLEXPART",
+  "version": "11.2",
+  "role": "Normative migration target with a qualified pristine build and deterministic corpus execution profile.",
+  "upstream_repository": "https://gitlab.phaidra.org/flexpart/flexpart",
+  "pinned_tag": "v11.2",
+  "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "license": "GPL-3.0-or-later",
+  "license_url": "https://gitlab.phaidra.org/flexpart/flexpart/-/blob/v11.2/LICENSE",
+  "source_requirement": "Reference checkouts must be unmodified upstream sources at exactly the pinned commit. Any deviation (different commit, dirty work tree) fails verification.",
+  "notes": [
+    "The official upstream tag list and its commit link were checked on 2026-12-16: https://gitlab.phaidra.org/flexpart/flexpart/-/tags.",
+    "The release LICENSE contains GPL version 3 and the release source and CITATION.cff identify GPL-3.0-or-later.",
+    "Stochastic qualification and seed identity are owned by #323."
+  ],
+  "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354",
+  "execution_profile": {
+    "id": "flexpart-11.2-single-thread",
+    "version": 1,
+    "runtime_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OMP_THREAD_LIMIT": "1",
+      "OMP_DYNAMIC": "FALSE",
+      "OMP_NESTED": "FALSE",
+      "OMP_MAX_ACTIVE_LEVELS": "1",
+      "OMP_SCHEDULE": "static",
+      "OMP_PROC_BIND": "FALSE",
+      "OMP_WAIT_POLICY": "PASSIVE"
+    },
+    "build": {
+      "makefile": "src/makefile",
+      "make_arguments": [
+        "FC=gfortran",
+        "eta=no",
+        "arch=x86-64",
+        "ncf=yes",
+        "serial=no",
+        "debug=no",
+        "shared=no",
+        "O_LEV=3",
+        "V=1",
+        "-j4"
+      ],
+      "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+      "fortran_compiler": "gfortran 11.4.0",
+      "netcdf_fortran": "4.5.4",
+      "eccodes": "2.24.2"
+    },
+    "docker": {
+      "dockerfile": "docker/Dockerfile.fortran",
+      "compose_file": "docker/docker-compose.fortran.yml",
+      "base_image": "ubuntu:22.04@sha256:829f6df217bcbae2b371026e81711d1a787c61b2967ad09d015063663ebafbf7",
+      "ubuntu_snapshot": "20260910T000000Z"
+    },
+    "required_inputs": [
+      "COMMAND",
+      "RELEASES",
+      "OUTGRID",
+      "AGECLASSES",
+      "RECEPTORS",
+      "SPECIES/SPECIES_*",
+      "METEO_ARGS.txt",
+      "generated GRIB meteorology and AVAILABLE"
+    ],
+    "qualified_corpus_case": "ADV-ANA-001"
+  }
+}

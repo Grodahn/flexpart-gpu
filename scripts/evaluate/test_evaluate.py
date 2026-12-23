@@ -17,7 +17,6 @@ import report as report_lib
 import evaluate_case
 import metrics
 
-
 def _namespaced(**overrides):
     import argparse
     defaults = {
@@ -40,7 +39,7 @@ def _demo_case(path, case_id="DEMO-001", base_key=(1, 2), count=2,
     path = Path(path)
     template = (
         Path(__file__).resolve().parents[2]
-        / "fixtures" / "corpus" / "cases" / "WIND-UNI-002.json"
+        / "fixtures" / "corpus" / "cases" / "WIND-UNI-002-FP112.json"
     )
     case = json.loads(template.read_text(encoding="utf-8"))
     case["case_id"] = case_id
@@ -558,7 +557,7 @@ class ProvenanceTest(unittest.TestCase):
                 ["git", "rev-parse", "HEAD"], cwd=directory, check=True,
                 capture_output=True, text=True).stdout.strip()
             oracle_manifest = {"pinned_commit": head, "name": "FLEXPART",
-                               "version": "11.1"}
+                               "version": "11.2"}
             args = _namespaced(oracle_checkout=directory)
             oracle, _candidate, _missing, _notes = evaluate_case.build_provenance(
                 args, oracle_manifest)
@@ -751,7 +750,7 @@ class V1ProvenanceTest(unittest.TestCase):
                     oracle_revision=pinned,
                     oracle_executable_sha256="b" * 64,
                     oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1},
-                    cpu_runtime="flexpart-11.1-single-thread",
+                    cpu_runtime="flexpart-11.2-single-thread",
                     inputs_sha256={"COMMAND": "c" * 64},
                     outputs_sha256={oracle_out.name: provenance.digest(oracle_out)}),
             ],

@@ -11,7 +11,7 @@ claim of full FLEXPART parity. The #76/#171 differing-stencil rejection remains.
 
 All locations below refer exclusively to FLEXPART 11.1 revision
 `c70586c2b7f5258850705325881c61f557ea9bd8`, selected by
-[`reference/flexpart-11.1.json`](../../reference/flexpart-11.1.json).
+[`reference/flexpart-11.1.json`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/reference/flexpart-11.1.json).
 The executable evidence hashes the actual inspected source files. Upstream
 [`verttransform_mod.f90`](https://gitlab.phaidra.org/flexpart/flexpart/-/blob/c70586c2b7f5258850705325881c61f557ea9bd8/src/verttransform_mod.f90)
 and [`interpol_mod.f90`](https://gitlab.phaidra.org/flexpart/flexpart/-/blob/c70586c2b7f5258850705325881c61f557ea9bd8/src/interpol_mod.f90)
@@ -45,7 +45,7 @@ Meteorological grid upper endpoints do not decide transport-domain physics (#180
 
 ## Distinguishing direct experiment
 
-[`input.txt`](../../fixtures/interpolation/shared-height-v1/input.txt) supplies
+[`input.txt`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/fixtures/interpolation/shared-height-v1/input.txt) supplies
 three real hybrid layers plus the artificial surface, four explicit bottom-to-top
 half-level `(A Pa,B)` pairs, two different column profiles repeated in y, and two
 times (0/3600 s). Local ps is 101500/90500 Pa initially and 100800/89500 Pa later;
@@ -172,50 +172,10 @@ clouds, nesting, poles, ETA mode and transport-top semantics remain fail-closed.
 
 ## Reproduction and retained evidence
 
-Use the established `flexpart-fortran:latest` image built from
-`docker/Dockerfile.fortran`. Clone the pinned reference with LF tracked bytes
-(on Windows use `git -c core.autocrlf=false clone ...`). Then run:
-
-```text
-python scripts/interpolation/run_shared_height_oracle.py --checkout <pristine-flexpart> --output-dir target/shared-height-run-1
-python scripts/interpolation/run_shared_height_oracle.py --checkout <pristine-flexpart> --output-dir target/shared-height-run-2
-python scripts/interpolation/test_shared_height_oracle.py
-```
-
-The launcher records and executes the resolved immutable image ID, mounts the
-oracle read-only and uses the existing #80 linker/symbol/disassembly capture. The shell checks actual commit
-and clean status before and after, archives only tracked pinned source into a
-fresh build directory (no stale objects), builds the complete model at
-`FC=gfortran eta=no arch=x86-64 -j4`, then links the research driver at
-`-O0 -fopenmp -mcmodel=large`. All routines remain unmodified. The normal model
-main's build stamp stays in scratch. OMP single-thread controls follow the pin.
-
-The versioned [raw output](../../fixtures/interpolation/shared-height-v1/output.txt)
-and [decoded report](../../fixtures/interpolation/shared-height-v1/report.json)
-retain native/shared values, queries, alternatives, raw-input decoding, source,
-driver/harness/input/output/executable/object hashes, compiler/build profile,
-resolved image and verified genuine call edges. Each fresh run retains full
-compile/driver logs, executable, every linked object, symbol inventory,
-cross-reference map and disassembly under the named target directory; volatile
-build/executable hashes are recorded per run rather than required equal across
-build paths. The frozen report is the inspected baseline, not a portable binary.
-The evidence audit binds each executed f32 query height to its raw target bracket
-and fraction and requires lower/upper boundaries plus strict interiors. CI
-regenerates from the pristine pin and retains fresh artifacts on failure too.
-
-No production source or shader changes belong to #118. The follow-up preparation,
-consumer adoption and W slope proof are separate verification boundaries.
-
-Published follow-ups: [#184 GPU U/V preparation](https://github.com/Grodahn/flexpart-gpu/issues/184),
-[#185 GPU U/V consumer integration](https://github.com/Grodahn/flexpart-gpu/issues/185)
-(depends on #184), and [#186 direct interior-W slope proof](https://github.com/Grodahn/flexpart-gpu/issues/186)
-(prerequisite for general W preparation; reuses #80). #184 initially supports
-the directly tested initial high-pressure column at (0,0). #185 ends at the
-#76/#171 U/V query handoff: the existing forward/backward drivers require a full
-U/V/W vector, so their adoption remains with the production-consumer owners
-after a separately validated W route exists. #186 requires independent x-only,
-y-only and zero-slope diagnostic controls around the genuine production call.
-Their contracts retain the scope and fail-closed boundaries above.
+`python scripts/gate_oracle.py originals` runs the same driver against the 11.2 objects and
+requires the output of [shared-height-v2](../../fixtures/interpolation/shared-height-v2/report.json);
+`python scripts/check_original_fixtures.py` decodes the raw output again. The first 11.1 execution
+and its launcher are at revision [`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/shared-height-118.md).
 
 ## Interior W handoff established by #186
 

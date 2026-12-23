@@ -9,8 +9,8 @@ set -euo pipefail
 # Fail-closed. Keeps the pinned flex_extract checkout pristine by building
 # and running in scratch directories under the output dir; the checkout is
 # never modified. Requires:
-#   * Docker with the flex-extract image built from flexpart-fortran plus
-#     libemos-dev/libemos-bin/libemos-data/libopenjp2-7-dev,
+#   * Docker with the locked flex_extract image of the active environment
+#     (docker/oracle-ci-images.resolute-eccodes-2.34.1.json),
 #   * a pinned, clean flex_extract checkout (reference/flex-extract.json).
 #
 # Usage:
@@ -86,6 +86,29 @@ PINNED_COMMIT="$("${HOST_PYTHON}" -c \
 log_info "flex_extract checkout: ${FLEXEXTRACT_CHECKOUT} (pinned ${PINNED_COMMIT})"
 log_info "output dir: ${OUTPUT_DIR}"
 
+# The image follows the active environment; a wrong or unlocked image fails here.
+mapfile -t TOOLCHAIN < <("${HOST_PYTHON}" - "${PROJECT_ROOT}" <<'PY'
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+sys.path.insert(0, str(root / "scripts"))
+from oracle_ci_images import load_lock, locked_image
+from oracle_reference import resolve_reference
+
+selection = resolve_reference(root=root)
+image = locked_image(root, "flex_extract", pull=False, environment=selection.environment)
+print(image["image_id"])
+print(image["reference"])
+print("docker/" + load_lock(root, selection.environment)["images"]["flex_extract"]["dockerfile"])
+PY
+)
+[ "${#TOOLCHAIN[@]}" -eq 3 ] || fail "could not resolve the locked flex_extract toolchain"
+export FLEX_EXTRACT_IMAGE_ID="${TOOLCHAIN[0]}"
+DOCKER_IMAGE_REFERENCE="${TOOLCHAIN[1]}"
+DOCKER_RECIPE="${TOOLCHAIN[2]}"
+log_info "flex_extract image: ${DOCKER_IMAGE_REFERENCE}"
+
 if [ ! -d "${FLEXEXTRACT_CHECKOUT}" ]; then
   fail "flex_extract checkout not found at ${FLEXEXTRACT_CHECKOUT}"
 fi
@@ -119,10 +142,11 @@ docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
        \"\$src\"/makefile_fast \"\$build\"/
     cd \"\$build\"
     gfortran --version | sed -n '1p' > /workspace/etadot-out/compiler-version.txt
-    make -f makefile_fast \
-      LIB='-Bstatic -leccodes_f90_static -leccodes_static -Bdynamic -lemosR64 -lm -lpng -laec -lopenjp2' \
-      INC='-I. -I/usr/lib/x86_64-linux-gnu/fortran/gfortran-mod-15' \
-      calc_etadot_fast.out >/tmp/calc_etadot-make.log 2>&1
+    # The make arguments #359 qualified for this environment.
+    python3 -c \"import subprocess, sys
+sys.path.insert(0, '/workspace/flexpart-gpu/scripts')
+from flex_extract_probe import MAKE_ARGUMENTS
+sys.exit(subprocess.call(['make', '-f', 'makefile_fast', *MAKE_ARGUMENTS['modern'], 'calc_etadot_fast.out']))\" >/tmp/calc_etadot-make.log 2>&1
     test -x \"\$build\"/calc_etadot_fast.out
 
     cp \"\$example\"/fort.* \"\$run\"/
@@ -145,9 +169,9 @@ docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
 
 # Record machine-readable identity of the concrete oracle run: container image,
 # compiler, executable and all consumed/produced fort.* payloads.
-DOCKER_IMAGE_ID="$(docker image inspect flex-extract:latest --format '{{.Id}}' 2>/dev/null)" \
-  || fail "could not inspect flex-extract:latest image identity"
-if ! "${HOST_PYTHON}" - "${OUTPUT_DIR}" "${DOCKER_IMAGE_ID}" "${PROJECT_ROOT}" "${FLEXEXTRACT_CHECKOUT}" <<'PY'
+DOCKER_IMAGE_ID="${FLEX_EXTRACT_IMAGE_ID}"
+if ! "${HOST_PYTHON}" - "${OUTPUT_DIR}" "${DOCKER_IMAGE_ID}" "${PROJECT_ROOT}" "${FLEXEXTRACT_CHECKOUT}" \
+  "${DOCKER_IMAGE_REFERENCE}" "${DOCKER_RECIPE}" <<'PY'
 import hashlib
 import json
 import sys
@@ -157,6 +181,7 @@ out = Path(sys.argv[1])
 image_id = sys.argv[2]
 project = Path(sys.argv[3])
 checkout = Path(sys.argv[4])
+image_name, recipe = sys.argv[5:7]
 upstream_example = checkout / "Testing" / "Installation" / "Calc_etadot"
 
 def digest(path):
@@ -181,14 +206,14 @@ for name in required_inputs:
 
 payload = {
     "schema": "flexpart-gpu.etadot-oracle-run-provenance.v1",
-    "docker_image": {"name": "flex-extract:latest", "id": image_id},
+    "docker_image": {"name": image_name, "id": image_id},
     "compiler": {"version": compiler_file.read_text(encoding="utf-8").strip()},
     "oracle_executable": {
         "path": str(exe),
         "sha256": digest(exe),
     },
     "build_inputs": {
-        "dockerfile_sha256": digest(project / "docker" / "Dockerfile.flex-extract"),
+        "dockerfile_sha256": digest(project / recipe),
         "compose_sha256": digest(project / "docker" / "docker-compose.fortran.yml"),
     },
     "oracle_inputs": {
@@ -308,7 +333,7 @@ fi
 
 # Bind the full-column run to the same concrete image/compiler/executable identity
 # and to every generated fort.* input plus the independent source provenance.
-if ! "${HOST_PYTHON}" - "${OUTPUT_DIR}" "${DOCKER_IMAGE_ID}" "${case_name}" <<'PY'
+if ! "${HOST_PYTHON}" - "${OUTPUT_DIR}" "${DOCKER_IMAGE_ID}" "${case_name}" "${DOCKER_IMAGE_REFERENCE}" <<'PY'
 import hashlib
 import json
 import sys
@@ -343,7 +368,7 @@ for name in required:
 
 payload = {
     "schema": "flexpart-gpu.etadot-oracle-run-provenance.v1",
-    "docker_image": {"name": "flex-extract:latest", "id": image_id},
+    "docker_image": {"name": sys.argv[4], "id": image_id},
     "compiler": {"version": compiler.read_text(encoding="utf-8").strip()},
     "oracle_executable": {"path": str(exe), "sha256": digest(exe)},
     "source_provenance": {

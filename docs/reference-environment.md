@@ -1,202 +1,203 @@
-# FLEXPART 11.1 reference environment (RISK-03.3G-01)
+# FLEXPART reference environment
 
-This document defines the reproducible oracle setup behind every
-`flexpart-gpu` vs Fortran comparison. The normative oracle is **FLEXPART
-v11.1** at the pinned commit in `reference/flexpart-11.1.json`. The upstream
-repository is read-only for this project: it is never modified, and no
-issues or pull requests are filed there from this work.
+The project has one reference: **FLEXPART 11.2** in the toolchain environment
+**`resolute-eccodes-2.34.1`**, with **flex_extract 7.1.2** as the only
+preprocessor. No other release or toolchain can be selected. The upstream
+repository is read-only for this project: it is never modified, and no issues
+or pull requests are filed there from this work.
 
-## 1. Fetch the unmodified oracle sources
+Evidence for the former FLEXPART 11.1 reference and the former Ubuntu 22.04
+toolchain is available only in Git, last at revision
+[`9634d1b0`](https://github.com/Grodahn/flexpart-gpu/tree/9634d1b08de0d4544953db4d21bc9520ac7339a1).
+
+## Reference selection
+
+| File | Content |
+| --- | --- |
+| [selection](../reference/flexpart-selection.json) | the one active version and environment |
+| [release pin](../reference/flexpart-11.2.json) | commit, license, build arguments, OpenMP profile, qualified case |
+| [environment manifest](../reference/environments/resolute-eccodes-2.34.1.json) | toolchain, definitions, execution profile |
+| [image lock](../docker/oracle-ci-images.resolute-eccodes-2.34.1.json) | digests of both GHCR images |
+| [flex_extract pin](../reference/flex-extract.json) | commit and `calc_etadot` profile |
 
 ```bash
-git clone https://gitlab.phaidra.org/flexpart/flexpart.git ../flexpart
-cd ../flexpart
-git checkout c70586c2b7f5258850705325881c61f557ea9bd8
-```
-
-Always read the exact commit from `reference/flexpart-11.1.json` (field
-`pinned_commit`) instead of copying it from chat logs or docs.
-
-## 2. Verify the checkout (fail-closed)
-
-```bash
-# Rust verifier (works on any host with git; no Fortran needed)
-cargo run --bin reference-check -- verify --checkout ../flexpart
-
-# Show the bundled manifest
+python scripts/oracle_reference.py
+python scripts/oracle_reference.py --check-run-manifest path/to/run_manifest.json
 cargo run --bin reference-check -- show
 ```
 
-Verification requires all of the following, otherwise it exits non-zero:
+[`oracle_reference.py`](../scripts/oracle_reference.py) provides
+`resolve_reference()` for entry points, `require_identity()` and
+`require_run_reference()`. The last one checks the oracle identity of a #53
+manifest in addition to the #53 integrity checks. The former selection
+arguments no longer exist, and their environment variables are rejected when set.
+`release_pin()` verifies retained 11.2 receipts that predate the environment;
+nothing builds or executes that profile.
 
-1. `../flexpart` is a git work tree,
-2. `git rev-parse HEAD` equals the pinned commit,
-3. `git status --porcelain` is empty (unmodified sources).
+[`reference_inventory.py`](../scripts/reference_inventory.py) checks three files:
 
-The comparison entry points (`scripts/compare-fortran.sh`, `scripts/run-etex.sh`)
-run this check before any Fortran build.
+- the [inventory](reference-inventory.json) assigns each reference file to one
+  family and locks its bytes;
+- the [open findings](open-findings.json) list every known `FAIL` and `BLOCKED`
+  result with its open owner issue;
+- the [qualification](reference-qualification.json) records the decision on the
+  environment, its restrictions and the admitted GRIB input classes. The check
+  requires its nine receipts at their canonical paths and derives the identities
+  and the accepted and rejected classes from them.
 
-## 3. Build the oracle (Linux/Docker)
+After an intended change of a reference file, run it with `--write` and review
+the changed family hash.
 
-The Fortran worker needs gfortran, ecCodes, and NetCDF-Fortran. Build the
-in-fork oracle image and compile the pinned sources:
-
-```bash
-docker compose -f docker/docker-compose.fortran.yml build flexpart-fortran
-scripts/compare-fortran.sh compose setup
-```
-
-The setup compiles with the v11.1 build system (`make -f makefile_gfortran
-eta=no arch=x86-64`; the legacy `make serial` recipe does not exist in v11.1)
-and removes
-the generated `gitversion.txt` stamp afterwards so the checkout stays clean
-for re-verification. Native Windows builds are not supported: use the
-manifest/checkout verification above plus Docker for the actual oracle runs.
-
-The Dockerfile pins the Ubuntu 22.04 image digest and the Ubuntu package
-snapshot dated 2026-09-10. The compiler uses the Fortran makefile's
-`arch=x86-64` profile instead of host-specific `-march=native`. Each Docker
-comparison writes `run_manifest.json` with the resolved image ID, package
-versions, compiler version and flags, source revisions, adapter, and SHA-256
-hashes of executable, inputs and outputs. Runners that do not expose a random
-seed record it as unavailable; such a run cannot support a multi-seed parity
-claim.
-
-### Seedable validation oracle (issue #50)
-
-For stochastic ensemble evidence, a separately identified
-`seedable-validation-oracle` is built by applying exactly the versioned
-validation-only patch `reference/flexpart-11.1-seedable.patch` to a fresh clone
-of the pristine checkout, then building under the same frozen #49 profile.
-The patched executable is **never** the normative oracle; its identity is
-recorded in `target/corpus/oracle_seedable/experiment.json` and distinguished
-from the pristine executable by SHA-256. The environment variable
-`FLEXPART_VALIDATION_SEED` (canonical decimal in [1, 1000000000]) selects the
-initial RNG state; unset/empty preserves the pristine default bit-exactly.
-Invalid seeds are rejected with actionable error — no silent fallback.
-
-Reproduce the seedable evidence (requires pristine #49 baseline first):
+## Build and execution
 
 ```bash
-scripts/run-corpus.sh oracle-repeatability WIND-UNI-002 5
-scripts/run-corpus.sh oracle-seed-identities WIND-UNI-002
+export FLEXPART_DATA_ROOT=/absolute/path/to/shared/flexpart-data
+python scripts/oracle_release_build.py fetch-release
+status=target/oracle-11.2/build-status.json
+python scripts/oracle_ci_images.py fortran --status-output "$status"
+bash scripts/run-corpus.sh oracle ADV-ANA-001
 ```
 
-The evidence report at `target/corpus/oracle_seed_identity_report.json`
-characterizes default-equivalence, 10 distinct identities, and same-seed
-repeatability.
+`fetch-release` clones the release tag and verifies tag, commit, license bytes
+and a clean checkout. With an existing checkout, pass `--oracle-checkout PATH`
+(`--checkout PATH` to `oracle_ci_images.py`) or set `FLEXPART_DIR` for the runner. `oracle_ci_images.py` pulls the locked image by digest (the
+private GHCR package needs `read:packages`), checks its identity and compiles the
+original from a read-only mount. Without `FLEXPART_DATA_ROOT`, everything stays
+below this checkout's `target/`.
 
-The Dockerfile pins the Ubuntu 22.04 image digest and the Ubuntu package
-snapshot dated 2026-09-10. The compiler uses the Fortran makefile's
-`arch=x86-64` profile instead of host-specific `-march=native`. Each Docker
-comparison writes `run_manifest.json` with the resolved image ID, package
-versions, compiler version and flags, source revisions, adapter, and SHA-256
-hashes of executable, inputs and outputs. Runners that do not expose a random
-seed record it as unavailable; such a run cannot support a multi-seed parity
-claim.
+| Shared data | Location in the data root |
+| --- | --- |
+| Release source | `Target/oracle-cache/sources/flexpart-11.2` |
+| Objects, modules, executable | `Target/oracle-cache/flexpart-11.2/<cache key>/artifacts` |
+| Generated weather | `Target/oracle-cache/meteo-resolute-eccodes-2.34.1` |
+| Complete runs | `Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/` |
 
-### Frozen single-thread oracle execution and determinism contract (#49)
-
-`reference/flexpart-11.1.json` versions the canonical execution profile under
-`execution_profile` (id `flexpart-11.1-single-thread`, version 1): pinned
-commit, clean-checkout requirement, build (`eta=no arch=x86-64`, gfortran,
-`-O3`, `-fopenmp`, `-march=x86-64`), Docker boundary (pinned Ubuntu digest and
-snapshot), the eight explicit OpenMP runtime settings with
-`OMP_NUM_THREADS=1`, required input files, `external_seed_control:
-unavailable`, and the two repeatability cases (`ADV-ANA-001` deterministic,
-`WIND-UNI-002` stochastic, minimum five repetitions each).
-
-Enforcement reuses the #6 oracle path. Compose sets the runtime settings
-literally so inherited host OpenMP values cannot override them. Every oracle
-invocation (single-result and repeatability) runs
-`scripts/write_oracle_run_manifest.py check-runtime-profile` in the actual
-container process environment immediately before FLEXPART. Missing or changed
-settings and uncontracted `OMP_`/`GOMP_`/`KMP_` overrides are rejected
-non-zero; the resolved settings and reference-manifest hash are recorded per
-run. The repeatability runner builds the oracle executable once, verifies the
-same SHA-256 before every repetition, generates shared meteorology once per
-case, and preserves each repetition separately under
-`target/corpus/oracle_repeatability/<CASE>/rep_XX/` (raw `header`/`dates`/
-`grid_conc_*`, decoded `oracle_summary.json`, `runtime_profile.json`,
-`fortran.log`, post-run `COMMAND`/`RELEASES`/`OUTGRID` copies). The pinned
-checkout is verified clean before the experiment and after build and runs
-(the v11.1 makefile's `FLEXPART.f90` stamp is restored on the host); a dirty
-or wrong-revision checkout fails non-zero.
-
-Single-experiment tie-in: each invocation mints one random experiment UUID
-(deliberately neither the executable hash nor a timestamp) and writes it to
-every case's `experiment.json` (alongside profile id/version, executable SHA,
-image, compiler, requested repetitions) before any repetition; case
-directories are recreated fresh. Every repetition records
-`oracle_executable.sha256` and `consumed_inputs.json` (SHA-256 of the
-prepared run-directory options including `COMMAND`, `RELEASES`, `OUTGRID`,
-plus the shared meteorology) BEFORE the FLEXPART invocation; post-run fixture
-copies are traceability only, never input evidence. The comparator evaluates
-only the cases the invocation ran (a single `CASE` yields a valid,
-clearly scoped single-case report; canonical evidence uses the default: both
-cases), requires the requested repetition count to match the directories
-found, requires multi-case reports to share one experiment ID (mixed
-experiments are rejected even when the executable hash is identical), ties
-every repetition to the experiment executable (including the binary on disk),
-and verifies all repetitions of a case consumed identical inputs. Stale
-directories, foreign executables, changed inputs, or a missing experiment
-record fail non-zero.
-
-`scripts/corpus/compare_oracle_repeatability.py` hashes every raw and decoded
-artifact, checks the frozen profile, and writes
-`target/corpus/oracle_repeatability_report.json` with executable, image,
-compiler, input, runtime, and seed identity plus per-repetition
-byte-identical-to-baseline results. Non-identical artifacts name the differing
-files and decoded fields with max absolute/relative differences. The report
-status is `ORACLE_REPEATABILITY_CHARACTERIZED_NO_PARITY_VERDICT`: execution
-repeatability only, never candidate-vs-oracle physics parity.
-
-Reproduce with a pinned checkout (override `FLEXPART_DIR` when this repository
-is an isolated worktree; on Windows use a space-free path such as the 8.3
-short path):
+A run writes a #53 `run_manifest.json` with an `execution_receipt`. Its
+attribution is `PARTIAL`, because it contains only the original. The receipts of
+the qualified build and run are in
+[`flexpart-11.2-resolute-eccodes-2.34.1-v1`](../fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/run_manifest.json):
 
 ```bash
-scripts/run-corpus.sh oracle-repeatability all 5
-# Single-case debugging yields a valid single-case report:
-scripts/run-corpus.sh oracle-repeatability ADV-ANA-001 5
+python scripts/oracle_environment.py qualify
+python scripts/oracle_environment.py verify \
+  --evidence fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1
 ```
 
-Observed result (2026-09-18, Docker Desktop, `flexpart-fortran:latest`
-resolved to `sha256:2d10cfc9a51c91056beda6a9d55840a334dccc7212222306540004b667a6259b`,
-`GNU Fortran 11.4.0`, executable
-`a58c365b0e68c2136de335dccac8ebccd94ba44de9d7f44f1983bb878872e3da`):
-both `ADV-ANA-001` and `WIND-UNI-002` were bitwise repeatable across all five
-repetitions (raw SHA-256 and decoded summary identical to baseline). This
-holds for the pristine default RNG initialization under one thread; the
-repetitions are not independent stochastic realizations.
+The build uses `eta=no`, `ncf=yes`, `arch=x86-64`, `serial=no` and `O_LEV=3`. The
+container enforces the eight OpenMP settings of the manifest, including one
+thread. A missing, changed or additional OpenMP setting is rejected before the
+original starts. Repeated originals of the qualified cases are logically equal;
+they are not independent stochastic realizations. The
+[seed instrument](oracle-stochastic-identity-11.2.md) (#323) is a separately
+identified executable and never the normative original.
 
-Limitations: single-thread profile only; the `latest` image tag is mutable so
-only the resolved image ID is attributable; the executable is rebuilt per
-experiment and its SHA must be recorded; FLEXPART logs a `RECEPTORS cannot be
-opened` warning and continues without receptor output (run still succeeds);
-disabling turbulence does not imply zero RNG consumption during startup;
-controlled independent oracle seeds belong to #50 (see
-`reference/oracle-stochastic-identity.json` and `docs/oracle-stochastic-identity.md`);
-the global artifact layout redesign belongs to #53.
+### Build cache
 
-Regression evidence: `python scripts/test_oracle_run_manifest.py` (canonical
-settings accepted, every missing/changed setting rejected, uncontracted
-overrides rejected, CLI rejects `OMP_NUM_THREADS=2`) and
-`python scripts/corpus/test_compare_oracle_repeatability.py` (numeric diffs
-quantified; contract violations, missing repetitions, stale repetitions tied
-to a foreign executable, changed consumed inputs, missing experiment records,
-and unscoped partial evaluations fail closed; single-case scoping yields a
-valid single-case report).
+The cache key covers the source revision, build arguments, toolchain image and
+the build script. Each use revalidates every object, module and the executable
+against the build receipt. Publication is atomic and locked per key.
 
-## 4. flex_extract calc_etadot oracle (#70)
+`--expect REBUILT` and `--expect REUSED` turn the state of the build into an
+assertion. `--clean` recompiles and compares every byte with the retained build.
+The [validation gate](ci-gates.md) uses both states in each run: a new runner must
+compile, the gate must then reuse that build, and `gate_oracle.py environment`
+compares all 87 objects and modules, the executable and the linked libraries with
+the committed receipt. This replaces the manual cold/warm audit of #176, which
+read an image by a local tag that a runner does not have.
+
+### Routine probes
+
+[`oracle_routine_probe.py`](../scripts/oracle_routine_probe.py) links drivers to
+the verified objects. `view` clones the pin and copies the objects into it, `run`
+executes a launcher in the locked image under the 11.2 profile, and `verify`
+checks a committed probe family offline.
+
+```bash
+python scripts/oracle_routine_probe.py view --build-status "$status" --output target/oracle-11.2/<new-run>/view
+python scripts/oracle_routine_probe.py verify fixtures/interpolation/contract-v2
+python scripts/check_original_fixtures.py
+python scripts/gate_oracle.py originals
+```
+
+[`check_original_fixtures.py`](../scripts/check_original_fixtures.py) derives the
+goldens and reports again from the committed raw outputs.
+[`gate_oracle.py originals`](../scripts/gate_oracle.py) runs the direct-routine
+originals and requires the committed bytes.
+
+### Fail-closed boundaries
+
+- A receipt of another environment is rejected, also after its manifest hash or
+  profile id is relabelled.
+- A second or changed ecCodes library, a foreign definitions path, a changed
+  object, a wrong image label and a changed recipe are rejected.
+- Successful execution of a case is not scientific acceptance and not candidate
+  parity.
+
+## Source citations
+
+Fortran line numbers in documents and code comments that do not name a release refer to
+v11.1 (`c70586c2`), the revision these routines were ported from. They are source pointers
+only: every fixture and comparison uses the 11.2 pin. The re-trace of the cited physics and
+meteorology blocks to 11.2 is recorded at revision `9634d1b0`
+([physics](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flexpart-11.2-physics-322.md),
+[meteorology](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flexpart-11.2-meteorology-321.md)).
+
+## flex_extract 7.1.2 producer
+
+The unchanged release `e0005c99ac81d12faa45a8ff799debbd592b0dc0` builds and
+runs in this environment (#359). The producer image
+[`Dockerfile.flex-extract-resolute`](../docker/Dockerfile.flex-extract-resolute)
+extends the Fortran image with Genshi 0.7.10 and the EMOSLIB 4.5.9-12 archive.
+EMOSLIB is extracted, not installed, so ecCodes 2.34.1 stays the only ecCodes.
+
+| Route | Result in the reference environment |
+| --- | --- |
+| `calc_etadot`, installation example | Native `fort.15` byte-identical to the former toolchain |
+| `calc_etadot`, #70 L137 columns (one real, two synthetic) | Inputs and `fort.15` byte-identical; within the #70 tolerances |
+| `calc_etadot`, six archived #264 analyses | Inputs and `fort.15` byte-identical |
+| `deacc_fluxes`, #202/#207 series, `RRINT 0` with `darain`, and `RRINT 1` | Prepared files byte-identical; genuine and direct `darain` calls identical |
+| `deacc_fluxes`, #266 ERA5 rain | Prepared files identical |
+| `prepare_flexpart.py`, `CLASS EA`, `FORMAT GRIB2`, `CWC 1`, `RRINT 1` and `0` | Completes; structure, units and real fields checked, see limits |
+
+The list with checks, limits and the blocked and not executed routes is
+[`routes.json`](../fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/routes.json).
+
+**Link option.** `ld` 2.46 stops at the SFrame v2 section
+of `libemosR64.a` (`unexpected SFrame format version 2`). A program that only
+calls `fft99` reproduces it. The build therefore adds `-Wl,--discard-sframe`,
+which drops stack-trace metadata from the executable. The archive and the
+release stay unchanged. `routes.json` lists the alternatives.
+
+**Limits of the EA route.** The release contains prepared EA5 files but no
+retrieved ones. The probe rebuilds the retrieval files from them. Wind,
+temperature, humidity, surface and orography fields are real and unchanged. Raw
+eta-dot, the split of total cloud water into `clwc` and `ciwc`, the hourly
+accumulations and `ln(ps)` are controlled values. The case covers 6x6 points
+and levels 130-137.
+
+The release converts to GRIB2 with `productDefinitionTemplateNumber=8` for every
+message. ecCodes 2.34.1 then reports the 2 m temperature as `paramId` 228004
+(`mean2t`) instead of 167, and analysis fields as averages. Values and units do
+not change. #359 ran no FLEXPART reader on these files, and the
+[#357 matrix](research/grib2-compatibility-matrix-357.md) covers files of class
+`od` only. The #360 probe closed this gap for `RRINT 0`: the pristine 11.2 reader
+maps 228004 to 167 and stores the same 21 observed fields as from the GRIB1 files
+before conversion ([probes](../fixtures/corpus/proofs/environment-probes-360-v1.json), `ea_reader`).
+
+[`flex_extract_environment.py`](../scripts/flex_extract_environment.py) checks the
+retained receipts offline. The gate executes the precipitation stage and
+`calc_etadot` on every run. This is producer evidence, not parity of the whole
+preprocessor.
+
+## flex_extract calc_etadot oracle (#70)
 
 The preprocessing of the ECMWF eta-coordinate vertical velocity (deta/dt,
 GRIB parameter 77) into the pressure vertical velocity consumed by FLEXPART
 as omega is validated against **flex_extract v7.1.2** at the commit pinned in
 `reference/flex-extract.json` (`calc_etadot`, regular-grid META=1,
-METADIFF=0, MOMEGA=0, MDPDETA=1). This oracle is documented as
-`flex-extract-7.1.2-calc-etadot` (revision 1) in the manifest's
-`execution_profile`. It is separate from the FLEXPART 11.1 oracle above.
+METADIFF=0, MOMEGA=0, MDPDETA=1). The manifest
+documents it as `flex-extract-7.1.2-calc-etadot`. It is separate from the
+FLEXPART oracle.
 
 ### Fetch and verify
 
@@ -216,13 +217,12 @@ the pinned commit with an empty `git status --porcelain`.
 
 The `calc_etadot` build needs gfortran, ecCodes, EMOSLIB (`-lemosR64`, which
 resolves the spectral routines `set90`/`set99`/`jsspol`/`fft99`) and OpenJPEG
-(`-lopenjp2`, a static-link dependency of ecCodes). The container image comes
-from `docker/Dockerfile.flex-extract` (base `flexpart-fortran:latest` plus
-`libemos-dev`/`libemos-bin`/`libemos-data`/`libopenjp2-7-dev`, all resolved
-from the same pinned Ubuntu snapshot):
+(`-lopenjp2`, a static-link dependency of ecCodes). The driver uses the locked
+`flex_extract` image of the active environment
+([producer](#flex_extract-712-producer)) and its qualified make arguments:
 
 ```bash
-docker compose -f docker/docker-compose.fortran.yml build flex-extract
+python scripts/oracle_ci_images.py all
 scripts/vertical/flex_extract_etadot_oracle.sh --flex-extract-checkout ../flex_extract
 ```
 
@@ -271,73 +271,27 @@ location, the full selected profile, real surface pressure and the source-file
 hashes; `run-provenance.json` binds the generated fort.* inputs and output to
 the concrete oracle executable and container.
 
-Observed result (2026-09-21, Docker Desktop, `flex-extract:latest` built
-from `flexpart-fortran:latest` `sha256:cafb19c…` with gfortran 11.4.0):
-`STOP SUCCESSFULLY FINISHED calc_etadot: CONGRATULATIONS`, fort.15 = 21987
-bytes, and the candidate matched the oracle field with worst relative error
-1.03e-5 and worst absolute error 2.5e-8 Pa/s. The `calc_etadot.f90` blob at
-the pinned commit hashes to sha256
-`160F267F8741F23D13FDBA2F7A88F110BB131AA84AD7894FA43605258E55B0D9`; the source is
-also pinned by git blob `741eba91eab049df23a560219d0f2656a6cc9881`, with the
-hash computed from canonical Git bytes so host line-ending conversion cannot
-change the fingerprint and is cross-checked by the comparison harness
-together with the ETAR transform source-snippet contract and the fort.4
-config.
-
 Only the `positive_eta_increasing` raw eta-dot sign convention is accepted by
 the validated native contract. The opposite sign convention remains
 fail-closed until separately demonstrated against an independent oracle.
 
-### CI wiring
-
-`validation-gate.yml` clones the pinned flex_extract checkout (sibling
-`../flex_extract`) and the gate runs step 2c automatically. When the
-checkout is absent, the tier is reported `NOT_WIRED`, never `PASS`, and the
-rest of the gate is unaffected (see `docs/ci-gates.md`).
-
-## 5. What the oracle is used for
+## Use of the original
 
 - Synthetic uniform-wind comparison (`scripts/compare-fortran.sh validate`,
-  `src/bin/fortran-validation.rs`, `scripts/compare_concentrations.py`).
-- ETEX-1 paired runs (`scripts/run-etex.sh all`): prepare both model inputs
-  from the same independently downloaded ERA5 arrays, execute the pinned
-  Fortran oracle and the WGSL candidate, and compare complete three-hour
-  concentration windows with DATEM observations. The report contains model
-  diagnostics and input checksums; it does not assert scientific parity.
-- Checked-in ETEX-1 mini smoke run (`scripts/run-etex.sh mini`): verify six
-  native ERA5 snapshots in `fixtures/etex/native-mini/`, derive Fortran and
-  GPU inputs, audit their actual prepared fields and scenario settings, run
-  both models over 12 hours, and pair their outputs with independent station
-  observations. The audit is available separately with
-  `ETEX_PROFILE=mini scripts/run-etex.sh audit`; its report is recorded in
-  the run manifest. See `fixtures/etex/mini/README.md` for the remaining
-  scientific differences. Metrics are diagnostic.
-- Future parity gates in issues RISK-03.3G-03 and later.
+  `src/bin/fortran-validation.rs`, `scripts/compare_concentrations.py`). It reads
+  the last output file, whose window covers the run end.
+- ETEX-1 runs (`scripts/run-etex.sh all`, or `mini` with the checked-in inputs):
+  both models get inputs from the same ERA5 arrays, and complete three-hour windows
+  are compared with DATEM observations. No 11.2 original of the case is admitted
+  (#362, #363) and the candidate inputs need #32, so the pair is incomplete
+  and its metrics are diagnostic. See
+  [the mini fixture](../fixtures/etex/mini/README.md).
 
-Oracle outputs are produced at validation time and compared, never vendored
-as fixtures. ETEX measurement/meteorology/source-term provenance is recorded
-in `fixtures/etex/PROVENANCE.md`.
+The ETEX workflow needs the Python packages `eccodes`, `numpy`, `xarray`, `gcsfs`
+and `zarr`, Docker Compose and Cargo. `compare` fails when a model output is absent
+or the windows do not match.
 
-The ETEX workflow requires Python packages `eccodes`, `numpy`, `xarray`,
-`gcsfs`, and `zarr`, Docker Compose, and Cargo. Run `scripts/run-etex.sh status`
-to inspect local inputs and outputs. `compare` fails when either model output
-is absent or the model windows do not match. A complete ETEX run also needs
-the externally downloaded ERA5 arrays; a build or synthetic smoke test alone
-does not validate ETEX.
-
-In CI, the pinned oracle is cloned from the upstream repository at the
-`pinned_commit` in `reference/flexpart-11.1.json` and verified with
-`reference-check -- verify` before any build (see `docs/ci-gates.md`).
-The small per-PR gate builds the oracle Docker image and compiles FLEXPART;
-the larger synthetic and ETEX runs stay local/manual.
-
-The standard synthetic validation setup (`scripts/compare-fortran.sh`
-`validate`) uses an output cadence whose last window covers the run end, and
-the comparison reads that last file - never a mid-run time average against an
-instantaneous end state (see the RISK-03.3G-03 addendum in
-`docs/validation-report.md`).
-
-## 6. Software-adapter note
+## Software-adapter note
 
 Oracle comparisons must run on a hardware GPU or document the adapter. Runs
 on a software fallback adapter (`FLEXPART_GPU_SOFTWARE=1`) are valid for

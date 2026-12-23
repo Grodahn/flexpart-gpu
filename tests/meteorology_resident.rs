@@ -45,7 +45,7 @@ fn snapshot() -> Snapshot {
 
 fn pinned_horizontal(case: &str) -> (Value, Vec<f32>) {
     let fixture: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json")).unwrap();
+        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v2.json")).unwrap();
     let c = fixture["cases"]
         .as_array()
         .unwrap()
@@ -53,8 +53,8 @@ fn pinned_horizontal(case: &str) -> (Value, Vec<f32>) {
         .find(|c| c["id"] == case)
         .unwrap()
         .clone();
-    let cells = c["golden"]["CANONICAL_NX"].as_u64().unwrap()
-        * c["golden"]["CANONICAL_NY"].as_u64().unwrap();
+    let cells = flexpart_gpu::reference::integral_json_u64(&c["golden"]["CANONICAL_NX"]).unwrap()
+        * flexpart_gpu::reference::integral_json_u64(&c["golden"]["CANONICAL_NY"]).unwrap();
     let values = c["input"].as_array().unwrap()[4..4 + cells as usize]
         .iter()
         .map(|v| v.as_str().unwrap().parse().unwrap())

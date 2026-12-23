@@ -1,0 +1,37 @@
+{
+  "scope": "Provenance facts only: whether a freshly regenerated 11.2 file has the same bytes as its frozen 11.1 counterpart. Not a comparison study and not a parity claim.",
+  "files": {
+    "trajectory/frozen-trace.txt": {
+      "v1": "fixtures/etex/m1-wind-decision-v1/frozen-trace.txt",
+      "identical_bytes": true
+    },
+    "trajectory/ground-trace.txt": {
+      "v1": "fixtures/etex/m1-wind-decision-v1/ground-trace.txt",
+      "identical_bytes": true
+    },
+    "trajectory/native-particles.json": {
+      "v1": "fixtures/etex/m1-wind-decision-v1/native-particles.json",
+      "identical_bytes": true
+    },
+    "petterssen-x/update-xy.txt": {
+      "v1": "fixtures/etex/m1-petterssen-x-v1/update-xy.txt",
+      "identical_bytes": true
+    },
+    "eta-w/pyrenees-1994102406-oracle.txt": {
+      "v1": "fixtures/etex/eta-w-handoff-v1/pyrenees-1994102406-oracle.txt",
+      "identical_bytes": true
+    },
+    "eta-w/geometry-output.sha256.txt": {
+      "v1": "fixtures/etex/eta-w-handoff-v1/geometry-output.sha256.txt",
+      "identical_bytes": true
+    },
+    "initializer/oracle-output.sha256.txt": {
+      "v1": "fixtures/interpolation/shared-height-initializer-v1/oracle-output.sha256.txt",
+      "identical_bytes": true
+    },
+    "petterssen/oracle-outputs.sha256.txt": {
+      "v1": "fixtures/etex/petterssen-v1/oracle-outputs.sha256.txt",
+      "identical_bytes": false
+    }
+  }
+}

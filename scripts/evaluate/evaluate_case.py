@@ -81,7 +81,7 @@ import report as report_lib
 import run_provenance as provenance
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
-DEFAULT_ORACLE_MANIFEST = REPO_ROOT / "reference" / "flexpart-11.1.json"
+DEFAULT_ORACLE_MANIFEST = REPO_ROOT / "reference" / "flexpart-11.2.json"
 DEFAULT_THRESHOLDS = REPO_ROOT / "evaluation" / "thresholds" / "scientific-thresholds-v1.json"
 
 
@@ -96,7 +96,7 @@ def load_oracle_manifest(path):
         if key not in manifest:
             raise ValueError(f"oracle manifest lacks {key}: {path}")
     manifest.setdefault("name", "FLEXPART")
-    manifest.setdefault("version", "11.1")
+    manifest.setdefault("version", "11.2")
     return manifest
 
 
@@ -285,7 +285,7 @@ def build_provenance(args, oracle_manifest, embedded_revisions=None,
                      "below is the normative requirement, not an attribution")
     oracle = {
         "name": oracle_manifest.get("name", "FLEXPART"),
-        "version": oracle_manifest.get("version", "11.1"),
+        "version": oracle_manifest["version"],
         "pinned_commit": oracle_manifest["pinned_commit"],
         "attribution": attribution,
         "checkout_verified": checkout_verified,
@@ -468,7 +468,7 @@ def _build_provenance_v1(args, oracle_manifest, manifest,
         notes.append("Oracle output is not tied to a hash-verified pinned run")
     oracle = {
         "name": oracle_manifest.get("name", "FLEXPART"),
-        "version": oracle_manifest.get("version", "11.1"),
+        "version": oracle_manifest["version"],
         "pinned_commit": oracle_manifest["pinned_commit"],
         "attribution": attribution,
         "checkout_verified": checkout_verified,
@@ -853,7 +853,7 @@ def oracle_grid_fields(oracle_evidence, species, quantities):
 
     Concentration is a time average ending at the file stamp (``loutaver``);
     deposition is accumulated since the simulation start and written per area
-    (FLEXPART 11.1 binary_output_mod.f90:1200-1233, drygridunc/wetgridunc are
+    (FLEXPART binary_output_mod.f90:1200-1233, drygridunc/wetgridunc are
     zeroed only in outgrid_init, outgrid_mod.f90:344, called once from
     FLEXPART.f90:358). Kilogram scales are not
     declared because the 1e12 and sp_fact factors have no versioned contract.
@@ -903,7 +903,7 @@ def oracle_metric_records(ctx, oracle_evidence, species, quantities, end_epoch_s
         records.extend(distributional.missing_records(
             ctx, distributional.PARTICLE_IDS, role="oracle",
             reason_code="PARTICLE_DUMP_UNAVAILABLE",
-            detail="no oracle partposit dump was decoded (FLEXPART 11.1 writes partposit as "
+            detail="no oracle partposit dump was decoded (FLEXPART writes partposit as "
                    "NetCDF only); particle positions are never reconstructed from grids",
             species=species))
     fields = oracle_grid_fields(oracle_evidence, species, quantities)
@@ -1430,6 +1430,7 @@ def run_etex(args, case_id, oracle_manifest):
         raise FileNotFoundError(f"missing oracle artifact: {header_txt_path}")
     if not dates_path.is_file():
         raise FileNotFoundError(f"missing oracle artifact: {dates_path}")
+    io_fortran.require_release_mass(fortran_dir, measurements_data["release"]["mass_kg"])
     fortran_grid_raw = io_fortran.parse_header_txt(str(header_txt_path))
     if fortran_grid_raw["interval_s"] <= 0 or \
             fortran_grid_raw["interval_s"] != fortran_grid_raw["averaging_s"]:
@@ -1448,7 +1449,7 @@ def run_etex(args, case_id, oracle_manifest):
             raise ValueError(f"oracle concentration file is incomplete: {field_path}")
         nested = io_fortran.read_grid_conc_txt_format(
             str(field_path), fortran_grid_raw["nx"], fortran_grid_raw["ny"], fortran_grid_raw["nz"])
-        surface = [[float(nested[ix][iy][0]) for ix in range(fortran_grid_raw["nx"])]
+        surface = [[float(nested[ix][iy][0]) * io_fortran.PG_PER_NG for ix in range(fortran_grid_raw["nx"])]
                    for iy in range(fortran_grid_raw["ny"])]
         fortran_windows.append({"start": start, "end": end, "surface": surface,
                                 "name": field_path.name})
@@ -1456,7 +1457,8 @@ def run_etex(args, case_id, oracle_manifest):
     labeled = ([("measurements", str(args.measurements), "input"),
                 ("candidate_output", str(args.gpu_output), "candidate"),
                 ("fortran_header_txt", str(header_txt_path), "oracle"),
-                ("fortran_dates", str(dates_path), "oracle")] +
+                ("fortran_dates", str(dates_path), "oracle"),
+                ("fortran_releases", str(fortran_dir / "header_txt_releases"), "oracle")] +
                [("fortran_concentration", str(fortran_dir / name), "oracle")
                 for name in conc_hashes])
     provenance_evidence = {}
@@ -1565,6 +1567,7 @@ def run_etex(args, case_id, oracle_manifest):
         "candidate_output": report_lib.sha256_file(args.gpu_output),
         "fortran_header_txt": report_lib.sha256_file(header_txt_path),
         "fortran_dates": report_lib.sha256_file(dates_path),
+        "fortran_releases": report_lib.sha256_file(fortran_dir / "header_txt_releases"),
     }
     for name, digest in conc_hashes.items():
         input_hashes[f"fortran_{name}"] = digest
@@ -1926,6 +1929,32 @@ def _validate_seed_identities(seeds, case_def, case_id):
                 "seed files contain duplicates")
 
 
+def require_reference_identity(args, case_def, oracle_manifest):
+    """Reject a case, run manifest and oracle manifest of different FLEXPART releases.
+
+    The report names the release of ``--oracle-manifest``. A case manifest
+    bound to another execution profile, or a #53 run manifest of another
+    pinned revision, would attribute that release to foreign evidence.
+    """
+    selected = oracle_manifest.get("execution_profile")
+    declared = case_def["execution_profile"]
+    if selected is not None and any(
+            declared.get(key) != selected.get(key) for key in ("id", "version")):
+        raise invariants.InvariantGateError(
+            "EXECUTION_BINDING_MISMATCH",
+            f"case {case_def['case_id']} declares execution profile {declared.get('id')}, "
+            f"but the selected oracle manifest is {selected.get('id')}")
+    if not args.run_manifest:
+        return
+    recorded = _load_run_manifest(args.run_manifest)["oracle"]
+    revision = recorded.get("pinned_commit", recorded.get("commit"))
+    if revision != oracle_manifest["pinned_commit"]:
+        raise invariants.InvariantGateError(
+            "EXECUTION_BINDING_MISMATCH",
+            f"run manifest records oracle revision {revision}, but the selected oracle "
+            f"manifest pins {oracle_manifest['pinned_commit']}")
+
+
 def run_corpus_seeds(args, oracle_manifest):
     """Evaluate corpus candidate particle ensembles under the declared seed policy.
 
@@ -1953,6 +1982,7 @@ def run_corpus_seeds(args, oracle_manifest):
     contract = load_invariant_contract(args)
     case_def = io_corpus.read_case_definition(args.case_def)
     case_id = case_def["case_id"]
+    require_reference_identity(args, case_def, oracle_manifest)
     case_sha256 = report_lib.sha256_file(args.case_def)
     # Fail-closed #52 gate: paired oracle scoring requires INPUT_EQUIVALENT.
     paired_scoring = paired_scoring_prerequisite(args, case_id)

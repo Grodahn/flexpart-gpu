@@ -1,8 +1,9 @@
 # Test corpus matrix (Issue #6, point 2)
 
-Normative oracle: unmodified FLEXPART 11.1 at
-`c70586c2b7f5258850705325881c61f557ea9bd8`
-(`reference/flexpart-11.1.json`, `docs/reference-environment.md`).
+Oracle: unmodified FLEXPART 11.2, through the `-FP112` successors of these
+cases ([selection](reference-environment.md#reference-selection)). The predecessor
+cases keep the frozen execution-profile label `flexpart-11.1-single-thread`,
+because the successors are bound to their bytes.
 Only this fork is modified. Existing Docker, comparison and ETEX workflows
 are reused; no second reference path is introduced.
 
@@ -34,7 +35,7 @@ overrides it.
   inventory and the decoder checks it against RELEASES.
   [Original executable evidence and migration](science/forward-release-mass.md).
   The standard corpus run writes binary concentration output (`grid_conc_*`). Per-particle
-  partposit dumps are NetCDF-only in v11.1, so the decoded
+  partposit dumps are NetCDF-only, so the decoded
   `oracle_summary.json` (concentration, dry/wet deposition grid sums,
   vertical profile, center of mass) is the paired oracle artifact.
 - **Status**: `implemented` runs on both programs (or documents a precise
@@ -53,7 +54,7 @@ overrides it.
 | 3 | PBL-UNSTABLE-006 | `fixtures/corpus/cases/PBL-UNSTABLE-006.json` (SSHF +150, OLI -0.02, BLH 2000 m, WST 1.5) | `production` driver | `fixtures/corpus/fortran/PBL-UNSTABLE-006/` | `production` Fortran | 10 seeds + metrics | Implemented. Vigorous mixing. Deep convection stays off (`LCONVECTION=0`). |
 | 4 | DRY-007 dry-only | `fixtures/corpus/cases/DRY-007.json` (vdep 0.02 m/s) | `isolated` dry kernel (analytic `exp`) + `production` driver with dry forcing, wet zero | `fixtures/corpus/fortran/DRY-007/` (aerosol `SPECIES_040`, zero-precip GRIB) | `production` Fortran | Isolated analytic check in `deposition_decay` tests + driver budgets in corpus artifacts | Implemented. Isolated kernels assert analytic decay within `deposition_*` tolerances; driver/oracle budgets diagnostic. |
 | 4 | WET-008 wet-only | `fixtures/corpus/cases/WET-008.json` (lambda 0.005 1/s, frac 1) | `isolated` wet kernel + `production` driver with wet forcing, dry zero | `fixtures/corpus/fortran/WET-008/` (aerosol `SPECIES_040`, precipitating GRIB) | `production` Fortran | Same | Implemented. Same threshold structure as dry. |
-| 7 | REPEAT-009 repeatability | `fixtures/corpus/cases/REPEAT-009.json` | `production` driver twice, same Philox key/counter; `tests/integration/corpus.rs::corpus_repeatability_is_bit_identical` | n/a | Documented cause only | `target/corpus/candidate/REPEAT-009/` | Implemented (candidate). Fortran has no seed control (`random_mod.f90 alloc_random`: `iseed1=-7-i`, `iseed2=-88-i`, no namelist override) plus OpenMP scheduling nondeterminism; no multi-seed oracle parity is claimed. Stochastic corpus runs use 10 candidate Philox seeds vs one oracle realization, diagnostically. |
+| 7 | REPEAT-009 repeatability | `fixtures/corpus/cases/REPEAT-009.json` | `production` driver twice, same Philox key/counter; `tests/integration/corpus.rs::corpus_repeatability_is_bit_identical` | n/a | Documented cause only | `target/corpus/candidate/REPEAT-009/` | Implemented (candidate). The pristine 11.2 baseline is characterized in [#323](oracle-stochastic-identity-11.2.md): hard-coded seeds, no external seed control, identical logical outputs with one thread across five repetitions of WIND-UNI-002. The separate seedable instrument qualifies explicit identities; REPEAT-009 remains candidate-only. Stochastic corpus runs use 10 candidate Philox seeds vs one oracle realization, diagnostically. |
 | 7 | RESTART-010 restart | — | Missing: no serialize/restore or continuation API in `src/simulation/timeloop.rs` at the corpus base | `fixtures/corpus/fortran/RESTART-010/` (oracle-only `IPIN`/`LOUTRESTART` note, `restart_mod.f90`) | Oracle capability documented, no paired run | None | **Blocked.** Must not be reported as passed. |
 | 5 | DECAY-011 analytic decay | — | Per-species decay kernel and forcing lane exist, but no paired corpus run or complete decayed-reservoir budget | Oracle supports `PDECAY` half-life (`examples/Nuclear/SPECIES/SPECIES_021`, Xe-133 453168 s) | No paired run | None | **Blocked.** Future gate: `exp(-lambda t)`, `lambda=ln2/half-life`, with decayed reservoir. Must not be reported as passed. |
 | 6 | CONV-012 convection column | — | `isolated` only (`src/physics/convection.rs`, `src/gpu/convection.rs`, `tests/convection_chain.rs`); not orchestrated by the driver | Oracle supports `LCONVECTION`/`convect43c.f90` | No paired run | None | **Blocked.** Future gate: column-stochastic redistribution conserves mass and lifts bottom-heavy profiles. Must not be reported as passed. |
@@ -103,3 +104,7 @@ every raw output and the comparison report, plus oracle commit and
 cleanliness, candidate revision and dirtiness, Fortran compiler/build,
 adapter identity and Philox seeds. Candidate outputs are never used as
 references.
+
+Run one `corpus-run` process per case, as `scripts/run-corpus.sh candidate`
+does, and treat a non-zero exit as a failed case. See the
+[process layout and its limits](corpus-run-context-409.md#supported-process-layout) (#409).

@@ -11,6 +11,7 @@ use crate::gpu::advection_resident::{
 };
 use crate::gpu::meteorology::resident::ResidentQueryLane;
 use crate::meteorology::{HorizontalGrid, LongitudeDomain};
+use crate::reference::m1;
 use crate::simulation::ForwardXDisplacementScaling;
 
 /// Active lanes for the regional cases. The stratified release places lane 2 on a
@@ -419,9 +420,46 @@ fn test_deterministic_forward_regional_x_incompatible_selection_rejected() {
     });
 }
 
+/// Original update-xy rows, admitted by the #320 reference handoff.
+fn pinned_update_xy(observations: &'static [u8]) -> Result<Vec<serde_json::Value>, String> {
+    m1::admit_run(
+        include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-320.json"),
+        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"),
+        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"),
+    )
+    .and_then(|run| run.require_output("petterssen-x/update-xy.txt", observations))
+    .map_err(|error| error.to_string())?;
+    Ok(std::str::from_utf8(observations)
+        .expect("frozen observation is UTF-8")
+        .lines()
+        .map(|line| {
+            serde_json::from_str(line.strip_prefix("M1_X ").expect("update-xy row"))
+                .expect("update-xy row is JSON")
+        })
+        .collect())
+}
+
+/// Every original row must reproduce the host grid constant and latitude operand bits.
+fn assert_original_operands(geometry: &RegionalXGeometry, rows: &[serde_json::Value]) {
+    assert_eq!(rows.len(), 8);
+    let number = |row: &serde_json::Value, key: &str| row[key].as_f64().expect("finite operand");
+    for row in rows {
+        assert_eq!(
+            geometry.dxconst.to_bits(),
+            (number(row, "dxconst") as f32).to_bits()
+        );
+        assert_eq!(
+            geometry
+                .latitude_operand(number(row, "y_before") as f32)
+                .to_bits(),
+            (number(row, "latitude_operand_radians") as f32).to_bits()
+        );
+    }
+}
+
 #[test]
 fn test_deterministic_forward_regional_x_geometry_admission() {
-    // The pinned #284 grid reproduces the original binary32 dxconst bits.
+    // The pinned grid reproduces the original binary32 dxconst bits.
     let etex = HorizontalGrid {
         nx: 65,
         ny: 41,
@@ -433,6 +471,11 @@ fn test_deterministic_forward_regional_x_geometry_admission() {
     };
     let geometry = RegionalXGeometry::from_grid(&etex).unwrap();
     assert_eq!(geometry.dxconst.to_bits(), 3.597_286_2e-5_f32.to_bits());
+    let observations =
+        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/petterssen-x/update-xy.txt")
+            .as_slice();
+    assert_original_operands(&geometry, &pinned_update_xy(observations).unwrap());
+    assert!(pinned_update_xy(&observations[1..]).is_err());
     // update-xy.txt row 1: y_before 20.23199462890625 gives the operand 0.83877032995224.
     assert_eq!(
         geometry

@@ -5,6 +5,12 @@ use super::VerticalTransformError;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
+/// Accepted #30 pressure identities for current and previously serialized geometry.
+pub(crate) const PRESSURE_ALGORITHM_IDS: [&str; 2] = [
+    "ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2",
+    "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1",
+];
+
 /// Machine-readable identity of the canonical vertical transformation.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct VerticalTransformProvenance {
@@ -33,11 +39,11 @@ impl VerticalTransformProvenance {
             source_snapshot_sha256: sha256_serialized(snapshot, "canonical_snapshot")?,
             source_vertical_ordering: snapshot.vertical_coordinate.ordering,
             source_level_count: snapshot.vertical_coordinate.level_values.len(),
-            pressure_algorithm_id: "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1".to_string(),
+            pressure_algorithm_id: PRESSURE_ALGORITHM_IDS[0].to_string(),
             height_algorithm_id: "flexpart11_verttransform_ecmwf_heights_v1".to_string(),
             w_height_algorithm_id: "flexpart11_wzlev_from_uvzlev_v1".to_string(),
             terrain_reference: VerticalReference::AboveMeanSeaLevel,
-            pressure_reconstruction: "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_interfaces)".to_string(),
+            pressure_reconstruction: "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_a)+mean(adjacent_b)*local_surface_pressure (binary32, separate multiply and add)".to_string(),
             height_reconstruction: "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q".to_string(),
             height_reference: "agl_integrated_from_local_surface; asl=agl+orography_asl".to_string(),
         })

@@ -1,0 +1,1297 @@
+{
+  "schema": "flexpart-gpu.corpus-environment-413.v1",
+  "environment": "resolute-eccodes-2.34.1",
+  "admission_sha256": "e6bc292a744eb4eb2f3b1687506d75fdca0a59d119a26c84640285e9dee60d0a",
+  "reference_report_sha256": "228c8fcc6d8967d8059f9cc7c8c0bd325282bcebe2505a1e2339967a755213d2",
+  "runs": [
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.RdrsFtJQ",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "e3d9e193fb31ad3b82072e05ec48f0843ad3478704f7998f517c70b3e4ad0d06",
+      "run_id": "e9788a798fd0bb2cb6fa83d7836fb3d93763ec7416e7257c9c9caa613ca9b836",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "8e6b9f0760ec3001e300dbd95719e0e4aa843ce8412ed1fb0cbbd41630862659",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 220,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 217,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "328dc64dc94bd33ef571956bd2334234c47f801a9cbd01eab4e513151def5216",
+        "totals.nc": "e8648a72d29c904bf1de86e40720513c4f71b02fc534ad804b7ff1de81bdca3b"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.dL9WWgu6",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "b81597d09ac476bc8cfc108b0da767d8d5946376753057d280e762df27a790a3",
+      "run_id": "1edaae7842f0866f0231e7607ac7c9267414016423a9adc0820bb8411ddac1d8",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "45569bba89b5348e9de2b6fc6754ea994b211b80956fa9d09dd663ded0658f93",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 212,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "70d5c5e22b1dad061812706ea1cc7c6c06c0051320ab56b87a59898f63219a2a",
+        "totals.nc": "54c4f3848e9fb94d9556c21d84535cad1688c68c172f2116f515b62666c7e263"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.7oAWrnV9",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "2",
+      "label": "2",
+      "receipt_sha256": "5d8983f6ef1ecfabcd58fa9eff529e88bad8aed3cdbb36d9b62a3d12f2d03f3f",
+      "run_id": "0fcb5e51e4a8e5ba458f7e5f5c5649c8cd15f285bb0168760f7d791163bd2134",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "2f52894ae00e96acca6c718f4d72089999b026909fc8d9fee2e9d01d989f49dc",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 198,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 230,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "bac8c8d064b30bd6b0a0278a3ab0b1980029ba52c0a07556c77b3227eba231ac",
+        "totals.nc": "4ae1980f7dd54e318b81acf2ed27765510fb95cc9b883ef68a1553f0e907c4ab"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.Z1XDsaCW",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "3",
+      "label": "3",
+      "receipt_sha256": "4f04a35e5593e6c0b90fd7ea7774b9bfaa8bf502a40c26f25b6658d13acd08c3",
+      "run_id": "a34aa3a4ee5d62d005a8b9da6fdfc6e0ae87c8425f6b8dee436a8ad3909eabf3",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "80ff2446828fdf177e0c0bce4b509c9edb39ac518260ba89a537e5eaf2a99b46",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "c37d83f1c75d35055f5146fd9c16de87b9c43c72a03de86c29b2ccf88d29d7ac",
+        "totals.nc": "fc94ca0b546c9dc541e5b0f2dda1772611631f5d482fbcbc706060531de9fd94"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.ma74t7Cy",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "4",
+      "label": "4",
+      "receipt_sha256": "e9ba11ffb9d8d3dea524317ec1b4bd1f0fda123d171785fd6dfea96a2a353cbe",
+      "run_id": "6954b5302e62eea14c5f52bfb403a817854e948d3c11b3307da436bfeba7a938",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "fef511d71a7056350ef445009101281d841da1bff3ce3a50b2a554814a6947f3",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 210,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 214,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "ad4570afa1f3dca8e98b2cc4d145705bc06a8cdb6f6c374c44c5e8796134a033",
+        "totals.nc": "a8dbb423129a43720655cfe0bf98a38af6a2e10ce3799d730740a438ecc7d1d3"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.UGX0Dqyj",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "5",
+      "label": "5",
+      "receipt_sha256": "cceb6544c0ddcf1c61ac99e21ef4853f720704b9a0a9a32d11991cd2c4417cba",
+      "run_id": "29a97d80e62f0871cf01a485e361229a2531722f2fcce630bde3f44c491fb7fc",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "b1cf27944f5bbfaebb14c23f4de26d6231e65b83e6c244d3a38356ce3dc82690",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 221,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "7b11cf8c81ce27e14cd69313b3f7c1b14b0565e67f41aabbed39e86ebe27fbda",
+        "totals.nc": "768e3453aa74e9b513105c9444a6f8af7a194f3cda04770c01ee5cb0858114f7"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.jHFzrf4X",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "6",
+      "label": "6",
+      "receipt_sha256": "71a3bbd585e7a86f4ed996683e39099967c45329580533991fe6b5af683942a1",
+      "run_id": "cb698124acbe3b351a9384d95ec5747e89214e51043d4ac7bc4f6260264b85a8",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "0c50fe24c3173d3ca77638f7af7d8a11f813be38972a9f347b245527ca11b1cd",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 204,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 225,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "58c9877c3d2d6f586358a2dd4400a47b5aefac7f835000749290a4851f3d0a5b",
+        "totals.nc": "e8d308803abfb4b4c54eeb8c42c90d3dac31abe54b48665c14181002617bfe12"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.8Nni8qgY",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "7",
+      "label": "7",
+      "receipt_sha256": "743d3f1d553a283d359ef796ca4af22a5cf6ef8bdd1b941831369f9c6349871e",
+      "run_id": "b29a70712aa6ea1d17c498ffdc955c3e24af1eb505a12894536fe67c951dc6e2",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "69d5fa5d80f93cb735a00cc54a9fdd4811d28a412a32486434bdcee93f1a3643",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 227,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 216,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "692faa29291c78dd0043bf22b9ea1a91da9dd7555116fc372223c42977bde889",
+        "totals.nc": "72131292a9468135cd839ca3dd04e321939562df23647134e93e10ae11f98cdd"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.IZ69UDeS",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "8",
+      "label": "8",
+      "receipt_sha256": "0693454166a467531bd30440e4fa49577c2039daae59f1f7c957d7d946f67331",
+      "run_id": "ff04ce32a29e0150a63290b8ebe62770d5aec414100fe86ad5a8d5e07c079a97",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "867e4427a22af2e72dcf5cf1169a5f83a406a8e0a2a96cd82d0f612265114174",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 226,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 228,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "d7984c0a30dccb3a6b468b6db9ca8a8360440420a5eccdc83e1014f6f8947d51",
+        "totals.nc": "91b3928f1a08ce241ad50cfde94ceae41ed1de2e9a0e90ea80a560ec10d8a05a"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.f36vrP2A",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "9",
+      "label": "9",
+      "receipt_sha256": "3b6b04ddf7da8f00d96d22baf1897233589cdef163083ed9bc512e2f418c5fdd",
+      "run_id": "5be3ae2b3a215221b630908b2f120b0f1de66199a857445a37fe68930fe6ab53",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "8f5c0cfcffc703a887147b27748c25522321dba5efad622d02f73f123da4a124",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 206,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 212,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "9ff31ca3186f985e54785e88da61fdd06873e04c68ea520266e44745083e7ed3",
+        "totals.nc": "9658a4d81a84f25fca093f178d7c3457513138a04ecc26f3927fffa074980181"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.L2lKIsy3",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "10",
+      "label": "10",
+      "receipt_sha256": "3159418935df9fc5fae03c4642a14ad5ce6f5a9bc11381727796943c0193ef32",
+      "run_id": "eb3f077eb94a440cfaf13d5b158e52a30864f07c918fb76f34032e14ffb53c57",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "dba64ea127913314ca04004799e1da72d8cb2e85bf249a03383a96e055beb57e",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 225,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "0e3553430f94d7d2fd7f134a13bda9c58188f06a95322cb9a291edec4dc01e8b",
+        "totals.nc": "7a5f16a504d6689f975e1ac255607584688f08b89a6302f6df79e2f27c05497c"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.g5jvUELz",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "3",
+      "label": "3-rep2",
+      "receipt_sha256": "55b2ee0f6597b0b13bd5cd27334beb9de75f04667b95e1717d1b5adb858ff546",
+      "run_id": "f31d2e20b40d1ff0c269c4b3e963ce6a1893d1b479564a5e5fe1c0f0316d9d59",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "80ff2446828fdf177e0c0bce4b509c9edb39ac518260ba89a537e5eaf2a99b46",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "e32d3c4726ab7379dd8b6a09d03a222a1f3305ab173ca333e89b79b52d058334",
+        "totals.nc": "e746c02c482f534d575505325a379e0e6556205d4c2d57bdc58327bf69e7f7c3"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.SfF2tEzM",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "3",
+      "label": "3-rep3",
+      "receipt_sha256": "aa790cfd844218932af5c8f9e219e39186b6aaf7d9303ad138c21dfc54543644",
+      "run_id": "fdc97a7b5b5ff2eef2eedfbd1806f2e8845adc5343a7e2995a9b220373ef3ac0",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "80ff2446828fdf177e0c0bce4b509c9edb39ac518260ba89a537e5eaf2a99b46",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "57744b8a7d4f45fc5854c887b097b2ba3ec5a0e2909ad6a77ad5fd6d1a6ad0de",
+        "totals.nc": "c44c65043e10401c4ecebf3c0073cfce2901171bf8672a5fa2cbb24ab627e47b"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.816x08ql",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "3",
+      "label": "3-rep4",
+      "receipt_sha256": "135a660e22c0f37d1572a523faa4ce50d22a78c9ff0fbf28625764eafcb5a403",
+      "run_id": "289dbb869b86c10c389abdf0eff2ec7b3ffa8ceb1455bb034f1782a3f18d1d30",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "80ff2446828fdf177e0c0bce4b509c9edb39ac518260ba89a537e5eaf2a99b46",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "5cd8cab486940e5b5439a492b6c07f83a642a97535dd88ff339fb02177f7771b",
+        "totals.nc": "a19c842b6470d0895180f49b1ed0e4e8f9cb96fe9f7374840d0ab8f38453d48b"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.BRyrhZx2",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "identity",
+      "seed": "3",
+      "label": "3-rep5",
+      "receipt_sha256": "1409a82cf1e9bcda3ba6d6120d82fff56b90ae8f292ed7be05169d481212441d",
+      "run_id": "4c2ea9aaa3f7279a3ccf63a4ace57b49a0a7bfd8a32cb05981eb742d953793e1",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "80ff2446828fdf177e0c0bce4b509c9edb39ac518260ba89a537e5eaf2a99b46",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 211,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "0fd3830f6a9030bd9679bd76881e7ff0ad50d08a15aa6bd0b9b70d8ee74654df",
+        "totals.nc": "952ac766c52e0d61816b39983238951dae023f627c31c72f4939206014acf0b1"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.1Sp5TGAw",
+      "case": "DRY-007-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "768724c4f760426d60987e878a6b40d1dcd3316cfc77545ed81db15e1582e716",
+      "run_id": "81f3f4e64b946411627c47a90e675e87999fd74680572808bdde931fc3e3216c",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "d7ffaacc753ed6bc4a3a435fb24c3a6ab3689dc74b0b7ebc872b2a7b9763c735",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 500,
+              "changed": 100,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 500,
+              "changed": 120,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "aa622b9e4b17089b4489fbd81035875f8ac97864f0eae038e930fbe4a498ea44",
+        "totals.nc": "abec74898d3ff0d71e232f141c48dd6b49cd11bc19b34fe929d2174d1f0d049f"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.HRE36nmo",
+      "case": "DRY-007-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "5bd60f0df92a7dcae815427096f345893c9647be5dad4f60dd206fe586fd927b",
+      "run_id": "b543aa97ef83fbacd949c1e95e1b82253494c1979f6b215b7469fb557ecde35e",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "45524208e351fc638801de9dfdb135389e9c9b22b2199bb864fcc9b2f5f2d68b",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 500,
+              "changed": 122,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 500,
+              "changed": 90,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "e86a26574145232472ab7a543103194bc155dd2012046d9292bc59362ff858b4",
+        "totals.nc": "86c81a38e99eaace75e03985ec5568fed6c47d509f5781ded950da873d73a496"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.kaPayOmF",
+      "case": "PBL-NEUTRAL-005-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "f82312e67141cd34487db9c4e5979023fd444bdcaebefcb9298635096f5f70af",
+      "run_id": "4d081613a693de5268acbbc0a0641e8d624189f6dcd2465a11c9895f9ecac6b0",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "fe6e6dd52f6ebac9f1bf0ebf0ce3174dc7d4b76b7dba9d9e7c92fc0ec0752869",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 500,
+              "changed": 100,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 500,
+              "changed": 120,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "7a7dc77d9aff49ff9b2df760909a573ae2b2313e6f14a8b8a3189e9264d4a859",
+        "totals.nc": "e943feb28aed5cb5bddf3f5abff8cd4cd0baa5cf8e213e459c3867ca216a08cd"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.1l2bm0En",
+      "case": "PBL-NEUTRAL-005-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "60624c16ad208e614afda98d65f96710e2b2788823307d60888b0f762802eded",
+      "run_id": "aa835662c48f40744fec3355225633ebcf2574deef8d1f9058bed3453f08d318",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "a678e20ac282fba0809c51ac72c036266c20428bd9703acab1e6b1b77760b678",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 500,
+              "changed": 122,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 500,
+              "changed": 90,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "40def25c4dcd3adea0b276551eb52a2660d21b0afeb04fbb237f2bcf14e23114",
+        "totals.nc": "f4ccc47a7d30cecd3de896a4f1fd32e0e22f28a46b862dcf38f2dd4413876472"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.GfXidZkQ",
+      "case": "PBL-STABLE-004-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "5c793e17b893c001c32c1dbdc4a6def492bf7424867eeb5deabf6f1ee95babf7",
+      "run_id": "3b9028f8ed603b0067132b55535d50b0d956bf6189fa714ff3c454651d15d237",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "1a108600b7a62554ac70b40018c1719ca169b7a7a9d3a1544f945c4866bbd99f",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 213,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 228,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "3f0a77d5d614ff99dcaa6d6e1437d208d7270d76c76d8c646d947eb458856cf7",
+        "totals.nc": "d3967d319715630c4495bccea445650b42b1a7b29f2ed60a0256ff865bcc81b7"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.WkD3UJtK",
+      "case": "PBL-STABLE-004-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "21b349158aca8348b02178cde308bbc15aefa0780571b5062c97d6579a1e86cb",
+      "run_id": "2fda184517d7fb6481100154cfadaeaebc94fd09b9d47c28c67ae6008e875bac",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "7ae6bab162e57ee0113a480d92ff4cae5f4ac34183d7469a03d9d1f94c6b06f3",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 188,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 230,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "cd4328265461065fa6e553c1af42fc12df6af546dcecd86a67aa0080ba60c49b",
+        "totals.nc": "75fdfece1cfaf94d0800ba32774c9010c2a4fbc502ae4633ced139636be6641f"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.Rark3zHO",
+      "case": "PBL-UNSTABLE-006-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "f3079f8f68689c5284c3499095f6e5dfe6a13729a2edf140d337056e6b63c989",
+      "run_id": "14c1918e1308d95b537775691b979cd1458bd04436e919cb83474de47e20c112",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "bdb1d842e704c6d1110af6a5afe1a668c6f7419dc60e65b751ae7815a623b2e1",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 220,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 217,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "8bfcd89bb43496026b6c28461e8cb30fe10963e82e4dabef5e687e57897d6c68",
+        "totals.nc": "59babc4b26a80725430fca06289a00d44cf2a19dd42bd45faff238c3effa83e9"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.73UdviPR",
+      "case": "PBL-UNSTABLE-006-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "3bfd4d6bca1f6a8f2c67160d59a4d804b4579f9e77ad5bc59c7e8539760125ad",
+      "run_id": "9c64095e457a459e1b25345be6b9bd26b0ee6a2e2e36a096645ad16bd55980e6",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "d8bf3472a05625124348e69ed2e8532d675864cf276da9937d77a42d44830ae4",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 212,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 219,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "94324abf21251d42e88684495111dbd77a1150102b8c993d27262c64fce586e4",
+        "totals.nc": "72b79737e0a81ab8b069dc578f2f61ff75ddfbca3c92f3786ce56e8a679cc2b5"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.ZaQpBUHn",
+      "case": "WET-008-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "6fc5053990fbf84a2160d35ccded1152fea9f68f80edca1b1662087a9150986a",
+      "run_id": "5ab3632c11ea8245ede490ba02c54868446ac8bb5c28334ecba94b6e0178297d",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "ad47f78a2001304d2195f099379d8ebb88b94c0789d2f8cef60f8b015b102816",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 500,
+              "changed": 99,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 500,
+              "changed": 84,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "a8f73fbce2e7d51b6de3e68e24e831ed75efe96366b4d4e498f4bea8904c2f38",
+        "totals.nc": "024aa5a43c22beee6010e1085a8f38f86bf5493d86177f8cc4f5690c5326651f"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.xnzjYqZ1",
+      "case": "WET-008-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "5e897ba4e3370360e8f18458a0e4d11e65b12338f4a0871e1e626ce95923a8b7",
+      "run_id": "0078bd2c698e13ccaa13df369fbc153f89525f6e93a49374e97a148cd3f43139",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "66cd4fe975c4da7cfcd70cdcf2f4784aa827df5eaab753fac87a6644f35468a4",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 500,
+              "changed": 100,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 500,
+              "changed": 94,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "357a15e48c8fad0c82c2ca3b287257c8d5ad11d450ea666b5de8379de2ef4888",
+        "totals.nc": "bc91500c06c70622f40d140c285df0d13f5877e5e0ae90c939029727997863cb"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.a87GAFyz",
+      "case": "WIND-SHEAR-003-FP112",
+      "mode": "default",
+      "seed": null,
+      "label": "default",
+      "receipt_sha256": "ec93e1f3bad379a9820586cad0f4a4ba7d855d517d5105f02d963f1a90289594",
+      "run_id": "b041df4763c490c622f25ee6b7d92d620b645ef0c3314e186d22fb2ccc5d580c",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "4681d50f4537ddf959d84f3af47584ccd0ae58a173bf30edb8dd78fd9882050a",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 218,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 231,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "5049aefb1b2f10e8120c1ebf5415b7ca18c32dbd24d3dc777a5857ca4b70de56",
+        "totals.nc": "b432894b63bf9d99aef1728526cd22ab28249c0df12cff21018b7f4d01f5895b"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.UrVsRuhd",
+      "case": "WIND-SHEAR-003-FP112",
+      "mode": "identity",
+      "seed": "1",
+      "label": "1",
+      "receipt_sha256": "9209ba0367203d3586aead5ceb48fb4e258deb2cff75639f3db131f0d8d75de9",
+      "run_id": "713abdc5ae42e220cf74b4a48942ca84ebce03d38bf55f38b35698005b9245f2",
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "native_set_sha256": "0c0fe2d150901654d36fcf9a3cf626f8bdfd15f5423716d5d71af3d0939925b8",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1000,
+              "changed": 198,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1000,
+              "changed": 233,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "7efd81e80960b5473d3eb76e1bc9612f132e2a771e7ecff5b26212da6562eff9",
+        "totals.nc": "0c99f592a26265447c1c97fee4de4631d20d9e53c57b1e9b9e728021fcdf36d7"
+      }
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.RAdoxq3e",
+      "case": "ADV-ANA-001-FP112",
+      "mode": null,
+      "seed": null,
+      "label": "pristine",
+      "receipt_sha256": "e1f714e1b7ca52b41313a22ec0a8a8bc68c349289dccc72094f8cc745cc09e9f",
+      "run_id": "bb93fba5b5a36e72e9369e6133078a63eee98b1b514d766316117844a9f2bc48",
+      "instrument_build_sha256": null,
+      "native_set_sha256": "1d700acbc4c4905193568ffcc47f9b7d6cf24cbbf69c3fdd163a9a7a11cdc163",
+      "netcdf": {
+        "partoutput_20240101000000_init.nc": {
+          "variables": 11,
+          "changed_values": {
+            "lon_av": {
+              "count": 1024,
+              "changed": 1024,
+              "max_float32_steps": 1,
+              "max_absolute": 9.5367431640625e-07
+            },
+            "lat_av": {
+              "count": 1024,
+              "changed": 1024,
+              "max_float32_steps": 1,
+              "max_absolute": 3.814697265625e-06
+            }
+          },
+          "changed_attributes": [
+            "history"
+          ]
+        },
+        "totals.nc": {
+          "variables": 7,
+          "changed_values": {},
+          "changed_attributes": [
+            "history"
+          ]
+        }
+      },
+      "netcdf_sha256": {
+        "partoutput_20240101000000_init.nc": "45079f256c281dd1bea3d66dc21f17809c8ae4404eba28385d0fd37d520519e9",
+        "totals.nc": "60285b1a0e69bbdff7c41f88f2c2ac9b43a2d93f689c41ac8c65c3d123036ff8"
+      }
+    }
+  ],
+  "rejections": [
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.VQSCHyOi",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "reject",
+      "seed": "",
+      "label": "reject-1",
+      "receipt_sha256": "8a0668d9983a6af2cc929e65d21d7563ef981587f2cfb92bbd006e5fa358cc8e",
+      "exit_code": 1,
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "log_sha256": "345a9ca1d0f577d1c0ab86ae72fa16dbb8e6fea28f71c6cac8a7e9d5c5d3886c"
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.6RV67GMK",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "reject",
+      "seed": "0x1",
+      "label": "reject-2",
+      "receipt_sha256": "c2aea4a427e9e2c494ac39c237ea3e0126e4a7c530d5d427bfa16ec5f5f270ea",
+      "exit_code": 1,
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "log_sha256": "23ec6f43240c28651d08cd2f053f5dc1877653b48ffdced353a3a4d3e71d0bf5"
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.1JnpKU2F",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "reject",
+      "seed": "-1",
+      "label": "reject-3",
+      "receipt_sha256": "3c81bafa15e8b2c91983bc14594d332fc06791b563fa82fc421dc104a1b10229",
+      "exit_code": 1,
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "log_sha256": "44419845ea01427d3c88bea1ca96b2e85a8dc7a17d574e5034635e4164f11678"
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.Bz9lp430",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "reject",
+      "seed": "1.5",
+      "label": "reject-4",
+      "receipt_sha256": "6d3e068b7e13b92f7ff43938fecf4a26790db7009b271a6d258acb9fa7b24749",
+      "exit_code": 1,
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "log_sha256": "a8b7d6ae9cc1fa93a3d54fa1e334d73940db71594d5f206baccc96d6b4e65285"
+    },
+    {
+      "directory": "Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.1FxAFuWX",
+      "case": "WIND-UNI-002-FP112",
+      "mode": "reject",
+      "seed": "81",
+      "label": "reject-5",
+      "receipt_sha256": "abaed1e5b334292e1c4ac425de1eb5282a5703dd030d6ed297455f76dcb74547",
+      "exit_code": 1,
+      "instrument_build_sha256": "288a2cb6947b0f96a87f79e8c13e27c792f5edc9069231be943719268cb54662",
+      "log_sha256": "cd2f9f0d8794b1e4819f5a259f0cfb495a4c5892a75fce4ca6e2ca6532dff5c6"
+    }
+  ]
+}

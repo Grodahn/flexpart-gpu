@@ -22,8 +22,13 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'scripts/precipitation')]
+import oracle_routine_probe as probe  # noqa: E402
+from oracle_reference import resolve_reference  # noqa: E402
+
 DECISION = ROOT / 'fixtures/accumulation/grib-packing-decrease-decision-v1.json'
 ORACLE = ROOT / 'fixtures/accumulation/precipitation-darain-oracle-v1.json'
 GRIB_DIR = ROOT / 'fixtures/accumulation/precipitation-202-accumulated-grib'
@@ -41,8 +46,13 @@ STAGES = [{'accumulated_transform': 'large_scale_precipitation'},
 BACKENDS = ('vulkan', 'dx12', 'metal', 'gl', 'browser_webgpu')
 REPORT_NAMES = {'hardware': 'genuine-production-replay-hardware_gpu.json',
                 'software': 'genuine-production-replay-software_wgsl.json'}
-TEMPORAL_FIXTURE = ROOT / 'fixtures/interpolation/precipitation-temporal-v1.json'
-TEMPORAL_FIXTURE_SHA256 = '8654e238cfe94293bb69e681eb4a4a29000bf83d46fe76a34bcaba62d19c8488'
+# Pinned #119 original output of the reference.
+TEMPORAL_FIXTURE = ROOT / 'fixtures/interpolation/precipitation-temporal-v2.json'
+TEMPORAL_FIXTURE_SHA256 = '4ce0d64a1b6a787332f760bf1777a276a78d18b81fe6fc38433d1064b7a5fbad'
+TEMPORAL_FLEXPART_PIN = resolve_reference(root=ROOT).pinned_commit
+# Launcher that made this fixture, at Git revision 9634d1b0. The gate reproduces the
+# fixture with the current launcher, whose bytes the fresh (matched) run must name.
+FIXTURE_LAUNCHER_SHA256 = 'eba800e15f2db2f3d99cf41198452b010a3630c1742876e335c18ab200dd437a'
 
 
 def require(condition, message):
@@ -64,6 +74,16 @@ def harness_digests(path):
     canonical = path.read_bytes().replace(b'\r\n', b'\n')
     return {hashlib.sha256(canonical).hexdigest(),
             hashlib.sha256(canonical.replace(b'\n', b'\r\n')).hexdigest()}
+
+
+def check_fixture_harness(fixture):
+    """The frozen original used the known launcher and the current Fortran driver."""
+    driver = 'direct_interpolation_oracle.f90'
+    harness = fixture['harness_sha256']
+    require(set(harness) == {'direct_oracle.sh', driver}
+            and harness['direct_oracle.sh'] == FIXTURE_LAUNCHER_SHA256
+            and harness[driver] in harness_digests(ROOT / 'scripts/interpolation' / driver),
+            'modified original harness')
 
 
 def f32_from_bits(text):
@@ -253,7 +273,7 @@ def check_temporal(path, software=False, hardware=False, matched=None):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(r['candidate'] == {'revision': revision, 'worktree_clean': True}, 'stale temporal candidate')
     require(r['fixture_sha256'] == digest(TEMPORAL_FIXTURE) == TEMPORAL_FIXTURE_SHA256, 'original fixture identity')
-    require(fixture['flexpart_revision'] == FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
+    require(fixture['flexpart_revision'] == TEMPORAL_FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
             'temporal original pins')
     require(fixture['darain_oracle_sha256'] == r['darain_oracle_sha256'] == digest(ORACLE), 'member oracle')
     require(r['decision_216_sha256'] == digest(DECISION), '#216 decision')
@@ -263,8 +283,7 @@ def check_temporal(path, software=False, hardware=False, matched=None):
     shaders = {**SHADERS, 'horizontal': ROOT / 'src/shaders/horizontal_interpolation.wgsl',
                'precipitation_temporal': ROOT / 'src/shaders/precipitation_temporal.wgsl'}
     require(r['shaders'] == {k: digest(p) for k, p in shaders.items()}, 'temporal shader hashes')
-    for name, sha in fixture['harness_sha256'].items():
-        require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'modified original harness')
+    check_fixture_harness(fixture)
     require(r['encoders'] == r['submissions'] == 1 and r['host_transfers_between_stages'] == 0,
             'temporal residency')
     require(r['stage_order'] == ['#90 LSP', '#90 CP', '#207 LSP', '#207 CP', '#87 selected planes', '#119'], 'temporal stages')
@@ -290,7 +309,7 @@ def check_temporal(path, software=False, hardware=False, matched=None):
     require(evidence['comparison']['verdict'] == 'passed' and evidence['comparison']['compared_value_count'] == 1176
             and evidence['comparison']['policy'] == {'absolute_tolerance': ABS_TOL, 'relative_tolerance': REL_TOL},
             '#91 temporal comparison')
-    require(evidence['oracle']['revision'] == FLEXPART_PIN
+    require(evidence['oracle']['revision'] == TEMPORAL_FLEXPART_PIN
             and evidence['oracle']['executable_sha256'] == fixture['executable_sha256']
             and evidence['oracle']['output_sha256'] == digest(TEMPORAL_FIXTURE), '#91 original identity')
     require(json.loads(r['input_manifest']) == r['metadata'] and
@@ -407,11 +426,22 @@ def check_residency(functions):
                 require(forbidden not in body, 'intermediate host completion in '+path+': '+forbidden)
 
 
+def check_matched_build(matched):
+    """Bind a fresh original to the committed build receipt of the reference."""
+    selection = resolve_reference(root=ROOT)
+    receipt = probe.committed_build(selection.environment)
+    require(matched['environment'] == selection.environment
+            and matched['flexpart_revision'] == selection.pinned_commit
+            and matched['build_receipt_sha256'] == digest(receipt), 'fresh original environment')
+    probe.require_compiler(matched['compiler'], json.loads(receipt.read_bytes()))
+
+
 def check_matched_temporal(report, fixture, matched):
     """Require unchanged original execution with exactly matched input member bits."""
     import temporal_oracle as original
-    for key in ('schema', 'units', 'darain_oracle_sha256', 'flexpart_revision', 'flex_extract_revision', 'source_sha256', 'compiler'):
+    for key in ('schema', 'units', 'darain_oracle_sha256', 'flexpart_revision', 'flex_extract_revision', 'source_sha256'):
         require(matched[key] == fixture[key], 'fresh original identity '+key)
+    check_matched_build(matched)
     require(matched['harness_sha256'].keys() == fixture['harness_sha256'].keys(), 'fresh harness set')
     for name, sha in matched['harness_sha256'].items():
         require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'fresh modified harness')
@@ -502,7 +532,7 @@ def check_resident(path, software=False, hardware=False, matched=None):
         ['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     require(r['candidate'] == {'revision': revision, 'worktree_clean': True}, 'stale resident candidate')
     require(r['fixture_sha256'] == digest(TEMPORAL_FIXTURE) == TEMPORAL_FIXTURE_SHA256, 'original fixture identity')
-    require(fixture['flexpart_revision'] == FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
+    require(fixture['flexpart_revision'] == TEMPORAL_FLEXPART_PIN and fixture['flex_extract_revision'] == FLEX_EXTRACT_PIN,
             'resident original pins')
     require(fixture['darain_oracle_sha256'] == r['darain_oracle_sha256'] == digest(ORACLE), 'member oracle')
     require(r['decision_216_sha256'] == digest(DECISION), '#216 decision')
@@ -514,8 +544,7 @@ def check_resident(path, software=False, hardware=False, matched=None):
         'precipitation_resident_publish', 'precipitation_temporal')},
         'horizontal': ROOT / 'src/shaders/horizontal_interpolation.wgsl'}
     require(r['shaders'] == {k: digest(p) for k, p in shaders.items()}, 'resident shader hashes')
-    for name, sha in fixture['harness_sha256'].items():
-        require(sha in harness_digests(ROOT / 'scripts/interpolation' / name), 'modified original harness')
+    check_fixture_harness(fixture)
     require(r['encoders'] == r['submissions'] == r['member_reconstructions'] == 1
             and r['host_transfers_between_stages'] == 0 and r['host_coordinate_uploads'] == 0, 'resident residency')
     adapter = r['adapter']
@@ -538,7 +567,7 @@ def check_resident(path, software=False, hardware=False, matched=None):
     require(evidence['comparison']['verdict'] == 'passed' and evidence['comparison']['compared_value_count'] == 1176
             and evidence['comparison']['policy'] == {'absolute_tolerance': ABS_TOL, 'relative_tolerance': REL_TOL},
             '#91 resident comparison')
-    require(evidence['oracle']['revision'] == FLEXPART_PIN
+    require(evidence['oracle']['revision'] == TEMPORAL_FLEXPART_PIN
             and evidence['oracle']['executable_sha256'] == fixture['executable_sha256']
             and evidence['oracle']['output_sha256'] == digest(TEMPORAL_FIXTURE), '#91 original identity')
     manifest = json.loads(r['input_manifest'])

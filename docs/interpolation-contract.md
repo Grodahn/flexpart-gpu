@@ -1,4 +1,4 @@
-# FLEXPART 11.1 Interpolation Oracle Contract
+# FLEXPART Interpolation Oracle Contract
 
 Status: frozen reference for issues #72 (horizontal), #73 (vertical), #74 (temporal),
 and #75 (accumulated-field interval/rate normalization).
@@ -15,9 +15,9 @@ It is the machine- and human-readable contract accompanying
 
 | Aspect | Frozen value |
 | --- | --- |
-| Software | FLEXPART 11.1 |
-| Pinned revision | `c70586c2b7f5258850705325881c61f557ea9bd8` (tag `v11.1`) |
-| Reference manifest | `reference/flexpart-11.1.json` |
+| Software | FLEXPART 11.2 |
+| Pinned revision | `d511c8cf8877a7fd1e57c48308706d0930687a62` (tag `v11.2`) |
+| Reference manifest | `reference/flexpart-11.2.json` |
 | Build | `-cpp -mcmodel=large -UETA` (METRE mode, `eta=no`), gfortran, x86-64 |
 | Oracle driver | `scripts/interpolation/direct_interpolation_oracle.f90` |
 | Oracle harness | `scripts/interpolation/direct_oracle.sh` (container build + run) |
@@ -33,7 +33,7 @@ semantics. The real ERA5/ETEX sampling case carries the same categories plus fie
 units/staggering. These fields are part of the reproduced contract, not documentation-only
 annotations.
 
-The provenance sibling pins the final `contract-v1.json` SHA-256 and the exact source
+The provenance sibling pins the final `contract-v2.json` SHA-256 and the exact source
 hashes for the fixture generator, direct-oracle harness, real-column extractor, oracle
 driver and FLEXPART reference manifest. It also records the actual gfortran version,
 the pinned full-FLEXPART object-build profile/container, the driver compile/link flags,
@@ -462,7 +462,7 @@ reversed together into the bottom-to-top metric ordering consumed by
 `find_z_level_meters`.
 
 #71 then feeds those **real values and real #30 geometry** through the pinned
-FLEXPART 11.1 interpolation binary, calling
+FLEXPART interpolation binary, calling
 `find_z_level_meters -> find_vert_vars -> vert_interpol`. Five samples freeze
 both level-array boundaries, one exact interior level and two strict interior
 interpolations:
@@ -540,7 +540,7 @@ successive interpolations are not generally equivalent to one direct interpolati
 for an arbitrary non-linear profile, no end-to-end W parity claim is made here.
 
 Issue #80 freezes that production path in
-`fixtures/interpolation/w-production-oracle-v1.json`. Its deliberately nonlinear
+`fixtures/interpolation/w-production-oracle-v2.json`. Its deliberately nonlinear
 interface-omega profile is executed through the compiled pristine routines and sampled
 at the lower and upper boundaries plus three strict-interior heights. The retained
 linked-executable evidence verifies these call edges:
@@ -625,7 +625,7 @@ than extending this contract.
 - `fixtures/meteorology/era5-etex-native-v1.json` plus its provenance and
   surface archive — real #29 source referenced by `era5-etex-real-column-v1`; #30 CI
   supplies the pinned direct-routine vertical-oracle evidence for that selection.
-- `reference/flexpart-11.1.json` — pinned reference manifest.
+- `reference/flexpart-11.2.json` — pinned reference manifest.
 
 ## 10. Nonuniform native columns: shared-height decision (#118)
 
@@ -635,7 +635,7 @@ onto one run-lifetime **AGL** `height[]` grid before horizontal, vertical and
 temporal wind sampling. The target comes from the first mother-grid column with
 `ps>100000 Pa` in the initial member (fallback `(0,nymin1)`), or restart levels;
 it is not a mean native profile, per-column ASL grid or per-bracket regeneration.
-The [raw input/output and decoded evidence](../fixtures/interpolation/shared-height-v1/report.json)
+The [raw input/output and decoded evidence](../fixtures/interpolation/shared-height-v2/report.json)
 distinguish native-column sampling and invented averaged geometry from the actual
 pristine remapped result for U/V and boundary-column interface omega/W.
 
@@ -653,7 +653,7 @@ met-bracket lifetime, memory cost, unsupported routes and reproduction commands.
 Issue #272 verifies the original regional, first-load initializer on the
 source-bound #264 ERA5 grid. It extends #184's existing GPU selection to the
 first qualifying x-fastest column and retains the same target across later
-meteorology brackets. The [direct initializer replay](research/shared-height-initializer-272.md)
+meteorology brackets. The [direct initializer replay](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/shared-height-initializer-272.md)
 records the full AGL vector, strict pressure threshold, ordering controls and
 unsupported no-match branch.
 
@@ -665,7 +665,7 @@ differences in both directions. Genuine pinned `verttransform_ecmwf_windfields`
 produces independently nonzero X/Y corrections at both source times; their sum
 agrees with full minus zero under #80's unchanged combined velocity policy.
 Raw/native/shared/query values and hashed provenance are frozen in
-[`interior-w-v1`](../fixtures/interpolation/interior-w-v1/report.json).
+[`interior-w-v2`](../fixtures/interpolation/interior-w-v2/report.json).
 
 W preparation must consume #30's already normalized interface m/s and distinct
 interface AGL heights, remap to #184's run-owned common AGL grid, then add the

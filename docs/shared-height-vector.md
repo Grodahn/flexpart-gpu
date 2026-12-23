@@ -45,13 +45,8 @@ rejection. The production driver full-vector guard and #112–#115 are unchanged
 
 ## Verification and evidence
 
-Regenerate the genuine oracle with the existing launcher:
-
-```text
-python scripts/interpolation/run_shared_height_oracle.py --interior-w --checkout <pristine-flexpart> --output-dir target/interior-w-query-oracle
-```
-
-Set `FLEXPART_GPU_INTERIOR_W_ORACLE` to that fresh `report.json`, then run:
+The device test compares with [`interior-w-v2`](../fixtures/interpolation/interior-w-v2/report.json),
+which `python scripts/gate_oracle.py originals` reproduces from the original routines:
 
 ```text
 cargo test --test shared_height_vector -- --nocapture --test-threads=1

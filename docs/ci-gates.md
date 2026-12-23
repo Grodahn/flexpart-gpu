@@ -8,8 +8,7 @@ The software workflow now runs independent `gpu-meteorology` and
 The required final check remains **`software-wgpu`**, runs even after upstream
 failure/cancellation/skip, and verifies downloaded current-run scientific evidence,
 positive test execution, step outcomes, adapter and content/source identities.
-See [ownership, frozen mapping, negative tests and diagnosis](software-wgpu-parallel.md).
-The technical and manual extended workflows remain unchanged.
+See [the CI contract](#7-ci-contract-and-software-wgsl-evidence).
 
 ## 1. What runs in CI today versus locally
 
@@ -18,7 +17,7 @@ The technical and manual extended workflows remain unchanged.
 | Job | Workflow | What it proves |
 |-----|----------|----------------|
 | `software-wgpu` | `.github/workflows/software-wgpu.yml` | Versioned H2D/WGSL/D2H preflight evidence plus real WGSL advection (`SW-WGPU-ADVECTION-001`, 4096 particles, +10 m/s, 3600 s, 36.0 ± 0.2 km) on Mesa Lavapipe. Fails on a missing software adapter, skipped execution, missing/invalid JSON evidence, or a missing result; uploads evidence and logs. |
-| `technical-gate` | `.github/workflows/validation-gate.yml` | Small deterministic technical gate via `scripts/ci-gate.sh`: pinned clean oracle verification, oracle Docker build and Fortran compile, `gpu-preflight --software`, the analytical `SW-WGPU-ADVECTION-001` case, and a 1000-particle synthetic candidate smoke on the software adapter, with input/output/provenance checks and machine-readable reports. Fails on any missing adapter, skipped GPU test, missing oracle artifact, or failed comparison; uploads `target/ci-gate/` as an artifact. |
+| `technical-gate` | `.github/workflows/validation-gate.yml` | Small deterministic technical gate via `scripts/ci-gate.sh`: pinned clean FLEXPART 11.2 checkout, one original build in the locked modern image, byte-identical reproduction of the committed fixtures, `ADV-ANA-001` through the default route, `gpu-preflight --software`, the analytical `SW-WGPU-ADVECTION-001` case, and a 1000-particle synthetic candidate smoke on the software adapter, with input/output/provenance checks and machine-readable reports. Fails on any missing adapter, skipped GPU test, missing oracle artifact, or failed comparison; uploads `target/ci-gate/` as an artifact. |
 
 ### Local only (reproducible, not per-PR)
 
@@ -27,7 +26,7 @@ The technical and manual extended workflows remain unchanged.
 | `cargo run --bin reference-check -- verify --checkout ../flexpart` | Git, no Fortran needed | Fail-closed pin and cleanliness check of the oracle checkout. |
 | `cargo run --bin gpu-preflight -- --software --json-output target/gpu-preflight.json` | Rust, Vulkan software rasterizer (Lavapipe on Linux, WARP on Windows) | Proves explicit H2D, WGSL arithmetic, D2H, result verification, and adapter provenance in the versioned `flexpart-gpu.gpu-preflight` schema. |
 | `FLEXPART_GPU_SOFTWARE=1 cargo test --test integration software_advection` | Same as above | Analytical displacement check, no oracle needed. |
-| `scripts/compare-fortran.sh compose validate` | Docker + Compose, pinned `../flexpart`, Cargo, Python 3 + NumPy | Full synthetic oracle-versus-candidate comparison (10 000 particles, 6 h, 32×32 grid): builds the oracle image, compiles FLEXPART, generates synthetic GRIB, runs both models, compares averaged concentration windows, writes `target/validation/comparison_report.json` and `run_manifest.json`. |
+| `scripts/compare-fortran.sh compose validate` | Docker + Compose, Cargo, Python 3 + NumPy | Full synthetic comparison of the FLEXPART 11.2 original with the candidate (10 000 particles, 6 h, 32×32 grid): prepares the verified original build, generates synthetic GRIB, runs both models, compares averaged concentration windows, writes `target/validation/comparison_report.json` and `run_manifest.json`. |
 | `scripts/run-etex.sh mini` | Docker + Compose, Cargo, Python 3 + NumPy, checked-in `fixtures/etex/native-mini/` | Paired ETEX-1 mini run from six native ERA5 snapshots (12 h, 48 GPU steps, four three-hour windows, 108 observation matches). No ERA5 download needed. Repeatable without manual file editing. |
 | `ETEX_PROFILE=mini scripts/run-etex.sh audit` | Same as above, after `prepare`/`fortran` | Repeats the input-equivalence audit without rerunning the simulations. |
 | `scripts/run-etex.sh all` | Above plus ARCO-ERA5 network access (`numpy`, `xarray`, `gcsfs`, `zarr`, `eccodes`) | Full ERA5 download and paired real-data run. Manual only. |
@@ -37,24 +36,26 @@ is required for Fortran comparisons.
 
 ### Oracle toolchains on GitHub Actions
 
-The technical and transport-top jobs pull the Linux/amd64 toolchains recorded
-in [the Oracle image lock](../docker/oracle-ci-images.json). Each entry binds a
-registry manifest digest and its Docker config digest to the corresponding
-Dockerfile hash. The loader checks the architecture, source repository and
-Ubuntu snapshot label before tagging the images for the existing gate commands.
-The jobs keep the resulting identities with their CI artifacts and compile
-and run the pinned Fortran sources as before. Missing images, mismatched
-identities and stale Dockerfile hashes fail the gate.
+The technical job pulls the locked Linux/amd64 images of the active environment
+([lock](../docker/oracle-ci-images.resolute-eccodes-2.34.1.json)). Each entry
+binds a registry manifest digest and its config digest to the Dockerfile hash.
+Missing images, mismatched identities and stale Dockerfile hashes fail the gate.
 
-To refresh the lock, build the existing Dockerfiles for `linux/amd64`, starting
-with Fortran. Tag the exact Fortran build as `flexpart-fortran:latest` before
-building the flex_extract child. Set `org.opencontainers.image.source` to the
-repository URL on both builds. Publish the single-platform manifests to the
-repository's GHCR packages and update the lock with the manifest and config
-digests and the corresponding Dockerfile hashes. Give this repository's
-Actions jobs read access to both packages. Run the existing gates to verify
-the refreshed artifacts. The manually selected cold/warm/clean audit still
-exercises the original Dockerfile path.
+One build of the unmodified FLEXPART 11.2 serves the whole job. The toolchain step
+must compile it (`--expect REBUILT`), and the gate must then reuse it
+(`--expect REUSED`). It must equal the committed receipt in every object, module and
+linked library, so each run is also an independent reproduction of that build. The
+#119, #197 and #227 replays link against the same verified view.
+
+The step `Audit the committed reference evidence` checks the inventory, the open
+findings, the qualification, the M1 receipts, the transport-top fixtures, the
+settling-stop contract and the placement decision against the pinned source.
+`check_corpus_reference_11_2.py` and `check_corpus_stochastic_11_2.py` need the raw
+native outputs of the shared data root and therefore run only locally.
+[`run_offline_tests.py`](../scripts/run_offline_tests.py) runs every offline Python
+suite; its table names the few suites that need device evidence or `numpy` and
+ecCodes. The [#313 replay](w-slope-attribution-313/test_attribute.py) needs `numpy` and
+therefore runs in `era5-etex-decoder.yml`.
 
 ## 2. Small deterministic CI gate
 
@@ -65,7 +66,7 @@ Entry point: `scripts/ci-gate.sh` (also executed by `validation-gate.yml`).
 scripts/ci-gate.sh
 
 # With explicit options:
-scripts/ci-gate.sh --particles 1000 --oracle-checkout ../flexpart
+scripts/ci-gate.sh --particles 1000 --oracle-checkout /path/to/flexpart-11.2
 
 # Candidate-only iteration without Docker (reports INCOMPLETE and fails by design):
 scripts/ci-gate.sh --skip-oracle-build
@@ -73,11 +74,10 @@ scripts/ci-gate.sh --skip-oracle-build
 
 Fail-closed steps:
 
-1. Verify the oracle checkout at the `pinned_commit` from
-   `reference/flexpart-11.1.json` is clean (`reference-check -- verify`).
-2. Build `flexpart-fortran:latest` and compile `FLEXPART` with
-   `make -f makefile_gfortran eta=no arch=x86-64`; require the executable,
-   hash it, and require the checkout to stay clean (`gitversion.txt` removed).
+1. Resolve the active reference without a selection and verify that the checkout
+   of its `pinned_commit` is clean (`reference-check -- verify`).
+2. Compile FLEXPART 11.2 with `scripts/oracle_ci_images.py fortran` in the locked
+   image, or reuse a verified build; record its receipt, log and executable hash.
 3. Run `gpu-preflight --software --json-output ...`; require overall `passed`,
    adapter class `software_wgsl`, smoke status `passed`, and equal expected/actual
    values in the JSON record. Text markers remain diagnostic only.
@@ -93,12 +93,18 @@ Fail-closed steps:
    executable/input/output hashes, adapter, seed note) and
    `ci-gate-report.json` (schema v1, see §5); require both to exist.
 
-Fail-closed step 2b (#30, direct vertical routine):
+Fail-closed step 2b (fresh originals, [`gate_oracle.py`](../scripts/gate_oracle.py)):
 
-- Compile the pinned `verttransform_ecmwf_heights` routine against the
-  pristine `FLEXPART` objects, run synthetic and real ERA5/ETEX columns,
-  and compare candidate + conformance-harness outputs against the routine
-  oracle with prescribed tolerances (see `docs/vertical-transform.md`).
+- `originals` runs the direct-routine recipes of the 11.2 fixtures against that
+  build: MET-A (#30, #71, #80), MET-B (#118, #120, #186), MET-C (#119, #202,
+  #211), settling (#35) and transport top (#180, #213). Every committed output
+  must be reproduced byte for byte. The #80 report may differ only in toolchain
+  provenance.
+- `vertical` compares the candidate columns (synthetic and real ERA5/ETEX) with
+  the fresh #30 routine and conformance outputs under the tolerances of
+  `docs/vertical-transform.md`.
+- `corpus` runs `scripts/run-corpus.sh oracle ADV-ANA-001` without any version or
+  environment and requires the qualified native output.
 
 Fail-closed step 2c (#70, calc_etadot preprocessing oracle):
 
@@ -109,8 +115,7 @@ Fail-closed step 2c (#70, calc_etadot preprocessing oracle):
   GitHub validation workflow always enables this requirement. The driver
   (`scripts/vertical/flex_extract_etadot_oracle.sh`) verifies the checkout
   against `reference/flex-extract.json`, builds `calc_etadot` in a scratch
-  dir (extra packages `libemos-dev`/`libemos-bin`/`libemos-data`/
-  `libopenjp2-7-dev` via `Dockerfile.flex-extract`), runs the pinned
+  dir in the locked `flex_extract` image of the active environment, runs the pinned
   `Testing/Installation/Calc_etadot` example (must print `CONGRATULATIONS`),
   extracts canonical snapshot/motion/oracle JSONs, runs the
   `eta-dot-column-report` candidate, and compares every grid point x level
@@ -153,36 +158,17 @@ Fail-closed step 2c (#70, calc_etadot preprocessing oracle):
   cargo test --lib meteorology::vertical::eta_dot::tests
   ```
 
-Fail-closed step 2d (#71, interpolation oracle contract):
+Fail-closed steps 2d (#71) and 2e (#80):
 
-- Regenerate and verify all **eight** sampling cases with the pinned FLEXPART
-  11.1 objects. The `horizontal-geographic-interior` case starts from
-  longitude/latitude and calls the real pinned `point_mod::coordtrafo` before
-  `find_grid_indices`, `find_grid_distances` and `hor_interpol_4d`; this
-  makes the documented Lon/Lat -> grid mapping part of the oracle evidence
-  instead of a documentation-only formula. This is explicitly an **oracle exercise
-  path**, not a pristine production call chain: production `coordtrafo` is used for
-  release-point initialization, while runtime particle sampling enters the interpolation
-  layer in grid coordinates. The pack also retains the six
-  synthetic index/vertical/temporal/rain cases and the real
-  `real-era5-etex-temperature-column` case. CI re-packs
-  `fixtures/interpolation/contract-v1.json` plus provenance and fails on any
-  golden, source/object hash, routine-list, or semantic drift.
-
-Fail-closed step 2e (#80, interface-W production oracle):
-
-- Build `scripts/interpolation/w_production_oracle.f90` against all pristine
-  FLEXPART 11.1 objects except the model main program. The driver executes
-  `verttransform_ecmwf_heights`, `verttransform_ecmwf_windfields`, and public
-  `interpol_wind` in the `eta=no` build; linked call-site evidence verifies that
-  `interpol_wind` reaches private `interpol_wind_meter`.
-- Run the deliberately nonlinear interface-omega fixture at both boundaries and
-  three strict-interior particle heights. Recompute direct interpolation on the
-  #30 interface geometry, retain both results and fail if the complete committed
-  report (inputs, intermediate `ww`, outputs, tolerances, verdict, hashes, compiler,
-  linked objects, symbols, and calls) does not reproduce exactly.
-- The frozen conclusion is `not_equivalent`. The checked-in canonical ERA5/ETEX
-  fixture has no vertical-motion field, so this step records that conditional
+- Step 2b reproduced `contract-v2.json` and `w-production-oracle-v2.json`. These
+  steps run the candidate contract tests on them (`interpolation_contract`,
+  `w_production_oracle`).
+- The `horizontal-geographic-interior` case calls the real `point_mod::coordtrafo`
+  before the grid interpolation. This is an **oracle exercise path**, not a
+  pristine production call chain: runtime particle sampling enters the
+  interpolation layer in grid coordinates.
+- The frozen #80 conclusion is `not_equivalent`. The checked-in canonical
+  ERA5/ETEX fixture has no vertical-motion field, so the step records that
   limitation instead of adding provider decoding or #70 eta-dot preprocessing.
 
 Fail-closed step 2f (#73, canonical vertical sampling):
@@ -211,6 +197,9 @@ Approximate runtime (cold cache):
 | `SW-WGPU-ADVECTION-001` (debug test) | 1–3 min | ~35 s (debug), faster in release |
 | `fortran-validation` 1000 particles (release) | 1–3 min plus one-time ~1 min compile | ~20 s plus compile |
 | Total small gate | ~10–15 min | ~2 min candidate-only |
+
+The gate defaults to `WGPU_BACKEND=vulkan`. For WARP on Windows set
+`WGPU_BACKEND=dx12`; the gate does not fall back from Vulkan to WARP.
 
 ## 3. Larger corpus (local reproduction, manual CI)
 
@@ -258,14 +247,8 @@ traceable to one concrete run via `GITHUB_RUN_ID`/`GITHUB_SHA` (or
   (`verify.log`, `oracle-build-run.log`, `run-provenance.json`,
   `oracle-json/{snapshot,motion,oracle}.json`, `candidate.json`,
   `comparison-report.json`).
-- `interpolation/contract-v1.json`, `interpolation/contract-v1.provenance.json`,
-  `interpolation/oracle-build/interpolation-oracle.compiler-version.txt`,
-  `interpolation/oracle-build/interpolation-oracle.linked-objects.txt`, direct
-  oracle outputs (including `horizontal-geographic-interior.out`) and
-  `interpolation/reproducibility-check.log`.
-- `w-production-oracle/w-production-oracle-v1.json`, raw oracle input/output,
-  compiler and linked-object identities, `nm` symbols, extracted call sites,
-  linker cross-reference map, fixture-validation log, and reproducibility log.
+- `originals/`: raw outputs, build logs and receipts of the direct-routine
+  originals of step 2b.
 - `gpu-preflight.json`, `gpu-preflight.log`, `sw-wgpu-advection.log`.
 - `candidate-run.log`, `candidate-output.json`,
   `candidate-output-check.log`, `candidate-executable.sha256` (when built).
@@ -345,19 +328,16 @@ taken over here):
 
 ## 6. Technical gates versus scientific parity
 
-Build preparation uses the shared #92/#176 verified oracle cache. To force a
-complete reproducibility rebuild, add `--clean` to `scripts/ci-gate.sh`.
-The manual technical workflow's `cache_audit` option runs complete cold, warm
-and forced-clean gates with separate retained evidence; normal PR coverage is
-unchanged. Cargo archives contain only compilation dependencies and checksum
-metadata; required tests, adapters, scientific outputs and provenance execute
-freshly after restoration. See [build reuse and measurements](build-cache-audit.md).
+To compare a complete recompilation with the retained build, add `--clean` to
+`scripts/ci-gate.sh`. Cargo archives contain only compilation dependencies and
+checksum metadata; tests, scientific outputs and provenance are always produced
+again ([build cache](reference-environment.md#build-cache)).
 
 - `TECHNICAL_PASS` means plumbing works: the oracle is pinned and builds,
   the software adapter executes real WGSL, the analytical displacement is
   within 36.0 ± 0.2 km, and the small candidate smoke produces checked
   outputs with recorded provenance.
-- It does not mean the candidate matches FLEXPART 11.1 scientifically.
+- It does not mean the candidate matches FLEXPART 11.2 scientifically.
   `compare_concentrations.py` and `compare_oracle_observations.py` already
   report `NOT_EVALUATED` / `METRICS_COMPUTED_NO_PARITY_VERDICT`; this gate
   preserves that separation.
@@ -366,3 +346,42 @@ freshly after restoration. See [build reuse and measurements](build-cache-audit.
   `fixtures/etex/mini/input-equivalence-thresholds.json` is explicitly
   limited to technical decoding tolerances, not parity. No new scientific
   thresholds are introduced here.
+
+## 7. CI contract and software WGSL evidence
+
+[`ci-contract.json`](ci-contract.json) is the one reviewed contract of all
+workflows. It has two parts:
+
+- Hashes of every trigger block, job header and step, and of `scripts/ci-gate.sh`.
+  An unreviewed CI edit fails. After an intended edit, run
+  `python scripts/ci_contract.py --write` and review the changed hashes.
+- Obligations, which no tool rewrites: test commands per workflow, driver and
+  library tests, active check commands and retained artifacts per domain.
+  [`check_ci_test_coverage.py`](../scripts/check_ci_test_coverage.py) checks them
+  against the workflows before the hashes are compared.
+
+Every forward driver test runs in all four configurations; only the source-order
+test, which reads no device, runs once per compaction-0 command. A driver test that
+is added later is required automatically.
+
+| Compaction | Validation | Selection | Log in `target/ci-gate/` |
+| --- | --- | --- | --- |
+| 0 | 0 (fused Hanna and Langevin) | forward and backward | `timeloop-production.log` |
+| 0 | 1 (separated) | forward | `timeloop-validation.log` |
+| 1 | 0 | forward without source order | `hanna-forward-1-0.log` |
+| 1 | 1 | forward without source order | `hanna-forward-1-1.log` |
+
+`software-wgpu.yml` runs the independent jobs `gpu-meteorology` and
+`gpu-transport-physics` on Lavapipe.
+[`software_wgpu_evidence.py`](../scripts/software_wgpu_evidence.py) seals each job
+into `manifest.json`. The manifest binds the candidate and checked-out source, run and
+attempt, the contract hash, the outcome of every step with an `id`, executed-test
+counts, adapter, and the hash of each retained file. The required check `software-wgpu`
+runs with `if: always()`. It downloads the bundles of its own run, verifies the
+hashes, repeats the inline scientific assertions and report validators against the
+current checkout, and rejects failed, cancelled, skipped or stale jobs.
+
+If a seal fails, its message names the missing stage, report or condition. If the
+aggregate fails, inspect `software-wgpu-aggregate.json` and the domain manifests
+before you rerun tests. This is functional software-WGSL evidence, not a hardware
+performance or parity claim.

@@ -1,14 +1,10 @@
 //! Validate and extract canonical runtime columns for GPU upload without sampling.
 use super::error::GpuVerticalError;
 use crate::meteorology::{
-    vertical::{NormalizedVerticalMotion, VerticalRuntimeView},
+    vertical::{NormalizedVerticalMotion, VerticalRuntimeView, PRESSURE_ALGORITHM_IDS},
     vertical_sampling::VerticalSamplingError,
     FieldId, VerticalOrdering, VerticalReference, VerticalStaggering,
 };
-
-/// Expected #30 pressure reconstruction algorithm.
-const EXPECTED_PRESSURE_ALGORITHM_ID: &str =
-    "hybrid_interface_ab_local_ps_fulllevel_adjacent_mean_v1";
 
 /// Expected #30 height reconstruction algorithm.
 const EXPECTED_HEIGHT_ALGORITHM_ID: &str = "flexpart11_verttransform_ecmwf_heights_v1";
@@ -394,7 +390,7 @@ fn validate_interface_runtime_contract(
         }
         .into());
     }
-    if runtime_provenance.pressure_algorithm_id != EXPECTED_PRESSURE_ALGORITHM_ID {
+    if !PRESSURE_ALGORITHM_IDS.contains(&runtime_provenance.pressure_algorithm_id.as_str()) {
         return Err(VerticalSamplingError::UnsupportedInterfaceRuntime {
             reason: "pressure reconstruction is not the #30 hybrid-interface contract",
         }

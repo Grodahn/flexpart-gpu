@@ -219,8 +219,10 @@ fn test_era5_etex_omega_matches_every_direct_grib_value_and_blocks_handoff() {
         "../fixtures/meteorology/era5-etex-native-omega-v1.value-digests.json"
     ))
     .unwrap();
+    // #257 omega decision on FLEXPART 11.2 (#332).
     let decision_bytes =
-        include_bytes!("../fixtures/meteorology/era5-etex-native-omega-v1.decision.json");
+        include_bytes!("../fixtures/meteorology/era5-etex-native-omega-v2.decision.json")
+            .as_slice();
     let decision: serde_json::Value = serde_json::from_slice(decision_bytes).unwrap();
     let decision_sha256 = format!("{:x}", Sha256::digest(decision_bytes));
     let source_semantics = &decision["native_source"];

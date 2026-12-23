@@ -1,0 +1,10 @@
+# CDO grid description: diagnostic probe for #302 extrapolation behaviour.
+# A coarse box that extends well beyond the native ICON-EU grid 62 domain on
+# every side. Never a target for meteorology.
+gridtype = lonlat
+xsize    = 241
+ysize    = 141
+xfirst   = -50.0
+xinc     = 0.5
+yfirst   = 10.0
+yinc     = 0.5

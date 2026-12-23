@@ -1,0 +1,162 @@
+{
+  "schema": "flexpart-gpu.m1-reference-handoff.v1",
+  "issue": 320,
+  "state": "ORIGINAL_REFERENCE_COMPLETE",
+  "scientific_m1_verdict": "NOT_EVALUATED",
+  "evidence_level": "genuine original 11.2 routines and full executable, original-only",
+  "case": {
+    "successor_case_id": "M1-ERA5-DET-320",
+    "frozen_case_id": "M1-ERA5-DET-277",
+    "frozen_case_sha256": "d2033224cba92dd49cf3676fc86406577557862d3aeca27cc0e3eb00513f6e63",
+    "canonical_manifest": "fixtures/corpus/cases/M1-ERA5-DET-320.json"
+  },
+  "reference": {
+    "version": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    }
+  },
+  "build": {
+    "cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "oracle_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8"
+  },
+  "run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+  "artifacts": {
+    "attribution/identity.json": "989363eab53028396ea1f0d616c608aac961d7bc11cc8f79a99e321b8170600c",
+    "attribution/original.f32": "8e32b8b7a9b3b1898e069fb52ad4d73d6f651ede65445b3666c32e6d07c57cf9",
+    "attribution/trace.txt": "a39d6289ca56b50ee3fe98c6a83eebf028b2d5529d44f6a7c2556621253c8c39",
+    "case.json": "f96cf15fc7af317323e0a9d16de63853214321d5c8465f89f344e1de3e8bf02a",
+    "eta-w/geometry-output.sha256.txt": "fc9a626d57e2f97074def007c7ad504892022a2fa992ace74b689a2a2a9cbed3",
+    "eta-w/handoff-manifest.json": "beb50e61c70fb4370e7c1b92e4597d39dcf45293f6cee7f8ec49c0a1dc7b86af",
+    "eta-w/pyrenees-1994102406-oracle.txt": "a878e494322df74d05aff90c1c5619a52e2aefe48364d5efb013684a0acdae39",
+    "geometry/cells.zip": "9262db8862407a293586a124e57d4bd6a9487b3cb867e99a28d775d7169e49cc",
+    "geometry/support.json": "01d84769175dd80fabb1c95138031f4569b5cfcf3a5078083ded745af77c8dfc",
+    "initializer/heights.json": "86dd4313ee95a0cf8349d24c0f5bb78151328e2c2c3c54ab42ce4ee9e87bf817",
+    "initializer/oracle-output.sha256.txt": "b6372633d6d64a75768cef12a0d9b5949e6db8395bba34170066b04f1c4b59a7",
+    "negative-controls.json": "d93dbe2011a08547bd8d1699a336026b4f1bd94d5dfdcfd0052cf186683ba254",
+    "petterssen/oracle-outputs.sha256.txt": "2bd02b650e5e3f8b874adec68d8a30769c2d2d1d2abd9c993686d78adfd2c4de",
+    "petterssen/oracle.txt": "ff075211a7e591449a46401e26daaf5c70ce0387eca99b6958db2c4a5489625d",
+    "petterssen-x/observation-provenance.json": "232ba58f67692e8ae13db2e8403f16c92762aa0250c448569242aa1684c9c58d",
+    "petterssen-x/update-xy.txt": "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee",
+    "preflight-11.2.json": "e45ec4ec084288c417be0e934cb6e97d4a8726114204875de5e88b55a136d8e9",
+    "prepared-wind/columns.json": "c0287f8e75c54e3a318c22f03ac6316c7480ebd416a5d357b147315d3cb40877",
+    "prepared-wind/original.zip": "685c04b133fd414ece32840cf1e24bc3eff53d4d24dec7476c03dab69e145ff6",
+    "provenance/build.json": "9cddb79b76920689446e98a843e7a1fb8a35b081690bc71f776ae2c8e1a08a82",
+    "provenance/byte-identity-11.1.json": "c83e53a35175c1702acdb5f55116573c36595e38773baba161be2d10d127cb94",
+    "provenance/observation-flags.txt": "6e272dc3afd8e21dabb9175d4938392f0477355ea119b0de716e2f0243b7eed1",
+    "provenance/source-blobs.txt": "d86a7ff2d424c3d3ab41f903f865f1b8f9644f3d6969773db396f9ddd0fb8c00",
+    "provenance/source.sha256": "6f92b437c5d92d35658d5d1a0b58311bd01e870378e87629ca43254b70e0f7d1",
+    "provenance/toolchain.txt": "5e0f1890c706d46ce21907f5589fc21158903b80665afa4030084c538f9513a8",
+    "reader/1994102321-complete.log": "262ad230387728accdeba723a871ae982c3b102bd164ff53543b4ab857e65202",
+    "reader/1994102321-missing-rain.log": "e42f46a4d89470b0b657400d12e3a923cbaf7809fd9209f04a5cf74fb2b73d1c",
+    "reader/1994102400-complete.log": "262ad230387728accdeba723a871ae982c3b102bd164ff53543b4ab857e65202",
+    "reader/1994102400-missing-rain.log": "927275ba98ae925d94a64a2565ec2d22a4c569e37e92a492b002d90ef24ef3fa",
+    "reader/1994102403-complete.log": "262ad230387728accdeba723a871ae982c3b102bd164ff53543b4ab857e65202",
+    "reader/1994102403-missing-rain.log": "5bfcb1c140d5dd53fe5d93b5e58dd113d6ec07e3363ec558a04311e9756f8c3d",
+    "reader/1994102406-complete.log": "262ad230387728accdeba723a871ae982c3b102bd164ff53543b4ab857e65202",
+    "reader/1994102406-missing-rain.log": "0f87bd4a4ad6bd581dc9baeb06c2ba6cb83245bfb11881d86647e3b522b5c238",
+    "reader/comparison.json": "e2e03e3927684bc7706643b509e767e4310884453bbd9cf92b6d71186f294b40",
+    "run-manifest.json": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+    "trajectory/decision.json": "1db4245d0cf015ffcdea08880120a057d98649ee77b34d411e50b51a32584642",
+    "trajectory/frozen-trace.txt": "e06ad13b749e0521c7ffe8f4ebbe180668a63cea01ae0c159d15bad61a71afe9",
+    "trajectory/ground-trace.txt": "932c1fcb2308fcadc82384a27925612ef4fd40d5c48ee5ba5496117deb2edfeb",
+    "trajectory/namelists/COMMAND.namelist": "7f6eaa69d4cd296adcd97986aba1cb24d66524fe40a4ddedffc05be1459c9d3c",
+    "trajectory/namelists/OUTGRID.namelist": "2e9cf3a803defd2b7c2f15dda198a07adbdd279eabfdd8f4e857c35b5ef37a4e",
+    "trajectory/namelists/PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
+    "trajectory/namelists/RELEASES.namelist": "5f0f2c368dd23a1f156b4fc5a3c3613e6b951b3cb846da791b0b71c0ccebd14f",
+    "trajectory/namelists/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+    "trajectory/native-particles.json": "8cc21e53e0395859ca4450bbe72804efca284e006e81e95211d13aca00b9751e",
+    "trajectory/partoutput_19941023233000_init.nc": "43bf1d9cee4e5915af761a93d13a0b9e5d94235064ab91e519f19da3930344b4"
+  },
+  "data_root_artifacts": {
+    "Target/issue-320/run-4/original/fields/geometry/1994102321.geometry.f32": "eb7041e97da34623669fbd0ab4c2309e2d478f64d542541bc9931b80d3cc4040",
+    "Target/issue-320/run-4/original/fields/geometry/1994102400.geometry.f32": "6375a4234493b7c6ec08612222650aef10166fc143011b95af87a15d1a6a5af1",
+    "Target/issue-320/run-4/original/fields/geometry/1994102403.geometry.f32": "9b5ad6ab7b9cf5ffbc3822f883055abe4aa49c610235ed048ed8ee94b12bc25b",
+    "Target/issue-320/run-4/original/fields/petterssen/1994102321.uv.f32": "ca195bafd72f3fe98e26aac205ef76a1c0243deb9179a67d4b4b7e35ea3b7b5a",
+    "Target/issue-320/run-4/original/fields/petterssen/1994102400.uv.f32": "6f7734110856c17fd6726dd8a4ae5ec5a6e8b2c522c44277f4c58a97527ee156",
+    "Target/issue-320/run-4/original/fields/petterssen/1994102403.uv.f32": "765b7e33fc491e96a4c8825da1d0d842c9fba039953e1d8125f827ce38502fcd",
+    "Target/issue-320/run-4/original/fields/petterssen/1994102406.uv.f32": "b348b2254d358ca52c58aa6d0d5b8e280881085112508ff0fd3959afa6fc0eeb",
+    "Target/issue-320/run-4/original/reader/1994102321/complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+    "Target/issue-320/run-4/original/reader/1994102321/complete.grib": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+    "Target/issue-320/run-4/original/reader/1994102400/complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+    "Target/issue-320/run-4/original/reader/1994102400/complete.grib": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+    "Target/issue-320/run-4/original/reader/1994102403/complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+    "Target/issue-320/run-4/original/reader/1994102403/complete.grib": "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb",
+    "Target/issue-320/run-4/original/reader/1994102406/complete.float32": "d04d930aa8a7ed9868aec5e28c7ae2b5fc58b2a83357e00e01810aa69f28471d",
+    "Target/issue-320/run-4/original/reader/1994102406/complete.grib": "8c7971da0b6565caeabfea8555e892abb30feb584336acf85a48364f9af136e0"
+  },
+  "consumers": {
+    "325": {
+      "case": "case.json",
+      "preflight": "preflight-11.2.json",
+      "trajectory_stages": "trajectory/frozen-trace.txt",
+      "native_particles": "trajectory/native-particles.json",
+      "support": "geometry/support.json",
+      "support_geometry_columns": "geometry/cells.zip",
+      "prepared_uv_w_cells": "geometry/support.json:members.*.bilinear_cells",
+      "prepared_wind": "prepared-wind/original.zip",
+      "shared_target": "initializer/heights.json",
+      "reader_slots": "eta-w/handoff-manifest.json",
+      "direct_columns": "eta-w/geometry-output.sha256.txt",
+      "petterssen": "petterssen/oracle-outputs.sha256.txt",
+      "update_xy": "petterssen-x/update-xy.txt",
+      "attribution": "attribution/trace.txt"
+    },
+    "292": {
+      "reference": "reference",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "case": "case.json",
+      "canonical_case_manifest": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+      "tolerances": "NOT_PROVIDED"
+    }
+  },
+  "geometry_cells_layout": {
+    "order": "support members.*.geometry_cells",
+    "dtype": "<f4",
+    "fields": [
+      [
+        "surface_pressure_pa",
+        1
+      ],
+      [
+        "orography_m",
+        1
+      ],
+      [
+        "w_interface_m_s",
+        138
+      ],
+      [
+        "pressure_center_pa",
+        138
+      ],
+      [
+        "height_center_agl_m",
+        138
+      ],
+      [
+        "pressure_interface_pa",
+        138
+      ],
+      [
+        "height_interface_agl_m",
+        138
+      ]
+    ]
+  },
+  "unsupported": [
+    "Paired candidate trajectories, candidate geometry/wind comparisons and any M1 verdict (#325).",
+    "Trajectory, position or mass tolerances: #292 receives the reference and profile only.",
+    "Scientific 11.1-versus-11.2 differences: byte identities to 11.1 are provenance facts only.",
+    "A canonical #51 v2 case document under the 11.2 execution profile (schema hard-codes 11.1).",
+    "Stochastic turbulence, convection, deposition, decay and nested domains (disabled in this case).",
+    "ERA5 member 1994-10-24 06 UTC for transport: reader-admitted, never sampled by the trajectory."
+  ],
+  "tolerances": null
+}

@@ -2,11 +2,9 @@
 
 > **Current-path warning (#199):** the Criterion timestep group, `fortran-validation`,
 > `bench-timeloop` and `compare-fortran.sh` below execute **legacy-diagnostic**
-> advection (`canonical: None`, `run_legacy_diagnostic_timestep`). Their historical
-> 8–10x figures do not measure current canonical production or prove pinned 11.1
-> workload equivalence. For **canonical-production** and **pinned-11.1-fortran**
-> measurements, use [the early 11.1 benchmark](benchmarks/early-11.1.md).
-> Historical recipes and report titles below retain their original terminology.
+> advection (`canonical: None`, `run_legacy_diagnostic_timestep`). They do not measure
+> current canonical production and support no speedup claim. The canonical production
+> binary is `bench-canonical`; no paired series against FLEXPART 11.2 exists yet (#199).
 
 This project ships a Criterion benchmark suite in `benches/advection.rs` that covers:
 
@@ -203,33 +201,12 @@ In addition to the Criterion micro-benchmarks above, the project includes a
 binary and the `compare-fortran.sh` orchestration script. These legacy diagnostics
 use synthetic scenarios; comparison scripts produce statistical metrics and
 particle position comparisons. Their results require an input/revision audit and
-do not establish canonical production or pinned 11.1 equivalence.
-
-### Historical legacy diagnostic snapshots (March 2026)
-
-Historical 1M report (not the canonical production architecture):
-
-- [`benchmark-fortran-vs-gpu-current.md`](benchmarks/benchmark-fortran-vs-gpu-current.md)
-- Conservative speedup (all reps): **8.32x**
-- Warm steady-state speedup: **11.16x**
-
-Latest replicated 10M report:
-
-- [`benchmark-fortran-vs-gpu-10m-production-20260307.md`](benchmarks/benchmark-fortran-vs-gpu-10m-production-20260307.md)
-- Conservative speedup (all reps): **9.67x**
-- Warm steady-state speedup: **9.88x**
+do not establish canonical production or reference equivalence.
 
 ### Prerequisites
 
-1. Docker with `docker compose` (for the Fortran side).
-2. The Fortran Docker image must be built:
-   ```bash
-   cd ../flexpart-fortran-docker && docker compose build
-   ```
-3. The Fortran FLEXPART binary must be compiled (done once during setup):
-   ```bash
-   scripts/compare-fortran.sh compose setup
-   ```
+Docker with `docker compose`. `scripts/compare-fortran.sh compose setup` prepares or reuses
+the locked FLEXPART 11.2 build ([reference environment](reference-environment.md)).
 
 ### Quick performance benchmark (GPU only)
 
@@ -279,43 +256,6 @@ FLEXPART_WG_SIZE_ADVECTION=128 \
 FLEXPART_WG_SIZE_LANGEVIN=256 \
 PARTICLES=10000000 WARMUP_STEPS=3 MEASURE_STEPS=20 \
   cargo run --release --bin bench-timeloop
-```
-
-### Full Fortran vs GPU comparison (performance + science)
-
-Run both engines and produce a scientific comparison:
-
-```bash
-# Step 1: Run GPU with readback on (exports particle positions)
-OUTPUT_PATH=target/validation/gpu_1m_readback_on.json \
-PARTICLES=1000000 SYNC_READBACK=1 \
-  /usr/bin/time -f 'REAL_SECONDS=%e' \
-  cargo run --release --bin fortran-validation
-
-# Step 2: Set Fortran particle count to match
-# Edit ../flexpart-fortran-docker/comparison/validate_run/options/RELEASES
-# Set PARTS = 1000000
-
-# Step 3: Run Fortran
-cd ../flexpart-fortran-docker
-/usr/bin/time -f 'REAL_SECONDS=%e' \
-  docker compose run --rm flexpart-fortran bash -c \
-  'cd /workspace/comparison/validate_run && /workspace/flexpart/src/FLEXPART'
-cd ../flexpart-gpu
-
-# Step 4: Run scientific comparison (partposit-based)
-.venv/bin/python scripts/compare_concentrations.py \
-  --fortran-output ../flexpart-fortran-docker/comparison/validate_run/output \
-  --gpu-output target/validation/gpu_1m_readback_on.json \
-  --output-json target/validation/comparison_1m_report.json \
-  --verbose
-
-# Step 5: Run clean aligned comparison (same gridding operator)
-.venv/bin/python scripts/compare_clean_partposit.py \
-  --repo-root . \
-  --fortran-output ../flexpart-fortran-docker/comparison/validate_run/output \
-  --gpu-output target/validation/gpu_1m_readback_on.json \
-  --output-json target/validation/comparison_1m_clean_report.json
 ```
 
 ### Automated Fortran validation (all-in-one)
@@ -393,13 +333,3 @@ done
 | `MEASURE_STEPS` | `20` | Steps to measure |
 | `TIMESTEP_SECONDS` | `1` | Simulation timestep |
 | `FORCING_MODE` | `per_particle` | `per_particle` or `uniform` forcing fields for deposition inputs |
-
-### Reports
-
-Detailed benchmark results are in `docs/benchmarks/`:
-
-- [`early-11.1-stage-a-20261021.md`](benchmarks/early-11.1-stage-a-20261021.md) — measured canonical hardware and pinned 11.1 diagnostic timings, explicitly non-comparable.
-- [`benchmark-fortran-vs-gpu-current.md`](benchmarks/benchmark-fortran-vs-gpu-current.md) — historical replicated legacy diagnostic baseline at 1M.
-- [`benchmark-fortran-vs-gpu-10m-production-20260307.md`](benchmarks/benchmark-fortran-vs-gpu-10m-production-20260307.md) — historical replicated legacy diagnostic campaign at 10M.
-- [`benchmark-1m-fortran-vs-gpu0.md`](benchmarks/benchmark-1m-fortran-vs-gpu0.md) — scientific comparison at 1M particles (clean aligned gridding, COM, correlation, known differences).
-- [`benchmark-scientific-validation.md`](benchmarks/benchmark-scientific-validation.md) — physics-focused validation report: advection, vertical/horizontal diffusion, vertical profile analysis, aligned physics inventory.

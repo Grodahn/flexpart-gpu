@@ -55,6 +55,21 @@ class EvidenceTests(unittest.TestCase):
                        lambda r:r['gpu_evidence']['oracle'].update(executable_sha256='0'*64)]:
             with self.subTest(change=change), self.assertRaises(ValueError):self.audit(change)
 
+    def test_foreign_oracle_identity_fails(self):
+        """A record that names another release, pin or executable must fail."""
+        for key, value in (('implementation_id', 'FLEXPART-11.1 genuine #186 four-control SHARED'), ('revision', '0' * 40),
+                           ('executable_sha256', '0' * 64), ('output_sha256', '0' * 64)):
+            record = copy.deepcopy(self.record)
+            record['gpu_evidence']['oracle'][key] = value
+            self.path.write_text(json.dumps(record))
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'oracle release identity mismatch'):
+                check(self.path)
+        record = copy.deepcopy(self.record)
+        record['oracle_provenance']['pinned_commit'] = '0' * 40
+        self.path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, 'oracle provenance mismatch'):
+            check(self.path)
+
     @staticmethod
     def rebind_target(record, target, serialized):
         """Keep every dependent envelope consistent so the target audit is exercised."""

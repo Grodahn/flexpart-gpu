@@ -18,6 +18,16 @@
     "attribution",
     "layout"
   ],
+  "allOf": [
+    {
+      "if": {"properties": {"candidate": {"maxProperties": 0}}},
+      "then": {"properties": {
+        "executions": {"items": {"properties": {"role": {"const": "oracle"}}}},
+        "attribution": {"properties": {"state": {"const": "PARTIAL"}}}
+      }},
+      "else": {"properties": {"runtime": {"required": ["adapter"]}}}
+    }
+  ],
   "properties": {
     "schema": {
       "type": "object",
@@ -55,7 +65,10 @@
     "candidate": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["revision", "executable_sha256"],
+      "anyOf": [
+        {"maxProperties": 0},
+        {"required": ["revision", "executable_sha256"]}
+      ],
       "properties": {
         "revision": {"type": "string", "minLength": 1},
         "worktree_dirty": {"type": ["boolean", "null"]},
@@ -77,17 +90,39 @@
           "additionalProperties": false,
           "required": ["id", "version"],
           "properties": {
-            "id": {"const": "flexpart-11.1-single-thread"},
+            "id": {"enum": ["flexpart-11.1-single-thread", "flexpart-11.2-single-thread",
+                            "flexpart-11.2-single-thread.resolute-eccodes-2.34.1"]},
             "version": {"const": 1}
           }
         },
         "strategy": {
-          "type": ["object", "null"],
-          "properties": {
-            "strategy": {"const": "flexpart-oracle-validation-seed-offset"},
-            "version": {"const": 1},
-            "contract_path": {"type": "string"}
-          }
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "required": ["strategy", "version", "contract_path"],
+              "properties": {
+                "strategy": {"const": "flexpart-oracle-validation-seed-offset"},
+                "version": {"const": 1},
+                "contract_path": {"type": "string"}
+              }
+            },
+            {
+              "type": "object",
+              "required": ["id", "version", "contract_sha256", "patch_sha256", "build_sha256",
+                           "pristine_executable_sha256", "applied_state", "requested_env_value"],
+              "properties": {
+                "id": {"const": "flexpart-11.2-validation-seed-offset"},
+                "version": {"const": 1},
+                "contract_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "patch_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "build_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "pristine_executable_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                "applied_state": {"type": "object"},
+                "requested_env_value": {"type": ["string", "null"]}
+              }
+            }
+          ]
         },
         "requested_identity": {"type": ["integer", "null"]},
         "patch_sha256": {"type": ["string", "null"]}
@@ -96,7 +131,7 @@
     "runtime": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["adapter"],
+      "anyOf": [{"required": ["adapter"]}, {"required": ["cpu_runtime"]}],
       "properties": {
         "adapter": {"type": ["string", "null"]},
         "cpu_runtime": {"type": ["string", "null"]}

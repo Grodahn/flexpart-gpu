@@ -26,9 +26,28 @@ const TIMESTAMPS: [&str; 5] = [
     "19941024001500",
     "19941024003000",
 ];
-/// The #284 fixed-scale hardware result; the fixed control is compared to its rows.
-const FIXED_SCALE_284_REPORT: &[u8] =
-    include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/hardware-report.json");
+/// The #325 replay of both routes against 11.2, including the same fixed-scale control.
+const REPLAY_325_REPORT: &[u8] =
+    include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/candidate/petterssen-x-286.json");
+
+/// Retained fixed-scale evidence: whole report and its control rows.
+///
+/// The report is admitted through the #325 handoff, which binds the #320 reference.
+fn retained_fixed_scale() -> (Value, Value) {
+    m1::admit_rebaseline(
+        include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/handoff.json"),
+        include_bytes!("../../../fixtures/etex/m1-rebaseline-11.2-v1/run-manifest.json"),
+        DISPLACEMENT.handoff,
+    )
+    .unwrap()
+    .require_artifact("candidate/petterssen-x-286.json", REPLAY_325_REPORT)
+    .unwrap();
+    let report: Value = serde_json::from_slice(REPLAY_325_REPORT).unwrap();
+    let control = &report["fixed_scale_control"];
+    assert_eq!(control["x_scaling"], "fixed_run_scale");
+    let rows = control["rows"].clone();
+    (report, rows)
+}
 const SHADERS: [(&str, &[u8]); 4] = [
     (
         "advection_predictor_query",
@@ -276,7 +295,7 @@ async fn replay_all(
     scaling: ForwardXDisplacementScaling,
     adapter: &mut Option<GpuAdapterEvidence>,
 ) -> Vec<Value> {
-    let (steps, calls) = oracle_inputs();
+    let (steps, calls) = oracle_inputs(&DISPLACEMENT);
     let mut rows = Vec::new();
     for (index, step) in steps.iter().enumerate() {
         let (device, pair) =
@@ -298,12 +317,12 @@ fn max_error(rows: &[Value], stage: usize) -> f64 {
 
 /// The unchanged #284 route must still exceed the budget; bitwise reuse is diagnostic.
 fn fixed_scale_control(rows: &[Value], adapter: &GpuAdapterEvidence) -> Value {
-    let previous: Value = serde_json::from_slice(FIXED_SCALE_284_REPORT).unwrap();
+    let (previous, previous_rows) = retained_fixed_scale();
     let same_adapter = serde_json::to_value(adapter).unwrap()
         == previous["gpu_execution_evidence"]["execution"]["adapter"];
     let reproduced = rows
         .iter()
-        .zip(previous["rows"].as_array().unwrap())
+        .zip(previous_rows.as_array().unwrap())
         .map(|(row, old)| {
             row["gpu_dx"].as_f64().map(f64::to_bits) == old["gpu_dx"].as_f64().map(f64::to_bits)
         })
@@ -313,11 +332,13 @@ fn fixed_scale_control(rows: &[Value], adapter: &GpuAdapterEvidence) -> Value {
         failing > 0,
         "fixed-scale control no longer reproduces the #284 divergence"
     );
-    json!({"x_scaling":"fixed_run_scale","rows":rows,
+    let mut control = json!({"x_scaling":"fixed_run_scale","rows":rows,
         "max_absolute_error_grid_intervals":{"predictor":max_error(rows, 0),"corrector":max_error(rows, 1)},
-        "failing_increments":failing,"state":"FAIL",
-        "same_adapter_as_284":same_adapter,"gpu_dx_bitwise_equal_to_284":reproduced,
-        "reproduces_284_bitwise":reproduced.iter().all(|equal| *equal)})
+        "failing_increments":failing,"state":"FAIL"});
+    control["same_adapter_as_325"] = json!(same_adapter);
+    control["reproduces_325_bitwise"] = json!(reproduced.iter().all(|equal| *equal));
+    control["gpu_dx_bitwise_equal_to_325"] = json!(reproduced);
+    control
 }
 
 async fn compare(report: &mut Value) -> GpuCalculationEvidence {
@@ -349,12 +370,13 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
     );
     report["output_sha256"] = json!(sha256_hex(&serde_json::to_vec(&rows).unwrap()));
     report["rows"] = json!(rows);
-    let origin: Value = serde_json::from_slice(ORACLE_MANIFEST).unwrap();
+    let frozen = DISPLACEMENT;
+    let observation: Value = serde_json::from_slice(frozen.observation_provenance).unwrap();
     let shaders = SHADERS.map(|(name, bytes)| (name, sha256_hex(bytes)));
     report["shader_hashes"] = json!(shaders);
     GpuCalculationEvidence {
         schema: crate::gpu::GpuEvidenceSchema::default(),
-        case_id: "M1-ERA5-DET-277".into(),
+        case_id: m1::CASE_ID.into(),
         candidate: GpuCandidateEvidence {
             implementation_id: "resident-petterssen-stage-local-latitude-x-displacement".into(),
             revision: report["candidate_revision"].as_str().unwrap().into(),
@@ -369,16 +391,24 @@ async fn compare(report: &mut Value) -> GpuCalculationEvidence {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1 advance_mod::update_xy".into(),
-            revision: REVISION.into(),
-            executable_sha256: origin["oracle"]["executable_sha256"]
-                .as_str()
-                .unwrap()
-                .into(),
+            implementation_id: "FLEXPART-11.2 advance_mod::update_xy".into(),
+            revision: pinned_commit(),
+            executable_sha256: observation["executable_sha256"].as_str().unwrap().into(),
             output_sha256: OBSERVATIONS_SHA256.into(),
         }),
         comparison,
     }
+}
+
+#[test]
+fn test_m1_retained_fixed_scale_evidence_is_bound_hardware_evidence() {
+    let (report, rows) = retained_fixed_scale();
+    let evidence = &report["gpu_execution_evidence"];
+    assert_eq!(
+        evidence["execution"]["adapter"]["adapter_class"],
+        "hardware_gpu"
+    );
+    assert_eq!(rows.as_array().unwrap().len(), 8);
 }
 
 #[test]
@@ -397,19 +427,22 @@ fn test_m1_frozen_petterssen_x_displacement() {
         .output()
         .unwrap();
     assert!(revision.status.success());
+    let frozen = DISPLACEMENT;
     let mut report = json!({
         "schema":{"id":"flexpart-gpu.m1-petterssen-x","version":2},
         "x_scaling":"stage_local_latitude",
         "candidate_revision":String::from_utf8(revision.stdout).unwrap().trim(),
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "replay_test_sha256":sha256_hex(include_bytes!("petterssen_x_hardware.rs")),
-        "inputs":{"frozen_fixture_validator_sha256":sha256_hex(include_bytes!("petterssen_x_tests.rs")),"case_sha256":sha256_hex(CASE),"trace_sha256":sha256_hex(TRACE),"trace_manifest_sha256":sha256_hex(TRACE_MANIFEST),
-            "oracle_manifest_sha256":sha256_hex(ORACLE_MANIFEST),"observation_provenance_sha256":sha256_hex(OBSERVATION_PROVENANCE),"observations_sha256":OBSERVATIONS_SHA256,
-            "fixed_scale_284_report_sha256":sha256_hex(FIXED_SCALE_284_REPORT),
+        "inputs":{"frozen_fixture_validator_sha256":sha256_hex(include_bytes!("petterssen_x_tests.rs")),"case_sha256":sha256_hex(frozen.case),"trace_sha256":sha256_hex(frozen.trace),"trace_manifest_sha256":sha256_hex(frozen.manifest),
+            "oracle_manifest_sha256":sha256_hex(frozen.manifest),"observation_provenance_sha256":sha256_hex(frozen.observation_provenance),"observations_sha256":OBSERVATIONS_SHA256,
             "release_lat_deg":RELEASE_LAT,"grid_origin_deg":[GRID.xlon0,GRID.ylat0],
             "grid_spacing_deg":[GRID.dx,GRID.dy],"grid_shape":[GRID.nx,GRID.ny],"dt_s":DT},
         "absolute_tolerance_grid_intervals":TOLERANCE,
     });
+    report["inputs"]["replay_325_report_sha256"] = json!(sha256_hex(REPLAY_325_REPORT));
+    report["inputs"]["reference_version"] = json!(m1::VERSION);
+    report["inputs"]["reference_handoff_sha256"] = json!(sha256_hex(frozen.handoff));
     let outcome = catch_unwind(AssertUnwindSafe(|| {
         let evidence = pollster::block_on(compare(&mut report));
         evidence.validate().unwrap();

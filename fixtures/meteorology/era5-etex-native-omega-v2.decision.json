@@ -1,0 +1,225 @@
+{
+  "profile": "era5-etex-native-omega-v2",
+  "issue": 257,
+  "regenerated_by": 332,
+  "supersedes_for_reference": "fixtures/meteorology/era5-etex-native-omega-v1.decision.json",
+  "status": "REQUIRES_PREPROCESSING",
+  "status_change": "NONE",
+  "native_source": {
+    "dataset": "reanalysis-era5-complete",
+    "grib_edition": 2,
+    "discipline_category_number": [
+      0,
+      2,
+      8
+    ],
+    "param_id": 135,
+    "units": "Pa/s",
+    "sign": "positive_pressure_increasing",
+    "vertical_staggering": "level_center",
+    "model_levels_top_to_surface": [
+      1,
+      137
+    ],
+    "hybrid_interface_count": 138,
+    "value_evidence": "era5-etex-native-omega-v1.value-digests.json"
+  },
+  "reference_crosswalk": {
+    "flexpart": {
+      "version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "reader": {
+        "path": "src/windfields_mod.f90",
+        "git_blob": "2bcb60895dabd2aa4cdc416927005f55504d212d",
+        "sha256": "2723ffe81f45637bba383c0f967660a75acbd5f38b84ea6ad7aea9c9942ca504",
+        "verified_anchors": {
+          "1952": "if (gribVer.eq.1) then",
+          "1962": "if (is6.eq.77) is6=135",
+          "1986": "call grib2_to_grib1_param(discipl,parCat,parNum,typSfc,parId,is6)",
+          "2048": "kz1=nlev_ec-k+1",
+          "2094": "case(135)",
+          "2097": "wwh(i,j,kz1) = zsec4",
+          "2298": "if(iwmax .eq. nwz-1) then",
+          "2300": "wwh(:,:,iwmax)=0.",
+          "693": "nwz =nuvz+1",
+          "4302": "subroutine grib2_to_grib1_param",
+          "4363": "parCat .eq. 2 .and. parNum .eq. 32",
+          "4365": "parCat .eq. 128 .and. parNum .eq. 77",
+          "4401": "end subroutine grib2_to_grib1_param"
+        },
+        "grib1_dispatch_lines": [
+          1952,
+          1962
+        ],
+        "grib2_dispatch_call_line": 1986,
+        "grib2_dispatch_routine_lines": [
+          4302,
+          4401
+        ],
+        "grib2_w_branch_lines": [
+          4363,
+          4366
+        ],
+        "grib2_w_category_number": [
+          [
+            2,
+            32
+          ],
+          [
+            128,
+            77
+          ]
+        ],
+        "w_slot_assignment_lines": [
+          2047,
+          2102
+        ],
+        "top_half_level_lines": [
+          2296,
+          2301
+        ],
+        "half_level_count_lines": [
+          690,
+          693
+        ]
+      },
+      "transform": {
+        "path": "src/verttransform_mod.f90",
+        "git_blob": "656598adfa622d3b9c386ca2d635cc2f4d17f877",
+        "sha256": "07f66604241d50cb32d836112e70a97bb1db021f20b63155e9e3acac5157c44e",
+        "verified_anchors": {
+          "544": "ww(0:nxlim,0:nylim,1,n)=wwh(0:nxlim,0:nylim,1)*pinmconv",
+          "613": "Levels, where w is given"
+        },
+        "surface_and_interface_geometry_lines": [
+          2018,
+          2063
+        ],
+        "geometric_velocity_endpoint_lines": [
+          544,
+          545
+        ],
+        "interior_w_interpolation_lines": [
+          613,
+          621
+        ]
+      }
+    },
+    "flex_extract": {
+      "revision": "e0005c99ac81d12faa45a8ff799debbd592b0dc0",
+      "preprocessor": {
+        "path": "Source/Fortran/calc_etadot.f90",
+        "git_blob": "741eba91eab049df23a560219d0f2656a6cc9881",
+        "raw_omega_input": "fort.19",
+        "raw_omega_input_lines": [
+          512,
+          517
+        ],
+        "eta_transform_lines": [
+          537,
+          575
+        ],
+        "prepared_eta_output": "fort.15",
+        "prepared_eta_output_lines": [
+          661,
+          682
+        ],
+        "raw_omega_diagnostic_output": "fort.25",
+        "raw_omega_diagnostic_output_lines": [
+          693,
+          705
+        ],
+        "sha256": "160f267f8741f23d13fdba2f7a88f110bb131aa84ad7894fa43605258e55b0d9"
+      },
+      "assembly": {
+        "path": "Source/Python/Classes/EcFlexpart.py",
+        "git_blob": "65ba97f7e4212e4187accda307d79436bee23231",
+        "output_assembly_lines": [
+          1757,
+          1771
+        ],
+        "sha256": "59c7818be2088a623ed86bb0a63749f5971b82a567cd3613bb6708e9af5b2021"
+      }
+    },
+    "line_crosswalk_from_v1": {
+      "grib1_dispatch": "11.1 2069-2081 -> 11.2 1952-1962; same is6=77->135 mapping, conversion_factor reset removed (W was never scaled)",
+      "grib2_dispatch": "11.1 inline 2096-2127 -> 11.2 grib2_to_grib1_param 4302-4401; W still only 0/2/32 and 0/128/77",
+      "w_slot_assignment": "11.1 2230-2285 -> 11.2 2047-2102, text identical",
+      "full_column_top_boundary": "11.1 2470-2473 -> 11.2 2296-2301; for a full column (nuvz=nlev_ec) both set the top half level to zero; for top-clipped input 11.2 sets nwz=nuvz+1 (690-693) and zeroes its top half level (upstream #83), 11.1 used nwz=iwmax",
+      "transform": "verttransform_mod blocks are text-identical; geometry block moved 1997-2042 -> 2018-2063"
+    }
+  },
+  "executed_dispatch": {
+    "driver": "scripts/meteorology/grib2_param_dispatch_oracle.f90",
+    "routine": "windfields_mod::grib2_to_grib1_param",
+    "observations": {
+      "era5_native_omega": {
+        "keys": [
+          0,
+          2,
+          8,
+          105,
+          135
+        ],
+        "is6": -1
+      },
+      "era5_native_omega_param_only": {
+        "keys": [
+          0,
+          2,
+          8,
+          105,
+          0
+        ],
+        "is6": -1
+      },
+      "etadot_local_128_77": {
+        "keys": [
+          0,
+          128,
+          77,
+          105,
+          77
+        ],
+        "is6": 135
+      },
+      "etadot_wmo_0_2_32": {
+        "keys": [
+          0,
+          2,
+          32,
+          105,
+          77
+        ],
+        "is6": 135
+      }
+    },
+    "evidence": "fixtures/meteorology/era5-etex-native-omega-v2/run_manifest.json"
+  },
+  "blockers": [
+    "FLEXPART GRIB2 W dispatch does not admit these ERA5 0/2/8 records.",
+    "The pristine preparation path writes raw pressure-coordinate omega separately from prepared hybrid-coordinate W. Neither the parameter number nor the shared dimensions of Pa/s establish equivalence.",
+    "Full-level samples cannot be relabeled as the required interface values. A verified preparation path must establish hybrid-coordinate semantics, interface placement, and top and surface conditions."
+  ],
+  "new_semantics_not_exercised": [
+    "11.2 half-level count and top W for top-clipped model-level input (#83); the checked-in ERA5/ETEX native fixture is a full 137-level column, so its REQUIRES_PREPROCESSING status is unaffected. M1 top-clipped consumers belong to #320."
+  ],
+  "provider_output": "diagnostic_only",
+  "issue_30_native_motion_published": false,
+  "canonical_geometric_w_published": false,
+  "advection_requirements_met": false,
+  "independent_dependencies": {
+    "MET-ERA5-NATIVE-237": "ecCodes value decodes unchanged; 11.2 still does not consume native 0/2/8 omega, so their oracle_reference field is rebound only by the decoder issue.",
+    "VERT-CALC-ETADOT": "11.2 consumes etadot through the unchanged 0/2/32 and 0/128/77 dispatch into ww with the same kz1 staggering; calc_etadot output semantics stay valid."
+  },
+  "downstream": {
+    "interface_w": "independently validated, source-matched FLEXPART-ready W in Pa/s",
+    "additional_geometry_fields": [
+      "temperature2m",
+      "dewpoint2m",
+      "orography"
+    ],
+    "obtained_surface_pressure": "original ERA5 Complete lnsp from the existing #253 profile",
+    "production_integration_owner": "#32-D"
+  }
+}

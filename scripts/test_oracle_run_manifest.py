@@ -1,6 +1,8 @@
 """Fail-closed checks for the oracle run provenance writer."""
 
 import json
+import dataclasses
+from unittest.mock import patch
 import os
 import subprocess
 import sys
@@ -8,6 +10,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from oracle_environment import committed_build
+from oracle_reference import release_pin, resolve_reference
 from write_oracle_run_manifest import (
     adapter_line,
     artifacts,
@@ -15,12 +19,85 @@ from write_oracle_run_manifest import (
     meteorology_contract_identity,
     meteorology_input_provenance,
     validate_runtime_profile,
+    require_successor_case,
+    require_instrument_environment,
+    ENVIRONMENT_ADMISSION,
 )
+
+PROJECT = Path(__file__).resolve().parents[1]
 
 
 class OracleRunManifestTest(unittest.TestCase):
+    def setUp(self):
+        self.selection = resolve_reference(root=PROJECT)
+
+    def test_environment_inherits_all_registered_case_bindings(self):
+        cases = json.loads((PROJECT / "fixtures/corpus/corpus.json").read_bytes())["reference_successors"]
+        self.assertEqual(len(cases), 8)
+        for entry in cases:
+            for selection in (self.selection, release_pin(root=PROJECT)):
+                with self.subTest(case=entry["id"], environment=selection.environment):
+                    require_successor_case(PROJECT, entry["id"], entry["predecessor"], selection)
+
+    def test_successor_rejects_foreign_base_and_changed_physics(self):
+        read_bytes = Path.read_bytes
+        for path, key, value, message in (
+                (self.selection.manifest_path, "base_manifest",
+                 {"path": "reference/flexpart-11.1.json", "sha256": "0" * 64}, "foreign base manifest"),
+                (PROJECT / "fixtures/corpus/cases/ADV-ANA-001-FP112.json", "physics_switches", {}, "physical input changed")):
+            document = json.loads(read_bytes(path))
+            document[key] = value
+
+            def changed_read(current):
+                return json.dumps(document).encode() if current == path else read_bytes(current)
+            with patch.object(Path, "read_bytes", changed_read), self.assertRaisesRegex(ValueError, message):
+                require_successor_case(PROJECT, "ADV-ANA-001-FP112", "ADV-ANA-001", self.selection)
+
+    def test_seed_instrument_requires_the_admitted_build(self):
+        committed = committed_build(self.selection.environment)
+        build = json.loads(committed.read_bytes())
+        admission = json.loads((PROJECT / ENVIRONMENT_ADMISSION).read_bytes())
+        self.assertEqual(admission["pristine_build_sha256"], digest(committed))
+        proof = PROJECT / "fixtures/corpus/proofs/flexpart-11.2-stochastic-v1/report.json"
+        earlier = json.loads(proof.read_bytes())["instrument_build"]
+        with tempfile.TemporaryDirectory() as directory:
+            # A rebuild differs from the committed receipt in its log and script hashes only.
+            metadata = Path(directory) / "build.json"
+            metadata.write_text(json.dumps(dict(build, build_log_sha256="0" * 64)))
+            instrument = {"identity": {**earlier["identity"],
+                                       "pristine_build_sha256": digest(metadata),
+                                       "pristine_executable_sha256": build["oracle_executable_sha256"],
+                                       "docker_image_id": build["identity"]["docker_image_id"]},
+                          "oracle_executable_sha256": admission["instrument_executable_sha256"]}
+            require_instrument_environment(PROJECT, self.selection)
+            require_instrument_environment(PROJECT, self.selection, metadata, build)
+            require_instrument_environment(PROJECT, self.selection, metadata, build, instrument)
+            with self.assertRaisesRegex(ValueError, "another parent build"):
+                require_instrument_environment(PROJECT, self.selection, metadata, build, earlier)
+            changed = {**instrument, "oracle_executable_sha256": "0" * 64}
+            with self.assertRaisesRegex(ValueError, "not qualified"):
+                require_instrument_environment(PROJECT, self.selection, metadata, build, changed)
+            other = dict(build, artifacts_sha256=dict(build["artifacts_sha256"], **{"advance_mod.o": "0" * 64}))
+            with self.assertRaisesRegex(ValueError, "qualified artifacts_sha256"):
+                require_instrument_environment(PROJECT, self.selection, metadata, other)
+        for selection in (dataclasses.replace(self.selection, environment="unlisted"), release_pin(root=PROJECT)):
+            with self.assertRaisesRegex(ValueError, "not qualified"):
+                require_instrument_environment(PROJECT, selection)
+        from oracle_seedable_release import release, contract
+        _, patch_path = contract(PROJECT, self.selection)
+        sha256 = release.sha256
+        with patch.object(release, "sha256", side_effect=lambda path: "0" * 64 if path == patch_path else sha256(path)):
+            with self.assertRaisesRegex(ValueError, "contract or patch"):
+                require_instrument_environment(PROJECT, self.selection)
+
+    def test_reference_successor_rejects_wrong_predecessor_and_revision(self):
+        for predecessor, selection in (("WIND-UNI-002", self.selection),
+                                       ("ADV-ANA-001", dataclasses.replace(self.selection, version="11.1"))):
+            with self.assertRaises(ValueError):
+                require_successor_case(PROJECT, "ADV-ANA-001-FP112", predecessor, selection)
+
     def runtime_contract(self):
-        path = Path(__file__).resolve().parents[1] / "reference/flexpart-11.1.json"
+        path = Path(__file__).resolve().parents[1] / "reference/flexpart-11.2.json"
         profile = json.loads(path.read_text(encoding="utf-8"))["execution_profile"]
         return path, profile["runtime_environment"].copy()
 
@@ -30,6 +107,20 @@ class OracleRunManifestTest(unittest.TestCase):
         self.assertEqual(report["status"], "RUNTIME_SETTINGS_VERIFIED_ONLY")
         self.assertEqual(report["runtime_environment"], environment)
         self.assertEqual(report["reference_manifest_sha256"], digest(path))
+
+    def test_profile_id_and_manifest_hash_are_recorded_and_manifest_hash(self):
+        path = Path(__file__).resolve().parents[1] / "reference/flexpart-11.2.json"
+        pin = json.loads(path.read_bytes())
+        environment = pin["execution_profile"]["runtime_environment"]
+        report = validate_runtime_profile(path, environment)
+        self.assertEqual(report["execution_profile"], {"id": "flexpart-11.2-single-thread", "version": 1})
+        self.assertEqual(report["reference_manifest_sha256"], digest(path))
+        with tempfile.TemporaryDirectory() as directory:
+            wrong = Path(directory) / "wrong.json"
+            pin["execution_profile"]["id"] = "flexpart-11.1-single-thread"
+            wrong.write_text(json.dumps(pin))
+            with self.assertRaisesRegex(ValueError, "unsupported"):
+                validate_runtime_profile(wrong, environment)
 
     def test_runtime_profile_rejects_every_missing_or_changed_setting(self):
         path, canonical = self.runtime_contract()

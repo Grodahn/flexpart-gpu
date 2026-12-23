@@ -1,0 +1,104 @@
+{
+  "conclusion": {
+    "horizontal_sampling": "nearest_column",
+    "memory_slot": "memind_1",
+    "vertical": "linear between the two bracketing levels (not exercised: zt at the lower level)"
+  },
+  "harness": "oracle/settling_sampling_probe.f90",
+  "observations": [
+    {
+      "memind_1": 1,
+      "sampled_column": [
+        1,
+        0
+      ],
+      "sampled_memory_slot": 1,
+      "settling_velocity_m_s": -0.058961980044841766,
+      "xt_cells": 0.6,
+      "yt_cells": 0.4
+    },
+    {
+      "memind_1": 1,
+      "sampled_column": [
+        0,
+        1
+      ],
+      "sampled_memory_slot": 1,
+      "settling_velocity_m_s": -0.05698426440358162,
+      "xt_cells": 0.4,
+      "yt_cells": 0.6
+    },
+    {
+      "memind_1": 1,
+      "sampled_column": [
+        0,
+        0
+      ],
+      "sampled_memory_slot": 1,
+      "settling_velocity_m_s": -0.0609276182949543,
+      "xt_cells": 0.2,
+      "yt_cells": 0.2
+    },
+    {
+      "memind_1": 1,
+      "sampled_column": [
+        1,
+        1
+      ],
+      "sampled_memory_slot": 1,
+      "settling_velocity_m_s": -0.055033937096595764,
+      "xt_cells": 0.8,
+      "yt_cells": 0.8
+    },
+    {
+      "memind_1": 2,
+      "sampled_column": [
+        1,
+        0
+      ],
+      "sampled_memory_slot": 2,
+      "settling_velocity_m_s": -0.052899740636348724,
+      "xt_cells": 0.6,
+      "yt_cells": 0.4
+    },
+    {
+      "memind_1": 2,
+      "sampled_column": [
+        0,
+        1
+      ],
+      "sampled_memory_slot": 2,
+      "settling_velocity_m_s": -0.051397647708654404,
+      "xt_cells": 0.4,
+      "yt_cells": 0.6
+    },
+    {
+      "memind_1": 2,
+      "sampled_column": [
+        0,
+        0
+      ],
+      "sampled_memory_slot": 2,
+      "settling_velocity_m_s": -0.05420156195759773,
+      "xt_cells": 0.2,
+      "yt_cells": 0.2
+    },
+    {
+      "memind_1": 2,
+      "sampled_column": [
+        1,
+        1
+      ],
+      "sampled_memory_slot": 2,
+      "settling_velocity_m_s": -0.04995251074433327,
+      "xt_cells": 0.8,
+      "yt_cells": 0.8
+    }
+  ],
+  "pinned_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "raw_output": "fixtures/settling/sampling-probe-v2.txt",
+  "schema": {
+    "id": "flexpart-gpu.settling-sampling-semantics",
+    "version": 1
+  }
+}

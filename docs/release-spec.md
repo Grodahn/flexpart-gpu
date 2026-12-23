@@ -41,10 +41,10 @@ File provenance records the original UTF-8 input SHA-256, supplied path,
 record ordinal and versioned adapter identity. The #51 adapter uses the
 validated case ID. Explicit canonical callers provide a stable source ID.
 
-## Pinned FLEXPART 11.1 crosswalk
+## FLEXPART crosswalk
 
-[Reference manifest](../reference/flexpart-11.1.json), revision
-`c70586c2b7f5258850705325881c61f557ea9bd8`.
+The line numbers refer to v11.1 (`c70586c2`), the revision the adapter was
+ported from ([source citations](reference-environment.md#source-citations)).
 `FLEXPART.F90:431-437` calls `readreleases` after COMMAND parsing. The native
 adapter accepts one leading `&RELEASES_CTRL` followed by `&RELEASE` records.
 
@@ -70,7 +70,8 @@ The ETEX source-input provenance has a separate proof obligation.
 
 - #169 receives the release ID, full interval-integrated inventory per
   validated species and lane, and the total requested logical count. It owns
-  partitioning, rounding, precision and allocation evidence.
+  partitioning, rounding, precision and allocation evidence, defined in the
+  [release allocation contract](release-allocation.md).
 - #27 consumes that allocation with canonical geometry, datum, UTC profile
   and seed intent. It owns deterministic sampling, injection and buffer
   publication. #28 owns terrain-dependent behavior and paired release parity.

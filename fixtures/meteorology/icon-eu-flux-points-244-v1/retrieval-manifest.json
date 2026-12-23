@@ -1,0 +1,4088 @@
+{
+  "schema": "flexpart-gpu.icon-eu-retrieval-manifest",
+  "version": 1,
+  "request_sha256": "c91825102e925af3168e03cbd7354d38b69975d70b7549b21ff04fccbc76b8ac",
+  "base_url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p",
+  "files": [
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT000H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT000H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:48:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 197,
+      "grib2_sha256": "970ec509458b447f3b52aaad175395f306072d997415b2997c8699683f33f44c",
+      "downloaded_utc": "2026-12-15T19:29:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT001H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT001H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1054645,
+      "grib2_sha256": "e9dff6a9c7e04244324723faa5e416c93a2e594f003b6b8696a3b98ca2442f89",
+      "downloaded_utc": "2026-12-15T19:29:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT002H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT002H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1050907,
+      "grib2_sha256": "268c1ebe74b371084580d716fffd11146cf802e6943b8f75508676a32d8e7a70",
+      "downloaded_utc": "2026-12-15T19:29:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT003H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT003H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1047744,
+      "grib2_sha256": "977eccfc6124d3490970480553eceeb124588209267bbdfdf92767b996c10f86",
+      "downloaded_utc": "2026-12-15T19:29:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT004H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT004H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1044894,
+      "grib2_sha256": "202449bec3e5b4277d9c7fab1626223de88fce6a1d4bab5dd043ac26cc04e69f",
+      "downloaded_utc": "2026-12-15T19:29:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT005H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT005H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1041649,
+      "grib2_sha256": "91971be879d9d94dc2c4a0cb1688515c653b7287cb42ab790b849c95ed65ce5c",
+      "downloaded_utc": "2026-12-15T19:29:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT006H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT006H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1038217,
+      "grib2_sha256": "09cb5de5b388bc96ebfe1ca07dbcc30a1864a9e2da85e4f56a0cfee1ab2e2ddb",
+      "downloaded_utc": "2026-12-15T19:29:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT007H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT007H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1036276,
+      "grib2_sha256": "d7dad96f763f6cd055ca8026ac70c9158da612ae997f38e28c9f1679701f0e98",
+      "downloaded_utc": "2026-12-15T19:29:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT008H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT008H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1036125,
+      "grib2_sha256": "8f9eb8afe9d33e8b41c6f60930543ab5674bdbb43f3ab6e2811c9512b33f4878",
+      "downloaded_utc": "2026-12-15T19:29:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT009H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT009H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:44 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1036388,
+      "grib2_sha256": "1a3db82b891e80a5ed76b526643506b3d7e7512243b62582ea490f08365e4bb8",
+      "downloaded_utc": "2026-12-15T19:29:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT010H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT010H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:36 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1037168,
+      "grib2_sha256": "97bf35d4e9c4dfb4b67109838bf93b54826c470db05f6fe921c879b5bb8a8135",
+      "downloaded_utc": "2026-12-15T19:29:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT011H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT011H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1038246,
+      "grib2_sha256": "e0335dfd5c81cdb950e4c267223e889ec24b8794d42b18cabe37c11357ffa140",
+      "downloaded_utc": "2026-12-15T19:29:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT012H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT012H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1038557,
+      "grib2_sha256": "1818e9f9c7be97b9764781d4453c66840ab167b703f84f4adc85d826c64b7dde",
+      "downloaded_utc": "2026-12-15T19:29:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT013H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT013H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1037935,
+      "grib2_sha256": "5e68150d9bbb11735ef18440798a818351deca3eb01a8a771d5e2a7515a1518a",
+      "downloaded_utc": "2026-12-15T19:29:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT014H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT014H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:15 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1036527,
+      "grib2_sha256": "d0612be75fd1219e89d8b0976e7aa691e0026effce70ee44b11ab35a4318ccd3",
+      "downloaded_utc": "2026-12-15T19:29:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT015H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT015H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:37 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1034607,
+      "grib2_sha256": "9ff0c316663bfb1ef3befb9b676b76f3035413221566b55a803013f6fa0ea881",
+      "downloaded_utc": "2026-12-15T19:29:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT016H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT016H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:35 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1032380,
+      "grib2_sha256": "46af7c84a6767e40a823f1f625ac21444502425658e1905dba6ad1bbf9e1a702",
+      "downloaded_utc": "2026-12-15T19:29:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT017H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT017H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1030018,
+      "grib2_sha256": "dda9e008d53c783581360a6b11f1bded49da48cdb2f24dc0c9fa953e630bd5bf",
+      "downloaded_utc": "2026-12-15T19:29:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT018H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT018H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:36 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1027934,
+      "grib2_sha256": "5a194119ef085998e1c7531b05b01065e97f69b968f0e4514e17c36c02a32a2d",
+      "downloaded_utc": "2026-12-15T19:29:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT019H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT019H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1026140,
+      "grib2_sha256": "90b7aa65b51d23732d23eed3fb60ae215b5dde47d9457c72e43e0f877bca41ac",
+      "downloaded_utc": "2026-12-15T19:29:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT020H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT020H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1024606,
+      "grib2_sha256": "879d62d63eb5058c4af633c59bb84a512323a04877e54a6286c40077845e33f4",
+      "downloaded_utc": "2026-12-15T19:29:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT021H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT021H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1023355,
+      "grib2_sha256": "7a777776610bb0edbae54f315ebfc80d2c6f41f557dc46fb1f36a5a51b49af17",
+      "downloaded_utc": "2026-12-15T19:29:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT022H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT022H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1022349,
+      "grib2_sha256": "7473dd1491e4bda3c8208a3918579f3bd3133ab1c5ca9b812df3a2497dc47b84",
+      "downloaded_utc": "2026-12-15T19:29:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT023H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT023H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1021580,
+      "grib2_sha256": "cc2ee22c3a72b21712d27a46bd9b391adbdf89cc2ac44aa107da08c3b2b6b709",
+      "downloaded_utc": "2026-12-15T19:29:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT024H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT024H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:15 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1020887,
+      "grib2_sha256": "1964b3cbc93a308579d7e31bb3e7393528894115183abfdf32f7c202cf1ba6ae",
+      "downloaded_utc": "2026-12-15T19:29:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT025H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT025H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1020292,
+      "grib2_sha256": "1672d75e49a7b2bf05f7b3c0700baffc97d1601806ffd66db9007f791ef5f675",
+      "downloaded_utc": "2026-12-15T19:29:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT026H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT026H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:54 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1019756,
+      "grib2_sha256": "27c415313adfaa16ad81f27108562992982de70f03e2ae6fb5caa04a7117020a",
+      "downloaded_utc": "2026-12-15T19:29:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT027H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT027H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1019309,
+      "grib2_sha256": "2f5bacc1c8e215656e753d0b42ddbea8c23b82450274863af838c92357dabae0",
+      "downloaded_utc": "2026-12-15T19:29:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT028H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018916,
+      "grib2_sha256": "bc772c4e658a1ea3b230bb9d062c50904c6fff6ba9e3627a745e73766e42ff44",
+      "downloaded_utc": "2026-12-15T19:29:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT029H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:51 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018461,
+      "grib2_sha256": "b9ed334baa77c1488426348df30f6a8cdecb00b9b4a1b12d256e1e067fcc7d3f",
+      "downloaded_utc": "2026-12-15T19:29:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT030H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:50 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018241,
+      "grib2_sha256": "87f0222937a48fdc6e90fbd71ee5e686e050022cd67f1e41b232704423ab05a7",
+      "downloaded_utc": "2026-12-15T19:29:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT031H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018222,
+      "grib2_sha256": "2af70b91c1173f23ea78076a6523b9a6a925407fd239e387b630093c31ecd4a5",
+      "downloaded_utc": "2026-12-15T19:29:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT032H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018513,
+      "grib2_sha256": "c857321658b44f32d688c6584b2be5fc10dd0084a2f5d7fd8fc5546c5e7410e9",
+      "downloaded_utc": "2026-12-15T19:29:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT033H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:57:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018814,
+      "grib2_sha256": "9b81a95a0b9571c3ec5aa3867a2570e455ce5bfa2a96aafa7787a41e3bb996f8",
+      "downloaded_utc": "2026-12-15T19:29:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT034H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:23 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1019284,
+      "grib2_sha256": "307a9f80615358190584c5a6cd0cc64b5fccfc3477df7d2ed251f337ced4e6b3",
+      "downloaded_utc": "2026-12-15T19:29:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT035H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1019859,
+      "grib2_sha256": "b667decc35540b0904f1a67233861f2b6a1b376b509c361fd84b2fc1d4aa7255",
+      "downloaded_utc": "2026-12-15T19:29:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT036H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1020133,
+      "grib2_sha256": "bb8475fc215d333607aae7b9b3269ceb81a4449b0b0e4694c4b0b08c752de6bf",
+      "downloaded_utc": "2026-12-15T19:29:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT037H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT037H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:24 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1019993,
+      "grib2_sha256": "33f2cd8a7972211d72ea8a1403fc27f8ccfb4a7edaace4adbef6cd067baeed4e",
+      "downloaded_utc": "2026-12-15T19:29:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT038H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT038H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:45 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1019576,
+      "grib2_sha256": "3237bc9291b7818bd90d37361e0e4ec0b6fb9fa7775754ffd2378d6f9c497205",
+      "downloaded_utc": "2026-12-15T19:29:19+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT039H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT039H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:45 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018994,
+      "grib2_sha256": "54564e7d6a6e490cd0e7bddddbd6317854f883146b795809c471561aa32286fd",
+      "downloaded_utc": "2026-12-15T19:29:19+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT040H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT040H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1018266,
+      "grib2_sha256": "cb6a1cdf002bf128843fabdef5fccf64fc6d7fac038cd91c54054648388604c0",
+      "downloaded_utc": "2026-12-15T19:29:19+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT041H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT041H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:42 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1017485,
+      "grib2_sha256": "105f487b6e9585203a19d127464f26c5d022653533fa37b323665acbb058e98e",
+      "downloaded_utc": "2026-12-15T19:29:19+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT042H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT042H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1016691,
+      "grib2_sha256": "1414fc46c647931aa492f55939e639deee9dd35c81d50387e07c86f4183c97c6",
+      "downloaded_utc": "2026-12-15T19:29:20+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT043H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT043H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1015956,
+      "grib2_sha256": "391347b2f21b945b6506afec2ab36095ad39c25e32e018817a7148ec762cfbd7",
+      "downloaded_utc": "2026-12-15T19:29:20+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT044H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT044H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:42 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1015316,
+      "grib2_sha256": "7f0bb428f4aed91d9c043e63f4ebb6dbc993ef6f748032419875d0b48108eddf",
+      "downloaded_utc": "2026-12-15T19:29:20+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT045H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT045H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1014736,
+      "grib2_sha256": "48b4a8e4dce84266bfe4173d0630031f6085f62b62c72704c5d5ecdb99a1cfae",
+      "downloaded_utc": "2026-12-15T19:29:20+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT046H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT046H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1014199,
+      "grib2_sha256": "32ecceda0ecb3e9350d028095fe92f01eaf5689c2c9d5a7b5b2342b5105c4ad3",
+      "downloaded_utc": "2026-12-15T19:29:21+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT047H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT047H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1013696,
+      "grib2_sha256": "980063f2eedd12e084ea6cad862f0f2c87be8e4965701323d10801e8ea6c536d",
+      "downloaded_utc": "2026-12-15T19:29:21+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT048H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT048H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1013187,
+      "grib2_sha256": "aca2c96a7a093e9a7757dcd87aab04a1632d12ee60a586f13c8b37ea481295ec",
+      "downloaded_utc": "2026-12-15T19:29:21+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT049H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT049H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1012712,
+      "grib2_sha256": "2e28668b0978e1934e6ec3154d15190737042444f2051225f43d1ffc59d94101",
+      "downloaded_utc": "2026-12-15T19:29:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT050H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT050H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1012233,
+      "grib2_sha256": "7d5f38106c6bb62ce321865f1b57814d8661ba44aee9bec260a1d74847480e5f",
+      "downloaded_utc": "2026-12-15T19:29:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT051H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT051H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011757,
+      "grib2_sha256": "c9797e42dfa64cc5611159b237fe8c4ac4124c935f66710378e508a80bbf18bd",
+      "downloaded_utc": "2026-12-15T19:29:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT052H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT052H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:41 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011342,
+      "grib2_sha256": "5fcd0c10b62139252d6ac29ed02f64c5e4fac3161581c25cebf4ed10c8f747d7",
+      "downloaded_utc": "2026-12-15T19:29:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT053H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT053H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:37 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010964,
+      "grib2_sha256": "53b2da6e3d12ad58c71e23894a21e1465f737938f44f46e8a4e733ef72a278d2",
+      "downloaded_utc": "2026-12-15T19:29:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT054H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT054H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:38 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010606,
+      "grib2_sha256": "7210386139630a7d4442bc72ac6ba6faa181ad832bfc6c44e9b519ab00d27bd6",
+      "downloaded_utc": "2026-12-15T19:29:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT055H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT055H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010456,
+      "grib2_sha256": "4ed358e3f2a9f71ba2ca1d51d369559afedf7e9cd47d9af7a27ea24cab911025",
+      "downloaded_utc": "2026-12-15T19:29:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT056H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT056H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:34 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010516,
+      "grib2_sha256": "2adf4ca1f132350283624669d24b57778fffdecbeecefe34e1503ab95c0b654d",
+      "downloaded_utc": "2026-12-15T19:29:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT057H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT057H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:59 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010729,
+      "grib2_sha256": "b7974d484e7b4d14c7d8f5660a72b290103ed77ca684ff6e4f5b49d3164811c8",
+      "downloaded_utc": "2026-12-15T19:29:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT058H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT058H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011107,
+      "grib2_sha256": "4f5e2b51da4c439773eab1f6fd7d486b4b22ae74dd0dc350a9aad435bc237135",
+      "downloaded_utc": "2026-12-15T19:29:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT059H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT059H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:56 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011545,
+      "grib2_sha256": "a66cbe9fcbd801421d2490f37c251b016b24cf89c00adce392268f6dfbdd750e",
+      "downloaded_utc": "2026-12-15T19:29:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT060H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT060H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011874,
+      "grib2_sha256": "5077e4bd9d21088ed7629b76085662b1be913392573fe3dc7ae863d6780b0cd5",
+      "downloaded_utc": "2026-12-15T19:29:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT061H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT061H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1012014,
+      "grib2_sha256": "67df58c6c0efb772f011b2e98820f068641c4d5367a46506e089f87c1236d035",
+      "downloaded_utc": "2026-12-15T19:29:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT062H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT062H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:12 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011990,
+      "grib2_sha256": "e303dcb3daad26145ddaa74653358fef9c8093f305d66049423f5bf3ad965a4f",
+      "downloaded_utc": "2026-12-15T19:29:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT063H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT063H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011829,
+      "grib2_sha256": "6a4590145c071f50c405fab51466414cdb79812b00fc9381fc2991a81b1c6780",
+      "downloaded_utc": "2026-12-15T19:29:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT064H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT064H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011562,
+      "grib2_sha256": "25fe2feaf54cbe0bb78e3c937039d56dc69fea59bded4c2ffda745175201c7db",
+      "downloaded_utc": "2026-12-15T19:29:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT065H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT065H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1011183,
+      "grib2_sha256": "5e1500cefd8b27afdab6f82d254804183ae2e447da409fb71b254f07b3bbd7a9",
+      "downloaded_utc": "2026-12-15T19:29:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT066H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT066H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010810,
+      "grib2_sha256": "d7ac44fa8be35a0f8601c9ac23d6f0f51f7fa9707c25efca9a1f4ae051d9563f",
+      "downloaded_utc": "2026-12-15T19:29:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT067H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT067H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:16 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010425,
+      "grib2_sha256": "7ee57422ffc135b91458fb7fe0a2e56be68121078886fbd496e8e8f712a7da93",
+      "downloaded_utc": "2026-12-15T19:29:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT068H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT068H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1010110,
+      "grib2_sha256": "f43525d5da4170938b9cb1103c8d3ec03f8ea8516b632a01dbac7062139655d7",
+      "downloaded_utc": "2026-12-15T19:29:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT069H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT069H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1009836,
+      "grib2_sha256": "a3a48ca8051f2264be5a89e8e95cc6afaac9e3863beee3263a02eba8127eb088",
+      "downloaded_utc": "2026-12-15T19:29:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT070H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT070H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1009571,
+      "grib2_sha256": "e859c35466508fa18db5f52a23640b5ff92ce2aab312dca7f81e333083176cca",
+      "downloaded_utc": "2026-12-15T19:29:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT071H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT071H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:13 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1009303,
+      "grib2_sha256": "f9a37eef2c474ff5b0d04410e607eb7c1e4d9a7e9c88cbb8b066cf5ff97a5b25",
+      "downloaded_utc": "2026-12-15T19:29:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT072H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT072H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:13 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1009051,
+      "grib2_sha256": "b660e372d5f1934871f0ca14edfa05de8a4485896172a7db4cd73183c3e383ec",
+      "downloaded_utc": "2026-12-15T19:29:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT073H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT073H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008815,
+      "grib2_sha256": "dd4686f5723023c0ab3f614ea9ea7e4c3d903f67777fa891451b5f11725c24c3",
+      "downloaded_utc": "2026-12-15T19:29:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT074H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT074H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008609,
+      "grib2_sha256": "affda52fc12fa20198e6cb0e267662282b03509cf9ebb134bae418faf2b22bfe",
+      "downloaded_utc": "2026-12-15T19:29:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT075H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT075H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008422,
+      "grib2_sha256": "6637ee780b9e394063672adbd987981d1a6e46e93bb6a218e85bc95a9870eb56",
+      "downloaded_utc": "2026-12-15T19:29:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT076H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT076H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:34 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008236,
+      "grib2_sha256": "df452de115ad8d4a8fe536372edd8356bac60dc144e0b370bd6073c94a69c02c",
+      "downloaded_utc": "2026-12-15T19:29:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT077H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT077H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008034,
+      "grib2_sha256": "67db0c2ac13aeb5247999e4521257e57bebef23086641182e7550faba7c29af3",
+      "downloaded_utc": "2026-12-15T19:29:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT078H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT078H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1007841,
+      "grib2_sha256": "7e3e32a48424d5e41b78ba17a79e28247b89f2ece1716811a5eb4e19926d7cbb",
+      "downloaded_utc": "2026-12-15T19:29:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT081H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT081H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008014,
+      "grib2_sha256": "5d1794b7a0ca1ea40d745b6e41a8a5e44d82103b5a45e7b74c3a07393bd89ae1",
+      "downloaded_utc": "2026-12-15T19:29:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT084H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT084H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:19 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008988,
+      "grib2_sha256": "7e44373f3126c225e83cbc46dd2154efc4b0c3d63c7d0659e2dfa51756744dcf",
+      "downloaded_utc": "2026-12-15T19:29:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT087H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT087H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:11:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1009079,
+      "grib2_sha256": "af0161d6bc29b799919bc82b408a7b33ed70d7ba380eff99ff58d52ceec497f8",
+      "downloaded_utc": "2026-12-15T19:29:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT090H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT090H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008382,
+      "grib2_sha256": "730e1fd80e6034cb9934c3ef4d7ea0d3025083bcd92d62c4b815991b5479b88b",
+      "downloaded_utc": "2026-12-15T19:29:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT093H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT093H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1007750,
+      "grib2_sha256": "139e8d3aa02c74db71754f556acc763a650c17e89fc2b3bfae51a4c6037ef887",
+      "downloaded_utc": "2026-12-15T19:29:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT096H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT096H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:13:51 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1007317,
+      "grib2_sha256": "26363eae81450a144a05867f9a9ec9d92c17681990a8ad57437ea23467f37b4f",
+      "downloaded_utc": "2026-12-15T19:29:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT099H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT099H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:14:16 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1006988,
+      "grib2_sha256": "7e9960a1f9ad76cf4086e345ac4846488060ea7d4b2fe0dc23f0ec564c3b2dc8",
+      "downloaded_utc": "2026-12-15T19:29:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT102H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT102H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:03 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1006758,
+      "grib2_sha256": "de1e098b78cf420d91a015d1e703816f9e89339915c4b1e1ad24ae895bebe94c",
+      "downloaded_utc": "2026-12-15T19:29:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT105H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT105H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:58 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1007224,
+      "grib2_sha256": "f02d9ad82668f46f397341cc7f072910c68c3a2b6303f606ef5db61211e6ba49",
+      "downloaded_utc": "2026-12-15T19:29:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT108H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT108H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:16:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008076,
+      "grib2_sha256": "34a31d21765b4b7e65f5dea332380030a91c4dec34ab341720e36f7a9de991ae",
+      "downloaded_utc": "2026-12-15T19:29:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT111H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT111H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1008162,
+      "grib2_sha256": "8f92cd214d87ede67c8720aa701710ba5bde4904d97ba7b09636fbe1849956f8",
+      "downloaded_utc": "2026-12-15T19:29:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT114H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT114H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1007659,
+      "grib2_sha256": "174fe3ae1d3ea10972e00d1e4725c35d1996e8a47151eba688bc1d7f44f70ca2",
+      "downloaded_utc": "2026-12-15T19:29:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT117H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT117H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:18:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1007173,
+      "grib2_sha256": "3ce6d8e09e10c306822583b9a28986390ac1a4a76cf275a0aa4167b980ea74a0",
+      "downloaded_utc": "2026-12-15T19:29:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T00%3A00/s/PT120H00M.grib2",
+      "path": "2026121500/ASHFL_S/PT120H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:19:27 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1006726,
+      "grib2_sha256": "3a5f0a9e56d9812d3e7ba3576d0d35b8a38bb6cbd18d9ee3e7915e030fb961dc",
+      "downloaded_utc": "2026-12-15T19:29:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT000H00M.grib2",
+      "path": "2026121500/ASOB_S/PT000H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:48:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 197,
+      "grib2_sha256": "aa820e8d57a5f8b52672256910b83f1d7dbffe72498d9e5efc7f45c34794067f",
+      "downloaded_utc": "2026-12-15T19:29:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT001H00M.grib2",
+      "path": "2026121500/ASOB_S/PT001H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 197,
+      "grib2_sha256": "59d1c3f003d5d5f9c35c65d7d5e15916db675c7d62c925092f94bb79f586262c",
+      "downloaded_utc": "2026-12-15T19:29:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT002H00M.grib2",
+      "path": "2026121500/ASOB_S/PT002H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 197,
+      "grib2_sha256": "b750ed928191c51b0b6e325546ed278afffb065516fb25a170f0d62fd68ffd0e",
+      "downloaded_utc": "2026-12-15T19:29:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT003H00M.grib2",
+      "path": "2026121500/ASOB_S/PT003H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 22141,
+      "grib2_sha256": "c75a38930c574f622dcdcd671cb834b40bbe1ad5e4a6951f7392ae0983ceb8d3",
+      "downloaded_utc": "2026-12-15T19:29:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT004H00M.grib2",
+      "path": "2026121500/ASOB_S/PT004H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 105631,
+      "grib2_sha256": "a7be50143db376fd8cd6242ecec182dd98bfebaa6a75f67b8320b29b9bb864dc",
+      "downloaded_utc": "2026-12-15T19:29:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT005H00M.grib2",
+      "path": "2026121500/ASOB_S/PT005H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 230182,
+      "grib2_sha256": "9254b88004b63fc81bdf46c6e263d67696c47635cabb641e6836a3de7c4dc16a",
+      "downloaded_utc": "2026-12-15T19:29:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT006H00M.grib2",
+      "path": "2026121500/ASOB_S/PT006H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 352544,
+      "grib2_sha256": "d6522c5d7c007912a2b7df0438c1cc4b7a758aaf3f66fa3c0476f47cb213d6fd",
+      "downloaded_utc": "2026-12-15T19:29:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT007H00M.grib2",
+      "path": "2026121500/ASOB_S/PT007H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 507729,
+      "grib2_sha256": "cfd55d8136b385674a6788bdd51900324958d52639ab70a2d2244c42e342555f",
+      "downloaded_utc": "2026-12-15T19:29:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT008H00M.grib2",
+      "path": "2026121500/ASOB_S/PT008H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:51 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 601889,
+      "grib2_sha256": "24c4cf26bcee4adaf8178ae96c5d636db92ec2bfa552c3795de696653173e0a5",
+      "downloaded_utc": "2026-12-15T19:29:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT009H00M.grib2",
+      "path": "2026121500/ASOB_S/PT009H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:44 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 740155,
+      "grib2_sha256": "e2c22fc3d932b55337f270dc0b7673e7857514671adff16bb0cc4cb0fba9932d",
+      "downloaded_utc": "2026-12-15T19:29:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT010H00M.grib2",
+      "path": "2026121500/ASOB_S/PT010H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:45 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 835824,
+      "grib2_sha256": "b76992d8d820346b0276eb459383b2ab0fff6b7de141822d44cec19cfc9cf427",
+      "downloaded_utc": "2026-12-15T19:29:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT011H00M.grib2",
+      "path": "2026121500/ASOB_S/PT011H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:37 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 889611,
+      "grib2_sha256": "69742ca3d9a5d1ce095a1179d33b5d5e0172673bfb3be95e1fbc47ffed0f3348",
+      "downloaded_utc": "2026-12-15T19:29:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT012H00M.grib2",
+      "path": "2026121500/ASOB_S/PT012H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:35 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 918933,
+      "grib2_sha256": "711d29c8f9bfcd9b43ba293f1807619f03670bf34838f5605ceb78e5b9bddb19",
+      "downloaded_utc": "2026-12-15T19:29:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT013H00M.grib2",
+      "path": "2026121500/ASOB_S/PT013H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:15 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 931909,
+      "grib2_sha256": "29ea0bb0288504dc61df1cf8c75f669ca92c3a4af2fbb96487edb8145fbf94dd",
+      "downloaded_utc": "2026-12-15T19:29:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT014H00M.grib2",
+      "path": "2026121500/ASOB_S/PT014H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:15 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 934844,
+      "grib2_sha256": "efb004feed6b77e4e4a44dc60df0d34f44a35507bb213811884b01da9ee6c420",
+      "downloaded_utc": "2026-12-15T19:29:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT015H00M.grib2",
+      "path": "2026121500/ASOB_S/PT015H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:36 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 931986,
+      "grib2_sha256": "e7e7e42093ae5a59433ae8a721c239fb60664f14e90a660b941c03be433b0fc3",
+      "downloaded_utc": "2026-12-15T19:29:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT016H00M.grib2",
+      "path": "2026121500/ASOB_S/PT016H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:36 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 926269,
+      "grib2_sha256": "630b8c19b6dcbb2c5c7a9b14d61af5a0b9c1360b1de27ce4a7be102869cd2964",
+      "downloaded_utc": "2026-12-15T19:29:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT017H00M.grib2",
+      "path": "2026121500/ASOB_S/PT017H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 919202,
+      "grib2_sha256": "3132a6781485652d5abd054127bb4a2b638fbd10c3a8a6e6a58a002b05e40262",
+      "downloaded_utc": "2026-12-15T19:29:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT018H00M.grib2",
+      "path": "2026121500/ASOB_S/PT018H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:36 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1002632,
+      "grib2_sha256": "1b5f539b5034f68704d3cbaf8e078049b7a3f7ef72459beb959788bb61e10168",
+      "downloaded_utc": "2026-12-15T19:29:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT019H00M.grib2",
+      "path": "2026121500/ASOB_S/PT019H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 995522,
+      "grib2_sha256": "38e906c9d8d49baf5267cbdfda582af9fc9b47a5c9c74cd0252e60ba01b2c72a",
+      "downloaded_utc": "2026-12-15T19:29:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT020H00M.grib2",
+      "path": "2026121500/ASOB_S/PT020H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 988795,
+      "grib2_sha256": "c7d95a6acdd0348368ec9fd8c9e923847358968e4ad04a3811c399ce1be29a72",
+      "downloaded_utc": "2026-12-15T19:29:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT021H00M.grib2",
+      "path": "2026121500/ASOB_S/PT021H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 982425,
+      "grib2_sha256": "b2abc221f36afe69bbe489af520c91158dc1285589fca458405d31ddf47246a1",
+      "downloaded_utc": "2026-12-15T19:29:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT022H00M.grib2",
+      "path": "2026121500/ASOB_S/PT022H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:24 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 976390,
+      "grib2_sha256": "a05ee87c90b5253595c03f2712cf5a27e75af306c24a0a262e7a491531653565",
+      "downloaded_utc": "2026-12-15T19:29:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT023H00M.grib2",
+      "path": "2026121500/ASOB_S/PT023H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 970596,
+      "grib2_sha256": "41ad18cbc69e920f6ebbb8a0a8833d51263afd5de83ba49237e20d3889b23e4b",
+      "downloaded_utc": "2026-12-15T19:29:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT024H00M.grib2",
+      "path": "2026121500/ASOB_S/PT024H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 965051,
+      "grib2_sha256": "3953176e11b936067d9b66f124e94ec68dac0bb88339ca7ef1397e593312e356",
+      "downloaded_utc": "2026-12-15T19:29:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT025H00M.grib2",
+      "path": "2026121500/ASOB_S/PT025H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 959734,
+      "grib2_sha256": "598d3fe4b9f963b7f5f09f88722097e5d6ce379940717a38d918d56fa049949e",
+      "downloaded_utc": "2026-12-15T19:29:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT026H00M.grib2",
+      "path": "2026121500/ASOB_S/PT026H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:54 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 954558,
+      "grib2_sha256": "341aeb65830e15e7f7373b61930aaab3e789eb2173fd278490003e39ce6f8216",
+      "downloaded_utc": "2026-12-15T19:29:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT027H00M.grib2",
+      "path": "2026121500/ASOB_S/PT027H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:57 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 949600,
+      "grib2_sha256": "dd600ce2d8e99ac99a44a60a38ef56be4f70bcdf95c18496ead0e5456f876b23",
+      "downloaded_utc": "2026-12-15T19:29:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT028H00M.grib2",
+      "path": "2026121500/ASOB_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 944962,
+      "grib2_sha256": "550e8f40a23ac4f1390b5dedf01af122f4aee451807ed66d0b0c1e31f3e741c2",
+      "downloaded_utc": "2026-12-15T19:29:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT029H00M.grib2",
+      "path": "2026121500/ASOB_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 941099,
+      "grib2_sha256": "3c1bb483891dccadec5d4efb492085cbace318d19e52182766a19a6dec5ccdc5",
+      "downloaded_utc": "2026-12-15T19:29:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT030H00M.grib2",
+      "path": "2026121500/ASOB_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:50 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 938671,
+      "grib2_sha256": "a34c62446e1671c01f7d879a347ac4a06dbfd2aa5dc5764ef931486d61284388",
+      "downloaded_utc": "2026-12-15T19:29:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT031H00M.grib2",
+      "path": "2026121500/ASOB_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:50 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 938425,
+      "grib2_sha256": "61124a6cd73f217f4b5f1149a9432d67f8d0264378b53f5244387a91077970d7",
+      "downloaded_utc": "2026-12-15T19:29:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT032H00M.grib2",
+      "path": "2026121500/ASOB_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 941029,
+      "grib2_sha256": "19e32a3d72ab96762343f42c6f8d45ec76acc3e16a08e271342ef5c01ad940ae",
+      "downloaded_utc": "2026-12-15T19:29:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT033H00M.grib2",
+      "path": "2026121500/ASOB_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:57:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946322,
+      "grib2_sha256": "ec5b48ddc491975abf2e26b130ccd048e40228a3760873658053a9734357f600",
+      "downloaded_utc": "2026-12-15T19:29:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT034H00M.grib2",
+      "path": "2026121500/ASOB_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 953311,
+      "grib2_sha256": "f1473395354b9ea5c42afd0f650e84d4cedf66c5d185c51f17d76ab528f9e195",
+      "downloaded_utc": "2026-12-15T19:29:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT035H00M.grib2",
+      "path": "2026121500/ASOB_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 960481,
+      "grib2_sha256": "439505f252962895f0730adaa2e902708b0996a9fc1037965222f623c15cd8f0",
+      "downloaded_utc": "2026-12-15T19:29:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT036H00M.grib2",
+      "path": "2026121500/ASOB_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 966489,
+      "grib2_sha256": "0a424ada25ed89c12293ddb230684b2a5e85c14ebc12d88922baea427ea1bf5c",
+      "downloaded_utc": "2026-12-15T19:29:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT037H00M.grib2",
+      "path": "2026121500/ASOB_S/PT037H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 970671,
+      "grib2_sha256": "1c970c7bb5e8ab813ef8c274c29498a37bcd9f189e80bb5b7a50c5ca6fc35799",
+      "downloaded_utc": "2026-12-15T19:29:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT038H00M.grib2",
+      "path": "2026121500/ASOB_S/PT038H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:48 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 972506,
+      "grib2_sha256": "02f273628827de1034cddeda0130303e8d974c2058a0ec9bdd7c2b8aa7464040",
+      "downloaded_utc": "2026-12-15T19:29:39+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT039H00M.grib2",
+      "path": "2026121500/ASOB_S/PT039H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 972067,
+      "grib2_sha256": "5628fcca2ed1df3ca07ce54b7b898dac5b27766b73326b641a3c7721f2c1db1a",
+      "downloaded_utc": "2026-12-15T19:29:39+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT040H00M.grib2",
+      "path": "2026121500/ASOB_S/PT040H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:53 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 970049,
+      "grib2_sha256": "d1af0794b0cf4fc2e507735b9a96bdae4e298734bf73556c297d90df672a850e",
+      "downloaded_utc": "2026-12-15T19:29:39+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT041H00M.grib2",
+      "path": "2026121500/ASOB_S/PT041H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 967208,
+      "grib2_sha256": "a735bf6bef84d7c19400e8457eaa8dd919256341efcac6a7675d6b5a4c415f55",
+      "downloaded_utc": "2026-12-15T19:29:39+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT042H00M.grib2",
+      "path": "2026121500/ASOB_S/PT042H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 964098,
+      "grib2_sha256": "c74e982909a292548da58c9178e4127c36a1c8c5a0d0879531be9174894e16ce",
+      "downloaded_utc": "2026-12-15T19:29:39+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT043H00M.grib2",
+      "path": "2026121500/ASOB_S/PT043H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 961037,
+      "grib2_sha256": "09591b0d6efa17d3227238cb5b0aa2d516b24afc8d7d81a87e4bd791da8f244c",
+      "downloaded_utc": "2026-12-15T19:29:40+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT044H00M.grib2",
+      "path": "2026121500/ASOB_S/PT044H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 958057,
+      "grib2_sha256": "6e8ba98e8372c9e46ef8a35cbecc390d6a8022622ea1b4fd1ba44f991f0f7985",
+      "downloaded_utc": "2026-12-15T19:29:40+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT045H00M.grib2",
+      "path": "2026121500/ASOB_S/PT045H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 955123,
+      "grib2_sha256": "734394eb77a903f73f7b1126555eb40d4db027dbd3642433c38673cf0df18ca0",
+      "downloaded_utc": "2026-12-15T19:29:40+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT046H00M.grib2",
+      "path": "2026121500/ASOB_S/PT046H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 952245,
+      "grib2_sha256": "d248d2e52f2c507f3dbd5a185e89b70c23720374218660453774d0ea7ca3e508",
+      "downloaded_utc": "2026-12-15T19:29:40+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT047H00M.grib2",
+      "path": "2026121500/ASOB_S/PT047H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 949451,
+      "grib2_sha256": "4f955b54789e3061de784bfc07c3889b33b8598ca40bd147d3543566db133a68",
+      "downloaded_utc": "2026-12-15T19:29:40+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT048H00M.grib2",
+      "path": "2026121500/ASOB_S/PT048H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946690,
+      "grib2_sha256": "8406e7b899da1f4c63d19e4087b81a5984008a9ab47c4f1926a7ff0bfa6269a9",
+      "downloaded_utc": "2026-12-15T19:29:41+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT049H00M.grib2",
+      "path": "2026121500/ASOB_S/PT049H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943980,
+      "grib2_sha256": "2888e03762851bc4c5260065a96f6f4ac5861bcefa97c35aa673d1ec76979326",
+      "downloaded_utc": "2026-12-15T19:29:41+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT050H00M.grib2",
+      "path": "2026121500/ASOB_S/PT050H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 941279,
+      "grib2_sha256": "8a825de22a01efc53cea55fe5831dc0d5500b0cf4606b1ab1426d30b21f3674b",
+      "downloaded_utc": "2026-12-15T19:29:41+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT051H00M.grib2",
+      "path": "2026121500/ASOB_S/PT051H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 938700,
+      "grib2_sha256": "0e56d3ac870e6107707c6158e4141f4b4e031060ec470b1f3c9738b34f9eb853",
+      "downloaded_utc": "2026-12-15T19:29:41+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT052H00M.grib2",
+      "path": "2026121500/ASOB_S/PT052H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:41 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 936221,
+      "grib2_sha256": "415e1e5887bb69305ed56064b1721c57195de3c559347b8f96468ce1ceb7cade",
+      "downloaded_utc": "2026-12-15T19:29:41+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT053H00M.grib2",
+      "path": "2026121500/ASOB_S/PT053H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:37 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 934077,
+      "grib2_sha256": "1f90b1df20c06013a2eaaf3bc0c38f4780ca60f1508063022076368b719271bb",
+      "downloaded_utc": "2026-12-15T19:29:42+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT054H00M.grib2",
+      "path": "2026121500/ASOB_S/PT054H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 932729,
+      "grib2_sha256": "afe96302f8abc878703c64cbf63b8189952e985225179d650d44fd5b81ba3d12",
+      "downloaded_utc": "2026-12-15T19:29:42+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT055H00M.grib2",
+      "path": "2026121500/ASOB_S/PT055H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 932579,
+      "grib2_sha256": "2952661011e90b953668c746fa1f9c8a1043b4cfe0ab69f970350658f5fd9480",
+      "downloaded_utc": "2026-12-15T19:29:42+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT056H00M.grib2",
+      "path": "2026121500/ASOB_S/PT056H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:11 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 933899,
+      "grib2_sha256": "66acd011ed81885c8e5141e6d1425c875ad0edff959e9191c112d834f7417f02",
+      "downloaded_utc": "2026-12-15T19:29:42+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT057H00M.grib2",
+      "path": "2026121500/ASOB_S/PT057H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:59 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 936586,
+      "grib2_sha256": "4477e5858b6fc8ffcb920d35a401941f4ebf0d83111d00d5cc5a7fde64d097fe",
+      "downloaded_utc": "2026-12-15T19:29:42+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT058H00M.grib2",
+      "path": "2026121500/ASOB_S/PT058H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 940347,
+      "grib2_sha256": "48c3c22eac31b435cbbe0d5eac1c80fc06dd92570713aa62335e2420bd301cdf",
+      "downloaded_utc": "2026-12-15T19:29:43+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT059H00M.grib2",
+      "path": "2026121500/ASOB_S/PT059H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 944598,
+      "grib2_sha256": "3bbfbe91f9fda103c17b18afc95dc44a71cee03bb3bdeb5a3b1f3a66ebed9fc3",
+      "downloaded_utc": "2026-12-15T19:29:43+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT060H00M.grib2",
+      "path": "2026121500/ASOB_S/PT060H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:19 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948484,
+      "grib2_sha256": "fd4ea5f85f36bc07d464027a1faacd268b1b6ba51ba5302065de0f581d9c0921",
+      "downloaded_utc": "2026-12-15T19:29:43+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT061H00M.grib2",
+      "path": "2026121500/ASOB_S/PT061H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 951330,
+      "grib2_sha256": "510ba99490ba83a11b0fd26d3b94d764611882569ec31df29c23afebb29faf53",
+      "downloaded_utc": "2026-12-15T19:29:43+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT062H00M.grib2",
+      "path": "2026121500/ASOB_S/PT062H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 952692,
+      "grib2_sha256": "f301cac61b194f5e009a15d736bc475826faf989c694d1389df63b46c308a29c",
+      "downloaded_utc": "2026-12-15T19:29:43+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT063H00M.grib2",
+      "path": "2026121500/ASOB_S/PT063H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:11 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 952550,
+      "grib2_sha256": "30fc4cf374f5662a16abee5e7bf41ce99d3e2d2c08108dfc8b28679ac2c1a95f",
+      "downloaded_utc": "2026-12-15T19:29:44+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT064H00M.grib2",
+      "path": "2026121500/ASOB_S/PT064H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 951404,
+      "grib2_sha256": "f8877804df1756c7c593c5744efa9f54b73902ae3b3e48a6c8d8952e35a35a6c",
+      "downloaded_utc": "2026-12-15T19:29:44+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT065H00M.grib2",
+      "path": "2026121500/ASOB_S/PT065H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 949653,
+      "grib2_sha256": "b34b568d554a157bcab9a2ed2d1b9229a0d80dcf64210c271957df753121c634",
+      "downloaded_utc": "2026-12-15T19:29:44+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT066H00M.grib2",
+      "path": "2026121500/ASOB_S/PT066H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947706,
+      "grib2_sha256": "0add0a8c23e4ba13497de7e52a0e82ef76b77efd50abd910789a284751b86a23",
+      "downloaded_utc": "2026-12-15T19:29:44+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT067H00M.grib2",
+      "path": "2026121500/ASOB_S/PT067H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:16 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 945749,
+      "grib2_sha256": "e4e1729b9e50a842578b52bc70d7d7bf29884f8f594864b4454766960ca89a45",
+      "downloaded_utc": "2026-12-15T19:29:44+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT068H00M.grib2",
+      "path": "2026121500/ASOB_S/PT068H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943812,
+      "grib2_sha256": "1cb1519b963a1dfb7f534bb67349738df53aa5833d2512716d4e3ae8ae8f8831",
+      "downloaded_utc": "2026-12-15T19:29:45+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT069H00M.grib2",
+      "path": "2026121500/ASOB_S/PT069H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 941898,
+      "grib2_sha256": "2749cebc10b0b39ba391983f4f4cb038216a9f13f0427f234f26492fbc5ec75e",
+      "downloaded_utc": "2026-12-15T19:29:45+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT070H00M.grib2",
+      "path": "2026121500/ASOB_S/PT070H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 940006,
+      "grib2_sha256": "6e4d78a03cc408f6ae19736a71f483259fac78efc122a40924ca12a9c5ee5908",
+      "downloaded_utc": "2026-12-15T19:29:45+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT071H00M.grib2",
+      "path": "2026121500/ASOB_S/PT071H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 938147,
+      "grib2_sha256": "396c3558da9b1c9279e88a0d23fbfcedaff103a6d22aa160358b0a729574500a",
+      "downloaded_utc": "2026-12-15T19:29:45+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT072H00M.grib2",
+      "path": "2026121500/ASOB_S/PT072H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:17 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 936327,
+      "grib2_sha256": "9de820745529a0b45c3b9ef7b2397a26f1933f162eb9b493203644f28fe781e2",
+      "downloaded_utc": "2026-12-15T19:29:45+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT073H00M.grib2",
+      "path": "2026121500/ASOB_S/PT073H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 934532,
+      "grib2_sha256": "b455ce30e6ac55028a6941309be132bb602e47b73467999e53df93849a917ffe",
+      "downloaded_utc": "2026-12-15T19:29:46+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT074H00M.grib2",
+      "path": "2026121500/ASOB_S/PT074H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 932760,
+      "grib2_sha256": "1055333ead3a4e4cbff468778752079609ea1744a486513e0881959d31952dfe",
+      "downloaded_utc": "2026-12-15T19:29:46+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT075H00M.grib2",
+      "path": "2026121500/ASOB_S/PT075H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:03 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 931001,
+      "grib2_sha256": "187b3bfa9ff494d3ec109653922b02caeefdf594890a999a9e0ac9b8054c63d5",
+      "downloaded_utc": "2026-12-15T19:29:46+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT076H00M.grib2",
+      "path": "2026121500/ASOB_S/PT076H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:38 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 929313,
+      "grib2_sha256": "1cdf3b0284cc2c780ae249ef1f08d2c057aab4ccf69c894e1260362daed697e9",
+      "downloaded_utc": "2026-12-15T19:29:46+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT077H00M.grib2",
+      "path": "2026121500/ASOB_S/PT077H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 927769,
+      "grib2_sha256": "8a882e19a8c3bdf98178e7cd943d35f6e7eef1c3617808fb9629b4e51f4b2550",
+      "downloaded_utc": "2026-12-15T19:29:46+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT078H00M.grib2",
+      "path": "2026121500/ASOB_S/PT078H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 926738,
+      "grib2_sha256": "ac1439a3fe8273a57574db95b7c6b1dd6089456e3aa8040a4ed1eeedaa0f7ea1",
+      "downloaded_utc": "2026-12-15T19:29:47+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT081H00M.grib2",
+      "path": "2026121500/ASOB_S/PT081H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 928968,
+      "grib2_sha256": "37d4b51b460fbad76051c4c3da4fe902b533ac4e70260496f358e866cefd673b",
+      "downloaded_utc": "2026-12-15T19:29:47+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT084H00M.grib2",
+      "path": "2026121500/ASOB_S/PT084H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 937002,
+      "grib2_sha256": "4b2f7e8b2cabd633d693bf89869e1fe9da90734d0aae0b832094410ad406869f",
+      "downloaded_utc": "2026-12-15T19:29:47+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT087H00M.grib2",
+      "path": "2026121500/ASOB_S/PT087H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:11:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 940105,
+      "grib2_sha256": "e58ca72d40e0dbe81976b23f42c1cab4bf8fe44d4ac246f0e8db099825e4566d",
+      "downloaded_utc": "2026-12-15T19:29:47+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT090H00M.grib2",
+      "path": "2026121500/ASOB_S/PT090H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 936628,
+      "grib2_sha256": "ffc36428fc7e2f87f4a20bddd3423daf20a0da342ddbedba7cae11bac2c8e1f8",
+      "downloaded_utc": "2026-12-15T19:29:48+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT093H00M.grib2",
+      "path": "2026121500/ASOB_S/PT093H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 932315,
+      "grib2_sha256": "c4d9b92da2b987eeb581a328fe215eb140d9f04893bdf4fdcf5aba1afbf68514",
+      "downloaded_utc": "2026-12-15T19:29:48+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT096H00M.grib2",
+      "path": "2026121500/ASOB_S/PT096H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:13:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 928166,
+      "grib2_sha256": "01a176b07c670031784eaec4e6ea7c3f78901e74023db649ecc17685eaf98c61",
+      "downloaded_utc": "2026-12-15T19:29:48+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT099H00M.grib2",
+      "path": "2026121500/ASOB_S/PT099H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:14:16 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 924102,
+      "grib2_sha256": "e0e2744783172dbc3796dd64b5f2e098818582b6c3108675306d18becb6c30ef",
+      "downloaded_utc": "2026-12-15T19:29:48+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT102H00M.grib2",
+      "path": "2026121500/ASOB_S/PT102H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:00 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 920976,
+      "grib2_sha256": "70bbc91a879b51268e63dd98ce9ebb0fdd0798b2d46069450bce4c3afbd2760b",
+      "downloaded_utc": "2026-12-15T19:29:48+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT105H00M.grib2",
+      "path": "2026121500/ASOB_S/PT105H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:58 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 923552,
+      "grib2_sha256": "644c34623cf0e0e8a919a5411a10067c5357e72fd8d9e0caa4daa71108f28bf8",
+      "downloaded_utc": "2026-12-15T19:29:49+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT108H00M.grib2",
+      "path": "2026121500/ASOB_S/PT108H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:16:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 929993,
+      "grib2_sha256": "140e7519dccd1fc6bfa1f00f2339e26ae17e7736109a889246dbc123997b7888",
+      "downloaded_utc": "2026-12-15T19:29:49+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT111H00M.grib2",
+      "path": "2026121500/ASOB_S/PT111H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 932588,
+      "grib2_sha256": "6be1569b7c322f80f295ad8887f800e70dd4c0a49ba32ebee9d7c08fcb73caf8",
+      "downloaded_utc": "2026-12-15T19:29:49+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT114H00M.grib2",
+      "path": "2026121500/ASOB_S/PT114H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:48 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 929934,
+      "grib2_sha256": "3129b12acfb624d0032a46a8280a3b9831999f2af057353640984cdd06f95fcc",
+      "downloaded_utc": "2026-12-15T19:29:49+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT117H00M.grib2",
+      "path": "2026121500/ASOB_S/PT117H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:18:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 926537,
+      "grib2_sha256": "97fdeaedbdb378e5799b4ca39968a23523b00b249c3d1f0403f9f04f6a5c41ee",
+      "downloaded_utc": "2026-12-15T19:29:49+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T00%3A00/s/PT120H00M.grib2",
+      "path": "2026121500/ASOB_S/PT120H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:19:27 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 923212,
+      "grib2_sha256": "7b8d30e5834661ac6ce4782b214a3729254e149e9c654b8063d979ea95f180ee",
+      "downloaded_utc": "2026-12-15T19:29:50+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT000H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT000H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 197,
+      "grib2_sha256": "38c9dfded7bbd3c381b8040294e24de52efe8bffd2f5665859cc3c9fde0e0caa",
+      "downloaded_utc": "2026-12-15T19:29:50+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT001H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT001H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877533,
+      "grib2_sha256": "f5d479f0dc41a97f1b9ca0d6a6c787a947ec9ed6b1cce6b95d8914b6ed010e1b",
+      "downloaded_utc": "2026-12-15T19:29:50+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT002H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT002H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875263,
+      "grib2_sha256": "7ccd7096e7aca416e7545cb04b46840dfd67fffd9ff68fa4e14bbc8b5be979d4",
+      "downloaded_utc": "2026-12-15T19:29:50+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT003H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT003H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873224,
+      "grib2_sha256": "e975dc23654f5e6f70c7e44d29aef94f1ed5dc17152e0cdaa0f580e529102985",
+      "downloaded_utc": "2026-12-15T19:29:50+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT004H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT004H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 871631,
+      "grib2_sha256": "41e27399adf977c58c7715c3c4f01b5ee814def7433d5ebd9fd65534f21e2ae6",
+      "downloaded_utc": "2026-12-15T19:29:50+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT005H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT005H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 870569,
+      "grib2_sha256": "801acc8cb55592259f05f7c80444c30d8d368d1fdeb7520109ec12e008c1e0a9",
+      "downloaded_utc": "2026-12-15T19:29:51+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT006H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT006H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 870159,
+      "grib2_sha256": "1c04a446bf30a33099450b944782d7b24644b50c2b90c78b0b15675e4b0ceba4",
+      "downloaded_utc": "2026-12-15T19:29:51+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT007H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT007H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:37 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 870372,
+      "grib2_sha256": "2615c7319bf7f2de4e89cc8a9213620a1dc29d71ccf60e32d86d81d169a1fa18",
+      "downloaded_utc": "2026-12-15T19:29:51+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT008H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT008H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:48 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 871516,
+      "grib2_sha256": "79774bb2f2b4aaf000b7e6ff0a1416ccedd23a2bcd4f93c6a9e4c868c3250d9d",
+      "downloaded_utc": "2026-12-15T19:29:51+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT009H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT009H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:36 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873134,
+      "grib2_sha256": "51c2606e45ee7283dd3bd6da40262295d651a935d084ef7a49ee4e8af8916f53",
+      "downloaded_utc": "2026-12-15T19:29:51+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT010H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT010H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:38 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875227,
+      "grib2_sha256": "64a5279eb991f0fb3c701e87ebf06ec009700e921ad8a57fef289b872cd20ab4",
+      "downloaded_utc": "2026-12-15T19:29:52+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT011H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT011H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 876941,
+      "grib2_sha256": "56b4fff595f9593f7f2ee9fe3e7c0a16819764e0e0c9e4096772925abb188991",
+      "downloaded_utc": "2026-12-15T19:29:52+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT012H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT012H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877873,
+      "grib2_sha256": "754a244949240a96cd9c1ce07937798a1280d2bc9ef87ef0c2c1918268035be0",
+      "downloaded_utc": "2026-12-15T19:29:52+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT013H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT013H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877965,
+      "grib2_sha256": "6e5f29ac456ea20d9a4576b1ce1482baab0a8a677d0c9b0a05ee8e8e78269ef6",
+      "downloaded_utc": "2026-12-15T19:29:52+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT014H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT014H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877218,
+      "grib2_sha256": "ced8ba8f753cc3574e13fa9847b716a1317056d28340d55facad130d7142a9b2",
+      "downloaded_utc": "2026-12-15T19:29:52+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT015H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT015H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875884,
+      "grib2_sha256": "d8b7be3617b9fd4afcb707ab41b6d4f00ed28232f048ae3616633608d6b4722e",
+      "downloaded_utc": "2026-12-15T19:29:53+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT016H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT016H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:35 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874156,
+      "grib2_sha256": "840257b638fdedf4a16d48a4f8117f71cc4b84a5c834a3e3a674143183cbba65",
+      "downloaded_utc": "2026-12-15T19:29:53+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT017H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT017H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:35 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 872200,
+      "grib2_sha256": "b721ff797e83b50b6a96530af19240747d2129aedecb1786001327f482feb3ea",
+      "downloaded_utc": "2026-12-15T19:29:53+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT018H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT018H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 870417,
+      "grib2_sha256": "9d3b2b801948d2d75c1aec4fe50df7d818f7f0057dc08fb62e73f054075822b8",
+      "downloaded_utc": "2026-12-15T19:29:53+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT019H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT019H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:09 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868807,
+      "grib2_sha256": "1ddb1e04e81bff76346004d233080c66ca7b8575e44ddf421aee55a2d2e79519",
+      "downloaded_utc": "2026-12-15T19:29:54+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT020H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT020H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867365,
+      "grib2_sha256": "ea7407b3470e36d80d68df2f2b4fe9e65d9883867b06c4b83a4005650082a2e7",
+      "downloaded_utc": "2026-12-15T19:29:54+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT021H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT021H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 962100,
+      "grib2_sha256": "efc3fb4459535d6461acc14bf27d11e4e6d809bdb5d9db14a5d6bd81b62898ce",
+      "downloaded_utc": "2026-12-15T19:29:54+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT022H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT022H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:11 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 961046,
+      "grib2_sha256": "ebee53b808cc0de263240076c49366383c9be3990a6fa7b9b408033df4a49044",
+      "downloaded_utc": "2026-12-15T19:29:54+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT023H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT023H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 960148,
+      "grib2_sha256": "9da8cb32aebc8b8fa6b1670f53d2baf81c2950763e42dd4af9ea4f46f6dd46e3",
+      "downloaded_utc": "2026-12-15T19:29:54+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT024H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT024H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 959372,
+      "grib2_sha256": "51ce37656916219c16823ac5f0dddbf56fd0cabc3b5cda6fd37184c94ad104da",
+      "downloaded_utc": "2026-12-15T19:29:55+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT025H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT025H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 958605,
+      "grib2_sha256": "e7ef0405a65ef13a675d9007f039c86cb520cb3e967702665e699a5411a8c0ab",
+      "downloaded_utc": "2026-12-15T19:29:55+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT026H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT026H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:54 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861835,
+      "grib2_sha256": "99c680c3dd28ffc12f804b6c12c37b3d749be3fcd4ff2df343cdecd1df8b53f9",
+      "downloaded_utc": "2026-12-15T19:29:55+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT027H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT027H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861154,
+      "grib2_sha256": "4a5bfd763c3dc6f54b6dbd96b4f03529fd112f9e23deca082227a1ce5e6b30b3",
+      "downloaded_utc": "2026-12-15T19:29:55+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT028H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:54 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 860588,
+      "grib2_sha256": "83cddc3753d2b39e61b906ae0a1ab1718bd9327b2f3e5ac2cdc39305c6ca6b77",
+      "downloaded_utc": "2026-12-15T19:29:56+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT029H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:48 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 860037,
+      "grib2_sha256": "0084143cd870537569401f41af28161c6f835cffafbba0a0e2cd9d5f6c486c9b",
+      "downloaded_utc": "2026-12-15T19:29:56+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT030H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859637,
+      "grib2_sha256": "adf30ec5c54c10ad018baa0ba92c631e346b52f08f6ef5893926cedb71b54d37",
+      "downloaded_utc": "2026-12-15T19:29:56+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT031H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859257,
+      "grib2_sha256": "991c7e32776a50c3b9cef586fffd083a892bf7cc02516be2a0ecde509dadeace",
+      "downloaded_utc": "2026-12-15T19:29:56+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT032H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859032,
+      "grib2_sha256": "7b04348c4ebdf20039f0746ef50b5c278d9c3090417fea8b3a4a79cfd08d4dcc",
+      "downloaded_utc": "2026-12-15T19:29:56+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT033H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:57:12 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859075,
+      "grib2_sha256": "118a101d0052d617fd85e8ce178b95de975523e5e198431ce98b7c639f3532b8",
+      "downloaded_utc": "2026-12-15T19:29:57+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT034H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859187,
+      "grib2_sha256": "5d0e07f098b9ff6f8b4bb4e4c5fa46d154fe2f0046a12a74b85bb740cf2cab25",
+      "downloaded_utc": "2026-12-15T19:29:57+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT035H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859312,
+      "grib2_sha256": "aac10a615e2b0d769038386a7be02e6fd036827d161487dd7ab5c2b45e693596",
+      "downloaded_utc": "2026-12-15T19:29:57+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT036H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:26 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859343,
+      "grib2_sha256": "45ff14b618b75a7450a4739193b769467612688cc6a4e2806eb8962405966029",
+      "downloaded_utc": "2026-12-15T19:29:57+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT037H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT037H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:23 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 859178,
+      "grib2_sha256": "11fd04db64982322938c879f4753337b4ce64cb8b7ebf8b323ea64383ab8a041",
+      "downloaded_utc": "2026-12-15T19:29:58+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT038H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT038H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 858775,
+      "grib2_sha256": "87ba32f27548647c550dbe70b548c60d8be30958c877b77a1b68eb3d375c6e83",
+      "downloaded_utc": "2026-12-15T19:29:58+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT039H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT039H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 858188,
+      "grib2_sha256": "2213f56ae66e0d702aa01f3b341df07318b47bc020c1d6d0fe4bf5fd62f1c8df",
+      "downloaded_utc": "2026-12-15T19:29:58+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT040H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT040H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:52 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 857486,
+      "grib2_sha256": "86ff48aeeaecddad2a4f59dcc2e059dd14f43f6ce5eb33c793fa105caf793c9f",
+      "downloaded_utc": "2026-12-15T19:29:58+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT041H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT041H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:42 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 952774,
+      "grib2_sha256": "b76cc4af60e6f514efba45579a635ad5db80a480a1de45ecb334f9168071af37",
+      "downloaded_utc": "2026-12-15T19:29:59+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT042H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT042H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 952039,
+      "grib2_sha256": "183025be126e99a92c8de59df9331e4686e5177638ed661737d54d64a4d06969",
+      "downloaded_utc": "2026-12-15T19:29:59+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT043H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT043H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 951263,
+      "grib2_sha256": "2969b2f0bd803b7c64602f899955c5d868a31fc58f270d8fb43439b4f5466ae4",
+      "downloaded_utc": "2026-12-15T19:29:59+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT044H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT044H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 950564,
+      "grib2_sha256": "297074b70d4a7c039d47a74ffb11581c34ae9daecf4efa615537a905d5765c13",
+      "downloaded_utc": "2026-12-15T19:29:59+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT045H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT045H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:27 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 949930,
+      "grib2_sha256": "539da2072b5ab2305779f59c52bec9d8194cee77f4f665d7b9f3d34ddc81ead0",
+      "downloaded_utc": "2026-12-15T19:30:00+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT046H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT046H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 949360,
+      "grib2_sha256": "f2ab0653dc1830798767ba1a961e3b0e06286c668b5e28087b227aff9a1fbe79",
+      "downloaded_utc": "2026-12-15T19:30:00+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT047H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT047H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948834,
+      "grib2_sha256": "36ae0da573dc000f53afd8fc3f0960f5e018238a6e2a560888c594f92467b5fa",
+      "downloaded_utc": "2026-12-15T19:30:00+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT048H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT048H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948344,
+      "grib2_sha256": "7c6342a8e89210d0c34fc7bda518744292c76b2a0f16a4a14d188d1aaa8ab425",
+      "downloaded_utc": "2026-12-15T19:30:00+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT049H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT049H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947880,
+      "grib2_sha256": "f5d36a238f04004d6efc9abf20b8f97494e25a01cc93e8045c2ab6693c7d1dc9",
+      "downloaded_utc": "2026-12-15T19:30:00+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT050H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT050H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947490,
+      "grib2_sha256": "f123e8a5ec7d507c70263cad33ba58e27c96bf28f814f1d82514a5afe25d9b88",
+      "downloaded_utc": "2026-12-15T19:30:01+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT051H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT051H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947130,
+      "grib2_sha256": "db7ee944509f051d7b3279487f4384fb904235d40d4ef42a6b7bc2bb262a9500",
+      "downloaded_utc": "2026-12-15T19:30:01+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT052H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT052H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946891,
+      "grib2_sha256": "c4fa7a0c7b23cc24a9744be78f6497ec6d042bc8591f529118d3d9e263f55e34",
+      "downloaded_utc": "2026-12-15T19:30:01+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT053H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT053H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946694,
+      "grib2_sha256": "4a501196f6f063fdc52ee546f33cf2d6f6bd19190731eac0cadae56d46f3921d",
+      "downloaded_utc": "2026-12-15T19:30:01+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT054H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT054H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:44 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946572,
+      "grib2_sha256": "e2a4d8a7dd915a68b258b53bf2388ec667e4623d1e7858b77eb0cbfbf03979b4",
+      "downloaded_utc": "2026-12-15T19:30:02+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT055H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT055H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:44 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946673,
+      "grib2_sha256": "fc04d88ff71bebb76bc4c386a69ab1b0f33dc7f90c35f7750b0ab67576922d44",
+      "downloaded_utc": "2026-12-15T19:30:02+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT056H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT056H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946812,
+      "grib2_sha256": "15b86338d4bb0fd1f21dbaa955ceb566d37ec18a9c7337909785943b850855c2",
+      "downloaded_utc": "2026-12-15T19:30:02+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT057H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT057H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947069,
+      "grib2_sha256": "8972da41903e22dd88a05b804cf56fa3e48da8335bb3d2c38c99ce8d2e520106",
+      "downloaded_utc": "2026-12-15T19:30:02+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT058H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT058H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:57 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947370,
+      "grib2_sha256": "262adcc3810598d1c6db8efd22068b996f881bd553e219d63867292c4b283d1a",
+      "downloaded_utc": "2026-12-15T19:30:02+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT059H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT059H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947694,
+      "grib2_sha256": "0bf9a9e564147f110e8e095f82c460d9f2666f24a6e798c2319ea9932c25b5a2",
+      "downloaded_utc": "2026-12-15T19:30:03+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT060H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT060H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948026,
+      "grib2_sha256": "3a6a04ab41ed35a887e73c5cf677760fa1171baa181f86835c8239768d996849",
+      "downloaded_utc": "2026-12-15T19:30:03+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT061H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT061H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:26 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948234,
+      "grib2_sha256": "758c7f6c20dedb870787fe5b1f79feb0edfd7ccce904265d486dc7285a466200",
+      "downloaded_utc": "2026-12-15T19:30:03+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT062H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT062H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948357,
+      "grib2_sha256": "135429eb6df0e632b20173dfef651ff27031e5c4a1d544bfb172eb7aefbadde5",
+      "downloaded_utc": "2026-12-15T19:30:03+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT063H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT063H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948400,
+      "grib2_sha256": "db6ac5dbc0be33f42cab9ac26bbcefda216fa3f885b8ee62fef9c1600ca7251c",
+      "downloaded_utc": "2026-12-15T19:30:04+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT064H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT064H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948329,
+      "grib2_sha256": "54ddded08d2f9728140b7dd26fdb5f765bc9bf9dea081900f932b2dfd87f0086",
+      "downloaded_utc": "2026-12-15T19:30:04+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT065H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT065H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:45 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 948182,
+      "grib2_sha256": "1b13c1198589be62068c8846517b8212fd0278afe65a21ddbbfb1393420de121",
+      "downloaded_utc": "2026-12-15T19:30:04+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT066H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT066H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:45 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947940,
+      "grib2_sha256": "faa12ac28ba1bd6460454c01b1c772340b177fc6b53db28d4ec4dfebabfa8383",
+      "downloaded_utc": "2026-12-15T19:30:04+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT067H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT067H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:17 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947707,
+      "grib2_sha256": "a6548faf5190737c85f53ad67b98efa9ca90ca85c73ff4b539ea6c73dad22b65",
+      "downloaded_utc": "2026-12-15T19:30:05+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT068H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT068H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:20 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947540,
+      "grib2_sha256": "2c4aab29dfd592f4857cc07730342eb8cc4fa0f362a00d39d004a56647853042",
+      "downloaded_utc": "2026-12-15T19:30:05+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT069H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT069H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:23 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947405,
+      "grib2_sha256": "9e6984d6094b8435f4c7688c7f399fbf80ac65cbce5706618fac9a66d7d98cca",
+      "downloaded_utc": "2026-12-15T19:30:05+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT070H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT070H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:13 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947335,
+      "grib2_sha256": "2531b009dbdd938c4f638769ad7f2ab07815ba37ff5ceb77dec6a02802da6366",
+      "downloaded_utc": "2026-12-15T19:30:05+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT071H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT071H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947227,
+      "grib2_sha256": "2a7e220c5745c2ecd048fd088787dc685ff330247390ad28ca869dffd978afb6",
+      "downloaded_utc": "2026-12-15T19:30:05+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT072H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT072H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947174,
+      "grib2_sha256": "2d7aa5f970655ba4c55440e796ef31ebd1fcb1bb45e95ebf55d0302ad0cce48e",
+      "downloaded_utc": "2026-12-15T19:30:06+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT073H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT073H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:55 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947121,
+      "grib2_sha256": "b5c9d4dc0bc80965b39f1d2eb541c061894e3abfdf45a7fa0525f7aaf6e58695",
+      "downloaded_utc": "2026-12-15T19:30:06+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT074H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT074H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 947080,
+      "grib2_sha256": "bf63773f7c54e36a0ec0c32e82f081c96e311c325cdfbd7b34e1dd8367d5fa11",
+      "downloaded_utc": "2026-12-15T19:30:06+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT075H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT075H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946920,
+      "grib2_sha256": "3f58e47e5a437d0e1fb743edd96661fef52050d85acd53c8e17d404aaa7ca18f",
+      "downloaded_utc": "2026-12-15T19:30:06+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT076H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT076H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:38 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946779,
+      "grib2_sha256": "2e19279cf40a8a39d54f4dabf3521ece30720b6f9af95ced44e2440d5755464d",
+      "downloaded_utc": "2026-12-15T19:30:07+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT077H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT077H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946656,
+      "grib2_sha256": "7c6f443642c88f2922e50b280de50a765de4eda5613ec4d00a80c22417c7276e",
+      "downloaded_utc": "2026-12-15T19:30:07+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT078H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT078H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946604,
+      "grib2_sha256": "803c067e7b6c0993aa6ecaecdb6bfd072a4eb4d8c2ebe6fad9f3635b594bb4b1",
+      "downloaded_utc": "2026-12-15T19:30:07+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT081H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT081H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946454,
+      "grib2_sha256": "7412b2c7efb0fd72c2fcf199d558b544d6e282453c85315914fa643df1b1860c",
+      "downloaded_utc": "2026-12-15T19:30:07+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT084H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT084H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 946122,
+      "grib2_sha256": "5a450e5e8fb4ff21b2bdd8f9ea12135ac787000b9d5ecd767d110eb69f49de2b",
+      "downloaded_utc": "2026-12-15T19:30:07+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT087H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT087H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:11:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 945461,
+      "grib2_sha256": "71fcdee398ffd1a534e643e45574ab53335bebf02c1f3e329ef28f9f918d4a83",
+      "downloaded_utc": "2026-12-15T19:30:08+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT090H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT090H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 944595,
+      "grib2_sha256": "287d6af75f8a0dd56007abf347400525c39578067af0e72a3d7b3155a2526891",
+      "downloaded_utc": "2026-12-15T19:30:08+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT093H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT093H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:17 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943948,
+      "grib2_sha256": "30075d62c8fdb71180150a7b506661cef36fc60f4ce76aacd735f4ca8e4a6473",
+      "downloaded_utc": "2026-12-15T19:30:08+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT096H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT096H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:13:52 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943630,
+      "grib2_sha256": "e1b958394b53897d2c2f5a2fcf8d20594797747186d3be6bcc1fae73f708e5a8",
+      "downloaded_utc": "2026-12-15T19:30:08+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT099H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT099H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:14:17 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943509,
+      "grib2_sha256": "ff3a197e0222647c8331995f574c8da24db3ad2f0c207994e31dde218d8f1b8a",
+      "downloaded_utc": "2026-12-15T19:30:08+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT102H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT102H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943394,
+      "grib2_sha256": "4bde6b7248bf3d788ea9b44df0a590bdc5b34f5fd168d99c872024e803223f0a",
+      "downloaded_utc": "2026-12-15T19:30:09+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT105H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT105H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:57 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943259,
+      "grib2_sha256": "ce703cee69a6ad2d3e6d638070a1e55db81801b7f95cd0075adfce5f88bec89d",
+      "downloaded_utc": "2026-12-15T19:30:09+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT108H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT108H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:16:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 943124,
+      "grib2_sha256": "9d4c7944f49e762c3c38399ebbec723f5914df98fac3578500cb0e8f48e8f870",
+      "downloaded_utc": "2026-12-15T19:30:09+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT111H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT111H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:04 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 942729,
+      "grib2_sha256": "62d75ea4f3465d9c45e4ddeebe1a5cee187b55b4c62752984bf50346102bb429",
+      "downloaded_utc": "2026-12-15T19:30:09+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT114H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT114H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 942302,
+      "grib2_sha256": "d300bbc018d5acf44cfe29090183b5bfa88d792748d152588ce99734718fe2f1",
+      "downloaded_utc": "2026-12-15T19:30:09+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT117H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT117H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:18:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 942095,
+      "grib2_sha256": "4ec9f811f9e04c76efcbd79d5d8c3d91a96a55aae7642ec4105028b25b90cdd8",
+      "downloaded_utc": "2026-12-15T19:30:10+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T00%3A00/s/PT120H00M.grib2",
+      "path": "2026121500/AUMFL_S/PT120H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:19:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 941813,
+      "grib2_sha256": "01966e1fd3711d53f505b4955ecb02fe465d6cffbaa90c40eb726965acbd1ff4",
+      "downloaded_utc": "2026-12-15T19:30:10+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT000H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT000H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 197,
+      "grib2_sha256": "2ff918ba8aeb94d59bda623fe05c8e2ebc6b7831e9665a07f71adbeb6c12c6c4",
+      "downloaded_utc": "2026-12-15T19:30:10+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT001H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT001H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 880505,
+      "grib2_sha256": "d3732103b247cd3fd39d44e23af42ee16cdda86b40670de0e6617bb87ecafe77",
+      "downloaded_utc": "2026-12-15T19:30:10+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT002H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT002H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 878750,
+      "grib2_sha256": "c4af9c3c5b6e6f231cd173ec7431741bba7ec23cd1d2443598332bd871a3afea",
+      "downloaded_utc": "2026-12-15T19:30:10+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT003H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT003H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:49:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877162,
+      "grib2_sha256": "46c7b7c0d048c8c9d6db2ddc95ac82e7bf9047e2303720819ee172e31042731c",
+      "downloaded_utc": "2026-12-15T19:30:10+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT004H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT004H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875809,
+      "grib2_sha256": "883dc6b1e1aebf6fd54bf5d0eb92b75ebcc2ceacebfdd1d02883a44892619acb",
+      "downloaded_utc": "2026-12-15T19:30:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT005H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT005H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874736,
+      "grib2_sha256": "44f0ec527d99efe5e6d8cc7a8c8a3231ddb852572538ecae6632f149fd08eed7",
+      "downloaded_utc": "2026-12-15T19:30:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT006H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT006H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874393,
+      "grib2_sha256": "235a176bfddb13e6240fbdb6668c833e3e610e312b13860d43976efe13af68d3",
+      "downloaded_utc": "2026-12-15T19:30:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT007H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT007H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:37 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875120,
+      "grib2_sha256": "a5f7c532e09a89c136dedb51cd3aed3e3acd1f0e5188789c36e1d407124b2ce4",
+      "downloaded_utc": "2026-12-15T19:30:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT008H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT008H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:50:48 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 876981,
+      "grib2_sha256": "5f1e444fe29c938dd67c60a9d0201260125a6c8b16ff30cf08abdb41e4ebc246",
+      "downloaded_utc": "2026-12-15T19:30:11+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT009H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT009H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 879516,
+      "grib2_sha256": "166be15d61e9ef9147f5b1735a76826a3befd4ea9bfa60a3b248c2b398416b89",
+      "downloaded_utc": "2026-12-15T19:30:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT010H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT010H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 882152,
+      "grib2_sha256": "2e7ec76353cffdb1af8b2c6239cf721a241fe8f2e232eb8cf85715bc9929c468",
+      "downloaded_utc": "2026-12-15T19:30:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT011H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT011H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:41 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 884137,
+      "grib2_sha256": "c88265071e4f4ddaa60fbaf7bd3712fc464d52f910ba9c695b0f868024ab7024",
+      "downloaded_utc": "2026-12-15T19:30:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT012H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT012H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:51:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 885044,
+      "grib2_sha256": "53a701660c67054dceba04a5cb1602006fff5f6d524d68807cccdcae22fe1f8e",
+      "downloaded_utc": "2026-12-15T19:30:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT013H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT013H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:15 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 885104,
+      "grib2_sha256": "2460b2aa7a69b1f8bd901816cd8a03edb2ed61c809bdbe29edfb6ad8916829f1",
+      "downloaded_utc": "2026-12-15T19:30:12+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT014H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT014H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:52:18 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 884499,
+      "grib2_sha256": "7e0236fd82d6fdd534decf4a61bc301c9e9e0deebac0c1ee6ffc1d7c2d50fd4f",
+      "downloaded_utc": "2026-12-15T19:30:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT015H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT015H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:46 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 883399,
+      "grib2_sha256": "1e06cbc48e4e58a0a650021d6caae800a321ba4ea1b998c7c3ea409486d8a1c2",
+      "downloaded_utc": "2026-12-15T19:30:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT016H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT016H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 881949,
+      "grib2_sha256": "9114c5303f4db7358aa67f500a0f0faae15278d2ede643f67b840dd5a5ba0ad3",
+      "downloaded_utc": "2026-12-15T19:30:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT017H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT017H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 880294,
+      "grib2_sha256": "f5f845ee115b8990a2c9f7a70f9ef233832e462759dbbc7c4e59195d4f8e837a",
+      "downloaded_utc": "2026-12-15T19:30:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT018H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT018H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:53:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 878661,
+      "grib2_sha256": "fb06acc1607e37636c04832caa2c30e55923b2f12e2a83809feaeb732407365a",
+      "downloaded_utc": "2026-12-15T19:30:13+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT019H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT019H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877335,
+      "grib2_sha256": "940e78ae5cea514f4df7c25db26473daf75c86f09d799fd29a2de6715f3656e4",
+      "downloaded_utc": "2026-12-15T19:30:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT020H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT020H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 876334,
+      "grib2_sha256": "faa5a47066f9846b3714aa3c5218db39e50c06cbc3ae0899b8788ea3a730f285",
+      "downloaded_utc": "2026-12-15T19:30:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT021H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT021H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875465,
+      "grib2_sha256": "bdd162f32a577bf92d8b5a9e1e5d5e7d0e719f1f4694983051063b6aa228d48c",
+      "downloaded_utc": "2026-12-15T19:30:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT022H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT022H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:54:11 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874796,
+      "grib2_sha256": "cee79c48493755cee0241bc69ae40ffa28d8367acb1844415a487e4dba42e156",
+      "downloaded_utc": "2026-12-15T19:30:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT023H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT023H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874360,
+      "grib2_sha256": "32ecee2df628b5ffe75bdd3f844dd942afb42fa5d296efea45cf013c514f1d2b",
+      "downloaded_utc": "2026-12-15T19:30:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT024H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT024H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874041,
+      "grib2_sha256": "ce1739aa5dbbc0229a67d30bda413073469f39003c73147e87642aaad06c442d",
+      "downloaded_utc": "2026-12-15T19:30:14+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT025H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT025H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873765,
+      "grib2_sha256": "344f47f38c65254d546827f1ff091af7ddefd5c7b5c96ded6ebf24b4f5bac2bb",
+      "downloaded_utc": "2026-12-15T19:30:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT026H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT026H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873529,
+      "grib2_sha256": "32fee10712f3e4cd032a429eb591a05e8a244caa47c028e112408f280ebf0907",
+      "downloaded_utc": "2026-12-15T19:30:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT027H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT027H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873350,
+      "grib2_sha256": "063d87edc0e8e55f511fb7f7971708bba4ffdfa5b1591b94ac5a3bdc7e9500c7",
+      "downloaded_utc": "2026-12-15T19:30:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT028H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:55:54 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873186,
+      "grib2_sha256": "49753d4e48cf446c1f30e253bba9c88262109599e885e3668bcabc1fc6d5c538",
+      "downloaded_utc": "2026-12-15T19:30:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT029H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:51 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873152,
+      "grib2_sha256": "b37146eecabf27e009eff1b1ca02a257d72592ecf01c1ac83b8a33538ed1feec",
+      "downloaded_utc": "2026-12-15T19:30:15+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT030H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:50 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873065,
+      "grib2_sha256": "375ca0c1736b192091a8986de94baea29de6edbe27b1e3684102adfc96557942",
+      "downloaded_utc": "2026-12-15T19:30:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT031H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:50 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873117,
+      "grib2_sha256": "d4695d74f7ce467aed3e7d06ad2d7657b09d5ff0aae02d80c749c88962102f98",
+      "downloaded_utc": "2026-12-15T19:30:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT032H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:56:49 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873510,
+      "grib2_sha256": "e8feb4a5a015c3629bd56016810b7d44fc816e069cbdc29194d5440a0bc7d2a0",
+      "downloaded_utc": "2026-12-15T19:30:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT033H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:57:13 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874102,
+      "grib2_sha256": "7e870c22053c2448053166f2f7dca86d8aa7610e03f33c5d177f0687faac5a12",
+      "downloaded_utc": "2026-12-15T19:30:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT034H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874861,
+      "grib2_sha256": "ad83f922d97594b4323b2b17f8d8061eaaf9d013f2987a5086b5ba12aa740259",
+      "downloaded_utc": "2026-12-15T19:30:16+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT035H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875415,
+      "grib2_sha256": "76972da13662a375c40297da34e52723ca284e431bc4c64aed832a7045cb2590",
+      "downloaded_utc": "2026-12-15T19:30:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT036H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875664,
+      "grib2_sha256": "f8e94d520327f6d71a522fe6b04781d6e5025b6696cc8739f0b4a4561a7315ae",
+      "downloaded_utc": "2026-12-15T19:30:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT037H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT037H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:25 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875674,
+      "grib2_sha256": "517fda02ca404b5ecf0d61dcfdcd163635e864b8e0d539807e9a485c47e0a9a1",
+      "downloaded_utc": "2026-12-15T19:30:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT038H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT038H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:45 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 875339,
+      "grib2_sha256": "516272749b425e77566cafb1cf0dfac817ad12e04cfad77e2ba37ab28f73052e",
+      "downloaded_utc": "2026-12-15T19:30:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT039H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT039H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874758,
+      "grib2_sha256": "5010ed16dd41efb541837a7bca9c7ad9ee14df8229ab4fea9720924b3e2785f4",
+      "downloaded_utc": "2026-12-15T19:30:17+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT040H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT040H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:58:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873949,
+      "grib2_sha256": "8766f90e8711db6d08fcd338de6aec4d150ce22facffe7fa4102e247c45bc79a",
+      "downloaded_utc": "2026-12-15T19:30:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT041H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT041H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 873117,
+      "grib2_sha256": "b8ee8a1dbbc050e479bf3894c26f102ce34b1b4ed34276d5d18834ab29008295",
+      "downloaded_utc": "2026-12-15T19:30:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT042H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT042H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:42 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 872207,
+      "grib2_sha256": "d9aaf197c6a0af1f590acb44fac379fcd97333cf9d7f9ec487e271a6f7db5f65",
+      "downloaded_utc": "2026-12-15T19:30:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT043H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT043H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 02:59:44 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 871377,
+      "grib2_sha256": "cf042fbf18f65be3717f6947893340f88579dd8f88dda3608b859325fc28c98c",
+      "downloaded_utc": "2026-12-15T19:30:18+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT044H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT044H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 870616,
+      "grib2_sha256": "fc2a458384560419450de2bbb6ba230af69a1182debb2a1216d7ef7f2b6d8c94",
+      "downloaded_utc": "2026-12-15T19:30:19+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT045H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT045H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:00:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 870007,
+      "grib2_sha256": "17052bd898b693a90312e5e6f2de87d96128f5d940c276dba7ce23c406823e33",
+      "downloaded_utc": "2026-12-15T19:30:19+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT046H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT046H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 869490,
+      "grib2_sha256": "cdf861ed11fa624c05894a79848c91209f18e059e0adf428cc5c8055bcdc4a55",
+      "downloaded_utc": "2026-12-15T19:30:20+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT047H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT047H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:06 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 869012,
+      "grib2_sha256": "c33727b9fd81a69cdee32f0bdcda6b87a5e1a6526afb03e1b2d93e47c1b28fbb",
+      "downloaded_utc": "2026-12-15T19:30:21+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT048H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT048H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868620,
+      "grib2_sha256": "7006d38e07fc61408befce2bab940b0ecd51b0cf4e1f0a4813b02b57f1dcb5ea",
+      "downloaded_utc": "2026-12-15T19:30:21+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT049H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT049H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:34 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868279,
+      "grib2_sha256": "5b9ef847011b33a030142b1dd276dd79fd92fc27f6d4f9dbeef30c4dba77e576",
+      "downloaded_utc": "2026-12-15T19:30:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT050H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT050H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868062,
+      "grib2_sha256": "3adbe4508ce4072a08dfb47c0a28fd68ce5bb9cf5f2f41cfa4f562ea7519e99d",
+      "downloaded_utc": "2026-12-15T19:30:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT051H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT051H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:01:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867909,
+      "grib2_sha256": "9b4d8e6b7e2c7489200faf9066d015899f117ecd0c5b11e8a491c0b9bd40c628",
+      "downloaded_utc": "2026-12-15T19:30:22+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT052H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT052H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:41 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867795,
+      "grib2_sha256": "5fd244e3e562cc50c2e50f125774640502c781dfecf56ccd2489bca5f6ac0fee",
+      "downloaded_utc": "2026-12-15T19:30:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT053H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT053H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:39 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867591,
+      "grib2_sha256": "1a8956728ad33fc9a5fa20c0b686317ffa0a9a52a570aca8ce9d88201ae2b101",
+      "downloaded_utc": "2026-12-15T19:30:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT054H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT054H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:02:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867503,
+      "grib2_sha256": "b9781cb95e80d9609b2462ca35cbda8602d87730ad804cc98498ca7e25e339b3",
+      "downloaded_utc": "2026-12-15T19:30:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT055H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT055H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:35 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867532,
+      "grib2_sha256": "520e4332040fb96067d630b4c37e703529f813a4ceb3e0f1a22f09a4a5b6c7ed",
+      "downloaded_utc": "2026-12-15T19:30:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT056H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT056H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:34 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867763,
+      "grib2_sha256": "266d2aaaa60c40f7b6fab9fb2017825954e5fa26eee7146c457c9f695a596bfc",
+      "downloaded_utc": "2026-12-15T19:30:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT057H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT057H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:05 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867999,
+      "grib2_sha256": "d2575041fab3cab06869cee5e2b85c608377244db0d8f0be68d9d3b1b2b58223",
+      "downloaded_utc": "2026-12-15T19:30:23+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT058H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT058H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:03:57 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868292,
+      "grib2_sha256": "a8a0378649c88b360be46f5a9b1e71649a0d927ce6e7dfb3eb57f9a034598681",
+      "downloaded_utc": "2026-12-15T19:30:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT059H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT059H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:02 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868529,
+      "grib2_sha256": "fab44a00cd866a012a3c7d439eacc7eda4557174080a55f74f5f8e719ff1111d",
+      "downloaded_utc": "2026-12-15T19:30:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT060H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT060H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868670,
+      "grib2_sha256": "f187c1280f3ac215daaa2721f754c7367469de329a1d7c93a0865bd1e03128cc",
+      "downloaded_utc": "2026-12-15T19:30:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT061H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT061H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:04:23 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868767,
+      "grib2_sha256": "4be1577c3a1dcc54f85c4ddf9acfc4096ac4a3a4e5ffe53a70aa80619b566e7b",
+      "downloaded_utc": "2026-12-15T19:30:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT062H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT062H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:16 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868743,
+      "grib2_sha256": "fd01afc65ad7fb32ff2e8fcd34df23560fce2833b164c135b523efdefd68c4cc",
+      "downloaded_utc": "2026-12-15T19:30:24+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT063H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT063H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:13 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868601,
+      "grib2_sha256": "7a58a8b76fb1d98a257fa81d1a204bfa19cd890d8635b4b0aefba35e536b11a9",
+      "downloaded_utc": "2026-12-15T19:30:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT064H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT064H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:14 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868424,
+      "grib2_sha256": "696af8cc2265b588516da24cbba7830ca4764f62b48556f69ba6cb8bd31211ce",
+      "downloaded_utc": "2026-12-15T19:30:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT065H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT065H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:43 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868219,
+      "grib2_sha256": "015908adfa97196ae269c801fce1c44ea567290bb4fd2179667cd68b1ac29994",
+      "downloaded_utc": "2026-12-15T19:30:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT066H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT066H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:05:42 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 868000,
+      "grib2_sha256": "cd7b90b04183faf15639b059c36aa16e28bc889352ef9684dba525a2b03fa3c6",
+      "downloaded_utc": "2026-12-15T19:30:25+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT067H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT067H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867809,
+      "grib2_sha256": "e4c57d9bb0d5611539ad55dd6946595d356e23cfc0e4451498ab13dee327d3a9",
+      "downloaded_utc": "2026-12-15T19:30:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT068H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT068H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:23 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867666,
+      "grib2_sha256": "034f0f73dd302f36619905b16cb4af6a7ee9bb45e0a3de7282163470bc6e7ffe",
+      "downloaded_utc": "2026-12-15T19:30:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT069H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT069H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:06:22 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867570,
+      "grib2_sha256": "58025175565c5ba0ed5cc2528a8577af8da3036f30777b1fd4121534ca20296d",
+      "downloaded_utc": "2026-12-15T19:30:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT070H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT070H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:13 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867478,
+      "grib2_sha256": "c4c2d55e11d861552109c3c4d432c3769ea71d5d0e7737b0945d18c35d043532",
+      "downloaded_utc": "2026-12-15T19:30:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT071H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT071H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:19 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867375,
+      "grib2_sha256": "2b6aef4844de38c19d66c067deab049b864987902b1a72d980653b235cbb4fba",
+      "downloaded_utc": "2026-12-15T19:30:26+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT072H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT072H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:07:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867313,
+      "grib2_sha256": "450bb818940e8ecffff68888b5ae42bd102cb86331270dc2ab357221828789ff",
+      "downloaded_utc": "2026-12-15T19:30:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT073H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT073H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:08 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867230,
+      "grib2_sha256": "2c1cb04982dabe6d58ae092709a4c5200323c2d4f64ba655e24fba6eae4f62f8",
+      "downloaded_utc": "2026-12-15T19:30:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT074H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT074H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:07 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867186,
+      "grib2_sha256": "7defdc6fa9604ad88cec71f49f3efa271f71bc07db0ad03b25769cd1e52d3238",
+      "downloaded_utc": "2026-12-15T19:30:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT075H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT075H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:03 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 867102,
+      "grib2_sha256": "478665c62642b940b94b8f73a0f0b1422d9140287f608ee6b03071cbbb10e622",
+      "downloaded_utc": "2026-12-15T19:30:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT076H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT076H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 866995,
+      "grib2_sha256": "7d05a6920fdf355f2d30e5f3ce3f7aa4bdd68df27309ef2784aab656a4b919ca",
+      "downloaded_utc": "2026-12-15T19:30:27+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT077H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT077H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 866861,
+      "grib2_sha256": "65d6dcf2c926e4cf3312288787a6fa6b3f26ae8ed0c4e60a45085b10c43e501d",
+      "downloaded_utc": "2026-12-15T19:30:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT078H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT078H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:08:40 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 866757,
+      "grib2_sha256": "8618501568ab3757d15a2bf3c840bc429a74475b5280e1985849ccd9cb75694a",
+      "downloaded_utc": "2026-12-15T19:30:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT081H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT081H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:10 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 866505,
+      "grib2_sha256": "00abf9e158bfaa2d231ca3e4db1cb5dd36c3263c8550f3f7e39cc18d276c7cb8",
+      "downloaded_utc": "2026-12-15T19:30:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT084H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT084H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:10:23 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 866076,
+      "grib2_sha256": "70358602935180ab96a4c04689284f2e68f1345fa0931608e4ac134c37b4a8a0",
+      "downloaded_utc": "2026-12-15T19:30:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT087H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT087H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:11:21 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 865245,
+      "grib2_sha256": "bddf9a897ef70f509ddb58d559ae222ac3a83798b9da7660b948d00c5b3fdd17",
+      "downloaded_utc": "2026-12-15T19:30:28+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT090H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT090H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:17 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 864102,
+      "grib2_sha256": "274e6ebec7d03c64a75929bb95c19859f61ad85660bb75c500207c7083a2726f",
+      "downloaded_utc": "2026-12-15T19:30:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT093H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT093H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:12:19 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 863615,
+      "grib2_sha256": "f733d3ba047680ab07f9f120fb0f261e78303ae6c73e247f4446d366717abbea",
+      "downloaded_utc": "2026-12-15T19:30:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT096H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT096H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:13:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 863688,
+      "grib2_sha256": "53789e00dc34fc7b27ddee36bb9c30a3388dc91b91e313697fe74db666efb89f",
+      "downloaded_utc": "2026-12-15T19:30:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT099H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT099H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:14:16 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 864012,
+      "grib2_sha256": "47d7258560491e5f99edac54194bea9dc4ffd8f3bfbdb0f6ad9201fbde8701a1",
+      "downloaded_utc": "2026-12-15T19:30:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT102H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT102H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:01 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 864480,
+      "grib2_sha256": "1ce86d6d7bb6e93c596ed851cbe6e30909c9d3fcaba58bb2e8e5b6e9b4e35eef",
+      "downloaded_utc": "2026-12-15T19:30:29+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT105H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT105H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:15:58 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 865189,
+      "grib2_sha256": "acb23516287f434fd4aa2271e835a407b17c4cd98bf1efa7fcd2d03f6ae37b2a",
+      "downloaded_utc": "2026-12-15T19:30:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT108H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT108H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:16:30 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 865760,
+      "grib2_sha256": "6c2f203e92434eea7b35b3eb8fd8036868d27292412381f619a1b196df11ad69",
+      "downloaded_utc": "2026-12-15T19:30:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT111H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT111H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:04 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 865658,
+      "grib2_sha256": "ec79522a87f3ff1179878d89fcb775e3e93f13662b63b9d2025d30afae3d63cd",
+      "downloaded_utc": "2026-12-15T19:30:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT114H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT114H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:17:47 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 865194,
+      "grib2_sha256": "4250dfe149d75e0c5334423792c2e152fb64296e7b79a62150fe59b040ddcb4f",
+      "downloaded_utc": "2026-12-15T19:30:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT117H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT117H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:18:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 864671,
+      "grib2_sha256": "3bcf2a31fa39e4c991f92927456afe43e5737d051e2fcbefdff295676b6b96a6",
+      "downloaded_utc": "2026-12-15T19:30:30+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T00%3A00/s/PT120H00M.grib2",
+      "path": "2026121500/AVMFL_S/PT120H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 03:19:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 864071,
+      "grib2_sha256": "347b39272d4c3481ba72570c6ba865df6cf2db7ce2032efc5438d3683dad9be8",
+      "downloaded_utc": "2026-12-15T19:30:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT028H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1021780,
+      "grib2_sha256": "32d04543cf71f08aa0f4a04f997c6ee511861ada7e941d9d425a5500e897430e",
+      "downloaded_utc": "2026-12-15T19:30:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT029H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1022060,
+      "grib2_sha256": "f5114963002e1b50042ea5c65899e79bb3334b84514ba8f22b75816ad27357b7",
+      "downloaded_utc": "2026-12-15T19:30:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT030H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1022411,
+      "grib2_sha256": "a2390f171a134948039cb32f434119dacebfda66b83a6d249464f245b469990c",
+      "downloaded_utc": "2026-12-15T19:30:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT031H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1022900,
+      "grib2_sha256": "972d065ba464968937d294b0002d800aecdcf2935310ed1a0c6e66502729820e",
+      "downloaded_utc": "2026-12-15T19:30:31+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT032H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1023427,
+      "grib2_sha256": "7dea0bd99f3f9897f383bd572b499be40dc34e5a6ed57691e9ab40d0ee934060",
+      "downloaded_utc": "2026-12-15T19:30:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT033H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1023750,
+      "grib2_sha256": "e7835aefde29c29c4d56710a70227f3cdde12558fcc6a9e5c780098b5d4fc16a",
+      "downloaded_utc": "2026-12-15T19:30:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT034H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1023656,
+      "grib2_sha256": "eb0ac99f8ad1942c34e736151039060f8718768c760c1779dc6a9de6fdec5fb2",
+      "downloaded_utc": "2026-12-15T19:30:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT035H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:49:04 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1023249,
+      "grib2_sha256": "2f9ba3a4f9778bd7a79c6ba14e495a725968b6330c726479265433e893852e8c",
+      "downloaded_utc": "2026-12-15T19:30:32+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASHFL_S/r/2026-12-15T03%3A00/s/PT036H00M.grib2",
+      "path": "2026121503/ASHFL_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:50:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 1022595,
+      "grib2_sha256": "d5a7838baacff1b3d91ce086f8f4443f03917c559e04bd137df89da527a88035",
+      "downloaded_utc": "2026-12-15T19:30:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT028H00M.grib2",
+      "path": "2026121503/ASOB_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 951655,
+      "grib2_sha256": "eb6cfdda8721f8a17d1723eeba5eefb16b12f6106f6296a020770a1a20edb577",
+      "downloaded_utc": "2026-12-15T19:30:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT029H00M.grib2",
+      "path": "2026121503/ASOB_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 953832,
+      "grib2_sha256": "17460036c1a21f5fe01a7786f776d45d40044700b013955447b0fea233337b85",
+      "downloaded_utc": "2026-12-15T19:30:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT030H00M.grib2",
+      "path": "2026121503/ASOB_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 958764,
+      "grib2_sha256": "d8415da92ffb28161a2b786af06c3cb499e6727b7e8e8d2191bdd83c7fc29ddc",
+      "downloaded_utc": "2026-12-15T19:30:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT031H00M.grib2",
+      "path": "2026121503/ASOB_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 874580,
+      "grib2_sha256": "98d4526c98ece746c122414025c2f79c7ac1e26f4ff440c75f817105a7157dd1",
+      "downloaded_utc": "2026-12-15T19:30:33+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT032H00M.grib2",
+      "path": "2026121503/ASOB_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 881402,
+      "grib2_sha256": "c7b3ed751a1f7f0e92ad831a4ac5e95c018dc43e208da8114b1bf4d1cba12625",
+      "downloaded_utc": "2026-12-15T19:30:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT033H00M.grib2",
+      "path": "2026121503/ASOB_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:31 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 887191,
+      "grib2_sha256": "4e25aefb2ba4f5c778313d8b5b256e24cdef8573763530b50b2125a23cb9125b",
+      "downloaded_utc": "2026-12-15T19:30:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT034H00M.grib2",
+      "path": "2026121503/ASOB_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 981833,
+      "grib2_sha256": "345e73da77034e55b3e52d8de40b5ba6a0646ebd179a4ac38701444d4c2622ed",
+      "downloaded_utc": "2026-12-15T19:30:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT035H00M.grib2",
+      "path": "2026121503/ASOB_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:49:04 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 983194,
+      "grib2_sha256": "8480db5c552e039bb8bcf8f0cc5ff4802b2a0dc64c98158fe2aa611f6ae01026",
+      "downloaded_utc": "2026-12-15T19:30:34+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ASOB_S/r/2026-12-15T03%3A00/s/PT036H00M.grib2",
+      "path": "2026121503/ASOB_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:50:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 982445,
+      "grib2_sha256": "b8c31721d68e86e6280f12335f755d7abd609e048f2956f7f77fc17cec60c1ae",
+      "downloaded_utc": "2026-12-15T19:30:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT028H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861579,
+      "grib2_sha256": "ebaf93fcd5d83f8fa87dbf733b815fe94045b660909f1fa39b6edeba3b472f31",
+      "downloaded_utc": "2026-12-15T19:30:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT029H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861436,
+      "grib2_sha256": "923c54c187755915447dd87054b238fe71be03ab9e328a5882fcd19e19c85490",
+      "downloaded_utc": "2026-12-15T19:30:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT030H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861434,
+      "grib2_sha256": "564cbf8313540af4318880bfb292db85659bfdc214148d964d7f5b7a83f329d5",
+      "downloaded_utc": "2026-12-15T19:30:35+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT031H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861567,
+      "grib2_sha256": "82e54af8a32f4eb0088f776db66e56c0eec452d68c0e0eefc10a513d267b08ad",
+      "downloaded_utc": "2026-12-15T19:30:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT032H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861750,
+      "grib2_sha256": "5645472e80c5f36c0b73fc9a37293206158e7b075b0598082ac737bbddc36134",
+      "downloaded_utc": "2026-12-15T19:30:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT033H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861777,
+      "grib2_sha256": "a5bbf4c8640d46a40bf2613a601282d77a986432a06d4800a3fefe3762dc087d",
+      "downloaded_utc": "2026-12-15T19:30:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT034H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861676,
+      "grib2_sha256": "0ce5044f1e49e36d76992692c0bed36e57577b8a3649fb8856640fb25263fee3",
+      "downloaded_utc": "2026-12-15T19:30:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT035H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:49:03 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 861244,
+      "grib2_sha256": "45b9f21dd38d32827bfeb407880383671ea3dd15dfb6d5291e3cdbb7aeae88f2",
+      "downloaded_utc": "2026-12-15T19:30:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AUMFL_S/r/2026-12-15T03%3A00/s/PT036H00M.grib2",
+      "path": "2026121503/AUMFL_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:50:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 860685,
+      "grib2_sha256": "629fff83004496a7beba4e379394d355ce3a303d6b054113e5ecb681d97844d4",
+      "downloaded_utc": "2026-12-15T19:30:36+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT028H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT028H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 876597,
+      "grib2_sha256": "584a4d73d0c165ebd71ce1251b9370d7fc78eae9e876d1f6a028e9b985b4deab",
+      "downloaded_utc": "2026-12-15T19:30:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT029H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT029H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:29 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877014,
+      "grib2_sha256": "41886dfe10764af952a5e2b60f670c89dcc09cf4a0f89bcd80d3f5bf87b6bd4d",
+      "downloaded_utc": "2026-12-15T19:30:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT030H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT030H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 877706,
+      "grib2_sha256": "0935e2596c24d6eac8ab39f4f82026f5d36bb035d4e90872207daf44d1d85d4d",
+      "downloaded_utc": "2026-12-15T19:30:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT031H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT031H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 878449,
+      "grib2_sha256": "ca01d83915b1de09ddc653c235feeed259057b073c60274d6c70332097c4f027",
+      "downloaded_utc": "2026-12-15T19:30:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT032H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT032H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:32 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 879054,
+      "grib2_sha256": "373dd51d984e3c8aa0627f3fa3f1370bb2d0340ba2b5113cbdd8360c3e72c6d9",
+      "downloaded_utc": "2026-12-15T19:30:37+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT033H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT033H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 879345,
+      "grib2_sha256": "e26ae7a50ca69586dc933d2da91b804f57f1174936c9420bd3edcf3156dddb75",
+      "downloaded_utc": "2026-12-15T19:30:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT034H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT034H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:48:33 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 879284,
+      "grib2_sha256": "330bc87748d6abe53a75d0e048e3841deda1b44dccbe62c4b8dad6996b7482eb",
+      "downloaded_utc": "2026-12-15T19:30:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT035H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT035H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:49:03 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 878826,
+      "grib2_sha256": "c02a4ad724b8b981997258d03c20e4639aca45aaa47cdf3fd083e8c9161b7cc8",
+      "downloaded_utc": "2026-12-15T19:30:38+00:00"
+    },
+    {
+      "url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/AVMFL_S/r/2026-12-15T03%3A00/s/PT036H00M.grib2",
+      "path": "2026121503/AVMFL_S/PT036H00M.grib2",
+      "last_modified": "Tue, 15 Dec 2026 05:50:28 GMT",
+      "bz2_bytes": null,
+      "bz2_sha256": null,
+      "grib2_bytes": 878085,
+      "grib2_sha256": "afa37e20d1fe5605c786b9ec96d98a8f557f00ec5a086a3c65c16060e7f6650b",
+      "downloaded_utc": "2026-12-15T19:30:38+00:00"
+    }
+  ]
+}

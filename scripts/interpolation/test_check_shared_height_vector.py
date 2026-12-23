@@ -69,6 +69,21 @@ class QueryEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             check(self.path)
 
+    def test_foreign_oracle_identity_fails(self):
+        """A record that names another release, pin or executable must fail."""
+        for key, value in (('implementation_id', 'FLEXPART-11.1 genuine #186 full QUERY'), ('revision', '0' * 40),
+                           ('executable_sha256', '0' * 64), ('output_sha256', '0' * 64)):
+            record = copy.deepcopy(self.original)
+            record['evidence']['oracle'][key] = value
+            self.path.write_text(json.dumps(record))
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, 'oracle release identity mismatch'):
+                check(self.path)
+        record = copy.deepcopy(self.original)
+        record['oracle_provenance']['pinned_commit'] = '0' * 40
+        self.path.write_text(json.dumps(record))
+        with self.assertRaisesRegex(ValueError, 'oracle provenance mismatch'):
+            check(self.path)
+
     def test_vector_consumer_and_independent_statuses(self):
         for mutation in ('missing-vector','pending-w','inactive-write','skipped','software-class'):
             value=copy.deepcopy(self.original)

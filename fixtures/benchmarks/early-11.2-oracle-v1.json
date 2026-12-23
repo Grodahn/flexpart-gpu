@@ -1,0 +1,20 @@
+{
+  "schema": "flexpart-gpu.early-benchmark-oracle.v1",
+  "series": "early-11.2-oracle-v1",
+  "issue": 324,
+  "predecessor": {
+    "manifest": "fixtures/benchmarks/early-11.1-v2.json",
+    "sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a"
+  },
+  "reference_manifest": "reference/flexpart-11.2.json",
+  "case": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+  "particle_counts": [
+    100000,
+    1000000
+  ],
+  "repetitions": 5,
+  "overrides": "particle count and inventory only; one kg per particle",
+  "timing_scope": "model_wall_seconds times the full FLEXPART executable inside Docker, including ingestion/integration/output; host Docker invocation including runtime guard, build/generation/decode recorded separately",
+  "scientific_verdict": "ORACLE_ONLY",
+  "speedup": null
+}

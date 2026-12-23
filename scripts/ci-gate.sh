@@ -10,8 +10,10 @@ set -euo pipefail
 # (owned by the scientific-metrics track, not by this gate).
 #
 # What this gate does (fail-closed):
-#   1. Verify the pinned, clean FLEXPART 11.1 oracle checkout.
-#   2. Build the oracle Docker image and compile the Fortran executable.
+#   1. Verify the pinned, clean checkout of the active reference
+#      (scripts/oracle_reference.py; FLEXPART 11.2 in resolute-eccodes-2.34.1).
+#   2. Build the unmodified original once in the locked image, reproduce the
+#      committed fixtures with its routines and run ADV-ANA-001 by default.
 #   3. Prove a real software-WGPU adapter via gpu-preflight (no skip allowed).
 #   4. Run the analytical SW-WGPU-ADVECTION-001 case on the software adapter.
 #   5. Run the small synthetic candidate smoke (fortran-validation, 1000
@@ -48,7 +50,8 @@ PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 OUTPUT_DIR="${PROJECT_ROOT}/target/ci-gate"
 PARTICLES="1000"
-ORACLE_CHECKOUT="${PROJECT_ROOT}/../flexpart"
+# Fetched by scripts/oracle_release_build.py fetch-release.
+ORACLE_CHECKOUT="${PROJECT_ROOT}/target/oracle-cache/sources/flexpart-11.2"
 FLEXEXTRACT_CHECKOUT="${PROJECT_ROOT}/../flex_extract"
 SKIP_ORACLE_BUILD="0"
 CLEAN_ORACLE="0"
@@ -79,14 +82,15 @@ Usage:
 Options:
   --output-dir <dir>       Output directory (default: target/ci-gate).
   --particles <n>          Candidate smoke particle count (default: 1000).
-  --oracle-checkout <dir>  Pinned FLEXPART checkout (default: ../flexpart).
+  --oracle-checkout <dir>  Pinned checkout of the active reference (default:
+                           target/oracle-cache/sources/flexpart-11.2).
   --flex-extract-checkout <dir>
                            Pinned flex_extract checkout for the calc_etadot
                            oracle tier (default: ../flex_extract; Step 2c runs
                            only when the checkout exists).
   --require-flex-extract-oracle
                            Fail the gate when the flex_extract checkout is absent instead of reporting NOT_WIRED.
-  --clean                 Force no-cache image and clean Fortran/driver builds.
+  --clean                 Recompile the original and compare it with the retained build.
   --skip-oracle-build      Skip Docker oracle build (local iteration only;
                            the gate then reports INCOMPLETE and fails).
   -h, --help               Show this help.
@@ -151,19 +155,26 @@ CANDIDATE_DIRTY="0"
 if [ -n "$(git -C "${PROJECT_ROOT}" status --porcelain 2>/dev/null || true)" ]; then
   CANDIDATE_DIRTY="1"
 fi
-PINNED_COMMIT="$("${HOST_PYTHON}" -c 'import json; print(json.load(open("reference/flexpart-11.1.json"))["pinned_commit"])' 2>/dev/null || true)"
-if [ -z "${PINNED_COMMIT}" ]; then
-  # Fallback when invoked outside the project root.
-  PINNED_COMMIT="$("${HOST_PYTHON}" -c 'import json; print(json.load(open("'"${PROJECT_ROOT}"'/reference/flexpart-11.1.json"))["pinned_commit"])')"
-fi
+# The gate has no selection of its own: it checks what the project uses by default.
+ORACLE_SELECTION="$("${HOST_PYTHON}" "${SCRIPT_DIR}/oracle_reference.py" --format json)" \
+  || fail "Could not resolve the active reference"
+selection_field() {
+  "${HOST_PYTHON}" -c 'import json,sys; print(json.loads(sys.argv[1])[sys.argv[2]])' "${ORACLE_SELECTION}" "$1"
+}
+ORACLE_VERSION="$(selection_field version)"
+ORACLE_ENVIRONMENT="$(selection_field environment)"
+PINNED_COMMIT="$(selection_field pinned_commit)"
+ORACLE_MANIFEST="$("${HOST_PYTHON}" "${SCRIPT_DIR}/oracle_reference.py" --format manifest-path)"
 if ! printf '%s' "${PINNED_COMMIT}" | grep -qE '^[0-9a-f]{40}$'; then
-  fail "Could not read pinned_commit from reference/flexpart-11.1.json"
+  fail "Could not read pinned_commit of the active reference"
 fi
 log_info "Candidate revision: ${CANDIDATE_REVISION} (dirty=${CANDIDATE_DIRTY})"
-log_info "Pinned oracle commit: ${PINNED_COMMIT}"
+log_info "Active reference: FLEXPART ${ORACLE_VERSION} in ${ORACLE_ENVIRONMENT} (${PINNED_COMMIT})"
 {
   echo "candidate_revision=${CANDIDATE_REVISION}"
   echo "candidate_dirty=${CANDIDATE_DIRTY}"
+  echo "oracle_version=${ORACLE_VERSION}"
+  echo "oracle_environment=${ORACLE_ENVIRONMENT}"
   echo "pinned_commit=${PINNED_COMMIT}"
   echo "github_run_id=${GITHUB_RUN_ID:-local}"
   echo "github_sha=${GITHUB_SHA:-${CANDIDATE_REVISION}}"
@@ -179,7 +190,7 @@ log_info "Pinned oracle commit: ${PINNED_COMMIT}"
 # ---------------------------------------------------------------------------
 log_info "Step 1/6: verify pinned clean oracle checkout..."
 if [ ! -d "${ORACLE_CHECKOUT}" ]; then
-  fail "Oracle checkout not found at ${ORACLE_CHECKOUT}; clone the pinned oracle as documented in docs/reference-environment.md"
+  fail "Oracle checkout not found at ${ORACLE_CHECKOUT}; run python3 scripts/oracle_release_build.py fetch-release"
 fi
 if ! cargo run --bin reference-check -- verify --checkout "${ORACLE_CHECKOUT}" 2>&1 | tee "${OUTPUT_DIR}/oracle-verify.log"; then
   fail "Oracle checkout verification failed (must be pinned ${PINNED_COMMIT} and clean)"
@@ -195,45 +206,37 @@ if [ -n "$(git -C "${ORACLE_CHECKOUT}" status --porcelain 2>/dev/null || true)" 
   fail "Oracle checkout has uncommitted changes; the oracle must stay unmodified"
 fi
 
-# docker-compose.fortran.yml mounts FLEXPART_DIR at /workspace/flexpart. Bind it
-# explicitly to the exact checkout verified above so --oracle-checkout cannot
-# verify one tree while the direct routine/oracle drivers link against another.
-ORACLE_DOCKER_CHECKOUT="$(cd "${ORACLE_CHECKOUT}" && pwd -P)"
-export FLEXPART_DIR="${ORACLE_DOCKER_CHECKOUT}"
 log_info "Oracle pinned at ${ORACLE_ACTUAL} (clean)."
-log_info "Docker oracle mount: ${FLEXPART_DIR} -> /workspace/flexpart"
 
 # ---------------------------------------------------------------------------
 # 2. Build the oracle Docker image and Fortran executable (fail-closed).
 # ---------------------------------------------------------------------------
 ORACLE_BUILD_STATUS="PASS"
-ORACLE_EXECUTABLE="${ORACLE_CHECKOUT}/src/FLEXPART"
+ORACLE_EXECUTABLE=""
 if [ "${SKIP_ORACLE_BUILD}" = "1" ]; then
   ORACLE_BUILD_STATUS="NOT_RUN"
   log_warn "--skip-oracle-build was given; oracle build is NOT_RUN and the gate will report INCOMPLETE."
   echo "NOT_RUN (skipped by --skip-oracle-build)" > "${OUTPUT_DIR}/oracle-build.log"
 else
-  log_info "Step 2/6: verify/rebuild the shared pinned oracle cache..."
-  DOCKER_USER_ARGS=""
-  if command -v id >/dev/null 2>&1; then
-    DOCKER_USER_ARGS="--user $(id -u):$(id -g)"
-  fi
+  log_info "Step 2/6: verify/rebuild the qualified original build..."
   CLEAN_ARGS=()
-  if [ "${CLEAN_ORACLE}" = "1" ]; then
-    CLEAN_ARGS+=(--clean)
-    rm -f "${OUTPUT_DIR}/vertical-column/oracle-build/build.json" \
-      "${OUTPUT_DIR}/interpolation/oracle-build/build.json" \
-      "${OUTPUT_DIR}/w-production-oracle/oracle-build/build.json"
+  if [ "${CLEAN_ORACLE}" = "1" ]; then CLEAN_ARGS+=(--clean); fi
+  # CI compiled this build in the toolchain step; a second build is a cache defect.
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then CLEAN_ARGS+=(--expect REUSED); fi
+  if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/oracle_ci_images.py" fortran \
+    --checkout "${ORACLE_CHECKOUT}" "${CLEAN_ARGS[@]}"; then
+    fail "Preparing the original build failed; full logs: target/oracle-cache/"
   fi
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/oracle_build_cache.py" prepare \
-    --project-root "${PROJECT_ROOT}" --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --status-output "${OUTPUT_DIR}/oracle-build-status.json" "${CLEAN_ARGS[@]}"; then
-    fail "Pinned oracle cache preparation failed; full log: target/oracle-cache/build.log"
-  fi
-  cp "${PROJECT_ROOT}/target/oracle-cache/build.log" "${OUTPUT_DIR}/oracle-build.log"
-  cp "${PROJECT_ROOT}/target/oracle-cache/build.json" "${OUTPUT_DIR}/oracle-build.json"
-  # Bind every subsequent driver to the exact immutable image verified above.
-  export FLEXPART_ORACLE_IMAGE_ID="$("${HOST_PYTHON}" -c 'import json,sys; print(json.load(open(sys.argv[1]))["docker_image_id"])' "${OUTPUT_DIR}/oracle-build-status.json")"
+  cp "${PROJECT_ROOT}/target/oracle-${ORACLE_VERSION}/build-status-${ORACLE_ENVIRONMENT}.json" \
+    "${OUTPUT_DIR}/oracle-build-status.json"
+  status_field() {
+    "${HOST_PYTHON}" -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' \
+      "${OUTPUT_DIR}/oracle-build-status.json" "$1"
+  }
+  cp "$(status_field log)" "${OUTPUT_DIR}/oracle-build.log"
+  cp "$(status_field metadata)" "${OUTPUT_DIR}/oracle-build.json"
+  ORACLE_EXECUTABLE="$(dirname "$(status_field metadata)")/artifacts/FLEXPART"
+  FLEXPART_ORACLE_IMAGE_ID="$(status_field docker_image_id)"
   "${HOST_PYTHON}" -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' \
     "${ORACLE_EXECUTABLE}" > "${OUTPUT_DIR}/oracle-executable.sha256"
   test -s "${OUTPUT_DIR}/oracle-executable.sha256" || fail "Could not hash oracle executable"
@@ -241,173 +244,42 @@ else
 fi
 
 # ---------------------------------------------------------------------------
-# 2b. Vertical-coordinate oracle column (#30).
+# 2b. Qualified toolchains, and direct routines that reproduce every fixture.
 # ---------------------------------------------------------------------------
+# One build serves #30, #71, #80, #118, #186, #120, #119, #202, #213 and the
+# settling vectors. The later candidate checks read the committed fixtures, so
+# no consumer needs an original of its own. Steps 2d and 2e keep their numbers.
+VERTICAL_DIR="${OUTPUT_DIR}/vertical-column"
+ENVIRONMENT_DIR="${OUTPUT_DIR}/reference-environment"
+ORIGINALS_DIR="${OUTPUT_DIR}/originals"
+# Holds the linkable view; the matched #119/#197/#227 replays reuse it.
+ORIGINALS_WORK="${PROJECT_ROOT}/target/oracle-gate"
 if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
-  log_info "Step 2b/6: direct FLEXPART-11.1 vertical routine oracle comparison..."
-  VERTICAL_DIR="${OUTPUT_DIR}/vertical-column"
-  VERTICAL_BUILD_DIR="${VERTICAL_DIR}/oracle-build"
-  mkdir -p "${VERTICAL_DIR}" "${VERTICAL_BUILD_DIR}"
-  find "${VERTICAL_DIR}" -mindepth 1 -maxdepth 1 ! -name oracle-build -exec rm -rf {} +
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/prepare_oracle_column.py" \
-    --snapshot "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
-    --motion "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-v1.json" \
-    --output "${VERTICAL_DIR}/oracle-input.txt"; then
-    fail "Preparing the #30 vertical oracle input failed"
+  if [ ! -d "${FLEXEXTRACT_CHECKOUT}" ]; then
+    fail "The precipitation originals need the pinned flex_extract checkout at ${FLEXEXTRACT_CHECKOUT}"
   fi
-
-  if ! cargo run --quiet --bin vertical-column-report -- \
-    "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
-    "${VERTICAL_DIR}/candidate.json" \
-    "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-v1.json"; then
-    fail "Candidate #30 vertical-column transform failed"
+  rm -rf "${ENVIRONMENT_DIR}" "${ORIGINALS_DIR}" "${ORIGINALS_WORK}" "${VERTICAL_DIR}" "${OUTPUT_DIR}/default-corpus"
+  log_info "Step 2b/6: compare both locked toolchains with their qualification receipts..."
+  if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" environment --retained "${ENVIRONMENT_DIR}" 2>&1 \
+    | tee "${OUTPUT_DIR}/reference-environment.log"; then
+    fail "A locked toolchain differs from its qualification receipt"
   fi
-
-  # FLEXPART was compiled in Step 2. Link the focused driver against those exact
-  # pristine objects. Exclude only FLEXPART.o because it defines the model's
-  # main program; verttransform_mod.o, windfields_mod.o and all transitive module
-  # dependencies are the objects produced by the pinned full FLEXPART build.
-  if ! docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
-    ${DOCKER_USER_ARGS} \
-    flexpart-fortran bash -c "
-      set -euo pipefail
-      build=/workspace/target/ci-gate/vertical-column/oracle-build
-      oracle_src=/workspace/flexpart/src
-      mkdir -p \"\$build\"
-      cd \"\$build\"
-
-      python3 /workspace/flexpart-gpu/scripts/oracle_build_cache.py cached-command \
-        --metadata \"\$build/build.json\" \
-        --input /workspace/flexpart-gpu/scripts/vertical/build_direct_oracle.sh \
-        --input /workspace/flexpart-gpu/scripts/vertical/direct_oracle_driver.f90 \
-        --input /workspace/flexpart-gpu/scripts/vertical/oracle_column.f90 \
-        --artifact \"\$build/flexpart-vertical-routine-oracle\" \
-        --artifact \"\$build/vertical-conformance-harness\" \
-        --artifact \"\$build/flexpart-vertical-routine-oracle.symbols\" \
-        --artifact \"\$build/verttransform_mod.o.sha256\" \
-        --artifact \"\$build/windfields_mod.o.sha256\" \
-        --command bash /workspace/flexpart-gpu/scripts/vertical/build_direct_oracle.sh \"\$build\"
-
-      \"\$build/flexpart-vertical-routine-oracle\" \
-        /workspace/target/ci-gate/vertical-column/oracle-input.txt \
-        /workspace/target/ci-gate/vertical-column/routine-oracle-output.txt
-
-      \"\$build/vertical-conformance-harness\" \
-        /workspace/target/ci-gate/vertical-column/oracle-input.txt \
-        /workspace/target/ci-gate/vertical-column/conformance-output.txt
-    " 2>&1 | tee "${VERTICAL_DIR}/oracle-build-run.log"; then
-    fail "Direct pinned FLEXPART #30 vertical routine oracle build/run failed"
+  log_info "Step 2b/6: reproduce the committed ${ORACLE_VERSION} fixtures with fresh original routines..."
+  if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" originals --work "${ORIGINALS_WORK}" \
+    --flex-extract-checkout "${FLEXEXTRACT_CHECKOUT}" --retained "${ORIGINALS_DIR}" 2>&1 \
+    | tee "${OUTPUT_DIR}/originals.log"; then
+    fail "Fresh original routines do not reproduce the committed fixtures"
   fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/write_direct_oracle_provenance.py" \
-    --binary "${VERTICAL_BUILD_DIR}/flexpart-vertical-routine-oracle" \
-    --driver-source "${PROJECT_ROOT}/scripts/vertical/direct_oracle_driver.f90" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --output "${VERTICAL_DIR}/routine-oracle-provenance.json"; then
-    fail "Writing direct FLEXPART routine-oracle provenance failed"
+  if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" vertical --retained "${ORIGINALS_DIR}" \
+    --oracle-checkout "${ORACLE_CHECKOUT}" --output "${VERTICAL_DIR}" 2>&1 \
+    | tee "${OUTPUT_DIR}/vertical-column.log"; then
+    fail "Candidate #30 vertical columns differ from the fresh original routines"
   fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/compare_oracle_column.py" \
-    --candidate "${VERTICAL_DIR}/candidate.json" \
-    --oracle "${VERTICAL_DIR}/routine-oracle-output.txt" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --source-snapshot "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
-    --source-motion "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-v1.json" \
-    --expect-execution-mode pinned_routine \
-    --oracle-provenance "${VERTICAL_DIR}/routine-oracle-provenance.json" \
-    --output "${VERTICAL_DIR}/comparison-report.json"; then
-    fail "FLEXPART-11.1 direct-routine synthetic vertical comparison failed"
+  log_info "Step 2b/6: run ADV-ANA-001 through the default corpus route..."
+  if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/gate_oracle.py" corpus \
+    --environment-receipt "${ENVIRONMENT_DIR}/environment.json" --retained "${OUTPUT_DIR}/default-corpus" 2>&1 | tee "${OUTPUT_DIR}/default-corpus.log"; then
+    fail "The default corpus route does not reproduce the qualified original"
   fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/compare_oracle_column.py" \
-    --candidate "${VERTICAL_DIR}/candidate.json" \
-    --oracle "${VERTICAL_DIR}/conformance-output.txt" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --source-snapshot "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
-    --source-motion "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-v1.json" \
-    --expect-execution-mode conformance_harness \
-    --output "${VERTICAL_DIR}/conformance-comparison-report.json"; then
-    fail "Secondary #30 vertical conformance comparison failed"
-  fi
-
-  test -s "${VERTICAL_DIR}/comparison-report.json" \
-    || fail "Normative vertical-column comparison report is missing"
-  test -s "${VERTICAL_DIR}/routine-oracle-provenance.json" \
-    || fail "Direct FLEXPART routine provenance is missing"
-
-  # Repeat the same two checks on one real 137-level ERA5/ETEX column.
-  if ! docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
-    ${DOCKER_USER_ARGS} \
-    flexpart-fortran python3 /workspace/flexpart-gpu/scripts/vertical/extract_real_etex_column.py \
-      --canonical /workspace/flexpart-gpu/fixtures/meteorology/era5-etex-native-v1.json \
-      --canonical-provenance /workspace/flexpart-gpu/fixtures/meteorology/era5-etex-native-v1.provenance.json \
-      --surface-archive /workspace/flexpart-gpu/fixtures/etex/native-mini/era5-surface-19941023-24.npz \
-      --output /workspace/target/ci-gate/vertical-column/real-column-snapshot.json \
-      --provenance-output /workspace/target/ci-gate/vertical-column/real-column-fixture-provenance.json \
-      2>&1 | tee "${VERTICAL_DIR}/real-column-extract.log"; then
-    fail "Extracting the real #30 ERA5/ETEX vertical column failed"
-  fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/prepare_oracle_column.py" \
-    --snapshot "${VERTICAL_DIR}/real-column-snapshot.json" \
-    --output "${VERTICAL_DIR}/real-oracle-input.txt"; then
-    fail "Preparing the real #30 vertical oracle input failed"
-  fi
-
-  if ! cargo run --quiet --bin vertical-column-report -- \
-    "${VERTICAL_DIR}/real-column-snapshot.json" \
-    "${VERTICAL_DIR}/real-candidate.json"; then
-    fail "Candidate real #30 vertical-column transform failed"
-  fi
-
-  if ! docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
-    ${DOCKER_USER_ARGS} \
-    flexpart-fortran bash -c "
-      set -euo pipefail
-      build=/workspace/target/ci-gate/vertical-column/oracle-build
-      \"\$build/flexpart-vertical-routine-oracle\" \
-        /workspace/target/ci-gate/vertical-column/real-oracle-input.txt \
-        /workspace/target/ci-gate/vertical-column/real-routine-oracle-output.txt
-      \"\$build/vertical-conformance-harness\" \
-        /workspace/target/ci-gate/vertical-column/real-oracle-input.txt \
-        /workspace/target/ci-gate/vertical-column/real-conformance-output.txt
-    " 2>&1 | tee "${VERTICAL_DIR}/real-oracle-run.log"; then
-    fail "Direct pinned FLEXPART real #30 vertical routine oracle failed"
-  fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/compare_oracle_column.py" \
-    --candidate "${VERTICAL_DIR}/real-candidate.json" \
-    --oracle "${VERTICAL_DIR}/real-routine-oracle-output.txt" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --source-snapshot "${VERTICAL_DIR}/real-column-snapshot.json" \
-    --expect-execution-mode pinned_routine \
-    --oracle-provenance "${VERTICAL_DIR}/routine-oracle-provenance.json" \
-    --output "${VERTICAL_DIR}/real-comparison-report.json"; then
-    fail "FLEXPART-11.1 direct-routine real vertical-column comparison failed"
-  fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/vertical/compare_oracle_column.py" \
-    --candidate "${VERTICAL_DIR}/real-candidate.json" \
-    --oracle "${VERTICAL_DIR}/real-conformance-output.txt" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --source-snapshot "${VERTICAL_DIR}/real-column-snapshot.json" \
-    --expect-execution-mode conformance_harness \
-    --output "${VERTICAL_DIR}/real-conformance-comparison-report.json"; then
-    fail "Secondary real #30 vertical conformance comparison failed"
-  fi
-
-  test -s "${VERTICAL_DIR}/real-comparison-report.json" \
-    || fail "Real normative vertical-column comparison report is missing"
-  test -s "${VERTICAL_DIR}/real-column-fixture-provenance.json" \
-    || fail "Real vertical-column fixture provenance is missing"
-
-  log_info "Direct pinned FLEXPART-11.1 synthetic/real vertical routine comparisons and secondary conformance checks passed."
 fi
 
 # ---------------------------------------------------------------------------
@@ -444,202 +316,17 @@ else
   printf '%s\n' "${FLEXEXTRACT_ORACLE_STATUS}" > "${FLEXEXTRACT_STATUS_FILE}"
 fi
 # ---------------------------------------------------------------------------
-# 2d. Interpolation oracle contract fixture (#71, RISK-03.3G-10c1).
+# 2d./2e. Candidate against the reproduced #71 and #80 fixtures.
 # ---------------------------------------------------------------------------
-# The interpolation contract (docs/interpolation-contract.md) freezes the
-# behaviour of find_grid_indices / find_grid_distances / find_z_level_meters /
-# find_vert_vars / hor_interpol_4d / temporal_interpolation / vert_interpol /
-# interpol_rain on canonical synthetic grids. This step proves the committed
-# fixture pack (fixtures/interpolation/contract-v1.json + provenance) is
-# reproducible: regenerate inputs from the case definitions, run the direct
-# oracle in the pinned container, re-pack the fixture, and require the
-# regenerated goldens/provenance to match the committed ones. The committed
-# goldens are additionally re-verified analytically by the Rust test
-# tests/interpolation_contract.rs (cargo test runs it).
-if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
-  log_info "Step 2d/6: regenerate and verify the interpolation oracle contract fixture (#71)..."
-  INTERPOL_DIR="${OUTPUT_DIR}/interpolation"
-  # Retain only validated compilation artifacts. Inputs, outputs, comparisons
-  # and provenance are regenerated for this invocation.
-  find "${INTERPOL_DIR}" -mindepth 1 -maxdepth 1 ! -name oracle-build -exec rm -rf {} + 2>/dev/null || test ! -d "${INTERPOL_DIR}"
-  INTERPOL_BUILD_DIR="${INTERPOL_DIR}/oracle-build"
-  mkdir -p "${INTERPOL_DIR}" "${INTERPOL_BUILD_DIR}" "${INTERPOL_DIR}/oracle-output"
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/interpolation/prepare_interpolation_fixtures.py" \
-    --emit-inputs-only \
-    --input-dir "${INTERPOL_DIR}/oracle-input" \
-    --output-dir "${INTERPOL_DIR}/oracle-output" \
-    --binary "${INTERPOL_BUILD_DIR}/interpolation-oracle" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --vertical-routine-oracle-output "${OUTPUT_DIR}/vertical-column/routine-oracle-output.txt" \
-    --real-vertical-routine-oracle-output "${OUTPUT_DIR}/vertical-column/real-routine-oracle-output.txt" \
-    --out-fixture "${INTERPOL_DIR}/contract-v1.json"; then
-    fail "Emitting the #71 interpolation oracle case inputs failed"
-  fi
-
-  # Compile the direct driver against the pristine objects produced in Step 2 and
-  # run all sampling cases inside the pinned container.
-  if ! docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
-    ${DOCKER_USER_ARGS} \
-    flexpart-fortran bash -c '
-      set -euo pipefail
-      for name in horizontal-interior horizontal-geographic-interior horizontal-periodic-wrap vertical-model-levels vertical-interface-wzlev temporal-bilinear rain-layer-fields real-era5-etex-temperature-column; do
-        bash /workspace/flexpart-gpu/scripts/interpolation/direct_oracle.sh \
-          /workspace/target/ci-gate/interpolation/oracle-build \
-          "/workspace/target/ci-gate/interpolation/oracle-input/${name}/${name}.txt" \
-          "/workspace/target/ci-gate/interpolation/oracle-output/${name}.out"
-      done
-    ' 2>&1 | tee "${INTERPOL_DIR}/oracle-build-run.log"; then
-    fail "Direct pinned FLEXPART #71 interpolation oracle build/run failed"
-  fi
-
-  # Re-pack the fixture and provenance from the fresh oracle outputs (also
-  # re-verifies the pinned clean checkout and the nm symbol entry points).
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/interpolation/prepare_interpolation_fixtures.py" \
-    --offline \
-    --input-dir "${INTERPOL_DIR}/oracle-input" \
-    --output-dir "${INTERPOL_DIR}/oracle-output" \
-    --binary "${INTERPOL_BUILD_DIR}/interpolation-oracle" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --vertical-routine-oracle-output "${OUTPUT_DIR}/vertical-column/routine-oracle-output.txt" \
-    --real-vertical-routine-oracle-output "${OUTPUT_DIR}/vertical-column/real-routine-oracle-output.txt" \
-    --out-fixture "${INTERPOL_DIR}/contract-v1.json" \
-    --out-provenance "${INTERPOL_DIR}/contract-v1.provenance.json"; then
-    fail "Repacking the #71 interpolation fixture/provenance failed"
-  fi
-
-  # The committed goldens and provenance sub-fields must be reproducible.
-  # Local executable path/hash is deliberately not frozen: compiler, source,
-  # linked-object and per-case output provenance are the reproducible evidence.
-  # Every semantic field (goldens, per-case output hashes, object hashes,
-  # routines, pinning, cleanliness) must match exactly.
-  if ! "${HOST_PYTHON}" -c '
-import hashlib, json, math, sys
-
-def normalize_json(value):
-    if isinstance(value, dict):
-        return {key: normalize_json(item) for key, item in value.items()}
-    if isinstance(value, list):
-        return [normalize_json(item) for item in value]
-    if isinstance(value, float):
-        assert math.isfinite(value), "non-finite contract number"
-        if value.is_integer():
-            return int(value)
-    return value
-
-def canonical_json_sha256(path):
-    value = normalize_json(json.load(open(path)))
-    canonical = json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
-    return hashlib.sha256(canonical).hexdigest()
-
-committed = json.load(open(sys.argv[1]))
-regenerated = json.load(open(sys.argv[2]))
-assert normalize_json(committed) == normalize_json(regenerated), "full contract semantic drift"
-assert committed["schema"] == regenerated["schema"], "schema drift"
-assert committed["oracle_output_version"] == regenerated["oracle_output_version"]
-assert committed["pinned_flexpart"]["pinned_commit"] == regenerated["pinned_flexpart"]["pinned_commit"]
-assert committed["real_data_samples"] == regenerated["real_data_samples"], "real-data sample descriptor drifted"
-assert committed["cases"] == regenerated["cases"], "golden values drifted"
-p = json.load(open(sys.argv[3]))
-q = json.load(open(sys.argv[4]))
-assert "binary" not in p and "binary" not in q, "local executable hash/path must not be frozen"
-assert normalize_json(p) == normalize_json(q), "full provenance semantic drift"
-assert p["fixture_artifact"]["hash_kind"] == "normalized_canonical_json_sha256"
-assert p["fixture_artifact"]["sha256"] == canonical_json_sha256(sys.argv[1]), "committed contract hash mismatch"
-assert q["fixture_artifact"]["sha256"] == canonical_json_sha256(sys.argv[2]), "regenerated contract hash mismatch"
-for side in (p, q):
-    linked = side["linked_flexpart"]["linked_objects"]
-    assert linked == sorted(linked), "linked-object list must be sorted"
-    assert len(linked) == len(set(linked)) == side["linked_flexpart"]["linked_object_count"], "linked-object count mismatch"
-    digest = hashlib.sha256(("\n".join(linked) + "\n").encode("utf-8")).hexdigest()
-    assert digest == side["linked_flexpart"]["linked_object_set_sha256"], "linked-object set hash mismatch"
-print("interpolation contract fixture/provenance reproduced: OK")
-' \
-    "${PROJECT_ROOT}/fixtures/interpolation/contract-v1.json" \
-    "${INTERPOL_DIR}/contract-v1.json" \
-    "${PROJECT_ROOT}/fixtures/interpolation/contract-v1.provenance.json" \
-    "${INTERPOL_DIR}/contract-v1.provenance.json" 2>&1 | tee "${INTERPOL_DIR}/reproducibility-check.log"; then
-    fail "Regenerated #71 interpolation fixture/provenance does not match the committed pack"
-  fi
-
-  if ! cargo test --test interpolation_contract 2>&1 | tee "${INTERPOL_DIR}/fixture-validation.log"; then
-    fail "Rust #71 interpolation contract validation tests failed"
-  fi
-  if ! grep -q "test result: ok" "${INTERPOL_DIR}/fixture-validation.log"; then
-    fail "Interpolation contract validation log lacks 'test result: ok'"
-  fi
-  log_info "Interpolation contract fixture reproduced and goldens re-verified analytically."
+mkdir -p "${OUTPUT_DIR}/interpolation" "${OUTPUT_DIR}/w-production-oracle"
+if ! cargo test --test interpolation_contract 2>&1 | tee "${OUTPUT_DIR}/interpolation/fixture-validation.log"; then
+  fail "Rust #71 interpolation contract validation tests failed"
 fi
-# ---------------------------------------------------------------------------
-# 2e. End-to-end eta=no interface-W production oracle (#80).
-# ---------------------------------------------------------------------------
-if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
-  log_info "Step 2e/6: regenerate and verify the end-to-end W production oracle (#80)..."
-  W_PRODUCTION_DIR="${OUTPUT_DIR}/w-production-oracle"
-  find "${W_PRODUCTION_DIR}" -mindepth 1 -maxdepth 1 ! -name oracle-build -exec rm -rf {} + 2>/dev/null || test ! -d "${W_PRODUCTION_DIR}"
-  mkdir -p "${W_PRODUCTION_DIR}/oracle-build"
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/interpolation/prepare_w_production_oracle.py" \
-    --snapshot "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
-    --motion "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json" \
-    --oracle-input "${W_PRODUCTION_DIR}/oracle-input.txt" \
-    --emit-input-only; then
-    fail "Preparing the #80 nonlinear interface-W oracle input failed"
-  fi
-
-  if ! docker compose -f "${PROJECT_ROOT}/docker/docker-compose.fortran.yml" run --rm \
-    ${DOCKER_USER_ARGS} \
-    flexpart-fortran bash \
-      /workspace/flexpart-gpu/scripts/interpolation/w_production_oracle.sh \
-      /workspace/target/ci-gate/w-production-oracle/oracle-build \
-      /workspace/target/ci-gate/w-production-oracle/oracle-input.txt \
-      /workspace/target/ci-gate/w-production-oracle/oracle-output.txt \
-      2>&1 | tee "${W_PRODUCTION_DIR}/oracle-build-run.log"; then
-    fail "Direct pinned FLEXPART #80 W production oracle build/run failed"
-  fi
-
-  if ! "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/interpolation/prepare_w_production_oracle.py" \
-    --snapshot "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
-    --motion "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-nonlinear-v1.json" \
-    --oracle-input "${W_PRODUCTION_DIR}/oracle-input.txt" \
-    --oracle-output "${W_PRODUCTION_DIR}/oracle-output.txt" \
-    --oracle-checkout "${ORACLE_CHECKOUT}" \
-    --reference-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
-    --binary "${W_PRODUCTION_DIR}/oracle-build/w-production-oracle" \
-    --driver "${PROJECT_ROOT}/scripts/interpolation/w_production_oracle.f90" \
-    --harness "${PROJECT_ROOT}/scripts/interpolation/w_production_oracle.sh" \
-    --nm-output "${W_PRODUCTION_DIR}/oracle-build/w-production-oracle.nm" \
-    --call-sites "${W_PRODUCTION_DIR}/oracle-build/w-production-oracle.call-sites" \
-    --link-map "${W_PRODUCTION_DIR}/oracle-build/w-production-oracle.link-map" \
-    --linked-objects "${W_PRODUCTION_DIR}/oracle-build/linked-objects.txt" \
-    --compiler-identity "${W_PRODUCTION_DIR}/oracle-build/compiler-identity.txt" \
-    --real-fixture "${PROJECT_ROOT}/fixtures/meteorology/era5-etex-native-v1.json" \
-    --report "${W_PRODUCTION_DIR}/w-production-oracle-v1.json"; then
-    fail "Packing the #80 W production oracle evidence failed"
-  fi
-
-  if ! "${HOST_PYTHON}" -c '
-import json, sys
-committed = json.load(open(sys.argv[1], encoding="utf-8"))
-regenerated = json.load(open(sys.argv[2], encoding="utf-8"))
-assert committed == regenerated, "#80 W production oracle evidence drifted"
-assert regenerated["conclusion"] in {"equivalent", "not_equivalent"}
-assert all(edge["verified_in_linked_executable"] for edge in regenerated["provenance"]["linked_flexpart"]["verified_call_edges"])
-print("W production oracle fixture reproduced: OK")
-' \
-    "${PROJECT_ROOT}/fixtures/interpolation/w-production-oracle-v1.json" \
-    "${W_PRODUCTION_DIR}/w-production-oracle-v1.json" \
-    2>&1 | tee "${W_PRODUCTION_DIR}/reproducibility-check.log"; then
-    fail "Regenerated #80 W production evidence does not match the committed report"
-  fi
-  if ! cargo test --test w_production_oracle 2>&1 | tee "${W_PRODUCTION_DIR}/fixture-validation.log"; then
-    fail "Rust #80 W production oracle validation tests failed"
-  fi
-  log_info "Pinned #80 W production oracle reproduced with a retained equivalence verdict."
+if ! grep -q "test result: ok" "${OUTPUT_DIR}/interpolation/fixture-validation.log"; then
+  fail "Interpolation contract validation log lacks 'test result: ok'"
+fi
+if ! cargo test --test w_production_oracle 2>&1 | tee "${OUTPUT_DIR}/w-production-oracle/fixture-validation.log"; then
+  fail "Rust #80 W production oracle validation tests failed"
 fi
 
 # ---------------------------------------------------------------------------
@@ -690,7 +377,6 @@ print("vertical-sampling comparison reports: PASS")
   fail "Vertical-sampling comparison report validation failed"
 fi
 
-# ---------------------------------------------------------------------------
 # ---------------------------------------------------------------------------
 # 3. Prove a real software-WGPU adapter (fail-closed, no skip allowed).
 # ---------------------------------------------------------------------------
@@ -825,13 +511,18 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
   if ! "${HOST_PYTHON}" "${SCRIPT_DIR}/write_oracle_run_manifest.py" \
     --output "${OUTPUT_DIR}/run-manifest.json" \
     --scenario synthetic-uniform-wind-smoke \
-    --oracle-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
+    --oracle-manifest "${ORACLE_MANIFEST}" \
+    --image "${FLEXPART_ORACLE_IMAGE_ID}" \
     --oracle-checkout "${ORACLE_CHECKOUT}" \
     --oracle-executable "${ORACLE_EXECUTABLE}" \
     --candidate-checkout "${PROJECT_ROOT}" \
     --candidate-executable "${CANDIDATE_BINARY}" \
     --candidate-log "${CANDIDATE_LOG}" \
-    --input "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
+    --input "${ORACLE_MANIFEST}" \
+    --input "${PROJECT_ROOT}/fixtures/vertical/synthetic-column-v1.json" \
+    --input "${PROJECT_ROOT}/fixtures/vertical/synthetic-omega-interface-v1.json" \
+    --input "${PROJECT_ROOT}/fixtures/meteorology/era5-etex-native-v1.json" \
+    --input "${PROJECT_ROOT}/fixtures/etex/native-mini/era5-surface-19941023-24.npz" \
     --input "${PROJECT_ROOT}/src/bin/fortran-validation.rs" \
     --artifact "${CANDIDATE_OUTPUT}" \
     --artifact "${CANDIDATE_LOG}" \
@@ -840,26 +531,19 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
     --artifact "${OUTPUT_DIR}/gpu-preflight.json" \
     --artifact "${OUTPUT_DIR}/vertical-column/comparison-report.json" \
     --artifact "${OUTPUT_DIR}/vertical-column/conformance-comparison-report.json" \
-    --artifact "${OUTPUT_DIR}/vertical-column/routine-oracle-provenance.json" \
+    --artifact "${ORIGINALS_DIR}/met-a/vertical-column/routine-oracle-provenance.json" \
     --artifact "${OUTPUT_DIR}/vertical-column/real-comparison-report.json" \
     --artifact "${OUTPUT_DIR}/vertical-column/real-conformance-comparison-report.json" \
-    --artifact "${OUTPUT_DIR}/vertical-column/real-column-fixture-provenance.json" \
-    --artifact "${OUTPUT_DIR}/interpolation/contract-v1.json" \
-    --artifact "${OUTPUT_DIR}/interpolation/contract-v1.provenance.json" \
-    --artifact "${OUTPUT_DIR}/interpolation/oracle-build/interpolation-oracle.compiler-version.txt" \
-    --artifact "${OUTPUT_DIR}/interpolation/oracle-build/interpolation-oracle.linked-objects.txt" \
-    --artifact "${OUTPUT_DIR}/interpolation/oracle-output/horizontal-geographic-interior.out" \
-    --artifact "${OUTPUT_DIR}/interpolation/oracle-output/real-era5-etex-temperature-column.out" \
-    --artifact "${OUTPUT_DIR}/vertical-column/real-routine-oracle-output.txt" \
-    --artifact "${OUTPUT_DIR}/interpolation/reproducibility-check.log" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/w-production-oracle-v1.json" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/oracle-output.txt" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/oracle-build/compiler-identity.txt" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/oracle-build/linked-objects.txt" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/oracle-build/w-production-oracle.nm" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/oracle-build/w-production-oracle.call-sites" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/oracle-build/w-production-oracle.link-map" \
-    --artifact "${OUTPUT_DIR}/w-production-oracle/reproducibility-check.log" \
+    --artifact "${ENVIRONMENT_DIR}/environment.json" \
+    --artifact "${ENVIRONMENT_DIR}/images.json" \
+    --artifact "${ORIGINALS_DIR}/summary.json" \
+    --artifact "${ORIGINALS_DIR}/view.json" \
+    --artifact "${ORIGINALS_DIR}/met-a/interpolation/contract-v2.json" \
+    --artifact "${ORIGINALS_DIR}/met-a/interpolation/contract-v2.provenance.json" \
+    --artifact "${ORIGINALS_DIR}/met-a/vertical-column/real-column-fixture-provenance.json" \
+    --artifact "${ORIGINALS_DIR}/met-a/vertical-column/real-routine-oracle-output.txt" \
+    --artifact "${ORIGINALS_DIR}/met-a/w-production-oracle/w-production-oracle-v2.json" \
+    --artifact "${OUTPUT_DIR}/default-corpus/summary.json" \
     --artifact "${OUTPUT_DIR}/vertical-sampling/vertical-model-level-regression.json" \
     --artifact "${OUTPUT_DIR}/vertical-sampling/vertical-interface-w-production-oracle.json" \
     --artifact "${OUTPUT_DIR}/vertical-sampling/report-validation.log" \
@@ -872,9 +556,9 @@ if [ "${SKIP_ORACLE_BUILD}" != "1" ]; then
     --artifact "${OUTPUT_DIR}/flex-extract-oracle/real-era5-137/comparison-report.json" \
     --candidate-artifact "${CANDIDATE_OUTPUT}" \
     --candidate-artifact "${CANDIDATE_LOG}" \
-    --oracle-artifact "${OUTPUT_DIR}/interpolation/oracle-output" \
-    --oracle-artifact "${OUTPUT_DIR}/vertical-column/real-routine-oracle-output.txt" \
-    --oracle-artifact "${OUTPUT_DIR}/w-production-oracle/oracle-output.txt" \
+    --oracle-artifact "${ENVIRONMENT_DIR}" \
+    --oracle-artifact "${ORIGINALS_DIR}" \
+    --oracle-artifact "${OUTPUT_DIR}/default-corpus" \
     --oracle-artifact "${OUTPUT_DIR}/flex-extract-oracle/real-era5-137/oracle-run" \
     --validation-artifact "${OUTPUT_DIR}" 2>&1 | tee "${OUTPUT_DIR}/run-manifest.log"; then
     fail "Provenance manifest generation failed (missing artifact or unpinned oracle)"

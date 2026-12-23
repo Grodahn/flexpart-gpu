@@ -229,12 +229,16 @@ over Vulkan, Metal, DX12, and OpenGL. Compute shaders are written in WGSL.
 
 | Host GPU | Backend | `WGPU_BACKEND` |
 |----------|---------|-----------------|
-| NVIDIA (Linux) | Vulkan | `vulkan` (default) |
+| NVIDIA (Linux) | Vulkan | `vulkan` |
 | AMD (Linux) | Vulkan (RADV) | `vulkan` |
 | Intel (Linux) | Vulkan (ANV) | `vulkan` |
+| Windows | Vulkan or DX12 | `vulkan` or `dx12` |
 | Apple Silicon | Metal | `metal` |
-| No GPU (CI) | CPU software | `gl` |
-| No hardware GPU (dev) | Software WGSL fallback (Lavapipe/WARP) | any backend + `FLEXPART_GPU_SOFTWARE=1` (real WGSL path; timings are not GPU performance values) |
+| No GPU (CI) | Vulkan (Lavapipe) | `vulkan` |
+| No hardware GPU (dev) | Software WGSL fallback (Lavapipe/WARP) | `vulkan` (Lavapipe) or `dx12` (WARP) + `FLEXPART_GPU_SOFTWARE=1` (real WGSL path; timings are not GPU performance values) |
+
+Unset or `auto` leaves the choice to `wgpu`. An explicit value opens only the named
+backends and fails when none of them has a suitable adapter.
 
 ## Docker Environment
 
@@ -261,4 +265,4 @@ not a runtime dependency. The relationship:
 - Independent implementations (Fortran vs Rust+WGSL).
 - Validation by comparing outputs on identical inputs.
 - Known architectural differences are documented in
-  [validation-report.md](validation-report.md).
+  [evaluation.md](evaluation.md).

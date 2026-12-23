@@ -5,7 +5,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::Path;
 
-/// Stable identity of the frozen #49 FLEXPART oracle execution profile.
+/// Frozen profile label of the predecessor cases. The registered 11.2 successors are
+/// bound to the bytes of these cases; the label never selects a reference.
 pub const ORACLE_EXECUTION_PROFILE_ID: &str = "flexpart-11.1-single-thread";
 
 pub const ORACLE_EXECUTION_PROFILE_VERSION: u32 = 1;
@@ -455,6 +456,28 @@ mod tests {
             err.to_string().contains("representation_differences"),
             "unexpected: {err}"
         );
+    }
+
+    #[test]
+    fn execution_profile_accepts_explicit_11_2_and_rejects_mixed_versions() {
+        let schema = load_validation_case_schema();
+        let mut raw = minimal_manifest_json();
+        raw["execution_profile"]["id"] = serde_json::json!("flexpart-11.2-single-thread");
+        raw["execution_profile"]["manifest_path"] =
+            serde_json::json!("reference/flexpart-11.2.json");
+        assert!(parse_json_value(&raw).is_err());
+        raw["stochastic"]["oracle_seed"]["strategy"] = serde_json::json!({
+            "strategy": "flexpart-11.2-validation-seed-offset",
+            "version": 1,
+            "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json"
+        });
+        validate_json_schema_subset(&schema, &schema, &raw, "$")
+            .expect("explicit target profile is registered");
+        parse_json_value(&raw).expect("explicit target profile is valid");
+        raw["execution_profile"]["manifest_path"] =
+            serde_json::json!("reference/flexpart-11.1.json");
+        assert!(validate_json_schema_subset(&schema, &schema, &raw, "$").is_err());
+        assert!(parse_json_value(&raw).is_err());
     }
 
     #[test]

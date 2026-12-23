@@ -3,6 +3,7 @@
 use super::super::{FieldId, Requirements, Snapshot, VerticalOrdering};
 use super::interfaces::reconstruct_flexpart_w_heights;
 use super::layout::{field_values, model_level_index_from_surface, surface_offset, volume_offset};
+use super::pinned_logf::pinned_logf;
 use super::{
     reconstruct_hybrid_pressure, VerticalTransformError, VerticalTransformProvenance,
     VerticalTransformResult,
@@ -256,7 +257,7 @@ fn flexpart_ew_pa(temperature_k: f32) -> Option<f32> {
 ///
 /// The >0.2 K virtual-temperature branch is preserved exactly from
 /// \`verttransform_ecmwf_heights\`; the near-isothermal branch avoids the
-/// logarithmic-temperature quotient.
+/// logarithmic-temperature quotient. Both logarithms return the words of the pinned `logf`.
 fn flexpart_hypsometric_layer_thickness_m(
     previous_pressure_pa: f32,
     current_pressure_pa: f32,
@@ -264,12 +265,12 @@ fn flexpart_hypsometric_layer_thickness_m(
     current_virtual_temperature_k: f32,
 ) -> f32 {
     let scale = R_AIR / GA;
-    let pressure_log = (previous_pressure_pa / current_pressure_pa).ln();
+    let pressure_log = pinned_logf(previous_pressure_pa / current_pressure_pa);
     let delta_virtual_temperature = current_virtual_temperature_k - previous_virtual_temperature_k;
 
     if delta_virtual_temperature.abs() > 0.2 {
         scale * pressure_log * delta_virtual_temperature
-            / (current_virtual_temperature_k / previous_virtual_temperature_k).ln()
+            / pinned_logf(current_virtual_temperature_k / previous_virtual_temperature_k)
     } else {
         scale * pressure_log * current_virtual_temperature_k
     }

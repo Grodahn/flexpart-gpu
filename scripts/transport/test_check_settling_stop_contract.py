@@ -140,6 +140,10 @@ class SettlingStopContract(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'not in'):
                 contract.check(self.write(matrix), checkout)
 
+    def test_foreign_pin_or_schema(self):
+        self.mutate(lambda m: m['authority'].update(pinned_commit='0' * 40))
+        self.mutate(lambda m: m['schema'].update(version=1))
+
 
 if __name__ == '__main__':
     unittest.main()

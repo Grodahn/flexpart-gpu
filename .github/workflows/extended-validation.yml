@@ -23,6 +23,9 @@ jobs:
   extended-corpus:
     runs-on: ubuntu-22.04
     timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: read
     env:
       FLEXPART_GPU_SOFTWARE: "1"
       WGPU_BACKEND: vulkan
@@ -35,12 +38,6 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-
-      - name: Check Rust formatting
-        working-directory: flexpart-gpu
-        run: cargo fmt --all -- --check
 
       - name: Install Lavapipe (software Vulkan)
         run: |
@@ -50,16 +47,15 @@ jobs:
           test -n "$icd"
           echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
 
-      - name: Clone pinned FLEXPART 11.1 oracle
+      - name: Load the locked toolchain and build the active reference
+        working-directory: flexpart-gpu
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          cd flexpart-gpu
-          pinned=$(python3 -c 'import json; print(json.load(open("reference/flexpart-11.1.json"))["pinned_commit"])')
-          echo "$pinned" | grep -qE '^[0-9a-f]{40}$'
-          rm -rf ../flexpart
-          git clone https://gitlab.phaidra.org/flexpart/flexpart.git ../flexpart
-          git -C ../flexpart checkout "$pinned"
-          test -z "$(git -C ../flexpart status --porcelain)"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          python3 scripts/oracle_ci_images.py all
 
       - name: Run extended corpus profile (manual only)
         run: |

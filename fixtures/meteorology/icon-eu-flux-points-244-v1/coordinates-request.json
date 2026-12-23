@@ -1,0 +1,23 @@
+{
+  "schema": "flexpart-gpu.icon-eu-sample-request",
+  "version": 2,
+  "layout": "dwd-v1",
+  "issue": 244,
+  "purpose": "Native ICON-EU cell-centre coordinates for the #244 flux sample (night and domain-edge masks). The horizontal grid identity (number 62, UUID) must equal that of every flux message; the coordinate cycle differs only because the 00 UTC copy had expired.",
+  "base_url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p",
+  "product": "icon-eu deterministic native unstructured grid (GRIB2 grid template 3.101), DWD Open Data, CC BY 4.0",
+  "cycle": "2026121506",
+  "groups": [
+    {
+      "role": "cell-centre latitude and longitude of the native grid",
+      "kind": "single-level",
+      "variables": [
+        "CLAT",
+        "CLON"
+      ],
+      "steps": [
+        0
+      ]
+    }
+  ]
+}

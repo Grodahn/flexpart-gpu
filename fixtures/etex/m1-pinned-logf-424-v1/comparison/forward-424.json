@@ -1,0 +1,237 @@
+{
+  "count": 18,
+  "exact": 4,
+  "first_outside_policy": null,
+  "height_comparison": {
+    "candidate_value_count": 138,
+    "compared_value_count": 138,
+    "first_failure": null,
+    "max_absolute_error": 0.0,
+    "max_relative_error": 0.0,
+    "oracle_value_count": 138,
+    "policy": {
+      "absolute_tolerance": 0.02,
+      "relative_tolerance": 1e-05
+    },
+    "verdict": "passed"
+  },
+  "ledger": {
+    "species": [
+      {
+        "airborne_kg": 1.0,
+        "decayed_kg": 0.0,
+        "dry_kg": 0.0,
+        "horizontal_exit_kg": 0.0,
+        "injected_kg": 1.0,
+        "maximum_age_exit_kg": 0.0,
+        "minimum_mass_and_maximum_age_exit_kg": 0.0,
+        "minimum_mass_exit_kg": 0.0,
+        "wet_kg": 0.0
+      }
+    ],
+    "total": {
+      "airborne_kg": 1.0,
+      "decayed_kg": 0.0,
+      "dry_kg": 0.0,
+      "horizontal_exit_kg": 0.0,
+      "injected_kg": 1.0,
+      "maximum_age_exit_kg": 0.0,
+      "minimum_mass_and_maximum_age_exit_kg": 0.0,
+      "minimum_mass_exit_kg": 0.0,
+      "wet_kg": 0.0
+    }
+  },
+  "max_abs_error": 1.5070399967953563e-06,
+  "max_error_in_limit_units": 0.14705407617536062,
+  "outside_policy": 0,
+  "policy": {
+    "position": {
+      "absolute_grid_x_grid_y_m_agl": [
+        3e-06,
+        3e-06,
+        0.0002
+      ],
+      "owner": "#270"
+    },
+    "wind": {
+      "absolute_m_s": 1e-06,
+      "owner": "#270/#281",
+      "relative": 1e-05,
+      "rule": "|gpu-original| <= A + R*max(|gpu|,|original|)"
+    }
+  },
+  "rows": [
+    {
+      "gpu": 6.254471778869629,
+      "limit": 6.354471778869629e-05,
+      "original": 6.254471778869629,
+      "quantity": "current_u_m_s",
+      "signed_error": 0.0,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 2.280550718307495,
+      "limit": 2.3805507183074954e-05,
+      "original": 2.280550718307495,
+      "quantity": "current_v_m_s",
+      "signed_error": 0.0,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": -7.514350727433339e-05,
+      "limit": 1.0007514350727433e-06,
+      "original": -7.514350727433339e-05,
+      "quantity": "current_w_m_s",
+      "signed_error": 0.0,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 6.237518787384033,
+      "limit": 6.337518787384034e-05,
+      "original": 6.237518787384033,
+      "quantity": "predicted_u_m_s",
+      "signed_error": 0.0,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 2.292569637298584,
+      "limit": 2.3925701141357425e-05,
+      "original": 2.292570114135742,
+      "quantity": "predicted_v_m_s",
+      "signed_error": -4.76837158203125e-07,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": -8.097196405287832e-05,
+      "limit": 1.0008097196405287e-06,
+      "original": -8.097146928776056e-05,
+      "quantity": "predicted_w_m_s",
+      "signed_error": -4.94765117764473e-10,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 24.520196318626404,
+      "limit": 3e-06,
+      "original": 24.52019629028655,
+      "quantity": "final_grid_x",
+      "signed_error": 2.8339854907244444e-08,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 20.504935264587402,
+      "limit": 3e-06,
+      "original": 20.50493524705871,
+      "quantity": "final_grid_y",
+      "signed_error": 1.7528691387269646e-08,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 99.99531555175781,
+      "limit": 0.0002,
+      "original": 99.99531655079045,
+      "quantity": "final_z_m_agl",
+      "signed_error": -9.990326361730695e-07,
+      "step": 1,
+      "within_policy": true
+    },
+    {
+      "gpu": 6.237511157989502,
+      "limit": 6.33751163482666e-05,
+      "original": 6.23751163482666,
+      "quantity": "current_u_m_s",
+      "signed_error": -4.76837158203125e-07,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": 2.2925751209259033,
+      "limit": 2.3925751209259035e-05,
+      "original": 2.292574644088745,
+      "quantity": "current_v_m_s",
+      "signed_error": 4.76837158203125e-07,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": -8.095095108728856e-05,
+      "limit": 1.000809519260656e-06,
+      "original": -8.095192606560886e-05,
+      "quantity": "current_w_m_s",
+      "signed_error": 9.74978320300579e-10,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": 6.228090763092041,
+      "limit": 6.328090763092042e-05,
+      "original": 6.228090286254883,
+      "quantity": "predicted_u_m_s",
+      "signed_error": 4.76837158203125e-07,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": 2.306187868118286,
+      "limit": 2.4061881065368655e-05,
+      "original": 2.3061881065368652,
+      "quantity": "predicted_v_m_s",
+      "signed_error": -2.384185791015625e-07,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": -7.390805694740266e-05,
+      "limit": 1.000739080569474e-06,
+      "original": -7.390785322058946e-05,
+      "quantity": "predicted_w_m_s",
+      "signed_error": -2.0372681319713593e-10,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": 24.54034996032715,
+      "limit": 3e-06,
+      "original": 24.540350401489377,
+      "quantity": "final_grid_x",
+      "signed_error": -4.411622285260819e-07,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": 20.50989818572998,
+      "limit": 3e-06,
+      "original": 20.509898166646963,
+      "quantity": "final_grid_y",
+      "signed_error": 1.908301783259958e-08,
+      "step": 2,
+      "within_policy": true
+    },
+    {
+      "gpu": 99.99066925048828,
+      "limit": 0.0002,
+      "original": 99.99067075752828,
+      "quantity": "final_z_m_agl",
+      "signed_error": -1.5070399967953563e-06,
+      "step": 2,
+      "within_policy": true
+    }
+  ],
+  "surface": "#270 ordinary forward production replay (Petterssen predictor/corrector steps)",
+  "worst": {
+    "gpu": 99.99066925048828,
+    "limit": 0.0002,
+    "original": 99.99067075752828,
+    "quantity": "final_z_m_agl",
+    "signed_error": -1.5070399967953563e-06,
+    "step": 2,
+    "within_policy": true
+  }
+}

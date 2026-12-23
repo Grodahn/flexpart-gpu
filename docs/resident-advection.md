@@ -117,9 +117,9 @@ Set `x_displacement_scaling` to
 `ForwardXDisplacementScaling::StageLocalLatitude` to apply the original
 regional `update_xy` X metric at each stage's own latitude (#286). The
 selection requires this mode and a non-periodic lon/lat grid inside the
-poles. The [#286 report](research/m1-petterssen-x-286.md) gives the
-resident predictor handoff, the failure contract and the frozen original
-comparison. The default keeps the run-owned fixed X scale.
+poles. The [#286 report](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/m1-petterssen-x-286.md) gives the
+resident predictor handoff and the failure contract; the
+[11.2 rebaseline](research/m1-rebaseline-11.2-325.md) gives the original comparison. The default keeps the run-owned fixed X scale.
 
 The issue-owned test exercises the actual forward entry with time-varying
 synthetic U, nonzero V and normalized upward W. It observes an adjusted
@@ -143,7 +143,7 @@ inputs and per-configuration evidence under
 `target/ci-gate/resident-advection-production/`. This test covers operator
 selection and regression on a canonical synthetic source. #270 owns real ERA5
 provider integration. #263 owns paired M1 validation, including the equivalent
-pinned FLEXPART 11.1 process setup and real-data transport verdict.
+pinned FLEXPART 11.2 process setup and real-data transport verdict.
 
 ## Supported boundary and unresolved inputs
 

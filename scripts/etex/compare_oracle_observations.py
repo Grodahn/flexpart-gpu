@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare paired ETEX observations with FLEXPART 11.1 and flexpart-gpu.
+"""Compare paired ETEX observations with the selected FLEXPART original and flexpart-gpu.
 
 Both models must provide complete, matching three-hour concentration windows.
 Each station record is matched by its actual sampling interval. The report
@@ -18,7 +18,7 @@ from statistics import median
 
 import numpy as np
 
-from compare_etex_fortran_obs import parse_header_txt, read_grid_conc
+from compare_etex_fortran_obs import parse_header_txt, read_grid_conc, require_release_mass
 from compare_gpu_obs import gpu_mass_to_concentration, interpolate_to_station
 
 DETECTION_THRESHOLD_PG_M3 = 10.0
@@ -205,7 +205,9 @@ def compare(measurements_path, gpu_path, fortran_dir, era5_dir=None,
             gpu_manifest=None, oracle_manifest=None, candidate_revision=None,
             candidate_dirty=None, gpu_log=None, fortran_log=None):
     with open(measurements_path, encoding="utf-8") as source:
-        observations = json.load(source)["measurements"]
+        document = json.load(source)
+    observations = document["measurements"]
+    require_release_mass(fortran_dir, document["release"]["mass_kg"])
     gpu_grid, gpu_output = gpu_windows(gpu_path)
     fortran_grid, fortran_output, fortran_files = fortran_windows(fortran_dir)
     matching_grid(gpu_grid, fortran_grid)
@@ -240,7 +242,7 @@ def compare(measurements_path, gpu_path, fortran_dir, era5_dir=None,
     report = {
         "experiment": "ETEX-1",
         "status": "METRICS_COMPUTED_NO_PARITY_VERDICT",
-        "oracle": "FLEXPART v11.1",
+        "oracle": "FLEXPART",
         "units": "pg/m3",
         "paired_observation_count": len(pairs),
         "output_window_count": len(gpu_output),
@@ -254,6 +256,7 @@ def compare(measurements_path, gpu_path, fortran_dir, era5_dir=None,
             "gpu_output": sha256(gpu_path),
             "fortran_header": sha256(Path(fortran_dir) / "header_txt"),
             "fortran_dates": sha256(Path(fortran_dir) / "dates"),
+            "fortran_releases": sha256(Path(fortran_dir) / "header_txt_releases"),
             "fortran_concentration_files": {p.name: sha256(p) for p in fortran_files},
         },
         "pairs": pairs,
@@ -288,6 +291,7 @@ def compare(measurements_path, gpu_path, fortran_dir, era5_dir=None,
     if oracle_manifest is not None:
         with open(oracle_manifest, encoding="utf-8") as source:
             reference = json.load(source)
+        report["oracle"] = f"FLEXPART v{reference['version']}"
         report["oracle_commit"] = reference["pinned_commit"]
         report["input_sha256"]["oracle_manifest"] = sha256(oracle_manifest)
     if candidate_revision is not None:
@@ -319,7 +323,7 @@ def main():
     with open(path, "w", encoding="utf-8") as destination:
         json.dump(report, destination, indent=2, allow_nan=False)
     print(f"Compared {report['paired_observation_count']} paired ETEX observations")
-    print(f"FLEXPART 11.1: {report['fortran_vs_observations']}")
+    print(f"{report['oracle']}: {report['fortran_vs_observations']}")
     print(f"flexpart-gpu: {report['gpu_vs_observations']}")
     print(f"Report: {path}")
 

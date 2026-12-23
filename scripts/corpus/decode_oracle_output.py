@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decode raw FLEXPART 11.1 oracle outputs into machine-readable facts.
+"""Decode raw FLEXPART oracle outputs into machine-readable facts.
 
 Reads one corpus oracle case directory produced by scripts/run-corpus.sh
 (``header``, ``dates`` and ``grid_conc_*`` preserved from the pinned oracle
@@ -8,8 +8,8 @@ scripts/corpus/compare_corpus.py. This script reports facts only; budget
 closure and calibration live in the comparator next to the versioned
 thresholds. The corpus supports forward mass-mode RELEASES (kg).
 
-FLEXPART 11.1 writes binary concentration output only (``grid_conc_*``);
-per-particle ``partposit`` dumps are NetCDF-only in v11.1
+FLEXPART writes binary concentration output only (``grid_conc_*``);
+per-particle ``partposit`` dumps are NetCDF-only
 (``output_mod.f90:output_particles``), so particle-level oracle data does
 not exist for these runs. Each ``grid_conc`` time slice holds, per release
 and age class, a 2-D wet-deposition block, a 2-D dry-deposition block and

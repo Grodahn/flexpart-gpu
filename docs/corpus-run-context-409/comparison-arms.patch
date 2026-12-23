@@ -1,0 +1,32 @@
+diff --git a/src/bin/corpus-run.rs b/src/bin/corpus-run.rs
+index 73867c6..15f1112 100644
+--- a/src/bin/corpus-run.rs
++++ b/src/bin/corpus-run.rs
+@@ -1133,2 +1133,4 @@ fn main() {
+     env_logger::init();
++    let _keep = std::env::var_os("FP_KEEP")
++        .map(|_| pollster::block_on(GpuContext::new()).expect("anchor context"));
+     let (cases, cli_seeds, out_dir, fixtures) = parse_args();
+diff --git a/src/gpu/mod.rs b/src/gpu/mod.rs
+index 7417ec6..ba4b69a 100644
+--- a/src/gpu/mod.rs
++++ b/src/gpu/mod.rs
+@@ -282,3 +282,17 @@ impl GpuContext {
+     pub async fn new() -> Result<Self, GpuError> {
+-        Self::with_options(GpuAdapterOptions::from_env()).await
++        static SHARED: std::sync::OnceLock<GpuContext> = std::sync::OnceLock::new();
++        if std::env::var_os("FP_SHARED").is_none() {
++            return Self::with_options(GpuAdapterOptions::from_env()).await;
++        }
++        if SHARED.get().is_none() {
++            let _ = SHARED.set(Self::with_options(GpuAdapterOptions::from_env()).await?);
++        }
++        let shared = SHARED.get().ok_or(GpuError::NoAdapter)?;
++        Ok(Self {
++            identity: shared.identity.clone(),
++            device: shared.device.clone(),
++            queue: shared.queue.clone(),
++            adapter_info: shared.adapter_info.clone(),
++            fallback_requested: shared.fallback_requested,
++        })
+     }

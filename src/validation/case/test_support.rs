@@ -457,14 +457,22 @@ pub(super) fn parse_json_value(
 
 pub(super) const ALL_CHECKED_IN_CASES: &[&str] = &[
     "ADV-ANA-001",
+    "ADV-ANA-001-FP112",
     "WIND-UNI-002",
+    "WIND-UNI-002-FP112",
     "WIND-SHEAR-003",
+    "WIND-SHEAR-003-FP112",
     "PBL-STABLE-004",
+    "PBL-STABLE-004-FP112",
     "PBL-NEUTRAL-005",
+    "PBL-NEUTRAL-005-FP112",
     "PBL-UNSTABLE-006",
+    "PBL-UNSTABLE-006-FP112",
     "DRY-007",
+    "DRY-007-FP112",
     "WET-008",
+    "WET-008-FP112",
     "REPEAT-009",
     "ETEX-MINI-013",
-    "M1-ERA5-DET-277",
+    "M1-ERA5-DET-320",
 ];

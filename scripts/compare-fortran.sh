@@ -20,15 +20,14 @@ set -euo pipefail
 #
 # GPU performance profile (strict vs production + profiled timeloop):
 #   scripts/compare-fortran.sh compose perf
+#
+# The original is the active reference (FLEXPART 11.2, resolute-eccodes-2.34.1).
 # ---------------------------------------------------------------------------
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-FLEXPART_DIR="${PROJECT_ROOT}/../flexpart"
-# Optional override for the legacy external sibling layout
-# (../flexpart-fortran-docker/docker-compose.yml). When unset, the in-fork
-# oracle environment (docker/docker-compose.fortran.yml) is used.
-FORTRAN_DOCKER_DIR="${FORTRAN_DOCKER_DIR:-}"
+# The original is the active reference; see scripts/active_oracle.sh.
+source "${SCRIPT_DIR}/active_oracle.sh"
 GPU_COMPOSE_FILE="${PROJECT_ROOT}/docker/docker-compose.yml"
 GPU_NVIDIA_COMPOSE_FILE="${PROJECT_ROOT}/docker/docker-compose.nvidia.yml"
 FORTRAN_COMPOSE_FILE="${PROJECT_ROOT}/docker/docker-compose.fortran.yml"
@@ -48,61 +47,8 @@ log_info()  { echo -e "${GREEN}[INFO]${NC}  $*"; }
 log_warn()  { echo -e "${YELLOW}[WARN]${NC}  $*"; }
 log_error() { echo -e "${RED}[ERROR]${NC} $*"; }
 
-require_fortran_stack() {
-  if [ ! -d "${FLEXPART_DIR}" ] || [ ! -d "${FLEXPART_DIR}/src" ]; then
-    log_error "Fortran checkout not found at ${FLEXPART_DIR}"
-    log_error "Clone the pinned oracle as sibling directory (see docs/reference-environment.md)."
-    return 1
-  fi
-  if [ -n "${FORTRAN_DOCKER_DIR}" ]; then
-    if [ ! -f "${FORTRAN_DOCKER_DIR}/docker-compose.yml" ]; then
-      log_error "FORTRAN_DOCKER_DIR is set but has no docker-compose.yml: ${FORTRAN_DOCKER_DIR}"
-      return 1
-    fi
-    FORTRAN_COMPOSE_FILE="${FORTRAN_DOCKER_DIR}/docker-compose.yml"
-  fi
-  if [ ! -f "${FORTRAN_COMPOSE_FILE}" ]; then
-    log_error "Fortran compose file not found at ${FORTRAN_COMPOSE_FILE}"
-    return 1
-  fi
-  return 0
-}
-
-# Fail-closed check: the Fortran checkout must be an unmodified upstream
-# tree at the commit pinned in reference/flexpart-11.1.json (RISK-03.3G-01).
-require_pinned_fortran() {
-  local manifest="${PROJECT_ROOT}/reference/flexpart-11.1.json"
-  if [ ! -f "${manifest}" ]; then
-    log_error "Oracle manifest not found at ${manifest}"
-    return 1
-  fi
-  local pinned
-  pinned="$(sed -n 's/^[[:space:]]*"pinned_commit": *"\([0-9a-f]*\)".*/\1/p' "${manifest}" | head -1)"
-  if ! printf '%s' "${pinned}" | grep -qE '^[0-9a-f]{40}$'; then
-    log_error "Could not read pinned_commit from ${manifest}"
-    return 1
-  fi
-  local actual
-  if ! actual="$(git -C "${FLEXPART_DIR}" rev-parse HEAD 2>/dev/null)"; then
-    log_error "${FLEXPART_DIR} is not a git checkout"
-    return 1
-  fi
-  if [ "${actual}" != "${pinned}" ]; then
-    log_error "Fortran checkout is at ${actual}, expected pinned ${pinned}"
-    log_error "Check out the exact pinned commit; see docs/reference-environment.md"
-    return 1
-  fi
-  if [ -n "$(git -C "${FLEXPART_DIR}" status --porcelain)" ]; then
-    log_error "Fortran checkout has uncommitted changes; the oracle must stay unmodified"
-    return 1
-  fi
-  log_info "Fortran oracle pinned at ${pinned} (clean)"
-  return 0
-}
-
 # ---------------------------------------------------------------------------
 # Fortran Docker comes from this repository (docker/docker-compose.fortran.yml);
-# a legacy external sibling layout can be selected via FORTRAN_DOCKER_DIR.
 # GPU Docker is in this project
 fortran_compose_cmd() { local m="$1"; shift
   docker compose -f "${FORTRAN_COMPOSE_FILE}" "$@"
@@ -113,7 +59,7 @@ gpu_compose_cmd() { local m="$1"; shift
     nvidia)  docker compose -f "${GPU_COMPOSE_FILE}" -f "${GPU_NVIDIA_COMPOSE_FILE}" "$@" ;;
   esac
 }
-fortran_exec() { local m="$1"; shift; fortran_compose_cmd "$m" run --rm flexpart-fortran "$@"; }
+fortran_exec() { local m="$1"; shift; fortran_compose_cmd "$m" run --rm -v "${ORACLE_EXECUTABLE_DIR}:/oracle-build:ro" flexpart-fortran "$@"; }
 gpu_exec()     { local m="$1"; shift; gpu_compose_cmd "$m" run --rm flexpart-gpu "$@"; }
 
 # ---------------------------------------------------------------------------
@@ -123,31 +69,9 @@ do_setup() {
   local mode="$1"
 
   mkdir -p "${PROJECT_ROOT}/target/comparison" "${PROJECT_ROOT}/target/etex"
-  require_pinned_fortran
-  log_info "Building Docker images..."
-  fortran_compose_cmd "$mode" build
+  prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"
+  log_info "Original: ${ORACLE_MANIFEST} (${ORACLE_EXECUTABLE_DIR}/FLEXPART)"
   gpu_compose_cmd "$mode" build
-
-  log_info "Compiling FLEXPART Fortran..."
-  fortran_exec "$mode" bash -c "
-    set -euo pipefail
-    cd ${C_FLEXPART}/src
-    make -f makefile_gfortran clean >/dev/null 2>&1 || true
-    FC=gfortran make -f makefile_gfortran eta=no arch=x86-64 -j4 2>&1 | tail -3
-    test -x FLEXPART
-    rm -f gitversion.txt
-  "
-  # Restore oracle checkout: the makefile modifies tracked src/FLEXPART.f90
-  # and creates untracked gitversion.txt. Restore both so the pinned checkout
-  # stays clean for subsequent verification steps.
-  git -C "${FLEXPART_DIR}" checkout -- src/FLEXPART.f90
-  rm -f "${FLEXPART_DIR}/src/gitversion.txt"
-  # Verify cleanliness (fail closed, no || true)
-  if [ -n "$(git -C "${FLEXPART_DIR}" status --porcelain)" ]; then
-    log_error "Oracle checkout not clean after build"
-    git -C "${FLEXPART_DIR}" status --porcelain
-    exit 1
-  fi
 
   log_info "Generating synthetic GRIB data..."
   fortran_exec "$mode" python3 ${C_GPU}/scripts/generate_synthetic_grib.py \
@@ -269,7 +193,7 @@ EOF
     cp ${C_FLEXPART}/options/PARTOPTIONS   ${C_DATA}/fortran_run/options/
 
     # Inert tracer species from the upstream Tracer example (all removal
-    # disabled). v11.1 ships name-based SPECIES files, so copy the exact
+    # disabled). FLEXPART ships name-based SPECIES files, so copy the exact
     # numbered file the RELEASES (SPECNUM_REL) refers to.
     cp ${C_FLEXPART}/examples/Tracer/SPECIES/SPECIES_024 ${C_DATA}/fortran_run/options/SPECIES/
   "
@@ -284,13 +208,15 @@ do_run() {
   local mode="$1"
   mkdir -p "${PROJECT_ROOT}/target"
 
+  if [ -z "${ORACLE_EXECUTABLE_DIR:-}" ]; then prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"; fi
+
   log_info "Running flexpart-gpu CPU vs GPU tests..."
   gpu_exec "$mode" cargo test --test cpu_gpu_comparison -- --nocapture 2>&1 \
     | tee "${PROJECT_ROOT}/target/gpu-comparison.log" || true
 
   log_info "Running FLEXPART Fortran..."
   fortran_exec "$mode" bash -c "
-    cd ${C_DATA}/fortran_run && ${C_FLEXPART}/src/FLEXPART
+    cd ${C_DATA}/fortran_run && /oracle-build/FLEXPART
   " 2>&1 | tee "${PROJECT_ROOT}/target/fortran-comparison.log" || true
 
   echo ""
@@ -343,30 +269,8 @@ do_validate_setup() {
   local mode="$1"
 
   mkdir -p "${PROJECT_ROOT}/target/comparison" "${PROJECT_ROOT}/target/etex"
-  require_pinned_fortran
-  log_info "Building Docker images..."
-  fortran_compose_cmd "$mode" build
-
-  log_info "Compiling FLEXPART Fortran..."
-  fortran_exec "$mode" bash -c "
-    set -euo pipefail
-    cd ${C_FLEXPART}/src
-    make -f makefile_gfortran clean >/dev/null 2>&1 || true
-    FC=gfortran make -f makefile_gfortran eta=no arch=x86-64 -j4 2>&1 | tail -3
-    test -x FLEXPART
-    rm -f gitversion.txt
-  "
-  # Restore oracle checkout: the makefile modifies tracked src/FLEXPART.f90
-  # and creates untracked gitversion.txt. Restore both so the pinned checkout
-  # stays clean for subsequent verification steps.
-  git -C "${FLEXPART_DIR}" checkout -- src/FLEXPART.f90
-  rm -f "${FLEXPART_DIR}/src/gitversion.txt"
-  # Verify cleanliness (fail closed, no || true)
-  if [ -n "$(git -C "${FLEXPART_DIR}" status --porcelain)" ]; then
-    log_error "Oracle checkout not clean after build"
-    git -C "${FLEXPART_DIR}" status --porcelain
-    exit 1
-  fi
+  prepare_active_oracle "${PROJECT_ROOT}" "${HOST_PYTHON}"
+  log_info "Original: ${ORACLE_MANIFEST} (${ORACLE_EXECUTABLE_DIR}/FLEXPART)"
 
   log_info "Generating synthetic GRIB data (u=${V_U_WIND}, v=${V_V_WIND})..."
   fortran_exec "$mode" python3 ${C_GPU}/scripts/generate_synthetic_grib.py \
@@ -497,7 +401,7 @@ do_validate() {
   log_info "Running FLEXPART Fortran (validation)..."
   fortran_exec "$mode" bash -c "
     set -euo pipefail
-    cd ${C_DATA}/validate_run && ${C_FLEXPART}/src/FLEXPART
+    cd ${C_DATA}/validate_run && /oracle-build/FLEXPART
   " 2>&1 | tee "${PROJECT_ROOT}/target/validation/fortran.log"
 
   if grep -q "CONGRATULATIONS" "${PROJECT_ROOT}/target/validation/fortran.log" 2>/dev/null; then
@@ -549,9 +453,10 @@ do_validate() {
     "${HOST_PYTHON}" "${SCRIPT_DIR}/write_oracle_run_manifest.py" \
       --output "${PROJECT_ROOT}/target/validation/run_manifest.json" \
       --scenario synthetic-uniform-wind \
-      --oracle-manifest "${PROJECT_ROOT}/reference/flexpart-11.1.json" \
+      --image "${FLEXPART_ORACLE_IMAGE_ID}" \
+      --oracle-manifest "${ORACLE_MANIFEST}" \
       --oracle-checkout "${FLEXPART_DIR}" \
-      --oracle-executable "${FLEXPART_DIR}/src/FLEXPART" \
+      --oracle-executable "${ORACLE_EXECUTABLE_DIR}/FLEXPART" \
       --candidate-checkout "${PROJECT_ROOT}" \
       --candidate-executable "${CANDIDATE_BINARY}" \
       --candidate-log "${PROJECT_ROOT}/target/validation/gpu.log" \
@@ -642,9 +547,6 @@ ACTION="${2:-all}"
 case "$MODE" in
   compose|nvidia)
     cd "${PROJECT_ROOT}"
-    case "$ACTION" in
-      setup|run|all|validate) require_fortran_stack ;;
-    esac
     case "$ACTION" in
       setup)    do_setup    "$MODE" ;;
       run)      do_run      "$MODE" ;;

@@ -1,0 +1,143 @@
+{
+  "schema": "flexpart-gpu/precipitation-member-mapping-confirmation/v1",
+  "issue": 334,
+  "family": "MET-PRECIP-MAP-202-V2",
+  "predecessor_family": "MET-PRECIP-MAP-202",
+  "status": "CONFIRMED_UNCHANGED",
+  "statement": "Unmodified FLEXPART 11.2 interpol_rain (numpf=1), linked from the #318 objects and run through the unchanged #71 rain-mode driver on the byte-identical #202 inputs, returns byte-identical outputs for all six cases. The #202 numpf=1 member mapping, the dt/3 arithmetic and the first/interior/exact-boundary/last policies are unchanged, so the v1 decision (verdict INCOMPATIBLE) stays in force for 11.2 and no v2 decision is issued.",
+  "decision": {
+    "path": "fixtures/accumulation/precipitation-member-mapping-v1.json",
+    "sha256": "7851210604855a7a7e39094603ad906cf654c103ca09a58a23c8eb812c8e78d5",
+    "verdict": "INCOMPATIBLE",
+    "remains_in_force": true
+  },
+  "validation_level": [
+    "original-routine execution: unmodified FLEXPART 11.2 interpol_rain linked from the #318 objects with the unchanged #71 driver",
+    "re-execution of unmodified pinned flex_extract 7.1.2 producing the #202 inputs"
+  ],
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged #202/#211/#119 controlled inputs"
+  ],
+  "references": {
+    "target": {
+      "manifest": "reference/flexpart-11.2.json",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "blobs": {
+        "src/interpol_mod.f90": "bf378d5d97c7a99d07a58396c4685aec9ff594f8",
+        "src/windfields_mod.f90": "2bcb60895dabd2aa4cdc416927005f55504d212d",
+        "src/getfields_mod.f90": "c5e99809c7c3804470fdedbcae359086a75b7eda",
+        "src/wetdepo_mod.f90": "f76aa59124e296c0c9b9e53143e818f9e66e8c9a",
+        "src/par_mod.f90": "d63aed4917e17052f7de1c8c412df5cba5bb1638",
+        "src/com_mod.f90": "6e880b2dd62921614500290ecdcbd47900b060f2"
+      }
+    },
+    "historical": {
+      "manifest": "reference/flexpart-11.1.json",
+      "pinned_commit": "c70586c2b7f5258850705325881c61f557ea9bd8"
+    },
+    "flex_extract": {
+      "manifest": "reference/flex-extract.json",
+      "pinned_commit": "e0005c99ac81d12faa45a8ff799debbd592b0dc0"
+    }
+  },
+  "evidence": {
+    "decoded": "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json",
+    "decoded_sha256": "7648ec12d95671f91cfcaf888ca0650d0368f3c322dea0c28ec737f5197465cd",
+    "run_manifest": "fixtures/accumulation/precipitation-member-mapping-v2/run_manifest.json"
+  },
+  "input_identity": {
+    "traces": {
+      "issue-202": {
+        "v1_trace_sha256": "d16ed0dd9085bbd446ae02e55d4de84749fd0ce0e2b63592f24f5fd12d69a621",
+        "regenerated_trace_sha256": "94039738decab53ef9d4267358ece0f09a8f94a22b32cc4d280bc0eec77baeb7",
+        "relocated_trace_sha256": "d16ed0dd9085bbd446ae02e55d4de84749fd0ce0e2b63592f24f5fd12d69a621",
+        "relocation": {
+          "from": "/workspace/target/probe/inputs/issue-202",
+          "to": "/workspace/flexpart-gpu/target/issue-202/flex-extract",
+          "scope": "absolute paths in the flex_extract *.log files only"
+        }
+      }
+    },
+    "rain_input_sha256": {
+      "final_duplicate_time": "302eb0e58107b591ce0c1740113384d61343bd7e65241013538dfcd1bcf1c961",
+      "first_interior": "f05ba3a023ea750473f409e838e83cb49dab9743074e35fdca6a665ea3de89ab",
+      "interior": "4922e292091554a8e4972ae27f0c01cd29965c4c0d730fd8cb9d73cc9587bdb9",
+      "interior_left": "393f6bb85dd41bb661762d4f72b5649b0cc9b201a4f6667139588033df523ab5",
+      "last_interior": "d533e11338f8f0cb6ba15888c4c72e183d566fea9d98c33c97c2339b35063b77",
+      "leading_boundary": "036b6054b60c7c9777c2dd811afcc1bdedb08a00416751ff62873cfb12cba2ec"
+    },
+    "producer_image": "sha256:d2b165a9351aa088fefcf306bc0b0d765d34e6e5b8267989c81a05f7abefdb32"
+  },
+  "raw_output_identity": {
+    "final_duplicate_time": {
+      "v1_sha256": "a7b12a99e715ae798f9862289eb7d906dbfd1ea3e961f4363b65e0b8e3b02bc3",
+      "v2_sha256": "a7b12a99e715ae798f9862289eb7d906dbfd1ea3e961f4363b65e0b8e3b02bc3",
+      "identical": true
+    },
+    "first_interior": {
+      "v1_sha256": "d9847c98b6ed3bec70e4b5ec1553f2d36a5a94f92fa291c5a71dfab20714fc03",
+      "v2_sha256": "d9847c98b6ed3bec70e4b5ec1553f2d36a5a94f92fa291c5a71dfab20714fc03",
+      "identical": true
+    },
+    "interior": {
+      "v1_sha256": "b1bb94895052904ee8f04f083bd2691703bc7100f88f3c968659f47dfdbdc5ed",
+      "v2_sha256": "b1bb94895052904ee8f04f083bd2691703bc7100f88f3c968659f47dfdbdc5ed",
+      "identical": true
+    },
+    "interior_left": {
+      "v1_sha256": "c2171e787edb3798a7e4def6c1e824fc8dc30cd1cffe81ea858f5a40e3d1db2e",
+      "v2_sha256": "c2171e787edb3798a7e4def6c1e824fc8dc30cd1cffe81ea858f5a40e3d1db2e",
+      "identical": true
+    },
+    "last_interior": {
+      "v1_sha256": "4276e15393bc7c0dbd7653c41137d9c0707f0655e3030650a85627be83ab84c7",
+      "v2_sha256": "4276e15393bc7c0dbd7653c41137d9c0707f0655e3030650a85627be83ab84c7",
+      "identical": true
+    },
+    "leading_boundary": {
+      "v1_sha256": "88d0e309ec272c12f43f642d0c2e0c1f0da954115da772ed328e1a0aec235d83",
+      "v2_sha256": "88d0e309ec272c12f43f642d0c2e0c1f0da954115da772ed328e1a0aec235d83",
+      "identical": true
+    }
+  },
+  "decoded_differences_from_v1": {
+    "fields": [
+      "oracle_hashes_sha256",
+      "trace_sha256"
+    ],
+    "trace_sha256": "regenerated trace; equal to v1 after the recorded mount-path relocation",
+    "oracle_hashes_sha256": "hashes.txt lists the 11.2 executable and linked sources"
+  },
+  "semantics_11_2": {
+    "routine": "interpol_mod.f90:1214-1587",
+    "time_differences": "interpol_mod.f90:1307-1314",
+    "numpf_1_member_selection": "interpol_mod.f90:1315-1322",
+    "numpf_3_member_selection": "interpol_mod.f90:1323-1345",
+    "bilinear_members": "interpol_mod.f90:1350-1359",
+    "temporal_blend": "interpol_mod.f90:1554-1555",
+    "horizontal_indices": "interpol_mod.f90:143-149",
+    "horizontal_distances": "interpol_mod.f90:172-173",
+    "caller_pair_selection": "getfields_mod.f90:159-160",
+    "caller_last_field": "getfields_mod.f90:167-203",
+    "caller_out_of_range_stop": "getfields_mod.f90:150-156"
+  },
+  "deltas_11_1_to_11_2": [
+    {
+      "anchor": "interpol_mod.f90:143-149, 172-173",
+      "change": "horizontal indices clamped to [0, nx-1]/[0, ny-1], ixp/jyp clamped, ddx/ddy clamped to [0, 1]",
+      "exercised": "queries on the last node column/row reach the ixp/jyp clamp with zero weight; no query lies outside the domain; outputs byte-identical"
+    },
+    {
+      "anchor": "interpol_mod.f90:191-201 (find_time_vars)",
+      "change": "equal memory times give dt1=0, dt2=1, dtt=1",
+      "exercised": "not by interpol_rain, which computes its own time differences; the final duplicate-time case keeps the unchanged interpol_rain guard (1310-1313)"
+    },
+    {
+      "anchor": "interpol_mod.f90:1214-1587",
+      "change": "only 'stop' -> 'error stop' for a negative cloud top; member selection, dt/3 arithmetic and blending are textually unchanged (lines shifted by +5)",
+      "exercised": "yes; outputs byte-identical"
+    }
+  ]
+}

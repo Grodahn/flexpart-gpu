@@ -104,8 +104,10 @@ struct Parameter {
 }
 
 const OMEGA_PARAM_ID: i64 = 135;
+/// #257 omega decision on FLEXPART 11.2 (#332), whose executed
+/// `grib2_to_grib1_param` dispatch keeps `REQUIRES_PREPROCESSING`.
 const OMEGA_DECISION: &[u8] =
-    include_bytes!("../../../fixtures/meteorology/era5-etex-native-omega-v1.decision.json");
+    include_bytes!("../../../fixtures/meteorology/era5-etex-native-omega-v2.decision.json");
 
 const PARAMETERS: [Parameter; 5] = [
     Parameter {

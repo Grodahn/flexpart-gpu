@@ -171,9 +171,9 @@ python scripts/precipitation/check_genuine_production_replay.py --both target/ci
 
 ## Not supported
 
-RRINT=1/`numpf=3` (#212), GRIB2 CP scaling (#211), PUREFC=1, BASETIME
+RRINT=1/`numpf=3` ([`MISALIGNED`, #212](research/rrint1-numpf3-timing-11.2-212.md)), rejected GRIB2 CP classes ([qualification](reference-qualification.json)), PUREFC=1, BASETIME
 boundaries, ERA5 class `EA` / interval-total sources, #216 admissions outside
 GRIB1 `grid_simple`/OD (GRIB2, `D != 0`, other packings), alternate
 disaggregation and backward time. `interpol_rain` sampling is separately owned
 by [#119](precipitation-time-sampling.md); deposition adoption remains #114.
-No full FLEXPART 11.1 precipitation or wet-deposition parity is claimed.
+No full FLEXPART precipitation or wet-deposition parity is claimed.

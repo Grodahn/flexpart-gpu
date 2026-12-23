@@ -2,13 +2,16 @@
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::*, *};
+use flexpart_gpu::reference::routine_report::{self, load_report};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
+/// The frozen #186 report.
 fn oracle() -> Value {
-    let path = std::env::var("FLEXPART_GPU_INTERIOR_W_ORACLE")
-        .unwrap_or_else(|_| "fixtures/interpolation/interior-w-v1/report.json".into());
-    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    load_report(
+        "fixtures/interpolation/interior-w-v2/report.json",
+        "MET-INTW-186-V2",
+    )
 }
 
 fn snapshot(memory: usize) -> Snapshot {
@@ -481,12 +484,12 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1 genuine #186 four-control SHARED".into(),
-            revision: provenance["pinned_commit"].as_str().unwrap().into(),
-            executable_sha256: provenance["artifacts_sha256"]["build/w-production-oracle"]
-                .as_str()
-                .unwrap()
-                .into(),
+            implementation_id: format!(
+                "{} genuine #186 four-control SHARED",
+                routine_report::RELEASE_LABEL
+            ),
+            revision: routine_report::pinned_commit(),
+            executable_sha256: provenance["executable_sha256"].as_str().unwrap().into(),
             output_sha256: provenance["artifacts_sha256"]["output.txt"]
                 .as_str()
                 .unwrap()

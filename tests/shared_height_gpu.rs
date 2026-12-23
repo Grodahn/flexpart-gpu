@@ -2,7 +2,7 @@
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{shared_height::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::reconstruct_vertical_geometry, *};
-use serde_json::{json, Value};
+use serde_json::json;
 
 #[path = "support/shared_height.rs"]
 mod fixture;
@@ -128,8 +128,10 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
     ctx.queue.submit(Some(encoder.finish()));
     let report = oracle();
     let provenance = &report["provenance"];
-    let pin: Value = serde_json::from_str(include_str!("../reference/flexpart-11.1.json")).unwrap();
-    assert_eq!(provenance["pinned_commit"], pin["pinned_commit"]);
+    assert_eq!(
+        provenance["pinned_commit"],
+        flexpart_gpu::reference::routine_report::pinned_commit().as_str()
+    );
     assert_eq!(provenance["checkout_clean"], true);
     let mut rows = Vec::new();
     let mut actual_values = Vec::new();
@@ -274,18 +276,7 @@ fn test_shared_height_every_pinned_uv_row_and_reuse() {
             failure: None,
             skip_reason: None,
         },
-        oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1 direct #118 shared_rows".into(),
-            revision: provenance["pinned_commit"].as_str().unwrap().into(),
-            executable_sha256: provenance["artifacts_sha256"]["build/w-production-oracle"]
-                .as_str()
-                .unwrap()
-                .into(),
-            output_sha256: provenance["artifacts_sha256"]["output.txt"]
-                .as_str()
-                .unwrap()
-                .into(),
-        }),
+        oracle: Some(fixture::oracle_evidence("direct #118 shared_rows")),
         comparison: compare_finite_values(
             &expected_values,
             &actual_values,

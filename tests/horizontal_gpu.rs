@@ -619,15 +619,20 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
 
     // Authoritative oracle identity: pinned revision plus per-case output digests.
     let contract: Value =
-        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v1.json"))
+        serde_json::from_str(include_str!("../fixtures/interpolation/contract-v2.json"))
             .expect("parse interpolation contract");
     let provenance: Value = serde_json::from_str(include_str!(
-        "../fixtures/interpolation/contract-v1.provenance.json"
+        "../fixtures/interpolation/contract-v2.provenance.json"
     ))
     .expect("parse interpolation provenance");
     assert_eq!(
         provenance["pinned_commit"].as_str(),
         Some(HORIZONTAL_ORACLE_REVISION)
+    );
+    assert_eq!(provenance["oracle"]["version"].as_str(), Some("11.2"));
+    assert_eq!(
+        provenance["linked_flexpart"]["linked_object_set_sha256"].as_str(),
+        Some(flexpart_gpu::gpu::HORIZONTAL_ORACLE_EXECUTABLE_SHA256)
     );
     assert_eq!(
         provenance["cases"]["horizontal-interior"].as_str(),
@@ -720,10 +725,14 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
         for (index, golden) in golden_queries.iter().enumerate() {
             let oracle_indices = golden["INDICES"].as_array().expect("INDICES");
             let oracle_indices = [
-                oracle_indices[0].as_u64().expect("ix") as usize,
-                oracle_indices[1].as_u64().expect("jy") as usize,
-                oracle_indices[2].as_u64().expect("ixp") as usize,
-                oracle_indices[3].as_u64().expect("jyp") as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[0]).expect("ix")
+                    as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[1]).expect("jy")
+                    as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[2]).expect("ixp")
+                    as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[3]).expect("jyp")
+                    as usize,
             ];
             let oracle_weights = golden["WEIGHTS"].as_array().expect("WEIGHTS");
             let oracle_weights = [
@@ -815,10 +824,14 @@ fn test_gpu_vs_oracle_parity_with_evidence() {
         for (index, golden) in golden_queries.iter().enumerate() {
             let oracle_indices = golden["INDICES"].as_array().expect("INDICES");
             let oracle_indices = [
-                oracle_indices[0].as_u64().expect("ix") as usize,
-                oracle_indices[1].as_u64().expect("jy") as usize,
-                oracle_indices[2].as_u64().expect("ixp") as usize,
-                oracle_indices[3].as_u64().expect("jyp") as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[0]).expect("ix")
+                    as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[1]).expect("jy")
+                    as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[2]).expect("ixp")
+                    as usize,
+                flexpart_gpu::reference::integral_json_u64(&oracle_indices[3]).expect("jyp")
+                    as usize,
             ];
             let oracle_weights = golden["WEIGHTS"].as_array().expect("WEIGHTS");
             let oracle_weights = [

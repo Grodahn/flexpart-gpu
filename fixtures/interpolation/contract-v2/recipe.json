@@ -1,0 +1,50 @@
+{
+  "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+  "derived_successors": {
+    "fixtures/accumulation/contract-v2.json": "rate golden sample is the rain-layer-fields golden",
+    "fixtures/temporal/oracle-temporal-bilinear-v2-scenario.json": "oracle values and dts are the temporal-bilinear goldens",
+    "producer": "scripts/interpolation/derive_met_a_11_2.py"
+  },
+  "evidence_level": "original-routine",
+  "family": "MET-INTERP-071-V2",
+  "inputs": {
+    "fixtures/meteorology/era5-etex-native-v1.json": "288f0a784a7d6abb67da1be915206174be726167",
+    "fixtures/vertical/synthetic-column-v1.json": "3ddeea5802d0a4075384622c33a529e135ebec49",
+    "fixtures/vertical/synthetic-omega-interface-v1.json": "36619369bb9c1b381696da389cd3d9f6fbd9a1f0"
+  },
+  "invocation": "prepare_interpolation_fixtures.py --emit-inputs-only; direct_oracle.sh per case; prepare_interpolation_fixtures.py --offline repack; relabel_met_a_11_2.py",
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged v1 case set"
+  ],
+  "probe_id": "MET-INTERP-071-V2/interpolation",
+  "producer": "scripts/interpolation/regenerate_met_a_11_2.sh",
+  "reference": {
+    "manifest": "reference/flexpart-11.2.json",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "version": "11.2"
+  },
+  "repository_tree": "ea38521d2099f1422e6798c3ef3801d795219cba",
+  "routines": [
+    "point_mod::coordtrafo",
+    "interpol_mod::find_grid_indices",
+    "interpol_mod::find_grid_distances",
+    "interpol_mod::find_time_vars",
+    "interpol_mod::find_z_level_meters",
+    "interpol_mod::find_vert_vars",
+    "interpol_mod::hor_interpol_4d",
+    "interpol_mod::hor_interpol_2d",
+    "interpol_mod::temporal_interpolation",
+    "interpol_mod::vert_interpol",
+    "interpol_mod::interpol_rain"
+  ],
+  "schema": "flexpart-gpu.oracle-routine-probe-recipe.v1",
+  "sources": {
+    "scripts/interpolation/direct_interpolation_oracle.f90": "1373013c643747bb1266e239fdf519789c231740",
+    "scripts/interpolation/direct_oracle.sh": "4f725928dd6360116409c38223cfb4ef73c61b5b",
+    "scripts/interpolation/prepare_interpolation_fixtures.py": "90a6678b998ebce0581797b5637878915d7fdd42",
+    "scripts/interpolation/regenerate_met_a_11_2.sh": "d9a74e1df07e613273b98190e64a60afec52ff88",
+    "scripts/interpolation/relabel_met_a_11_2.py": "c19ef4ebb7b65aa8403cd1ae2706258071ae2d7a"
+  }
+}

@@ -1,0 +1,114 @@
+{
+  "artifacts": {
+    "inputs": {
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/recipe.json": "93a03d7314e26740771000777ed9f053b047c4408400cfe481f5f7b68dd96f92",
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/view.json": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+    },
+    "outputs": {
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/input.txt": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125",
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/objects.sha256": "2dbb3f604ad582ed3cc199a94fa7dd7625ac2651ba2d04290cea8e2327ef75ec",
+      "fixtures/interpolation/interior-w-v2/fresh-build-2/output.txt": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+    }
+  },
+  "attribution": {
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      }
+    ],
+    "notes": [
+      "Direct-routine probe: repository driver linked with unmodified FLEXPART 11.2 objects from the #318 build receipt; no candidate execution and no parity claim."
+    ],
+    "state": "PARTIAL"
+  },
+  "candidate": {},
+  "cases": [
+    {
+      "case_id": "MET-INTW-186-V2/fresh-build-2",
+      "case_manifest_sha256": "93a03d7314e26740771000777ed9f053b047c4408400cfe481f5f7b68dd96f92",
+      "case_schema_version": 1,
+      "manifest_path": "fixtures/interpolation/interior-w-v2/fresh-build-2/recipe.json"
+    }
+  ],
+  "created_utc": "2026-12-20T21:36:16Z",
+  "executions": [
+    {
+      "attribution": "VERIFIED",
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "candidate_revision": null,
+      "case_id": "MET-INTW-186-V2/fresh-build-2",
+      "case_manifest_sha256": "93a03d7314e26740771000777ed9f053b047c4408400cfe481f5f7b68dd96f92",
+      "case_schema_version": 1,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "execution_id": "72de267374037a275fcb73b30b3bc5def3fa042e07c90c0e4a8fe94c2dedf50d",
+      "inputs_sha256": {
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/recipe.json": "93a03d7314e26740771000777ed9f053b047c4408400cfe481f5f7b68dd96f92",
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/view.json": "ed4e4f6687105ecbae1fcd10d55d4afe67325295fbf575bcbf4ba19acb978aae"
+      },
+      "oracle_executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "oracle_kind": "pristine-oracle",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_strategy": null,
+      "outputs_sha256": {
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/input.txt": "b4975ee8212457edeef11037a752fe4b3dcb12f9cb0e401706a2972ca8f02125",
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/objects.sha256": "2dbb3f604ad582ed3cc199a94fa7dd7625ac2651ba2d04290cea8e2327ef75ec",
+        "fixtures/interpolation/interior-w-v2/fresh-build-2/output.txt": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072"
+      },
+      "realization": {},
+      "role": "oracle",
+      "runtime_adapter": null
+    }
+  ],
+  "layout": {
+    "base": "fixtures",
+    "non_overwriting": true,
+    "run_dir": "fixtures/interpolation/interior-w-v2/fresh-build-2",
+    "version": 1
+  },
+  "oracle": {
+    "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "routine_probe": {
+      "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "model_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+      "view": "fixtures/interpolation/interior-w-v2/fresh-build-2/view.json"
+    },
+    "strategy": null,
+    "worktree_dirty": false
+  },
+  "run_id": "0c8bfd9865d21aed8ea437a389513c4fd48ec4cb7c283a92f5e84d09419cfdf6",
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  }
+}

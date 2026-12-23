@@ -71,6 +71,10 @@ repository-wide vendor requirement. A stage that requires an optional feature
 must either select a scientifically equivalent device path already declared by
 that stage or return an explicit unsupported error.
 
+`WGPU_BACKEND` (or an explicit override) names the only backends that
+`GpuContext` may open. An invalid or unavailable backend is an error and never
+selects another one. Unset or `auto` leaves the choice to `wgpu`.
+
 Execution provenance uses these classifications:
 
 - `hardware_gpu`: any non-CPU `wgpu` adapter, including discrete, integrated,
@@ -301,7 +305,8 @@ The preflight record contains `schema`, overall `status`, normalized
 `failure`/`skip_reason` fields. The report contains the same schema/backend,
 adapter provenance, relevant device limits, feature support, and the smoke
 inputs, expected value, actual value, and status. `GpuPreflightRecord::validate`
-enforces these pass/fail/skip invariants before the CLI writes the record.
+enforces these pass/fail/skip invariants, and that the adapter runs on a requested
+backend, before the CLI writes the record.
 
 ## Pinned-oracle verification pattern
 

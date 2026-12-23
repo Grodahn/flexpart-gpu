@@ -1,8 +1,8 @@
 //! #120 device proof for the approved instantaneous surface-flux field set.
 //!
 //! Compares the existing #89 blend and the existing #76 #87 -> #89 composition
-//! against direct pinned FLEXPART 11.1 routines evaluated on the fields' memory
-//! slots (`fixtures/interpolation/surface-flux-temporal-v1`). Real device
+//! against direct pinned FLEXPART routines evaluated on the fields' memory
+//! slots (`fixtures/interpolation/surface-flux-temporal-v2`). Real device
 //! execution is mandatory; absent adapters never pass by skipping.
 
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
@@ -25,6 +25,7 @@ use flexpart_gpu::meteorology::temporal::{
 use flexpart_gpu::meteorology::{
     Calendar, Field, FieldId, SignConvention, Snapshot, TemporalKind, Unit,
 };
+use flexpart_gpu::reference::routine_report::{self, load_report};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
@@ -35,10 +36,12 @@ fn sha256_hex(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
 
+/// The frozen #120 report.
 fn oracle() -> Value {
-    let path = std::env::var("FLEXPART_GPU_SURFACE_FLUX_ORACLE")
-        .unwrap_or_else(|_| "fixtures/interpolation/surface-flux-temporal-v1/report.json".into());
-    serde_json::from_slice(&std::fs::read(path).expect("oracle report is required")).unwrap()
+    load_report(
+        "fixtures/interpolation/surface-flux-temporal-v2/report.json",
+        "MET-SFLUX-120-V2",
+    )
 }
 
 fn revision() -> String {
@@ -216,8 +219,10 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let report = oracle();
     let provenance = &report["provenance"];
-    let pin: Value = serde_json::from_str(include_str!("../reference/flexpart-11.1.json")).unwrap();
-    assert_eq!(provenance["pinned_commit"], pin["pinned_commit"]);
+    assert_eq!(
+        provenance["pinned_commit"],
+        routine_report::pinned_commit().as_str()
+    );
     assert_eq!(provenance["checkout_clean"], true);
     let snapshots = snapshots(&report);
     let series: Vec<&Snapshot> = snapshots.iter().collect();
@@ -382,14 +387,12 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
                 skip_reason: None,
             },
             oracle: Some(PinnedOracleEvidence {
-                implementation_id:
-                    "FLEXPART-11.1 hor_interpol + temporal_interpolation on memory slots".into(),
-                revision: provenance["pinned_commit"].as_str().unwrap().into(),
-                executable_sha256: provenance["artifacts_sha256"]
-                    ["build/surface-flux-temporal-oracle"]
-                    .as_str()
-                    .unwrap()
-                    .into(),
+                implementation_id: format!(
+                    "{} hor_interpol + temporal_interpolation on memory slots",
+                    routine_report::RELEASE_LABEL
+                ),
+                revision: routine_report::pinned_commit(),
+                executable_sha256: provenance["executable_sha256"].as_str().unwrap().into(),
                 output_sha256: provenance["artifacts_sha256"]["output.txt"]
                     .as_str()
                     .unwrap()
@@ -432,7 +435,10 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
         "candidate_revision": revision(),
         "adapter": GpuAdapterEvidence::from_context(&ctx),
         "software_adapter": ctx.is_software_adapter(),
-        "validation_level": "paired direct pinned FLEXPART 11.1 routines on memory slots; not consumer parity",
+        "validation_level": format!(
+            "paired direct pinned FLEXPART {} routines on memory slots; not consumer parity",
+            routine_report::RELEASE_VERSION
+        ),
         "comparison_policy": {"owner": "#74/#89", "absolute": DEFAULT_ABS_TOL, "relative": DEFAULT_REL_TOL},
         "shader_sha256": {"horizontal": horizontal_shader_sha256(),
                           "temporal": sha256_hex(TEMPORAL_SHADER.as_bytes()),

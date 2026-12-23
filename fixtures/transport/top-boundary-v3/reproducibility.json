@@ -1,0 +1,697 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.top-boundary-reproducibility",
+    "version": 3
+  },
+  "state": "PASS",
+  "comparison": "exact raw bytes and decoded observations; qualified cache build versus independent fresh build",
+  "experiments": {
+    "direct-180": {
+      "raw_sha256": {
+        "output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2"
+      },
+      "runs": [
+        {
+          "build_origin": "cache",
+          "provenance": {
+            "reference_version": "11.2",
+            "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+            "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+            "build_origin": "cache",
+            "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+            "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+            "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+            "build_profile": {
+              "makefile": "src/makefile",
+              "make_arguments": [
+                "FC=gfortran",
+                "eta=no",
+                "arch=x86-64",
+                "ncf=yes",
+                "serial=no",
+                "debug=no",
+                "shared=no",
+                "O_LEV=3",
+                "V=1",
+                "-j4"
+              ],
+              "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+              "fortran_compiler": "gfortran 11.4.0",
+              "netcdf_fortran": "4.5.4",
+              "eccodes": "2.24.2"
+            },
+            "flexpart_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+            "source": {
+              "tag": "v11.2",
+              "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+              "pristine": true,
+              "license": "GPL-3.0-or-later",
+              "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+            },
+            "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+            "driver_flags": [
+              "-O0",
+              "-fopenmp",
+              "-mcmodel=large"
+            ],
+            "tools_sha256": {
+              "scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab",
+              "scripts/transport/regenerate_top_boundary_11_2.py": "16b34e38cfcb4c37eedb3c3bb17e7d11bc1dab0c9aa7a882254437f87d5b1750",
+              "scripts/transport/top_boundary_oracle.f90": "b7a3d784253b12859754919067600b4e4952b9e1590a845b7ac80e44afd73eea",
+              "scripts/transport/flagged_top_boundary_oracle.f90": "7f9736c42a6e3669f0a828426d86b9a3325182929d14c1efa7d8dd36552297bb",
+              "scripts/transport/flagged_top_observer.f90": "388149bb4bebe98004898a8916213b4d065b515b1e3f9da0fa594cfecd7062da",
+              "scripts/transport/flagged_top_link.sh": "b10cbdfa09d9e7d35de0b9483e2ea8ade2d91abf774a634bdb888e6ecffb9e57",
+              "scripts/transport/verify_top_boundary_oracle.py": "2ff43b8e6c264771119bd567d74bbf9d4159d921631fe2adb16268ec9908ae8e",
+              "scripts/transport/verify_flagged_top_boundary_oracle.py": "88452bd7f4a20716824bad9dc5c698138ab74358b7abff9624e6ce232e7a607d",
+              "scripts/interpolation/w_production_oracle.sh": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+              "scripts/oracle_release_probe.py": "d9327cccb7ae0684c03ef962cf938b9cddff367d8b950ba641f16aedde5e8df6"
+            },
+            "linked_objects_sha256": {
+              "advance_mod.o": "22932bb81e699ae47bf30e3858ff751ddf196f6743dd2c4f52cf770830e1e423",
+              "binary_output_mod.o": "7f7f7d2acb267ad6231863f41d932e94e2306719b38ff14334913215e10426dd",
+              "cbl_mod.o": "201cf8653535e3507a39cdd839dd585b0e0cea9d5816d19b2d3b1f2dfbd0bc8d",
+              "chemistry_mod.o": "bc36cbb4524773cb71d538f61e89afa2c34a21c5dee013034837b4885baae991",
+              "class_gribfile_mod.o": "d417e6721444321b728355ea738b9c15e288a27c853f44c0e58681f9ebf2f5c2",
+              "cmapf_mod.o": "0d1e68bd6e702105be950d1a95e3392cb247c7dcfb6fed5bfd1cf3d027912716",
+              "com_mod.o": "848447e437294207be68fe711d011432664b6fc6ee412f30367d0c9cc007a49e",
+              "conv_mod.o": "f63c15ba527d6a8e5e52e94e3f15d71f57407371b394d8d91c6175e0352af341",
+              "date_mod.o": "e596dfe8e67c8be985f8850b0a8ae248d1b28dd975a74a4766f37539e41e4f06",
+              "drydepo_mod.o": "dcb76437ad4f6d17c3b71747c8130f2edddf107527f166d05fa5fd6995f150e2",
+              "emissions_mod.o": "131b1636bf392a25436336c1a1b0b0566469b1947574f611b1d752a05b512079",
+              "erf_mod.o": "129d91aa25ed185f7762efa467d179531c9c64e119132542e4029e5ac6c281ba",
+              "flux_mod.o": "55d10fea66fb321354be8df83f512f1118cda8686c6feca40b7b52b02e892dd4",
+              "getfields_mod.o": "f5b75f5805fa65e3e399300fbe0bad0ff6468f82b443734507721a895c3e4b2a",
+              "initdomain_mod.o": "d345d6457b30212e4d4ae8301c77aa47620f5a4194f38985534b4a9033bf7abf",
+              "initialise_mod.o": "1107cac3f53a34f78e5dec614da5db057174ca3c1c357e525a7b51c99ca68985",
+              "interpol_mod.o": "fe3f1e0e737c77d3b6384ebf7daa1a1a4a97d4d814bb9a7c763e6788dc11fbb7",
+              "mean_mod.o": "191e9387c033d409dc1c0f002e9c161a92c199c2a91b14a1864651df397d5deb",
+              "netcdf_output_mod.o": "9120a30527ec00da7098aee33bbded841b047268b542af515a1775c7c9e5f3f9",
+              "outgrid_mod.o": "b559a2346b3ae1ee1f3cae8bfc68c9d7521fccd6fa2a01fccd6f22539013b8b9",
+              "output_mod.o": "81d57c90a1edde301fca84e1176106dc629df0911173979cdc66ad5af9755213",
+              "par_mod.o": "b9cda240438a91d2c3d613d9583bbacc8b1bb4fb3b8e6a18e68908a272b3492d",
+              "particle_mod.o": "e0b4ffeb14f347740f467f4f0e6805c1a9c71023a1e78798b5a54d2a5348c672",
+              "pbl_profile_mod.o": "31f37c63e0bada02f0416f32d9e4030a8569d0fc84f74ce31a8285b68f602fa2",
+              "plume_mod.o": "3f6eb52cf53a0d16702b44bb64c34a6ee41b0b876eb96a3833a962fe68d02b8d",
+              "point_mod.o": "9a7db2b134982355c28bc299e1f55230288e37630a681644f79fb96d2fcd40f4",
+              "qvsat_mod.o": "6321394387c59de6ccbab6dd61c42a6fdfa8b82d8ad7bfc635f797c9ad92e2ed",
+              "random_mod.o": "2c011a56bb477ee7c0041965408b49744ec0593b38df6a8c6998e0425ad5cc7c",
+              "readoptions_mod.o": "c87293a68b20625424351144634102c48b3e2042d4c0e7362798a7e6cce3c4bf",
+              "receptor_mod.o": "0381bde18afe0e4878fc910684b374b76cbe1e4b00c36e151b6580f69e846691",
+              "receptor_netcdf_mod.o": "1b5610185a924bf55fc6b5c36c2c4d550ea2663a55a61c424062d77e7d3d21cf",
+              "restart_mod.o": "ecd812de4e777b4ba5df9823c2244e899120c421a809fec0dbfd5ee6c93d0d4c",
+              "settling_mod.o": "1d7e41a74a07636db6de5930ffd6b0f718eecf86a23af4bfe1c768a60394f97f",
+              "sort_mod.o": "bdc9fbd9278b980693624c2bb8cc8c2de20b8529bc7d6e124fcc83349cedcd8e",
+              "timemanager_mod.o": "f7f813e3396c8fd56d74ef5f7978704457259f3bb09c121679bc0f94fd4f1281",
+              "totals_mod.o": "630cbc83a55ccb85ccb63786323d9b2e5e36eb91a0b878f5290589693da65102",
+              "turbulence_mod.o": "bbe657a473b41f53b79e1a8cc32ce320bd22a9bdd8ab0531c571c470c777abbb",
+              "txt_output_mod.o": "738cb839581dcf88d220dce026681840f71c25bb63d6f3ea0c5b96d64523463b",
+              "unc_mod.o": "20940e596b02c815dad595838fc2817b5f0131143544b32562baefd18d2b5869",
+              "verttransform_mod.o": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7",
+              "wetdepo_mod.o": "68a584b6d29933416e5b1d744da7fded869004b8c95702350fa52e72f470310e",
+              "windfields_mod.o": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a",
+              "xmass_mod.o": "cf14ce3630dbdf74517db20758bca5831301d49667442b65f6121250b10ff007"
+            },
+            "artifacts_sha256": {
+              "direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
+              "direct-180/build/w-production-oracle": "eb9402fca45fc813cf1caf14ce8075fe55e7dff10aedd1dbcb33c2ef9fb9c6b1",
+              "direct-180/build/w-production-oracle-driver.o": "5e6889f0bb85ca71e86b4cb7fc2a64c9999e8fe29c448362349061fd364a9c57",
+              "direct-180/build/w-production-oracle.nm": "f6cf848bec1585a3cefbabd188e38212d8cb43208b71f057244096ec433930b1",
+              "direct-180/build/w-production-oracle.call-sites": "f14c6a7dc82fe1ad640f62b6a3875484d0d9b5e6728cb4e2f8a7df89376c81ff",
+              "direct-180/build/w-production-oracle.link-map": "8b5409aa0d9458b766e2d3662f10bb9931ff7b56e18de96ffd54d11a57155bef",
+              "direct-180/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+              "direct-180/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+              "direct-180/build/advance_mod.original.o": "214e1ea00d365f896d9796d952295ce8b15d38b5f4df7a2ef976c566695000a3",
+              "direct-180/build/advance-original.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "direct-180/build/advance-exported.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "direct-180/build/advance-original.disassembly": "94e18eddfc01346b395e75488ad019fdb5397be1d5229c8478889ad221c79837",
+              "direct-180/build/advance-exported.disassembly": "c303b472ffa18078159cb4e2de3f96003828de595df1c770db04c62c1dcca171",
+              "direct-180/build/executable.disassembly": "f3a5ef0a0787cd93896ebb32818fe48893a7606f1caced0458eee7a65d94aefe",
+              "direct-180/build/advance-original.elf": "9fa97fdc38a85f104ad73666275cea3d4854ef57d6682e724202f02fb9db8bcd",
+              "direct-180/build/advance-exported.elf": "bd87c3c1cca7787d834987f536129ed741659ee0c138dfd368c85508acd9e05f",
+              "direct-180/driver-build-run.log": "84881ccd97b23895ae55de73470cc2978e544244986facf80ea8bba17f8cd641",
+              "input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+            },
+            "verified_call_edges": [
+              [
+                "MAIN__",
+                "__advance_mod_MOD_advance"
+              ],
+              [
+                "MAIN__",
+                "__advance_mod_MOD_pushpartdown"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_init"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_ecmwf_heights"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__interpol_mod_MOD_interpol_wind"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__interpol_mod_MOD_interpol_wind_short"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__settling_mod_MOD_get_settling"
+              ]
+            ],
+            "symbol_export": "pushpartdown visibility only on a scratch copy; .text bytes identical",
+            "unwrapped_control_exact": false
+          }
+        },
+        {
+          "build_origin": "fresh",
+          "provenance": {
+            "reference_version": "11.2",
+            "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+            "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+            "build_origin": "fresh",
+            "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+            "build_receipt_sha256": null,
+            "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+            "build_profile": {
+              "makefile": "src/makefile",
+              "make_arguments": [
+                "FC=gfortran",
+                "eta=no",
+                "arch=x86-64",
+                "ncf=yes",
+                "serial=no",
+                "debug=no",
+                "shared=no",
+                "O_LEV=3",
+                "V=1",
+                "-j4"
+              ],
+              "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+              "fortran_compiler": "gfortran 11.4.0",
+              "netcdf_fortran": "4.5.4",
+              "eccodes": "2.24.2"
+            },
+            "flexpart_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+            "source": {
+              "tag": "v11.2",
+              "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+              "pristine": true,
+              "license": "GPL-3.0-or-later",
+              "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+            },
+            "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+            "driver_flags": [
+              "-O0",
+              "-fopenmp",
+              "-mcmodel=large"
+            ],
+            "tools_sha256": {
+              "scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab",
+              "scripts/transport/regenerate_top_boundary_11_2.py": "16b34e38cfcb4c37eedb3c3bb17e7d11bc1dab0c9aa7a882254437f87d5b1750",
+              "scripts/transport/top_boundary_oracle.f90": "b7a3d784253b12859754919067600b4e4952b9e1590a845b7ac80e44afd73eea",
+              "scripts/transport/flagged_top_boundary_oracle.f90": "7f9736c42a6e3669f0a828426d86b9a3325182929d14c1efa7d8dd36552297bb",
+              "scripts/transport/flagged_top_observer.f90": "388149bb4bebe98004898a8916213b4d065b515b1e3f9da0fa594cfecd7062da",
+              "scripts/transport/flagged_top_link.sh": "b10cbdfa09d9e7d35de0b9483e2ea8ade2d91abf774a634bdb888e6ecffb9e57",
+              "scripts/transport/verify_top_boundary_oracle.py": "2ff43b8e6c264771119bd567d74bbf9d4159d921631fe2adb16268ec9908ae8e",
+              "scripts/transport/verify_flagged_top_boundary_oracle.py": "88452bd7f4a20716824bad9dc5c698138ab74358b7abff9624e6ce232e7a607d",
+              "scripts/interpolation/w_production_oracle.sh": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+              "scripts/oracle_release_probe.py": "d9327cccb7ae0684c03ef962cf938b9cddff367d8b950ba641f16aedde5e8df6"
+            },
+            "linked_objects_sha256": {
+              "advance_mod.o": "22932bb81e699ae47bf30e3858ff751ddf196f6743dd2c4f52cf770830e1e423",
+              "binary_output_mod.o": "7f7f7d2acb267ad6231863f41d932e94e2306719b38ff14334913215e10426dd",
+              "cbl_mod.o": "201cf8653535e3507a39cdd839dd585b0e0cea9d5816d19b2d3b1f2dfbd0bc8d",
+              "chemistry_mod.o": "bc36cbb4524773cb71d538f61e89afa2c34a21c5dee013034837b4885baae991",
+              "class_gribfile_mod.o": "d417e6721444321b728355ea738b9c15e288a27c853f44c0e58681f9ebf2f5c2",
+              "cmapf_mod.o": "0d1e68bd6e702105be950d1a95e3392cb247c7dcfb6fed5bfd1cf3d027912716",
+              "com_mod.o": "848447e437294207be68fe711d011432664b6fc6ee412f30367d0c9cc007a49e",
+              "conv_mod.o": "f63c15ba527d6a8e5e52e94e3f15d71f57407371b394d8d91c6175e0352af341",
+              "date_mod.o": "e596dfe8e67c8be985f8850b0a8ae248d1b28dd975a74a4766f37539e41e4f06",
+              "drydepo_mod.o": "dcb76437ad4f6d17c3b71747c8130f2edddf107527f166d05fa5fd6995f150e2",
+              "emissions_mod.o": "131b1636bf392a25436336c1a1b0b0566469b1947574f611b1d752a05b512079",
+              "erf_mod.o": "129d91aa25ed185f7762efa467d179531c9c64e119132542e4029e5ac6c281ba",
+              "flux_mod.o": "55d10fea66fb321354be8df83f512f1118cda8686c6feca40b7b52b02e892dd4",
+              "getfields_mod.o": "f5b75f5805fa65e3e399300fbe0bad0ff6468f82b443734507721a895c3e4b2a",
+              "initdomain_mod.o": "d345d6457b30212e4d4ae8301c77aa47620f5a4194f38985534b4a9033bf7abf",
+              "initialise_mod.o": "1107cac3f53a34f78e5dec614da5db057174ca3c1c357e525a7b51c99ca68985",
+              "interpol_mod.o": "fe3f1e0e737c77d3b6384ebf7daa1a1a4a97d4d814bb9a7c763e6788dc11fbb7",
+              "mean_mod.o": "191e9387c033d409dc1c0f002e9c161a92c199c2a91b14a1864651df397d5deb",
+              "netcdf_output_mod.o": "9120a30527ec00da7098aee33bbded841b047268b542af515a1775c7c9e5f3f9",
+              "outgrid_mod.o": "b559a2346b3ae1ee1f3cae8bfc68c9d7521fccd6fa2a01fccd6f22539013b8b9",
+              "output_mod.o": "81d57c90a1edde301fca84e1176106dc629df0911173979cdc66ad5af9755213",
+              "par_mod.o": "b9cda240438a91d2c3d613d9583bbacc8b1bb4fb3b8e6a18e68908a272b3492d",
+              "particle_mod.o": "e0b4ffeb14f347740f467f4f0e6805c1a9c71023a1e78798b5a54d2a5348c672",
+              "pbl_profile_mod.o": "31f37c63e0bada02f0416f32d9e4030a8569d0fc84f74ce31a8285b68f602fa2",
+              "plume_mod.o": "3f6eb52cf53a0d16702b44bb64c34a6ee41b0b876eb96a3833a962fe68d02b8d",
+              "point_mod.o": "9a7db2b134982355c28bc299e1f55230288e37630a681644f79fb96d2fcd40f4",
+              "qvsat_mod.o": "6321394387c59de6ccbab6dd61c42a6fdfa8b82d8ad7bfc635f797c9ad92e2ed",
+              "random_mod.o": "2c011a56bb477ee7c0041965408b49744ec0593b38df6a8c6998e0425ad5cc7c",
+              "readoptions_mod.o": "c87293a68b20625424351144634102c48b3e2042d4c0e7362798a7e6cce3c4bf",
+              "receptor_mod.o": "0381bde18afe0e4878fc910684b374b76cbe1e4b00c36e151b6580f69e846691",
+              "receptor_netcdf_mod.o": "1b5610185a924bf55fc6b5c36c2c4d550ea2663a55a61c424062d77e7d3d21cf",
+              "restart_mod.o": "ecd812de4e777b4ba5df9823c2244e899120c421a809fec0dbfd5ee6c93d0d4c",
+              "settling_mod.o": "1d7e41a74a07636db6de5930ffd6b0f718eecf86a23af4bfe1c768a60394f97f",
+              "sort_mod.o": "bdc9fbd9278b980693624c2bb8cc8c2de20b8529bc7d6e124fcc83349cedcd8e",
+              "timemanager_mod.o": "f7f813e3396c8fd56d74ef5f7978704457259f3bb09c121679bc0f94fd4f1281",
+              "totals_mod.o": "630cbc83a55ccb85ccb63786323d9b2e5e36eb91a0b878f5290589693da65102",
+              "turbulence_mod.o": "bbe657a473b41f53b79e1a8cc32ce320bd22a9bdd8ab0531c571c470c777abbb",
+              "txt_output_mod.o": "738cb839581dcf88d220dce026681840f71c25bb63d6f3ea0c5b96d64523463b",
+              "unc_mod.o": "20940e596b02c815dad595838fc2817b5f0131143544b32562baefd18d2b5869",
+              "verttransform_mod.o": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7",
+              "wetdepo_mod.o": "68a584b6d29933416e5b1d744da7fded869004b8c95702350fa52e72f470310e",
+              "windfields_mod.o": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a",
+              "xmass_mod.o": "cf14ce3630dbdf74517db20758bca5831301d49667442b65f6121250b10ff007"
+            },
+            "artifacts_sha256": {
+              "direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
+              "direct-180/build/w-production-oracle": "eb9402fca45fc813cf1caf14ce8075fe55e7dff10aedd1dbcb33c2ef9fb9c6b1",
+              "direct-180/build/w-production-oracle-driver.o": "5e6889f0bb85ca71e86b4cb7fc2a64c9999e8fe29c448362349061fd364a9c57",
+              "direct-180/build/w-production-oracle.nm": "f6cf848bec1585a3cefbabd188e38212d8cb43208b71f057244096ec433930b1",
+              "direct-180/build/w-production-oracle.call-sites": "f14c6a7dc82fe1ad640f62b6a3875484d0d9b5e6728cb4e2f8a7df89376c81ff",
+              "direct-180/build/w-production-oracle.link-map": "8b5409aa0d9458b766e2d3662f10bb9931ff7b56e18de96ffd54d11a57155bef",
+              "direct-180/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+              "direct-180/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+              "direct-180/build/advance_mod.original.o": "214e1ea00d365f896d9796d952295ce8b15d38b5f4df7a2ef976c566695000a3",
+              "direct-180/build/advance-original.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "direct-180/build/advance-exported.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "direct-180/build/advance-original.disassembly": "94e18eddfc01346b395e75488ad019fdb5397be1d5229c8478889ad221c79837",
+              "direct-180/build/advance-exported.disassembly": "c303b472ffa18078159cb4e2de3f96003828de595df1c770db04c62c1dcca171",
+              "direct-180/build/executable.disassembly": "f3a5ef0a0787cd93896ebb32818fe48893a7606f1caced0458eee7a65d94aefe",
+              "direct-180/build/advance-original.elf": "9fa97fdc38a85f104ad73666275cea3d4854ef57d6682e724202f02fb9db8bcd",
+              "direct-180/build/advance-exported.elf": "bd87c3c1cca7787d834987f536129ed741659ee0c138dfd368c85508acd9e05f",
+              "direct-180/driver-build-run.log": "84881ccd97b23895ae55de73470cc2978e544244986facf80ea8bba17f8cd641",
+              "input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+            },
+            "verified_call_edges": [
+              [
+                "MAIN__",
+                "__advance_mod_MOD_advance"
+              ],
+              [
+                "MAIN__",
+                "__advance_mod_MOD_pushpartdown"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_init"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_ecmwf_heights"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__interpol_mod_MOD_interpol_wind"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__interpol_mod_MOD_interpol_wind_short"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__settling_mod_MOD_get_settling"
+              ]
+            ],
+            "symbol_export": "pushpartdown visibility only on a scratch copy; .text bytes identical",
+            "unwrapped_control_exact": false
+          }
+        }
+      ]
+    },
+    "flagged-213": {
+      "raw_sha256": {
+        "output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+        "output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc"
+      },
+      "runs": [
+        {
+          "build_origin": "cache",
+          "provenance": {
+            "reference_version": "11.2",
+            "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+            "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+            "build_origin": "cache",
+            "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+            "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+            "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+            "build_profile": {
+              "makefile": "src/makefile",
+              "make_arguments": [
+                "FC=gfortran",
+                "eta=no",
+                "arch=x86-64",
+                "ncf=yes",
+                "serial=no",
+                "debug=no",
+                "shared=no",
+                "O_LEV=3",
+                "V=1",
+                "-j4"
+              ],
+              "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+              "fortran_compiler": "gfortran 11.4.0",
+              "netcdf_fortran": "4.5.4",
+              "eccodes": "2.24.2"
+            },
+            "flexpart_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+            "source": {
+              "tag": "v11.2",
+              "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+              "pristine": true,
+              "license": "GPL-3.0-or-later",
+              "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+            },
+            "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+            "driver_flags": [
+              "-O0",
+              "-fopenmp",
+              "-mcmodel=large"
+            ],
+            "tools_sha256": {
+              "scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab",
+              "scripts/transport/regenerate_top_boundary_11_2.py": "16b34e38cfcb4c37eedb3c3bb17e7d11bc1dab0c9aa7a882254437f87d5b1750",
+              "scripts/transport/top_boundary_oracle.f90": "b7a3d784253b12859754919067600b4e4952b9e1590a845b7ac80e44afd73eea",
+              "scripts/transport/flagged_top_boundary_oracle.f90": "7f9736c42a6e3669f0a828426d86b9a3325182929d14c1efa7d8dd36552297bb",
+              "scripts/transport/flagged_top_observer.f90": "388149bb4bebe98004898a8916213b4d065b515b1e3f9da0fa594cfecd7062da",
+              "scripts/transport/flagged_top_link.sh": "b10cbdfa09d9e7d35de0b9483e2ea8ade2d91abf774a634bdb888e6ecffb9e57",
+              "scripts/transport/verify_top_boundary_oracle.py": "2ff43b8e6c264771119bd567d74bbf9d4159d921631fe2adb16268ec9908ae8e",
+              "scripts/transport/verify_flagged_top_boundary_oracle.py": "88452bd7f4a20716824bad9dc5c698138ab74358b7abff9624e6ce232e7a607d",
+              "scripts/interpolation/w_production_oracle.sh": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+              "scripts/oracle_release_probe.py": "d9327cccb7ae0684c03ef962cf938b9cddff367d8b950ba641f16aedde5e8df6"
+            },
+            "linked_objects_sha256": {
+              "advance_mod.o": "22932bb81e699ae47bf30e3858ff751ddf196f6743dd2c4f52cf770830e1e423",
+              "binary_output_mod.o": "7f7f7d2acb267ad6231863f41d932e94e2306719b38ff14334913215e10426dd",
+              "cbl_mod.o": "201cf8653535e3507a39cdd839dd585b0e0cea9d5816d19b2d3b1f2dfbd0bc8d",
+              "chemistry_mod.o": "bc36cbb4524773cb71d538f61e89afa2c34a21c5dee013034837b4885baae991",
+              "class_gribfile_mod.o": "d417e6721444321b728355ea738b9c15e288a27c853f44c0e58681f9ebf2f5c2",
+              "cmapf_mod.o": "0d1e68bd6e702105be950d1a95e3392cb247c7dcfb6fed5bfd1cf3d027912716",
+              "com_mod.o": "848447e437294207be68fe711d011432664b6fc6ee412f30367d0c9cc007a49e",
+              "conv_mod.o": "f63c15ba527d6a8e5e52e94e3f15d71f57407371b394d8d91c6175e0352af341",
+              "date_mod.o": "e596dfe8e67c8be985f8850b0a8ae248d1b28dd975a74a4766f37539e41e4f06",
+              "drydepo_mod.o": "dcb76437ad4f6d17c3b71747c8130f2edddf107527f166d05fa5fd6995f150e2",
+              "emissions_mod.o": "131b1636bf392a25436336c1a1b0b0566469b1947574f611b1d752a05b512079",
+              "erf_mod.o": "129d91aa25ed185f7762efa467d179531c9c64e119132542e4029e5ac6c281ba",
+              "flux_mod.o": "55d10fea66fb321354be8df83f512f1118cda8686c6feca40b7b52b02e892dd4",
+              "getfields_mod.o": "f5b75f5805fa65e3e399300fbe0bad0ff6468f82b443734507721a895c3e4b2a",
+              "initdomain_mod.o": "d345d6457b30212e4d4ae8301c77aa47620f5a4194f38985534b4a9033bf7abf",
+              "initialise_mod.o": "1107cac3f53a34f78e5dec614da5db057174ca3c1c357e525a7b51c99ca68985",
+              "interpol_mod.o": "fe3f1e0e737c77d3b6384ebf7daa1a1a4a97d4d814bb9a7c763e6788dc11fbb7",
+              "mean_mod.o": "191e9387c033d409dc1c0f002e9c161a92c199c2a91b14a1864651df397d5deb",
+              "netcdf_output_mod.o": "9120a30527ec00da7098aee33bbded841b047268b542af515a1775c7c9e5f3f9",
+              "outgrid_mod.o": "b559a2346b3ae1ee1f3cae8bfc68c9d7521fccd6fa2a01fccd6f22539013b8b9",
+              "output_mod.o": "81d57c90a1edde301fca84e1176106dc629df0911173979cdc66ad5af9755213",
+              "par_mod.o": "b9cda240438a91d2c3d613d9583bbacc8b1bb4fb3b8e6a18e68908a272b3492d",
+              "particle_mod.o": "e0b4ffeb14f347740f467f4f0e6805c1a9c71023a1e78798b5a54d2a5348c672",
+              "pbl_profile_mod.o": "31f37c63e0bada02f0416f32d9e4030a8569d0fc84f74ce31a8285b68f602fa2",
+              "plume_mod.o": "3f6eb52cf53a0d16702b44bb64c34a6ee41b0b876eb96a3833a962fe68d02b8d",
+              "point_mod.o": "9a7db2b134982355c28bc299e1f55230288e37630a681644f79fb96d2fcd40f4",
+              "qvsat_mod.o": "6321394387c59de6ccbab6dd61c42a6fdfa8b82d8ad7bfc635f797c9ad92e2ed",
+              "random_mod.o": "2c011a56bb477ee7c0041965408b49744ec0593b38df6a8c6998e0425ad5cc7c",
+              "readoptions_mod.o": "c87293a68b20625424351144634102c48b3e2042d4c0e7362798a7e6cce3c4bf",
+              "receptor_mod.o": "0381bde18afe0e4878fc910684b374b76cbe1e4b00c36e151b6580f69e846691",
+              "receptor_netcdf_mod.o": "1b5610185a924bf55fc6b5c36c2c4d550ea2663a55a61c424062d77e7d3d21cf",
+              "restart_mod.o": "ecd812de4e777b4ba5df9823c2244e899120c421a809fec0dbfd5ee6c93d0d4c",
+              "settling_mod.o": "1d7e41a74a07636db6de5930ffd6b0f718eecf86a23af4bfe1c768a60394f97f",
+              "sort_mod.o": "bdc9fbd9278b980693624c2bb8cc8c2de20b8529bc7d6e124fcc83349cedcd8e",
+              "timemanager_mod.o": "f7f813e3396c8fd56d74ef5f7978704457259f3bb09c121679bc0f94fd4f1281",
+              "totals_mod.o": "630cbc83a55ccb85ccb63786323d9b2e5e36eb91a0b878f5290589693da65102",
+              "turbulence_mod.o": "bbe657a473b41f53b79e1a8cc32ce320bd22a9bdd8ab0531c571c470c777abbb",
+              "txt_output_mod.o": "738cb839581dcf88d220dce026681840f71c25bb63d6f3ea0c5b96d64523463b",
+              "unc_mod.o": "20940e596b02c815dad595838fc2817b5f0131143544b32562baefd18d2b5869",
+              "verttransform_mod.o": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7",
+              "wetdepo_mod.o": "68a584b6d29933416e5b1d744da7fded869004b8c95702350fa52e72f470310e",
+              "windfields_mod.o": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a",
+              "xmass_mod.o": "cf14ce3630dbdf74517db20758bca5831301d49667442b65f6121250b10ff007"
+            },
+            "artifacts_sha256": {
+              "flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+              "flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
+              "flagged-213/build/w-production-oracle": "ff00db04340bad5eb1931ae087b93f8f7b9110fa7d31619861b08c5ef075adab",
+              "flagged-213/build/w-production-oracle-driver.o": "a4ec640531c4c2ccaeb550e3d3b0f1891e4b745db62e5db18bbc0c97ca64c6e6",
+              "flagged-213/build/w-production-oracle.nm": "6c4355e7a0326c183ccd081bd8a2ba115da1d9adf696cb2dfa30944b6ac6ef57",
+              "flagged-213/build/w-production-oracle.call-sites": "67edfb0db31e2f456928ac811cdaeb98873784394733664e27215a6e70f54289",
+              "flagged-213/build/w-production-oracle.link-map": "4446af4e66ed250ff0e3b5485e86bf88d0d546be022e454643a66a38a9ceb769",
+              "flagged-213/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+              "flagged-213/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+              "flagged-213/build/advance_mod.original.o": "214e1ea00d365f896d9796d952295ce8b15d38b5f4df7a2ef976c566695000a3",
+              "flagged-213/build/advance-original.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "flagged-213/build/advance-exported.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "flagged-213/build/advance-original.disassembly": "a558da6aa4b07c5d397824a057e5753670abd3bc10c2f3d8cbd469ee1fa4c23e",
+              "flagged-213/build/advance-exported.disassembly": "7b70dc1490ed1fc9d2c4706750be5276e40f53d84bd1a0608b08240bddf1ad08",
+              "flagged-213/build/executable.disassembly": "a8a2c6bd02b211bc9474401040c0dfd38aefb6a36b10cf91f8eaa998aaf7325e",
+              "flagged-213/build/advance-original.elf": "9fa97fdc38a85f104ad73666275cea3d4854ef57d6682e724202f02fb9db8bcd",
+              "flagged-213/build/advance-exported.elf": "bd87c3c1cca7787d834987f536129ed741659ee0c138dfd368c85508acd9e05f",
+              "flagged-213/build/flagged-top-observer.o": "4a715380131107640a63b580dfdc521624b62fb20015a4da73335b7e11707d3e",
+              "flagged-213/build/unwrapped-control": "0fa198bdaa2138641fde080a1721ee777e930ed8a1b606f64ab5d4ad111ede61",
+              "flagged-213/build/unwrapped-control.link-map": "270471339f9602312dff2cbd22c1a2eb4731e3a6cca9e7793878069b8cb9e07a",
+              "flagged-213/driver-build-run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+            },
+            "verified_call_edges": [
+              [
+                "MAIN__",
+                "__advance_mod_MOD_advance"
+              ],
+              [
+                "MAIN__",
+                "__advance_mod_MOD_pushpartdown"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_init"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_ecmwf_heights"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__wrap___interpol_mod_MOD_interpol_wind"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__wrap___interpol_mod_MOD_interpol_wind_short"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__settling_mod_MOD_get_settling"
+              ],
+              [
+                "__wrap___interpol_mod_MOD_interpol_wind",
+                "__interpol_mod_MOD_interpol_wind"
+              ],
+              [
+                "__wrap___interpol_mod_MOD_interpol_wind_short",
+                "__interpol_mod_MOD_interpol_wind_short"
+              ],
+              [
+                "__wrap___particle_mod_MOD_update_z_sp",
+                "__particle_mod_MOD_update_z_sp"
+              ],
+              [
+                "__wrap___particle_mod_MOD_set_z_sp",
+                "__particle_mod_MOD_set_z_sp"
+              ],
+              [
+                "advance_mod.o (original relocation)",
+                "__wrap___particle_mod_MOD_update_z_sp"
+              ],
+              [
+                "advance_mod.o (original relocation)",
+                "__wrap___particle_mod_MOD_set_z_sp"
+              ]
+            ],
+            "symbol_export": "pushpartdown visibility only on a scratch copy; .text bytes identical",
+            "unwrapped_control_exact": true
+          }
+        },
+        {
+          "build_origin": "fresh",
+          "provenance": {
+            "reference_version": "11.2",
+            "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+            "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+            "build_origin": "fresh",
+            "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+            "build_receipt_sha256": null,
+            "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+            "build_profile": {
+              "makefile": "src/makefile",
+              "make_arguments": [
+                "FC=gfortran",
+                "eta=no",
+                "arch=x86-64",
+                "ncf=yes",
+                "serial=no",
+                "debug=no",
+                "shared=no",
+                "O_LEV=3",
+                "V=1",
+                "-j4"
+              ],
+              "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+              "fortran_compiler": "gfortran 11.4.0",
+              "netcdf_fortran": "4.5.4",
+              "eccodes": "2.24.2"
+            },
+            "flexpart_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+            "source": {
+              "tag": "v11.2",
+              "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+              "pristine": true,
+              "license": "GPL-3.0-or-later",
+              "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+            },
+            "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+            "driver_flags": [
+              "-O0",
+              "-fopenmp",
+              "-mcmodel=large"
+            ],
+            "tools_sha256": {
+              "scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab",
+              "scripts/transport/regenerate_top_boundary_11_2.py": "16b34e38cfcb4c37eedb3c3bb17e7d11bc1dab0c9aa7a882254437f87d5b1750",
+              "scripts/transport/top_boundary_oracle.f90": "b7a3d784253b12859754919067600b4e4952b9e1590a845b7ac80e44afd73eea",
+              "scripts/transport/flagged_top_boundary_oracle.f90": "7f9736c42a6e3669f0a828426d86b9a3325182929d14c1efa7d8dd36552297bb",
+              "scripts/transport/flagged_top_observer.f90": "388149bb4bebe98004898a8916213b4d065b515b1e3f9da0fa594cfecd7062da",
+              "scripts/transport/flagged_top_link.sh": "b10cbdfa09d9e7d35de0b9483e2ea8ade2d91abf774a634bdb888e6ecffb9e57",
+              "scripts/transport/verify_top_boundary_oracle.py": "2ff43b8e6c264771119bd567d74bbf9d4159d921631fe2adb16268ec9908ae8e",
+              "scripts/transport/verify_flagged_top_boundary_oracle.py": "88452bd7f4a20716824bad9dc5c698138ab74358b7abff9624e6ce232e7a607d",
+              "scripts/interpolation/w_production_oracle.sh": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+              "scripts/oracle_release_probe.py": "d9327cccb7ae0684c03ef962cf938b9cddff367d8b950ba641f16aedde5e8df6"
+            },
+            "linked_objects_sha256": {
+              "advance_mod.o": "22932bb81e699ae47bf30e3858ff751ddf196f6743dd2c4f52cf770830e1e423",
+              "binary_output_mod.o": "7f7f7d2acb267ad6231863f41d932e94e2306719b38ff14334913215e10426dd",
+              "cbl_mod.o": "201cf8653535e3507a39cdd839dd585b0e0cea9d5816d19b2d3b1f2dfbd0bc8d",
+              "chemistry_mod.o": "bc36cbb4524773cb71d538f61e89afa2c34a21c5dee013034837b4885baae991",
+              "class_gribfile_mod.o": "d417e6721444321b728355ea738b9c15e288a27c853f44c0e58681f9ebf2f5c2",
+              "cmapf_mod.o": "0d1e68bd6e702105be950d1a95e3392cb247c7dcfb6fed5bfd1cf3d027912716",
+              "com_mod.o": "848447e437294207be68fe711d011432664b6fc6ee412f30367d0c9cc007a49e",
+              "conv_mod.o": "f63c15ba527d6a8e5e52e94e3f15d71f57407371b394d8d91c6175e0352af341",
+              "date_mod.o": "e596dfe8e67c8be985f8850b0a8ae248d1b28dd975a74a4766f37539e41e4f06",
+              "drydepo_mod.o": "dcb76437ad4f6d17c3b71747c8130f2edddf107527f166d05fa5fd6995f150e2",
+              "emissions_mod.o": "131b1636bf392a25436336c1a1b0b0566469b1947574f611b1d752a05b512079",
+              "erf_mod.o": "129d91aa25ed185f7762efa467d179531c9c64e119132542e4029e5ac6c281ba",
+              "flux_mod.o": "55d10fea66fb321354be8df83f512f1118cda8686c6feca40b7b52b02e892dd4",
+              "getfields_mod.o": "f5b75f5805fa65e3e399300fbe0bad0ff6468f82b443734507721a895c3e4b2a",
+              "initdomain_mod.o": "d345d6457b30212e4d4ae8301c77aa47620f5a4194f38985534b4a9033bf7abf",
+              "initialise_mod.o": "1107cac3f53a34f78e5dec614da5db057174ca3c1c357e525a7b51c99ca68985",
+              "interpol_mod.o": "fe3f1e0e737c77d3b6384ebf7daa1a1a4a97d4d814bb9a7c763e6788dc11fbb7",
+              "mean_mod.o": "191e9387c033d409dc1c0f002e9c161a92c199c2a91b14a1864651df397d5deb",
+              "netcdf_output_mod.o": "9120a30527ec00da7098aee33bbded841b047268b542af515a1775c7c9e5f3f9",
+              "outgrid_mod.o": "b559a2346b3ae1ee1f3cae8bfc68c9d7521fccd6fa2a01fccd6f22539013b8b9",
+              "output_mod.o": "81d57c90a1edde301fca84e1176106dc629df0911173979cdc66ad5af9755213",
+              "par_mod.o": "b9cda240438a91d2c3d613d9583bbacc8b1bb4fb3b8e6a18e68908a272b3492d",
+              "particle_mod.o": "e0b4ffeb14f347740f467f4f0e6805c1a9c71023a1e78798b5a54d2a5348c672",
+              "pbl_profile_mod.o": "31f37c63e0bada02f0416f32d9e4030a8569d0fc84f74ce31a8285b68f602fa2",
+              "plume_mod.o": "3f6eb52cf53a0d16702b44bb64c34a6ee41b0b876eb96a3833a962fe68d02b8d",
+              "point_mod.o": "9a7db2b134982355c28bc299e1f55230288e37630a681644f79fb96d2fcd40f4",
+              "qvsat_mod.o": "6321394387c59de6ccbab6dd61c42a6fdfa8b82d8ad7bfc635f797c9ad92e2ed",
+              "random_mod.o": "2c011a56bb477ee7c0041965408b49744ec0593b38df6a8c6998e0425ad5cc7c",
+              "readoptions_mod.o": "c87293a68b20625424351144634102c48b3e2042d4c0e7362798a7e6cce3c4bf",
+              "receptor_mod.o": "0381bde18afe0e4878fc910684b374b76cbe1e4b00c36e151b6580f69e846691",
+              "receptor_netcdf_mod.o": "1b5610185a924bf55fc6b5c36c2c4d550ea2663a55a61c424062d77e7d3d21cf",
+              "restart_mod.o": "ecd812de4e777b4ba5df9823c2244e899120c421a809fec0dbfd5ee6c93d0d4c",
+              "settling_mod.o": "1d7e41a74a07636db6de5930ffd6b0f718eecf86a23af4bfe1c768a60394f97f",
+              "sort_mod.o": "bdc9fbd9278b980693624c2bb8cc8c2de20b8529bc7d6e124fcc83349cedcd8e",
+              "timemanager_mod.o": "f7f813e3396c8fd56d74ef5f7978704457259f3bb09c121679bc0f94fd4f1281",
+              "totals_mod.o": "630cbc83a55ccb85ccb63786323d9b2e5e36eb91a0b878f5290589693da65102",
+              "turbulence_mod.o": "bbe657a473b41f53b79e1a8cc32ce320bd22a9bdd8ab0531c571c470c777abbb",
+              "txt_output_mod.o": "738cb839581dcf88d220dce026681840f71c25bb63d6f3ea0c5b96d64523463b",
+              "unc_mod.o": "20940e596b02c815dad595838fc2817b5f0131143544b32562baefd18d2b5869",
+              "verttransform_mod.o": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7",
+              "wetdepo_mod.o": "68a584b6d29933416e5b1d744da7fded869004b8c95702350fa52e72f470310e",
+              "windfields_mod.o": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a",
+              "xmass_mod.o": "cf14ce3630dbdf74517db20758bca5831301d49667442b65f6121250b10ff007"
+            },
+            "artifacts_sha256": {
+              "flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+              "flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
+              "flagged-213/build/w-production-oracle": "ff00db04340bad5eb1931ae087b93f8f7b9110fa7d31619861b08c5ef075adab",
+              "flagged-213/build/w-production-oracle-driver.o": "a4ec640531c4c2ccaeb550e3d3b0f1891e4b745db62e5db18bbc0c97ca64c6e6",
+              "flagged-213/build/w-production-oracle.nm": "6c4355e7a0326c183ccd081bd8a2ba115da1d9adf696cb2dfa30944b6ac6ef57",
+              "flagged-213/build/w-production-oracle.call-sites": "67edfb0db31e2f456928ac811cdaeb98873784394733664e27215a6e70f54289",
+              "flagged-213/build/w-production-oracle.link-map": "4446af4e66ed250ff0e3b5485e86bf88d0d546be022e454643a66a38a9ceb769",
+              "flagged-213/build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+              "flagged-213/build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6",
+              "flagged-213/build/advance_mod.original.o": "214e1ea00d365f896d9796d952295ce8b15d38b5f4df7a2ef976c566695000a3",
+              "flagged-213/build/advance-original.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "flagged-213/build/advance-exported.text": "d78d2e34b3ef53c3ad94b18bdc6e2beb9bc421564d0b8310dcabd4557e210119",
+              "flagged-213/build/advance-original.disassembly": "a558da6aa4b07c5d397824a057e5753670abd3bc10c2f3d8cbd469ee1fa4c23e",
+              "flagged-213/build/advance-exported.disassembly": "7b70dc1490ed1fc9d2c4706750be5276e40f53d84bd1a0608b08240bddf1ad08",
+              "flagged-213/build/executable.disassembly": "a8a2c6bd02b211bc9474401040c0dfd38aefb6a36b10cf91f8eaa998aaf7325e",
+              "flagged-213/build/advance-original.elf": "9fa97fdc38a85f104ad73666275cea3d4854ef57d6682e724202f02fb9db8bcd",
+              "flagged-213/build/advance-exported.elf": "bd87c3c1cca7787d834987f536129ed741659ee0c138dfd368c85508acd9e05f",
+              "flagged-213/build/flagged-top-observer.o": "4a715380131107640a63b580dfdc521624b62fb20015a4da73335b7e11707d3e",
+              "flagged-213/build/unwrapped-control": "0fa198bdaa2138641fde080a1721ee777e930ed8a1b606f64ab5d4ad111ede61",
+              "flagged-213/build/unwrapped-control.link-map": "270471339f9602312dff2cbd22c1a2eb4731e3a6cca9e7793878069b8cb9e07a",
+              "flagged-213/driver-build-run.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+              "input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1"
+            },
+            "verified_call_edges": [
+              [
+                "MAIN__",
+                "__advance_mod_MOD_advance"
+              ],
+              [
+                "MAIN__",
+                "__advance_mod_MOD_pushpartdown"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_init"
+              ],
+              [
+                "MAIN__",
+                "__verttransform_mod_MOD_verttransform_ecmwf_heights"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__wrap___interpol_mod_MOD_interpol_wind"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__wrap___interpol_mod_MOD_interpol_wind_short"
+              ],
+              [
+                "__advance_mod_MOD_advance",
+                "__settling_mod_MOD_get_settling"
+              ],
+              [
+                "__wrap___interpol_mod_MOD_interpol_wind",
+                "__interpol_mod_MOD_interpol_wind"
+              ],
+              [
+                "__wrap___interpol_mod_MOD_interpol_wind_short",
+                "__interpol_mod_MOD_interpol_wind_short"
+              ],
+              [
+                "__wrap___particle_mod_MOD_update_z_sp",
+                "__particle_mod_MOD_update_z_sp"
+              ],
+              [
+                "__wrap___particle_mod_MOD_set_z_sp",
+                "__particle_mod_MOD_set_z_sp"
+              ],
+              [
+                "advance_mod.o (original relocation)",
+                "__wrap___particle_mod_MOD_update_z_sp"
+              ],
+              [
+                "advance_mod.o (original relocation)",
+                "__wrap___particle_mod_MOD_set_z_sp"
+              ]
+            ],
+            "symbol_export": "pushpartdown visibility only on a scratch copy; .text bytes identical",
+            "unwrapped_control_exact": true
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.interior-w-reproducibility",
+    "version": 2
+  },
+  "state": "PASS",
+  "validation_level": "direct_pinned_routines_synthetic_research_only",
+  "exact_raw_and_decoded_reproduction": true,
+  "raw_output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+  "comparison_policy": {
+    "owner": "issue #80",
+    "absolute_m_s": 1e-06,
+    "relative": 1e-05
+  },
+  "verifier": "scripts/interpolation/check_met_b_11_2.py",
+  "builds": [
+    {
+      "build": "qualified-318-cache",
+      "object_origin": "/workspace/flexpart/src",
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "raw_output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "run_manifest": "fixtures/interpolation/interior-w-v2/run_manifest.json"
+    },
+    {
+      "build": "fresh-build-1",
+      "object_origin": "/tmp/flexpart-height-research.hGxDBxVd/build/upstream",
+      "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+      "objects_identical_to_qualified_receipt": true,
+      "objects_sha256": "2dbb3f604ad582ed3cc199a94fa7dd7625ac2651ba2d04290cea8e2327ef75ec",
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "raw_output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "run_manifest": "fixtures/interpolation/interior-w-v2/fresh-build-1/run_manifest.json"
+    },
+    {
+      "build": "fresh-build-2",
+      "object_origin": "/tmp/flexpart-height-research.fuARcqca/build/upstream",
+      "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+      "objects_identical_to_qualified_receipt": true,
+      "objects_sha256": "2dbb3f604ad582ed3cc199a94fa7dd7625ac2651ba2d04290cea8e2327ef75ec",
+      "executable_sha256": "1913826ca3f4b3676ce6c8475995dbbf39ac69ac9c4fb1b7e4786b9050aa0a1f",
+      "raw_output_sha256": "9ad956387fe5fd78fbe6d9af69cbb2d72e7f5d68bb5af1dffe0616f524107072",
+      "run_manifest": "fixtures/interpolation/interior-w-v2/fresh-build-2/run_manifest.json"
+    }
+  ],
+  "note": "Both independent builds compile the pristine pinned source from scratch with the qualified #318 profile in separate containers; their objects and probe executable are byte-identical to the qualified build, so the raw output is reproduced exactly."
+}

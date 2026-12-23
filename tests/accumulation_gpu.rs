@@ -30,6 +30,8 @@ fn observation(valid_time: i64, reset: i64, amount: f64) -> AccumulatedObservati
     }
 }
 
+const FIXTURE_SOURCE: &str = include_str!("../fixtures/accumulation/contract-v2.json");
+
 fn gpu_context_or_skip() -> Option<GpuContext> {
     match pollster::block_on(GpuContext::new()) {
         Ok(ctx) => Some(ctx),
@@ -302,7 +304,7 @@ fn gpu_rain_layer_oracle_rates_match_canonical_fixture() {
     let Some(ctx) = gpu_context_or_skip() else {
         return;
     };
-    let source = include_str!("../fixtures/accumulation/contract-v1.json");
+    let source = FIXTURE_SOURCE;
     let fixture: ContractFixture = serde_json::from_str(source).expect("canonical fixture parses");
     let case = fixture
         .cases
@@ -406,7 +408,7 @@ fn gpu_continuous_reset_fixture_matches_expected() {
     let Some(ctx) = gpu_context_or_skip() else {
         return;
     };
-    let source = include_str!("../fixtures/accumulation/contract-v1.json");
+    let source = FIXTURE_SOURCE;
     let fixture: ContractFixture = serde_json::from_str(source).expect("canonical fixture parses");
     let case = fixture
         .cases
@@ -697,7 +699,7 @@ fn gpu_evidence_fails_closed_without_valid_execution() {
             skip_reason: None,
         },
         oracle: Some(PinnedOracleEvidence {
-            implementation_id: "FLEXPART-11.1".to_string(),
+            implementation_id: "FLEXPART-11.2".to_string(),
             revision: "pinned".to_string(),
             executable_sha256: "a".repeat(64),
             output_sha256: "b".repeat(64),

@@ -4,7 +4,7 @@ use anyhow::{anyhow, Result};
 use flexpart_gpu::reference::{verify_checkout, ReferenceManifest};
 
 const USAGE: &str = "\
-Oracle reference checkout verification (FLEXPART 11.1 or flex_extract 7.1.2).
+Oracle reference checkout verification (FLEXPART or flex_extract 7.1.2).
 
 Usage:
   cargo run --bin reference-check -- verify --checkout <dir> [--manifest <file>]
@@ -13,12 +13,13 @@ Usage:
 
 Commands:
   verify             Fail-closed check that <dir> is an unmodified upstream
-                     tree at the pinned oracle commit (default: FLEXPART 11.1).
+                     tree at the pinned oracle commit (default: FLEXPART 11.2).
   show               Print the oracle manifest (JSON).
 
 Options:
   --checkout <dir>   Reference checkout directory to verify.
-  --manifest <file>  Manifest file (default: bundled reference/flexpart-11.1.json;
+  --manifest <file>  Manifest file (default: the active reference,
+                     reference/environments/resolute-eccodes-2.34.1.json;
                      use reference/flex-extract.json for the flex_extract oracle).
   -h, --help         Show this help
 ";

@@ -36,44 +36,37 @@ def load_case(case_id: str) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-class ResolvedInputEquivalenceTest(unittest.TestCase):
-    def test_frozen_resolved_report_promotes_only_proved_fields(self):
-        root = REPO / "fixtures/etex"
-        archived = json.loads((root / "m1-paired-production-v1/input-equivalence.json").read_text())
-        resolved = json.loads((root / "m1-resolved-input-equivalence-v1/report.json").read_text())
-        audit = AUDIT.INPUT_EQUIVALENCE
-        audit._validate_report(resolved, expected_case_id="M1-ERA5-DET-277")
-        before = {field["field_id"]: field["status"] for field in archived["fields"]}
-        after = {field["field_id"]: field["status"] for field in resolved["fields"]}
-        self.assertEqual({name for name in before if before[name] != after[name]},
-                         {"meteorology.identity", "meteorology.coverage", "domain_grid"})
-        self.assertTrue(all(after[name] == "equivalent" for name in
-                            ("meteorology.identity", "meteorology.coverage", "domain_grid")))
-        self.assertEqual(resolved["verdict"], audit.VERDICT_NOT_DEMONSTRATED)
-        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
-            audit.require_input_equivalent(resolved)
-        self.assertEqual(json.loads((root / "m1-paired-production-v1/comparison.json").read_text())[
-            "verdicts"]["trajectory_comparison"], "BLOCKED")
+class ResolvedM1InputTest(unittest.TestCase):
+    """The committed #325 input verdict of the M1 case."""
 
-    def test_missing_original_run_fails_closed_in_resolved_mode(self):
+    CASE_ID = "M1-ERA5-DET-320"
+
+    def test_verdict_binds_the_case_and_refuses_scoring(self):
         audit = AUDIT.INPUT_EQUIVALENCE
-        with tempfile.TemporaryDirectory() as temporary:
-            from types import SimpleNamespace
-            missing = Path(temporary)
-            paths = SimpleNamespace(original_run=missing, reader=missing, vertical_replay=missing, rain=missing)
-            report = audit.evaluate_resolved_m1(
-                REPO / "fixtures/corpus/cases/M1-ERA5-DET-277.json", missing, paths)
-        self.assertEqual(report["verdict"], audit.VERDICT_INTEGRITY_ERROR)
-        self.assertIn("resolved M1 inputs v1", report["provenance_dependency"]["note"])
-        with self.assertRaises(audit.InputEquivalenceError):
+        rebaseline = REPO / "fixtures/etex/m1-rebaseline-11.2-v1"
+        case_path = REPO / f"fixtures/corpus/cases/{self.CASE_ID}.json"
+        manifest = json.loads((rebaseline / "run-manifest.json").read_text())
+        report = json.loads((rebaseline / "input-equivalence.json").read_text())
+        self.assertEqual(audit.load_case(case_path)["case_id"], self.CASE_ID)
+        self.assertEqual(manifest["cases"][0]["case_id"], self.CASE_ID)
+        self.assertEqual(manifest["cases"][0]["case_manifest_sha256"], audit.GEN.sha256_file(case_path))
+        audit._validate_report(report, expected_case_id=self.CASE_ID)
+        self.assertEqual(report["verdict"], audit.VERDICT_MISMATCH)
+        self.assertEqual({row["field_id"]: row["status"] for row in report["fields"] if row["status"] != "equivalent"},
+                         {"meteorology.candidate_transformation": "mismatch",
+                          "meteorology.oracle_transformation": "mismatch",
+                          "representation_differences": "not_demonstrated"})
+        with self.assertRaisesRegex(audit.InputEquivalenceError, "paired scientific scoring refused"):
             audit.require_input_equivalent(report)
+        with self.assertRaises(audit.InputEquivalenceError):
+            audit._validate_report(report, expected_case_id="ADV-ANA-001")
 
 
 class OracleReleaseInventoryTest(unittest.TestCase):
     def test_comparator_refuses_historical_inventory_and_relabelled_summary(self):
         case_id = "ADV-ANA-001"
         fixtures = REPO / "fixtures" / "corpus"
-        proof = fixtures / "proofs" / "forward-mass-v1"
+        proof = fixtures / "proofs" / "forward-mass-v2"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             oracle = root / "oracle" / case_id
@@ -90,7 +83,7 @@ class OracleReleaseInventoryTest(unittest.TestCase):
                 ("legacy", 1024, "1024000 kg vs fixture 1024 kg"),
             ):
                 with self.subTest(variant=variant, declared=declared):
-                    shutil.copyfile(proof / variant / "header", header)
+                    shutil.copyfile(proof / variant / "output/header", header)
                     summary = {"release_mass_kg": declared, "header": {"endian": "<"},
                                "raw_sha256": {"header": sha256(header)}}
                     if expected_error is None:
@@ -253,6 +246,7 @@ class PhiloxIdentityTest(unittest.TestCase):
             case_dir = Path(tmp)
             for index in range(3):
                 seed = {
+                    "case_id": case["case_id"],
                     "particle_count": int(case["release"]["particle_count"]),
                     "metrics": {
                         "initial_mass_kg": float(
@@ -364,7 +358,7 @@ class PhiloxIdentityTest(unittest.TestCase):
             fort_dir = Path(tmp)
             (fort_dir / "DRY-007").mkdir()
             AUDIT.FAILURES.clear()
-            AUDIT.audit_fixture_case("DRY-007", case, fort_dir)
+            AUDIT.audit_fixture_case("DRY-007", case, fort_dir, "DRY-007")
             failures = list(AUDIT.FAILURES)
             AUDIT.FAILURES.clear()
         self.assertTrue(

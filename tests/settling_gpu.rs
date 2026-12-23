@@ -1,4 +1,4 @@
-//! Issue #35: GPU gravitational settling velocity parity against pinned FLEXPART 11.1.
+//! Issue #35: GPU gravitational settling velocity parity against qualified FLEXPART references.
 //!
 //! The WGSL kernel `src/shaders/settling_velocity.wgsl` executes the spherical
 //! `settling_mod::get_settling` formulation on the device. Host validation
@@ -6,7 +6,7 @@
 //! only) so grid, unit and domain semantics are identical. Evidence uses the
 //! #91 `GpuCalculationEvidence` model. No Rust CPU settling implementation
 //! participates in acceptance; the pinned Fortran oracle (see
-//! `oracle/settling_oracle.f90` and `fixtures/settling/oracle-v1.json`) is
+//! `oracle/settling_routine_11_2.f90` and `fixtures/settling/oracle-v2.json`) is
 //! authoritative. Production composition uses `encode_settling_velocities`
 //! (caller-owned encoder, no submit/wait/readback).
 
@@ -75,13 +75,13 @@ fn fixture_dir() -> std::path::PathBuf {
 }
 
 fn read_canonical() -> CanonicalDoc {
-    let text = std::fs::read_to_string(fixture_dir().join("canonical-vectors-v1.json"))
+    let text = std::fs::read_to_string(fixture_dir().join("canonical-vectors-v2.json"))
         .expect("canonical settling fixture must exist");
     serde_json::from_str(&text).expect("canonical fixture must parse")
 }
 
 fn read_oracle() -> OracleDoc {
-    let text = std::fs::read_to_string(fixture_dir().join("oracle-v1.json"))
+    let text = std::fs::read_to_string(fixture_dir().join("oracle-v2.json"))
         .expect("oracle settling fixture must exist");
     let oracle: OracleDoc = serde_json::from_str(&text).expect("oracle fixture must parse");
     audit_fixtures(&read_canonical(), &oracle);
@@ -107,17 +107,17 @@ fn audit_fixtures(canonical: &CanonicalDoc, oracle: &OracleDoc) {
         oracle.pinned_implementation,
         SETTLING_ORACLE_IMPLEMENTATION_ID
     );
-    assert_eq!(oracle.harness, "oracle/settling_oracle.f90");
+    assert_eq!(oracle.harness, "oracle/settling_routine_11_2.f90");
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let manifest: serde_json::Value = serde_json::from_str(
-        &std::fs::read_to_string(root.join("reference/flexpart-11.1.json")).expect("manifest"),
+        &std::fs::read_to_string(root.join("reference/flexpart-11.2.json")).expect("manifest"),
     )
     .expect("manifest JSON");
     assert_eq!(manifest["pinned_commit"], SETTLING_ORACLE_REVISION);
     assert_eq!(
         oracle.canonical_sha256,
         hash_bytes(
-            &std::fs::read(fixture_dir().join("canonical-vectors-v1.json"))
+            &std::fs::read(fixture_dir().join("canonical-vectors-v2.json"))
                 .expect("canonical bytes"),
         )
     );
@@ -126,7 +126,7 @@ fn audit_fixtures(canonical: &CanonicalDoc, oracle: &OracleDoc) {
         oracle.harness_sha256,
         hash_bytes(harness.replace("\r\n", "\n").as_bytes())
     );
-    let raw = std::fs::read(fixture_dir().join("oracle-output-v1.txt")).expect("raw oracle output");
+    let raw = std::fs::read(fixture_dir().join("oracle-output-v2.txt")).expect("raw oracle output");
     assert_eq!(oracle.output_sha256, hash_bytes(&raw));
     let raw_values: BTreeMap<_, _> = std::str::from_utf8(&raw)
         .expect("raw UTF-8")
@@ -484,7 +484,7 @@ fn test_settling_gpu_matches_pinned_oracle() {
     let status = rows.iter().all(|row| row.row_verdict);
     let report = SettlingGpuReport {
         schema: SettlingReportSchema::default(),
-        scenario_id: "settling-sphere-v1".to_string(),
+        scenario_id: "settling-sphere-v2".to_string(),
         candidate: SETTLING_GPU_CANDIDATE_DESCRIPTION.to_string(),
         units: flexpart_gpu::gpu::SettlingReportUnits::default(),
         comparison_policy: policy,
@@ -528,6 +528,23 @@ fn test_settling_gpu_matches_pinned_oracle() {
     let mut duplicate_report = report.clone();
     duplicate_report.rows.push(report.rows[0].clone());
     assert!(duplicate_report.validate().is_err());
+    let mut mixed_report = report.clone();
+    mixed_report.rows[0]
+        .gpu_evidence
+        .oracle
+        .as_mut()
+        .unwrap()
+        .output_sha256 = "0".repeat(64);
+    assert!(mixed_report.validate().is_err());
+    let mut mismatched_reference = report.rows[0].clone();
+    mismatched_reference
+        .gpu_evidence
+        .oracle
+        .as_mut()
+        .unwrap()
+        .revision = "0".repeat(40);
+    assert!(mismatched_reference.validate().is_err());
+
     let mut invalid_row = report.rows[0].clone();
     invalid_row.temperature_k = f32::NAN;
     assert!(invalid_row.validate().is_err());

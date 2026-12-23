@@ -259,5 +259,63 @@
       "thresholds": "fixtures/etex/mini/input-equivalence-thresholds.json are technical decoding tolerances only, not parity gates",
       "artifacts": "target/etex/mini/ (paired report, run_manifest.json, input_equivalence_report.json)"
     }
+  ],
+  "reference_successors": [
+    {
+      "id": "ADV-ANA-001-FP112",
+      "predecessor": "ADV-ANA-001",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
+      "fixture": "fixtures/corpus/fortran/ADV-ANA-001"
+    },
+    {
+      "id": "WIND-UNI-002-FP112",
+      "predecessor": "WIND-UNI-002",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/WIND-UNI-002-FP112.json",
+      "fixture": "fixtures/corpus/fortran/WIND-UNI-002"
+    },
+    {
+      "id": "WIND-SHEAR-003-FP112",
+      "predecessor": "WIND-SHEAR-003",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/WIND-SHEAR-003-FP112.json",
+      "fixture": "fixtures/corpus/fortran/WIND-SHEAR-003"
+    },
+    {
+      "id": "PBL-STABLE-004-FP112",
+      "predecessor": "PBL-STABLE-004",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/PBL-STABLE-004-FP112.json",
+      "fixture": "fixtures/corpus/fortran/PBL-STABLE-004"
+    },
+    {
+      "id": "PBL-NEUTRAL-005-FP112",
+      "predecessor": "PBL-NEUTRAL-005",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/PBL-NEUTRAL-005-FP112.json",
+      "fixture": "fixtures/corpus/fortran/PBL-NEUTRAL-005"
+    },
+    {
+      "id": "PBL-UNSTABLE-006-FP112",
+      "predecessor": "PBL-UNSTABLE-006",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/PBL-UNSTABLE-006-FP112.json",
+      "fixture": "fixtures/corpus/fortran/PBL-UNSTABLE-006"
+    },
+    {
+      "id": "DRY-007-FP112",
+      "predecessor": "DRY-007",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/DRY-007-FP112.json",
+      "fixture": "fixtures/corpus/fortran/DRY-007"
+    },
+    {
+      "id": "WET-008-FP112",
+      "predecessor": "WET-008",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/WET-008-FP112.json",
+      "fixture": "fixtures/corpus/fortran/WET-008"
+    }
   ]
 }

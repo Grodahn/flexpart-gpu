@@ -85,7 +85,7 @@ def main() -> None:
         "scope": (
             "The driver initializes the windfields_mod vertical-coordinate state "
             "from the canonical column fixture, then calls the compiled pristine "
-            "FLEXPART 11.1 verttransform_ecmwf_heights routine directly."
+            f"FLEXPART {manifest['version']} verttransform_ecmwf_heights routine directly."
         ),
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)

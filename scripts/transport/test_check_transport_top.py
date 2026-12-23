@@ -56,6 +56,9 @@ class TransportTopEvidence(unittest.TestCase):
              patch('check_transport_top.subprocess.check_output', return_value='c'*40+'\n'):
             self.assertEqual(check(self.path)['state'], 'PASS')
 
+    def test_wrong_oracle_hash(self):
+        self.mutate(lambda report: report.update(oracle_fixture_sha256='0' * 64))
+
     def test_missing_case(self):
         self.mutate(lambda report: report['rows'].pop())
 

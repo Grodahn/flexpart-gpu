@@ -1,0 +1,345 @@
+{
+ "issue": 426,
+ "date": "2026-12-23",
+ "base_revision": "a88fdf7",
+ "host": {
+  "adapter": "NVIDIA GeForce MX150",
+  "backend": "Vulkan",
+  "driver": "582.42",
+  "wgpu": "24.0.5",
+  "rustc": "1.98.1",
+  "os": "Windows 11 Pro 10.0.26300",
+  "other_load": "No own work ran in parallel. Other load on the host was not controlled."
+ },
+ "binaries_sha256": {
+  "base": "d5712973cd8638fb21f7369dd069c2584ee707ae8a9b984a7b1707837ecc02ec",
+  "candidate": "4e7a5fd17f4b14105b8ad7d6c8a4314e5b36885983f2989747e3c0fc994923a5"
+ },
+ "candidate_revision_field": "Both binaries ran in one checkout, so every member records the same revision (a88fdf7).",
+ "tree_definition": "First 16 hex digits of the SHA-256 over the sorted JSON map from member path to member file SHA-256.",
+ "series": [
+  {
+   "name": "base-percase",
+   "arm": "base",
+   "layout": "per case",
+   "exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 213.8
+  },
+  {
+   "name": "cand-percase",
+   "arm": "candidate",
+   "layout": "per case",
+   "exit": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 23.59,
+   "identical_to_base": true
+  },
+  {
+   "name": "base-one-1",
+   "arm": "base",
+   "layout": "one process",
+   "exit": [
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 176.16,
+   "identical_to_base": true
+  },
+  {
+   "name": "cand-one-1",
+   "arm": "candidate",
+   "layout": "one process",
+   "exit": [
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 13.0,
+   "identical_to_base": true
+  },
+  {
+   "name": "cand-one-2",
+   "arm": "candidate",
+   "layout": "one process",
+   "exit": [
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 13.94,
+   "identical_to_base": true
+  },
+  {
+   "name": "base-one-2",
+   "arm": "base",
+   "layout": "one process",
+   "exit": [
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 152.14,
+   "identical_to_base": true
+  },
+  {
+   "name": "base-one-3",
+   "arm": "base",
+   "layout": "one process",
+   "exit": [
+    3221225477
+   ],
+   "members": 65,
+   "tree": "24b3f7cffe5c602d",
+   "seconds": 111.01,
+   "identical_to_base": false
+  },
+  {
+   "name": "cand-one-3",
+   "arm": "candidate",
+   "layout": "one process",
+   "exit": [
+    0
+   ],
+   "members": 72,
+   "tree": "86f3235f8f5331b2",
+   "seconds": 6.55,
+   "identical_to_base": true
+  }
+ ],
+ "crashed_series": "base-one-3 ended with 0xC0000005 after 65 members. These 65 are byte-identical to the same members of base-percase. Windows kept no crash report.",
+ "context_count_repeat_009": {
+  "base": {
+   "exit": 0,
+   "realizations": 2,
+   "contexts": 4
+  },
+  "candidate": {
+   "exit": 0,
+   "realizations": 2,
+   "contexts": 1
+  }
+ },
+ "timing_alternating": {
+  "case": "WIND-UNI-002, 10 members per process, alternating order",
+  "exit": [
+   0
+  ],
+  "seconds": {
+   "base": [
+    15.923,
+    14.905,
+    18.298,
+    20.819,
+    19.192,
+    18.959,
+    19.476,
+    18.58
+   ],
+   "candidate": [
+    1.526,
+    1.508,
+    2.066,
+    2.126,
+    2.282,
+    2.105,
+    1.988,
+    1.807
+   ]
+  },
+  "median": {
+   "base": 18.7695,
+   "candidate": 2.027
+  },
+  "trees": [
+   "1c32f011ead08f59"
+  ],
+  "pair_ratios": [
+   10.4,
+   9.9,
+   8.9,
+   9.8,
+   8.4,
+   9.0,
+   9.8,
+   10.3
+  ]
+ },
+ "repeated_eight_case_processes": {
+  "base": {
+   "processes": 5,
+   "exit_codes": [
+    "0x0"
+   ],
+   "members": 360,
+   "trees": [
+    "86f3235f8f5331b2"
+   ],
+   "seconds": [
+    116.4,
+    107.2,
+    102.5,
+    102.0,
+    142.7
+   ],
+   "median_seconds": 107.2
+  },
+  "candidate": {
+   "processes": 30,
+   "exit_codes": [
+    "0x0"
+   ],
+   "members": 2160,
+   "trees": [
+    "86f3235f8f5331b2"
+   ],
+   "seconds": [
+    3.9,
+    3.8,
+    3.6,
+    3.9,
+    4.1,
+    4.1,
+    3.3,
+    3.3,
+    3.2,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.8,
+    3.2,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    3.3,
+    4.2,
+    3.6,
+    3.8,
+    3.6,
+    3.8,
+    3.9
+   ],
+   "median_seconds": 3.3
+  }
+ },
+ "lifecycle_probe": [
+  {
+   "mode": "ctx",
+   "exit": "0x0",
+   "last": "mode ctx: 116 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "shared",
+   "exit": "0x0",
+   "last": "mode shared: 41147 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "ctx",
+   "exit": "0x0",
+   "last": "mode ctx: 167 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "shared",
+   "exit": "0x0",
+   "last": "mode shared: 50442 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "ctx",
+   "exit": "0x0",
+   "last": "mode ctx: 167 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "shared",
+   "exit": "0x0",
+   "last": "mode shared: 59309 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "ctx",
+   "exit": "0x0",
+   "last": "mode ctx: 163 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "shared",
+   "exit": "0x0",
+   "last": "mode shared: 58902 cycles completed; 0 with stale threads",
+   "av": []
+  },
+  {
+   "mode": "ctx",
+   "exit": "0xc0000005",
+   "last": "  VEH frame ntdll.dll+0xc9c6c",
+   "av": [
+    "VEH AV at nvoglv64.dll+0xa0d195 access=0 target=0xffffffffffffffff thread=other phase=create iter=112"
+   ]
+  },
+  {
+   "mode": "shared",
+   "exit": "0x0",
+   "last": "mode shared: 55111 cycles completed; 0 with stale threads",
+   "av": []
+  }
+ ],
+ "captured_crash": {
+  "process": "probe mode ctx, run 5 of 5",
+  "lines": [
+   "VEH AV at nvoglv64.dll+0xa0d195 access=0 target=0xffffffffffffffff thread=other phase=create iter=112",
+   "  VEH thread start nvoglv64.dll+0xa0d170",
+   "  VEH stack[5] KERNEL32.DLL+0x2dda7",
+   "  VEH stack[11] ntdll.dll+0xc9c6c",
+   "  VEH thread 4260 lifecycle_probe.exe+0x3403bc",
+   "  VEH thread 11112 ntdll.dll+0x24990",
+   "  VEH thread 31980 ntdll.dll+0x24990",
+   "  VEH thread 6368 ntdll.dll+0x24990",
+   "  VEH thread 24460 CRYPT32.dll+0x9a220",
+   "  VEH thread 19140 nvoglv64.dll+0xa3d3d0",
+   "  VEH thread 24492 ig9icd64.dll+0x5da700",
+   "  VEH thread 26196 ig9icd64.dll+0x57ccd0",
+   "  VEH thread 25108 ntdll.dll+0x24990",
+   "  VEH thread 16780 ntdll.dll+0x24990",
+   "  VEH thread 16512 ntdll.dll+0x24990",
+   "  VEH thread 30368 nvoglv64.dll+0xa0d170",
+   "  VEH thread 11392 lifecycle_probe.exe+0x193670",
+   "  VEH frame lifecycle_probe.exe+0x4436d",
+   "  VEH frame ntdll.dll+0xc6e06",
+   "  VEH frame ntdll.dll+0xc65a5",
+   "  VEH frame ntdll.dll+0x16a48e",
+   "  VEH frame nvoglv64.dll+0xa0d195",
+   "  VEH frame KERNEL32.DLL+0x2dda7",
+   "  VEH frame ntdll.dll+0xc9c6c"
+  ]
+ }
+}

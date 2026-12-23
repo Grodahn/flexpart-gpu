@@ -10,8 +10,9 @@ from pathlib import Path
 
 DATASET = "reanalysis-era5-complete"
 CDS_URL = "https://cds.climate.copernicus.eu/api"
-EVIDENCE = Path(__file__).resolve().parents[2] / "fixtures/etex/reader-envelope-v1"
-VERTICAL_RECEIPTS = EVIDENCE / "vertical-inputs.json"
+ETEX = Path(__file__).resolve().parents[2] / "fixtures/etex"
+VERTICAL_RECEIPTS = ETEX / "reader-envelope-v1/vertical-inputs.json"
+READER_REPORT = ETEX / "m1-reference-11.2-v1/reader/comparison.json"
 FORECASTS = (
     ("1994-10-23", "06", range(8, 13)),
     ("1994-10-23", "18", range(1, 13)),
@@ -37,7 +38,7 @@ def digest(path):
 
 
 def check_frozen_response(record):
-    frozen = json.loads((EVIDENCE / "run-manifest.json").read_text(encoding="utf-8"))
+    frozen = json.loads(READER_REPORT.read_text(encoding="utf-8"))
     for response in frozen["cds_responses"]:
         if response["request"] == record["request"] and response != record:
             raise ValueError(f"CDS response differs from the frozen #266 archive: {record['request']}")

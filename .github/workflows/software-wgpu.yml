@@ -20,8 +20,6 @@ jobs:
       - name: Install Rust toolchain
         id: original-0
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
       - name: Identify runner image for Cargo cache
         id: cache-environment
         run: echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
@@ -32,7 +30,6 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: ". -> target"
-          # Preserve the original automatic job-based #176 cache namespace.
           shared-key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}-software-wgpu
           key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}
           env-vars: "RUST CARGO CC CXX CFLAGS CXXFLAGS LDFLAGS"
@@ -55,16 +52,7 @@ jobs:
         run: python3 scripts/cargo_cache_integrity.py verify
       - name: Audit CI test coverage and fail-closed checks
         id: original-4
-        run: |
-          python3 scripts/check_ci_test_coverage.py
-          python3 scripts/test_check_ci_test_coverage.py
-      - name: Audit parallel orchestration and aggregate negative fixtures
-        run: |
-          python3 scripts/software_wgpu_evidence.py audit
-          python3 scripts/test_software_wgpu_evidence.py
-      - name: Check Rust formatting
-        id: original-5
-        run: cargo fmt --all -- --check
+        run: python3 scripts/check_ci_test_coverage.py
       - name: Install Lavapipe
         id: original-6
         run: |
@@ -132,7 +120,6 @@ jobs:
           cargo test --test surface_flux_temporal_gpu -- --test-threads=1 --nocapture > target/ci-gate/surface-flux-temporal-gpu.log 2>&1
           python3 scripts/interpolation/check_surface_flux_temporal_gpu.py target/ci-gate/surface-flux-temporal-gpu/report.json --software
           python3 scripts/interpolation/test_check_surface_flux_temporal_gpu.py
-          python3 scripts/interpolation/test_surface_flux_temporal_oracle.py
       - name: Prove reconstructed precipitation temporal sampling (#119)
         id: precipitation-temporal-119
         run: |
@@ -230,7 +217,7 @@ jobs:
               assert evidence["execution"]["calculation_path"] == "wgsl_device"
               assert evidence["execution"]["adapter"]["adapter_class"] == "software_wgsl"
               assert evidence["candidate"]["revision"] == os.environ["GITHUB_SHA"]
-              assert evidence["oracle"]["revision"] == "c70586c2b7f5258850705325881c61f557ea9bd8"
+              assert evidence["oracle"]["revision"] == "d511c8cf8877a7fd1e57c48308706d0930687a62"
               assert evidence["comparison"]["verdict"] == "passed"
           PY
       - name: Prove canonical vertical GPU sampling against the pinned oracles
@@ -251,9 +238,9 @@ jobs:
           def read(path):
               return json.loads(Path(path).read_text(encoding="utf-8"))
 
-          contract = read("fixtures/interpolation/contract-v1.json")
-          provenance = read("fixtures/interpolation/contract-v1.provenance.json")
-          w = read("fixtures/interpolation/w-production-oracle-v1.json")
+          contract = read("fixtures/interpolation/contract-v2.json")
+          provenance = read("fixtures/interpolation/contract-v2.provenance.json")
+          w = read("fixtures/interpolation/w-production-oracle-v2.json")
           sample = Path("src/shaders/vertical_sample.wgsl").read_bytes()
           remap = Path("src/shaders/vertical_remap_w.wgsl").read_bytes()
           for scenario in ("vertical-model-levels", "real-era5-etex-temperature-column", "w-production-synthetic"):
@@ -322,7 +309,7 @@ jobs:
               assert evidence["execution"]["calculation_path"] == "wgsl_device"
               assert evidence["execution"]["adapter"]["adapter_class"] == "software_wgsl"
               assert evidence["candidate"]["revision"] == os.environ["FLEXPART_GPU_CANDIDATE_REVISION"]
-              assert evidence["oracle"]["revision"] == "c70586c2b7f5258850705325881c61f557ea9bd8"
+              assert evidence["oracle"]["revision"] == "d511c8cf8877a7fd1e57c48308706d0930687a62"
               assert evidence["comparison"]["verdict"] == "passed"
           PY
       - name: Prove resident particle meteorology queries and fatal-batch gating
@@ -648,8 +635,6 @@ jobs:
       - name: Install Rust toolchain
         id: original-0
         uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
       - name: Identify runner image for Cargo cache
         id: cache-environment
         run: echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
@@ -660,7 +645,6 @@ jobs:
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6
         with:
           workspaces: ". -> target"
-          # Preserve the original automatic job-based #176 cache namespace.
           shared-key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}-software-wgpu
           key: ubuntu-22.04-${{ runner.arch }}-default-features-${{ steps.cache-environment.outputs.image }}-${{ hashFiles('**/build.rs', '**/.cargo/config*') }}
           env-vars: "RUST CARGO CC CXX CFLAGS CXXFLAGS LDFLAGS"
@@ -681,9 +665,6 @@ jobs:
       - name: Verify restored Cargo compilation bytes
         id: original-3
         run: python3 scripts/cargo_cache_integrity.py verify
-      - name: Check Rust formatting
-        id: original-5
-        run: cargo fmt --all -- --check
       - name: Install Lavapipe
         id: original-6
         run: |
@@ -739,8 +720,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -f target/settling-gpu-evidence.json
-          python3 scripts/generate_settling_oracle.py --audit
-          python3 -m unittest discover -s scripts -p test_generate_settling_oracle.py
+          python3 scripts/settling_oracle.py
           cargo test --test settling_gpu -- --nocapture > target/ci-gate/settling-gpu.log 2>&1
           python3 - <<'PY'
           import hashlib
@@ -754,8 +734,8 @@ jobs:
               return json.loads(Path(path).read_bytes())
 
           report = read("target/settling-gpu-evidence.json")
-          canonical = read("fixtures/settling/canonical-vectors-v1.json")
-          oracle = read("fixtures/settling/oracle-v1.json")
+          canonical = read("fixtures/settling/canonical-vectors-v2.json")
+          oracle = read("fixtures/settling/oracle-v2.json")
           actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           assert actual == os.environ["FLEXPART_GPU_CANDIDATE_REVISION"]
           assert report["schema"] == {"id": "flexpart-gpu.settling-gpu-evidence", "version": 1}

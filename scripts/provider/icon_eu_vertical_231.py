@@ -21,7 +21,7 @@ Research tooling for issue #231 only. It builds no canonical #29 snapshot, no
 The FLEXPART height reconstruction below is a double-precision *diagnostic*
 replay of ``verttransform_mod.f90:1998-2029`` fed with provider pressure. It is
 not an oracle; the Rust lock test checks the same replay against the pinned
-compiled routine output frozen in ``fixtures/interpolation/shared-height-v1``.
+compiled routine output frozen in ``fixtures/interpolation/shared-height-v2``; this script does not read it.
 
 Usage::
 

@@ -1,22 +1,10 @@
 #!/usr/bin/env python3
 """Audit direct #118 output; competing algorithms are diagnostics, never oracles."""
 
-import argparse
-import json
 import math
-import os
-import re
 import struct
-from pathlib import Path
 
-from prepare_w_production_oracle import (
-    ABSOLUTE_TOLERANCE_M_S,
-    RELATIVE_TOLERANCE,
-    canonical_text_sha256,
-    git,
-    sha256,
-    verify_call_edges,
-)
+from prepare_w_production_oracle import ABSOLUTE_TOLERANCE_M_S, RELATIVE_TOLERANCE
 
 
 def require(condition, message):
@@ -173,13 +161,8 @@ def audit_query_inputs(inputs, target, queries):
     require(coverage == {'lower', 'upper', 'interior'}, 'missing vertical query coverage')
 
 
-def report(checkout, run):
-    root = Path(__file__).resolve().parents[2]
-    manifest = json.loads((root / 'reference/flexpart-11.1.json').read_text())
-    require(git(checkout, 'rev-parse', 'HEAD') == manifest['pinned_commit'], 'wrong pinned revision')
-    require(not git(checkout, 'status', '--porcelain'), 'dirty authoritative checkout')
-    native, shared, queries = decode(run / 'output.txt')
-    inputs = decode_input(run / 'input.txt')
+def audit(inputs, native, shared, queries):
+    """Bind the raw output to its input and return the shared target heights."""
     require(inputs['terrain_m_asl'] == [120, 870], 'unexpected terrain fixture')
     for col in inputs['columns_repeated_in_y']:
         for level, raw in enumerate(col['rows_t_k_q_kg_kg_u_m_s_v_m_s_omega_pa_s'], 1):
@@ -194,94 +177,4 @@ def report(checkout, run):
             'target grid changed across columns/times')
     require(any(native[1, 0, k][0] != native[1, 1, k][0] for k in range(2, 5)), 'uniform columns')
     require(any(native[1, 0, k][0] != native[2, 0, k][0] for k in range(2, 5)), 'time-invariant native geometry')
-    edges = verify_call_edges((run / 'build/w-production-oracle.nm').read_text(),
-                             (run / 'build/w-production-oracle.call-sites').read_text())
-    link_map = (run / 'build/w-production-oracle.link-map').read_text()
-    initializer = re.search(r'^__verttransform_mod_MOD_verttransform_init\s+[^\n]*verttransform_mod.o\n'
-                            r'\s+w-production-oracle-driver.o$', link_map, re.MULTILINE)
-    require(initializer is not None, 'initializer not linked from pristine object to driver')
-    image_id = os.environ.get('RESEARCH_IMAGE_ID', '')
-    require(re.fullmatch(r'sha256:[0-9a-f]{64}', image_id) is not None, 'missing resolved Docker image identity')
-    sources = ['src/verttransform_mod.f90', 'src/windfields_mod.f90', 'src/interpol_mod.f90',
-               'src/getfields_mod.f90', 'src/initialise_mod.f90', 'src/makefile_gfortran', 'src/par_mod.f90']
-    for source in sources:
-        require(canonical_text_sha256(checkout / source) ==
-                canonical_text_sha256(run / 'build/upstream' / Path(source).name),
-                f'linked routine source changed: {source}')
-    artifacts = ['input.txt', 'output.txt', 'full-build.log', 'driver-build-run.log',
-                 'build/w-production-oracle', 'build/w-production-oracle-driver.o',
-                 'build/w-production-oracle.nm', 'build/w-production-oracle.call-sites',
-                 'build/w-production-oracle.link-map', 'build/linked-objects.txt', 'build/compiler-identity.txt']
-    linked = (run / 'build/linked-objects.txt').read_text().splitlines()
-    require(linked == sorted(set(linked)) and len(linked) > 3 and 'FLEXPART.o' not in linked,
-            'invalid linked upstream object inventory')
-    return {'schema': {'id': 'flexpart-gpu.shared-height-research', 'version': 1}, 'issue': 118,
-            'verdict': 'shared_grid_remapping_required_for_supported_route',
-            'validation_level': 'direct_pinned_routines_synthetic_research_only',
-            'comparison_policy': {'owner': 'issue #80', 'absolute_m_s': ABSOLUTE_TOLERANCE_M_S,
-                                  'relative': RELATIVE_TOLERANCE,
-                                  'formula': 'abs(a-b) <= absolute + relative*max(abs(a),abs(b))'},
-            'scope': {'fields': ['U center', 'V center', 'omega interface -> geometric W'],
-                      'horizontal': 'regional 2x2, repeated y columns, fractional x/y',
-                      'time_s': [0, 3600], 'terrain_m_asl': [120, 870],
-                      'height_reference': 'AGL; ASL equivalence is diagnostic caller conversion',
-                      'slope': 'pristine regional boundary branch skips slope; interior W unsupported'},
-            'target_height_m_agl': target,
-            'decoded_inputs': inputs,
-            'native_rows': [{'memory': m, 'x': x, 'level': k, 'height_m_agl': row[0],
-                             'interface_height_m_agl': row[1], 'pressure_pa': row[2],
-                             'pinmconv_m_pa': row[3], 'u_m_s': row[4], 'v_m_s': row[5],
-                             'omega_pa_s': row[6], 'normalized_interface_w_m_s': row[7]}
-                            for (m,x,k),row in sorted(native.items())],
-            'shared_rows': [{'memory': m, 'x': x, 'level': k, 'height_m_agl': row[0],
-                             'uv_w_m_s': row[1:]} for (m,x,k),row in sorted(shared.items())],
-            'comparisons': investigate(native, shared, queries),
-            'provenance': {'pinned_commit': manifest['pinned_commit'], 'checkout_clean': True,
-                           'compiler': (run / 'build/compiler-identity.txt').read_text().strip(),
-                           'docker_image_id': image_id,
-                           'initializer_link_reference_verified': True,
-                           'build_profile': manifest['execution_profile'],
-                           'driver_flags': ['-O0', '-fopenmp', '-mcmodel=large'],
-                           'sources_sha256': {s: canonical_text_sha256(checkout / s) for s in sources},
-                           'research_sources_sha256': {p: canonical_text_sha256(root / p) for p in [
-                               'scripts/interpolation/shared_height_oracle.f90',
-                               'scripts/interpolation/shared_height_oracle.sh',
-                               'scripts/interpolation/run_shared_height_oracle.py',
-                               'scripts/interpolation/prepare_shared_height_oracle.py',
-                               'scripts/interpolation/w_production_oracle.sh',
-                               'scripts/interpolation/prepare_w_production_oracle.py',
-                               'scripts/oracle_build_cache.py',
-                               'reference/flexpart-11.1.json']},
-                           'linked_objects_sha256': {p: sha256(run / 'build/upstream' / p) for p in linked},
-                           'artifacts_sha256': {p: sha256(run / p) for p in artifacts},
-                           'verified_call_edges': edges}}
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--checkout', type=Path, required=True)
-    parser.add_argument('--run', type=Path, required=True)
-    parser.add_argument('--expected', type=Path, required=True)
-    args = parser.parse_args()
-    result = report(args.checkout, args.run)
-    (args.run / 'report.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
-    # Binary/build hashes belong to each run, not a cross-environment equality
-    # claim. Frozen raw scientific output and stable source identities must match.
-    frozen = args.expected / 'report.json'
-    if frozen.exists():
-        expected = json.loads(frozen.read_text(encoding='utf-8'))
-        for key in ('target_height_m_agl', 'decoded_inputs', 'native_rows', 'shared_rows', 'comparisons', 'scope', 'comparison_policy'):
-            require(result[key] == expected[key], f'frozen decoded evidence changed: {key}')
-        for key in ('pinned_commit', 'sources_sha256', 'research_sources_sha256'):
-            require(result['provenance'][key] == expected['provenance'][key], f'provenance changed: {key}')
-        require(sha256(args.run / 'output.txt') == sha256(args.expected / 'output.txt'), 'raw output changed')
-        require(canonical_text_sha256(args.run / 'input.txt') == canonical_text_sha256(args.expected / 'input.txt'),
-                'raw input changed')
-    else:
-        raise ValueError('frozen evidence absent; inspect report and freeze it explicitly')
-    print(json.dumps({'state': 'PASS', 'verdict': result['verdict'], 'queries': len(result['comparisons']),
-                      'report': str(args.run / 'report.json')}))
-
-
-if __name__ == '__main__':
-    main()
+    return target

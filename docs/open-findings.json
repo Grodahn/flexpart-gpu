@@ -1,0 +1,809 @@
+{
+ "schema": "flexpart-gpu.open-findings.v1",
+ "statement": {
+  "scientific_status": "NONPASSING",
+  "parity_claimed": false,
+  "m1_accepted": false,
+  "m1_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+ },
+ "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
+ "counts": {
+  "FAIL": 5,
+  "BLOCKED": 79
+ },
+ "owners": {
+  "7": "Establish WIND input equivalence, then score horizontal transport on the production path.",
+  "19": "Decide the scope of candidate restart.",
+  "32": "Add admitted decoders and vertical-motion preprocessing for real files.",
+  "33": "Provide wet-deposition rates from canonical meteorology.",
+  "34": "Align the WET-008 species physics and integrate wet deposition.",
+  "36": "Port the dry-deposition resistance and tables with the corrected 11.2 values.",
+  "37": "Integrate settling and dry deposition; establish DRY-007 input equivalence.",
+  "44": "Establish ETEX input equivalence, then compare with observations.",
+  "57": "Run and retain repeated 11.2 originals under the #49 criterion.",
+  "58": "Define and compute ensemble statistics.",
+  "59": "Version an acceptance gate for the paired deterministic case.",
+  "60": "Provide the paired stochastic path for registered successors.",
+  "64": "Prove PBL vertical transport on the production path.",
+  "151": "Establish input equivalence for the PBL cases.",
+  "199": "Measure the candidate against the 11.2 original of the registered workload.",
+  "240": "Admit ICON-EU component precipitation.",
+  "243": "Derive runtime heights from the HHL coordinate.",
+  "292": "Preregister a trajectory tolerance.",
+  "303": "Implement the GPU point-value reconstruction.",
+  "345": "Define mass accounting when a deposited slot is reused.",
+  "347": "Attribute the serial library test crash.",
+  "348": "Attribute the WARP crash of the deposition test.",
+  "362": "Qualify or reject the seed instrument for the ETEX release.",
+  "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
+  "364": "Decide the admission of RESTART-010.",
+  "409": "Reproduce and attribute the multi-realization crash."
+ },
+ "findings": [
+  {
+   "owner": 347,
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 also ends with 0xc0000005 in the serial library test process. No FLEXPART reference takes part in the crash.",
+   "checks": [
+    {
+     "family": "PHYS-TOP-180",
+     "consumer": "src/gpu/meteorology/transport_top_tests.rs",
+     "check": "serial-library-suite"
+    }
+   ],
+   "related_issues": [
+    307
+   ]
+  },
+  {
+   "owner": 348,
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 reproduces this isolated crash. The process ends before any comparison.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "coefficient-software-0-0"
+    }
+   ],
+   "related_issues": [
+    347
+   ]
+  },
+  {
+   "owner": 348,
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Unchanged main 41bad55 reproduces the crash of the same test in mode 0-0; this mode was not repeated on main. The process ends before any comparison.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "coefficient-software-1-0"
+    },
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "coefficient-software-0-1"
+    }
+   ],
+   "related_issues": [
+    347
+   ]
+  },
+  {
+   "owner": 409,
+   "verdict": "FAIL",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "Seen once in a candidate-only process that reads no FLEXPART original. The cause is unknown and it was not tried on an older revision. #347 covers only the serial library tests, so #409 now owns it.",
+   "checks": [
+    {
+     "family": "CORPUS-WIND-002-003",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "single-process-campaign"
+    }
+   ],
+   "related_issues": [
+    307,
+    347
+   ]
+  },
+  {
+   "owner": 7,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "checks": [
+    {
+     "family": "CORPUS-WIND-002-003",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "canonical-production-path"
+    }
+   ],
+   "related_issues": [
+    132
+   ]
+  },
+  {
+   "owner": 7,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "checks": [
+    {
+     "family": "CORPUS-WIND-002-003",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-scientific-parity"
+    },
+    {
+     "family": "CORPUS-WIND-002-003",
+     "consumer": "scripts/corpus/input_equivalence.py",
+     "check": "paired-input-equivalence"
+    }
+   ]
+  },
+  {
+   "owner": 19,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The candidate has no restart capability.",
+   "checks": [
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "tests/integration/corpus.rs",
+     "check": "candidate-restart-continuation"
+    }
+   ],
+   "related_issues": [
+    364
+   ]
+  },
+  {
+   "owner": 32,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The control still replays the sampler of the former reference. An ICON-EU time oracle for a provider route needs its own 11.2 original.",
+   "checks": [
+    {
+     "family": "MET-INTERP-071",
+     "consumer": "scripts/provider/icon_eu_precipitation_time.py",
+     "check": "target-build-binding"
+    }
+   ],
+   "related_issues": [
+    32
+   ]
+  },
+  {
+   "owner": 32,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No admitted production ingestion exists for this input, so there is nothing to compare.",
+   "checks": [
+    {
+     "family": "MET-WPROD-080",
+     "consumer": "tests/w_production_oracle.rs",
+     "check": "real-data-w"
+    },
+    {
+     "family": "MET-ERA5-OMEGA-257",
+     "consumer": "tests/era5_etex_decoder.rs",
+     "check": "native-omega-w-handoff"
+    },
+    {
+     "family": "MET-CP-211",
+     "consumer": "tests/grib2_cp_units.rs",
+     "check": "real-file-cp-decoding"
+    },
+    {
+     "family": "MET-ERA5-NATIVE-237",
+     "consumer": "tests/era5_etex_decoder.rs",
+     "check": "native-omega-production-route"
+    },
+    {
+     "family": "ICON-AUDIT-230",
+     "consumer": "tests/icon_eu_provider_contract.rs",
+     "check": "production-route"
+    },
+    {
+     "family": "ICON-W-234",
+     "consumer": null,
+     "check": "production-route"
+    },
+    {
+     "family": "ICON-PTIME-235",
+     "consumer": null,
+     "check": "production-route"
+    },
+    {
+     "family": "ICON-PIFC-242",
+     "consumer": "tests/icon_eu_interface_pressure_decision.rs",
+     "check": "production-route"
+    },
+    {
+     "family": "ICON-CDO-302",
+     "consumer": "tests/icon_eu_cdo_302_decision.rs",
+     "check": "production-route"
+    },
+    {
+     "family": "IFS-OPEN-238",
+     "consumer": "tests/ifs_open_provider_contract.rs",
+     "check": "production-route"
+    }
+   ]
+  },
+  {
+   "owner": 32,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "These GRIB2 CP classes are not qualified for 11.2 and are rejected.",
+   "checks": [
+    {
+     "family": "MET-CP-211",
+     "consumer": "tests/grib2_cp_units.rs",
+     "check": "unresolved-classes"
+    }
+   ]
+  },
+  {
+   "owner": 32,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "FLEXPART 11.2 with numpf=3 uses the RRINT=1 members at wrong times (#212: MISALIGNED). This input is rejected and no production path exists.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "numpf3"
+    },
+    {
+     "family": "MET-RRINT-212",
+     "consumer": null,
+     "check": "numpf3-fail-closed"
+    }
+   ],
+   "related_issues": [
+    212
+   ]
+  },
+  {
+   "owner": 33,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The production wet-deposition rate route is not implemented.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "wet-rates"
+    }
+   ],
+   "related_issues": [
+    34
+   ]
+  },
+  {
+   "owner": 34,
+   "verdict": "BLOCKED",
+   "class": "KNOWN_EXISTING_PROBLEM",
+   "basis": "The unequal species physics (candidate without dry deposition) is already declared by the 11.1 case WET-008. Input equivalence is also not demonstrated for either release.",
+   "checks": [
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-scientific-parity-wet-008"
+    },
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "scripts/corpus/input_equivalence.py",
+     "check": "paired-input-equivalence-wet-008"
+    }
+   ],
+   "related_issues": [
+    37
+   ]
+  },
+  {
+   "owner": 36,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The production dry-deposition resistance route is not implemented. The corrected 11.2 table is relevant for that implementation.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "dry-resistance"
+    }
+   ],
+   "related_issues": [
+    37
+   ]
+  },
+  {
+   "owner": 37,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Production settling is not implemented and nonzero settling is rejected.",
+   "checks": [
+    {
+     "family": "PHYS-SETTLING-035",
+     "consumer": "tests/settling_gpu.rs",
+     "check": "production-air-state"
+    },
+    {
+     "family": "PHYS-STOP-203",
+     "consumer": "scripts/transport/check_settling_stop_contract.py",
+     "check": "nonzero-settling-lifecycle"
+    }
+   ]
+  },
+  {
+   "owner": 37,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "checks": [
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "canonical-production-path"
+    }
+   ],
+   "related_issues": [
+    34,
+    132
+   ]
+  },
+  {
+   "owner": 37,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "checks": [
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-scientific-parity-dry-007"
+    },
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "scripts/corpus/input_equivalence.py",
+     "check": "paired-input-equivalence-dry-007"
+    }
+   ]
+  },
+  {
+   "owner": 44,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence or a qualified ETEX output is missing; no score was computed.",
+   "checks": [
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/input_equivalence.py",
+     "check": "paired-input-equivalence"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/test_input_equivalence.py",
+     "check": "not-demonstrated-gate"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/meteorology.rs",
+     "check": "meteorology-transformation"
+    },
+    {
+     "family": "ETEX-OBS",
+     "consumer": "scripts/run-etex.sh",
+     "check": "model-observation-comparison"
+    }
+   ],
+   "related_issues": [
+    263,
+    362,
+    363
+   ]
+  },
+  {
+   "owner": 57,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Only one ADV-ANA-001-FP112 original is retained. #57 owns repeated original executions under the #49 criterion; #327 does not require them.",
+   "checks": [
+    {
+     "family": "CORPUS-ADV-001",
+     "consumer": null,
+     "check": "original-repeatability"
+    },
+    {
+     "family": "CORPUS-ADV-001",
+     "consumer": null,
+     "check": "original-repeatability-suite"
+    }
+   ],
+   "related_issues": [
+    327
+   ]
+  },
+  {
+   "owner": 58,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No ensemble statistic or margin is defined, so agreement was not evaluated.",
+   "checks": [
+    {
+     "family": "CORPUS-WIND-002-003",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "ensemble-statistical-agreement"
+    },
+    {
+     "family": "CORPUS-PBL-004-006",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "ensemble-statistical-agreement"
+    },
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "ensemble-statistical-agreement"
+    }
+   ]
+  },
+  {
+   "owner": 59,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No acceptance gate is versioned for this paired case.",
+   "checks": [
+    {
+     "family": "CORPUS-ADV-001",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-successor-scoring"
+    }
+   ]
+  },
+  {
+   "owner": 60,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Since #379, agent_validation.py has an 11.2 mode for ADV-ANA-001 only and rejects stochastic successors. #60 owns the stochastic path; input equivalence is also open.",
+   "checks": [
+    {
+     "family": "CORPUS-WIND-002-003",
+     "consumer": "scripts/test_agent_validation.py",
+     "check": "paired-target-suite"
+    },
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "scripts/test_agent_validation.py",
+     "check": "paired-target-suite"
+    },
+    {
+     "family": "CORPUS-DEPO-007-008",
+     "consumer": "scripts/agent_validation.py",
+     "check": "paired-target-comparison"
+    }
+   ],
+   "related_issues": [
+    7,
+    34,
+    37,
+    327
+   ]
+  },
+  {
+   "owner": 64,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "corpus-run still uses the legacy diagnostic timestep, so no production-path evidence exists for this family. #117 removes CPU meteorology code and does not cover this; the physics owner has to prove the production path, and #132 tracks the legacy path.",
+   "checks": [
+    {
+     "family": "CORPUS-PBL-004-006",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "canonical-production-path"
+    }
+   ],
+   "related_issues": [
+    132
+   ]
+  },
+  {
+   "owner": 64,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "checks": [
+    {
+     "family": "CORPUS-PBL-004-006",
+     "consumer": "src/bin/corpus-run.rs",
+     "check": "paired-scientific-parity"
+    }
+   ],
+   "related_issues": [
+    151
+   ]
+  },
+  {
+   "owner": 151,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Input equivalence is not demonstrated, for 11.1 and 11.2 alike; no score was computed.",
+   "checks": [
+    {
+     "family": "CORPUS-PBL-004-006",
+     "consumer": "src/validation/case/document.rs",
+     "check": "paired-input-equivalence"
+    }
+   ],
+   "related_issues": [
+    64
+   ]
+  },
+  {
+   "owner": 199,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No 11.2 candidate timing series exists.",
+   "checks": [
+    {
+     "family": "BENCH-EARLY-V2",
+     "consumer": "src/bin/bench-canonical.rs",
+     "check": "paired-candidate-timing"
+    }
+   ]
+  },
+  {
+   "owner": 240,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Component precipitation is not admitted.",
+   "checks": [
+    {
+     "family": "ICON-PRECIP-232",
+     "consumer": "tests/icon_eu_precipitation_decision.rs",
+     "check": "production-route"
+    }
+   ]
+  },
+  {
+   "owner": 243,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The runtime height derivation for the HHL coordinate is not implemented.",
+   "checks": [
+    {
+     "family": "ICON-VERT-231",
+     "consumer": "tests/icon_eu_vertical_geometry.rs",
+     "check": "production-route"
+    }
+   ]
+  },
+  {
+   "owner": 292,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only. After #422 and #424, the representation differences are the only audited input without demonstrated equivalence.",
+   "checks": [
+    {
+     "family": "M1-TRAJ-280",
+     "consumer": null,
+     "check": "paired-trajectory-diagnostic"
+    },
+    {
+     "family": "M1-IEQ-291",
+     "consumer": null,
+     "check": "representation-differences"
+    },
+    {
+     "family": "M1-IEQ-291",
+     "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+     "check": "input-equivalence-verdict"
+    }
+   ]
+  },
+  {
+   "owner": 303,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "The GPU reconstruction of point values is not implemented.",
+   "checks": [
+    {
+     "family": "ICON-FLUX-233",
+     "consumer": "tests/icon_eu_flux_decision.rs",
+     "check": "production-route"
+    },
+    {
+     "family": "ICON-FLUXPT-244",
+     "consumer": "tests/icon_eu_flux_points_decision.rs",
+     "check": "production-route"
+    }
+   ]
+  },
+  {
+   "owner": 345,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "Reuse of a deposited particle slot has no contract or implementation yet.",
+   "checks": [
+    {
+     "family": "PHYS-LEDGER-038",
+     "consumer": "src/gpu/meteorology/advection_production_tests.rs",
+     "check": "deposited-slot-reuse"
+    }
+   ]
+  },
+  {
+   "owner": 362,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No 11.2 seed identity is admitted for the ETEX release window.",
+   "checks": [
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/generate_fortran_fixtures.py",
+     "check": "seed-contract-selection"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/run-etex.sh",
+     "check": "original-11.2-execution"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/oracle.rs",
+     "check": "oracle-seed-identity"
+    }
+   ],
+   "related_issues": [
+    363
+   ]
+  },
+  {
+   "owner": 363,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists.",
+   "checks": [
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/ci-gate-report.py",
+     "check": "pending-corpus-status"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/audit_corpus_inputs.py",
+     "check": "corpus-input-audit"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/compare_corpus.py",
+     "check": "paired-original-comparison"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+     "check": "etex-case-contract"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/etex/test_shared_data_root.py",
+     "check": "mini-input-paths"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/evaluate/evaluate_case.py",
+     "check": "etex-evaluation"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/run-corpus.sh",
+     "check": "etex-original-route"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/test_agent_validation.py",
+     "check": "focused-target-selection"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/test_ci_gate_report.py",
+     "check": "pending-corpus-status"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/test_write_oracle_run_manifest_v1.py",
+     "check": "etex-artifact-partition"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": null,
+     "check": "scaffold-reference"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/bin/etex-validation.rs",
+     "check": "scaffold-reference"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "tests/validation_etex.rs",
+     "check": "scaffold-reference"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "scripts/write_oracle_run_manifest.py",
+     "check": "original-run-receipt"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/document.rs",
+     "check": "successor-case-document"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/manifest.rs",
+     "check": "successor-case-manifest"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/output.rs",
+     "check": "successor-output-windows"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "src/validation/case/test_support.rs",
+     "check": "successor-case-registry"
+    },
+    {
+     "family": "CORPUS-ETEX-MINI-013",
+     "consumer": "tests/integration/reference_environment.rs",
+     "check": "release-reference-binding"
+    }
+   ],
+   "related_issues": [
+    44,
+    327,
+    362
+   ]
+  },
+  {
+   "owner": 364,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "RESTART-010 was never admitted and has no original in any release.",
+   "checks": [
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/ci-gate-report.py",
+     "check": "pending-corpus-status"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/corpus/audit_corpus_inputs.py",
+     "check": "corpus-input-audit"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
+     "check": "restart-stage-inputs"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "scripts/test_agent_validation.py",
+     "check": "focused-target-selection"
+    },
+    {
+     "family": "CORPUS-RESTART-010",
+     "consumer": "tests/integration/corpus.rs",
+     "check": "blocked-status"
+    }
+   ],
+   "related_issues": [
+    324,
+    327
+   ]
+  }
+ ]
+}

@@ -1,0 +1,383 @@
+{
+  "bindings": {
+    "docker/Dockerfile.cdo": "18a3b2dab9ec980836e5e752850e8960039aa42e3cf1f83e26f26b9343110e1f",
+    "docker/cdo/conda-linux-64.lock": "15ca2f814a2e730f1ed4c529d6325b84f79a82b014fe5c6bcafee963a46620da",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/evidence.json": "e0516839860cd17c6eb6a020d4450fc6208a5f6155e0c75725eb19ede1a07da3",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/field-operator-matrix.json": "fa3c9ce6c82a20df204558549015c957d21d42be7e283ab49616c5d743d18ab3",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/handoff-manifest-contract.json": "ab0db6f4c6416a5bd8c4b51462b81e6de3013f84c328711e9d0a1c00036da9da",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/handoff-manifest.json": "9e10d82618db05c77781579fee0aabea591416c1b8b7122de3f50a78b62b7046",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/probe-grid-beyond-domain-0p5.txt": "7ad011234ae65615757692c64abbbafec875b5f030cc4b72845375e657327f8e",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/retrieval-manifest.json": "38784d85e48f58cc53656cb91da34136dcce0bd01a880e55210e0874bf9103f6",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/sample-request.json": "51959bd188eaebccdf26a9aeaac3d4da4dcdb6deadb91cf7c0df3f8f87cb64ab",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/schedule-listings.json": "3d16287e8162dac11f6ff56ca004de77986cb5b95a0beae6687242571492d422",
+    "fixtures/meteorology/icon-eu-cdo-302-v1/target-grid-legacy-0p0625.txt": "2b0aa624f88e6812b303760cfa39c762d517ffb1673bc217737a82c65bf7630b",
+    "scripts/provider/icon_eu_cdo_302.py": "dea64ffae51dd4ab46c4d3604a5cb537fd060dc2870ed103333e04e0dd88e9c1",
+    "scripts/provider/icon_eu_cdo_302_evaluate.py": "12e323951a8ca01062dff81d510a5a3d779180a310a07999f5c045214f260b92",
+    "scripts/provider/icon_eu_cdo_302_handoff.py": "73ca7dacdb08454a01237e7eac33e024814fec0ada0beaa764319499389458d4",
+    "scripts/provider/icon_eu_fetch.py": "eed9d90cab9292642090d0b1df74e365c6685e8ef669f453dfb6c38bbb404f0e"
+  },
+  "carry_over": [
+    {
+      "evidence": [
+        "evidence.messages",
+        "evidence.target",
+        "evidence.metadata",
+        "evidence.schedule"
+      ],
+      "issue": 230,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Geometry equals the #230 canonical grid bitwise (evidence.target); NetCDF output carries no GRIB statistical metadata, so #32 must take identity from the handoff manifest.",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "general_semantics": {
+          "basis": "Parameter/unit/PDT meaning of every #230 field; canonical mapping of the field matrix.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Re-observed in #302: template 3.101, grid 62, reference 1, UUID 832c1507..., same vertical UUID f4e27f3a...; v1 tree paths; schedule per field (evidence.schedule).",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Template 3.0 identity, legacy URLs and BCT-interpolated values no longer exist (legacy tree 404).",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "The regular lat-lon provider contract (template 3.0, 1377x657, legacy grib/ tree) describes a withdrawn product; its geometry is reproduced exactly by the #302 target, its message semantics (parameters, units, PDTs, earth-relative winds) are re-observed on the native octets, but every product-identity clause must be re-stated for the CDO-transformed product by #32.",
+      "verdict": "REQUIRES_RE_EVIDENCE"
+    },
+    {
+      "evidence": [
+        "evidence.vertical_pressure"
+      ],
+      "issue": 231,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "NN columns are native columns bitwise; vertical checks pass on every target column.",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "Vertical coordinate decision is product independent.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Same vertical UUID and level structure on grid 62 (evidence.vertical_pressure).",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Its BCT-interpolated columns are gone; nothing depended on interpolation.",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "HHL-based terrain-following geometry: 75 half levels, HHL strictly decreasing, HHL(75) = HSURF bitwise, on native and NN target columns; NN copies whole native columns.",
+      "verdict": "CARRIES_OVER"
+    },
+    {
+      "evidence": [
+        "evidence.precipitation",
+        "evidence.boundary_zone"
+      ],
+      "issue": 232,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Zero closure violations and bitwise commutation of differences under NN; the record identity (NetCDF + manifest) is outside the frozen #232 class and belongs to #240.",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "general_semantics": {
+          "basis": "Component-sum composition, units, quantum-based closure, bounded decrease.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Native closure fails in lateral-boundary rows refin_c_ctrl 1-4 (evidence.precipitation); interior holds.",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Template 3.0 identity keys and the eastern-column closure cells of the export.",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "Closure and bounded-decrease rules carry over and hold exactly on the NN product (native violations only in nest boundary rows 1-4, which the target never selects). The #232 identity class requires template 3.0 1377x657 keys and lists native grids and NetCDF as UNRESOLVED, so admission of transformed records needs re-evidence in #240.",
+      "verdict": "REQUIRES_RE_EVIDENCE"
+    },
+    {
+      "evidence": [
+        "evidence.fluxes",
+        "evidence.east_columns",
+        "evidence.legacy_grid_hypothesis"
+      ],
+      "issue": 233,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Rule 5 holds on the NN columns of both cycles (evidence.east_columns); de-averaging commutes bitwise (evidence.fluxes).",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "PDT 4.8 average semantics, sign conventions, bound e and B, rule 5.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Same PDT and packing class on grid 62 (#244 already observed).",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Eastern-column anomaly location is tied to the export; its cause (possibly nest-boundary rows of an earlier grid) is not established.",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "Average-from-run-start semantics, de-averaging, error bound and rule 5 carry over unchanged; NN commutes with de-averaging bitwise. The eastern-column ASOB_S rule-5 finding of the withdrawn export is not reproduced on grid 62 (polar-night sample: no daytime test) and is superseded for this product, not refuted.",
+      "verdict": "CARRIES_OVER"
+    },
+    {
+      "evidence": [
+        "evidence.weights_coverage"
+      ],
+      "issue": 234,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Staircase: identical east-west neighbours on a large fraction of pairs (evidence.weights_coverage.staircase).",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "general_semantics": {
+          "basis": "W is geometric vertical velocity on half levels; FLEXPART needs eta-dot.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "W half levels 1-75 on grid 62.",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Slope estimates from the smooth BCT export are no longer available.",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "W stays unsupported. Any future W use needs terrain slopes, which NN output cannot provide (piecewise constant); a slope-capable transformation would need its own qualification.",
+      "verdict": "REQUIRES_RE_EVIDENCE"
+    },
+    {
+      "evidence": [
+        "evidence.precipitation",
+        "evidence.schedule"
+      ],
+      "issue": 235,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "NN differences equal native differences bitwise.",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "Interval differences and forcing time placement.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Hourly accumulations to 78 h, 3-hourly to 120 h for main cycles; 51 h hourly for intermediate cycles.",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "No export-specific clause.",
+          "verdict": "NOT_APPLICABLE"
+        }
+      },
+      "summary": "Hourly-accumulation time placement is per cell and commutes bitwise with NN; schedule is per field and per cycle family (evidence.schedule).",
+      "verdict": "CARRIES_OVER"
+    },
+    {
+      "evidence": [
+        "handoff-manifest.json",
+        "evidence.precipitation"
+      ],
+      "issue": 240,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Record identity via handoff manifest; quanta from source messages.",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "general_semantics": {
+          "basis": "Same composition and decrease rules.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Native records are template 3.101, not the 3.0 keys #240 binds.",
+          "verdict": "REQUIRES_RE_EVIDENCE"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "The admitted record source no longer exists.",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "Implementation admits #232 GRIB2 records; transformed NetCDF records with manifest identity are outside its frozen identity class and need explicit re-evidence there. #240 stays open.",
+      "verdict": "REQUIRES_RE_EVIDENCE"
+    },
+    {
+      "evidence": [
+        "evidence.vertical_pressure"
+      ],
+      "issue": 242,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "NN identity equals native column identity; UNSUPPORTED status unchanged.",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "Hydrostatic identity with Tv(T, QV) and the first-order packing bound.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Missing hydrometeors and pres_ifc remain absent (v1 listing).",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "The historic #242 result stays the record for that product.",
+          "verdict": "CARRIES_OVER"
+        }
+      },
+      "summary": "#242 decision unchanged for the original product. On grid 62 pres_ifc, QR, QS and QG are still not published; native, NN and conservative column identities are reported (evidence.vertical_pressure) without a paired claim across runs and without interface-pressure reconstruction. NN columns reproduce the native identity statistics exactly; conservative columns mix columns and are not admitted.",
+      "verdict": "CARRIES_OVER"
+    },
+    {
+      "evidence": [
+        "evidence.vertical_pressure"
+      ],
+      "issue": 243,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Column identity bitwise.",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "HHL schema v2 semantics.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Same HHL structure.",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "No export-specific clause.",
+          "verdict": "NOT_APPLICABLE"
+        }
+      },
+      "summary": "Runtime height geometry from schema-v2 HHL consumes HHL/HSURF columns; NN target columns are native columns and pass the monotonicity and surface checks. #243 stays open.",
+      "verdict": "CARRIES_OVER"
+    },
+    {
+      "evidence": [
+        "evidence.fluxes"
+      ],
+      "issue": 244,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "Bitwise commutation (evidence.fluxes.dapoly).",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "Pinned dapoly weights and boundary classes.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "#244 already used grid-62 data.",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Lat-lon specific conditional rejection.",
+          "verdict": "SUPERSEDED"
+        }
+      },
+      "summary": "dapoly boundary classes and admission rule are schedule-driven and per cell; NN dapoly equals native dapoly bitwise. The conditional rejection of the withdrawn lat-lon product is superseded.",
+      "verdict": "CARRIES_OVER"
+    },
+    {
+      "evidence": [
+        "evidence.fluxes",
+        "handoff-manifest.json"
+      ],
+      "issue": 303,
+      "layers": {
+        "cdo_transformed_product": {
+          "basis": "NN commutes bitwise with dapoly and the ASOB_S clip.",
+          "verdict": "CARRIES_OVER"
+        },
+        "general_semantics": {
+          "basis": "#244 decision.",
+          "verdict": "CARRIES_OVER"
+        },
+        "native_icon_product": {
+          "basis": "Same schedule-driven classes.",
+          "verdict": "CARRIES_OVER"
+        },
+        "withdrawn_lat_lon_product": {
+          "basis": "Never targeted the export.",
+          "verdict": "NOT_APPLICABLE"
+        }
+      },
+      "summary": "GPU dapoly implementation may run on native cells before or on NN target cells after the transformation with bitwise identical inputs; it must take admission and source identity from the handoff manifest. #303 stays open.",
+      "verdict": "CARRIES_OVER"
+    }
+  ],
+  "closes": [
+    302
+  ],
+  "decision": {
+    "admitted_profile": "nn-legacy-0p0625-v1",
+    "architecture": "External CDO preprocessing of the native DWD ICON-EU grid-62 product to a regular lat-lon grid; the simulation core never invokes CDO and has no native-grid support.",
+    "dwd_official": {
+      "grid_catalogue": "http://icon-downloads.mpimet.mpg.de/dwd_grids.xml (grid 62: icon_grid_0062_R03B08_N02.nc)",
+      "not_published_by_dwd": [
+        "a pinned CDO version",
+        "an ICON-EU target grid",
+        "weights for grid 62",
+        "field-specific operators",
+        "a statement that NN is appropriate for any field"
+      ],
+      "recipe": "https://gitlab.opencode.de/dwd/open-data/regrid-native-icon-grid (MIT) commit b86c3f8627fed044d7df7430852ce89a3e73cd2d"
+    },
+    "not_admitted": {
+      "con": "diagnostic only; breaks categorical values, exact per-cell commutation and native ranges",
+      "nn_dwd_gennn": "extrapolates outside the native domain",
+      "other_targets": "need a new containment test; extrapolate=false does not prevent filling beyond the domain"
+    },
+    "operator": "genknn,grid=<target>,k=1,extrapolate=false (CDO 2.6.5), applied with remap and the DWD cell_area grid recipe",
+    "operator_origin": "own justified choice derived from DWD's regrid-native-icon-grid recipe (gennn); gennn itself is not admitted because it extrapolates",
+    "target": "the geometry of the withdrawn DWD regular lat-lon export (#230): 1377 x 657, 0.0625 deg, first point 29.5 N / -23.5 E"
+  },
+  "handoff": {
+    "consumer": "#32 provider adapter: reads manifest + NetCDF outputs, validates with the contract, never runs CDO",
+    "contract": "fixtures/meteorology/icon-eu-cdo-302-v1/handoff-manifest-contract.json",
+    "reference_manifest": "fixtures/meteorology/icon-eu-cdo-302-v1/handoff-manifest.json",
+    "validator": "scripts/provider/icon_eu_cdo_302_handoff.py"
+  },
+  "issue": 302,
+  "not_claimed": [
+    "FLEXPART 11.1 parity",
+    "production-path ingestion (#32)",
+    "GPU execution",
+    "admission of any field into FLEXPART-GPU meteorology"
+  ],
+  "remain_open": [
+    240,
+    243,
+    303,
+    32,
+    12
+  ],
+  "schema": "flexpart-gpu.icon-eu-cdo-302-decision",
+  "status": "QUALIFIED_RESTRICTED_PROFILE",
+  "target_grid": {
+    "canonical_horizontal_grid": {
+      "dx_deg": 0.0625,
+      "dy_deg": 0.0625,
+      "longitude_domain": "minus180_to180",
+      "nx": 1377,
+      "ny": 657,
+      "xlon0_deg": -23.5,
+      "ylat0_deg": 29.5
+    },
+    "definition": "fixtures/meteorology/icon-eu-cdo-302-v1/target-grid-legacy-0p0625.txt"
+  },
+  "validation_level": [
+    "real-source decoding with two decoders",
+    "external CDO execution in a pinned container",
+    "independent geometric verification of weights and coverage",
+    "repeated replay"
+  ],
+  "version": 1
+}

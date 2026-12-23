@@ -7,7 +7,8 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from check_genuine_production_replay import ROOT, check_temporal, check_temporal_both, harness_digests
+from check_genuine_production_replay import (
+    ROOT, TEMPORAL_FIXTURE, check_fixture_harness, check_temporal, check_temporal_both, harness_digests)
 
 
 class TemporalEvidenceTests(unittest.TestCase):
@@ -34,6 +35,15 @@ class TemporalEvidenceTests(unittest.TestCase):
         self.assertEqual(harness_digests(path), expected)
         path.write_bytes(b'program modified\nend program modified\n')
         self.assertTrue(harness_digests(path).isdisjoint(expected))
+
+    def test_changed_launcher_or_driver_of_the_fixture_rejects(self):
+        fixture = json.loads(TEMPORAL_FIXTURE.read_bytes())
+        check_fixture_harness(fixture)
+        for name in fixture['harness_sha256']:
+            changed = copy.deepcopy(fixture)
+            changed['harness_sha256'][name] = '0' * 64
+            with self.subTest(name), self.assertRaisesRegex(ValueError, 'original harness'):
+                check_fixture_harness(changed)
 
     def test_missing_or_wrong_adapter_execution(self):
         with self.assertRaises(ValueError):

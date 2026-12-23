@@ -1,0 +1,1496 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.shared-height-research",
+    "version": 2
+  },
+  "issue": 118,
+  "regenerated_by": 333,
+  "family": "MET-SHH-118-V2",
+  "validation_level": "direct_pinned_routines_synthetic_research_only",
+  "verdict": "shared_grid_remapping_required_for_supported_route",
+  "comparison_policy": {
+    "owner": "issue #80",
+    "absolute_m_s": 1e-06,
+    "relative": 1e-05,
+    "formula": "abs(a-b) <= absolute + relative*max(abs(a),abs(b))"
+  },
+  "scope": {
+    "fields": [
+      "U center",
+      "V center",
+      "omega interface -> geometric W"
+    ],
+    "horizontal": "regional 2x2, repeated y columns, fractional x/y",
+    "time_s": [
+      0,
+      3600
+    ],
+    "terrain_m_asl": [
+      120,
+      870
+    ],
+    "height_reference": "AGL; ASL equivalence is diagnostic caller conversion",
+    "slope": "pristine regional boundary branch skips slope; interior W unsupported"
+  },
+  "target_height_m_agl": [
+    0.0,
+    1137.8990478515625,
+    4574.7412109375,
+    9521.84375
+  ],
+  "decoded_inputs": {
+    "native_layers": 3,
+    "ordering": "bottom_to_top",
+    "half_level_a_pa_b": [
+      [
+        0.0,
+        1.0
+      ],
+      [
+        5000.0,
+        0.7
+      ],
+      [
+        10000.0,
+        0.3
+      ],
+      [
+        10000.0,
+        0.1
+      ]
+    ],
+    "terrain_m_asl": [
+      120.0,
+      870.0
+    ],
+    "columns_repeated_in_y": [
+      {
+        "memory": 1,
+        "x": 0,
+        "pressure_pa": 101500.0,
+        "temperature_2m_k": 291.0,
+        "dewpoint_2m_k": 284.0,
+        "rows_t_k_q_kg_kg_u_m_s_v_m_s_omega_pa_s": [
+          [
+            291.0,
+            0.007,
+            3.0,
+            -2.0,
+            -0.3
+          ],
+          [
+            287.0,
+            0.007,
+            19.0,
+            7.0,
+            -0.05
+          ],
+          [
+            269.0,
+            0.003,
+            -11.0,
+            31.0,
+            -0.9
+          ],
+          [
+            248.0,
+            0.001,
+            42.0,
+            -13.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "memory": 1,
+        "x": 1,
+        "pressure_pa": 90500.0,
+        "temperature_2m_k": 264.0,
+        "dewpoint_2m_k": 255.0,
+        "rows_t_k_q_kg_kg_u_m_s_v_m_s_omega_pa_s": [
+          [
+            264.0,
+            0.003,
+            -4.0,
+            11.0,
+            -0.1
+          ],
+          [
+            261.0,
+            0.003,
+            37.0,
+            -17.0,
+            -0.8
+          ],
+          [
+            250.0,
+            0.001,
+            5.0,
+            43.0,
+            -0.02
+          ],
+          [
+            234.0,
+            0.0005,
+            -29.0,
+            2.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "memory": 2,
+        "x": 0,
+        "pressure_pa": 100800.0,
+        "temperature_2m_k": 295.0,
+        "dewpoint_2m_k": 286.0,
+        "rows_t_k_q_kg_kg_u_m_s_v_m_s_omega_pa_s": [
+          [
+            295.0,
+            0.007,
+            8.0,
+            1.0,
+            -0.2
+          ],
+          [
+            290.0,
+            0.007,
+            -23.0,
+            19.0,
+            -0.7
+          ],
+          [
+            273.0,
+            0.003,
+            53.0,
+            -9.0,
+            -0.04
+          ],
+          [
+            250.0,
+            0.001,
+            17.0,
+            33.0,
+            0.0
+          ]
+        ]
+      },
+      {
+        "memory": 2,
+        "x": 1,
+        "pressure_pa": 89500.0,
+        "temperature_2m_k": 269.0,
+        "dewpoint_2m_k": 257.0,
+        "rows_t_k_q_kg_kg_u_m_s_v_m_s_omega_pa_s": [
+          [
+            269.0,
+            0.003,
+            1.0,
+            -5.0,
+            -0.5
+          ],
+          [
+            265.0,
+            0.003,
+            -16.0,
+            41.0,
+            -0.03
+          ],
+          [
+            253.0,
+            0.001,
+            39.0,
+            13.0,
+            -0.8
+          ],
+          [
+            237.0,
+            0.0005,
+            -7.0,
+            -21.0,
+            0.0
+          ]
+        ]
+      }
+    ],
+    "query_time_s_x_y_target_bracket_fraction": [
+      [
+        0.0,
+        0.25,
+        0.625,
+        0.0,
+        0.0
+      ],
+      [
+        900.0,
+        0.25,
+        0.625,
+        1.0,
+        0.35
+      ],
+      [
+        1800.0,
+        0.25,
+        0.625,
+        2.0,
+        0.45
+      ],
+      [
+        2700.0,
+        0.25,
+        0.625,
+        3.0,
+        0.65
+      ],
+      [
+        3600.0,
+        0.25,
+        0.625,
+        4.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.7,
+        0.375,
+        2.0,
+        0.65
+      ],
+      [
+        1800.0,
+        0.7,
+        0.375,
+        2.0,
+        0.65
+      ],
+      [
+        3600.0,
+        0.7,
+        0.375,
+        2.0,
+        0.65
+      ],
+      [
+        1800.0,
+        0.7,
+        0.375,
+        3.0,
+        0.2
+      ]
+    ],
+    "motion": "interface omega Pa/s positive pressure-increasing; normalized by pristine pinmconv",
+    "artificial_ground": "row 1 U/V represents 10m wind assigned to z=0; T/q supplied explicitly"
+  },
+  "native_rows": [
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "interface_height_m_agl": 0.0,
+      "pressure_pa": 101500.0,
+      "pinmconv_m_pa": -0.0894223228096962,
+      "u_m_s": 3.0,
+      "v_m_s": -2.0,
+      "omega_pa_s": -0.30000001192092896,
+      "normalized_interface_w_m_s": 0.02682669833302498
+    },
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 2,
+      "height_m_agl": 1137.8990478515625,
+      "interface_height_m_agl": 2856.320068359375,
+      "pressure_pa": 88775.0,
+      "pinmconv_m_pa": -0.10577436536550522,
+      "u_m_s": 19.0,
+      "v_m_s": 7.0,
+      "omega_pa_s": -0.05000000074505806,
+      "normalized_interface_w_m_s": 0.005288718268275261
+    },
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 3,
+      "height_m_agl": 4574.7412109375,
+      "interface_height_m_agl": 7048.29248046875,
+      "pressure_pa": 58250.0,
+      "pinmconv_m_pa": -0.14337655901908875,
+      "u_m_s": -11.0,
+      "v_m_s": 31.0,
+      "omega_pa_s": -0.8999999761581421,
+      "normalized_interface_w_m_s": 0.12903890013694763
+    },
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 4,
+      "height_m_agl": 9521.84375,
+      "interface_height_m_agl": 11995.3955078125,
+      "pressure_pa": 30300.0,
+      "pinmconv_m_pa": -0.1769983023405075,
+      "u_m_s": 42.0,
+      "v_m_s": -13.0,
+      "omega_pa_s": 0.0,
+      "normalized_interface_w_m_s": -0.0
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "interface_height_m_agl": 0.0,
+      "pressure_pa": 90500.0,
+      "pinmconv_m_pa": -0.09064196050167084,
+      "u_m_s": -4.0,
+      "v_m_s": 11.0,
+      "omega_pa_s": -0.10000000149011612,
+      "normalized_interface_w_m_s": 0.009064196608960629
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 2,
+      "height_m_agl": 1003.8596801757812,
+      "interface_height_m_agl": 2535.298828125,
+      "pressure_pa": 79425.0,
+      "pinmconv_m_pa": -0.10772815346717834,
+      "u_m_s": 37.0,
+      "v_m_s": -17.0,
+      "omega_pa_s": -0.800000011920929,
+      "normalized_interface_w_m_s": 0.08618252724409103
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 3,
+      "height_m_agl": 4066.73779296875,
+      "interface_height_m_agl": 6296.7802734375,
+      "pressure_pa": 52750.0,
+      "pinmconv_m_pa": -0.14657500386238098,
+      "u_m_s": 5.0,
+      "v_m_s": 43.0,
+      "omega_pa_s": -0.019999999552965164,
+      "normalized_interface_w_m_s": 0.0029315000865608454
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 4,
+      "height_m_agl": 8526.822265625,
+      "interface_height_m_agl": 10756.865234375,
+      "pressure_pa": 28100.0,
+      "pinmconv_m_pa": -0.18093648552894592,
+      "u_m_s": -29.0,
+      "v_m_s": 2.0,
+      "omega_pa_s": 0.0,
+      "normalized_interface_w_m_s": -0.0
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "interface_height_m_agl": 0.0,
+      "pressure_pa": 100800.0,
+      "pinmconv_m_pa": -0.09115716814994812,
+      "u_m_s": 8.0,
+      "v_m_s": 1.0,
+      "omega_pa_s": -0.20000000298023224,
+      "normalized_interface_w_m_s": 0.018231434747576714
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 2,
+      "height_m_agl": 1150.4034423828125,
+      "interface_height_m_agl": 2887.653564453125,
+      "pressure_pa": 88180.0,
+      "pinmconv_m_pa": -0.10780661553144455,
+      "u_m_s": -23.0,
+      "v_m_s": 19.0,
+      "omega_pa_s": -0.699999988079071,
+      "normalized_interface_w_m_s": 0.075464628636837
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 3,
+      "height_m_agl": 4624.90380859375,
+      "interface_height_m_agl": 7121.583984375,
+      "pressure_pa": 57900.0,
+      "pinmconv_m_pa": -0.14594727754592896,
+      "u_m_s": 53.0,
+      "v_m_s": -9.0,
+      "omega_pa_s": -0.03999999910593033,
+      "normalized_interface_w_m_s": 0.005837890785187483
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 4,
+      "height_m_agl": 9618.2646484375,
+      "interface_height_m_agl": 12114.943359375,
+      "pressure_pa": 30160.0,
+      "pinmconv_m_pa": -0.18000580370426178,
+      "u_m_s": 17.0,
+      "v_m_s": 33.0,
+      "omega_pa_s": 0.0,
+      "normalized_interface_w_m_s": -0.0
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "interface_height_m_agl": 0.0,
+      "pressure_pa": 89500.0,
+      "pinmconv_m_pa": -0.09321486949920654,
+      "u_m_s": 1.0,
+      "v_m_s": -5.0,
+      "omega_pa_s": -0.5,
+      "normalized_interface_w_m_s": 0.04660743474960327
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 2,
+      "height_m_agl": 1018.3724365234375,
+      "interface_height_m_agl": 2566.06689453125,
+      "pressure_pa": 78575.0,
+      "pinmconv_m_pa": -0.11043654382228851,
+      "u_m_s": -16.0,
+      "v_m_s": 41.0,
+      "omega_pa_s": -0.029999999329447746,
+      "normalized_interface_w_m_s": 0.0033130962401628494
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 3,
+      "height_m_agl": 4113.76123046875,
+      "interface_height_m_agl": 6362.9326171875,
+      "pressure_pa": 52250.0,
+      "pinmconv_m_pa": -0.14985163509845734,
+      "u_m_s": 39.0,
+      "v_m_s": 13.0,
+      "omega_pa_s": -0.800000011920929,
+      "normalized_interface_w_m_s": 0.11988130956888199
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 4,
+      "height_m_agl": 8612.1044921875,
+      "interface_height_m_agl": 10861.275390625,
+      "pressure_pa": 27900.0,
+      "pinmconv_m_pa": -0.18473689258098602,
+      "u_m_s": -7.0,
+      "v_m_s": -21.0,
+      "omega_pa_s": 0.0,
+      "normalized_interface_w_m_s": -0.0
+    }
+  ],
+  "shared_rows": [
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "uv_w_m_s": [
+        3.0,
+        -2.0,
+        0.02682669833302498
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 2,
+      "height_m_agl": 1137.8990478515625,
+      "uv_w_m_s": [
+        19.0,
+        7.0,
+        0.01824641227722168
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 3,
+      "height_m_agl": 4574.7412109375,
+      "uv_w_m_s": [
+        -11.0,
+        31.0,
+        0.05601780116558075
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 0,
+      "level": 4,
+      "height_m_agl": 9521.84375,
+      "uv_w_m_s": [
+        42.0,
+        -13.0,
+        -0.0
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "uv_w_m_s": [
+        -4.0,
+        11.0,
+        0.009064196608960629
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 2,
+      "height_m_agl": 1137.8990478515625,
+      "uv_w_m_s": [
+        35.5995979309082,
+        -14.374247550964355,
+        0.04367663338780403
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 3,
+      "height_m_agl": 4574.7412109375,
+      "uv_w_m_s": [
+        1.1274017095565796,
+        38.330101013183594,
+        0.04104454815387726
+      ]
+    },
+    {
+      "memory": 1,
+      "x": 1,
+      "level": 4,
+      "height_m_agl": 9521.84375,
+      "uv_w_m_s": [
+        -29.0,
+        2.0,
+        -0.0
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "uv_w_m_s": [
+        8.0,
+        1.0,
+        0.018231434747576714
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 2,
+      "height_m_agl": 1137.8990478515625,
+      "uv_w_m_s": [
+        -22.663042068481445,
+        18.80434799194336,
+        0.0407845564186573
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 3,
+      "height_m_agl": 4574.7412109375,
+      "uv_w_m_s": [
+        51.90276336669922,
+        -8.59575366973877,
+        0.047720570117235184
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 0,
+      "level": 4,
+      "height_m_agl": 9521.84375,
+      "uv_w_m_s": [
+        17.0,
+        33.0,
+        -0.0
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 1,
+      "height_m_agl": 0.0,
+      "uv_w_m_s": [
+        1.0,
+        -5.0,
+        0.04660743474960327
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 2,
+      "height_m_agl": 1137.8990478515625,
+      "uv_w_m_s": [
+        -13.87620735168457,
+        39.91879653930664,
+        0.02740895189344883
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 3,
+      "height_m_agl": 4574.7412109375,
+      "uv_w_m_s": [
+        34.28602600097656,
+        9.515756607055664,
+        0.06498174369335175
+      ]
+    },
+    {
+      "memory": 2,
+      "x": 1,
+      "level": 4,
+      "height_m_agl": 9521.84375,
+      "uv_w_m_s": [
+        -7.0,
+        -21.0,
+        -0.0
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "query": 1,
+      "time_s": 0,
+      "x": 0.25,
+      "y": 0.625,
+      "height_m_agl": 0.0,
+      "equivalent_height_m_asl_diagnostic": 307.5,
+      "oracle_uv_w_m_s": [
+        1.25,
+        1.25,
+        0.02238607220351696
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          1.25,
+          1.25,
+          0.02238607290200889
+        ],
+        "averaged_native_geometry": [
+          1.25,
+          1.25,
+          0.02238607290200889
+        ],
+        "shared_horizontal_vertical_temporal": [
+          1.25,
+          1.25,
+          0.02238607290200889
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.0,
+          0.0,
+          6.984919309616089e-10
+        ],
+        "averaged_native_geometry": [
+          0.0,
+          0.0,
+          6.984919309616089e-10
+        ],
+        "shared_horizontal_vertical_temporal": [
+          0.0,
+          0.0,
+          6.984919309616089e-10
+        ]
+      }
+    },
+    {
+      "query": 2,
+      "time_s": 900,
+      "x": 0.25,
+      "y": 0.625,
+      "height_m_agl": 398.2646484375,
+      "equivalent_height_m_asl_diagnostic": 705.7646484375,
+      "oracle_uv_w_m_s": [
+        5.911044597625732,
+        3.0701992511749268,
+        0.024763192981481552
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          6.27210359215866,
+          2.7942886593829126,
+          0.02476319221037316
+        ],
+        "averaged_native_geometry": [
+          6.06744068850011,
+          2.9725226324857825,
+          0.024595825321047652
+        ],
+        "shared_horizontal_vertical_temporal": [
+          5.911044285828071,
+          3.0701989119370037,
+          0.024763192431583973
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.3610589945329279,
+          0.27591059179201416,
+          7.711083924166751e-10
+        ],
+        "averaged_native_geometry": [
+          0.15639609087437734,
+          0.09767661868914423,
+          0.00016736766043390014
+        ],
+        "shared_horizontal_vertical_temporal": [
+          3.1179766146749444e-07,
+          3.3923792308598877e-07,
+          5.49897578860925e-10
+        ]
+      }
+    },
+    {
+      "query": 3,
+      "time_s": 1800,
+      "x": 0.25,
+      "y": 0.625,
+      "height_m_agl": 2684.47802734375,
+      "equivalent_height_m_asl_diagnostic": 2991.97802734375,
+      "oracle_uv_w_m_s": [
+        9.632328033447266,
+        13.550381660461426,
+        0.040532100945711136
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          10.151602424637268,
+          14.395402897737124,
+          0.040486978022652664
+        ],
+        "averaged_native_geometry": [
+          10.320147323025417,
+          14.05659738980982,
+          0.04071589522942047
+        ],
+        "shared_horizontal_vertical_temporal": [
+          9.632327335263628,
+          13.550380578343173,
+          0.04053210038952302
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.5192743911900024,
+          0.8450212372756987,
+          4.512292305847154e-05
+        ],
+        "averaged_native_geometry": [
+          0.687819289578151,
+          0.5062157293483942,
+          0.00018379428370933482
+        ],
+        "shared_horizontal_vertical_temporal": [
+          6.981836371267036e-07,
+          1.0821182527820383e-06,
+          5.56188116396239e-10
+        ]
+      }
+    },
+    {
+      "query": 4,
+      "time_s": 2700,
+      "x": 0.25,
+      "y": 0.625,
+      "height_m_agl": 7790.357421875,
+      "equivalent_height_m_asl_diagnostic": 8097.857421875,
+      "oracle_uv_w_m_s": [
+        21.07429313659668,
+        9.80815315246582,
+        0.018233438953757286
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          20.1737242013028,
+          8.139354991276084,
+          0.03887649830617248
+        ],
+        "averaged_native_geometry": [
+          21.25916387990717,
+          10.050867818638128,
+          0.04090006637474075
+        ],
+        "shared_horizontal_vertical_temporal": [
+          21.074290622679406,
+          9.80815284766555,
+          0.018233436491730322
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.9005689352938795,
+          1.668798161189736,
+          0.020643059352415193
+        ],
+        "averaged_native_geometry": [
+          0.18487074331049058,
+          0.24271466617230786,
+          0.022666627420983465
+        ],
+        "shared_horizontal_vertical_temporal": [
+          2.5139172734611748e-06,
+          3.048002703565089e-07,
+          2.4620269642450232e-09
+        ]
+      }
+    },
+    {
+      "query": 5,
+      "time_s": 3600,
+      "x": 0.25,
+      "y": 0.625,
+      "height_m_agl": 9521.84375,
+      "equivalent_height_m_asl_diagnostic": 9829.34375,
+      "oracle_uv_w_m_s": [
+        11.0,
+        19.5,
+        0.0
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          11.52136513689124,
+          18.89174067362688,
+          0.011197753316876419
+        ],
+        "averaged_native_geometry": [
+          11.0,
+          19.5,
+          0.016080202477145984
+        ],
+        "shared_horizontal_vertical_temporal": [
+          11.0,
+          19.5,
+          -0.0
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.5213651368912409,
+          0.6082593263731191,
+          0.011197753316876419
+        ],
+        "averaged_native_geometry": [
+          0.0,
+          0.0,
+          0.016080202477145984
+        ],
+        "shared_horizontal_vertical_temporal": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "query": 6,
+      "time_s": 0,
+      "x": 0.699999988079071,
+      "y": 0.375,
+      "height_m_agl": 3371.8466796875,
+      "equivalent_height_m_asl_diagnostic": 4016.8466796875,
+      "oracle_uv_w_m_s": [
+        9.084866523742676,
+        20.698511123657227,
+        0.04221539571881294
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          8.432003947617545,
+          27.351241596364865,
+          0.05351957129622327
+        ],
+        "averaged_native_geometry": [
+          8.579341265514559,
+          26.270585959990953,
+          0.05789020182072346
+        ],
+        "shared_horizontal_vertical_temporal": [
+          9.084866930730263,
+          20.698508240686586,
+          0.042215389739847405
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.6528625761251305,
+          6.652730472707638,
+          0.011304175577410328
+        ],
+        "averaged_native_geometry": [
+          0.5055252582281167,
+          5.5720748363337265,
+          0.015674806101910514
+        ],
+        "shared_horizontal_vertical_temporal": [
+          4.069875867429573e-07,
+          2.8829706408828315e-06,
+          5.978965537944969e-09
+        ]
+      }
+    },
+    {
+      "query": 7,
+      "time_s": 1800,
+      "x": 0.699999988079071,
+      "y": 0.375,
+      "height_m_agl": 3371.8466796875,
+      "equivalent_height_m_asl_diagnostic": 4016.8466796875,
+      "oracle_uv_w_m_s": [
+        14.513381004333496,
+        17.553285598754883,
+        0.046042583882808685
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          17.09074911578994,
+          20.739226031596154,
+          0.04670311800981361
+        ],
+        "averaged_native_geometry": [
+          17.339159088334604,
+          20.24090988969082,
+          0.04690576945761376
+        ],
+        "shared_horizontal_vertical_temporal": [
+          14.513380592163298,
+          17.55328252780066,
+          0.04604258385901009
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          2.577368111456444,
+          3.185940432841271,
+          0.0006605341270049248
+        ],
+        "averaged_native_geometry": [
+          2.825778084001108,
+          2.6876242909359362,
+          0.000863185574805074
+        ],
+        "shared_horizontal_vertical_temporal": [
+          4.1217019841610636e-07,
+          3.070954221584543e-06,
+          2.3798595039092874e-11
+        ]
+      }
+    },
+    {
+      "query": 8,
+      "time_s": 3600,
+      "x": 0.699999988079071,
+      "y": 0.375,
+      "height_m_agl": 3371.8466796875,
+      "equivalent_height_m_asl_diagnostic": 4016.8466796875,
+      "oracle_uv_w_m_s": [
+        19.94189453125,
+        14.408058166503906,
+        0.04986977577209473
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          25.74949428396234,
+          14.127210466827439,
+          0.03988666472340396
+        ],
+        "averaged_native_geometry": [
+          26.09897691115465,
+          14.211233819390682,
+          0.03592133709450406
+        ],
+        "shared_horizontal_vertical_temporal": [
+          19.94189425359633,
+          14.408056814914733,
+          0.049869777978172776
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          5.807599752712338,
+          0.2808476996764675,
+          0.00998311104869077
+        ],
+        "averaged_native_geometry": [
+          6.157082379904651,
+          0.19682434711322472,
+          0.013948438677590665
+        ],
+        "shared_horizontal_vertical_temporal": [
+          2.776536689452769e-07,
+          1.3515891730264684e-06,
+          2.2060780494048693e-09
+        ]
+      }
+    },
+    {
+      "query": 9,
+      "time_s": 1800,
+      "x": 0.699999988079071,
+      "y": 0.375,
+      "height_m_agl": 5564.16162109375,
+      "equivalent_height_m_asl_diagnostic": 6209.16162109375,
+      "oracle_uv_w_m_s": [
+        14.074092864990234,
+        15.355353355407715,
+        0.042135968804359436
+      ],
+      "diagnostics_m_s": {
+        "native_vertical_then_horizontal": [
+          13.08783852149603,
+          14.11026944626235,
+          0.05757788142362208
+        ],
+        "averaged_native_geometry": [
+          14.545371679399395,
+          15.219422874616596,
+          0.05788858968253362
+        ],
+        "shared_horizontal_vertical_temporal": [
+          14.074091942188657,
+          15.355350087434044,
+          0.04213596729996209
+        ]
+      },
+      "absolute_differences_m_s": {
+        "native_vertical_then_horizontal": [
+          0.9862543434942044,
+          1.2450839091453645,
+          0.015441912619262643
+        ],
+        "averaged_native_geometry": [
+          0.4712788144091604,
+          0.13593048079111902,
+          0.01575262087817418
+        ],
+        "shared_horizontal_vertical_temporal": [
+          9.228015773743437e-07,
+          3.2679736712282192e-06,
+          1.504397342810826e-09
+        ]
+      }
+    }
+  ],
+  "delta_from_v1": {
+    "predecessor": "fixtures/interpolation/shared-height-v1/report.json",
+    "predecessor_pinned_commit": "c70586c2b7f5258850705325881c61f557ea9bd8",
+    "raw_input_identical": true,
+    "raw_output_identical": true,
+    "compared_keys": [
+      "verdict",
+      "comparison_policy",
+      "scope",
+      "target_height_m_agl",
+      "decoded_inputs",
+      "native_rows",
+      "shared_rows",
+      "comparisons"
+    ],
+    "changed_keys": []
+  },
+  "routine_crosswalk": [
+    {
+      "routine": "windfields_mod::alloc_fixedfields",
+      "file": "src/windfields_mod.f90",
+      "lines_11_1": [
+        4033,
+        4043
+      ],
+      "lines_11_2": [
+        3858,
+        3868
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "windfields_mod::alloc_windfields",
+      "file": "src/windfields_mod.f90",
+      "lines_11_1": [
+        4057,
+        4191
+      ],
+      "lines_11_2": [
+        3882,
+        4016
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "verttransform_mod::verttransform_init",
+      "file": "src/verttransform_mod.f90",
+      "lines_11_1": [
+        296,
+        353
+      ],
+      "lines_11_2": [
+        296,
+        353
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "verttransform_mod::verttransform_ecmwf_heights",
+      "file": "src/verttransform_mod.f90",
+      "lines_11_1": [
+        1975,
+        2096
+      ],
+      "lines_11_2": [
+        1996,
+        2117
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "verttransform_mod::verttransform_ecmwf_windfields",
+      "file": "src/verttransform_mod.f90",
+      "lines_11_1": [
+        407,
+        674
+      ],
+      "lines_11_2": [
+        407,
+        674
+      ],
+      "status_vs_11_1": "changed"
+    },
+    {
+      "routine": "interpol_mod::interpol_wind",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        954,
+        1029
+      ],
+      "lines_11_2": [
+        959,
+        1034
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "interpol_mod::find_ngrid_sp",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        457,
+        479
+      ],
+      "lines_11_2": [
+        462,
+        484
+      ],
+      "status_vs_11_1": "changed"
+    },
+    {
+      "routine": "interpol_mod::find_grid_indices",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        128,
+        166
+      ],
+      "lines_11_2": [
+        128,
+        163
+      ],
+      "status_vs_11_1": "changed"
+    },
+    {
+      "routine": "interpol_mod::find_grid_distances",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        168,
+        188
+      ],
+      "lines_11_2": [
+        165,
+        185
+      ],
+      "status_vs_11_1": "changed"
+    },
+    {
+      "routine": "interpol_mod::find_time_vars",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        190,
+        198
+      ],
+      "lines_11_2": [
+        187,
+        203
+      ],
+      "status_vs_11_1": "changed"
+    },
+    {
+      "routine": "interpol_mod::find_z_level_meters",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        215,
+        242
+      ],
+      "lines_11_2": [
+        220,
+        247
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "interpol_mod::interpol_wind_meter",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        1651,
+        1703
+      ],
+      "lines_11_2": [
+        1656,
+        1708
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "interpol_mod::find_vert_vars",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        315,
+        404
+      ],
+      "lines_11_2": [
+        320,
+        409
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "interpol_mod::hor_interpol_4d",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        481,
+        492
+      ],
+      "lines_11_2": [
+        486,
+        497
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "interpol_mod::vert_interpol",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        539,
+        547
+      ],
+      "lines_11_2": [
+        544,
+        552
+      ],
+      "status_vs_11_1": "identical"
+    },
+    {
+      "routine": "interpol_mod::temporal_interpolation",
+      "file": "src/interpol_mod.f90",
+      "lines_11_1": [
+        531,
+        537
+      ],
+      "lines_11_2": [
+        536,
+        542
+      ],
+      "status_vs_11_1": "identical"
+    }
+  ],
+  "semantic_changes": [
+    {
+      "routine": "verttransform_mod::verttransform_ecmwf_windfields",
+      "change": "the top-level density gradient drhodz(:,:,nz,n)=drhodz(:,:,nz-1,n) is assigned after the interior gradients of the same field; 11.1 assigned it before them, i.e. from the previous contents of memory slot n",
+      "evidence": {
+        "11.1": {
+          "file": "src/verttransform_mod.f90",
+          "assignment_line": 664,
+          "interior_loop_line": 667
+        },
+        "11.2": {
+          "file": "src/verttransform_mod.f90",
+          "assignment_line": 670,
+          "interior_loop_line": 666
+        }
+      },
+      "reached": true,
+      "active_for_this_case": true,
+      "observed_by_this_probe": false,
+      "effect_on_outputs": "none: the driver records heights, U/V and W only; drhodz is no output",
+      "owner": "#326: route the top-level drhodz change to the drhodz consumers (src/wind/mod.rs, scripts/etex/prepare_gpu_meteo.py; M1 production path #325)"
+    },
+    {
+      "routine": "interpol_mod::find_ngrid_sp",
+      "change": "the nest interior test divides the nest spacing by the mother spacing",
+      "reached": true,
+      "active_for_this_case": false,
+      "observed_by_this_probe": false,
+      "effect_on_outputs": "none: numbnests=0, the nest loop is empty",
+      "owner": "none: nested input is unsupported candidate input (#321 delta table)"
+    },
+    {
+      "routine": "interpol_mod::find_grid_indices",
+      "change": "ix/jy clamped to [0, nx-1]/[0, ny-1] and ixp/jyp to nx-1/ny-1; 11.1 used ixp=ix+1, jyp=jy+1 without bounds",
+      "reached": true,
+      "active_for_this_case": false,
+      "queries_with_clamped_neighbour": 0,
+      "observed_by_this_probe": false,
+      "effect_on_outputs": "none: every query has ix+1 <= nx-1 and jy+1 <= ny-1",
+      "owner": "#326: boundary/out-of-domain sampling semantics of the candidate (same routing as the #332 delta table)"
+    },
+    {
+      "routine": "interpol_mod::find_grid_distances",
+      "change": "ddx/ddy clamped to [0, 1]",
+      "reached": true,
+      "active_for_this_case": false,
+      "observed_by_this_probe": false,
+      "effect_on_outputs": "none: every executed query lies inside the grid, so 0 <= ddx, ddy <= 1",
+      "owner": "#326: boundary/out-of-domain sampling semantics of the candidate (same routing as the #332 delta table)"
+    },
+    {
+      "routine": "interpol_mod::find_time_vars",
+      "change": "memtime(1) == memtime(2) gives dt1=0, dt2=1, dtt=1 instead of a division by zero",
+      "reached": true,
+      "active_for_this_case": false,
+      "observed_by_this_probe": false,
+      "effect_on_outputs": "none: both memory times differ in every executed pair",
+      "owner": "#326: last-field temporal semantics (same routing as the #332 delta table)"
+    }
+  ],
+  "not_claimed": [
+    "GPU execution or candidate parity",
+    "FLEXPART model-executable behaviour beyond the linked routines",
+    "11.2 behaviour on inputs outside the unchanged v1 case set"
+  ],
+  "provenance": {
+    "reference_version": "11.2",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "reference_manifest": "reference/flexpart-11.2.json",
+    "checkout_clean": true,
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "docker_image_id": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+    "execution_profile": "flexpart-11.2-single-thread",
+    "driver_flags": [
+      "-O0",
+      "-fopenmp",
+      "-mcmodel=large"
+    ],
+    "compiler": "GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0",
+    "linked_objects_sha256": {
+      "advance_mod.o": "214e1ea00d365f896d9796d952295ce8b15d38b5f4df7a2ef976c566695000a3",
+      "binary_output_mod.o": "7f7f7d2acb267ad6231863f41d932e94e2306719b38ff14334913215e10426dd",
+      "cbl_mod.o": "201cf8653535e3507a39cdd839dd585b0e0cea9d5816d19b2d3b1f2dfbd0bc8d",
+      "chemistry_mod.o": "bc36cbb4524773cb71d538f61e89afa2c34a21c5dee013034837b4885baae991",
+      "class_gribfile_mod.o": "d417e6721444321b728355ea738b9c15e288a27c853f44c0e58681f9ebf2f5c2",
+      "cmapf_mod.o": "0d1e68bd6e702105be950d1a95e3392cb247c7dcfb6fed5bfd1cf3d027912716",
+      "com_mod.o": "848447e437294207be68fe711d011432664b6fc6ee412f30367d0c9cc007a49e",
+      "conv_mod.o": "f63c15ba527d6a8e5e52e94e3f15d71f57407371b394d8d91c6175e0352af341",
+      "date_mod.o": "e596dfe8e67c8be985f8850b0a8ae248d1b28dd975a74a4766f37539e41e4f06",
+      "drydepo_mod.o": "dcb76437ad4f6d17c3b71747c8130f2edddf107527f166d05fa5fd6995f150e2",
+      "emissions_mod.o": "131b1636bf392a25436336c1a1b0b0566469b1947574f611b1d752a05b512079",
+      "erf_mod.o": "129d91aa25ed185f7762efa467d179531c9c64e119132542e4029e5ac6c281ba",
+      "flux_mod.o": "55d10fea66fb321354be8df83f512f1118cda8686c6feca40b7b52b02e892dd4",
+      "getfields_mod.o": "f5b75f5805fa65e3e399300fbe0bad0ff6468f82b443734507721a895c3e4b2a",
+      "initdomain_mod.o": "d345d6457b30212e4d4ae8301c77aa47620f5a4194f38985534b4a9033bf7abf",
+      "initialise_mod.o": "1107cac3f53a34f78e5dec614da5db057174ca3c1c357e525a7b51c99ca68985",
+      "interpol_mod.o": "fe3f1e0e737c77d3b6384ebf7daa1a1a4a97d4d814bb9a7c763e6788dc11fbb7",
+      "mean_mod.o": "191e9387c033d409dc1c0f002e9c161a92c199c2a91b14a1864651df397d5deb",
+      "netcdf_output_mod.o": "9120a30527ec00da7098aee33bbded841b047268b542af515a1775c7c9e5f3f9",
+      "outgrid_mod.o": "b559a2346b3ae1ee1f3cae8bfc68c9d7521fccd6fa2a01fccd6f22539013b8b9",
+      "output_mod.o": "81d57c90a1edde301fca84e1176106dc629df0911173979cdc66ad5af9755213",
+      "par_mod.o": "b9cda240438a91d2c3d613d9583bbacc8b1bb4fb3b8e6a18e68908a272b3492d",
+      "particle_mod.o": "e0b4ffeb14f347740f467f4f0e6805c1a9c71023a1e78798b5a54d2a5348c672",
+      "pbl_profile_mod.o": "31f37c63e0bada02f0416f32d9e4030a8569d0fc84f74ce31a8285b68f602fa2",
+      "plume_mod.o": "3f6eb52cf53a0d16702b44bb64c34a6ee41b0b876eb96a3833a962fe68d02b8d",
+      "point_mod.o": "9a7db2b134982355c28bc299e1f55230288e37630a681644f79fb96d2fcd40f4",
+      "qvsat_mod.o": "6321394387c59de6ccbab6dd61c42a6fdfa8b82d8ad7bfc635f797c9ad92e2ed",
+      "random_mod.o": "2c011a56bb477ee7c0041965408b49744ec0593b38df6a8c6998e0425ad5cc7c",
+      "readoptions_mod.o": "c87293a68b20625424351144634102c48b3e2042d4c0e7362798a7e6cce3c4bf",
+      "receptor_mod.o": "0381bde18afe0e4878fc910684b374b76cbe1e4b00c36e151b6580f69e846691",
+      "receptor_netcdf_mod.o": "1b5610185a924bf55fc6b5c36c2c4d550ea2663a55a61c424062d77e7d3d21cf",
+      "restart_mod.o": "ecd812de4e777b4ba5df9823c2244e899120c421a809fec0dbfd5ee6c93d0d4c",
+      "settling_mod.o": "1d7e41a74a07636db6de5930ffd6b0f718eecf86a23af4bfe1c768a60394f97f",
+      "sort_mod.o": "bdc9fbd9278b980693624c2bb8cc8c2de20b8529bc7d6e124fcc83349cedcd8e",
+      "timemanager_mod.o": "f7f813e3396c8fd56d74ef5f7978704457259f3bb09c121679bc0f94fd4f1281",
+      "totals_mod.o": "630cbc83a55ccb85ccb63786323d9b2e5e36eb91a0b878f5290589693da65102",
+      "turbulence_mod.o": "bbe657a473b41f53b79e1a8cc32ce320bd22a9bdd8ab0531c571c470c777abbb",
+      "txt_output_mod.o": "738cb839581dcf88d220dce026681840f71c25bb63d6f3ea0c5b96d64523463b",
+      "unc_mod.o": "20940e596b02c815dad595838fc2817b5f0131143544b32562baefd18d2b5869",
+      "verttransform_mod.o": "f91e92139d1ebfdde1a255ac0a8bb0ff1e0d335cc17d99148ea96b3638d288d7",
+      "wetdepo_mod.o": "68a584b6d29933416e5b1d744da7fded869004b8c95702350fa52e72f470310e",
+      "windfields_mod.o": "f2e3a23ed9977a3fd46adb794f4a7e59fedeaa3fa7bff7872ea7dc6cd5309d0a",
+      "xmass_mod.o": "cf14ce3630dbdf74517db20758bca5831301d49667442b65f6121250b10ff007"
+    },
+    "executable_sha256": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+    "artifacts_sha256": {
+      "input.txt": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+      "output.txt": "78adfaea6947d65b2000761dc2d4a0676450244132ccf7fcf0b8ef0499dd6bb2",
+      "build/linked-objects.txt": "388d1f824306df30fc74fbedc6464e86602b6a93ba782e9e1dad20ffacc3327c",
+      "build/compiler-identity.txt": "9e9d4386d9ee356d38035834a85bdc95acd63962aebf458438bc50b4b049afb6"
+    },
+    "retained_run_evidence_sha256": {
+      "build/w-production-oracle": "3e3d48c4edf62291b52d2d0a61c7fd4e4622992bc7177ae97d0b9f1e8c4dd5aa",
+      "build/w-production-oracle-driver.o": "5e2749bf771ec606ad79fb1cf34febc3f03785c809d1d409c5b4ff4577209518",
+      "build/w-production-oracle.call-sites": "8a70cad2344c9b99f2ab8781cd694f14a0b0c127a5f82eb38049bc7066fbc970",
+      "build/w-production-oracle.link-map": "40e85fdbd2a3b4330c252c8f853ab7cd2aca17f6c593960940b799e9ac42c672",
+      "build/w-production-oracle.nm": "45d7fe0ce2be5ea8cddcc201171d4e3a95261efc656417a8b8232fba317d84db"
+    },
+    "verified_call_edges": [
+      {
+        "caller": "MAIN__",
+        "callee": "__verttransform_mod_MOD_verttransform_ecmwf_heights",
+        "caller_address": "0x8ee9",
+        "callee_address": "0x15f360",
+        "verified_in_linked_executable": true
+      },
+      {
+        "caller": "MAIN__",
+        "callee": "__verttransform_mod_MOD_verttransform_ecmwf_windfields",
+        "caller_address": "0x8ee9",
+        "callee_address": "0x160250",
+        "verified_in_linked_executable": true
+      },
+      {
+        "caller": "MAIN__",
+        "callee": "__interpol_mod_MOD_interpol_wind",
+        "caller_address": "0x8ee9",
+        "callee_address": "0xa0db0",
+        "verified_in_linked_executable": true
+      },
+      {
+        "caller": "__interpol_mod_MOD_interpol_wind",
+        "callee": "__interpol_mod_MOD_interpol_wind_meter",
+        "caller_address": "0xa0db0",
+        "callee_address": "0x9e900",
+        "verified_in_linked_executable": true
+      }
+    ],
+    "run_manifest": "fixtures/interpolation/shared-height-v2/run_manifest.json",
+    "initializer_binding_verified": true
+  }
+}

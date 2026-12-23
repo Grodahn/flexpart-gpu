@@ -1,0 +1,132 @@
+{
+  "state": "ORIGINAL_EXECUTED",
+  "successor_case_id": "M1-ERA5-DET-320",
+  "frozen_case_id": "M1-ERA5-DET-277",
+  "reference": {
+    "version": "11.2",
+    "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "staged_options_sha256": {
+    "COMMAND": "3c90e07e9c75c73227186f90627fc30d3324fff8620b30f2a8e3b0ae36fde3b0",
+    "RELEASES": "85521e9aacd3069746547cf754060ba47fc1df28ae9b5d6a217dc316bef30286",
+    "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+    "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+    "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+    "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+  },
+  "ancillary_options_sha256": {
+    "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+    "sfcdata.t": "fe2592bcf4789ae394601cd6ab1c65c744d062bbbd3d03c9c3416e6fdc9e96db",
+    "sfcdepo.t": "4521f8fd2e868af35f3c60b91bd3ea6b6a1ff77497bf18df6862bbbba14fdf93",
+    "PARTOPTIONS": "dee3213286d2b0a53247a5c0ce7f39a73ef2ed3d18e1357149f9e56baf667109"
+  },
+  "input_equivalence_52": {
+    "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+    "not_demonstrated_fields": [
+      "meteorology.identity",
+      "meteorology.coverage",
+      "meteorology.candidate_transformation",
+      "meteorology.oracle_transformation",
+      "domain_grid",
+      "vertical_coordinate",
+      "representation_differences"
+    ]
+  },
+  "original_reader_members": {
+    "1994102321": {
+      "complete.grib": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+      "complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e"
+    },
+    "1994102400": {
+      "complete.grib": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+      "complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee"
+    },
+    "1994102403": {
+      "complete.grib": "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb",
+      "complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029"
+    },
+    "1994102406": {
+      "complete.grib": "8c7971da0b6565caeabfea8555e892abb30feb584336acf85a48364f9af136e0",
+      "complete.float32": "d04d930aa8a7ed9868aec5e28c7ae2b5fc58b2a83357e00e01810aa69f28471d"
+    }
+  },
+  "namelist_checks": {
+    "LDIRECT": "PASS",
+    "IBDATE/IBTIME": "PASS",
+    "IEDATE/IETIME": "PASS",
+    "LSYNCTIME": "PASS",
+    "CTL": "PASS",
+    "IFINE": "PASS",
+    "LTURBULENCE": "PASS",
+    "LTURBULENCE_MESO": "PASS",
+    "LCONVECTION": "PASS",
+    "LSUBGRID": "PASS",
+    "MDOMAINFILL": "PASS",
+    "LOUTSTEP/LOUTAVER/LOUTSAMPLE": "PASS",
+    "IPOUT": "PASS",
+    "NSPEC/SPECNUM_REL": "PASS",
+    "release time": "PASS",
+    "release point": "PASS",
+    "ZKIND (AGL)": "PASS",
+    "release kg": "PASS",
+    "PARTS": "PASS"
+  },
+  "release_comment": "M1-ERA5-DET-277",
+  "reader_members_sampled": [
+    "1994102321",
+    "1994102400",
+    "1994102403"
+  ],
+  "reader_member_admitted_not_sampled": "1994102406",
+  "transport_branch": "PBL diagnosis with PBL-dependent transport and h-based ground reflection at LTURBULENCE=0 (trace stages current_pbl and predictor_raw_pbl for every step)",
+  "stdout_physics": [
+    "Git: d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "Wet removal for gases is turned: OFF",
+    "Dry deposition for gases is turned: OFF",
+    "Below-cloud scavenging: OFF",
+    "In-cloud scavenging: OFF",
+    "Particles released (numpartmax): 16",
+    "grid dim: 65 41 138 138 137 138"
+  ],
+  "observed_11_2_messages": [
+    "RECEPTORS: 11.2 reports that the staged RECEPTORS file cannot be opened and continues without receptor output; the case declares no receptor quantity.",
+    "11.2 writes namelist echoes of COMMAND, RELEASES, SPECIES_024, OUTGRID and PARTOPTIONS.",
+    "The 11.2 executable prints the banner 'Version 11.0 (2023-07-11)' and the pinned git commit."
+  ],
+  "full_original_execution": {
+    "status": "EXECUTED",
+    "pristine_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "termination": {
+      "pristine": {
+        "total_mass_released_kg": 16.0,
+        "alive_at_outputs": [
+          16,
+          16
+        ],
+        "spawned_at_outputs": [
+          16,
+          16
+        ],
+        "terminated_at_outputs": [
+          0,
+          0
+        ]
+      },
+      "pristine-repeat": {
+        "total_mass_released_kg": 16.0,
+        "alive_at_outputs": [
+          16,
+          16
+        ],
+        "spawned_at_outputs": [
+          16,
+          16
+        ],
+        "terminated_at_outputs": [
+          0,
+          0
+        ]
+      }
+    }
+  }
+}

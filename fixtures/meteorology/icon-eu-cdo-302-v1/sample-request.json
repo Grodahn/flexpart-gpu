@@ -1,0 +1,118 @@
+{
+  "schema": "flexpart-gpu.icon-eu-sample-request",
+  "version": 3,
+  "layout": "dwd-v1",
+  "issue": 302,
+  "purpose": "Bounded single-cycle native ICON-EU sample for the #302 external CDO regridding qualification: one valid time of every #230 transport/thermodynamic/vertical field, the time-invariant and land-surface fields, and a short hourly window of the accumulated precipitation components and run-start averaged fluxes for the order-of-operations checks. Research input only; not an operational retrieval set.",
+  "base_url": "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p",
+  "product": "icon-eu deterministic native unstructured grid (GRIB2 grid template 3.101), DWD Open Data, CC BY 4.0; identity is established from the octets, never from this text",
+  "cycle": "2026121600",
+  "groups": [
+    {
+      "role": "full-level wind, thermodynamics, pressure and the two published condensates at one valid time",
+      "kind": "model-level",
+      "level_type": 150,
+      "levels": "1-74",
+      "variables": [
+        "U",
+        "V",
+        "T",
+        "QV",
+        "P",
+        "QC",
+        "QI"
+      ],
+      "steps": [
+        6
+      ]
+    },
+    {
+      "role": "half-level vertical velocity at the same valid time",
+      "kind": "model-level",
+      "level_type": 150,
+      "levels": "1-75",
+      "variables": [
+        "W"
+      ],
+      "steps": [
+        6
+      ]
+    },
+    {
+      "role": "time-invariant half-level geometric heights",
+      "kind": "model-level",
+      "level_type": 150,
+      "levels": "1-75",
+      "variables": [
+        "HHL"
+      ],
+      "steps": [
+        0
+      ]
+    },
+    {
+      "role": "time-invariant geometry, coordinates and land-surface fields (continuous, fractional and categorical)",
+      "kind": "single-level",
+      "variables": [
+        "HSURF",
+        "CLAT",
+        "CLON",
+        "ELAT",
+        "ELON",
+        "FR_LAND",
+        "FR_LAKE",
+        "DEPTH_LK",
+        "SOILTYP",
+        "PLCOV",
+        "LAI",
+        "ROOTDP"
+      ],
+      "steps": [
+        0
+      ]
+    },
+    {
+      "role": "surface and near-surface fields at the model-level valid time",
+      "kind": "single-level",
+      "variables": [
+        "PS",
+        "T_2M",
+        "TD_2M",
+        "QV_2M",
+        "U_10M",
+        "V_10M",
+        "T_G",
+        "Z0",
+        "H_SNOW",
+        "W_SNOW"
+      ],
+      "steps": [
+        6
+      ]
+    },
+    {
+      "role": "hourly window of accumulated precipitation components and run-start averaged fluxes (dapoly stencils at 5-7 h)",
+      "kind": "single-level",
+      "variables": [
+        "RAIN_GSP",
+        "SNOW_GSP",
+        "RAIN_CON",
+        "SNOW_CON",
+        "TOT_PREC",
+        "ASHFL_S",
+        "ASOB_S",
+        "AUMFL_S",
+        "AVMFL_S"
+      ],
+      "steps": [
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ]
+    }
+  ]
+}

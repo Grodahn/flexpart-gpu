@@ -32,6 +32,8 @@ EXPECTED_MODEL = {(parameter, level) for parameter in (77, 130, 131, 132, 133)
 ENV = {"OMP_NUM_THREADS": "1", "OMP_THREAD_LIMIT": "1", "OMP_DYNAMIC": "FALSE",
        "OMP_NESTED": "FALSE", "OMP_MAX_ACTIVE_LEVELS": "1", "OMP_SCHEDULE": "static",
        "OMP_PROC_BIND": "FALSE", "OMP_WAIT_POLICY": "PASSIVE"}
+# The original reader's fatal diagnostic for the missing-rain envelope (check_precip_fields, windfields_mod.f90).
+MISSING_RAIN_DIAGNOSTIC = "precipitation fields missing in wind field file"
 
 
 def describe(handle, analysis, rain=False):
@@ -217,7 +219,7 @@ def check_negative_controls(fort15, rain, surface, analysis, work):
 
 def verified_reader_hash(binary):
     root = Path(__file__).resolve().parents[2]
-    pin = json.loads((root / "reference/flexpart-11.1.json").read_text())["pinned_commit"]
+    pin = json.loads((root / "reference/flexpart-11.2.json").read_text())["pinned_commit"]
     for when in ("before", "after"):
         require((binary.parent / f"checkout-{when}.txt").read_text().strip() == pin,
                 f"Reader build does not attest the pinned checkout {when} compilation")
@@ -270,7 +272,7 @@ def evaluate(binary, preprocessed, rain_dir, output, analyses):
         full.write_bytes(model_bytes + member.read_bytes() + surface.read_bytes())
         status, log, negative_output = run_reader(binary, work, "missing-rain")
         require(status != 0 and not negative_output.exists()
-                and "Conditions for precipitation interpolation not fulfilled!" in log.read_text(),
+                and MISSING_RAIN_DIAGNOSTIC in log.read_text(),
                 f"Missing-rain control did not reproduce the original failure: {log}")
         positive_status, positive_log, slots = run_reader(binary, work, "complete")
         require(positive_status == 0 and slots.is_file(), f"Original reader failed: {positive_log}")
@@ -286,7 +288,7 @@ def evaluate(binary, preprocessed, rain_dir, output, analyses):
         print(f"{analysis.isoformat()}Z PASS (missing-rain control exit {status})", flush=True)
     (output / "comparison.json").write_text(json.dumps({
         "state": "PASS", "reader_sha256": reader_hash, "independent_eccodes": ec.codes_get_api_version(),
-        "cds_responses": responses,
+        "flexpart_reference": "11.2", "cds_responses": responses,
         "cases": report,
     }, indent=2) + "\n")
 

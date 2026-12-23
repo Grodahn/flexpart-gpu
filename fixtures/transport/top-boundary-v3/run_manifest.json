@@ -1,0 +1,166 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.run-manifest",
+    "version": 1
+  },
+  "run_id": "379cf14a8600e3fbadf44bd0c1e42e70f56f8d2e3ce27b948b70cc3c4e75d7dd",
+  "created_utc": "2026-12-17T06:52:50Z",
+  "cases": [
+    {
+      "case_id": "PHYS-TOP-180-213",
+      "case_manifest_sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/transport/top-boundary-v3/input.txt"
+    }
+  ],
+  "candidate": {},
+  "oracle": {
+    "kind": "pristine-oracle",
+    "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+    "executable_sha256": "ff00db04340bad5eb1931ae087b93f8f7b9110fa7d31619861b08c5ef075adab",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread",
+      "version": 1
+    },
+    "worktree_dirty": false,
+    "strategy": null
+  },
+  "runtime": {
+    "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411"
+  },
+  "executions": [
+    {
+      "execution_id": "5c03bb27d331eea6b5160b90e88259a8560533263aa51c912b663be09b4e57ed",
+      "role": "oracle",
+      "case_id": "PHYS-TOP-180-213",
+      "case_manifest_sha256": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+      "case_schema_version": 2,
+      "realization": {},
+      "candidate_revision": null,
+      "candidate_build": null,
+      "candidate_executable_sha256": null,
+      "oracle_kind": "pristine-oracle",
+      "oracle_revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "oracle_executable_sha256": "ff00db04340bad5eb1931ae087b93f8f7b9110fa7d31619861b08c5ef075adab",
+      "oracle_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_strategy": null,
+      "runtime_adapter": null,
+      "cpu_runtime": "sha256:0ebf93dab66258911176fd8a9534bc8a78edfe986a1391a84a69dcf879316411",
+      "inputs_sha256": {
+        "PHYS-TOP-180-213/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+        "PHYS-TOP-180-213/case.json": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+        "PHYS-TOP-180-213/reference.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+        "PHYS-TOP-180-213/scripts/interpolation/w_production_oracle.sh": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+        "PHYS-TOP-180-213/scripts/oracle_release_probe.py": "d9327cccb7ae0684c03ef962cf938b9cddff367d8b950ba641f16aedde5e8df6",
+        "PHYS-TOP-180-213/scripts/transport/flagged_top_boundary_oracle.f90": "7f9736c42a6e3669f0a828426d86b9a3325182929d14c1efa7d8dd36552297bb",
+        "PHYS-TOP-180-213/scripts/transport/flagged_top_link.sh": "b10cbdfa09d9e7d35de0b9483e2ea8ade2d91abf774a634bdb888e6ecffb9e57",
+        "PHYS-TOP-180-213/scripts/transport/flagged_top_observer.f90": "388149bb4bebe98004898a8916213b4d065b515b1e3f9da0fa594cfecd7062da",
+        "PHYS-TOP-180-213/scripts/transport/regenerate_top_boundary_11_2.py": "16b34e38cfcb4c37eedb3c3bb17e7d11bc1dab0c9aa7a882254437f87d5b1750",
+        "PHYS-TOP-180-213/scripts/transport/top_boundary_oracle.f90": "b7a3d784253b12859754919067600b4e4952b9e1590a845b7ac80e44afd73eea",
+        "PHYS-TOP-180-213/scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab",
+        "PHYS-TOP-180-213/scripts/transport/verify_flagged_top_boundary_oracle.py": "88452bd7f4a20716824bad9dc5c698138ab74358b7abff9624e6ce232e7a607d",
+        "PHYS-TOP-180-213/scripts/transport/verify_top_boundary_oracle.py": "2ff43b8e6c264771119bd567d74bbf9d4159d921631fe2adb16268ec9908ae8e"
+      },
+      "outputs_sha256": {
+        "PHYS-TOP-180-213/comparison-11.1.json": "9f18a0dd1b08bc58f815d0ad3ca2ce4032aa3ce43c7578a4fbb04361435418fe",
+        "PHYS-TOP-180-213/direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
+        "PHYS-TOP-180-213/direct-180/report.json": "ae137a45b4093b545e74557379b98855b8d50cac29eb946a1eb4c00495ef8d58",
+        "PHYS-TOP-180-213/flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
+        "PHYS-TOP-180-213/flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+        "PHYS-TOP-180-213/flagged-213/report.json": "aeb1bae9216880393aaa1b12dd11283ec0ce9f5913488f75fef7d290e7afa89a",
+        "PHYS-TOP-180-213/reproducibility.json": "b603ab92bfae68395a51b36ef58eec2bf5f826db7dd0937b2cb6851b6cb7ac6f"
+      },
+      "attribution": "VERIFIED"
+    }
+  ],
+  "artifacts": {
+    "inputs": {
+      "PHYS-TOP-180-213/build.json": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+      "PHYS-TOP-180-213/case.json": "a8cce6b7bfafebb60acafe2bf5d9389f21d90fbe58b918bdebbf14fa07bdc4a1",
+      "PHYS-TOP-180-213/reference.json": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+      "PHYS-TOP-180-213/scripts/interpolation/w_production_oracle.sh": "721bff07e3d499cd1d5d20476a4d6f368b799af39e842a0d26d909332c2a835a",
+      "PHYS-TOP-180-213/scripts/oracle_release_probe.py": "d9327cccb7ae0684c03ef962cf938b9cddff367d8b950ba641f16aedde5e8df6",
+      "PHYS-TOP-180-213/scripts/transport/flagged_top_boundary_oracle.f90": "7f9736c42a6e3669f0a828426d86b9a3325182929d14c1efa7d8dd36552297bb",
+      "PHYS-TOP-180-213/scripts/transport/flagged_top_link.sh": "b10cbdfa09d9e7d35de0b9483e2ea8ade2d91abf774a634bdb888e6ecffb9e57",
+      "PHYS-TOP-180-213/scripts/transport/flagged_top_observer.f90": "388149bb4bebe98004898a8916213b4d065b515b1e3f9da0fa594cfecd7062da",
+      "PHYS-TOP-180-213/scripts/transport/regenerate_top_boundary_11_2.py": "16b34e38cfcb4c37eedb3c3bb17e7d11bc1dab0c9aa7a882254437f87d5b1750",
+      "PHYS-TOP-180-213/scripts/transport/top_boundary_oracle.f90": "b7a3d784253b12859754919067600b4e4952b9e1590a845b7ac80e44afd73eea",
+      "PHYS-TOP-180-213/scripts/transport/top_boundary_oracle_11_2.sh": "4642de770622dd577b9eb5fb46a05d1be082a5ba4ea1371b80f8a655192ee8ab",
+      "PHYS-TOP-180-213/scripts/transport/verify_flagged_top_boundary_oracle.py": "88452bd7f4a20716824bad9dc5c698138ab74358b7abff9624e6ce232e7a607d",
+      "PHYS-TOP-180-213/scripts/transport/verify_top_boundary_oracle.py": "2ff43b8e6c264771119bd567d74bbf9d4159d921631fe2adb16268ec9908ae8e"
+    },
+    "outputs": {
+      "PHYS-TOP-180-213/comparison-11.1.json": "9f18a0dd1b08bc58f815d0ad3ca2ce4032aa3ce43c7578a4fbb04361435418fe",
+      "PHYS-TOP-180-213/direct-180/output.txt": "b10df540cc86ebb1afaccba6f9178deabbf4af1135c76adfc582868e2c957be2",
+      "PHYS-TOP-180-213/direct-180/report.json": "ae137a45b4093b545e74557379b98855b8d50cac29eb946a1eb4c00495ef8d58",
+      "PHYS-TOP-180-213/flagged-213/output-unwrapped.txt": "64fcfdb953b1aca4f44d9a41ed7ee2be0252c7e85c55aba3fd935a96a734dfcc",
+      "PHYS-TOP-180-213/flagged-213/output.txt": "427809dfaaea7d57cb8719fed97b3fa2b13c31106b822e8756f4c4e89444369b",
+      "PHYS-TOP-180-213/flagged-213/report.json": "aeb1bae9216880393aaa1b12dd11283ec0ce9f5913488f75fef7d290e7afa89a",
+      "PHYS-TOP-180-213/reproducibility.json": "b603ab92bfae68395a51b36ef58eec2bf5f826db7dd0937b2cb6851b6cb7ac6f"
+    }
+  },
+  "attribution": {
+    "state": "PARTIAL",
+    "missing": [
+      {
+        "name": "executions.candidate",
+        "reason": "run records no candidate execution; paired attribution is incomplete"
+      },
+      {
+        "name": "candidate.revision",
+        "reason": "no candidate revision tied to the executed artifacts"
+      },
+      {
+        "name": "candidate.build",
+        "reason": "no content-derived candidate build identity is recorded"
+      },
+      {
+        "name": "candidate.executable_sha256",
+        "reason": "no candidate executable hash tied to the executed artifacts"
+      },
+      {
+        "name": "case.case_manifest_sha256",
+        "reason": "direct routine probe: no #51 corpus case; bound to the probe's canonical input document"
+      }
+    ],
+    "notes": [
+      "Direct original routine probe linked to the qualified target build; oracle only.",
+      "Successor of fixtures/transport/top-boundary-v1 (#180) and -v2 (#213) on 11.1."
+    ]
+  },
+  "layout": {
+    "version": 1,
+    "base": "fixtures",
+    "run_dir": "fixtures/transport/top-boundary-v3",
+    "non_overwriting": true
+  },
+  "execution_receipt": {
+    "status": "ORACLE_PROBE_EXECUTED",
+    "reference_manifest_sha256": "36a04f9d9ba4d89fdb4be7eced13400373b8c25b733e16a78a063ac824325fa2",
+    "build_receipt_sha256": "ba49f4212f186e362890d5f44cc7f91325cafd68a16a8f2ec51b02fe717dc509",
+    "build_cache_key": "922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5",
+    "build_origin": "cache",
+    "flexpart_executable_sha256": "3bf6d7937a1d7351dfe70e01b740e3680331cdb1b00dd260237ae8142a38d2f8",
+    "source": {
+      "tag": "v11.2",
+      "commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "pristine": true,
+      "license": "GPL-3.0-or-later",
+      "license_sha256": "1d29fdd2412d495d67a5486f0a8c7512cc9b9447720743d8e75c364aaec7e354"
+    },
+    "exit_code": 0,
+    "runtime_environment": {
+      "OMP_NUM_THREADS": "1",
+      "OMP_THREAD_LIMIT": "1",
+      "OMP_DYNAMIC": "FALSE",
+      "OMP_NESTED": "FALSE",
+      "OMP_MAX_ACTIVE_LEVELS": "1",
+      "OMP_SCHEDULE": "static",
+      "OMP_PROC_BIND": "FALSE",
+      "OMP_WAIT_POLICY": "PASSIVE"
+    }
+  }
+}

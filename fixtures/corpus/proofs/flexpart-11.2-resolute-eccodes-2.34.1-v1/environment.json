@@ -1,0 +1,165 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.oracle-environment-inspection",
+    "version": 1
+  },
+  "environment": "resolute-eccodes-2.34.1",
+  "environment_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+  "image": {
+    "reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "config_id": "sha256:f8728bfb3e2c19c15f0ce34307f477eccfe1d61e81be89523d624a73a4d18634",
+    "dockerfile_sha256": "8f061b1255233c87705cd6d7b7c412e8478f5faba66b02153816cfa00b307772"
+  },
+  "identity": {
+    "operating_system": "ubuntu 26.04",
+    "gfortran": "15.2.0",
+    "netcdf_c": "netCDF 4.9.3",
+    "netcdf_fortran": "netCDF-Fortran 4.6.2",
+    "eccodes": {
+      "version": "2.34.1",
+      "definitions_path": "/opt/eccodes/2.34.1/share/eccodes/definitions",
+      "definitions": {
+        "files": 24399,
+        "sha256": "52640cee9bdbbfe5ae77e7126525b32a853df0f8f2749ce1ed0c193b9729d23a"
+      },
+      "paramid_def_sha256": "7b5980cbf31e7fd0470e5d2e514dbdd45b1f73f0a3b587b7ee379e232466887f",
+      "samples_path": "/opt/eccodes/2.34.1/share/eccodes/samples",
+      "samples": {
+        "files": 126,
+        "sha256": "eebc99008301b05d2ff8698419876f57a67a684ae0f3ac082f0975af6031daa2"
+      },
+      "libraries": {
+        "/opt/eccodes/2.34.1/lib/libeccodes.so": "dd2c1fcdf18db8723f577453df8f551933f749b3698ab39f6dab4fd22ee0bc57",
+        "/opt/eccodes/2.34.1/lib/libeccodes_f90.so": "e117cb8c845e4d76a1b5f62b14fc29fbf75e886dee3f7b4a699980e83677666a"
+      },
+      "modules": {
+        "eccodes.mod": "8237032d47e3b137324fac5ebea6272fea1316e2903e9cc725c453fca7c7c3af",
+        "grib_api.mod": "f7896aad203cec50b36ee79d14975b39c44e4f3e966cf94b9e52d4dbed797c52"
+      },
+      "tools": {
+        "codes_info": {
+          "sha256": "fcf641278f19e3b93b49c93618c0673a750c47e3a9c026d191d8584e1cac3694",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        },
+        "grib_get": {
+          "sha256": "529c0faf68df4cd21cf16e61880d39ebb6a61785c32e701b397ae33157dd9d91",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        },
+        "grib_ls": {
+          "sha256": "946784780854d712d3beec38a7ba68bcd1cd923e2e0a1a26d1a701144d4b5a04",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        },
+        "grib_set": {
+          "sha256": "8ce663d9b70605485b805b1cf6b6d64cc47e0f2ec4f05d3ad1d120e2e1d90999",
+          "libraries": [
+            "/opt/eccodes/2.34.1/lib/libeccodes.so"
+          ]
+        }
+      },
+      "cmake": {
+        "BUILD_SHARED_LIBS": "ON",
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_CXX_COMPILER": "/usr/bin/g++-15",
+        "CMAKE_CXX_FLAGS": "",
+        "CMAKE_C_COMPILER": "/usr/bin/gcc-15",
+        "CMAKE_C_FLAGS": "",
+        "CMAKE_Fortran_COMPILER": "/usr/bin/gfortran-15",
+        "CMAKE_Fortran_FLAGS": "",
+        "ENABLE_AEC": "ON",
+        "ENABLE_FORTRAN": "ON",
+        "ENABLE_JPG": "ON",
+        "ENABLE_JPG_LIBJASPER": "OFF",
+        "ENABLE_JPG_LIBOPENJPEG": "ON",
+        "ENABLE_MEMFS": "OFF",
+        "ENABLE_NETCDF": "OFF",
+        "ENABLE_PNG": "ON"
+      }
+    },
+    "python": {
+      "bindings": "1.7.1",
+      "api_version": "2.34.1",
+      "numpy": "2.3.5",
+      "loaded_libraries": [
+        "/opt/eccodes/2.34.1/lib/libeccodes.so"
+      ],
+      "version": "3.14.4"
+    },
+    "forbidden_packages_installed": [],
+    "packages": {
+      "count": 257,
+      "sha256": "34e2d3eef50d688131e70c63a5c47a5fb90cafbfac038af2eb3f8fab132b9dad"
+    }
+  },
+  "rejected_controls": {
+    "foreign_definitions_path": {
+      "differing_fields": [
+        "eccodes/definitions/files",
+        "eccodes/definitions/sha256",
+        "eccodes/definitions_path",
+        "eccodes/paramid_def_sha256"
+      ]
+    },
+    "historical_image": {
+      "differing_fields": [
+        "eccodes/cmake/BUILD_SHARED_LIBS",
+        "eccodes/cmake/CMAKE_BUILD_TYPE",
+        "eccodes/cmake/CMAKE_CXX_COMPILER",
+        "eccodes/cmake/CMAKE_CXX_FLAGS",
+        "eccodes/cmake/CMAKE_C_COMPILER",
+        "eccodes/cmake/CMAKE_C_FLAGS",
+        "eccodes/cmake/CMAKE_Fortran_COMPILER",
+        "eccodes/cmake/CMAKE_Fortran_FLAGS",
+        "eccodes/cmake/ENABLE_AEC",
+        "eccodes/cmake/ENABLE_FORTRAN",
+        "eccodes/cmake/ENABLE_JPG",
+        "eccodes/cmake/ENABLE_JPG_LIBJASPER",
+        "eccodes/cmake/ENABLE_JPG_LIBOPENJPEG",
+        "eccodes/cmake/ENABLE_MEMFS",
+        "eccodes/cmake/ENABLE_NETCDF",
+        "eccodes/cmake/ENABLE_PNG",
+        "eccodes/definitions/files",
+        "eccodes/definitions/sha256",
+        "eccodes/definitions_path",
+        "eccodes/libraries//opt/eccodes/2.34.1/lib/libeccodes.so",
+        "eccodes/libraries//opt/eccodes/2.34.1/lib/libeccodes_f90.so",
+        "eccodes/libraries//usr/lib/x86_64-linux-gnu/libeccodes.so.0",
+        "eccodes/libraries//usr/lib/x86_64-linux-gnu/libeccodes_f90.so.0",
+        "eccodes/libraries//usr/lib/x86_64-linux-gnu/libeccodes_f90_static.a",
+        "eccodes/libraries//usr/lib/x86_64-linux-gnu/libeccodes_static.a",
+        "eccodes/modules/eccodes.mod",
+        "eccodes/modules/grib_api.mod",
+        "eccodes/paramid_def_sha256",
+        "eccodes/samples/files",
+        "eccodes/samples/sha256",
+        "eccodes/samples_path",
+        "eccodes/tools/codes_info/libraries",
+        "eccodes/tools/codes_info/sha256",
+        "eccodes/tools/grib_get/libraries",
+        "eccodes/tools/grib_get/sha256",
+        "eccodes/tools/grib_ls/libraries",
+        "eccodes/tools/grib_ls/sha256",
+        "eccodes/tools/grib_set/libraries",
+        "eccodes/tools/grib_set/sha256",
+        "eccodes/version",
+        "forbidden_packages_installed",
+        "gfortran",
+        "netcdf_c",
+        "netcdf_fortran",
+        "operating_system",
+        "packages/count",
+        "packages/sha256",
+        "python/api_version",
+        "python/bindings",
+        "python/loaded_libraries",
+        "python/numpy",
+        "python/version"
+      ]
+    }
+  }
+}

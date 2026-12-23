@@ -18,6 +18,10 @@
 //!   cause; this test fails if any of them flips to implemented without a
 //!   production-path implementation.
 //!
+//! - `corpus_run_uses_one_context_for_every_realization_of_a_process`: the
+//!   `corpus-run` binary creates one `GpuContext` per process (#426), and its
+//!   members match those of one process per case byte for byte.
+//!
 //! Stochastic multi-seed runs (10 Philox seeds) live in `src/bin/corpus-run.rs`
 //! and `scripts/run-corpus.sh`, not in CI. The Fortran oracle has no seed
 //! control (`random_mod.f90 alloc_random` hard-codes `iseed1=-7-i`,
@@ -357,6 +361,48 @@ fn corpus_repeatability_is_bit_identical() {
     assert_eq!(first.len(), second.len(), "same active count");
     for (a, b) in first.iter().zip(second.iter()) {
         assert_eq!(a, b, "identical Philox rerun must be bit-identical");
+    }
+}
+
+/// Run `corpus-run` and return the number of contexts that the process created.
+fn corpus_run(cases: &[&str], out_dir: &std::path::Path) -> usize {
+    let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_corpus-run"));
+    command
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .env("RUST_LOG", "flexpart_gpu::gpu=info")
+        .args(["--seeds", "2", "--out-dir"])
+        .arg(out_dir);
+    for case in cases {
+        command.args(["--case", case]);
+    }
+    let output = command.output().expect("corpus-run starts");
+    let log = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{log}");
+    // `GpuContext::with_options` logs the adapter once for every context.
+    log.matches("wgpu adapter").count()
+}
+
+#[test]
+fn corpus_run_uses_one_context_for_every_realization_of_a_process() {
+    // The kernel case and the driver cases share the context of the process.
+    let members = [
+        ("ADV-ANA-001", 0),
+        ("REPEAT-009", 0),
+        ("REPEAT-009", 1),
+        ("WET-008", 0),
+        ("WET-008", 1),
+    ];
+    let shared = tempfile::tempdir().expect("temporary directory");
+    let separate = tempfile::tempdir().expect("temporary directory");
+    let cases = ["ADV-ANA-001", "REPEAT-009", "WET-008"];
+    assert_eq!(corpus_run(&cases, shared.path()), 1);
+    for case in cases {
+        assert_eq!(corpus_run(&[case], separate.path()), 1);
+    }
+    for (case, seed) in members {
+        let member = PathBuf::from(case).join(format!("seed_{seed:03}.json"));
+        let read = |root: &std::path::Path| std::fs::read(root.join(&member)).expect("member");
+        assert_eq!(read(shared.path()), read(separate.path()), "{case}/{seed}");
     }
 }
 

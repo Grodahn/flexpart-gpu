@@ -2,10 +2,13 @@
 
 use super::{json, GridDomain};
 use crate::gpu::vertical::sha256_hex;
+use crate::reference::{
+    m1::{self, AdmittedRun},
+    routine_report::pinned_commit,
+};
 use serde::Deserialize;
 use serde_json::Value;
 
-const REVISION: &str = "c70586c2b7f5258850705325881c61f557ea9bd8";
 const TOLERANCE: f64 = 3e-6;
 const DT: i64 = 900;
 
@@ -18,16 +21,34 @@ const GRID: GridDomain = GridDomain {
     ny: 41,
 };
 
-const TRACE: &[u8] = include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/frozen-trace.txt");
-const TRACE_MANIFEST: &[u8] =
-    include_bytes!("../../../fixtures/etex/m1-wind-decision-v1/run-manifest.json");
-const CASE: &[u8] = include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-277.json");
-const ORACLE_MANIFEST: &[u8] =
-    include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/run-manifest.json");
-const OBSERVATIONS: &[u8] =
-    include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/update-xy.txt");
-const OBSERVATION_PROVENANCE: &[u8] =
-    include_bytes!("../../../fixtures/etex/m1-petterssen-x-v1/observation-provenance.json");
+/// Frozen FLEXPART 11.2 X-displacement evidence.
+///
+/// #320 records trajectory, traces and update-xy observation in one run manifest.
+#[derive(Clone, Copy)]
+struct FrozenDisplacement {
+    case: &'static [u8],
+    trace: &'static [u8],
+    manifest: &'static [u8],
+    handoff: &'static [u8],
+    observations: &'static [u8],
+    observation_provenance: &'static [u8],
+}
+
+const DISPLACEMENT: FrozenDisplacement = FrozenDisplacement {
+    case: include_bytes!("../../../fixtures/corpus/cases/M1-ERA5-DET-320.json"),
+    trace: include_bytes!(
+        "../../../fixtures/etex/m1-reference-11.2-v1/trajectory/frozen-trace.txt"
+    ),
+    manifest: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/run-manifest.json"),
+    handoff: include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/handoff.json"),
+    observations: include_bytes!(
+        "../../../fixtures/etex/m1-reference-11.2-v1/petterssen-x/update-xy.txt"
+    ),
+    observation_provenance: include_bytes!(
+        "../../../fixtures/etex/m1-reference-11.2-v1/petterssen-x/observation-provenance.json"
+    ),
+};
+
 const OBSERVATIONS_SHA256: &str =
     "3cb969ee7feda5247076268e621fa4cdc1353c0ea086ac91404ee3b847af81ee";
 
@@ -66,40 +87,78 @@ fn require_hash(bytes: &[u8], expected: &str) -> Result<(), &'static str> {
         .ok_or("input SHA-256 mismatch")
 }
 
-fn verified_trace() -> Vec<FrozenStep> {
-    for manifest in [TRACE_MANIFEST, ORACLE_MANIFEST] {
-        let manifest: Value = serde_json::from_slice(manifest).unwrap();
-        assert_eq!(manifest["oracle"]["pinned_commit"], REVISION);
-        assert_eq!(manifest["oracle"]["worktree_dirty"], false);
-        assert_eq!(manifest["cases"][0]["case_id"], "M1-ERA5-DET-277");
-        require_hash(
-            CASE,
-            manifest["cases"][0]["case_manifest_sha256"]
-                .as_str()
-                .unwrap(),
-        )
-        .unwrap();
-        let trace = manifest["executions"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|row| row["realization"]["mode"] == "trace")
-            .unwrap();
-        assert_eq!(trace["role"], "oracle");
-        assert_eq!(trace["attribution"], "VERIFIED");
-        assert_eq!(
-            trace["oracle_executable_sha256"],
-            manifest["oracle"]["executable_sha256"]
-        );
-        require_hash(
-            TRACE,
-            trace["outputs_sha256"]["frozen-trace.txt"]
-                .as_str()
-                .unwrap(),
-        )
-        .unwrap();
+fn ensure(condition: bool, reason: &str) -> Result<(), String> {
+    condition.then_some(()).ok_or_else(|| reason.to_owned())
+}
+
+impl FrozenDisplacement {
+    /// Admit the run that owns the trace and the update-xy observation.
+    fn admit(&self) -> Result<AdmittedRun, String> {
+        let run = m1::admit_run(self.case, self.manifest, self.handoff)
+            .map_err(|error| error.to_string())?;
+        run.execution("trajectory/trace")
+            .map_err(|error| error.to_string())?;
+        run.require_output("trajectory/frozen-trace.txt", self.trace)
+            .map_err(|error| error.to_string())?;
+        self.admit_observation(&run)?;
+        Ok(run)
     }
-    let rows: Vec<Value> = std::str::from_utf8(TRACE)
+
+    /// Bind the update-xy text to its observing executable, source and toolchain.
+    fn admit_observation(&self, run: &AdmittedRun) -> Result<(), String> {
+        let observation: Value = serde_json::from_slice(self.observation_provenance)
+            .map_err(|error| error.to_string())?;
+        ensure(
+            observation["schema"]
+                == json!({"id":"flexpart-gpu.update-xy-observation",
+                    "version":2}),
+            "observation schema",
+        )?;
+        ensure(
+            observation["oracle_revision"] == pinned_commit(),
+            "observation pin",
+        )?;
+        ensure(
+            observation["observation_sha256"] == OBSERVATIONS_SHA256,
+            "observation digest",
+        )?;
+        require_hash(self.observations, OBSERVATIONS_SHA256)?;
+        for (name, bytes) in [
+            ("petterssen-x/update-xy.txt", self.observations),
+            (
+                "petterssen-x/observation-provenance.json",
+                self.observation_provenance,
+            ),
+        ] {
+            run.require_output(name, bytes)
+                .map_err(|error| format!("{name}: {error}"))?;
+        }
+        // #320 observed update_xy with its -O0 -g observation build.
+        let observer = run
+            .execution("trajectory/update-xy")
+            .map_err(|error| error.to_string())?;
+        let recorded = &run.manifest()["artifacts"]["outputs"];
+        ensure(
+            observation["executable_sha256"].is_string()
+                && observation["executable_sha256"] == observer["oracle_executable_sha256"],
+            "observation executable",
+        )?;
+        for (field, name) in [
+            ("source_tree_sha256", "source.sha256"),
+            ("toolchain_sha256", "toolchain.txt"),
+        ] {
+            ensure(
+                observation[field].is_string()
+                    && observation[field] == recorded[format!("fixture/provenance/{name}")],
+                field,
+            )?;
+        }
+        Ok(())
+    }
+}
+
+fn verified_trace(frozen: &FrozenDisplacement) -> Vec<FrozenStep> {
+    let rows: Vec<Value> = std::str::from_utf8(frozen.trace)
         .unwrap()
         .lines()
         .map(|line| serde_json::from_str::<Value>(line).unwrap())
@@ -198,29 +257,10 @@ fn verify_calls(calls: &[OriginalCall], steps: &[FrozenStep]) -> Result<(), &'st
     Ok(())
 }
 
-fn oracle_inputs() -> (Vec<FrozenStep>, Vec<OriginalCall>) {
-    let observation: Value = serde_json::from_slice(OBSERVATION_PROVENANCE).unwrap();
-    let manifest: Value = serde_json::from_slice(ORACLE_MANIFEST).unwrap();
-    assert_eq!(
-        observation["schema"],
-        json!({"id":"flexpart-gpu.update-xy-observation","version":1})
-    );
-    assert_eq!(observation["oracle_revision"], REVISION);
-    assert_eq!(observation["observation_sha256"], OBSERVATIONS_SHA256);
-    assert_eq!(
-        observation["executable_sha256"],
-        manifest["oracle"]["executable_sha256"]
-    );
-    for (field, input) in [
-        ("source_tree_sha256", "source.sha256"),
-        ("toolchain_sha256", "toolchain.txt"),
-    ] {
-        assert!(observation[field].is_string());
-        assert_eq!(observation[field], manifest["artifacts"]["inputs"][input]);
-    }
-    let steps = verified_trace();
-    require_hash(OBSERVATIONS, OBSERVATIONS_SHA256).unwrap();
-    let calls: Vec<OriginalCall> = std::str::from_utf8(OBSERVATIONS)
+fn oracle_inputs(frozen: &FrozenDisplacement) -> (Vec<FrozenStep>, Vec<OriginalCall>) {
+    frozen.admit().unwrap();
+    let steps = verified_trace(frozen);
+    let calls: Vec<OriginalCall> = std::str::from_utf8(frozen.observations)
         .unwrap()
         .lines()
         .map(|line| serde_json::from_str(line.strip_prefix("M1_X ").unwrap()).unwrap())
@@ -231,8 +271,9 @@ fn oracle_inputs() -> (Vec<FrozenStep>, Vec<OriginalCall>) {
 
 #[test]
 fn test_m1_x_frozen_input_controls() {
-    let (steps, calls) = oracle_inputs();
-    assert!(require_hash(b"changed trace", &sha256_hex(TRACE)).is_err());
+    let (steps, calls) = oracle_inputs(&DISPLACEMENT);
+    assert_eq!(calls.len(), 8);
+    assert!(require_hash(b"changed trace", &sha256_hex(DISPLACEMENT.trace)).is_err());
     assert!(verify_calls(&calls[..7], &steps).is_err());
     let mut broken = calls.clone();
     broken[1] = calls[0].clone();
@@ -240,6 +281,28 @@ fn test_m1_x_frozen_input_controls() {
     broken[1] = calls[1].clone();
     broken[1].latitude_operand_radians = broken[0].latitude_operand_radians;
     assert!(verify_calls(&broken, &steps).is_err());
+}
+
+#[test]
+fn test_m1_x_rejects_changed_receipts() {
+    type Mutation = fn(&mut FrozenDisplacement);
+    let mutations: [(&str, Mutation); 6] = [
+        ("case", |frozen| frozen.case = b"{}"),
+        ("manifest", |frozen| frozen.manifest = b"{}"),
+        ("handoff", |frozen| frozen.handoff = b"{}"),
+        ("trace", |frozen| frozen.trace = &frozen.trace[1..]),
+        ("observations", |frozen| {
+            frozen.observations = &frozen.observations[1..];
+        }),
+        ("observation provenance", |frozen| {
+            frozen.observation_provenance = b"{}";
+        }),
+    ];
+    for (name, mutate) in mutations {
+        let mut changed = DISPLACEMENT;
+        mutate(&mut changed);
+        assert!(changed.admit().is_err(), "{name} must fail closed");
+    }
 }
 
 #[cfg(feature = "era5-petterssen-replay")]

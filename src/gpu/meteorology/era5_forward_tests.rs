@@ -26,6 +26,12 @@ const WIND_ABS_M_S: f64 = 1e-6;
 const WIND_REL: f64 = 1e-5;
 const POSITION_ABS: [f64; 3] = [3e-6, 3e-6, 2e-4];
 
+/// Pinned FLEXPART 11.2 original whose #270 probe outputs the replay admits (#320, #325).
+const PROBE_REVISION: &str = "d511c8cf8877a7fd1e57c48308706d0930687a62";
+const PROBE_OUTPUT_LOCK: &str = include_str!(
+    "../../../fixtures/etex/m1-reference-11.2-v1/petterssen/oracle-outputs.sha256.txt"
+);
+
 fn replay_dir(name: &str) -> PathBuf {
     std::env::var_os(name)
         .unwrap_or_else(|| panic!("missing {name}"))
@@ -232,7 +238,7 @@ async fn run(stages: &mut Value) -> Value {
     let staging = replay_dir("FLEXPART_270_MEMBERS");
     let oracle = replay_dir("FLEXPART_270_ORACLE");
     let handoff_lock =
-        include_bytes!("../../../fixtures/etex/eta-w-handoff-v1/handoff-manifest.json");
+        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/eta-w/handoff-manifest.json");
     let lock: Value = serde_json::from_slice(handoff_lock).unwrap();
     assert_eq!(
         lock["pressure_representation"],
@@ -240,7 +246,8 @@ async fn run(stages: &mut Value) -> Value {
     );
     let member_manifest = fs::read(staging.join("members.json")).unwrap();
     let inputs: Value = serde_json::from_slice(&member_manifest).unwrap();
-    let reader_bytes = include_bytes!("../../../fixtures/etex/reader-envelope-v1/comparison.json");
+    let reader_bytes =
+        include_bytes!("../../../fixtures/etex/m1-reference-11.2-v1/reader/comparison.json");
     let reader: Value = serde_json::from_slice(reader_bytes).unwrap();
     assert_eq!(reader["state"], "PASS");
     for case in CASES {
@@ -259,9 +266,7 @@ async fn run(stages: &mut Value) -> Value {
         }
     }
     let mut oracle_hashes = BTreeMap::new();
-    for row in
-        include_str!("../../../fixtures/etex/petterssen-v1/oracle-outputs.sha256.txt").lines()
-    {
+    for row in PROBE_OUTPUT_LOCK.lines() {
         let (hash, name) = row.split_once("  ").unwrap();
         verified_bytes(&oracle.join(name), hash);
         oracle_hashes.insert(name, hash);
@@ -623,7 +628,7 @@ async fn run(stages: &mut Value) -> Value {
         "oracle_hashes":oracle_hashes,"oracle_link_manifest_sha256":sha256_hex(&fs::read(oracle.join("inputs.sha256")).unwrap()),
         "candidate_executable_sha256":sha256_hex(&fs::read(std::env::current_exe().unwrap()).unwrap()),
         "cargo_lock_sha256":sha256_hex(include_bytes!("../../../Cargo.lock")),
-        "oracle_revision":"c70586c2b7f5258850705325881c61f557ea9bd8","shader_sha256":shaders(),
+        "oracle_revision":PROBE_REVISION,"shader_sha256":shaders(),
         "config":normalized_config,"config_sha256":sha256_hex(&serde_json::to_vec(&normalized_config).unwrap()),
         "negative_controls":["foreign_geometry","missing_u10m","missing_motion","active_decay","predicted_time_outside_bracket"],
         "tolerances":{"position_abs_grid_xy_m_agl":POSITION_ABS,"wind_abs_m_s":WIND_ABS_M_S,"wind_rel":WIND_REL}})

@@ -27,6 +27,11 @@ fn test_validation_case_serialized_corpus_matches_pre_decomposition_bytes() {
             std::fs::read(&output_path).expect("serialized file"),
             pretty.as_bytes()
         );
+        // Preserve the frozen pre-decomposition 11.1 transcript. The target
+        // successor is independently validated and round-tripped above.
+        if case.execution_profile.id == "flexpart-11.2-single-thread" {
+            continue;
+        }
         snapshot.push_str(&format!(
             "{} {:x} {:x}\n",
             case.case_id,

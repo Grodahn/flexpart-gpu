@@ -1,11 +1,34 @@
 //! Exact #186 fixture inputs; no independent scientific calculations.
+use flexpart_gpu::gpu::PinnedOracleEvidence;
 use flexpart_gpu::meteorology::{vertical::*, *};
+use flexpart_gpu::reference::routine_report::{self, load_report};
 use serde_json::{json, Value};
 
+/// The frozen #186 report.
 pub fn oracle() -> Value {
-    let path = std::env::var("FLEXPART_GPU_INTERIOR_W_ORACLE")
-        .unwrap_or_else(|_| "fixtures/interpolation/interior-w-v1/report.json".into());
-    serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+    load_report(
+        "fixtures/interpolation/interior-w-v2/report.json",
+        "MET-INTW-186-V2",
+    )
+}
+
+/// Pinned oracle identity of the frozen #186 report for device evidence.
+#[allow(dead_code)]
+pub fn oracle_evidence(description: &str) -> PinnedOracleEvidence {
+    let report = oracle();
+    let provenance = &report["provenance"];
+    PinnedOracleEvidence {
+        implementation_id: format!("{} {description}", routine_report::RELEASE_LABEL),
+        revision: routine_report::pinned_commit(),
+        executable_sha256: provenance["executable_sha256"]
+            .as_str()
+            .expect("oracle executable digest")
+            .into(),
+        output_sha256: provenance["artifacts_sha256"]["output.txt"]
+            .as_str()
+            .expect("oracle output digest")
+            .into(),
+    }
 }
 
 pub fn snapshot(memory: usize) -> Snapshot {

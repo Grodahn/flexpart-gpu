@@ -1,19 +1,29 @@
 //! Regression lock for the #202 precipitation member-mapping decision.
 //!
 //! The decision artifact records why #90 interval-mean rates cannot directly
-//! populate FLEXPART 11.1 `numpf=1` `interpol_rain` members, and what #119 and
+//! populate FLEXPART `numpf=1` `interpol_rain` members, and what #119 and
 //! #207 receive instead. This test does not rerun the original preparation or
 //! oracle; it fails closed when the committed decision, its decoded evidence,
 //! the pinned references or the #71 tolerance policy drift apart, and it
 //! re-checks the decoded original-routine identities offline.
 //! Reproduction: docs/research/precipitation-interval-mapping-202.md.
+//!
+//! The decision was derived on FLEXPART 11.1; the #334 confirmation re-executed
+//! its cases through unmodified FLEXPART 11.2 `interpol_rain` with byte-identical
+//! outputs and keeps it in force. The decoded rows checked here are the 11.2 rows.
+//! Reproduction: `python scripts/gate_oracle.py originals`.
 
 use flexpart_gpu::meteorology::temporal::{DEFAULT_ABS_TOL, DEFAULT_REL_TOL};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 const DECISION_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-v1.json";
-const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v1.json";
+const CONFIRMATION_PATH: &str =
+    "fixtures/accumulation/precipitation-member-mapping-11.2-confirmation.json";
+const EVIDENCE_PATH: &str = "fixtures/accumulation/precipitation-member-mapping-evidence-v2.json";
+/// Pinned SHA-256 of the canonical LF 11.2 confirmation; update deliberately.
+const CONFIRMATION_SHA256: &str =
+    "d9d864d90ef40fee59490dc40869997f4947e55becc85bf3e0c2c9edb8c9cf86";
 /// Pinned SHA-256 of the canonical LF decision artifact; update deliberately.
 const DECISION_SHA256: &str = "7851210604855a7a7e39094603ad906cf654c103ca09a58a23c8eb812c8e78d5";
 /// Interval length of the declared `flex_extract` example (DTIME = 3 h).
@@ -131,16 +141,6 @@ fn test_precipitation_mapping_decision_digest_is_pinned() {
 }
 
 #[test]
-fn test_precipitation_mapping_evidence_digest_matches_decision() {
-    let decision = parse(DECISION_PATH);
-    assert_eq!(decision["evidence"]["decoded"], EVIDENCE_PATH);
-    assert_eq!(
-        sha256_hex(&read_canonical(EVIDENCE_PATH)),
-        decision["evidence"]["decoded_sha256"].as_str().unwrap()
-    );
-}
-
-#[test]
 fn test_precipitation_mapping_decision_is_incompatible_with_follow_up() {
     let decision = parse(DECISION_PATH);
     assert_eq!(
@@ -163,10 +163,10 @@ fn test_precipitation_mapping_decision_is_incompatible_with_follow_up() {
 fn test_precipitation_mapping_pins_match_reference_manifests() {
     let decision = parse(DECISION_PATH);
     let evidence = parse(EVIDENCE_PATH);
-    let flexpart = pinned_commit("reference/flexpart-11.1.json");
+    let flexpart = pinned_commit("reference/flexpart-11.2.json");
     let flex_extract = pinned_commit("reference/flex-extract.json");
     assert_eq!(
-        decision["normative_references"]["flexpart"]["pinned_commit"],
+        parse(CONFIRMATION_PATH)["references"]["target"]["pinned_commit"],
         flexpart.as_str()
     );
     assert_eq!(
@@ -204,8 +204,8 @@ fn test_precipitation_mapping_rejections_are_enumerated() {
 
 #[test]
 fn test_precipitation_mapping_audited_fixture_cases_exist() {
-    let accumulation = read_canonical("fixtures/accumulation/contract-v1.json");
-    let interpolation = read_canonical("fixtures/interpolation/contract-v1.json");
+    let accumulation = read_canonical("fixtures/accumulation/contract-v2.json");
+    let interpolation = read_canonical("fixtures/interpolation/contract-v2.json");
     assert!(accumulation.contains("\"rain-layer-fields-bilinear-rates\""));
     assert!(interpolation.contains("\"rain-layer-fields\""));
 }
@@ -329,5 +329,52 @@ fn test_precipitation_mapping_exact_interior_boundary_is_continuous() {
         for key in ["lsp", "cp"] {
             assert!(within_policy(number(left_row, key), number(right_row, key)));
         }
+    }
+}
+
+#[test]
+fn test_precipitation_mapping_confirmation_digest_is_pinned() {
+    assert_eq!(
+        sha256_hex(&read_canonical(CONFIRMATION_PATH)),
+        CONFIRMATION_SHA256,
+        "confirmation changed; review it and update the pinned digest"
+    );
+}
+
+#[test]
+fn test_precipitation_mapping_confirmation_keeps_decision_in_force() {
+    let confirmation = parse(CONFIRMATION_PATH);
+    assert_eq!(confirmation["status"], "CONFIRMED_UNCHANGED");
+    assert_eq!(confirmation["decision"]["path"], DECISION_PATH);
+    assert_eq!(confirmation["decision"]["sha256"], DECISION_SHA256);
+    assert_eq!(
+        confirmation["decision"]["verdict"],
+        parse(DECISION_PATH)["verdict"]
+    );
+    assert_eq!(confirmation["decision"]["remains_in_force"], true);
+    assert_eq!(confirmation["evidence"]["decoded"], EVIDENCE_PATH);
+    assert_eq!(
+        confirmation["evidence"]["decoded_sha256"]
+            .as_str()
+            .expect("decoded_sha256"),
+        sha256_hex(&read_canonical(EVIDENCE_PATH))
+    );
+}
+
+#[test]
+fn test_precipitation_mapping_confirmation_covers_every_case() {
+    let confirmation = parse(CONFIRMATION_PATH);
+    let identities = confirmation["raw_output_identity"]
+        .as_object()
+        .expect("raw_output_identity");
+    let evidence = parse(EVIDENCE_PATH);
+    let cases = evidence["interpol_rain_cases"].as_object().expect("cases");
+    assert!(identities.keys().eq(cases.keys()));
+    for (case, identity) in identities {
+        assert_eq!(identity["identical"], true, "{case}");
+        assert_eq!(
+            identity["v2_sha256"], cases[case]["raw_output_sha256"],
+            "{case}"
+        );
     }
 }

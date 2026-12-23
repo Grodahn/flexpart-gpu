@@ -1,6 +1,5 @@
 *.sh text eol=lf
 scripts/interpolation/era5_petterssen_oracle.f90 text eol=lf
-reference/flexpart-11.1-seedable.patch text eol=lf
 
 # Canonical fixture text participates in exact-byte provenance. Keep its
 # checked-out LF bytes independent of core.autocrlf. Binary fixtures retain
@@ -10,6 +9,8 @@ fixtures/**/*.md text eol=lf
 fixtures/**/*.spec text eol=lf
 fixtures/**/*.txt text eol=lf
 fixtures/**/*.zip binary
+fixtures/vertical/pinned-logf-424-v1/*.bin binary
+fixtures/etex/*/comparison/prepared-wind/exceedances.csv text eol=lf
 fixtures/**/AGECLASSES text eol=lf
 fixtures/**/COMMAND text eol=lf
 fixtures/**/OUTGRID text eol=lf
@@ -23,10 +24,76 @@ fixtures/meteorology/ifs-open-audit-v1/*.index text eol=lf
 fixtures/meteorology/ifs-open-audit-v1/*.capture text eol=lf
 fixtures/meteorology/ifs-open-audit-v1/*.grib2 binary
 
-# #259 retains native FLEXPART binary records and NetCDF output.
-fixtures/corpus/proofs/forward-mass-v1/*/header binary
-fixtures/corpus/proofs/forward-mass-v1/*/*.nc binary
+# The qualified reference manifest is hashed in shared build and run evidence.
+reference/flexpart-11.2.json text eol=lf
 
-# #280 hashes the original source list and retains the native NetCDF trace.
-fixtures/etex/m1-wind-decision-v1/source.sha256 text eol=lf
-fixtures/etex/m1-wind-decision-v1/*.nc binary
+# #358 hashes the environment manifest, its image lock and its checker in run evidence.
+reference/environments/*.json text eol=lf
+docker/oracle-ci-images.*.json text eol=lf
+scripts/oracle_environment.py text eol=lf
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/raw/** -diff
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/fortran.log -diff
+fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/oracle_summary.json -diff
+
+# #359 hashes its native producer output and the scripts that made it.
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/run.json -diff
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/native/*.EA* binary
+fixtures/corpus/proofs/flex-extract-7.1.2-resolute-eccodes-2.34.1-v1/native/*.fort.15 binary
+
+# #324 preserves native Oracle 11.2 output and exact process logs.
+fixtures/corpus/proofs/corpus-11.2-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/corpus-11.2-v1/**/raw/** -diff
+fixtures/corpus/proofs/corpus-11.2-v1/**/fortran.log -diff
+fixtures/corpus/proofs/corpus-11.2-v1/**/oracle_summary.json -diff
+fixtures/corpus/proofs/forward-mass-v2/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/forward-mass-v2/**/output/** -diff
+fixtures/corpus/proofs/forward-mass-v2/**/fortran.log -diff
+fixtures/benchmarks/early-11.2-oracle-v1-receipts/** -text !eol whitespace=cr-at-eol
+
+# #392 hashes the native output and logs of the ETEX release-mass runs.
+fixtures/corpus/proofs/etex-release-mass-v1/** -text !eol whitespace=cr-at-eol
+fixtures/corpus/proofs/etex-release-mass-v1/**/output/** -diff
+fixtures/corpus/proofs/etex-release-mass-v1/**/fortran.log -diff
+
+# Issue #323 binds the exact seed patch and stochastic contract bytes.
+reference/flexpart-11.2-seedable.patch text eol=lf whitespace=-blank-at-eol
+reference/oracle-stochastic-identity-11.2-v1.json text eol=lf
+scripts/oracle_seedable_release.py text eol=lf
+scripts/write_oracle_run_manifest.py text eol=lf
+scripts/audit_oracle_stochastic_11_2.py text eol=lf
+scripts/corpus/inspect_oracle_netcdf.py text eol=lf
+
+# Issue #335 original stochastic execution receipts and rejection evidence.
+fixtures/corpus/proofs/corpus-stochastic-11.2-v1/** -text !eol whitespace=cr-at-eol
+docs/corpus-stochastic-admissions-11.2-v1.json text eol=lf
+docs/corpus-stochastic-environment-admission-11.2-v1.json text eol=lf
+fixtures/corpus/proofs/corpus-stochastic-11.2-v1/controls/rejection.log -diff
+
+# #332 raw FLEXPART 11.2 routine outputs and probe inputs are hashed in their
+# #53 run manifests and recipes.
+fixtures/interpolation/contract-v2/**/*.out text eol=lf
+scripts/meteorology/*.txt text eol=lf
+fixtures/interpolation/contract-v2/vertical-column/build/*.sha256 text eol=lf
+
+# #320 binds every published byte of the 11.2 M1 reference in its handoff
+# and #53 run manifest; keep the exact original evidence bytes.
+fixtures/etex/m1-reference-11.2-v1/** -text !eol whitespace=cr-at-eol
+fixtures/etex/m1-reference-11.2-v1/**/*.f32 -diff
+fixtures/etex/m1-reference-11.2-v1/**/*.nc -diff
+
+# #334 raw FLEXPART 11.2 reader and interpol_rain outputs, logs and probe
+# inputs are hashed in their #53 run manifests; the prepared #211 GRIB inputs
+# are binary.
+fixtures/accumulation/precipitation-member-mapping-v2/** text eol=lf
+fixtures/interpolation/precipitation-temporal-v2/** text eol=lf
+fixtures/accumulation/grib2-cp-units-v2/** text eol=lf
+fixtures/accumulation/grib2-cp-units-v2/prepared/** binary
+
+# #333 binds the object lists of the independent interior-W 11.2 builds in
+# their #53 run manifests.
+fixtures/interpolation/interior-w-v2/**/*.sha256 text eol=lf
+
+# #212 hashes its compressed driver output in its receipt.
+fixtures/accumulation/rrint1-timing-11.2-v1/*.gz binary

@@ -1,0 +1,30 @@
+# External CDO reference image for the ICON-EU regridding qualification (#302).
+#
+# CDO is an external preprocessing/reference dependency. It is never linked or
+# invoked by the FLEXPART-GPU simulation core. The image pins:
+#   - the micromamba base image by digest;
+#   - every conda-forge package by URL and MD5 (explicit lock generated with
+#     `micromamba env export --explicit --md5` from
+#     `cdo=2.6.5 python=3.12 python-eccodes numpy scipy netcdf4 libaec`).
+# The same image supplies the two in-container readers used by the replay:
+# ecCodes (python-eccodes) and libaec for the independent GRIB2 octet reader,
+# and netCDF4-python (netcdf-c) plus scipy.io.netcdf_file (pure Python) for the
+# classic-format NetCDF outputs.
+#
+# Build from the repository root:
+#   docker build -f docker/Dockerfile.cdo -t flexpart-gpu-cdo-302:2.6.5 docker
+FROM mambaorg/micromamba@sha256:800e7ade3ffe29c9a9ac2026163131495f8197c3852e572c5835beb4e8a33cd6
+
+COPY --chown=$MAMBA_USER:$MAMBA_USER cdo/conda-linux-64.lock /tmp/conda-linux-64.lock
+RUN micromamba install -y -n base -f /tmp/conda-linux-64.lock \
+  && micromamba clean -a -y \
+  && rm /tmp/conda-linux-64.lock
+
+ENV LANG=C.UTF-8
+ENV LC_ALL=C.UTF-8
+# Deterministic CDO behaviour: no history attribute with wall-clock time, one
+# OpenMP thread unless a replay explicitly asks for more.
+ENV CDO_RESET_HISTORY=1
+ENV OMP_NUM_THREADS=1
+
+WORKDIR /workspace/flexpart-gpu

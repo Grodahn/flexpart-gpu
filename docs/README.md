@@ -28,18 +28,8 @@ Project-level entry points:
 
 | Document | Description |
 |----------|-------------|
-| [validation-report.md](validation-report.md) | GPU vs Fortran comparison (synthetic uniform wind) |
 | [evaluation.md](evaluation.md) | Versioned scientific metrics, report schema and evaluation commands |
-| [reference-environment.md](reference-environment.md) | Pinned FLEXPART 11.1 oracle setup and verification |
+| [reference-environment.md](reference-environment.md) | FLEXPART 11.2 reference, toolchain, build cache and routine probes |
 | [ci-gates.md](ci-gates.md) | CI gates, reproducible automation, and local corpus reproduction |
 | [benchmarks.md](benchmarks.md) | Performance measurement methodology and recipes |
 | [scientific-changelog.md](scientific-changelog.md) | Log of physics-affecting changes |
-
-## Benchmark Reports
-
-| Document | Description |
-|----------|-------------|
-| [benchmarks/benchmark-fortran-vs-gpu-current.md](benchmarks/benchmark-fortran-vs-gpu-current.md) | Canonical Fortran serial vs GPU production baseline (replicated 1M campaign) |
-| [benchmarks/benchmark-fortran-vs-gpu-10m-production-20260307.md](benchmarks/benchmark-fortran-vs-gpu-10m-production-20260307.md) | Replicated Fortran serial vs GPU production campaign at 10M particles |
-| [benchmarks/benchmark-1m-fortran-vs-gpu0.md](benchmarks/benchmark-1m-fortran-vs-gpu0.md) | Scientific comparison at 1M particles: partposit alignment, COM, vertical profile |
-| [benchmarks/benchmark-scientific-validation.md](benchmarks/benchmark-scientific-validation.md) | Physics validation: advection, Langevin, Hanna, aligned module inventory |

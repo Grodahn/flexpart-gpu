@@ -1,7 +1,7 @@
-"""Readers for pinned FLEXPART 11.1 oracle artifacts.
+"""Readers for pinned FLEXPART oracle artifacts.
 
 Only the unmodified oracle at the commit pinned in
-``reference/flexpart-11.1.json`` may be used. These readers never modify the
+``reference/flexpart-11.2.json`` may be used. These readers never modify the
 oracle checkout; they fail with ``FileNotFoundError`` or ``ValueError`` on
 missing or malformed artifacts instead of interpolating or substituting
 values.
@@ -12,8 +12,12 @@ and physical values are ``abs(value)``. The run-index parity shortcut used
 by older ETEX helpers is not used here.
 """
 
+import math
 import struct
 from pathlib import Path
+
+# Forward mass runs write 1e12 * kg / m3, which is ng/m3 (#392).
+PG_PER_NG = 1000.0
 
 
 def read_fortran_record(stream, endian="<"):
@@ -54,7 +58,6 @@ def read_header(header_path, endian="<"):
 
         rec = read_fortran_record(stream, endian)
         (numzgrid,) = struct.unpack(f"{endian}i", rec[:4])
-        import array
 
         outheights = list(struct.unpack(f"{endian}{numzgrid}f", rec[4:4 + numzgrid * 4]))
 
@@ -72,7 +75,6 @@ def read_header(header_path, endian="<"):
         read_fortran_record(stream, endian)  # method record
         rec = read_fortran_record(stream, endian)
         (nageclass,) = struct.unpack(f"{endian}i", rec[:4])
-    del array
     return {
         "numxgrid": numxgrid,
         "numygrid": numygrid,
@@ -349,7 +351,7 @@ def parse_header_txt(path):
 
 
 def read_grid_conc_txt_format(path, nx, ny, nz):
-    """Read a sparse ``grid_conc`` file in the header_txt (ETEX) layout."""
+    """Read a sparse ``grid_conc`` file in the header_txt (ETEX) layout, in ng/m3."""
     with open(path, "rb") as stream:
         data = stream.read()
     if len(data) < 20:
@@ -405,6 +407,31 @@ def read_grid_conc_txt_format(path, nx, ny, nz):
             for ix in range(nx):
                 grid[ix][jy][kz - 1] = flat[base + jy * nx + ix]
     return grid
+
+
+def read_release_header(path):
+    """Read window, particle count and native mass of one single-species release."""
+    with open(path, encoding="utf-8") as stream:
+        rows = [line.split() for line in stream if not line.strip().startswith("#")]
+    if len(rows) != 8 or rows[0] != ["1"]:
+        raise ValueError(f"expected one release with one species: {path}")
+    masses = {float(row[0]) for row in rows[5:]}
+    if len(masses) != 1:
+        raise ValueError(f"ambiguous native release mass: {path}")
+    return {"start_s": int(rows[1][0]), "end_s": int(rows[1][1]),
+            "particles": int(rows[3][0]), "mass_kg": masses.pop()}
+
+
+def require_release_mass(output_dir, expected_kg):
+    """Reject native output that was not produced with the expected release in kg.
+
+    ETEX output from before #392 carries 340000 kg. It must not be read as a
+    release of 340 kg, and it is never rescaled.
+    """
+    native = read_release_header(Path(output_dir) / "header_txt_releases")["mass_kg"]
+    if not math.isclose(native, expected_kg, rel_tol=1e-6):
+        raise ValueError(f"FLEXPART output has a release of {native:g} kg, expected {expected_kg:g} kg")
+    return native
 
 
 def read_dates(dates_path):

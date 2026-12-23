@@ -8,9 +8,12 @@ integration blocks must not decay to defaults on malformed input.
 
 import copy
 import importlib.util
+import itertools
 import json
+import math
 import re
 import shutil
+import struct
 import sys
 import tempfile
 import unittest
@@ -37,6 +40,210 @@ GEN = load_generator()
 def load_case(case_id: str) -> dict:
     path = REPO / "fixtures" / "corpus" / "cases" / f"{case_id}.json"
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+# Declared (origin, spacing, point count, exclusive upper boundary) decimals.
+# Keep in step with UPPER_BOUNDARY_GRIDS in src/validation/case/release.rs: both
+# validators must decide the same inputs alike (#391).
+UPPER_BOUNDARY_GRIDS = (
+    (9.5, 0.1, 32, 12.6),
+    (8.5, 0.1, 32, 11.6),
+    (44.5, 0.1, 32, 47.6),
+    (6.0, 0.1, 64, 12.3),
+    (47.0, 0.1, 64, 53.3),
+    (-10.3, 0.1, 32, -7.2),
+    (-3.1, 0.1, 32, 0.0),
+    (7.35, 0.05, 21, 8.35),
+    (0.3, 0.3, 4, 1.2),
+    (-8.0, 0.25, 65, 8.0),
+    (9.5, 0.125, 32, 13.375),
+)
+
+# Lower-origin verdicts: (declared origin, release edge, point accepted, box
+# accepted). The bound is the binary32 origin; points are held in binary32 and
+# boxes in binary64. Each origin lists the declared value, the bound and their
+# adjacent binary32 and binary64 values. Keep in step with LOWER_ORIGIN_VERDICTS
+# in src/validation/case/release.rs (#404).
+LOWER_ORIGIN_VERDICTS = (
+    (9.6, 9.59999942779541, False, False),
+    (9.6, 9.599999999999998, True, False),
+    (9.6, 9.6, True, False),
+    (9.6, 9.600000000000001, True, False),
+    (9.6, 9.600000381469725, True, False),
+    (9.6, 9.600000381469727, True, True),
+    (9.6, 9.600000381469728, True, True),
+    (9.6, 9.600001335144043, True, True),
+    (47.6, 47.59999465942383, False, False),
+    (47.6, 47.59999847412109, True, False),
+    (47.6, 47.599998474121094, True, True),
+    (47.6, 47.5999984741211, True, True),
+    (47.6, 47.599999999999994, True, True),
+    (47.6, 47.6, True, True),
+    (47.6, 47.60000000000001, True, True),
+    (47.6, 47.60000228881836, True, True),
+    (-10.3, -10.30000114440918, False, False),
+    (-10.3, -10.300000190734865, True, False),
+    (-10.3, -10.300000190734863, True, True),
+    (-10.3, -10.300000190734862, True, True),
+    (-10.3, -10.300000000000002, True, True),
+    (-10.3, -10.3, True, True),
+    (-10.3, -10.299999999999999, True, True),
+    (-10.3, -10.299999237060547, True, True),
+    (0.3, 0.29999998211860657, False, False),
+    (0.3, 0.29999999999999993, True, False),
+    (0.3, 0.3, True, False),
+    (0.3, 0.30000000000000004, True, False),
+    (0.3, 0.3000000119209289, True, False),
+    (0.3, 0.30000001192092896, True, True),
+    (0.3, 0.300000011920929, True, True),
+    (0.3, 0.30000004172325134, True, True),
+    (7.35, 7.34999942779541, False, False),
+    (7.35, 7.3499999046325675, True, False),
+    (7.35, 7.349999904632568, True, True),
+    (7.35, 7.349999904632569, True, True),
+    (7.35, 7.349999999999999, True, True),
+    (7.35, 7.35, True, True),
+    (7.35, 7.3500000000000005, True, True),
+    (7.35, 7.350000381469727, True, True),
+    (9.5, 9.499999046325684, False, False),
+    (9.5, 9.499999999999998, True, False),
+    (9.5, 9.5, True, True),
+    (9.5, 9.500000000000002, True, True),
+    (9.5, 9.500000953674316, True, True),
+)
+
+
+def previous_binary32(value: float) -> float:
+    """Return the largest binary32 value below the binary32 rounding of ``value``."""
+    if value == 0.0:
+        return -(2.0**-149)
+    ordinal = struct.unpack("<i", struct.pack("<f", value))[0]
+    return struct.unpack("<f", struct.pack("<i", ordinal + (1 if ordinal < 0 else -1)))[0]
+
+
+def case_on_boundary_grid(axis: str, kind: str, grid: tuple, coordinate: float) -> dict:
+    """Place a release at ``coordinate`` on one axis and at the origin on the other.
+
+    On the tested axis a box starts one cell above the grid origin, because
+    binary32 can round the origin itself above its declared value (#404).
+    """
+    case = load_case("WIND-UNI-002")
+    domain = case["domain"]
+    origin, spacing, count, _ = grid
+    origin_field, spacing_field, count_field = {
+        "lon": ("xlon0_deg", "dx_deg", "nx"),
+        "lat": ("ylat0_deg", "dy_deg", "ny"),
+    }[axis]
+    domain[origin_field], domain[spacing_field], domain[count_field] = origin, spacing, count
+    z_m = case["release"]["geometry"]["z_m"]
+    position = {"lon": domain["xlon0_deg"], "lat": domain["ylat0_deg"], axis: coordinate}
+    if kind == "point":
+        geometry = {"kind": "point", "lon_deg": position["lon"], "lat_deg": position["lat"],
+                    "z_m": z_m}
+    else:
+        geometry = {
+            "kind": "box",
+            "lon_min_deg": domain["xlon0_deg"], "lon_max_deg": position["lon"],
+            "lat_min_deg": domain["ylat0_deg"], "lat_max_deg": position["lat"],
+            "z_min_m": z_m, "z_max_m": z_m,
+        }
+        geometry[f"{axis}_min_deg"] = origin + spacing
+    case["release"]["geometry"] = geometry
+    return case
+
+
+class UpperGridBoundaryTest(unittest.TestCase):
+    """The upper grid boundary is exclusive for every declared decimal grid (#391)."""
+
+    AXIS_NAMES = {"lon": "longitude", "lat": "latitude"}
+
+    COMBINATIONS = tuple(itertools.product(UPPER_BOUNDARY_GRIDS, AXIS_NAMES, ("point", "box")))
+
+    def _validate(self, axis, kind, grid, coordinate):
+        case = case_on_boundary_grid(axis, kind, grid, coordinate)
+        GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+
+    def _assert_rejected(self, axis, kind, grid, coordinate):
+        with self.assertRaises(SystemExit) as ctx:
+            self._validate(axis, kind, grid, coordinate)
+        self.assertRegex(
+            str(ctx.exception), f"(min|max) {self.AXIS_NAMES[axis]} .* outside runtime domain"
+        )
+
+    def test_release_on_or_above_boundary_is_rejected(self):
+        for grid, axis, kind in self.COMBINATIONS:
+            boundary = grid[3]
+            for coordinate in (boundary, math.nextafter(boundary, math.inf)):
+                with self.subTest(grid=grid, axis=axis, kind=kind, coordinate=coordinate):
+                    self._assert_rejected(axis, kind, grid, coordinate)
+
+    def test_largest_interior_neighbour_is_accepted(self):
+        for grid, axis, kind in self.COMBINATIONS:
+            boundary = grid[3]
+            below = (previous_binary32(boundary) if kind == "point"
+                     else math.nextafter(boundary, -math.inf))
+            with self.subTest(grid=grid, axis=axis, kind=kind, coordinate=below):
+                self.assertLess(below, boundary)
+                self._validate(axis, kind, grid, below)
+
+    def test_point_that_the_manifest_stores_on_the_boundary_is_rejected(self):
+        # Point coordinates are binary32 in the Rust manifest, which cannot
+        # tell this value from the boundary and therefore rejects it.
+        grid = (9.5, 0.1, 32, 12.6)
+        for axis in self.AXIS_NAMES:
+            with self.subTest(axis=axis):
+                self._assert_rejected(axis, "point", grid, math.nextafter(12.6, 0.0))
+
+    def test_box_degenerated_onto_the_boundary_is_rejected(self):
+        grid = (9.5, 0.1, 32, 12.6)
+        for axis in self.AXIS_NAMES:
+            with self.subTest(axis=axis):
+                case = case_on_boundary_grid(axis, "box", grid, 12.6)
+                case["release"]["geometry"][f"{axis}_min_deg"] = 12.6
+                with self.assertRaisesRegex(SystemExit, "outside runtime domain"):
+                    GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+
+
+class LowerGridOriginTest(unittest.TestCase):
+    """The binary32 grid origin is the inclusive lower release bound (#404)."""
+
+    AXIS_NAMES = {"lon": "longitude", "lat": "latitude"}
+
+    @staticmethod
+    def _case(axis, kind, origin, coordinate):
+        """Place the lower release edge at ``coordinate``; a box ends inside the grid."""
+        grid = (origin, 0.1, 32, None)
+        if kind == "point":
+            return case_on_boundary_grid(axis, kind, grid, coordinate)
+        case = case_on_boundary_grid(axis, kind, grid, origin + 1.0)
+        case["release"]["geometry"][f"{axis}_min_deg"] = coordinate
+        return case
+
+    def test_release_at_origin_matches_shared_verdicts(self):
+        for origin, coordinate, point_accepted, box_accepted in LOWER_ORIGIN_VERDICTS:
+            for axis, (kind, accepted) in itertools.product(
+                self.AXIS_NAMES, (("point", point_accepted), ("box", box_accepted))
+            ):
+                with self.subTest(origin=origin, axis=axis, kind=kind, coordinate=coordinate):
+                    case = self._case(axis, kind, origin, coordinate)
+                    if accepted:
+                        GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+                        continue
+                    with self.assertRaisesRegex(
+                        SystemExit, f"min {self.AXIS_NAMES[axis]} .* outside runtime domain"
+                    ):
+                        GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
+
+    def test_origin_beyond_binary32_range_is_rejected(self):
+        for axis, kind, origin in itertools.product(
+            self.AXIS_NAMES, ("point", "box"), (1e39, -1e39)
+        ):
+            with self.subTest(axis=axis, kind=kind, origin=origin):
+                case = self._case(axis, kind, origin, 10.0)
+                if kind == "box":
+                    case["release"]["geometry"][f"{axis}_max_deg"] = 11.0
+                with self.assertRaisesRegex(SystemExit, "outside runtime domain"):
+                    GEN._validate_release_contract("WIND-UNI-002", case, case["domain"])
 
 
 class CanonicalSchemaTest(unittest.TestCase):
@@ -167,7 +374,12 @@ class OracleOverrideTest(unittest.TestCase):
         self.assertFalse(physics["wet_deposition"])
     def test_legacy_uppercase_document_is_rejected(self):
         legacy = {
-            "integration": {"start": "20240101000000", "total_s": 3600},
+            "integration": {
+                "start": "20240101000000",
+                "dt_s": 300,
+                "steps": 12,
+                "total_s": 3600,
+            },
             "oracle_command_overrides": {
                 "LTURBULENCE": 1,
                 "LCONVECTION": 0,
@@ -273,8 +485,18 @@ class OracleOverrideTest(unittest.TestCase):
         )
         self.assertEqual(case["stochastic"]["candidate_philox"]["base_counter"], [0, 0, 0, 0])
         self.assertEqual(case["stochastic"]["candidate_philox"]["count"], 1)
-        timeloop = (REPO / "src" / "simulation" / "timeloop.rs").read_text(encoding="utf-8")
-        self.assertIn("philox_key: [0xDECA_FBAD, 0x1234_5678]", timeloop)
+        config = (
+            REPO / "src" / "simulation" / "timeloop" / "config.rs"
+        ).read_text(encoding="utf-8")
+        forward_default = re.search(
+            r"^impl Default for ForwardTimeLoopConfig \{\n(.*?)^\}",
+            config,
+            re.DOTALL | re.MULTILINE,
+        )
+        self.assertIsNotNone(forward_default)
+        self.assertIn(
+            "philox_key: [0xDECA_FBAD, 0x1234_5678]", forward_default.group(1)
+        )
 
         oracle_seed = case["stochastic"]["oracle_seed"]
         self.assertEqual(oracle_seed["kind"], "pristine-oracle")
@@ -308,18 +530,20 @@ class OracleOverrideTest(unittest.TestCase):
         ]
         self.assertEqual(source_heights, case["domain"]["wind_heights_m"])
 
-        # RELEASES: every scientific release value mirrors the existing config.
+        # RELEASES: geometry, timing and particle count mirror the existing config.
         generated_releases = GEN.releases_text("ETEX-MINI-013", case, 24)
         actual_releases = (
             REPO / "fixtures" / "etex" / "mini" / "config" / "RELEASES"
         ).read_text(encoding="utf-8")
         for key in (
             "SPECNUM_REL", "IDATE1", "ITIME1", "IDATE2", "ITIME2",
-            "LON1", "LON2", "LAT1", "LAT2", "Z1", "Z2", "ZKIND", "MASS", "PARTS",
+            "LON1", "LON2", "LAT1", "LAT2", "Z1", "Z2", "ZKIND", "PARTS", "MASS",
         ):
             generated = float(GEN.namelist_value(generated_releases, key).replace("D", "E"))
             actual = float(GEN.namelist_value(actual_releases, key).replace("D", "E"))
             self.assertAlmostEqual(generated, actual, places=6, msg=f"ETEX RELEASES {key}")
+        # #392 proved kg for the timed ETEX release as well.
+        self.assertEqual(float(GEN.namelist_value(actual_releases, "MASS", unique=True)), 340.0)
 
         # OUTGRID is distinct from the 65x41 meteorology domain.
         self.assertEqual(case["output_grid"], {
@@ -760,6 +984,19 @@ def make_upstream_species(root: Path):
     return tracer, aerosol
 
 
+# Predecessors of the CORPUS-DET (first) and CORPUS-STOCH 11.2 successors.
+CORPUS_11_2_PREDECESSORS = (
+    "ADV-ANA-001",
+    "WIND-UNI-002",
+    "WIND-SHEAR-003",
+    "PBL-STABLE-004",
+    "PBL-NEUTRAL-005",
+    "PBL-UNSTABLE-006",
+    "DRY-007",
+    "WET-008",
+)
+
+
 class PreflightFailClosedTest(unittest.TestCase):
     """The generator must preflight before it writes; a malformed schema-v2
     input must never leave a partially updated fixture tree."""
@@ -818,7 +1055,12 @@ class PreflightFailClosedTest(unittest.TestCase):
         finally:
             sys.argv = old_argv
 
-    def _assert_aborts_before_writes(self, mutate_case, fragment):
+    def _assert_aborts_before_writes(self, mutate_case, *fragments):
+        """Apply one mutation to the pristine case and require a write-free abort.
+
+        Restarting from the checked-in case keeps an earlier mutation in the
+        same test from causing (and thereby masking) a later rejection.
+        """
         GEN.CASES = self.cases_dir
         GEN.FORTRAN_OUT = self.out_root
         before = snapshot(self.out_root)
@@ -834,13 +1076,27 @@ class PreflightFailClosedTest(unittest.TestCase):
             write.write_bytes(content)
             before[path] = content
         case_path = self.cases_dir / "WIND-UNI-002.json"
-        case = json.loads(case_path.read_text(encoding="utf-8"))
+        case = load_case("WIND-UNI-002")
         mutate_case(case)
         case_path.write_text(json.dumps(case), encoding="utf-8")
         with self.assertRaises(SystemExit) as ctx:
             self._run_main()
-        self.assertIn(fragment, str(ctx.exception))
+        for fragment in fragments:
+            self.assertIn(fragment, str(ctx.exception))
         self.assertEqual(snapshot(self.out_root), before)
+
+    def _assert_semantic_check_rejects(self, check, mutate_case, fragment):
+        """Require the generator's own check, which the schema now runs ahead of."""
+        case = load_case("WIND-UNI-002")
+        mutate_case(case)
+        with self.assertRaises(SystemExit) as ctx:
+            check("WIND-UNI-002", case)
+        self.assertIn(fragment, str(ctx.exception))
+
+    @staticmethod
+    def _check_stochastic(case_id, case):
+        physics = GEN.mandatory_physics_switches(case_id, case)
+        GEN._validate_stochastic_contract(case_id, case, physics)
 
     def test_malformed_surface_aborts_before_any_write(self):
         def mutate(case):
@@ -873,7 +1129,19 @@ class PreflightFailClosedTest(unittest.TestCase):
     def test_release_bad_timestamp_aborts_before_any_write(self):
         def mutate(case):
             case["release"]["timing"]["at"] = "20240101"
-        self._assert_aborts_before_writes(mutate, "YYYYMMDDHHMMSS")
+        self._assert_aborts_before_writes(
+            mutate, "$.release.timing.at: string shorter than minLength=14"
+        )
+        self._assert_semantic_check_rejects(
+            GEN.release_window_datetimes, mutate, "YYYYMMDDHHMMSS"
+        )
+
+    def test_release_non_gregorian_timestamp_aborts_before_any_write(self):
+        def mutate(case):
+            case["release"]["timing"]["at"] = "20240231000000"
+        self._assert_aborts_before_writes(
+            mutate, "release.timing.at is not a valid Gregorian"
+        )
 
     def test_release_negative_agl_aborts_before_any_write(self):
         def mutate(case):
@@ -891,7 +1159,12 @@ class PreflightFailClosedTest(unittest.TestCase):
 
         def output_asl(case):
             case["output_grid"]["heights_ref"] = "asl"
-        self._assert_aborts_before_writes(output_asl, "output_grid.heights_ref")
+        self._assert_aborts_before_writes(
+            output_asl, "$.output_grid.heights_ref: expected constant 'agl', got 'asl'"
+        )
+        self._assert_semantic_check_rejects(
+            GEN._required_output_grid, output_asl, "output_grid.heights_ref must be 'agl'"
+        )
 
     def test_release_outside_domain_aborts_before_any_write(self):
         def mutate(case):
@@ -899,12 +1172,41 @@ class PreflightFailClosedTest(unittest.TestCase):
         self._assert_aborts_before_writes(mutate, "outside runtime domain")
 
     def test_release_at_runtime_upper_grid_boundary_aborts_before_any_write(self):
+        # A binary-exact spacing isolates the half-open rule from rounding.
+        def mutate(case):
+            domain = case["domain"]
+            domain["dx_deg"] = 0.125
+            case["release"]["geometry"]["lon_deg"] = (
+                domain["xlon0_deg"] + (domain["nx"] - 1) * domain["dx_deg"]
+            )
+        self._assert_aborts_before_writes(mutate, "outside runtime domain")
+
+    # (12.6 - 9.5) / 0.1 rounds below nx - 1, so a quotient check misses it (#391).
+    def test_release_at_decimal_upper_grid_boundary_aborts_before_any_write(self):
         def mutate(case):
             domain = case["domain"]
             case["release"]["geometry"]["lon_deg"] = (
                 domain["xlon0_deg"] + (domain["nx"] - 1) * domain["dx_deg"]
             )
         self._assert_aborts_before_writes(mutate, "outside runtime domain")
+
+    def test_point_and_box_on_decimal_upper_boundary_abort_before_any_write(self):
+        for axis, grid in (("lon", (9.5, 0.1, 32, 12.6)), ("lat", (8.5, 0.1, 32, 11.6))):
+            for kind in ("point", "box"):
+                with self.subTest(axis=axis, kind=kind):
+                    def mutate(case, axis=axis, kind=kind, grid=grid):
+                        source = case_on_boundary_grid(axis, kind, grid, grid[3])
+                        case["release"]["geometry"] = source["release"]["geometry"]
+                    self._assert_aborts_before_writes(mutate, "outside runtime domain")
+
+    def test_box_on_origin_that_binary32_rounds_up_aborts_before_any_write(self):
+        for axis in ("lon", "lat"):
+            with self.subTest(axis=axis):
+                def mutate(case, axis=axis):
+                    source = LowerGridOriginTest._case(axis, "box", 9.6, 9.6)
+                    case["domain"] = source["domain"]
+                    case["release"]["geometry"] = source["release"]["geometry"]
+                self._assert_aborts_before_writes(mutate, "outside runtime domain")
 
     def test_domain_requires_at_least_two_horizontal_points(self):
         def mutate(case):
@@ -944,7 +1246,16 @@ class PreflightFailClosedTest(unittest.TestCase):
 
         def drift(case):
             case["oracle_meteorology_profile"]["manifest_path"] = "reference/oracle-meteorology/other.json"
-        self._assert_aborts_before_writes(drift, "oracle_meteorology_profile")
+        self._assert_aborts_before_writes(
+            drift,
+            "$.oracle_meteorology_profile.manifest_path: expected constant",
+            "got 'reference/oracle-meteorology/other.json'",
+        )
+        self._assert_semantic_check_rejects(
+            GEN._required_oracle_meteorology_profile,
+            drift,
+            "oracle_meteorology_profile must reference",
+        )
 
     def test_meteo_args_are_derived_from_versioned_profile_and_case_window(self):
         case = load_case("WIND-UNI-002")
@@ -954,9 +1265,21 @@ class PreflightFailClosedTest(unittest.TestCase):
         self.assertIn("--start-date 20240101 --hours 3", rendered)
 
     def test_execution_profile_drift_aborts_before_any_write(self):
-        def mutate(case):
-            case["execution_profile"]["manifest_path"] = "reference/other.json"
-        self._assert_aborts_before_writes(mutate, "frozen #49 profile")
+        # The second path is registered, but for the other FLEXPART reference.
+        for path in ("reference/other.json", "reference/flexpart-11.2.json"):
+            with self.subTest(path=path):
+                def mutate(case, path=path):
+                    case["execution_profile"]["manifest_path"] = path
+                self._assert_aborts_before_writes(
+                    mutate,
+                    "$.execution_profile.manifest_path: expected constant "
+                    f"'reference/flexpart-11.1.json', got '{path}'",
+                )
+                self._assert_semantic_check_rejects(
+                    GEN._required_execution_profile,
+                    mutate,
+                    "must reference registered #49/#318 profile",
+                )
 
     def test_malformed_oracle_override_aborts_before_any_write(self):
         def mutate(case):
@@ -968,9 +1291,15 @@ class PreflightFailClosedTest(unittest.TestCase):
         for field in ("strategy", "mode", "seed"):
             with self.subTest(field=field):
                 def mutate(case, field=field):
-                    case["stochastic"]["oracle_seed"].pop(field, None)
+                    del case["stochastic"]["oracle_seed"][field]
                 self._assert_aborts_before_writes(
-                    mutate, f"stochastic.oracle_seed.{field}"
+                    mutate,
+                    f"$.stochastic.oracle_seed.{field}: missing required property",
+                )
+                self._assert_semantic_check_rejects(
+                    self._check_stochastic,
+                    mutate,
+                    f"stochastic.oracle_seed.{field} is required explicitly",
                 )
 
     def test_pristine_oracle_with_seed_aborts_before_any_write(self):
@@ -982,20 +1311,43 @@ class PreflightFailClosedTest(unittest.TestCase):
                 "seed": 1,
                 "repetitions": 2,
             }
-        self._assert_aborts_before_writes(mutate, "seed=null")
+        self._assert_aborts_before_writes(
+            mutate, "$.stochastic.oracle_seed.seed: expected null, got integer"
+        )
+        self._assert_semantic_check_rejects(
+            self._check_stochastic,
+            mutate,
+            "pristine-oracle default mode requires seed=null",
+        )
 
     def test_oracle_mode_seed_consistency_aborts_before_any_write(self):
         def missing_requested_seed(case):
             oracle = case["stochastic"]["oracle_seed"]
             oracle["mode"] = "requested_identity"
             oracle["seed"] = None
-        self._assert_aborts_before_writes(missing_requested_seed, "requested_identity")
+        self._assert_aborts_before_writes(
+            missing_requested_seed,
+            "$.stochastic.oracle_seed.seed: expected integer, got null",
+        )
+        self._assert_semantic_check_rejects(
+            self._check_stochastic,
+            missing_requested_seed,
+            "mode='requested_identity' requires",
+        )
 
         def seeded_default(case):
             oracle = case["stochastic"]["oracle_seed"]
             oracle["mode"] = "default"
             oracle["seed"] = 3
-        self._assert_aborts_before_writes(seeded_default, "requires seed=null")
+        self._assert_aborts_before_writes(
+            seeded_default,
+            "$.stochastic.oracle_seed.seed: expected null, got integer",
+        )
+        self._assert_semantic_check_rejects(
+            self._check_stochastic,
+            seeded_default,
+            "mode='default' requires seed=null",
+        )
 
     def test_missing_context_unit_aborts_before_any_write(self):
         def mutate(case):
@@ -1040,12 +1392,9 @@ class PreflightFailClosedTest(unittest.TestCase):
         GEN.CASES = self.cases_dir
         GEN.FORTRAN_OUT = self.out_root
         case = load_case("ETEX-MINI-013")
-        case = copy.deepcopy(case)
-        case["integration"]["start"] = "20240101000000"
-        case["integration"]["total_s"] = 3600
         case_file = str(REAL_CASES / "ETEX-MINI-013.json")
         normalized = GEN.validate_and_normalize_case_for_generation(
-            "RW-PROBE", case, case_file, self.tracer, self.aerosol
+            "ETEX-MINI-013", case, case_file, self.tracer, self.aerosol
         )
         self.assertEqual(normalized["wind_profile"], "real_weather")
         self.assertEqual(normalized["files"]["METEO_ARGS.txt"], "\n")
@@ -1057,10 +1406,63 @@ class PreflightFailClosedTest(unittest.TestCase):
         before = snapshot(self.out_root)
         with self.assertRaises(SystemExit) as ctx:
             GEN.validate_and_normalize_case_for_generation(
-                "RW-PROBE", missing, case_file, self.tracer, self.aerosol
+                "ETEX-MINI-013", missing, case_file, self.tracer, self.aerosol
             )
         self.assertIn("meteorology", str(ctx.exception))
         self.assertEqual(snapshot(self.out_root), before)
+
+    def test_11_2_successors_abort_before_any_write(self):
+        """The corpus-11.2 manifests use the same preflight as their predecessors."""
+        def bad_timestamp(case):
+            case["release"]["timing"]["at"] = "20240101"
+
+        def asl_output(case):
+            case["output_grid"]["heights_ref"] = "asl"
+
+        def mixed_reference(case):
+            case["execution_profile"]["manifest_path"] = "reference/flexpart-11.1.json"
+
+        def seeded_pristine(case):
+            case["stochastic"]["oracle_seed"] = {
+                "kind": "pristine-oracle",
+                "strategy": None,
+                "mode": "default",
+                "seed": 1,
+                "repetitions": 1,
+            }
+
+        mutations = (
+            (bad_timestamp, "$.release.timing.at: string shorter than minLength=14"),
+            (asl_output, "$.output_grid.heights_ref: expected constant 'agl'"),
+            (mixed_reference, "$.execution_profile.manifest_path: expected constant"),
+            (seeded_pristine, "$.stochastic.oracle_seed.seed: expected null"),
+        )
+        GEN.CASES = self.cases_dir
+        GEN.FORTRAN_OUT = self.out_root
+        registry = json.loads(
+            (REPO / "fixtures" / "corpus" / "corpus.json").read_text(encoding="utf-8")
+        )
+        successors = {
+            entry["predecessor"]: entry["id"]
+            for entry in registry["reference_successors"]
+            if entry["reference"] == "11.2"
+        }
+        for predecessor in CORPUS_11_2_PREDECESSORS:
+            case_id = successors[predecessor]
+            case_path = self.cases_dir / f"{case_id}.json"
+            GEN.prepare_cases([case_id], self.tracer, self.aerosol)
+            for mutate, fragment in mutations:
+                with self.subTest(case=case_id, mutation=mutate.__name__):
+                    case = load_case(case_id)
+                    mutate(case)
+                    case_path.write_text(json.dumps(case), encoding="utf-8")
+                    with self.assertRaises(SystemExit) as ctx:
+                        for prepared in GEN.prepare_cases(
+                            [case_id], self.tracer, self.aerosol
+                        ):
+                            GEN.write_case_fixtures(prepared)
+                    self.assertIn(fragment, str(ctx.exception))
+                    self.assertEqual(snapshot(self.out_root), {})
 
     def test_single_valid_case_produces_expected_files_via_write_case_fixtures(self):
         GEN.CASES = self.cases_dir

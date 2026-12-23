@@ -1,0 +1,20 @@
+&RELEASES_CTRL
+ NSPEC=1          ,
+ SPECNUM_REL=24         ,
+ /
+&RELEASE
+ IDATE1=19941023   ,
+ ITIME1=233000     ,
+ IDATE2=19941023   ,
+ ITIME2=233000     ,
+ LON1= -2.00000000    ,
+ LON2= -2.00000000    ,
+ LAT1=  48.0579987    ,
+ LAT2=  48.0579987    ,
+ Z1=  10.0000000    ,
+ Z2=  10.0000000    ,
+ ZKIND=1     ,
+ MASS=  16.0000000    ,
+ PARTS=16         ,
+ COMMENT="M1-ERA5-DET-277                         ",
+ /

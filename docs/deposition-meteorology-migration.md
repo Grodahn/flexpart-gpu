@@ -2,9 +2,9 @@
 
 Provenance marker: **Opus 5.5**.
 
-Authority: FLEXPART 11.1 `c70586c2b7f5258850705325881c61f557ea9bd8`,
+Authority: FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`,
 flex_extract 7.1.2 `e0005c99ac81d12faa45a8ff799debbd592b0dc0`. Tracker: #77.
-The per-field matrix is the [machine-checked inventory](../fixtures/deposition/meteorology-consumer-inventory-v1.json),
+The per-field matrix is the [machine-checked inventory](../fixtures/deposition/meteorology-consumer-inventory-v2.json),
 locked by [its test](../tests/deposition_meteorology_inventory.rs).
 
 ## Result
@@ -61,7 +61,9 @@ FLEXPART field order and timing matter for the future owners:
   level `kz` through ordinary `/dt` blends, and `icmv`-masked cloud
   bottom/top. LSP/CP are `BLOCKED` on #227 (particle scale) and #33 (consumer).
   Cloud fields, the level-index temperature and cloud bounds are `BLOCKED` on
-  #33. `numpf=3`/`RRINT=1` are `BLOCKED` on #212 and rejected fail-closed.
+  #33. `numpf=3`/`RRINT=1` are `BLOCKED` and rejected fail-closed:
+  #212 decided [`MISALIGNED`](research/rrint1-numpf3-timing-11.2-212.md), and #32
+  owns the input admission.
 - **`NOT_APPLICABLE`**: 10 m winds and model-level humidity/pressure are not
   consumed by pinned deposition. Species parameters are not meteorology
   (#33/#35/#36).

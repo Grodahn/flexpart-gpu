@@ -1,0 +1,12 @@
+[0;32m[INFO][0m  Oracle execution evidence: D:/Dev/FLEXPART-GPU/Target/corpus/oracle-releases/11.2/run.sQTBWrAe
+Oracle 11.2 build cache: REUSED (D:\Dev\FLEXPART-GPU\Target\oracle-cache\flexpart-11.2\922efdd43f2284811d6f7fe4335f41d7e900c61d81a93ab2f6e31a859b1d24e5)
+
+[0;34m=== Step: Oracle run WIND-UNI-002-FP112 ===[0m
+Traceback (most recent call last):
+  File "C:\Users\Andre\.codex\worktrees\issue-335\flexpart-gpu\scripts\write_oracle_run_manifest.py", line 836, in <module>
+    main()
+  File "C:\Users\Andre\.codex\worktrees\issue-335\flexpart-gpu\scripts\write_oracle_run_manifest.py", line 768, in main
+    qualified_corpus(parser.parse_args())
+  File "C:\Users\Andre\.codex\worktrees\issue-335\flexpart-gpu\scripts\write_oracle_run_manifest.py", line 601, in qualified_corpus
+    raise ValueError("stochastic successor requires explicit seedable mode")
+ValueError: stochastic successor requires explicit seedable mode

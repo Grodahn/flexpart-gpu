@@ -52,6 +52,7 @@
    "target/ci-gate/langevin.log",
    "target/ci-gate/pbl-diagnostics.log",
    "target/ci-gate/pbl-options.log",
+   "target/ci-gate/release-injection/**/*",
    "target/ci-gate/resident-advection-*.log",
    "target/ci-gate/resident-advection-production/*.json",
    "target/ci-gate/settling-gpu.log",
@@ -74,7 +75,8 @@
    "test_forward_timeloop_optional_spatial_sort_reorders_particle_slots",
    "test_forward_timeloop_preparation_errors_preserve_release_and_retry_state",
    "test_forward_timeloop_synthetic_uniform_wind_is_deterministic",
-   "test_forward_timeloop_transport_precedes_deposition_and_reports_precede_advance"
+   "test_forward_timeloop_transport_precedes_deposition_and_reports_precede_advance",
+   "test_forward_timeloop_verified_release_injection_production"
   ],
   "backward_timeloop": [
    "test_backward_config_requires_receptor",

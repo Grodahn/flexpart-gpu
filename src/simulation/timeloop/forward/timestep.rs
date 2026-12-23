@@ -59,6 +59,14 @@ impl ForwardTimeLoopDriver {
         forcing: &ForwardStepForcing,
         legacy_diagnostic: bool,
     ) -> Result<ForwardStepReport, TimeLoopError> {
+        if legacy_diagnostic && !self.release_manager.supports_legacy_diagnostics() {
+            return Err(
+                crate::release_injection::ReleaseInjectionError::InjectionEvidence(
+                    "persisted or seeded releases require canonical GPU injection",
+                )
+                .into(),
+            );
+        }
         if self.production_ledger_rejected {
             return self
                 .require_forward_ledger_success()
@@ -239,20 +247,28 @@ impl ForwardTimeLoopDriver {
             self.release_manager.prepare_batch(
                 &timestamp,
                 self.particle_buffers.capacity() - self.next_production_slot,
+                self.config.philox_key,
             )?
         };
+        self.released_particles.prepare_sampling(
+            batch
+                .as_mut()
+                .map_or_else(Vec::new, |(_, batch)| std::mem::take(&mut batch.samples)),
+        );
         let mut release_identity = self.release_identity.clone();
-        if let (Some(identity), Some((_, particles))) = (&mut release_identity, &mut batch) {
-            for particle in particles.as_mut_slice() {
-                identity.assign(particle)?;
-            }
-        }
         let release = batch
             .as_ref()
             .map_or(&[][..], |(_, batch)| batch.as_slice());
         let release_report = if legacy_diagnostic {
             let report = self
                 .release_manager
+                .legacy
+                .as_mut()
+                .ok_or(
+                    crate::release_injection::ReleaseInjectionError::InjectionEvidence(
+                        "legacy diagnostics require fresh unseeded sources",
+                    ),
+                )?
                 .inject_for_time(&timestamp, &mut self.particle_store)?;
             if let Some(identity) = &mut release_identity {
                 identity.assign_slots(&mut self.particle_store, &report.released_slots)?;
@@ -354,10 +370,11 @@ impl ForwardTimeLoopDriver {
         drop(advection);
         if !legacy_diagnostic {
             self.latest_submitted_ledger_step = Some(step_number);
+            self.latest_release_slots =
+                Some(self.next_production_slot..self.next_production_slot + release.len());
             self.next_production_slot += release.len();
             if let Some((schedule, _)) = batch {
                 self.release_manager = schedule;
-                self.release_identity = release_identity;
             }
         }
         self.gpu_submission_pending = true;

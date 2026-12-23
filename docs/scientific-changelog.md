@@ -1019,3 +1019,13 @@ The ordinary full-population slot order preserves existing Philox draws. The
 candidate now retains those draws under reordering, repacking and artificial
 cohorts. FLEXPART oracle identities and the stochastic physics formulas are
 unchanged.
+
+## Verified forward release initialization (#27)
+
+The canonical forward path now consumes the #169/#308/#108 allocation contract
+and #168 logical identity through the [verified release injection interface](release-injection.md).
+Device sampling preserves the exact allocated species mass bits and releases
+eligible members on the next synchronization boundary. The scoped count and
+mass checks use analytical allocation evidence and actual device snapshots.
+Seeded uniform sampling and unseeded stratification are candidate initialization
+semantics; paired release distribution and terrain validation belong to #28.

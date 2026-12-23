@@ -17,6 +17,9 @@ pub mod pbl;
 pub mod physics;
 pub mod reference;
 pub mod release;
+/// Verified canonical release admission and production initialization.
+#[path = "release/injection.rs"]
+pub mod release_injection;
 pub mod simulation;
 pub mod validation;
 pub mod wind;

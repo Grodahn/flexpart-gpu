@@ -11,6 +11,9 @@
 //! `cargo test --test readback_timeout -- --ignored --nocapture --test-threads=1`
 #![cfg(any(windows, target_os = "linux"))]
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::process::Command;
 use std::time::Instant;
 
@@ -94,7 +97,7 @@ fn create_source(ctx: &GpuContext, words: &[u32]) -> wgpu::Buffer {
 
 /// Read back from a stalled queue, print the outcome and end the process.
 fn run_stalled_readback() -> ! {
-    let ctx = pollster::block_on(GpuContext::new()).expect("GPU context");
+    let ctx = gpu_context::open().expect("GPU context");
     println!("adapter: {:?}", ctx.adapter_info());
     let source = create_source(&ctx, &SOURCE_WORDS);
     let earlier = create_source(&ctx, &EARLIER_WORDS);

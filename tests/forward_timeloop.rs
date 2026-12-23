@@ -352,7 +352,9 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
     let mut offset = 0;
     for boundary in [
         "self.apply_spatial_sort_if_enabled()",
-        "self.release_manager.inject_and_upload_for_time(",
+        ".inject_for_time(&timestamp, &mut self.particle_store)",
+        "identity.assign_slots(",
+        "self.particle_buffers.upload_particle_slots(",
         "self.prepare_meteorology(",
         "self.prepare_forcing(",
         "self.gpu_context.device.poll(wgpu::Maintain::Wait)",

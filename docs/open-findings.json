@@ -8,7 +8,7 @@
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
-  "FAIL": 6,
+  "FAIL": 5,
   "BLOCKED": 79
  },
  "owners": {
@@ -35,8 +35,7 @@
   "345": "Define mass accounting when a deposited slot is reused.",
   "348": "Isolate the shader or dispatch that crashes WARP in the deposition test.",
   "362": "Qualify or reject the seed instrument for the ETEX release.",
-  "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
-  "409": "Reproduce and attribute the multi-realization crash."
+  "363": "Generate the ETEX 11.2 original once #362 admits a seed."
  },
  "findings": [
   {
@@ -107,23 +106,6 @@
     }
    ],
    "related_issues": [
-    347
-   ]
-  },
-  {
-   "owner": 409,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "Seen once in a candidate-only process that reads no FLEXPART original. The cause is unknown and it was not tried on an older revision. #347 covers only the serial library tests, so #409 now owns it.",
-   "checks": [
-    {
-     "family": "CORPUS-WIND-002-003",
-     "consumer": "src/bin/corpus-run.rs",
-     "check": "single-process-campaign"
-    }
-   ],
-   "related_issues": [
-    307,
     347
    ]
   },

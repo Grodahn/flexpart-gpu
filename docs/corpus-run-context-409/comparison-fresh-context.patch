@@ -1,0 +1,18 @@
+diff --git a/src/bin/corpus-run.rs b/src/bin/corpus-run.rs
+index 64858ba..dcc2189 100644
+--- a/src/bin/corpus-run.rs
++++ b/src/bin/corpus-run.rs
+@@ -137,12 +137,9 @@ struct ProcessContext(OnceCell<Arc<GpuContext>>);
+ 
+ impl ProcessContext {
+     fn get(&self) -> Result<Arc<GpuContext>, String> {
+-        if let Some(context) = self.0.get() {
+-            return Ok(Arc::clone(context));
+-        }
+         let created =
+             pollster::block_on(GpuContext::new()).map_err(|e| format!("no WGSL adapter: {e}"))?;
+-        Ok(Arc::clone(self.0.get_or_init(|| Arc::new(created))))
++        Ok(Arc::new(created))
+     }
+ }
+ 

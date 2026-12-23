@@ -1,9 +1,14 @@
 {
  "schema": "flexpart-gpu.m1-trajectory-registration.v1",
  "issue": 292,
- "status": "AWAITING_MAINTAINER_ACCEPTANCE",
- "acceptance": null,
- "execution_authorized": false,
+ "status": "ACCEPTED",
+ "acceptance": {
+  "maintainer": "Grodahn",
+  "url": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020",
+  "registration_sha256": "fe52ac95c9dd81e56aaa278e8c392d35fd6b4af88b21685f10577adfa59219b2",
+  "reviewed_revision": "3012dcc5e33156b2418458f6a65625063970be0d"
+ },
+ "execution_authorized": true,
  "scope": {
   "direction": "forward",
   "mode": "DeterministicAdvectionOnly",

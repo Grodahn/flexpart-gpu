@@ -123,9 +123,6 @@ targets on WARP with one test thread:
 FLEXPART_GPU_SOFTWARE=1 cargo test --test backward_timeloop -- --test-threads=1
 ```
 
-One test thread does not help against the separate WARP crash of
-[#348](https://github.com/Grodahn/flexpart-gpu/issues/348).
-
 End-to-end infrastructure smoke test through the WGSL advection kernel:
 
 ```bash

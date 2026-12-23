@@ -25,6 +25,7 @@ struct Params { capacity: u32, first_release: u32, release_count: u32, species: 
 @group(0) @binding(5) var<storage, read> advection: array<u32>;
 @group(0) @binding(6) var<storage, read_write> ledger: State;
 @group(0) @binding(7) var<uniform> params: Params;
+// Not zeroed by the pipeline (ledger.rs): every lane must write these before any read.
 var<workgroup> subtotals: array<Totals, 64>;
 var<workgroup> first_fault: array<u32, 64>;
 var<workgroup> proceed: u32;

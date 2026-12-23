@@ -189,7 +189,6 @@ def case_manifest(name):
         "temporal_resolution": "Same 900 s sync step and linear time weights. The endpoint at midnight uses the old pair, the next step the new pair.",
         "wind_components": "Independent implementations of the non-eta transform from the same fort.15 parameters 77 and 134. The prepared winds differ by rounding.",
         "pbl_diagnostics": "The original selects its PBL route below the mixing height. Without turbulence it interpolates the same field in another order.",
-        "known_input_equivalence_limitations": [],
     }
     document["notes"] = [
         "The position is a cell centre and exact in binary32. It was fixed before any budget or trajectory existed; E was added from field evidence only.",

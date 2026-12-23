@@ -12,7 +12,7 @@
   "scripts/etex/m1_registration_fields_oracle.f90": "e5c7aa1fc15d08eecb64e94b199bdadf2858b99c1797b11c13d051c84fd3427c",
   "src/gpu/meteorology/m1_registration_fields.rs": "693fa8fc343400ad1ab25f36b9bd36e3b27f0c431eca18801c8cb4df67d729cc",
   "scripts/corpus/m1_registration_budget.py": "5aaef7e8169a14bdfd7e6d634384f84fa56a8ac6b52ae490ceb8470eb075e818",
-  "scripts/corpus/m1_registration.py": "ff50e82faefd29c1a2612d67f9ee35951b0d0a1527c3160aaa64278b4a2dbf4f"
+  "scripts/corpus/m1_registration.py": "bc75b74e7108a5d742d80af2a7b6006c43d6ecf89966d4d631defc599f271e69"
  },
  "original": {
   "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",

@@ -35,7 +35,7 @@
    "intent": "near-ground release below the first wind level",
    "manifest": {
     "path": "fixtures/corpus/cases/M1-ERA5-PREC-292-A.json",
-    "sha256": "f19b316e40a2c065e29d896bd799039fe95910b9b204bec7f6970eb56c5dbe67"
+    "sha256": "e3c84adf8c2c609b9a36108f187102a6b1efad975ef6359456a3259baccb52eb"
    },
    "release": {
     "lon_deg": -1.375,
@@ -447,7 +447,7 @@
    "intent": "longest run, across the analysis at midnight",
    "manifest": {
     "path": "fixtures/corpus/cases/M1-ERA5-PREC-292-B.json",
-    "sha256": "7dbe3ec0d849480272ad574b8cf535ae63e59bb42282237754fd5d53144107be"
+    "sha256": "0f77d89f79425b1b9889e496c869dcb4c195fe9d1c4e216fe893c1ef1814f005"
    },
    "release": {
     "lon_deg": 2.125,
@@ -1648,7 +1648,7 @@
    "intent": "mid-level ascent and descent, across midnight",
    "manifest": {
     "path": "fixtures/corpus/cases/M1-ERA5-PREC-292-C.json",
-    "sha256": "d38c8ae90150848462082cc045fcb82284b29448ed54187a837ebe4059f8fe19"
+    "sha256": "a4a3cb85093ab3a5b490ae7becfa6e685201dc1dfc20e8280f5f445e39b8b036"
    },
    "release": {
     "lon_deg": 4.875,
@@ -2326,7 +2326,7 @@
    "intent": "upper troposphere, exit at the east edge",
    "manifest": {
     "path": "fixtures/corpus/cases/M1-ERA5-PREC-292-D.json",
-    "sha256": "abe7b169609a15a3877691c466281c095ed94612553546762338bd87cd483544"
+    "sha256": "80a7d9698907113d5a1c821a73ebf0456ecb0bd7c3354b98a87d49d0470363de"
    },
    "release": {
     "lon_deg": 6.125,
@@ -3104,7 +3104,7 @@
    "intent": "noncrossing control of D, two cells farther west",
    "manifest": {
     "path": "fixtures/corpus/cases/M1-ERA5-PREC-292-E.json",
-    "sha256": "ca2179a19efebb9429b9da8010cbfd3398b6992f72a995533459db8501aee976"
+    "sha256": "be88fd2a8bd3a7579ef1cef9697570565b866be9acc1dd3d3f512a2707d23e2e"
    },
    "release": {
     "lon_deg": 5.625,
@@ -4139,7 +4139,7 @@
   "scripts/etex/m1_registration_fields_oracle.f90": "e5c7aa1fc15d08eecb64e94b199bdadf2858b99c1797b11c13d051c84fd3427c",
   "src/gpu/meteorology/m1_registration_fields.rs": "693fa8fc343400ad1ab25f36b9bd36e3b27f0c431eca18801c8cb4df67d729cc",
   "scripts/corpus/m1_registration_budget.py": "5aaef7e8169a14bdfd7e6d634384f84fa56a8ac6b52ae490ceb8470eb075e818",
-  "scripts/corpus/m1_registration.py": "ff50e82faefd29c1a2612d67f9ee35951b0d0a1527c3160aaa64278b4a2dbf4f"
+  "scripts/corpus/m1_registration.py": "bc75b74e7108a5d742d80af2a7b6006c43d6ecf89966d4d631defc599f271e69"
  },
  "evidence": {
   "fields/A.f32": "d95c20a4418ae3b10474a3ff58f8e5bc135db55e34ad8b5ab4ca752cd88da010",
@@ -4148,7 +4148,7 @@
   "fields/D.f32": "adada9160ee6e5956136041e91d82c2fec5d9aa9d89e26150022a40c2c2aec84",
   "fields/E.f32": "f343fd8a4915e62be0a18b1b5be8c042d330379fa3866a9999f0bfeb5f0dde70",
   "geometry.f32": "a6d794fac452fced1e63ed636b735f1316d69035c0fc226a775b4a4d589e5ba6",
-  "receipt.json": "6f70ce7b4fff93eda0a6f409e02e7b695e52e2d4175aea3dea355eb52995dc0e",
+  "receipt.json": "0a57365604f30ec64d72846363cdf7d343f4fed8528317e393a175c42be3e528",
   "samples/candidate.f32": "296f7e8883aa2a9a29381fdcff48834e45527c935ac67514bae21471f4c9a9a6",
   "samples/original.f32": "ac2cd346e7ca2fc15201976ab94afd8fe931af61ddb37d12baf5832966c31fcb",
   "samples/points.bin": "c6d023e89cb88c7c1a1dfa4b0eb0c04b9feeeb9c5aff4a1bb796cbd7048819df"

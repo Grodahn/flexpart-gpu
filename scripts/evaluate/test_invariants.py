@@ -912,6 +912,13 @@ class OracleArtifactTest(unittest.TestCase):
                             input_equivalence_selection=str(selection_path),
                             input_equivalence_oracle_dir=str(options))
             built = evaluate_case.run_corpus_seeds(args, ORACLE_MANIFEST)
+            pending = evaluate_case.paired_scoring_prerequisite(args, "ADV-ANA-001")
+            original_report = path.read_bytes()
+            path.write_bytes(original_report + b" ")
+            with self.assertRaisesRegex(inv.InvariantGateError, "report bytes changed"):
+                evaluate_case.verify_paired_input_binding(
+                    args, pending, {}, provenance.load_manifest(manifest), [])
+            path.write_bytes(original_report)
             args.expected_run_id = "c" * 64
             with self.assertRaises(inv.InvariantGateError) as ctx:
                 evaluate_case.run_corpus_seeds(args, ORACLE_MANIFEST)

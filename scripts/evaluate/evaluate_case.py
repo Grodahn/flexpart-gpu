@@ -687,20 +687,19 @@ def paired_scoring_prerequisite(args, case_id):
                 "reason": "oracle supplied without --require-input-equivalence; "
                           "the #52 verdict is not established"}
     module = _load_input_equivalence_module()
+    report_document = None
     try:
-        report = module.read_equivalent_report(path, expected_case_id=case_id)
-    except module.InputEquivalenceError as exc:
+        report_bytes = Path(path).read_bytes()
+        report_document = json.loads(report_bytes)
+        report = module.read_equivalent_report(report_document, expected_case_id=case_id)
+    except (module.InputEquivalenceError, OSError, ValueError) as exc:
         error_id = "INPUT_EQUIVALENCE_INTEGRITY_ERROR"
-        if "paired scientific scoring refused" in str(exc):
-            try:
-                verdict = json.loads(Path(path).read_text(encoding="utf-8")).get("verdict")
-            except (OSError, ValueError):
-                verdict = None
-            error_id = INPUT_REFUSAL_IDS.get(verdict, error_id)
+        if "paired scientific scoring refused" in str(exc) and isinstance(report_document, dict):
+            error_id = INPUT_REFUSAL_IDS.get(report_document.get("verdict"), error_id)
         raise invariants.InvariantGateError(
             error_id, f"input-equivalence gate refused scoring: {exc}") from None
     return {"status": PAIRED_PENDING_PROVENANCE, "input_equivalence": report["verdict"],
-            "input_equivalence_report_sha256": report_lib.sha256_file(path),
+            "input_equivalence_report_sha256": provenance.hash_bytes(report_bytes),
             "reason": "#52 INPUT_EQUIVALENT; #53 execution binding pending"}
 
 
@@ -710,6 +709,9 @@ def verify_paired_input_binding(args, paired, provenance_ctx, document, labeled)
         return
     module = _load_input_equivalence_module()
     try:
+        report_bytes = Path(args.require_input_equivalence).read_bytes()
+        if provenance.hash_bytes(report_bytes) != paired["input_equivalence_report_sha256"]:
+            raise module.InputEquivalenceError("#52 report bytes changed during paired admission")
         expected_run_id = getattr(args, "expected_run_id", None)
         if expected_run_id != document["run_id"]:
             raise module.InputEquivalenceError("missing or stale independently selected #53 run_id")
@@ -729,7 +731,7 @@ def verify_paired_input_binding(args, paired, provenance_ctx, document, labeled)
         roots = [*(getattr(args, "provenance_search_root", None) or []),
                  *(Path(path).parent for _, path, _ in labeled)]
         report = module.require_input_equivalent(
-            args.require_input_equivalence, expected_case_id=Path(args.case_def).stem,
+            json.loads(report_bytes), expected_case_id=Path(args.case_def).stem,
             manifest_path=args.run_manifest, case_path=args.case_def, oracle_dir=oracle_dir,
             selection=selection, expected_run_id=expected_run_id,
             candidate_execution_id=next(iter(execution_ids["candidate"])),

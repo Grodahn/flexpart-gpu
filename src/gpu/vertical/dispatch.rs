@@ -6,6 +6,7 @@ use super::resources::{
     create_vertical_output_buffer, VerticalGridBuffers, VerticalQueryBuffers, VerticalSampleOutput,
     VerticalWInterfaceInputs,
 };
+use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::{download_buffer_typed, GpuContext};
 
 /// Dispatch ordinary sampling with an isolated encoder.
@@ -35,8 +36,10 @@ pub fn dispatch_vertical_sample_with_kernel(
         return Err(error);
     }
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
-    pop_device_error_scopes(&ctx.device, "dispatch")
+    let completed = wait_for_submitted_work(ctx);
+    // Close the error scopes before a timeout is returned.
+    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    Ok(completed?)
 }
 
 /// Dispatch the W remap stage with an isolated encoder.
@@ -64,8 +67,10 @@ pub fn dispatch_vertical_remap_w_with_kernel(
         return Err(error);
     }
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
-    pop_device_error_scopes(&ctx.device, "dispatch")
+    let completed = wait_for_submitted_work(ctx);
+    // Close the error scopes before a timeout is returned.
+    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    Ok(completed?)
 }
 
 /// Explicit D2H readback of sampled outputs (validation/output boundary only).

@@ -33,7 +33,7 @@ criterion = { version = "0.5", features = ["html_reports"] }
 approx = "0.5"
 tempfile = "3"
 
-# Used by tests/readback_timeout.rs to stall the native queue of wgpu. Both must
+# Used by tests/support/stalled_queue.rs to stall the native queue of wgpu. Both must
 # match the versions of wgpu-hal.
 [target.'cfg(any(windows, target_os = "linux"))'.dev-dependencies]
 ash = { version = "0.38", default-features = false }

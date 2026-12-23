@@ -107,6 +107,9 @@ pub enum MeteorologyCompositionError {
     /// Explicit interval/reset metadata failed validation.
     #[error(transparent)]
     Interval(#[from] AccumulationError),
+    /// Buffer transfer or readback failed.
+    #[error("GPU buffer operation failed: {0}")]
+    Buffer(#[from] super::GpuBufferError),
     /// The requested combination has no stage-owned scientific contract.
     #[error("unsupported canonical composition: {0}")]
     Unsupported(&'static str),

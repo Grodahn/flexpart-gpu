@@ -51,6 +51,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
+use super::buffers::wait_for_submitted_work;
 use super::{
     compare_finite_values, download_buffer_typed, ComparisonPolicy, GpuAdapterEvidence,
     GpuBufferError, GpuCalculationEvidence, GpuCalculationPath, GpuCandidateEvidence, GpuContext,
@@ -385,8 +386,10 @@ impl HorizontalInterpolationKernel {
             pipeline,
             workgroup_size_x: WORKGROUP_SIZE_X,
         };
-        let _ = ctx.device.poll(wgpu::Maintain::Wait);
+        let completed = wait_for_submitted_work(ctx);
+        // Close the error scopes before a timeout is returned.
         pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        completed?;
         Ok(kernel)
     }
 
@@ -1050,8 +1053,10 @@ pub fn dispatch_horizontal_samples_and_wait(
         return Err(error);
     }
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
-    pop_device_error_scopes(&ctx.device, "dispatch")
+    let completed = wait_for_submitted_work(ctx);
+    // Close the error scopes before a timeout is returned.
+    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    Ok(completed?)
 }
 
 /// Explicit D2H readback of horizontal sample outputs.

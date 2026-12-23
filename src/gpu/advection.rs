@@ -21,10 +21,11 @@ use wgpu::util::DeviceExt;
 use crate::particles::Particle;
 use crate::physics::VelocityToGridScale;
 
+use super::buffers::wait_for_submitted_work;
 use super::buffers::DualWindBuffers;
 use super::{
-    render_shader_with_workgroup_size, runtime_workgroup_size, GpuContext, ParticleBuffers,
-    WindBuffers, WorkgroupKernel,
+    render_shader_with_workgroup_size, runtime_workgroup_size, GpuBufferError, GpuContext,
+    ParticleBuffers, WindBuffers, WorkgroupKernel,
 };
 
 const SHADER_SOURCE_BUFFER: &str = include_str!("../shaders/advection.wgsl");
@@ -126,6 +127,8 @@ pub enum GpuAdvectionError {
         kernel: WindSamplingPath,
         runtime: WindSamplingPath,
     },
+    #[error("GPU buffer operation failed: {0}")]
+    Buffer(#[from] GpuBufferError),
 }
 
 fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuAdvectionError> {
@@ -585,7 +588,7 @@ pub fn advect_particles_dual_wind_gpu(
         &mut encoder,
     )?;
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(ctx)?;
     Ok(())
 }
 
@@ -833,7 +836,7 @@ pub fn dispatch_advection_gpu_with_sampling_and_kernel(
         &mut encoder,
     )?;
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(ctx)?;
     Ok(())
 }
 

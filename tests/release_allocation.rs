@@ -986,3 +986,78 @@ fn test_release_allocation_verified_consumption_rejects_changed_source_and_artif
         Err(AllocationVerificationError::ArtifactHashMismatch)
     ));
 }
+
+#[test]
+fn test_release_allocation_108_manifest_receipt_interoperability() {
+    let releases = population();
+    let species = species();
+    let allocation = allocate(&releases);
+    let bytes = serde_json::to_vec_pretty(&allocation).expect("allocation document");
+    let evidence_root = report_path().join("provenance-108");
+    std::fs::create_dir_all(&evidence_root).expect("receipt evidence root");
+    let fixture = tempfile::tempdir_in(&evidence_root).expect("isolated receipt fixture");
+    let evidence = fixture.path();
+    let case = evidence.join("DEMO-001");
+    std::fs::create_dir_all(&case).expect("receipt fixture directory");
+    std::fs::write(
+        case.join("release-specs.json"),
+        serde_json::to_vec(&releases).expect("release inputs"),
+    )
+    .expect("release artifact");
+    std::fs::write(
+        case.join("species-table.json"),
+        serde_json::to_vec(&species).expect("species inputs"),
+    )
+    .expect("species artifact");
+    std::fs::write(case.join("allocation.json"), &bytes).expect("allocation artifact");
+    let script = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("scripts/provenance/allocation_receipt_fixture.py");
+    let default_python = if cfg!(windows) { "python" } else { "python3" };
+    let python = std::env::var_os("PYTHON").unwrap_or_else(|| default_python.into());
+    let output = std::process::Command::new(python)
+        .arg(script)
+        .arg(evidence)
+        .output()
+        .expect("execute #53 receipt bridge");
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let checked: Value = serde_json::from_slice(&output.stdout).expect("checked binding");
+    let receipt: ReleaseAllocationReceipt =
+        serde_json::from_value(checked["receipt"].clone()).expect("Rust #308 receipt");
+    let run_id = checked["expected_run_id"]
+        .as_str()
+        .expect("selected producer run");
+    let artifact_key = checked["expected_artifact_key"]
+        .as_str()
+        .expect("selected allocation key");
+    let verified = VerifiedReleaseAllocation::verify(
+        &bytes,
+        &releases,
+        &species,
+        POLICY,
+        run_id,
+        artifact_key,
+        &receipt,
+    )
+    .expect("verify persisted allocation from #53 binding");
+    assert_eq!(verified.allocation(), &allocation);
+    assert_eq!(verified.receipt(), &receipt);
+    let mut changed = bytes.clone();
+    changed.push(b' ');
+    assert!(matches!(
+        VerifiedReleaseAllocation::verify(
+            &changed,
+            &releases,
+            &species,
+            POLICY,
+            run_id,
+            artifact_key,
+            &receipt
+        ),
+        Err(AllocationVerificationError::ArtifactHashMismatch)
+    ));
+    let _retained = fixture.keep();
+}

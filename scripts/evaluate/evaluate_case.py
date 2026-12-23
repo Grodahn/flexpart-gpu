@@ -687,21 +687,59 @@ def paired_scoring_prerequisite(args, case_id):
                 "reason": "oracle supplied without --require-input-equivalence; "
                           "the #52 verdict is not established"}
     module = _load_input_equivalence_module()
+    report_document = None
     try:
-        report = module.require_input_equivalent(path, expected_case_id=case_id)
-    except module.InputEquivalenceError as exc:
+        report_bytes = Path(path).read_bytes()
+        report_document = json.loads(report_bytes)
+        report = module.read_equivalent_report(report_document, expected_case_id=case_id)
+    except (module.InputEquivalenceError, OSError, ValueError) as exc:
         error_id = "INPUT_EQUIVALENCE_INTEGRITY_ERROR"
-        if "paired scientific scoring refused" in str(exc):
-            try:
-                verdict = json.loads(Path(path).read_text(encoding="utf-8")).get("verdict")
-            except (OSError, ValueError):
-                verdict = None
-            error_id = INPUT_REFUSAL_IDS.get(verdict, error_id)
+        if "paired scientific scoring refused" in str(exc) and isinstance(report_document, dict):
+            error_id = INPUT_REFUSAL_IDS.get(report_document.get("verdict"), error_id)
         raise invariants.InvariantGateError(
             error_id, f"input-equivalence gate refused scoring: {exc}") from None
     return {"status": PAIRED_PENDING_PROVENANCE, "input_equivalence": report["verdict"],
-            "input_equivalence_report_sha256": report_lib.sha256_file(path),
+            "input_equivalence_report_sha256": provenance.hash_bytes(report_bytes),
             "reason": "#52 INPUT_EQUIVALENT; #53 execution binding pending"}
+
+
+def verify_paired_input_binding(args, paired, provenance_ctx, document, labeled):
+    """Authorize #52 v1 evidence only for the actual selected output producers."""
+    if paired.get("status") != PAIRED_PENDING_PROVENANCE or not provenance.is_v1_manifest(document or {}):
+        return
+    module = _load_input_equivalence_module()
+    try:
+        report_bytes = Path(args.require_input_equivalence).read_bytes()
+        if provenance.hash_bytes(report_bytes) != paired["input_equivalence_report_sha256"]:
+            raise module.InputEquivalenceError("#52 report bytes changed during paired admission")
+        expected_run_id = getattr(args, "expected_run_id", None)
+        if expected_run_id != document["run_id"]:
+            raise module.InputEquivalenceError("missing or stale independently selected #53 run_id")
+        execution_ids = {"candidate": set(), "oracle": set()}
+        for label, _path, role in labeled:
+            owners = (provenance_ctx.get("bindings") or {}).get(label) or []
+            if len(owners) != 1:
+                raise module.InputEquivalenceError(f"ambiguous/missing #53 output owner for {label}")
+            execution_ids[role].add(owners[0]["execution_id"])
+        if any(len(ids) != 1 for ids in execution_ids.values()):
+            raise module.InputEquivalenceError("one #52 report must bind exactly one candidate/oracle producer pair")
+        selection_path = getattr(args, "input_equivalence_selection", None)
+        oracle_dir = getattr(args, "input_equivalence_oracle_dir", None)
+        if not selection_path or not oracle_dir:
+            raise module.InputEquivalenceError("v1 paired scoring requires independent #52 artifact selection and oracle input directory")
+        selection = json.loads(Path(selection_path).read_text(encoding="utf-8"))
+        roots = [*(getattr(args, "provenance_search_root", None) or []),
+                 *(Path(path).parent for _, path, _ in labeled)]
+        report = module.require_input_equivalent(
+            json.loads(report_bytes), expected_case_id=Path(args.case_def).stem,
+            manifest_path=args.run_manifest, case_path=args.case_def, oracle_dir=oracle_dir,
+            selection=selection, expected_run_id=expected_run_id,
+            candidate_execution_id=next(iter(execution_ids["candidate"])),
+            oracle_execution_id=next(iter(execution_ids["oracle"])), search_roots=roots)
+        paired["input_equivalence_binding"] = report["provenance_binding"]
+    except (module.InputEquivalenceError, OSError, ValueError, KeyError) as exc:
+        raise invariants.InvariantGateError(
+            "INPUT_EQUIVALENCE_INTEGRITY_ERROR", f"#52/#53 input binding refused: {exc}") from exc
 
 
 def finalize_paired_scoring(gate):
@@ -2051,6 +2089,8 @@ def run_corpus_seeds(args, oracle_manifest):
     provenance_ctx = invariants.provenance_context(
         provenance_evidence.get("document"), provenance_evidence.get("verify_result"),
         labeled, case_manifest_sha256=case_sha256)
+    verify_paired_input_binding(args, paired_scoring, provenance_ctx,
+                                provenance_evidence.get("document"), labeled)
     evidences = list(candidate_evidence)
     if oracle_evidence is not None:
         oracle_evidence["case_id"] = _bound_case_id(provenance_ctx, oracle_labeled)
@@ -2470,6 +2510,11 @@ def build_parser():
                         help="Oracle run manifest for hash-verified provenance")
     parser.add_argument("--input-equivalence-report", default=None,
                         help="ETEX input-equivalence audit report to consume")
+    parser.add_argument("--expected-run-id", help="Independently selected #53 producer run identity for paired #52 scoring.")
+    parser.add_argument("--input-equivalence-selection", help="Independently selected #52 producer IDs and exact input keys JSON.")
+    parser.add_argument("--input-equivalence-oracle-dir", help="Actual selected oracle input directory for #52 verification.")
+    parser.add_argument("--provenance-search-root", action="append", default=[],
+                        help="Additional root for exact #53 artifact resolution (repeatable).")
     parser.add_argument("--require-input-equivalence", default=None,
                         help="Fail-closed #52 gate: path to a canonical input-equivalence report JSON. "
                         "Paired oracle scoring is refused unless the verdict is INPUT_EQUIVALENT. "

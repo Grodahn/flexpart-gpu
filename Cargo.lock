@@ -547,6 +547,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "approx",
+ "ash",
  "bytemuck",
  "criterion",
  "eccodes",
@@ -562,6 +563,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.18",
  "wgpu",
+ "windows",
 ]
 
 [[package]]

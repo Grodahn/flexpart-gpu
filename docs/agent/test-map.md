@@ -49,6 +49,7 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 - Fast host falsification: `cargo test --lib gpu::evidence::tests`.
 - Device evidence: `cargo run --bin gpu-preflight -- --software --json-output target/gpu-preflight.json`; require passed smoke and correct adapter class.
 - Backend selection (#427): `cargo test --test backend_selection -- --nocapture --test-threads=1`. It checks Vulkan, DX12, Metal and OpenGL against the adapters of the host; a backend that is not available must fail. Vulkan and DX12 together need a Windows host.
+- Readback past the 60 s wait limit of `wgpu`: `cargo test --lib gpu::buffers::tests` and, against a really stalled queue (about 60 s, Vulkan or DX12), `cargo test --test readback_timeout -- --ignored --nocapture --test-threads=1`.
 - Final infrastructure gate: [software WGSL workflow](../../.github/workflows/software-wgpu.yml). Smoke proves runtime transfers/execution, not physics.
 - CI orchestration: `python scripts/check_ci_test_coverage.py`, `python scripts/test_check_ci_test_coverage.py` and `python scripts/test_software_wgpu_evidence.py`; every offline suite: `python scripts/run_offline_tests.py`. [Contract and failure diagnosis](../ci-gates.md#7-ci-contract-and-software-wgsl-evidence). After an intended workflow edit run `python scripts/ci_contract.py --write`.
 

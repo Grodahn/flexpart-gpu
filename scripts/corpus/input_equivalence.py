@@ -26,7 +26,7 @@ This module does NOT:
   remains independent evidence and is referenced, not reimplemented);
 - execute scientific model runs;
 - implement provenance/build/executable hashing owned by #53
-  (provenance is recorded as an explicit ``#53`` dependency);
+  (the optional verified path delegates to the #53 verifier);
 - define scientific output metrics, ensemble statistics, or parity
   thresholds;
 - normalize away genuine representation differences merely to obtain PASS.
@@ -68,6 +68,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts" / "corpus"))
+sys.path.insert(0, str(REPO / "scripts" / "provenance"))
+
+import run_provenance as provenance
 
 
 def _load_module(name, filename):
@@ -211,10 +214,9 @@ PROVENANCE_DEPENDENCY = {
     "note": (
         "Execution provenance (executable/build hashes, runtime/adapter "
         "identity, immutable input/output hashes, concrete execution-instance "
-        "identity) belongs to #53 and is not evaluated here. This verdict "
-        "covers declared-vs-resolved scientific inputs only; downstream "
-        "scoring must additionally verify #53 attribution before any parity "
-        "claim."
+        "identity) belongs to #53. An unbound report covers declared-vs-resolved "
+        "scientific inputs only. Paired scoring with a v1 manifest requires "
+        "the independently checked #53 binding."
     ),
 }
 
@@ -1361,6 +1363,140 @@ def evaluate_case_file(case_path, oracle_dir=None):
     return build_report(case_id, case, Path(oracle_dir))
 
 
+def _successor_entry(case_id, root=REPO):
+    index = json.loads((root / "fixtures/corpus/corpus.json").read_text(encoding="utf-8"))
+    registered = [entry for entry in index["reference_successors"] if entry["id"] == case_id]
+    if len(registered) > 1:
+        raise InputEquivalenceError(f"{case_id}: ambiguous registered successor")
+    return registered[0] if registered else None
+
+
+def _reference_successor_predecessor(case_id, root=REPO):
+    if str(root / "scripts") not in sys.path:
+        sys.path.insert(0, str(root / "scripts"))
+    from oracle_reference import release_pin
+    from write_oracle_run_manifest import require_successor_case
+
+    entry = _successor_entry(case_id, root)
+    if entry is None:
+        raise InputEquivalenceError(f"{case_id}: no unique registered successor")
+    predecessor = entry["predecessor"]
+    try:
+        require_successor_case(root, case_id, predecessor, release_pin(root=root))
+    except ValueError as exc:
+        raise InputEquivalenceError(f"{case_id}: {exc}") from exc
+    return predecessor
+
+
+def equivalence_input_paths(case_path, case, oracle_dir):
+    """The concrete input files read by the #52 field evaluator, by role."""
+    oracle_dir = Path(oracle_dir)
+    contract = REPO / case["release"]["species"]["physics_contract"]["path"]
+    candidate = {"case": Path(case_path), "species_contract": contract}
+    oracle = {"case": Path(case_path), "species_contract": contract,
+              "oracle_profile": REPO / case["oracle_meteorology_profile"]["manifest_path"],
+              **{name: oracle_dir / name for name in ("COMMAND", "RELEASES", "OUTGRID")}}
+    real_weather = case["wind"]["profile"] == "real_weather"
+    species = oracle_dir / "SPECIES" / f"SPECIES_{GEN.species_number_for_case(case['case_id'], case):03d}"
+    if species.is_file() or not real_weather:
+        oracle["species"] = species
+    if not real_weather:
+        candidate["candidate_profile"] = REPO / case["candidate_physics_profile"]["manifest_path"]
+        for name in ("METEO_ARGS.txt", "INPUT_DERIVATION.json"):
+            oracle[name] = oracle_dir / name
+    successor = _successor_entry(case["case_id"])
+    if successor is not None:
+        oracle.update(successor_registry=REPO / "fixtures/corpus/corpus.json",
+                      predecessor_case=REPO / "fixtures/corpus/cases" / f"{successor['predecessor']}.json",
+                      reference_selection=REPO / "reference/flexpart-selection.json",
+                      reference_manifest=REPO / case["execution_profile"]["manifest_path"])
+    return {"candidate": candidate, "oracle": oracle}
+
+
+def _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, search_roots):
+    """Use #53 for both selected execution input sets; the report supplies no expected hash."""
+    paths = equivalence_input_paths(case_path, case, oracle_dir)
+    if set(selection) != {"run_id", "candidate_execution_id", "oracle_execution_id",
+                          "candidate_keys", "oracle_keys"}:
+        raise InputEquivalenceError("invalid #52 provenance selection field surface")
+    result = {}
+    for role, files in paths.items():
+        keys = selection[f"{role}_keys"]
+        if set(keys) != set(files) or len(set(keys.values())) != len(keys):
+            raise InputEquivalenceError(f"{role} selection does not cover the exact #52 input set")
+        result[role] = provenance.verify_execution_artifacts(
+            manifest_path, expected_run_id=selection["run_id"],
+            execution_id=selection[f"{role}_execution_id"], case_id=case["case_id"],
+            role=role, artifacts={label: (path, keys[label], "inputs")
+                                 for label, path in files.items()}, search_roots=search_roots)
+        if result[role]["case_manifest_sha256"] != result[role]["artifacts"]["case"]["sha256"]:
+            raise InputEquivalenceError(f"{role} selected execution binds a different case manifest")
+    return result
+
+
+def evaluate_verified_case_file(case_path, oracle_dir, manifest_path, selection, *,
+                                search_roots=None):
+    """Evaluate #52 only after full #53 producer verification, preserving field semantics.
+
+    ``selection`` specifies independently expected producer run/execution IDs
+    and label-to-key maps. The actual input paths are owned by the evaluator.
+    No caller can omit a required file or supply its own expected digest.
+    """
+    case_path, oracle_dir = Path(case_path).resolve(), Path(oracle_dir).resolve()
+    case_id = case_path.stem
+    roots = [*(search_roots or []), REPO, case_path.parent, oracle_dir]
+    try:
+        case_sha256 = provenance.digest(case_path)
+        case = load_case(case_path)
+        if case["case_id"] != case_id:
+            raise InputEquivalenceError("case manifest identity mismatch")
+        binding = _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, roots)
+        if case_sha256 != binding["candidate"]["case_manifest_sha256"]:
+            raise InputEquivalenceError("case manifest changed during verification")
+        predecessor = None
+        if _successor_entry(case_id) is not None:
+            canonical = REPO / "fixtures/corpus/cases" / f"{case_id}.json"
+            if provenance.digest(canonical) != case_sha256:
+                raise InputEquivalenceError("verified successor is not the registered case manifest")
+            predecessor = _reference_successor_predecessor(case_id)
+        report = build_report(case_id, case, oracle_dir, derived_from=predecessor)
+        if _verify_equivalence_inputs(case_path, case, oracle_dir, manifest_path, selection, roots) != binding:
+            raise InputEquivalenceError("provenance binding changed while evaluating inputs")
+        report["case_file"] = str(case_path)
+        report["provenance_binding"] = binding
+        return report
+    except (OSError, ValueError, KeyError, TypeError, StopIteration, SystemExit) as exc:
+        return _integrity_report(case_id, case_path, oracle_dir, f"#53 input binding refused: {exc}")
+
+
+def verify_report_binding(report, manifest_path, *, case_path, oracle_dir, selection, expected_run_id,
+                          candidate_execution_id, oracle_execution_id, search_roots=None):
+    """Reverify a persisted #52 result for the independently selected producer pair.
+
+    Field evidence is recomputed from the checked artifacts. The caller owns
+    the expected key selection and actual paths, independently of the report.
+    A self-consistent report with a copied or substituted binding does not
+    authorize scoring.
+    """
+    _validate_report(report, expected_case_id=Path(case_path).stem)
+    if report.get("provenance_binding") is None:
+        raise InputEquivalenceError("v1 provenance requires a bound #52 report")
+    if not isinstance(selection, dict) or any(selection.get(key) != expected for key, expected in (
+        ("run_id", expected_run_id), ("candidate_execution_id", candidate_execution_id),
+        ("oracle_execution_id", oracle_execution_id),
+    )):
+        raise InputEquivalenceError("#52 input selection belongs to a different producer pair")
+    fresh = evaluate_verified_case_file(case_path, oracle_dir, manifest_path,
+                                        selection, search_roots=search_roots)
+    # The report's physical paths are informational. Exact portable artifact
+    # keys and hashes carry the identity and permit relocation of the archive.
+    verified_fields = {key: item for key, item in fresh.items() if key not in ("case_file", "oracle_dir")}
+    reported_fields = {key: item for key, item in report.items() if key not in ("case_file", "oracle_dir")}
+    if verified_fields != reported_fields or fresh["verdict"] == VERDICT_INTEGRITY_ERROR:
+        raise InputEquivalenceError("#52 report does not match the verified producer inputs and binding")
+    return report
+
+
 def evaluate_reference_successor(case_id, root=REPO):
     """Evaluate a registered successor against its predecessor's oracle inputs.
 
@@ -1370,33 +1506,21 @@ def evaluate_reference_successor(case_id, root=REPO):
     Unregistered, ambiguous or changed successors raise InputEquivalenceError.
     """
     root = Path(root)
-    if str(root / "scripts") not in sys.path:
-        sys.path.insert(0, str(root / "scripts"))
-    from oracle_reference import release_pin
-    from write_oracle_run_manifest import require_successor_case
-
     fixtures = root / "fixtures" / "corpus"
-    index = json.loads((fixtures / "corpus.json").read_text(encoding="utf-8"))
-    registered = [e for e in index["reference_successors"] if e["id"] == case_id]
-    if len(registered) != 1:
-        raise InputEquivalenceError(f"{case_id}: no unique registered successor")
-    predecessor = registered[0]["predecessor"]
-    try:
-        require_successor_case(root, case_id, predecessor, release_pin(root=root))
-    except ValueError as exc:
-        raise InputEquivalenceError(f"{case_id}: {exc}") from exc
+    predecessor = _reference_successor_predecessor(case_id, root)
     case = load_case(fixtures / "cases" / f"{case_id}.json")
     return build_report(case_id, case, fixtures / "fortran" / predecessor,
                         derived_from=predecessor)
 
 
-def require_input_equivalent(report_or_path, expected_case_id=None):
+def read_equivalent_report(report_or_path, expected_case_id=None):
     """Gate downstream paired scientific scoring on INPUT_EQUIVALENT.
 
     Accepts a report dict or a path to a report JSON file. Returns the
     report on success. Raises InputEquivalenceError for every other state
     (NOT_DEMONSTRATED, MISMATCH, INTEGRITY_ERROR) or for malformed reports.
-    #53 provenance must be verified separately by its own gate.
+    This checks field semantics only; v1 callers must verify the binding
+    before authorizing scoring.
     """
     if isinstance(report_or_path, (str, Path)):
         try:
@@ -1423,6 +1547,24 @@ def require_input_equivalent(report_or_path, expected_case_id=None):
     return report
 
 
+def require_input_equivalent(report_or_path, expected_case_id=None, *, manifest_path=None,
+                             case_path=None, oracle_dir=None, selection=None, expected_run_id=None,
+                             candidate_execution_id=None, oracle_execution_id=None, search_roots=None):
+    """Require equivalent fields and, for v1, an independently verified binding."""
+    report = read_equivalent_report(report_or_path, expected_case_id)
+    context = (case_path, oracle_dir, selection, expected_run_id, candidate_execution_id, oracle_execution_id)
+    if manifest_path is not None:
+        if not all(context):
+            raise InputEquivalenceError("v1 report requires independent producer and input artifact selection")
+        return verify_report_binding(report, manifest_path, case_path=case_path, oracle_dir=oracle_dir,
+                                     selection=selection, expected_run_id=expected_run_id,
+                                     candidate_execution_id=candidate_execution_id,
+                                     oracle_execution_id=oracle_execution_id, search_roots=search_roots)
+    if any(context) or report.get("provenance_binding") is not None:
+        raise InputEquivalenceError("bound #52 report requires its #53 verification context")
+    return report
+
+
 def render_summary(report):
     """Render the human-readable mismatch/not-demonstrated summary."""
     lines = [
@@ -1438,11 +1580,13 @@ def render_summary(report):
             "integrity_error": "ERROR",
         }.get(field.get("status"), "?")
         lines.append(f"[{marker}] {field.get('field_id')}: {field.get('detail')}")
-    lines += [
-        "",
-        f"Provenance: {report.get('provenance_dependency', {}).get('owner')} owns executable/build/runtime/output attribution; "
-        "verify #53 separately before any parity claim.",
-    ]
+    binding = report.get("provenance_binding")
+    if binding:
+        lines += ["", f"#53 producer run: {binding['candidate']['run_id']}",
+                  f"Candidate execution: {binding['candidate']['execution_id']}",
+                  f"Oracle execution: {binding['oracle']['execution_id']}"]
+    else:
+        lines += ["", "Provenance: unbound input diagnostic; v1 paired scoring requires a verified #53 binding."]
     return "\n".join(lines) + "\n"
 
 
@@ -1464,6 +1608,9 @@ def main():
     parser.add_argument("--case-file", default=None, help="Explicit case JSON path.")
     parser.add_argument("--cases-dir", default=str(REPO / "fixtures" / "corpus" / "cases"))
     parser.add_argument("--oracle-dir", default=None, help="Resolved oracle input directory (default: fixtures/corpus/fortran/<CASE> or fixtures/etex/mini/config for ETEX-MINI-013).")
+    parser.add_argument("--run-manifest", help="Verified #53 producer run manifest for bound #52 evaluation.")
+    parser.add_argument("--selection", help="JSON with expected run/execution IDs and exact input label/key maps.")
+    parser.add_argument("--search-root", action="append", default=[], help="Root for #53 artifact resolution (repeatable).")
     parser.add_argument("--output", default=None, help="Machine-readable report JSON path.")
     parser.add_argument("--summary", default=None, help="Human-readable summary path.")
     parser.add_argument("--reference-successor", default=None,
@@ -1471,7 +1618,11 @@ def main():
                         "exits nonzero unless INPUT_EQUIVALENT.")
     args = parser.parse_args()
 
+    if bool(args.run_manifest) != bool(args.selection):
+        parser.error("--run-manifest and --selection must be supplied together")
     if args.reference_successor is not None:
+        if args.run_manifest:
+            parser.error("use --case-file and --oracle-dir with a fully available verified producer run")
         if args.case_id or args.case_file or args.oracle_dir:
             parser.error("--reference-successor selects its own case and oracle inputs")
         case_id = args.reference_successor
@@ -1491,6 +1642,16 @@ def main():
         raise SystemExit("supply --case and/or --case-file")
 
     oracle_dir = Path(args.oracle_dir) if args.oracle_dir else default_oracle_dir(case_id)
+    if args.run_manifest:
+        try:
+            if case_path.stem != case_id:
+                raise InputEquivalenceError("requested case does not match the selected case file")
+            selection = json.loads(Path(args.selection).read_text(encoding="utf-8"))
+            report = evaluate_verified_case_file(case_path, oracle_dir, args.run_manifest,
+                                                 selection, search_roots=args.search_root)
+        except (OSError, ValueError) as exc:
+            report = _integrity_report(case_id, case_path, oracle_dir, str(exc))
+        return _finish(args, case_id, report, gate=True)
     report = evaluate_case_file(case_path, oracle_dir)
     return _finish(args, case_id, report, gate=False)
 

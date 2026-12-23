@@ -280,7 +280,14 @@ it `INTEGRITY_ERROR` (exit 2); `PASS` and `BLOCKED` never raise
 - #52: `paired_scoring` is separate from the unary verdict:
   `NOT_REQUESTED` (no oracle), `BLOCKED` (oracle without
   `--require-input-equivalence`, or `INPUT_EQUIVALENT` without complete #53
-  binding), `ELIGIBLE` (both). A refused gate stops with `INPUT_MISMATCH`,
+  binding), `ELIGIBLE` (both). For the v1 path, supply the independently
+  selected `--expected-run-id`, `--input-equivalence-selection`,
+  `--input-equivalence-oracle-dir` and a #108 bound report from the verified
+  producer pair; the evaluator rechecks the exact input binding and fields
+  against the executions selected by the actual output artifacts. Optional
+  `--provenance-search-root` values locate the exact #53 artifacts. See
+  [the verified report contract](run-provenance.md#52-input-equivalence-reports).
+  A refused gate stops with `INPUT_MISMATCH`,
   `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` or
   `INPUT_EQUIVALENCE_INTEGRITY_ERROR`. Invariants never manufacture
   equivalence, and eligibility is not parity.

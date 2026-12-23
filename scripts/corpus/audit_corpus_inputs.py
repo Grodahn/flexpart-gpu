@@ -94,10 +94,11 @@ def _case_schema_valid(case_id: str, case: dict) -> bool:
     return True
 
 
-def audit_fixture_case(case_id: str, case: dict, fort_dir: Path, fixture_case: str) -> None:
+def audit_fixture_case(case_id: str, case: dict, fort_dir: Path, fixture_case: str, *,
+                       verified_report=None, oracle_input_dir=None) -> None:
     if not _case_schema_valid(case_id, case):
         return
-    outdir = fort_dir / fixture_case
+    outdir = Path(oracle_input_dir) if oracle_input_dir else fort_dir / fixture_case
     if not outdir.is_dir():
         check(f"{case_id} fortran fixture present", False, f"missing {outdir}")
         return
@@ -106,9 +107,9 @@ def audit_fixture_case(case_id: str, case: dict, fort_dir: Path, fixture_case: s
     # The legacy per-artifact checks below are thin translations of the
     # canonical field evidence, not a second audit implementation.
     try:
-        report = (INPUT_EQUIVALENCE.build_report(case_id, case, outdir)
-                  if fixture_case == case_id
-                  else INPUT_EQUIVALENCE.evaluate_reference_successor(case_id))
+        report = verified_report if verified_report is not None else (
+            INPUT_EQUIVALENCE.build_report(case_id, case, outdir)
+            if fixture_case == case_id else INPUT_EQUIVALENCE.evaluate_reference_successor(case_id))
     except Exception as exc:  # fail closed: canonical crash is an audit failure
         check(f"{case_id} fixture equals case JSON", False, f"canonical gate crashed: {exc}")
         return
@@ -395,7 +396,15 @@ def main() -> None:
         help="Audit only this canonical case id (focused agent/review runs).",
     )
     parser.add_argument("--reference-successor", help="Audit registered original-only successor")
+    parser.add_argument("--run-manifest", help="Explicit verified #53 producer manifest for one case.")
+    parser.add_argument("--selection", help="Expected run/execution IDs and exact input label/key maps.")
+    parser.add_argument("--oracle-input-dir", help="Exact oracle input files for the verified case.")
+    parser.add_argument("--equivalence-output", help="Write the bound #52 report for the verified case.")
+    parser.add_argument("--search-root", action="append", default=[], help="Root for #53 artifact resolution.")
     args = parser.parse_args()
+    verified = [args.run_manifest, args.selection, args.oracle_input_dir, args.equivalence_output]
+    if any(verified) and (not all(verified) or not args.case_id or args.reference_successor):
+        parser.error("verified audit requires --case, --run-manifest, --selection, --oracle-input-dir and --equivalence-output")
     if args.reference_successor:
         if args.case_id or args.candidate_dir or args.oracle_dir or args.require_oracle:
             parser.error("--reference-successor is an original-only audit")
@@ -418,6 +427,7 @@ def main() -> None:
             raise SystemExit(f"unknown corpus case: {args.case_id}")
         cases = {args.case_id: cases[args.case_id]}
 
+    verified_checked = False
     for case_id, entry in cases.items():
         if entry["status"] != "implemented" or case_id == "ETEX-MINI-013":
             continue
@@ -432,7 +442,23 @@ def main() -> None:
             # RESTART-010 is oracle-only documentation; REPEAT-009 reuses the
             # neutral case on the candidate with no oracle counterpart (no
             # oracle seed control exists).
-            audit_fixture_case(case_id, case, fort_dir, fixture_case_of[case_id])
+            report = None
+            if args.run_manifest:
+                try:
+                    selection = json.loads(Path(args.selection).read_text(encoding="utf-8"))
+                    report = INPUT_EQUIVALENCE.evaluate_verified_case_file(
+                        case_path, args.oracle_input_dir, args.run_manifest, selection,
+                        search_roots=args.search_root)
+                    INPUT_EQUIVALENCE.write_report(report, args.equivalence_output)
+                    verified_checked = True
+                except (OSError, ValueError) as exc:
+                    check(f"{case_id} verified input equivalence", False, str(exc))
+                    continue
+            audit_fixture_case(case_id, case, fort_dir, fixture_case_of[case_id],
+                               verified_report=report, oracle_input_dir=args.oracle_input_dir)
+
+    if args.run_manifest and not verified_checked:
+        check(f"{args.case_id} verified input equivalence", False, "no verified case report was produced")
 
     if args.candidate_dir:
         candidate_dir = Path(args.candidate_dir)

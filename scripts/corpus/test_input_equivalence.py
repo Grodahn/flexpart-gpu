@@ -20,6 +20,7 @@ import copy
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,175 @@ def field_status(report, field_id):
         if field["field_id"] == field_id:
             return field["status"]
     raise AssertionError(f"field {field_id} missing from report")
+
+
+def verified_fixture(root, case_path, oracle_dir, candidate_outputs, oracle_outputs, *,
+                     revision="abc123", adapter="test-adapter", oracle_revision=None):
+    """Synthetic #53 execution pair with actual #52 input bytes, no model runs."""
+    provenance = IE.provenance
+    case_doc = IE.load_case(case_path)
+    case = provenance.case_manifest_identity(case_path)
+    files = IE.equivalence_input_paths(case_path, case_doc, oracle_dir)
+    def key(path):
+        path = Path(path).resolve()
+        for base in (Path(root).resolve(), REPO.resolve()):
+            if path.is_relative_to(base):
+                return path.relative_to(base).as_posix()
+        raise ValueError(f"fixture artifact outside roots: {path}")
+    build = provenance.candidate_build_identity(revision, "a" * 64)
+    common = dict(candidate_revision=revision, candidate_build=build,
+                  candidate_executable_sha256="a" * 64, oracle_kind="pristine-oracle",
+                  oracle_revision=oracle_revision or "b" * 40, oracle_executable_sha256="b" * 64,
+                  oracle_profile={"id": provenance.ORACLE_PROFILE_ID, "version": 1})
+    executions = []
+    selection = {}
+    for role, outputs in (("candidate", candidate_outputs), ("oracle", oracle_outputs)):
+        runtime = {"runtime_adapter": adapter} if role == "candidate" else {"cpu_runtime": "fixture"}
+        selection[f"{role}_keys"] = {label: key(path) for label, path in files[role].items()}
+        execution = provenance.build_execution_record(
+            role=role, case=case, realization={"seed_index": 0} if role == "candidate" else {},
+            inputs_sha256={key(path): provenance.digest(path) for path in files[role].values()},
+            outputs_sha256={key(path): provenance.digest(path) for path in outputs}, **common, **runtime)
+        executions.append(execution)
+        selection[f"{role}_execution_id"] = execution["execution_id"]
+    manifest = provenance.create_run_manifest(
+        cases=[case], executions=executions, runtime={"adapter": adapter},
+        candidate={"revision": revision, "worktree_dirty": False, "build": build, "executable_sha256": "a" * 64},
+        oracle={"kind": "pristine-oracle", "pinned_commit": common["oracle_revision"], "worktree_dirty": False,
+                "executable_sha256": "b" * 64, "execution_profile": common["oracle_profile"]})
+    selection["run_id"] = manifest["run_id"]
+    path = root / "run_manifest.json"
+    path.write_text(json.dumps(manifest), encoding="utf-8")
+    return path, selection
+
+
+class VerifiedInputEquivalenceTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        (self.root / "cases").mkdir()
+        self.case = self.root / "cases/ADV-ANA-001.json"
+        (self.root / "corpus.json").write_text(json.dumps({"cases": [{"id": "ADV-ANA-001", "status": "implemented"}]}))
+        shutil.copyfile(REPO / "fixtures/corpus/cases/ADV-ANA-001.json", self.case)
+        self.oracle_dir = self.root / "options"
+        shutil.copytree(oracle_dir_for("ADV-ANA-001"), self.oracle_dir)
+        self.candidate_output = self.root / "seed.json"
+        self.oracle_output = self.root / "header"
+        self.candidate_output.write_bytes(b"candidate")
+        self.oracle_output.write_bytes(b"original")
+        self.manifest, self.selection = verified_fixture(
+            self.root, self.case, self.oracle_dir, [self.candidate_output], [self.oracle_output])
+
+    def evaluate(self, selection=None):
+        return IE.evaluate_verified_case_file(self.case, self.oracle_dir, self.manifest,
+                                              self.selection if selection is None else selection,
+                                              search_roots=[self.root, REPO])
+
+    def require(self, report, **overrides):
+        context = dict(case_path=self.case, oracle_dir=self.oracle_dir, selection=self.selection,
+                       expected_run_id=self.selection["run_id"],
+                       candidate_execution_id=self.selection["candidate_execution_id"],
+                       oracle_execution_id=self.selection["oracle_execution_id"], search_roots=[self.root, REPO])
+        return IE.require_input_equivalent(report, manifest_path=self.manifest, **dict(context, **overrides))
+
+    def test_verified_report_preserves_semantics_and_rechecks_binding(self):
+        report = self.evaluate()
+        self.assertEqual(report["verdict"], IE.VERDICT_EQUIVALENT, report["fields"][0])
+        legacy = IE.evaluate_case_file(self.case, self.oracle_dir)
+        self.assertEqual(report["fields"], legacy["fields"])
+        self.assertEqual(self.require(report), report)
+        with self.assertRaises(IE.InputEquivalenceError):
+            self.require(legacy)
+        with self.assertRaises(IE.InputEquivalenceError):
+            IE.require_input_equivalent(report)
+        wrong = copy.deepcopy(report)
+        wrong["provenance_binding"]["candidate"]["execution_id"] = "c" * 64
+        with self.assertRaises(IE.InputEquivalenceError):
+            self.require(wrong)
+        with self.assertRaises(IE.InputEquivalenceError):
+            self.require(report, expected_run_id="c" * 64)
+        changed_selection = copy.deepcopy(self.selection)
+        changed_selection["oracle_keys"]["COMMAND"] = changed_selection["oracle_keys"]["RELEASES"]
+        with self.assertRaises(IE.InputEquivalenceError):
+            self.require(report, selection=changed_selection)
+        relocated = dict(report, case_file="old/case.json", oracle_dir="old/options")
+        self.assertEqual(self.require(relocated), relocated)
+
+    def test_registered_successor_preserves_verified_predecessor_input_semantics(self):
+        successor = self.root / "cases/ADV-ANA-001-FP112.json"
+        shutil.copyfile(REPO / "fixtures/corpus/cases/ADV-ANA-001-FP112.json", successor)
+        manifest, selection = verified_fixture(self.root, successor, self.oracle_dir,
+                                               [self.candidate_output], [self.oracle_output])
+        bound = IE.evaluate_verified_case_file(successor, self.oracle_dir, manifest, selection,
+                                               search_roots=[self.root, REPO])
+        legacy = IE.evaluate_reference_successor("ADV-ANA-001-FP112")
+        self.assertEqual(bound["verdict"], IE.VERDICT_EQUIVALENT, bound["fields"][0])
+        self.assertEqual(bound["fields"], legacy["fields"])
+        self.assertIn("predecessor_case", bound["provenance_binding"]["oracle"]["artifacts"])
+
+    def test_verified_cli_and_corpus_audit_emit_bound_report(self):
+        selection_path = self.root / "selection.json"
+        selection_path.write_text(json.dumps(self.selection), encoding="utf-8")
+        output = self.root / "report.json"
+        common = ["--case", "ADV-ANA-001", "--run-manifest", str(self.manifest),
+                  "--selection", str(selection_path), "--search-root", str(self.root)]
+        for command in (
+                [str(REPO / "scripts/corpus/input_equivalence.py"), *common, "--case-file", str(self.case),
+                 "--oracle-dir", str(self.oracle_dir), "--output", str(output)],
+                [str(REPO / "scripts/corpus/audit_corpus_inputs.py"), *common, "--fixtures", str(self.root),
+                 "--oracle-input-dir", str(self.oracle_dir), "--equivalence-output", str(output)]):
+            result = subprocess.run([sys.executable, *command], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = json.loads(output.read_text())
+            self.assertEqual(self.require(report), report)
+            selection_path.write_text(json.dumps(dict(self.selection, run_id="c" * 64)))
+            failed = subprocess.run([sys.executable, *command], capture_output=True, text=True)
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertEqual(json.loads(output.read_text())["verdict"], IE.VERDICT_INTEGRITY_ERROR)
+            selection_path.write_text(json.dumps(self.selection))
+
+    def test_verified_mismatch_preserves_scientific_verdict(self):
+        target = self.oracle_dir / "RELEASES"
+        changed, _ = IE.GEN.set_namelist_key(target.read_text(), "MASS", "2048.0")
+        target.write_text(changed, encoding="utf-8")
+        self.manifest, self.selection = verified_fixture(
+            self.root, self.case, self.oracle_dir, [self.candidate_output], [self.oracle_output])
+        result = self.evaluate()
+        self.assertEqual(result["verdict"], IE.VERDICT_MISMATCH)
+        self.assertEqual(result["fields"], IE.evaluate_case_file(self.case, self.oracle_dir)["fields"])
+        self.assertIn("provenance_binding", result)
+
+    def test_wrong_run_candidate_oracle_swap_and_missing_artifact_fail_closed(self):
+        controls = [dict(self.selection, run_id="c" * 64),
+                    dict(self.selection, candidate_execution_id=self.selection["oracle_execution_id"],
+                         oracle_execution_id=self.selection["candidate_execution_id"]),
+                    dict(self.selection, oracle_keys={"case": self.selection["oracle_keys"]["case"]})]
+        for selection in controls:
+            with self.subTest(selection=selection):
+                report = self.evaluate(selection)
+                self.assertEqual(report["verdict"], IE.VERDICT_INTEGRITY_ERROR)
+                self.assertNotIn("provenance_binding", report)
+
+    def test_byte_mutation_stale_manifest_and_internally_valid_substitution(self):
+        report = self.evaluate()
+        self.assertEqual(report["verdict"], IE.VERDICT_EQUIVALENT)
+        target = self.oracle_dir / "RELEASES"
+        original = target.read_bytes()
+        target.write_bytes(original + b" ")
+        self.assertEqual(self.evaluate()["verdict"], IE.VERDICT_INTEGRITY_ERROR)
+        with self.assertRaises(IE.InputEquivalenceError):
+            self.require(report)
+        # A new, internally consistent manifest for the changed file cannot authorize the old report.
+        self.manifest, self.selection = verified_fixture(
+            self.root, self.case, self.oracle_dir, [self.candidate_output], [self.oracle_output])
+        self.assertEqual(self.evaluate()["verdict"], IE.VERDICT_EQUIVALENT)
+        with self.assertRaises(IE.InputEquivalenceError):
+            self.require(report)
+        doc = json.loads(self.manifest.read_text())
+        doc["run_id"] = "c" * 64
+        self.manifest.write_text(json.dumps(doc))
+        self.assertEqual(self.evaluate()["verdict"], IE.VERDICT_INTEGRITY_ERROR)
 
 
 class EquivalentSyntheticTest(unittest.TestCase):

@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       profile:
-        description: "Corpus profile (synthetic-validate, etex-mini-audit, etex-mini)"
+        description: "Corpus profile (synthetic-validate, etex-mini-audit, etex-mini, etex-seed-qualification)"
         required: true
         default: "synthetic-validate"
         type: choice
@@ -18,6 +18,7 @@ on:
           - synthetic-validate
           - etex-mini-audit
           - etex-mini
+          - etex-seed-qualification
 
 jobs:
   extended-corpus:
@@ -83,6 +84,15 @@ jobs:
               ;;
             etex-mini)
               scripts/run-etex.sh mini
+              ;;
+            etex-seed-qualification)
+              # Original only (#362): no candidate and no ETEX reference.
+              python3 scripts/oracle_ci_images.py fortran \
+                --status-output target/etex/seed-qualification-build.json --expect REUSED
+              python3 scripts/etex/seed_qualification.py run \
+                --build-status target/etex/seed-qualification-build.json \
+                --work target/etex/seed-qualification \
+                --output target/etex/seed-qualification-proof
               ;;
             *)
               echo "Unknown profile: ${{ inputs.profile }}"

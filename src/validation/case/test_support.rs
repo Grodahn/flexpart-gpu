@@ -475,4 +475,9 @@ pub(super) const ALL_CHECKED_IN_CASES: &[&str] = &[
     "REPEAT-009",
     "ETEX-MINI-013",
     "M1-ERA5-DET-320",
+    "M1-ERA5-PREC-292-A",
+    "M1-ERA5-PREC-292-B",
+    "M1-ERA5-PREC-292-C",
+    "M1-ERA5-PREC-292-D",
+    "M1-ERA5-PREC-292-E",
 ];

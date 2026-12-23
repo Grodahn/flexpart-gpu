@@ -1,0 +1,358 @@
+{
+ "schema": "flexpart-gpu.etex-seed-qualification.v1",
+ "issue": 362,
+ "case": "ETEX-MINI-013",
+ "scope": "Original-only stochastic identity. No ETEX reference, parity or statistical independence.",
+ "repository": {
+  "commit": "bd4647d5e6499940da4df089f1d1bd9d3b4319c1",
+  "worktree_dirty": false
+ },
+ "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+ "environment": "resolute-eccodes-2.34.1",
+ "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+ "docker_image_id": "sha256:f8728bfb3e2c19c15f0ce34307f477eccfe1d61e81be89523d624a73a4d18634",
+ "docker_image_reference": "ghcr.io/grodahn/flexpart-gpu-oracle-fortran@sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+ "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+ "patch_sha256": "681f093169a73481d0cd3401a9f90b9d06b13e33bd444550051d2958cde07a73",
+ "environment_admission_sha256": "e6bc292a744eb4eb2f3b1687506d75fdca0a59d119a26c84640285e9dee60d0a",
+ "pristine": {
+  "build_sha256": "0738b4cd3271d8d6795009872786950c6096f2c14630e78a20ece8d0f1fb1bcc",
+  "executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1"
+ },
+ "instrument": {
+  "build_sha256": "d4e6bcdb0f89db3a385f7ca69a0bf470453586625b598ec2805d222888a37e06",
+  "executable_sha256": "b3f64c303ae4efe8af4ff1039cd72dbe154dcf3f88c953a29c007169c98cfc79"
+ },
+ "weather_sha256": {
+  "AVAILABLE": "bb8e1035d672ab98aaf9b9a425d3a6a2aaa0ee31d7f05048fed95e02532013ed",
+  "EN1994102315": "be9cf573bf7cfba63df01896d23d3f25d56f151b8c05313e2b814b9aea146bdb",
+  "EN1994102318": "6b4955949a1dad0ecffe5644ad85a5905ed095e894cf01906a97157ddc8e80d9",
+  "EN1994102321": "c2b40e6e435457b2eed3d0dd81c06ea103f2ec47925467e2d8eee3257e0d9eeb",
+  "EN1994102400": "d759566120506438d86fdf5a298ddece7ace06f7f64c629f5de65c83f52d7199",
+  "EN1994102403": "1d12cddb3413822361cf266a36bca5af9c27dfc0196da59399afd4ed714482a3",
+  "EN1994102406": "4c732fbefff25a2dff0785e15cfe846d1e390b2d400d9f79d1122479002ac573"
+ },
+ "call_sites": {
+  "FLEXPART.f90": {
+   "232": "call gasdev1(idummy,rannumb(j),rannumb(j+1))",
+   "234": "call gasdev1(idummy,rannumb(maxrand),rannumb(maxrand-1))"
+  },
+  "advance_mod.f90": {
+   "160": "nrand=int(ran3(iseed1(ithread),ithread)*real(maxrand-1))+1"
+  },
+  "cbl_mod.f90": {
+   "282": "dcas1=rannumb(nrand)",
+   "315": "dcas1=rannumb(nrand)",
+   "323": "dcas1=rannumb(nrand)",
+   "401": "dcas=ran3(idum,ithread)",
+   "404": "dcas1=gasdev(idum,ithread)",
+   "407": "dcas1=gasdev(idum,ithread)"
+  },
+  "conv_mod.f90": {
+   "857": "rn = ran3(iseed2(ithread-1),ithread-1)"
+  },
+  "initdomain_mod.f90": {
+   "755": "pnew_temp=pnew-ran1(idummy,0)*deltacol",
+   "758": "pnew_temp=pnew-ran1(idummy,0)*(pnew-pp(nz))",
+   "760": "pnew_temp=pp(1)-ran1(idummy,0)*(pp(1)-pp(nz))",
+   "780": "call set_xlon(numpart+jj,real(real(ix)-0.5+ran1(idummy,0),kind=dp))",
+   "781": "if (ix.eq.0) call set_xlon(numpart+jj,real(ran1(idummy,0),kind=dp))",
+   "783": "call set_xlon(numpart+jj,real(real(nxmin1)-ran1(idummy,0),kind=dp))",
+   "784": "call set_ylat(numpart+jj,real(real(jy)-0.5+ran1(idummy,0),kind=dp))",
+   "785": "if (jy.eq.0) call set_ylat(numpart+jj,real(ran1(idummy,0),kind=dp))",
+   "787": "call set_ylat(numpart+jj,real(real(nymin1)-ran1(idummy,0),kind=dp))",
+   "863": "part(numpart+jj)%nclass=min(int(ran1(idummy,0)*real(nclassunc))+1,nclassunc)"
+  },
+  "initialise_mod.f90": {
+   "233": "call set_xlon(ipart,real(xpoint1(i)+ran1(idummy,0)*xaux,kind=dp))",
+   "240": "call set_ylat(ipart,real(ypoint1(i)+ran1(idummy,0)*yaux,kind=dp))",
+   "257": "part(ipart)%nclass=min(int(ran1(idummy,0)*real(nclassunc))+1, &",
+   "270": "call set_z(ipart,zpoint1(i)+ran1(idummy,0)*zaux)",
+   "621": "part(i)%nclass=min(int(ran1(idummy,0)*real(nclassunc))+1, &",
+   "707": "nrand=int(ran3(iseed1(ithread),ithread)*real(maxrand-1))+1",
+   "779": "part(ipart)%turbvel%u=rannumb(nrand)*sigu",
+   "780": "part(ipart)%turbvel%v=rannumb(nrand+1)*sigv",
+   "781": "part(ipart)%turbvel%w=rannumb(nrand+2)",
+   "789": "iseed1(ithread),zt,wst,h,sigw,part(ipart)%turbvel%w,ol,ithread)",
+   "847": "part(ipart)%turbvel%u=rannumb(nrand)*0.3",
+   "848": "part(ipart)%turbvel%v=rannumb(nrand+1)*0.3",
+   "869": "part(ipart)%mesovel%u=rannumb(nrand)*usig",
+   "870": "part(ipart)%mesovel%v=rannumb(nrand+1)*vsig",
+   "872": "part(ipart)%mesovel%w=rannumb(nrand+2)*wsigeta",
+   "874": "part(ipart)%mesovel%w=rannumb(nrand+2)*wsig",
+   "1096": "pnew_temp=pnew-ran1(idummy,0)*deltacol",
+   "1100": "pnew_temp=pnew-ran1(idummy,0)*(pnew-pp(nz))",
+   "1102": "pnew_temp=pp(1)-ran1(idummy,0)*(pp(1)-pp(nz))",
+   "1121": "call set_xlon(numpart+jj,real(real(lix)-0.5+ran1(idummy,0),kind=dp))",
+   "1122": "if (lix.eq.0) call set_xlon(numpart+jj,real(ran1(idummy,0),kind=dp))",
+   "1124": "call set_xlon(numpart+jj,real(real(nxmin1)-ran1(idummy,0),kind=dp))",
+   "1125": "call set_ylat(numpart+jj,real(real(ljy)-0.5+ran1(idummy,0),kind=dp))",
+   "1184": "int(ran1(idummy,0)*real(nclassunc))+1,nclassunc)",
+   "1591": "call set_ylat(ipart,real(real(jy)+0.5*ran1(idummy,ithread),kind=dp))",
+   "1593": "call set_ylat(ipart,real(real(jy)-0.5*ran1(idummy,ithread),kind=dp))",
+   "1595": "call set_ylat(ipart,real(real(jy)+(ran1(idummy,ithread)-.5),kind=dp))",
+   "1604": "call set_z(ipart,zcolumn_we(k,jy,j-1)+ran1(idummy,ithread)* &",
+   "1657": "part(ipart)%nclass=min(int(ran1(idummy,ithread)* &",
+   "1805": "call set_xlon(ipart,real(real(ix)+0.5*ran1(idummy,ithread),kind=dp))",
+   "1807": "call set_xlon(ipart,real(real(ix)-0.5*ran1(idummy,ithread),kind=dp))",
+   "1809": "call set_xlon(ipart,real(real(ix)+(ran1(idummy,ithread)-.5),kind=dp))",
+   "1818": "call set_z(ipart,zcolumn_sn(k,ix,j-1)+ran1(idummy,ithread)* &",
+   "1870": "part(ipart)%nclass=min(int(ran1(idummy,ithread)* &"
+  },
+  "netcdf_output_mod.f90": {
+   "2516": "part(i)%nclass=min(int(ran1(idummy,0)*real(nclassunc))+1, &",
+   "2931": "part(i)%nclass=min(int(ran1(idummy,0)*real(nclassunc))+1, &"
+  },
+  "turbulence_mod.f90": {
+   "67": "part(ipart)%turbvel%u=(1.-dt/tlu)*part(ipart)%turbvel%u+rannumb(nrand)*sigu*sqrt(2.*dt/tlu)",
+   "70": "part(ipart)%turbvel%u=ru*part(ipart)%turbvel%u+rannumb(nrand)*sigu*sqrt(1.-ru**2)",
+   "73": "part(ipart)%turbvel%v=(1.-dt/tlv)*part(ipart)%turbvel%v+rannumb(nrand+1)*sigv*sqrt(2.*dt/tlv)",
+   "76": "part(ipart)%turbvel%v=rv*part(ipart)%turbvel%v+rannumb(nrand+1)*sigv*sqrt(1.-rv**2)",
+   "109": "bth*rannumb(nrand)*sqrt(dtf))*icbt_r",
+   "124": "bth=sigw*rannumb(nrand)*sqrt(2.*dtftlw)",
+   "129": "wp=sigw*rannumb(nrand)",
+   "137": "wp=((1.-dtftlw)*wp+rannumb(nrand+i)*sqrt(2.*dtftlw) &",
+   "143": "wp=(rw*wp+rannumb(nrand+i)*sqrt(1.-rw**2) &",
+   "150": "wp=(rw*wp+rannumb(nrand+i)*sqrt(1.-rw**2)*sigw &",
+   "206": "ux=rannumb(nrand)*uxscale",
+   "207": "vy=rannumb(nrand+1)*uxscale",
+   "214": "ux=rannumb(nrand)*uxscale",
+   "215": "vy=rannumb(nrand+1)*uxscale",
+   "217": "wp=rannumb(nrand+2)*wpscale+d_strat/1000.",
+   "224": "wp=rannumb(nrand)*wpscale",
+   "247": "part(ipart)%mesovel%u=r*part(ipart)%mesovel%u+rs*rannumb(nrand)*usig*fturbmeso",
+   "248": "part(ipart)%mesovel%v=r*part(ipart)%mesovel%v+rs*rannumb(nrand+1)*vsig*fturbmeso",
+   "253": "part(ipart)%mesovel%w=r*part(ipart)%mesovel%w+rs*rannumb(nrand+2)*wsigeta*fturbmeso",
+   "259": "part(ipart)%mesovel%w=r*part(ipart)%mesovel%w+rs*rannumb(nrand+2)*wsig*fturbmeso"
+  }
+ },
+ "result": {
+  "observed": {
+   "pristine_repeats": true,
+   "default_equals_pristine": true,
+   "same_identity_repeats": true,
+   "distinct_concentration_sets": 11,
+   "realizations": 11,
+   "realizations_distinct": true,
+   "release_control_runs": 12,
+   "release_equal_for_all_identities": true,
+   "release_heights_distinct": true,
+   "release_heights_follow_fixed_ran1_stream": true,
+   "rejected_spellings": 10,
+   "resolved_release": {
+    "native_header": {
+     "start_s": 0,
+     "end_s": 42300,
+     "particles": 10000,
+     "mass_kg": 340.0
+    },
+    "cumulative_particles_by_second": [
+     [
+      0,
+      106
+     ],
+     [
+      900,
+      319
+     ],
+     [
+      1800,
+      531
+     ],
+     [
+      2700,
+      744
+     ],
+     [
+      3600,
+      957
+     ],
+     [
+      4500,
+      1170
+     ],
+     [
+      5400,
+      1382
+     ],
+     [
+      6300,
+      1595
+     ],
+     [
+      7200,
+      1808
+     ],
+     [
+      8100,
+      2021
+     ],
+     [
+      9000,
+      2234
+     ],
+     [
+      9900,
+      2446
+     ],
+     [
+      10800,
+      2659
+     ],
+     [
+      11700,
+      2872
+     ],
+     [
+      12600,
+      3085
+     ],
+     [
+      13500,
+      3297
+     ],
+     [
+      14400,
+      3510
+     ],
+     [
+      15300,
+      3723
+     ],
+     [
+      16200,
+      3936
+     ],
+     [
+      17100,
+      4148
+     ],
+     [
+      18000,
+      4361
+     ],
+     [
+      18900,
+      4574
+     ],
+     [
+      19800,
+      4787
+     ],
+     [
+      20700,
+      5000
+     ],
+     [
+      21600,
+      5212
+     ],
+     [
+      22500,
+      5425
+     ],
+     [
+      23400,
+      5638
+     ],
+     [
+      24300,
+      5851
+     ],
+     [
+      25200,
+      6063
+     ],
+     [
+      26100,
+      6276
+     ],
+     [
+      27000,
+      6489
+     ],
+     [
+      27900,
+      6702
+     ],
+     [
+      28800,
+      6914
+     ],
+     [
+      29700,
+      7127
+     ],
+     [
+      30600,
+      7340
+     ],
+     [
+      31500,
+      7553
+     ],
+     [
+      32400,
+      7765
+     ],
+     [
+      33300,
+      7978
+     ],
+     [
+      34200,
+      8191
+     ],
+     [
+      35100,
+      8404
+     ],
+     [
+      36000,
+      8617
+     ],
+     [
+      36900,
+      8829
+     ],
+     [
+      37800,
+      9042
+     ],
+     [
+      38700,
+      9255
+     ],
+     [
+      39600,
+      9468
+     ],
+     [
+      40500,
+      9680
+     ],
+     [
+      41400,
+      9893
+     ],
+     [
+      42300,
+      10000
+     ]
+    ]
+   }
+  },
+  "criteria": {
+   "logical_repeatability": true,
+   "default_equals_pristine": true,
+   "distinct_realizations": true,
+   "invalid_identities_rejected": true,
+   "every_effective_random_draw_follows_the_identity": false
+  },
+  "uncontrolled_consumers": [
+   "initialise_mod.f90:releaseparticles(z)"
+  ],
+  "decision": "REJECTED"
+ },
+ "evidence_sha256": "c80ceca7ebbc2a88a2efb9c398be90283a1e1b02a857aec2b26e7c64c2cdf3b6"
+}

@@ -42,6 +42,7 @@ use sha2::{Digest, Sha256};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
+use super::buffers::wait_for_submitted_work;
 use super::{
     compare_finite_values, download_buffer_typed, render_shader_with_workgroup_size,
     ComparisonPolicy, GpuAdapterEvidence, GpuBufferError, GpuCalculationEvidence,
@@ -513,8 +514,10 @@ impl SettlingVelocityKernel {
             pipeline,
             workgroup_size_x: WORKGROUP_SIZE_X,
         };
-        let _ = ctx.device.poll(wgpu::Maintain::Wait);
+        let completed = wait_for_submitted_work(ctx);
+        // Close the error scopes before a timeout is returned.
         pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        completed?;
         Ok(kernel)
     }
 
@@ -830,8 +833,10 @@ pub fn dispatch_settling_velocities_and_wait(
         return Err(error);
     }
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
-    pop_device_error_scopes(&ctx.device, "dispatch")
+    let completed = wait_for_submitted_work(ctx);
+    // Close the error scopes before a timeout is returned.
+    pop_device_error_scopes(&ctx.device, "dispatch")?;
+    Ok(completed?)
 }
 
 /// Explicit D2H readback of settling velocities.

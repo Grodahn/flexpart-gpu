@@ -7,6 +7,7 @@ use crate::coords::GridDomain;
 use crate::gpu::advection_resident::ResidentAdvectionKernels;
 #[cfg(test)]
 use crate::gpu::advection_resident::ResidentAdvectionStep;
+use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::{
     AdvectionDispatchKernel, AdvectionDualWindDispatchKernel, CompactionBuffers,
     CompactionPipelines, DecayDispatchKernel, DryDepositionDispatchKernel, DryDepositionIoBuffers,
@@ -23,7 +24,7 @@ use crate::release::{validate_release_bindings, LegacyReleaseConfig, ReleaseErro
 use crate::simulation::timeloop::config::{
     validate_config, ForwardTimeLoopConfig, ForwardTimeLoopMode, ForwardXDisplacementScaling,
 };
-use crate::simulation::timeloop::error::TimeLoopError;
+use crate::simulation::timeloop::error::{TimeLoopError, TimedOutWaitLatch};
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
 use crate::simulation::timeloop::meteorology::MetTimeBracket;
 use crate::simulation::timeloop::options::{is_compaction_enabled, is_validation_mode};
@@ -97,9 +98,11 @@ pub struct ForwardTimeLoopDriver {
     /// Index into `pbl_buffers` for the current CPU write target (alternates 0 ↔ 1).
     pbl_write_index: usize,
     /// Whether a GPU submission is in-flight and has not yet been waited on.
-    /// Set `true` after `queue.submit()`; cleared by `device.poll(Wait)` or
+    /// Set `true` after `queue.submit()`; cleared by a confirmed device wait or
     /// by an async readback that internally polls.
     gpu_submission_pending: bool,
+    /// Refuses further work once a device wait has timed out.
+    timed_out_wait: TimedOutWaitLatch,
     /// `true` when running the full multi-dispatch validation path
     /// (`FLEXPART_GPU_VALIDATION=1`). Uses separated Hanna → Langevin
     /// dispatches so intermediate buffers can be inspected.
@@ -511,6 +514,7 @@ impl ForwardTimeLoopDriver {
             pbl_buffers,
             pbl_write_index: 0,
             gpu_submission_pending: false,
+            timed_out_wait: TimedOutWaitLatch::default(),
             validation_mode,
             langevin_fused_dispatch_kernel,
             hanna_params_output,
@@ -750,11 +754,27 @@ impl ForwardTimeLoopDriver {
     /// Must be called after the final [`run_timestep`](Self::run_timestep)
     /// when the caller drives the loop manually. [`run_to_end`](Self::run_to_end)
     /// calls this automatically. Safe to call multiple times.
+    ///
+    /// # Errors
+    /// Fails when a device wait timed out, now or in an earlier step, or when the
+    /// mass ledger rejects the run.
     pub async fn finalize(&mut self) -> Result<(), TimeLoopError> {
+        self.timed_out_wait.check()?;
+        let result = self.finalize_impl().await;
+        self.timed_out_wait.record(result)
+    }
+
+    /// Wait for the in-flight submission, if there is one.
+    fn wait_for_pending_submission(&mut self) -> Result<(), TimeLoopError> {
         if self.gpu_submission_pending {
-            self.gpu_context.device.poll(wgpu::Maintain::Wait);
+            wait_for_submitted_work(&self.gpu_context)?;
             self.gpu_submission_pending = false;
         }
+        Ok(())
+    }
+
+    async fn finalize_impl(&mut self) -> Result<(), TimeLoopError> {
+        self.wait_for_pending_submission()?;
         if let Err(error) = self.require_forward_ledger_success().await {
             self.production_ledger_rejected = true;
             return Err(error);

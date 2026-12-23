@@ -85,6 +85,7 @@ use crate::meteorology::accumulation::{
     PackingDecreaseAdmission, RATE_HANDOFF_UNIT, RATE_SI_UNIT, RELATIVE_TOLERANCE, SOURCE_UNIT,
 };
 
+use super::buffers::wait_for_submitted_work;
 use super::{
     download_buffer_typed, ComparisonPolicy, GpuAdapterEvidence, GpuBufferError,
     GpuCalculationEvidence, GpuCalculationPath, GpuCandidateEvidence, GpuContext, GpuEvidenceError,
@@ -579,7 +580,8 @@ fn finish_device_error_scopes(
     ctx: &GpuContext,
     stage: &'static str,
 ) -> Result<(), GpuAccumulationError> {
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    let completed = wait_for_submitted_work(ctx);
+    // Close the error scopes before a timeout is returned.
     let validation = pollster::block_on(ctx.device.pop_error_scope());
     let out_of_memory = pollster::block_on(ctx.device.pop_error_scope());
     let internal = pollster::block_on(ctx.device.pop_error_scope());
@@ -589,7 +591,7 @@ fn finish_device_error_scopes(
             message: error.to_string(),
         });
     }
-    Ok(())
+    Ok(completed?)
 }
 
 /// Build validated per-interval GPU inputs from canonical observations.

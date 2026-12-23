@@ -36,6 +36,9 @@ there with only the lock disabled.
 | **With the guard** | Full target, hardware, default threads | 12 of 12 | 0 |
 | **With the guard** | The same 11 on WARP, default threads | 6 of 6 | 0 |
 | **With the guard** | Full target, all on WARP, default threads | 2 of 2 | 0 |
+| **With the guard**, `main` at `a91023c` merged | Full target, hardware, default threads | 12 of 12 | 0 |
+| **With the guard**, `main` at `a91023c` merged | The same 11 on WARP, default threads | 6 of 6 | 0 |
+| **With the guard**, `main` at `a91023c` merged | Full target, all on WARP, default threads | 2 of 2 | 0 |
 | Guard present, lock disabled | The same 11 on WARP, default threads | 0 of 6 | 6 |
 
 - **Failing operation.** A WARP worker thread reads an invalid address, mostly at
@@ -66,7 +69,7 @@ The full hardware run takes as long as before.
 | --- | --- | --- |
 | Library tests, `--test-threads=1` (#347) | 2 of 4 | 2 |
 | `integration` with a first guard that serialized every GPU test | 47 of 50 | 3 |
-| `integration` with the committed guard, hardware | 12 of 12 | 0 |
+| `integration` with the committed guard, hardware | 24 of 24 | 0 |
 
 - **Failing operation.** The driver starts a worker thread at
   `nvoglv64.dll+0xa0d170` while `GpuContext::new` lists the adapters. The thread
@@ -75,9 +78,11 @@ The full hardware run takes as long as before.
   [library](integration-crash-307/stacks/nvidia-library-347.txt).
 - Three of the five crashes have this thread start recorded. The first two were
   taken before the probe recorded it; they show the same jump to address 0.
-- The jump to address 0 in
-  [#409](corpus-run-context-409.md#first-failing-boundary) looks the same. Its
-  thread was not recorded, so this is likely but not shown.
+- A probe that only cycles `GpuContext` crashed at the same place, `+0xa0d195` in
+  a thread started at `+0xa0d170`
+  ([#426](corpus-run-context-409.md#one-context-per-process-426)). The tests are
+  therefore not needed for it. An earlier probe crash and the `corpus-run`
+  crashes of #409 left no thread record, so their cause is still open.
 - All five came from runs that create contexts strictly one after another. The
   guard therefore leaves hardware tests parallel. A comparison under equal load
   did not confirm the link: 24 of 24 runs were clean with and without
@@ -89,7 +94,7 @@ The full hardware run takes as long as before.
 | --- | --- |
 | #347, serial library tests | No. NVIDIA driver thread, see above. |
 | #348, deposition test on WARP | No. One device and one test crash every time (2 of 2) at another place, `d3d10warp.dll+0x3aba7d`, [stack](integration-crash-307/stacks/warp-deposition-348.txt). |
-| #307, library tests on Linux with llvmpipe | Not examined. WARP does not exist there. |
+| #307, library tests on Linux with llvmpipe | Not examined: `SIGSEGV` in CI, no backtrace. WARP does not exist there, so neither the cause nor the guard above applies to it. |
 
 ## Repeat the experiment
 

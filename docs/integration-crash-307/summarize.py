@@ -9,6 +9,7 @@ BINARIES = {
     "2237003bd7ccfcd60c720c76d32b5afe0fe23e4aaf23601dd1f72c9331aed06a": "integration, first guard at a88fdf7: every GPU test serialized",
     "bf62ffa7c75bf2fafced6d91ec3d1412b1c964617950ca99722c0bc61380a1de": "integration at a88fdf7, committed guard",
     "6a09cd78bb85305a0b2e5c31bf3071240a0cf5dfcc08d7a44a7564828b8ae339": "integration at a88fdf7, guard with the lock disabled",
+    "b3f6099931ac801369c66b590b83f12adab494809f28ef5964244ce43daa2199": "integration, committed guard, after merging main a91023c",
     "f78dfa568b58e7f6e28562fb9807254447999ea67dbf4d8ded56e11f8dbf1768": "library tests at 2ad8f16",
 }
 

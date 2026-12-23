@@ -45,7 +45,7 @@
    "owner": 307,
    "verdict": "FAIL",
    "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "Two WARP devices that work at the same time in one Windows process crash d3d10warp.dll with 0xc0000005. Unchanged main 8ba1325 shows it. The integration target now keeps these tests apart; the defect remains for unguarded tests. No FLEXPART reference takes part. See docs/integration-crash-307.md.",
+   "basis": "Windows: two WARP devices that work at the same time in one process crash d3d10warp.dll with 0xc0000005. Unchanged main 2ad8f16 shows it. The integration target now keeps these tests apart; the defect remains for unguarded tests. Linux: the library tests also ended with SIGSEGV on llvmpipe in CI. That crash has no backtrace, was not examined, and cannot be the WARP defect. No FLEXPART reference takes part. See docs/integration-crash-307.md.",
    "checks": [
     {
      "family": "MET-WPROD-080",

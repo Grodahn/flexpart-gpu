@@ -411,7 +411,6 @@ fn corpus_run_uses_one_context_for_every_realization_of_a_process() {
 
 #[test]
 fn corpus_deposition_kernels_match_analytic() {
-    let _software = crate::gpu_lock::lock_requested_software_device();
     // Isolated CPU analytic check (no GPU needed): mirrors the versioned D-06
     // budgets reused by DRY-007/WET-008.
     let href = flexpart_gpu::constants::HREF;
@@ -493,7 +492,6 @@ fn corpus_blocked_cases_stay_blocked() {
 
 #[test]
 fn corpus_production_driver_supports_dry_and_wet_forcing_shapes() {
-    let _software = crate::gpu_lock::lock_requested_software_device();
     // The corpus DRY-007/WET-008 driver runs only need uniform forcing lanes,
     // which the production driver already skips correctly when zero.
     let dry_only = ForwardStepForcing {

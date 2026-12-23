@@ -388,6 +388,8 @@
  ],
  "evidence": {
   "report": "fixtures/corpus/proofs/etex-seed-qualification-v1/report.json",
-  "report_sha256": null
- }
+  "report_sha256": "61d06ba04e45338827549df67d1761a8b93c656ea3bfdc9fa649ca82bcd885f7"
+ },
+ "successor_issue": 444,
+ "workflow_run": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51278059538"
 }

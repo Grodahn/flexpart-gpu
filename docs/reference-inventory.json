@@ -877,6 +877,17 @@
    "comparison": "Relative 1e-6 for particle mass and 1e-3 for grid mass; no ETEX reference and no paired comparison."
   },
   {
+   "id": "STOCH-ETEX-362",
+   "title": "Rejection of the #323 seed instrument for the timed ETEX release, original-only campaign with the ERA5 mini weather",
+   "kind": "full_executable",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/corpus/proofs/etex-seed-qualification-v1/"
+   ],
+   "sha256": "cf1dee06e0cbe0fbc5b12e3732afc65279c78c216abaf87c115f044ad89bca73",
+   "comparison": "Exact native values except the NetCDF history attribute; no ETEX reference and no paired comparison."
+  },
+  {
    "id": "CORPUS-SPECIES",
    "title": "FLEXPART 11.2 upstream SPECIES source identities",
    "kind": "input_definition",
@@ -916,8 +927,8 @@
    "comparison": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
    "open": [
     {
-     "owner": 362,
-     "reason": "No 11.2 seed identity is admitted for the release window."
+     "owner": 444,
+     "reason": "#362 rejects the #323 seed instrument: the release heights do not follow the identity."
     },
     {
      "owner": 363,

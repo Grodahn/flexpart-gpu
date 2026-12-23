@@ -192,9 +192,20 @@ The caller must establish receipt trust using #53 `verify_run_manifest` and
 `verify_artifact_set` for the intended execution and exact input/output artifact
 set. The receipt is an in-memory projection of those identities. This local
 Rust boundary neither parses a run manifest nor issues #53 attribution states.
-The generic bridge from a verified workflow manifest to the Rust receipt is a
-#108 dependency. A receipt computed from the document being consumed is not
-authoritative.
+#108 supplies the bridge from a verified workflow manifest to the Rust receipt.
+For example, invoke the following host-side tool using the independently
+selected producer identities, exact case-scoped keys and exact artifact paths:
+
+```text
+python scripts/provenance/release_allocation_receipt.py --manifest PRODUCERS.json --run-id RUN_SHA --execution-id EXEC_SHA --case-id CASE --role candidate --search-root ROOT --release-specs CASE/release-specs.json ROOT/CASE/release-specs.json --species-table CASE/species-table.json ROOT/CASE/species-table.json --allocation CASE/allocation.json ROOT/CASE/allocation.json
+```
+
+The successful JSON response contains `binding` and `receipt`; deserialize the
+latter as `ReleaseAllocationReceipt` and pass it to the existing Rust verifier.
+A failed process publishes no trusted receipt. This is the #27 handoff; the
+allocation schema is unchanged. The receipt must originate from the verified
+producer binding. [Shared verification contract](run-provenance.md#verified-execution-selection-108).
+
 
 Verification rejects a stale run or wrong artifact key, a changed byte hash,
 invalid authoritative bindings, either changed input hash, invalid allocation

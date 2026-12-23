@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "schemas/input-equivalence-v1.schema.json",
   "title": "FLEXPART-GPU candidate/oracle input-equivalence report v1",
-  "description": "Canonical machine-readable input-equivalence report for Issue #52. Consumes the #51 validation-case v2 manifest plus resolved candidate/oracle input artifacts. Execution provenance (binary/build/runtime/output hashes) belongs to #53 and is referenced, not evaluated, here.",
+  "description": "Canonical machine-readable input-equivalence report for Issue #52. Consumes the #51 validation-case v2 manifest plus resolved candidate/oracle input artifacts. Execution provenance belongs to #53; the optional #108 binding records the verified producer input identities required for v1 paired scoring.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -47,6 +47,15 @@
     },
     "provenance_dependency": {
       "$ref": "#/$defs/provenance_dependency"
+    },
+    "provenance_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "candidate": {"$ref": "#/$defs/execution_binding"},
+        "oracle": {"$ref": "#/$defs/execution_binding"}
+      },
+      "required": ["candidate", "oracle"]
     }
   },
   "required": [
@@ -123,6 +132,32 @@
         "version",
         "description"
       ]
+    },
+    "execution_binding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "execution_id": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "case_id": {"type": "string", "minLength": 1},
+        "case_manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "role": {"enum": ["candidate", "oracle"]},
+        "artifacts": {
+          "type": "object",
+          "description": "Exact required input label-to-key/SHA-256 mapping, reverified against the selected execution before scoring.",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {"type": "string", "minLength": 1},
+              "direction": {"const": "inputs"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            },
+            "required": ["key", "direction", "sha256"]
+          }
+        }
+      },
+      "required": ["run_id", "execution_id", "case_id", "case_manifest_sha256", "role", "artifacts"]
     },
     "provenance_dependency": {
       "type": "object",

@@ -19,9 +19,11 @@ Run from the repository root with::
     python scripts/provenance/test_run_provenance.py
 """
 
+import copy
 import json
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import run_provenance as provenance
@@ -175,6 +177,122 @@ class ExecutionBindingLookupTest(unittest.TestCase):
             manifest, _path, files = _build_manifest(root)
             with self.assertRaises(provenance.ProvenanceError):
                 provenance.executions_for_artifact(manifest, files["output"], "observer")
+
+
+class VerifiedExecutionSelectionTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.manifest, self.path, self.files = _build_manifest(self.root)
+        records = copy.deepcopy(self.manifest["executions"])
+        for record in records:
+            record["inputs_sha256"] = {"inputs/COMMAND": record["inputs_sha256"]["COMMAND"]}
+            record["outputs_sha256"] = {f"outputs/{key}": value for key, value in record["outputs_sha256"].items()}
+            record["execution_id"] = provenance.derive_execution_id(provenance._execution_binding(record))
+        self.selection = {}
+        self.manifest = self.replace_executions(records)
+        record = self.manifest["executions"][0]
+        self.selection = dict(expected_run_id=self.manifest["run_id"],
+                              execution_id=record["execution_id"], case_id=record["case_id"],
+                              role=record["role"], search_roots=[self.root], artifacts={
+                                  "input": (self.files["input"], "inputs/COMMAND", "inputs"),
+                                  "output": (self.files["output"], "outputs/seed_000.json", "outputs")})
+
+    def verify(self, **overrides):
+        return provenance.verify_execution_artifacts(self.path, **dict(self.selection, **overrides))
+
+    def replace_executions(self, records):
+        manifest = provenance.create_run_manifest(
+            cases=self.manifest["cases"], candidate=self.manifest["candidate"],
+            oracle=self.manifest["oracle"], runtime=self.manifest["runtime"], executions=records)
+        self.path.write_text(json.dumps(manifest), encoding="utf-8")
+        self.selection["expected_run_id"] = manifest["run_id"]
+        return manifest
+
+    def test_exact_input_and_output_binding(self):
+        binding = self.verify()
+        self.assertEqual(binding["execution_id"], self.selection["execution_id"])
+        self.assertEqual(binding["artifacts"]["input"], {"key": "inputs/COMMAND", "direction": "inputs",
+                                                          "sha256": provenance.digest(self.files["input"])})
+        self.assertEqual(binding["artifacts"]["output"]["sha256"], provenance.digest(self.files["output"]))
+
+    def test_wrong_context_direction_and_foreign_owner(self):
+        foreign = dict(self.selection["artifacts"], output=(self.files["oracle_output"], "outputs/header", "outputs"))
+        wrong_direction = dict(self.selection["artifacts"], input=(self.files["input"], "inputs/COMMAND", "outputs"))
+        wrong_key = dict(self.selection["artifacts"], input=(self.files["input"], "outputs/seed_000.json", "inputs"))
+        for overrides in ({"expected_run_id": "a" * 64}, {"execution_id": "a" * 64},
+                          {"role": "oracle"}, {"case_id": "foreign"},
+                          {"artifacts": foreign}, {"artifacts": wrong_direction},
+                          {"artifacts": wrong_key}, {"artifacts": {}}):
+            with self.subTest(overrides=overrides), self.assertRaises(provenance.ProvenanceError):
+                self.verify(**overrides)
+
+    def test_identical_bytes_at_wrong_scoped_path_are_not_the_selected_artifact(self):
+        other = _write(self.root / "other/COMMAND", self.files["input"].read_bytes())
+        artifacts = dict(self.selection["artifacts"], input=(other, "inputs/COMMAND", "inputs"))
+        with self.assertRaisesRegex(provenance.ProvenanceError, "exact normalized scoped key"):
+            self.verify(artifacts=artifacts)
+
+    def test_manifest_snapshot_change_between_verifiers_fails(self):
+        original = provenance.verify_artifact_set
+        def changed(*args, **kwargs):
+            edited = copy.deepcopy(self.manifest)
+            edited["created_utc"] = "changed snapshot"
+            self.path.write_text(json.dumps(edited), encoding="utf-8")
+            return original(*args, **kwargs)
+        with mock.patch.object(provenance, "verify_artifact_set", side_effect=changed):
+            with self.assertRaisesRegex(provenance.ProvenanceError, "manifest changed"):
+                self.verify()
+
+    def test_same_run_other_execution_cannot_supply_input(self):
+        first, second = copy.deepcopy(self.manifest["executions"])
+        extra = _write(self.root / "inputs/extra.txt", b"extra input")
+        second["inputs_sha256"]["inputs/extra.txt"] = provenance.digest(extra)
+        second["execution_id"] = provenance.derive_execution_id(provenance._execution_binding(second))
+        self.replace_executions([first, second])
+        with self.assertRaisesRegex(provenance.ProvenanceError, "ownership mismatch"):
+            self.verify(artifacts=dict(self.selection["artifacts"], extra=(extra, "inputs/extra.txt", "inputs")))
+
+    def test_ambiguous_same_role_output_is_rejected(self):
+        records = copy.deepcopy(self.manifest["executions"])
+        duplicate = copy.deepcopy(records[0])
+        duplicate["realization"] = {"seed_index": 1}
+        duplicate["execution_id"] = provenance.derive_execution_id(provenance._execution_binding(duplicate))
+        self.replace_executions([*records, duplicate])
+        with self.assertRaisesRegex(provenance.ProvenanceError, "ambiguous"):
+            self.verify()
+
+    def test_distinct_scoped_outputs_with_identical_bytes_are_not_ambiguous(self):
+        records = copy.deepcopy(self.manifest["executions"])
+        other = _write(self.root / "other/seed_000.json", self.files["output"].read_bytes())
+        second = copy.deepcopy(records[0])
+        second["realization"] = {"seed_index": 1}
+        second["outputs_sha256"] = {"other/seed_000.json": provenance.digest(other)}
+        second["execution_id"] = provenance.derive_execution_id(provenance._execution_binding(second))
+        self.replace_executions([*records, second])
+        self.assertEqual(self.verify()["execution_id"], self.selection["execution_id"])
+
+    def test_partial_label_cannot_be_forged_to_verified(self):
+        manifest = self.replace_executions([self.manifest["executions"][0]])
+        manifest["attribution"] = {"state": provenance.ATTRIBUTION_VERIFIED, "missing": [], "notes": []}
+        self.path.write_text(json.dumps(manifest), encoding="utf-8")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "attribution prerequisites"):
+            self.verify()
+
+    def test_partial_missing_and_changed_bytes_are_rejected(self):
+        partial = copy.deepcopy(self.manifest)
+        partial["attribution"]["state"] = provenance.ATTRIBUTION_PARTIAL
+        self.path.write_text(json.dumps(partial), encoding="utf-8")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "not VERIFIED"):
+            self.verify()
+        self.path.write_text(json.dumps(self.manifest), encoding="utf-8")
+        self.files["input"].write_bytes(b"changed")
+        with self.assertRaisesRegex(provenance.ProvenanceError, "hash mismatch"):
+            self.verify()
+        self.files["input"].unlink()
+        with self.assertRaisesRegex(provenance.ProvenanceError, "missing required artifact"):
+            self.verify()
 
 
 class OutputSubstitutionTest(unittest.TestCase):

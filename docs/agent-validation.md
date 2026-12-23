@@ -12,6 +12,15 @@ Run the smallest paired check for one canonical corpus case:
 python scripts/agent_validation.py --check comparison --case ADV-ANA-001
 ```
 
+The retained #379 paired comparison currently lacks the complete original input
+archive and candidate #52 input registrations required by #108. The existing
+preflight result is diagnostic; the v1 evaluator refuses it as an unbound
+report. [#455](https://github.com/Grodahn/flexpart-gpu/issues/455) tracks the
+original archive prerequisite; [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
+owns candidate input registration and adoption of the bound-report command.
+For the host-only #108 verification use the [focused provenance and equivalence
+checks](run-provenance.md#verification).
+
 The successful default output is one JSON line. `state` describes execution
 (`PASS`, `FAIL`, `BLOCKED`, or `ERROR`); it is not a scientific parity verdict.
 `scientific_verdict` is copied from the existing corpus comparison report and

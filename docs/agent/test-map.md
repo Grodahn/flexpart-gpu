@@ -194,6 +194,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - `integration` target, process crashes: a new GPU test there takes a guard from [gpu_lock](../../tests/integration/gpu_lock.rs) before it creates a context; [cause and evidence](../integration-crash-307.md) (#307).
 - Any target under `tests/`: open a context through [gpu_context](../../tests/support/gpu_context.rs), which keeps one NVIDIA device alive; [check](../../scripts/test_gpu_test_contexts.py), [cause and thread counts](../nvidia-context-lifecycle.md#test-targets-under-tests-307) (#307).
 - Library tests on NVIDIA Vulkan: `cargo test --lib -- --test-threads=1`; test builds keep the first device alive because of a [driver defect](../nvidia-context-lifecycle.md) (#347).
+- Several GPU tests on llvmpipe with the Ubuntu 22.04 Vulkan loader: one test thread, as CI sets it; [loader race](../linux-llvmpipe-crash-307.md) (#307).
 - Focused analytical device check: `cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact`; explicitly select the software adapter as in [CI](../../.github/workflows/software-wgpu.yml).
 - Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (retained 11.2 original of `ADV-ANA-001-FP112`).
 - Evidence: analytical displacement/device marker; paired runner inputs, raw oracle/candidate outputs and manifest. Corpus scientific verdict remains diagnostic.

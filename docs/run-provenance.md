@@ -100,6 +100,100 @@ characters.
   identity/build, stale reuse under a new run (`run_id` mismatch),
   missing artifacts, duplicate artifact identities and hash mismatches.
 
+## Verified execution selection (#108)
+
+`verify_execution_artifacts` reuses the v1 verifiers for a particular producer
+execution. The caller independently supplies the expected run ID, execution ID,
+case ID, role, and exact artifacts as `label: (path, normalized key, direction)`
+with direction `inputs` or `outputs`. The key must be scoped and match the
+actual path relative to a supplied artifact root. The full manifest must verify
+as `VERIFIED`, and every requested file must be covered by the appropriate map
+of that one execution. Output ownership must resolve to exactly that execution.
+Shared input bytes may occur in multiple executions, but each selected input
+must be recorded by the intended execution itself. Selection uses the same
+manifest snapshot and rejects stale or changed identities, incomplete coverage,
+ambiguous ownership and changed bytes. It returns the run, execution, role,
+case ID and case-manifest digest, plus the exact selected label/key/direction/
+SHA-256 tuples from the existing maps. This is a projection, without a new
+manifest schema. The caller must select the producer independently of evidence
+being consumed.
+
+### #52 input-equivalence reports
+
+The existing unbound v1 report is still a declared-vs-resolved input diagnostic.
+Its field verdicts and conversions are unchanged. The optional
+`provenance_binding` member of the report schema identifies the verified
+candidate and oracle execution and their exact inputs, including the case,
+species contract, applicable candidate/oracle profile manifests, resolved
+COMMAND, RELEASES, OUTGRID, SPECIES, METEO_ARGS and INPUT_DERIVATION. Registered
+successors also verify their registry, predecessor case, reference selection
+and reference manifest before applying the existing reference-successor rule.
+A report with unestablished #53 provenance remains diagnostic.
+
+To generate the bound report, provide the **producer** run manifest (created
+before the report), an explicit selection JSON, and the actual paths and roots:
+
+```text
+python scripts/corpus/input_equivalence.py --case-file CASE.json --oracle-dir OPTIONS --run-manifest PRODUCERS.json --selection SELECTION.json --search-root ARTIFACT_ROOT --output BOUND.json
+```
+
+`SELECTION.json` is a caller argument, not a second provenance document. It has
+five fields: `run_id`, `candidate_execution_id`, `oracle_execution_id`,
+`candidate_keys` and `oracle_keys`. Each keys map has exactly the labels returned
+by `input_equivalence.equivalence_input_paths(case_path, case, oracle_dir)` for
+that role; values are the producer manifest's normalized input keys. Missing,
+extra and wrong-direction entries are errors. A matching verified input set
+preserves the existing field verdict, including mismatch and inconclusive
+verdicts. A refused binding emits `INTEGRITY_ERROR`, omits a binding and exits
+nonzero. `audit_corpus_inputs.py --case CASE --run-manifest PRODUCERS.json
+--selection SELECTION.json --oracle-input-dir OPTIONS --equivalence-output BOUND.json`
+provides the same verified report from the input audit (repeat `--search-root`
+as needed).
+
+The `corpus-seeds` evaluator requires `--run-manifest`, `--expected-run-id`,
+`--input-equivalence-selection SELECTION.json`, `--input-equivalence-oracle-dir OPTIONS`
+and `--require-input-equivalence BOUND.json` for v1 paired eligibility. It selects
+the actual candidate and oracle execution identities from their consumed output
+files, checks the independent input selection, and recomputes the bound
+input-equivalence report before granting eligibility. Physical path hints in
+the report are informational; select the relocated artifact paths explicitly.
+Supply additional artifact roots with `--provenance-search-root`.
+A report from another run or producer, an unbound diagnostic, or a report with
+changed fields fails as `INPUT_EQUIVALENCE_INTEGRITY_ERROR`. One bound #52 report
+covers one candidate/oracle execution pair; an ensemble consumer needs explicit
+bindings for its distinct producer pairs. Legacy/no-manifest reports remain
+unary diagnostics and cannot grant paired eligibility. The report is downstream
+of the producer manifest, so its digest must not be added to that same
+manifest's immutable producer binding (which would change `run_id`).
+
+### #308 allocation receipt bridge
+
+The host-only bridge is `verify_release_allocation_receipt` and the
+`release_allocation_receipt.py` CLI. Given an independently selected producer
+run and execution plus the three exact paths and keys, it verifies the two
+inputs and one output and returns a JSON object with `binding` (the selected
+#53 identities) and `receipt` (the existing five `ReleaseAllocationReceipt`
+fields). A caller deserializes the receipt member into the Rust type only after
+successful bridge execution. It then invokes `VerifiedReleaseAllocation::verify`
+with independent authoritative inputs and the expected producer run and key.
+See [release allocation](release-allocation.md#verified-consumption-308) for the
+artifact bytes. #27 owns injection and artifact registration in that workflow.
+
+### Retained paired archive limitation
+
+The #379 compact retained-original path has a valid native-output receipt but
+does not yet provide the complete exact original-input artifact root required
+for this stricter binding. A synthetic candidate combined with its unchanged
+receipt fails full #53 verification at the recorded case-scoped
+`repository/fixtures/corpus/fortran/ADV-ANA-001/INPUT_DERIVATION.json` key; the
+current candidate producer map also lacks the explicit #52 profile/contract
+input keys. [#455](https://github.com/Grodahn/flexpart-gpu/issues/455) owns the
+separate retained original artifact availability prerequisite. [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
+owns candidate input registration and compact runner adoption of the bound
+report. The existing diagnostic comparison may run, but its unbound
+preflight report cannot authorize v1 paired scoring. No original receipt or
+artifact hashes were rewritten for #108.
+
 ## Oracle distinction
 
 `oracle.kind` is `pristine-oracle` or `seedable-validation-oracle`,
@@ -132,11 +226,17 @@ schema. Without `--case-manifest` the binding stays an explicit `PARTIAL` gap.
 Focused provenance/hash checks plus the smallest representative
 workflow — no expensive oracle/model reruns:
 
-- `python scripts/provenance/test_run_provenance.py` (32 tests: valid
+- `python scripts/provenance/test_run_provenance.py` (regressions: valid
   verify, output substitution, input mutation, mixed revisions/builds,
   stale/missing/duplicate rejection, oracle-kind distinction, identity
   determinism, pruned-map rejection, manifest integrity, partial
   promotion, case-scoped consumed-set disambiguation).
+- #108: `python scripts/corpus/test_input_equivalence.py`,
+  `python scripts/corpus/test_audit_corpus_inputs.py`,
+  `python scripts/evaluate/test_invariants.py`, `cargo test --test release_allocation`.
+  The Rust test retains the synthetic producer manifest, exact three source/
+  allocation artifacts and checked binding under
+  `target/ci-gate/release-allocation/provenance-108/`.
 - `python scripts/test_write_oracle_run_manifest_v1.py` (12 tests:
   synthetic case binding, strategy resolution, output partition).
 - `python scripts/evaluate/test_evaluate.py` (42 tests, incl. v1

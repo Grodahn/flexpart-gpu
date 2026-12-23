@@ -759,6 +759,7 @@ def verify_run_manifest(
     manifest_path: Path | str,
     *,
     search_roots: list[Path | str] | None = None,
+    expected_document: dict | None = None,
 ) -> dict:
     """Verify every consumed artifact against a v1 manifest before use.
 
@@ -769,9 +770,12 @@ def verify_run_manifest(
     mixed build, stale reuse, missing artifact, duplicate identity or
     hash mismatch raises :class:`ProvenanceError` (``INVALID``); callers
     must treat that as fail-closed and never compute a scientific
-    verdict from the artifacts.
+    verdict from the artifacts. ``expected_document`` binds the verification
+    to a manifest snapshot previously selected by the caller.
     """
     document = load_manifest(manifest_path)
+    if expected_document is not None and document != expected_document:
+        raise ProvenanceError("run manifest changed during verification")
     if not is_v1_manifest(document):
         raise ProvenanceError(
             f"{manifest_path} is not a {SCHEMA_ID} v{SCHEMA_VERSION} manifest; "
@@ -857,6 +861,7 @@ def verify_artifact_set(
     labeled_paths: list[tuple[str, Path | str] | tuple[str, Path | str, str]],
     *,
     search_roots: list[Path | str] | None = None,
+    expected_document: dict | None = None,
 ) -> dict:
     """Verify an explicit consumed-artifact set against a v1 manifest.
 
@@ -867,9 +872,11 @@ def verify_artifact_set(
     must be covered by the manifest with a matching hash; uncovered files
     are reported machine-readably and the result stays ``PARTIAL``. Hash mismatches raise
     :class:`ProvenanceError`. Reports must call this before calculating
-    any verdict.
+    any verdict. ``expected_document`` rejects a changed manifest snapshot.
     """
     document = load_manifest(manifest_path)
+    if expected_document is not None and document != expected_document:
+        raise ProvenanceError("run manifest changed during verification")
     if not is_v1_manifest(document):
         raise ProvenanceError(
             f"{manifest_path} is not a {SCHEMA_ID} v{SCHEMA_VERSION} manifest")
@@ -924,6 +931,7 @@ def executions_for_artifact(
     role: str,
     *,
     search_roots: list[Path | str] | None = None,
+    expected_key: str | None = None,
 ) -> list[dict]:
     """Return the execution records of ``role`` that recorded ``path``'s exact bytes.
 
@@ -932,7 +940,8 @@ def executions_for_artifact(
     per-realization identity). Exactly one record is the only unambiguous
     result; zero or several must be treated as missing or ambiguous
     attribution by the caller. Name resolution follows the same portable
-    rules as :func:`verify_artifact_set`.
+    rules as :func:`verify_artifact_set`. An independently selected, already
+    path-verified expected key restricts lookup to that exact output key.
     """
     if role not in ("candidate", "oracle", "validation"):
         raise ProvenanceError(f"unknown consumed-artifact role: {role!r}")
@@ -942,11 +951,120 @@ def executions_for_artifact(
     for record in document.get("executions", []):
         if record.get("role") != role:
             continue
-        expected = _resolve_consumed_artifact(
-            record.get("outputs_sha256") or {}, Path(path), roots)
+        recorded = record.get("outputs_sha256") or {}
+        expected = (recorded.get(expected_key) if expected_key is not None else
+                    _resolve_consumed_artifact(recorded, Path(path), roots))
         if expected == actual:
             matches.append(record)
     return matches
+
+
+def verify_execution_artifacts(
+    manifest_path: Path | str,
+    *,
+    expected_run_id: str,
+    execution_id: str,
+    case_id: str,
+    role: str,
+    artifacts: dict[str, tuple[Path | str, str, str]],
+    search_roots: list[Path | str] | None = None,
+) -> dict:
+    """Project exact artifact identities from one independently selected #53 execution.
+
+    ``artifacts`` maps caller-owned labels to (path, normalized key, direction)
+    triples, where direction is ``inputs`` or ``outputs``. All three are
+    required even when another artifact has identical bytes. Return only
+    after full manifest and exact consumed-set verification, with role and
+    direction checked against the selected execution rather than merged maps.
+    """
+    _require_hex64(expected_run_id, "expected run_id")
+    _require_hex64(execution_id, "expected execution_id")
+    document = load_manifest(manifest_path)
+    verify_manifest_integrity(document)
+    if document["run_id"] != expected_run_id:
+        raise ProvenanceError("unexpected run_id for artifact selection")
+    matches = [record for record in document["executions"]
+               if record["execution_id"] == execution_id]
+    if len(matches) != 1 or matches[0]["role"] != role or matches[0]["case_id"] != case_id:
+        raise ProvenanceError("missing or wrong selected execution/case/role")
+    execution = matches[0]
+    # Attribution prerequisites are derived by the existing #53 writer. A
+    # caller-edited VERIFIED label cannot turn a structurally partial run into proof.
+    derived = create_run_manifest(cases=document["cases"], candidate=document["candidate"],
+                                  oracle=document["oracle"], runtime=document["runtime"],
+                                  executions=document["executions"])
+    if derived["attribution"]["state"] != ATTRIBUTION_VERIFIED:
+        raise ProvenanceError("run binding does not meet VERIFIED attribution prerequisites")
+    if not artifacts:
+        raise ProvenanceError("verified execution selection requires artifacts")
+    roots = [Path(root) for root in search_roots or []]
+    if verify_run_manifest(manifest_path, search_roots=roots,
+                           expected_document=document)["state"] != ATTRIBUTION_VERIFIED:
+        raise ProvenanceError("run attribution is not VERIFIED")
+    labeled = []
+    projected = {}
+    for label, (path, key, direction) in artifacts.items():
+        if direction not in ("inputs", "outputs"):
+            raise ProvenanceError(f"invalid artifact direction for {label!r}")
+        if (not isinstance(key, str) or "/" not in key or "\\" in key or ":" in key
+                or any(part in ("", ".", "..") for part in key.split("/"))
+                or key not in _consumed_suffixes(Path(path), roots)):
+            raise ProvenanceError(f"artifact {label!r} requires an exact normalized scoped key for its path")
+        recorded = execution[f"{direction}_sha256"]
+        resolved = _resolve_artifact_file(key, [*roots, Path(manifest_path).parent])
+        if resolved is None or resolved.resolve() != Path(path).resolve():
+            raise ProvenanceError(f"artifact {label!r} does not match expected normalized key {key!r}")
+        expected = recorded.get(key)
+        if expected is None or digest(path) != expected:
+            raise ProvenanceError(f"artifact {label!r} hash or {direction} ownership mismatch")
+        # Reuse the role-scoped output-owner check. Shared inputs are allowed
+        # but their precise key must occur in this execution's input map.
+        if direction == "outputs":
+            owners = executions_for_artifact(document, path, role, search_roots=roots, expected_key=key)
+            if [owner["execution_id"] for owner in owners] != [execution_id]:
+                raise ProvenanceError(f"artifact {label!r} has ambiguous or wrong output owner")
+            labeled.append((label, path, role))
+        else:
+            labeled.append((label, path))
+        projected[label] = {"key": key, "direction": direction, "sha256": expected}
+    if len({(entry["direction"], entry["key"]) for entry in projected.values()}) != len(projected):
+        raise ProvenanceError("duplicate artifact identity in execution selection")
+    result = verify_artifact_set(manifest_path, labeled, search_roots=roots,
+                                 expected_document=document)
+    if result["state"] != ATTRIBUTION_VERIFIED or set(result["verified"]) != set(artifacts):
+        raise ProvenanceError("execution artifact selection is not completely verified")
+    if load_manifest(manifest_path) != document:
+        raise ProvenanceError("run manifest changed during artifact selection")
+    if any(digest(path) != projected[label]["sha256"] for label, (path, _, _) in artifacts.items()):
+        raise ProvenanceError("selected artifact bytes changed during verification")
+    return {"run_id": expected_run_id, "execution_id": execution_id,
+            "case_id": case_id, "role": role,
+            "case_manifest_sha256": execution["case_manifest_sha256"], "artifacts": projected}
+
+
+def verify_release_allocation_receipt(manifest_path, **selection) -> dict:
+    """Verify the #308 producer binding and project its five Rust receipt fields.
+
+    The caller supplies the exact three artifact paths and keys, labeled
+    release_specs, species_table and allocation. This is the #108 bridge;
+    it does not construct an allocation or establish production injection.
+    """
+    binding = verify_execution_artifacts(manifest_path, **selection)
+    artifacts = binding["artifacts"]
+    if set(artifacts) != {"release_specs", "species_table", "allocation"} or any(
+            artifacts[label]["direction"] != direction for label, direction in
+            (("release_specs", "inputs"), ("species_table", "inputs"), ("allocation", "outputs"))):
+        raise ProvenanceError("release allocation receipt requires two exact inputs and one output")
+    keys = {item["key"] for item in artifacts.values()}
+    if len(keys) != 3 or any(not key.startswith(binding["case_id"] + "/") for key in keys):
+        raise ProvenanceError("release allocation receipt requires three distinct case-scoped artifact keys")
+    return {"binding": binding, "receipt": {
+        "run_id": binding["run_id"],
+        "artifact_key": artifacts["allocation"]["key"],
+        "allocation_sha256": artifacts["allocation"]["sha256"],
+        "release_specs_sha256": artifacts["release_specs"]["sha256"],
+        "species_table_sha256": artifacts["species_table"]["sha256"],
+    }}
 
 
 def _normalize_key(key: str) -> str:

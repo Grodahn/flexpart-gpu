@@ -884,19 +884,55 @@ class OracleArtifactTest(unittest.TestCase):
     def test_equivalent_inputs_with_full_provenance_are_eligible(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            case_path = write_case(root / "ADV-ANA-001.json", adv_case())
+            (root / "cases").mkdir()
+            case_path = write_case(root / "cases/ADV-ANA-001.json", adv_case())
             seed = write_seed(root / "seed_000.json", "ADV-ANA-001", 0, adv_positions(4),
                               [1.0] * 4)
             oracle = write_flexpart_output(root / "oracle")
-            manifest = v1_manifest(root, case_path, [seed],
-                                   sorted(p for p in oracle.iterdir() if p.is_file()))
-            built = evaluate_case.run_corpus_seeds(
-                args_for(case_path, [seed], fortran_output=str(oracle),
-                         run_manifest=str(manifest),
-                         require_input_equivalence=str(input_equivalence_report(root))),
-                ORACLE_MANIFEST)
+            from test_input_equivalence import IE, verified_fixture
+            tracer = REPO / "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024"
+            normalized = IE.GEN.validate_and_normalize_case_for_generation(
+                "ADV-ANA-001", adv_case(), case_path, tracer, None)
+            IE.GEN.write_case_fixtures(normalized, root / "options")
+            options = root / "options/ADV-ANA-001"
+            manifest, selection = verified_fixture(
+                root, case_path, options, [seed],
+                sorted(p for p in oracle.iterdir() if p.is_file()), revision="rev-a",
+                oracle_revision=PINNED)
+            bound = IE.evaluate_verified_case_file(case_path, options, manifest, selection,
+                                                   search_roots=[root, REPO])
+            self.assertEqual(bound["verdict"], IE.VERDICT_EQUIVALENT, bound["fields"][0])
+            path = root / "bound-equivalence.json"
+            IE.write_report(bound, path)
+            selection_path = root / "input-selection.json"
+            selection_path.write_text(json.dumps(selection), encoding="utf-8")
+            args = args_for(case_path, [seed], fortran_output=str(oracle),
+                            run_manifest=str(manifest), require_input_equivalence=str(path),
+                            provenance_search_root=[root, REPO], expected_run_id=selection["run_id"],
+                            input_equivalence_selection=str(selection_path),
+                            input_equivalence_oracle_dir=str(options))
+            built = evaluate_case.run_corpus_seeds(args, ORACLE_MANIFEST)
+            pending = evaluate_case.paired_scoring_prerequisite(args, "ADV-ANA-001")
+            original_report = path.read_bytes()
+            path.write_bytes(original_report + b" ")
+            with self.assertRaisesRegex(inv.InvariantGateError, "report bytes changed"):
+                evaluate_case.verify_paired_input_binding(
+                    args, pending, {}, provenance.load_manifest(manifest), [])
+            path.write_bytes(original_report)
+            args.expected_run_id = "c" * 64
+            with self.assertRaises(inv.InvariantGateError) as ctx:
+                evaluate_case.run_corpus_seeds(args, ORACLE_MANIFEST)
+            self.assertEqual(ctx.exception.error_id, "INPUT_EQUIVALENCE_INTEGRITY_ERROR")
+            args.expected_run_id = selection["run_id"]
+            # Even a semantically equivalent report detached from these exact execution
+            # inputs must not authorize the v1 paired-scoring path.
+            args.require_input_equivalence = str(input_equivalence_report(root))
+            with self.assertRaises(inv.InvariantGateError) as ctx:
+                evaluate_case.run_corpus_seeds(args, ORACLE_MANIFEST)
+            self.assertEqual(ctx.exception.error_id, "INPUT_EQUIVALENCE_INTEGRITY_ERROR")
         gate = built["deterministic_invariants"]
         self.assertEqual(gate["paired_scoring"]["status"], "ELIGIBLE")
+        self.assertEqual(gate["paired_scoring"]["input_equivalence_binding"], bound["provenance_binding"])
         for realization in gate["realizations"]:
             binding = record(realization, "INV-PROVENANCE-BINDING")
             self.assertEqual(binding["verdict"], inv.PASS, realization["realization_id"])

@@ -272,23 +272,86 @@ def dot(row, vector):
     return sum(a * b for a, b in zip(row, vector))
 
 
+def split_place(distance):
+    """Rounding of the split add and of the carry removal, in grid intervals."""
+    return GPU * (1.0 + distance) + 2.0**-24
+
+
+def horizontal_fate(fields, box):
+    """Return ``"east"`` or ``None`` if every point of a stage box has the same fate.
+
+    Both programs stop a lane at ``x < 0 or x >= nx-1 or y < 0 or y > ny-1``
+    (advance_mod.f90:863-864, ``horizontal_stop`` of both WGSL stages) before the next wind
+    sample. They treat the ground and the model top in a different order around that test.
+    The order cannot matter here: the box must decide the east predicate completely, and no
+    other predicate may hold anywhere in it.
+    """
+    east, north, top = GRID["nx"] - 1.0, GRID["ny"] - 1.0, fields.heights[-1]
+    (x_low, x_high), (y_low, y_high), (z_low, z_high) = box
+    require(0.0 < z_low <= z_high < top, "tube reaches the ground or the model top")
+    leaves = x_low >= east
+    require(0.0 <= y_low <= y_high <= north,
+            "another edge competes with the east exit" if leaves else "tube leaves the horizontal grid")
+    require(leaves or 0.0 <= x_low <= x_high < east, "tube leaves the horizontal grid")
+    return "east" if leaves else None
+
+
+def clearances(fields, boxes):
+    """Smallest distance of the boxes to every boundary, positive inside the domain."""
+    return {
+        "west_grid": min(b[0][0] for b in boxes), "east_grid": GRID["nx"] - 1.0 - max(b[0][1] for b in boxes),
+        "south_grid": min(b[1][0] for b in boxes), "north_grid": GRID["ny"] - 1.0 - max(b[1][1] for b in boxes),
+        "ground_m": min(b[2][0] for b in boxes), "top_m": fields.heights[-1] - max(b[2][1] for b in boxes)}
+
+
+def predictor_stage(fields, box, error, bracket, offset, dt, pad, cosine):
+    """The predictor of every step, scored or terminal: tube, local defect and error bound.
+
+    ``local`` bounds the sum of both programs' distances to the ideal predictor from the
+    same start, so it bounds each of them. It must stay below the pad before the box can
+    decide anything, because only then does the box contain both placed predictors.
+    """
+    dyconst = fields.scales[1]
+    now = fields.view(box, bracket, offset)
+    wind = [now.extremes(c) for c in range(3)]
+    sampling = [sampling_defect(now, c) for c in range(3)]
+    defect = [total_defect(r) for r in sampling]
+    scale = x_scale(fields, box[1], cosine)
+    move = [interval_product(interval_product(scale["range"], (dt, dt)), wind[0]),
+            interval_product((dt * dyconst,) * 2, wind[1]), interval_product((dt, dt), wind[2])]
+    reached = [inflate(interval_sum(b, m), p) for b, m, p in zip(box, move, pad)]
+
+    # Placement rounding: the split add, the removal of the carry, and one add in metres.
+    shift = [magnitude(m) for m in move]
+    rounding = [
+        shift[0] * (2 * GPU + scale["relative"][0]) + split_place(shift[0])
+        + shift[0] * (2 * CPU + scale["relative"][1]) + DOUBLE_GRID,
+        shift[1] * (2 * GPU + 2 * CPU) + split_place(shift[1]) + DOUBLE_GRID,
+        shift[2] * (GPU + CPU) + spacing(magnitude(reached[2])) + DOUBLE_METRE]
+    local = [dt * scale["range"][1] * defect[0] + rounding[0], dt * dyconst * defect[1] + rounding[1],
+             dt * defect[2] + rounding[2]]
+    require(all(a <= p for a, p in zip(local, pad)), "local predictor defect exceeds the tube pad")
+    slope = [r["gradient"] for r in sampling]
+    propagated = [error[0] + dt * (scale["range"][1] * dot(slope[0], error)
+                                   + scale["slope"] * magnitude(wind[0]) * error[1]) + local[0],
+                  error[1] + dt * dyconst * dot(slope[1], error) + local[1],
+                  error[2] + dt * dot(slope[2], error) + local[2]]
+    return {"wind": wind, "sampling": sampling, "defect": defect, "scale": scale, "shift": shift, "box": reached,
+            "rounding": rounding, "local": local, "error": [value * OUTWARD for value in propagated]}
+
+
 def step_budget(fields, box, error, bracket, offset, dt, pad, cosine):
     """One step: tube, defects and error bounds at the predictor and the corrector."""
     dyconst = fields.scales[1]
-    now = fields.view(box, bracket, offset)
-    w0 = [now.extremes(c) for c in range(3)]
-    first = [sampling_defect(now, c) for c in range(3)]
-    d0 = [total_defect(r) for r in first]
-    s0 = x_scale(fields, box[1], cosine)
-    move = [interval_product(interval_product(s0["range"], (dt, dt)), w0[0]),
-            interval_product((dt * dyconst,) * 2, w0[1]), interval_product((dt, dt), w0[2])]
-    predictor = [inflate(interval_sum(b, m), p) for b, m, p in zip(box, move, pad)]
-
-    east = GRID["nx"] - 1.0
-    if predictor[0][0] >= east:
-        # update_xy stops at x >= nxmin1, before a second wind lookup. The GPU predicate is equal.
+    first = predictor_stage(fields, box, error, bracket, offset, dt, pad, cosine)
+    w0, d0, s0, shift, predictor = (first[key] for key in ("wind", "defect", "scale", "shift", "box"))
+    round_p, local_p, ep = first["rounding"], first["local"], first["error"]
+    if horizontal_fate(fields, predictor) == "east":
+        # advance_mod.f90:279-280 returns before petterssen_corr. The shader returns with an
+        # inactive endpoint query. So the endpoint field is not read here either.
         return {"bracket": bracket, "offset_s": offset, "current_box": box, "predictor_box": predictor,
-                "exit": "east_predictor", "exit_margin": predictor[0][0] - east}
+                "current_sampling": first["sampling"], "local_predictor": local_p,
+                "exit": "east_predictor", "exit_margin": predictor[0][0] - (GRID["nx"] - 1.0)}
     later = fields.view(predictor, bracket, offset + dt)
     w1 = [later.extremes(c) for c in range(3)]
     second = [sampling_defect(later, c) for c in range(3)]
@@ -302,35 +365,18 @@ def step_budget(fields, box, error, bracket, offset, dt, pad, cosine):
             interval_product((dt / 2,) * 2, interval_sum(w0[2], w1[2]))]
     corrected = [inflate(interval_sum(b, m), p) for b, m, p in zip(box, mean, pad)]
 
-    # Placement rounding: the split add, the removal of the carry, and one add in metres.
-    shift = [magnitude(m) for m in move]
     change = [magnitude(interval_sum(w1[c], (-w0[c][1], -w0[c][0]))) for c in range(3)]
     correction = [dt / 2 * s1["range"][1] * change[0], dt / 2 * dyconst * change[1], dt / 2 * change[2]]
-
-    def split_place(distance):
-        return GPU * (1.0 + distance) + 2.0**-24
-
-    z_place = [spacing(magnitude(b[2])) for b in (predictor, corrected)]
-    round_p = [
-        shift[0] * (2 * GPU + s0["relative"][0]) + split_place(shift[0])
-        + shift[0] * (2 * CPU + s0["relative"][1]) + DOUBLE_GRID,
-        shift[1] * (2 * GPU + 2 * CPU) + split_place(shift[1]) + DOUBLE_GRID,
-        shift[2] * (GPU + CPU) + z_place[0] + DOUBLE_METRE]
     y_mean = magnitude(mean[1])
     round_f = [
         round_p[0] + correction[0] * (3 * (GPU + CPU) + sum(s1["relative"])) + split_place(correction[0]) + DOUBLE_GRID,
         # The candidate adds one mean displacement to the start. The original corrects its predictor.
         y_mean * 3 * GPU + split_place(y_mean) + shift[1] * 2 * CPU + correction[1] * 3 * CPU + 2 * DOUBLE_GRID,
-        round_p[2] + correction[2] * 2 * (GPU + CPU) + z_place[1] + DOUBLE_METRE]
+        round_p[2] + correction[2] * 2 * (GPU + CPU) + spacing(magnitude(corrected[2])) + DOUBLE_METRE]
 
-    g0, g1 = [r["gradient"] for r in first], [r["gradient"] for r in second]
-    scale0, scale1 = s0["range"][1], s1["range"][1]
+    g0, g1 = [r["gradient"] for r in first["sampling"]], [r["gradient"] for r in second]
+    scale1 = s1["range"][1]
     speed, jump, blend = magnitude(w0[0]), change[0], magnitude(c0)
-    local_p = [dt * scale0 * d0[0] + round_p[0], dt * dyconst * d0[1] + round_p[1], dt * d0[2] + round_p[2]]
-    ep = [error[0] + dt * (scale0 * dot(g0[0], error) + s0["slope"] * speed * error[1]) + local_p[0],
-          error[1] + dt * dyconst * dot(g0[1], error) + local_p[1],
-          error[2] + dt * dot(g0[2], error) + local_p[2]]
-    ep = [value * OUTWARD for value in ep]
     local_f = [dt * (blend * d0[0] + scale1 / 2 * d1[0]) + round_f[0],
                dt * dyconst / 2 * (d0[1] + d1[1]) + round_f[1], dt / 2 * (d0[2] + d1[2]) + round_f[2]]
     ef = [error[0] + dt * (blend * dot(g0[0], error) + s0["slope"] * speed * error[1]
@@ -338,13 +384,13 @@ def step_budget(fields, box, error, bracket, offset, dt, pad, cosine):
           error[1] + dt * dyconst / 2 * (dot(g0[1], error) + dot(g1[1], ep)) + local_f[1],
           error[2] + dt / 2 * (dot(g0[2], error) + dot(g1[2], ep)) + local_f[2]]
     ef = [value * OUTWARD for value in ef]
-    require(corrected[0][1] < east, "tube leaves the horizontal grid")
-    # The pads must cover the local defects, or the tube would not contain both programs.
-    require(all(a <= p and b <= p for a, b, p in zip(local_p, local_f, pad)), "local defect exceeds the tube pad")
+    # The pad must cover the local defect, or the next tube would not contain both programs.
+    require(all(a <= p for a, p in zip(local_f, pad)), "local corrector defect exceeds the tube pad")
+    require(horizontal_fate(fields, corrected) is None, "a corrector exit is not registered")
     return {
         "bracket": bracket, "offset_s": offset,
         "current_box": box, "predictor_box": predictor, "corrector_box": corrected,
-        "current_wind_m_s": w0, "endpoint_wind_m_s": w1, "current_sampling": first, "endpoint_sampling": second,
+        "current_wind_m_s": w0, "endpoint_wind_m_s": w1, "current_sampling": first["sampling"], "endpoint_sampling": second,
         "local_predictor": local_p, "local_corrector": local_f, "placement_rounding": [round_p, round_f],
         "predictor": ep, "corrector": ef,
     }

@@ -9,14 +9,16 @@ use std::path::PathBuf;
 use flexpart_gpu::config::SpeciesConfig;
 use flexpart_gpu::release::{
     aggregate_relative_bound, lane_relative_bound, AllocationError, AllocationPolicy,
-    LogicalParticleInit, ReleaseAllocation, ReleaseGeometry, ReleaseHeight, ReleaseHeightRef,
-    ReleaseHorizontalRef, ReleaseInventory, ReleaseProfile, ReleaseQuantity, ReleaseSource,
-    ReleaseSpec, ReleaseSpecFields, ReleaseTime,
+    AllocationVerificationError, LogicalParticleInit, ReleaseAllocation, ReleaseAllocationReceipt,
+    ReleaseGeometry, ReleaseHeight, ReleaseHeightRef, ReleaseHorizontalRef, ReleaseInventory,
+    ReleaseProfile, ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseSpecFields, ReleaseTime,
+    VerifiedReleaseAllocation,
 };
 use flexpart_gpu::validation::mass_ledger::{
     LedgerObservation, LedgerPhase, LedgerStep, MassLedger, MassLedgerSchema, SpeciesRequest,
 };
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 const POLICY: AllocationPolicy = AllocationPolicy::ExplicitReleaseCountsEqualMassV1;
 const SYNC_SECONDS: i64 = 600;
@@ -761,4 +763,226 @@ fn test_release_allocation_evidence_roundtrip_and_tamper_rejection() {
         serde_json::to_vec_pretty(&allocation).expect("serialize"),
     )
     .expect("write allocation evidence");
+}
+
+#[test]
+fn test_release_allocation_deserialization_rejects_species_in_multiple_slots() {
+    let allocation = allocate(&population());
+    let mut document = serde_json::to_value(allocation).expect("serialize");
+    for release in document["allocation"]["releases"]
+        .as_array_mut()
+        .expect("releases")
+    {
+        for lane in release["lanes"].as_array_mut().expect("lanes") {
+            if lane["mass_slot"] == 1 {
+                lane["species_id"] = json!("A");
+            }
+        }
+    }
+    document["allocation"]["species"][1]["species_id"] = json!("A");
+    let error = serde_json::from_value::<ReleaseAllocation>(document)
+        .expect_err("same species cannot occupy two slots");
+    assert!(error.to_string().contains("identity"));
+}
+
+#[test]
+fn test_release_allocation_rejects_empty_duplicate_and_inconsistent_identities() {
+    let at = instant("20240101010000");
+    let releases = [single(), release("second", at, &[("A", 1, 1.0)], 1)];
+    assert!(matches!(
+        error(&releases, &species()),
+        AllocationError::Binding(_)
+    ));
+    let releases = [single(), release("second", at, &[("B", 0, 1.0)], 1)];
+    assert!(matches!(
+        error(&releases, &species()),
+        AllocationError::Binding(_)
+    ));
+    let mut invalid_species = species();
+    invalid_species[1].name = "a".into();
+    assert!(matches!(
+        error(&[single()], &invalid_species),
+        AllocationError::Binding(_)
+    ));
+    invalid_species[1].name.clear();
+    assert!(matches!(
+        error(&[single()], &invalid_species),
+        AllocationError::Binding(_)
+    ));
+
+    let document = serde_json::to_value(allocate(&population())).expect("serialize");
+    let invalid = |edit: fn(&mut Value)| {
+        assert!(rejected(document.clone(), edit).contains("identity"));
+    };
+    invalid(|value| value["allocation"]["releases"][0]["release_id"] = json!(""));
+    invalid(|value| value["allocation"]["releases"][1]["release_id"] = json!("large-window"));
+    invalid(|value| value["allocation"]["releases"][0]["lanes"][0]["species_id"] = json!(""));
+    invalid(|value| value["allocation"]["releases"][0]["lanes"][1]["mass_slot"] = json!(0));
+    invalid(|value| value["allocation"]["releases"][1]["lanes"][0]["species_id"] = json!("C"));
+}
+
+const ARTIFACT_KEY: &str = "release-case/allocation.json";
+const RUN_ID: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
+fn sha256(bytes: &[u8]) -> String {
+    format!("{:x}", Sha256::digest(bytes))
+}
+
+fn receipt(
+    bytes: &[u8],
+    releases: &[ReleaseSpec],
+    species: &[SpeciesConfig],
+) -> ReleaseAllocationReceipt {
+    ReleaseAllocationReceipt {
+        run_id: RUN_ID.into(),
+        artifact_key: ARTIFACT_KEY.into(),
+        allocation_sha256: sha256(bytes),
+        release_specs_sha256: sha256(&serde_json::to_vec(releases).expect("release inputs")),
+        species_table_sha256: sha256(&serde_json::to_vec(species).expect("species inputs")),
+    }
+}
+
+fn verify(
+    bytes: &[u8],
+    releases: &[ReleaseSpec],
+    species: &[SpeciesConfig],
+    receipt: &ReleaseAllocationReceipt,
+) -> Result<VerifiedReleaseAllocation, AllocationVerificationError> {
+    VerifiedReleaseAllocation::verify(
+        bytes,
+        releases,
+        species,
+        POLICY,
+        RUN_ID,
+        ARTIFACT_KEY,
+        receipt,
+    )
+}
+
+#[test]
+fn test_release_allocation_verified_consumption_preserves_allocation() {
+    let releases = population();
+    let species = species();
+    let allocation = allocate(&releases);
+    let bytes = serde_json::to_vec_pretty(&allocation).expect("serialize");
+    let receipt = receipt(&bytes, &releases, &species);
+    let verified = verify(&bytes, &releases, &species, &receipt).expect("verified allocation");
+    assert_eq!(verified.receipt(), &receipt);
+    assert_eq!(verified.allocation(), &allocation);
+    assert_eq!(
+        serde_json::to_vec(verified.allocation()).expect("serialize"),
+        serde_json::to_vec(&allocation).expect("serialize")
+    );
+    for (_, cohorts) in partitions(allocation.total_logical_particles) {
+        assert_eq!(
+            materialize(verified.allocation(), &cohorts),
+            materialize(&allocation, &cohorts)
+        );
+    }
+}
+
+#[test]
+fn test_release_allocation_verified_consumption_rejects_recomputed_substitutions() {
+    let releases = population();
+    let species = species();
+    let original = serde_json::to_vec(&allocate(&releases)).expect("serialize");
+    let original_receipt = receipt(&original, &releases, &species);
+    let replacement = |count, kg, profile| {
+        let mut substituted = releases.clone();
+        substituted[1] = release("small-window", profile, &[("B", 1, kg)], count);
+        substituted
+    };
+    let profile = releases[1].profile;
+    let mut reordered = releases.clone();
+    reordered.swap(0, 1);
+    for substituted in [
+        replacement(4, 3.0e-6, profile),
+        replacement(3, 5.0e-6, profile),
+        replacement(3, 3.0e-6, instant("20240101012000")),
+        reordered,
+    ] {
+        let allocation = allocate(&substituted);
+        let bytes = serde_json::to_vec(&allocation).expect("serialize");
+        assert_eq!(
+            serde_json::from_slice::<ReleaseAllocation>(&bytes).expect("internally valid"),
+            allocation
+        );
+        // Even a receipt carrying the substituted output digest cannot make it
+        // agree with the intended inputs.
+        let mut substituted_receipt = original_receipt.clone();
+        substituted_receipt.allocation_sha256 = sha256(&bytes);
+        assert!(matches!(
+            verify(&bytes, &releases, &species, &substituted_receipt),
+            Err(AllocationVerificationError::AllocationMismatch)
+        ));
+        // A manifest that also records the substituted inputs is stale for this run.
+        substituted_receipt.release_specs_sha256 =
+            sha256(&serde_json::to_vec(&substituted).expect("substituted inputs"));
+        assert!(matches!(
+            verify(&bytes, &releases, &species, &substituted_receipt),
+            Err(AllocationVerificationError::ReleaseSpecsMismatch)
+        ));
+    }
+}
+
+#[test]
+fn test_release_allocation_verified_consumption_rejects_changed_source_and_artifact_identity() {
+    let releases = vec![single()];
+    let species = species();
+    let bytes = serde_json::to_vec(&allocate(&releases)).expect("serialize");
+    let receipt = receipt(&bytes, &releases, &species);
+
+    // Species B is unused by this release. Its configuration is still authoritative.
+    let mut wrong_species = species.clone();
+    wrong_species[1].decay_constant = Some(0.001);
+    assert_eq!(
+        ReleaseAllocation::new(&releases, &wrong_species, POLICY).expect("valid"),
+        allocate(&releases)
+    );
+    assert!(matches!(
+        verify(&bytes, &releases, &wrong_species, &receipt),
+        Err(AllocationVerificationError::SpeciesTableMismatch)
+    ));
+    let mut wrong_species = species.clone();
+    wrong_species[1].name = "C".into();
+    assert!(matches!(
+        verify(&bytes, &releases, &wrong_species, &receipt),
+        Err(AllocationVerificationError::SpeciesTableMismatch)
+    ));
+
+    // Geometry and source provenance do not affect the allocation fields.
+    let mut changed_source = fields("single", releases[0].profile, &[("A", 0, 8.0)], 4);
+    changed_source.geometry = ReleaseGeometry::from_bounds(11.0, 11.0, 50.0, 50.0);
+    let changed_source = [ReleaseSpec::new(changed_source).expect("valid source")];
+    assert_eq!(allocate(&changed_source), allocate(&releases));
+    assert!(matches!(
+        verify(&bytes, &changed_source, &species, &receipt),
+        Err(AllocationVerificationError::ReleaseSpecsMismatch)
+    ));
+
+    let mut stale = receipt.clone();
+    stale.run_id = "a".repeat(64);
+    assert!(matches!(
+        verify(&bytes, &releases, &species, &stale),
+        Err(AllocationVerificationError::RunMismatch)
+    ));
+    let mut wrong = receipt.clone();
+    wrong.artifact_key = "other-case/allocation.json".into();
+    assert!(matches!(
+        verify(&bytes, &releases, &species, &wrong),
+        Err(AllocationVerificationError::ArtifactMismatch)
+    ));
+    let mut wrong = receipt.clone();
+    wrong.allocation_sha256 = "a".repeat(64);
+    assert!(matches!(
+        verify(&bytes, &releases, &species, &wrong),
+        Err(AllocationVerificationError::ArtifactHashMismatch)
+    ));
+    let mut changed_bytes = bytes.clone();
+    changed_bytes.push(b' ');
+    assert!(serde_json::from_slice::<ReleaseAllocation>(&changed_bytes).is_ok());
+    assert!(matches!(
+        verify(&changed_bytes, &releases, &species, &receipt),
+        Err(AllocationVerificationError::ArtifactHashMismatch)
+    ));
 }

@@ -292,6 +292,23 @@
    "comparison": "The unchanged #325 comparisons and policies; no trajectory acceptance threshold (#292)."
   },
   {
+   "id": "M1-REG-292",
+   "title": "Registration of five independent ERA5 trajectory cases with field evidence of FLEXPART 11.2 and the GPU (#292)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-registration-292-v1/",
+    "fixtures/corpus/cases/M1-ERA5-PREC-292-A.json",
+    "fixtures/corpus/cases/M1-ERA5-PREC-292-B.json",
+    "fixtures/corpus/cases/M1-ERA5-PREC-292-C.json",
+    "fixtures/corpus/cases/M1-ERA5-PREC-292-D.json",
+    "fixtures/corpus/cases/M1-ERA5-PREC-292-E.json",
+    "scripts/etex/m1_registration_fields_oracle.f90"
+   ],
+   "sha256": "b428798e427ceeb2439a397a16a8879041938e455ea13faa9e19823edd814a2a",
+   "comparison": "Budgets derived again from the committed fields (m1_registration.py verify); no trajectory is compared and the limits await maintainer acceptance."
+  },
+  {
    "id": "LOGF-WORDS-424",
    "title": "logf words of the FLEXPART 11.2 environment (#424)",
    "kind": "direct_routine_oracle",

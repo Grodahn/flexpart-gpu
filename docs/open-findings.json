@@ -584,7 +584,7 @@
    "owner": 292,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only. After #422 and #424, the representation differences are the only audited input without demonstrated equivalence.",
+   "basis": "No accepted trajectory tolerance exists; the residuals are diagnostic only. The registration of five independent cases awaits maintainer acceptance and does not score this case. After #422 and #424, the representation differences are the only audited input of this case without demonstrated equivalence.",
    "checks": [
     {
      "family": "M1-TRAJ-280",

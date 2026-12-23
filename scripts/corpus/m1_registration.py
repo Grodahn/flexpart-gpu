@@ -66,17 +66,20 @@ CASES = {
     "E": (5.625, 49.625, 8500.0, "19941023220000", 12, "noncrossing control of D, two cells farther west"),
 }
 EXITS = {"D": {"step": 10, "stage": "predictor", "edge": "east"}}
-BOUND_SOURCES = (
+# Their operation order and counts enter the bounds, or they produced the raw evidence.
+PROBE_SOURCES = (
     "src/shaders/advection_predictor_query.wgsl", "src/shaders/advection_corrector.wgsl",
     "src/shaders/resident_query_adapter.wgsl", "src/shaders/horizontal_interpolation.wgsl",
     "src/shaders/vertical_sample.wgsl", "src/shaders/temporal_interpolation.wgsl",
-    "scripts/corpus/m1_registration_budget.py", "scripts/corpus/m1_registration.py",
     "scripts/etex/m1_registration_fields.sh", "scripts/etex/m1_registration_fields_oracle.f90",
     "src/gpu/meteorology/m1_registration_fields.rs",
 )
+BOUND_SOURCES = (*PROBE_SOURCES, "scripts/corpus/m1_registration_budget.py", "scripts/corpus/m1_registration.py")
 SCOPE = {
     "direction": "forward", "mode": "DeterministicAdvectionOnly", "x_scaling": "StageLocalLatitude",
     "dt_s": STEP_S, "particle_checkpoint_s": CHECKPOINT_S, "lanes": LANES, "mass_kg_per_lane": 1,
+    # par_mod.f90:61-62, windfields_mod.f90:546-547: 180/(dx*r_earth*pi) in binary32, not 1/111 km.
+    "grid_scales_per_m": {"dxconst_binary32": "0x3816e191", "y_binary32": "0x3816e191", "z": 1.0},
     "species": "SPECIES_024", "grid": GRID, "target_levels": LEVELS, "wind_coordinate": "metre (eta=no)",
 }
 PASS_RULES = {
@@ -103,7 +106,7 @@ EXCLUDED = [
     "model top, west, south and north edges, periodic longitude and polar routes",
     "a corrector exit and any tube that touches an edge without a proven crossing",
     "turbulence, convection, settling, deposition, decay, nests, backward runs and restarts",
-    "other GPU shader sources or another FLEXPART build",
+    "other GPU shader sources, another Y scale or another FLEXPART build",
 ]
 HANDOFF = {
     "original": {
@@ -213,7 +216,9 @@ class Evidence:
             return struct.unpack("<f", struct.pack("<f", value))[0]
         pi = single(3.14159265)
         expected = single(180.0 / single(single(0.25 * single(budget.EARTH_RADIUS_M)) * pi))
-        require(len(self.scales) == 2 and self.scales == [expected] * 2, "different grid scale constants")
+        registered = [SCOPE["grid_scales_per_m"][key] for key in ("dxconst_binary32", "y_binary32")]
+        require(self.scales == [expected] * 2 and registered == [f"0x{struct.pack('>f', v).hex()}" for v in self.scales],
+                "different grid scale constants")
         first, last, original = receipt["original"]["cosine"].split()
         angles = [struct.unpack("<i", struct.pack("<f", single(lat * budget.PI180)))[0] for lat in (43.0, 53.0)]
         require([int(first), int(last)] == angles, "the original cosine scan misses latitudes")
@@ -426,7 +431,7 @@ def input_audit(name, record, evidence):
                    "lateral edge": f"equal predicate; the tube {fate}",
                    "PBL or upper-air route": "same interpolant in real arithmetic; every operation order is inside the rounding bound",
                    "binary64 or split binary32 position": "placement and query rounding of both programs is in every step",
-                   "cosine and scales": "equal constants; both cosine errors are bounded on all grid latitudes",
+                   "cosine and scales": "equal binary32 constants, registered in scope.grid_scales_per_m; both cosine errors are bounded on all grid latitudes",
                    "prepared wind rounding": "largest node difference of the tube is in every step",
                }, "largest_corrector_budget": worst})
     report["fields"] = list(fields.values())
@@ -450,10 +455,10 @@ def derive(files):
         record = register_case(name, evidence, (block["origin"], block["shape"], files[f"fields/{name}.f32"]), samples)
         report = input_audit(name, record, evidence)
         path = f"input-equivalence/{name}.json"
-        reports[path] = report
+        reports[path] = json.loads(encode(report))
         record["input_equivalence"] = {"path": path, "verdict": report["verdict"]}
         cases.append(record)
-    return {
+    document = {
         "schema": SCHEMA, "issue": 292, "status": STATUS, "acceptance": None, "execution_authorized": False,
         "scope": SCOPE, "cases": cases, "pass_rules": PASS_RULES, "projection_bounds": PROJECTION,
         "scientific_ceiling_rule": {
@@ -465,7 +470,8 @@ def derive(files):
         "excluded_envelope": EXCLUDED, "handoff": HANDOFF,
         "bound_sources": {path: receipt["sources"][path] for path in BOUND_SOURCES},
         "evidence": {path: sha256(files[path]) for path in sorted(files)},
-    }, reports
+    }
+    return json.loads(encode(document)), reports
 
 
 def same(actual, expected, path="registration"):
@@ -664,6 +670,8 @@ def collect(run, build_status, checkout):
 
 def publish(run):
     """Extract the committed evidence from one collected run and derive the registration."""
+    revision = (run / "revision.txt").read_text()
+    require(not git("diff", "--name-only", revision, "--", *PROBE_SOURCES), "the probe sources changed after the run")
     geometry, original, candidate, cases = screen(run, cosine_bounds(run))
     view = load(run / "view/view.json")
     observations = [load(run / name / "observation.json") for name in ("candidate", "candidate-points")]
@@ -682,7 +690,7 @@ def publish(run):
     difference = [max(abs(a - b) for old, new in zip(original, candidate)
                       for a, b in zip(old[c * NODES:(c + 1) * NODES], new[c * NODES:(c + 1) * NODES])) for c in range(3)]
     receipt = {
-        "schema": "flexpart-gpu.m1-registration-receipt.v1", "revision": (run / "revision.txt").read_text(),
+        "schema": "flexpart-gpu.m1-registration-receipt.v1", "revision": revision,
         "sources": {path: source_hash(path) for path in BOUND_SOURCES},
         "original": {
             "revision": view["reference"]["pinned_commit"], "build": view["build"],

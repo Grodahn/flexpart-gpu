@@ -86,8 +86,8 @@ belongs to a device that was already destroyed.
 - A probe that only cycles `GpuContext` crashed at the same place, `+0xa0d195` in
   a thread started at `+0xa0d170`
   ([#426](corpus-run-context-409.md#one-context-per-process-426)). The tests are
-  therefore not needed for it. An earlier probe crash and the `corpus-run`
-  crashes of #409 left no thread record, so their cause is still open.
+  therefore not needed for it. The former `corpus-run` of #409 crashes in the
+  same thread ([qualification](corpus-run-context-409.md#qualification-of-the-context-reuse)).
 - All five came from runs that create contexts strictly one after another. The
   guard therefore leaves hardware tests parallel. A comparison under equal load
   did not confirm the link: 24 of 24 runs were clean with and without

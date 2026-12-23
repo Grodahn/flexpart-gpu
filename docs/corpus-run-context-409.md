@@ -1,32 +1,64 @@
 # Access violation in multi-realization `corpus-run` processes (#409)
 
-Result: **cause unresolved**. The recorded `corpus-run` crash did not recur.
-A program that only creates, uses and releases `GpuContext` crashed once with
-an access violation, while it created a context after releasing the previous
-one. No code fix is supported by this evidence, so this note defines the
-supported process layout.
+Result: **cause found, and the context reuse of #426 is the supported
+solution for `corpus-run`**. The former `corpus-run` created and released
+several contexts per process. That exposes a
+[lifetime error in the NVIDIA driver](nvidia-context-lifecycle.md). With one
+context per process, several cases in one process are supported. See
+[Qualification](#qualification-of-the-context-reuse).
 
-Update from [#426](#one-context-per-process-426): `corpus-run` now uses one
-context per process. While that was measured, the former build and the probe
-each crashed once more. The cause is still unresolved.
+The sections from [Reproduction](#reproduction) to
+[One context per process](#one-context-per-process-426) are the earlier record.
+They were written before the cause was known.
 
 Evidence level: device and tooling execution on one Windows host. It is not
 parity evidence. Data: [`evidence.json`](corpus-run-context-409/evidence.json).
 
 ## Supported process layout
 
-- Run one `corpus-run` process per case.
-  [`scripts/run-corpus.sh candidate`](../scripts/run-corpus.sh) does this
-  and stops at the first process that fails.
+- One `corpus-run` process may run one case or several (`--case` repeated).
+- [`scripts/run-corpus.sh candidate`](../scripts/run-corpus.sh) still starts one
+  process per case and stops at the first one that fails. This limits any
+  failure to one case.
 - The exit code is part of the result. After a non-zero exit, discard that
   case's output directory and run the whole case again. Member files that were
   already written do not make the case complete.
-- Do not collect evidence with several `--case` arguments or `--all` in one
-  process. `corpus-run` still accepts them.
+- A process must keep its one context. A change that creates a context per
+  realization brings the defect back; the test
+  `corpus_run_uses_one_context_for_every_realization_of_a_process` rejects it.
 
-This layout limits a crash to one case. It does not prevent one. Since #426 a
-process creates only one context, but no evidence shows that this removes the
-defect.
+This was shown on one host with driver 582.42. It avoids the driver defect and
+does not repair it.
+
+## Qualification of the context reuse
+
+Data: [`evidence-qualification.json`](corpus-run-context-409/evidence-qualification.json).
+"Starved" processes shared one CPU core with a busy process, which provokes the
+driver defect. All counts were fixed before the first run.
+
+| `corpus-run` | Work per process | Processes | Contexts per process | Clean |
+| --- | --- | --- | --- | --- |
+| Before #426 | `WIND-UNI-002`, 10 realizations, starved | 6 | 20 | 5 |
+| **Now** | The same | 8 | 1 | 8 |
+| **Now** | Eight cases, 72 members | 10 | 1 | 10 |
+| **Now** | Eight cases, 72 members, starved | 6 | 1 | 6 |
+| **Now** | `REPEAT-009`, 1 realization, starved | 44 | 1 | 44 |
+
+- **Cause of the crash.** The former `corpus-run.rs`, built against the current
+  library, crashed after 2 members, in the driver
+  thread described in [the cause](nvidia-context-lifecycle.md#cause) and with a
+  released start object. It created an extra context for each realization only to
+  record the adapter, and released it at once. The first recorded crash of this
+  issue left no fault address, so it can only be matched by its symptom.
+- **Why reuse helps.** The driver starts the vulnerable thread once per device
+  when no other device is alive. The former build started 20 in a process with 10
+  realizations, the current build starts one.
+- **Unchanged results.** The 72 members of all 16 eight-case processes are
+  byte-identical to a series with one process per case.
+- **Release at the end.** The context is released just before the process exits.
+  In the 20 hardest runs, with three busy processes on the core, the thread had
+  always started before that. A variant that never releases the context showed no
+  difference and was not adopted.
 
 ## Reproduction
 
@@ -124,8 +156,7 @@ This places that one failure in a driver thread. It does not show what caused
 it, or that the other crashes are the same defect.
 
 One context per process avoids the repeated creation in which the probe
-crashed. It is not a proven fix, and one creation per process remains.
-The backward driver still creates its own context.
+crashed. The backward driver still creates its own context.
 
 ## Repeat the experiment
 

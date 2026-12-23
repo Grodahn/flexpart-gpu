@@ -105,6 +105,6 @@ cleanliness, candidate revision and dirtiness, Fortran compiler/build,
 adapter identity and Philox seeds. Candidate outputs are never used as
 references.
 
-Run one `corpus-run` process per case, as `scripts/run-corpus.sh candidate`
-does, and treat a non-zero exit as a failed case. See the
+`scripts/run-corpus.sh candidate` runs one `corpus-run` process per case. Treat a
+non-zero exit as a failed case. See the
 [process layout and its limits](corpus-run-context-409.md#supported-process-layout) (#409).

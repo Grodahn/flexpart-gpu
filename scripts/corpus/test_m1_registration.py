@@ -1,20 +1,40 @@
 """Negative controls of the #292 registration: every change of the contract must fail."""
 import copy
+import itertools
+import json
 import math
+import random
+import re
+import subprocess
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import m1_registration as registration  # noqa: E402
+import m1_registration_binding as binding  # noqa: E402
 import m1_registration_budget as budget  # noqa: E402
 
-ACCEPTED = registration.load(registration.FIXTURE / "registration.json")
-# The accepted text. Changes to it must fail on their own, not only through the acceptance hash.
-DOCUMENT = ACCEPTED | {"status": registration.STATUS, "acceptance": None, "execution_authorized": False}
+COMMITTED = registration.load(registration.FIXTURE / "registration.json")
+# The text without an acceptance. Changes to it must fail on their own, not only through the acceptance hash.
+DOCUMENT = registration.draft(COMMITTED)
+FILE = "fixtures/etex/m1-registration-292-v1/registration.json"
 
-ACCEPTED_LOAD = registration.load
+
+def accepted(document=DOCUMENT, **changes):
+    """A synthetic acceptance for the controls. It is never written to the fixture."""
+    record = {"maintainer": "Grodahn", "url": "https://github.com/Grodahn/flexpart-gpu/issues/1#issuecomment-1",
+              "registration_sha256": registration.registration_hash(document), "reviewed_revision": "0" * 40}
+    return document | {"status": "ACCEPTED", "execution_authorized": True, "acceptance": record | changes}
+
+
+def committed_as(document):
+    """Let ``verify`` read another registration in place of the committed one."""
+    original = registration.load
+    path = registration.FIXTURE / "registration.json"
+    return unittest.mock.patch.object(registration, "load", side_effect=lambda p: document if Path(p) == path else original(p))
 
 
 class RegistrationTest(unittest.TestCase):
@@ -25,25 +45,158 @@ class RegistrationTest(unittest.TestCase):
             registration.validate(document)
 
     def test_committed_registration_is_derived_from_its_evidence(self):
-        self.assertEqual(registration.verify(for_execution=True), ACCEPTED)
+        self.assertEqual(registration.verify(), COMMITTED)
         registration.validate(DOCUMENT)
 
     def test_execution_needs_maintainer_acceptance(self):
-        with unittest.mock.patch.object(registration, "load", side_effect=lambda path: DOCUMENT
-                                        if path.name == "registration.json" else ACCEPTED_LOAD(path)):
-            with self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance"):
-                registration.verify(for_execution=True)
-        with unittest.mock.patch.object(registration, "source_hash", return_value="0" * 64):
-            with self.assertRaisesRegex(ValueError, "changed bound sources"):
-                registration.verify(for_execution=True)
-        changed = copy.deepcopy(ACCEPTED)
+        with committed_as(DOCUMENT), self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance"):
+            registration.verify(for_execution=True, identity=DOCUMENT["execution_identity"])
+        changed = accepted()
+        changed["cases"] = copy.deepcopy(changed["cases"])
         changed["cases"][0]["stages"][1]["corrector"]["budget"]["east_m"] *= 1.01
         with self.assertRaisesRegex(ValueError, "acceptance of another registration"):
             registration.validate(changed)
         self.rejected(lambda d: d.update(execution_authorized=True), "without maintainer acceptance")
-        self.rejected(lambda d: d.update(status="ACCEPTED", execution_authorized=True,
-                                         acceptance={"maintainer": "x", "url": "x", "registration_sha256": "0" * 64}),
-                      "acceptance of another registration")
+        with self.assertRaisesRegex(ValueError, "acceptance of another registration"):
+            registration.validate(accepted(registration_sha256="0" * 64))
+
+    def test_acceptance_names_a_maintainer_record(self):
+        registration.validate(accepted())
+        for change in ({"maintainer": "x"}, {"url": "https://github.com/Grodahn/flexpart-gpu/pull/297"},
+                       {"url": "https://example.org/#issuecomment-1"}, {"reviewed_revision": "main"}):
+            with self.assertRaisesRegex(ValueError, "without a maintainer record"):
+                registration.validate(accepted(**change))
+        # The acceptance of #297 names no revision, and its hash belongs to the replaced text.
+        old = registration.load(registration.FIXTURE / registration.SUPERSEDED["path"])["acceptance"]
+        with self.assertRaisesRegex(ValueError, "incomplete maintainer acceptance"):
+            registration.validate(DOCUMENT | {"status": "ACCEPTED", "execution_authorized": True, "acceptance": old})
+
+    def test_acceptance_needs_an_earlier_reviewed_revision(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*arguments):
+                return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", "-C", folder, *arguments],
+                                      check=True, capture_output=True, text=True).stdout.strip()
+
+            def commit(document, message="state"):
+                (root / FILE).parent.mkdir(parents=True, exist_ok=True)
+                (root / FILE).write_bytes(registration.encode(document))
+                git("add", "-A")
+                git("commit", "-q", "-m", message)
+                return git("rev-parse", "HEAD")
+            git("init", "-q")
+            other = commit(DOCUMENT | {"issue": 1})
+            reviewed = commit(DOCUMENT)
+            self_accepted = commit(accepted(reviewed_revision=reviewed))
+            git("checkout", "-q", "-b", "side", other)
+            # Another message: an equal commit in the same second would have the reviewed hash.
+            side = commit(DOCUMENT, "side")
+            git("checkout", "-q", "--detach", self_accepted)
+            with unittest.mock.patch.multiple(registration, ROOT=root, FIXTURE=(root / FILE).parent):
+                registration.check_reviewed_revision(accepted(reviewed_revision=reviewed))
+                for revision, reason in ((other, "holds another registration"), (self_accepted, "holds another registration"),
+                                         (side, "not an ancestor"), ("0" * 40, "not an ancestor")):
+                    with self.assertRaisesRegex(ValueError, reason):
+                        registration.check_reviewed_revision(accepted(reviewed_revision=revision))
+
+    def test_bound_sources(self):
+        with unittest.mock.patch.object(registration, "source_hash", return_value="0" * 64):
+            with self.assertRaisesRegex(ValueError, "changed bound sources"):
+                registration.verify(for_execution=True)
+        current = registration.source_hash
+        for paths in binding.SOURCES.values():
+            with unittest.mock.patch.object(registration, "source_hash",
+                                            side_effect=lambda p, one=paths[0]: "0" * 64 if p == one else current(p)):
+                with self.assertRaisesRegex(ValueError, re.escape(f"changed bound sources: ['{paths[0]}']")):
+                    registration.verify(for_execution=True)
+        self.assertEqual(len(set(binding.BOUND_SOURCES)), len(binding.BOUND_SOURCES))
+        # The evidence and the binding must name the same probe sources.
+        files = registration.fixture_files()
+        bound = json.loads(files["binding.json"])
+        bound["sources"][binding.PROBE_SOURCES[0]] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "did not produce the evidence"):
+            registration.derive(files | {"binding.json": registration.encode(bound)})
+        bound["sources"].popitem()
+        with self.assertRaisesRegex(ValueError, "incomplete source binding"):
+            registration.derive(files | {"binding.json": registration.encode(bound)})
+
+    def test_every_recorded_shader_is_bound(self):
+        text = (registration.ROOT / "src/gpu/meteorology/era5_forward_tests.rs").read_text(encoding="utf-8")
+        names = re.findall(r'"(\w+)"', text.split("hash_shaders!(\n")[1].split(")")[0])
+        self.assertEqual(len(names), 17)
+        self.assertEqual({f"src/shaders/{name}.wgsl" for name in names},
+                         {path for path in binding.BOUND_SOURCES if path.endswith(".wgsl")})
+
+    def test_execution_identity(self):
+        expected = DOCUMENT["execution_identity"]
+        with committed_as(accepted()), unittest.mock.patch.object(registration, "check_reviewed_revision"):
+            registration.verify(for_execution=True, identity=copy.deepcopy(expected))
+            with self.assertRaisesRegex(ValueError, "BLOCKED: no observed execution identity"):
+                registration.verify(for_execution=True)
+        case = "M1-ERA5-PREC-292-D"
+        changes = {
+            "original.oracle_executable_sha256": "0" * 64, "original.revision": "0" * 40,
+            "original.build_profile.effective_fortran_flags": "-O2", "original.build_profile.make_arguments": ["eta=yes"],
+            "original.execution_profile.runtime_environment.OMP_NUM_THREADS": "2",
+            "candidate.adapter_class": "software_gpu", "candidate.x_scaling": "FixedRunScale",
+            "candidate.control_words.y_scale": "0x3816b62c", "candidate.control_words.dt": "0x44160000",
+            "candidate.control_words.forward_exits": 0, "candidate.control_words.nx": 66,
+            "prepared.heights_sha256": "0" * 64, "prepared.candidate_sha256": ["0" * 64] * 3,
+            "prepared.envelope_sha256": expected["prepared"]["envelope_sha256"][::-1],
+            f"cases.{case}.support_sha256": "0" * 64, f"cases.{case}.steps": 10, f"cases.{case}.dt_s": 600,
+            f"cases.{case}.options_sha256.COMMAND": "0" * 64, f"cases.{case}.release_words.pos_x": "0x3f000001",
+            f"cases.{case}.start_epoch_s": float(expected["cases"][case]["start_epoch_s"])}
+        for path, value in changes.items():
+            observed = copy.deepcopy(expected)
+            *parents, key = path.split(".")
+            target = observed
+            for name in parents:
+                target = target[name]
+            self.assertIn(key, target)
+            target[key] = value
+            with self.assertRaisesRegex(ValueError, re.escape(f"another execution identity: ['identity.{path}']")):
+                binding.admit(expected, observed)
+            del target[key]
+            with self.assertRaisesRegex(ValueError, "another execution identity"):
+                binding.admit(expected, observed)
+        with self.assertRaisesRegex(ValueError, "identity.note"):
+            binding.admit(expected, expected | {"note": "x"})
+
+    def test_run_options_reproduce_the_qualified_run(self):
+        """The same derivation gives the #320 files byte for byte, apart from the older case name."""
+        files = registration.run_options("template", registration.load(registration.TEMPLATE))
+        files["RELEASES"] = files["RELEASES"].replace("M1-ERA5-DET-320", "M1-ERA5-DET-277")
+        qualified = registration.load(registration.REFERENCE / "preflight-11.2.json")["staged_options_sha256"]
+        self.assertEqual({key: registration.sha256(text.encode()) for key, text in files.items()}, qualified)
+
+    def test_superseded_registration(self):
+        """The accepted #297 text stays, and none of its cases or limits changed."""
+        registration.check_superseded(DOCUMENT)
+        self.assertNotEqual(registration.registration_hash(DOCUMENT), registration.SUPERSEDED["registration_sha256"])
+        for change in (lambda d: d["cases"][0]["maximum_budget"]["corrector"].update(east_m=1.0),
+                       lambda d: d["cases"][3]["stages"][9]["exit"].update(margin_grid=0.2),
+                       lambda d: d["arithmetic"].update(tube_margin_per_step=[1e-4, 5e-5, 0.02])):
+            document = copy.deepcopy(DOCUMENT)
+            change(document)
+            with self.assertRaisesRegex(ValueError, "superseded.*changed value"):
+                registration.check_superseded(document)
+
+    def test_report_offers_the_committed_text(self):
+        report = (registration.ROOT / "docs/research/m1-trajectory-registration-292.md").read_text(encoding="utf-8")
+        for value in (registration.registration_hash(DOCUMENT), registration.SUPERSEDED["registration_sha256"]):
+            self.assertIn(f"`{value}`", report)
+
+    def test_exit_stage(self):
+        """D leaves with a proven pad. E, the same release two cells farther west, stays."""
+        step = DOCUMENT["cases"][3]["stages"][9]
+        self.assertGreater(step["exit"]["margin_grid"], 0.128)
+        for defect, pad in zip(step["exit"]["local_defect_native"], step["exit"]["tube_margin_native"]):
+            self.assertTrue(0.0 < defect < pad / 10)
+        self.assertGreater(min(step["exit"]["clearance_of_other_boundaries"].values()), 10.0)
+        self.assertIsNone(DOCUMENT["cases"][4]["fate"]["exit"])
+        self.rejected(lambda d: d["cases"][3]["stages"][9]["exit"].update(local_defect_native=[0.0] * 3), "changed value")
+        self.rejected(lambda d: d["cases"][3]["stages"][9]["exit"].pop("clearance_of_other_boundaries"), "missing, extra")
 
     def test_case_inventory(self):
         self.rejected(lambda d: d["cases"].append(copy.deepcopy(d["cases"][0])), "duplicate case id")
@@ -115,15 +268,15 @@ class BudgetTest(unittest.TestCase):
     COSINE = {"candidate_relative": 6e-7, "original_relative": 1e-7}
     PAD = (5e-5, 5e-5, 0.02)
 
-    def fields(self, wind, shift=0.0, east=0):
-        shape, origin = (8, 8, 4), (east, 10, 0)
+    def fields(self, wind, shift=0.0, east=0, north=10):
+        shape, origin = (8, 8, 4), (east, north, 0)
         nodes = [(i, j, k) for k in range(4) for j in range(8) for i in range(8)]
         def table(offset):
             return {(m, c): [wind(*node)[c] + offset for node in nodes] for m in range(3) for c in range(3)}
         return budget.Fields(self.HEIGHTS, origin, shape, table(0.0), table(shift), self.SCALE)
 
-    def rows(self, fields, release=(3.5, 13.5, 150.0), steps=3):
-        return budget.case_budget(fields, release, steps, 900, 0, self.PAD, self.COSINE)
+    def rows(self, fields, release=(3.5, 13.5, 150.0), steps=3, pad=PAD):
+        return budget.case_budget(fields, release, steps, 900, 0, pad, self.COSINE)
 
     def test_uniform_wind_accumulates_only_local_defects(self):
         rows = self.rows(self.fields(lambda i, j, k: (0.0, 5.0, 0.0)))
@@ -172,6 +325,84 @@ class BudgetTest(unittest.TestCase):
             self.rows(self.fields(lambda i, j, k: (0.0, 60.0, 0.0)))
         fast = self.fields(lambda i, j, k: (20.0, 0.0, 0.0), east=57)
         self.assertEqual(self.rows(fast, (63.5, 13.5, 150.0))[-1]["exit"], "east_predictor")
+
+    def test_exit_needs_a_sufficient_pad(self):
+        """The box beyond the edge proves nothing while the pad is below the local defect."""
+        fast = self.fields(lambda i, j, k: (20.0, 0.0, 0.0), east=57)
+        release = (63.5, 13.5, 150.0)
+        [row] = self.rows(fast, release)
+        self.assertEqual(row["exit"], "east_predictor")
+        self.assertGreater(row["exit_margin"], 0.1)
+        for axis, defect in enumerate(row["local_predictor"]):
+            for factor, admitted in ((1.01, True), (0.99, False)):
+                pad = tuple(defect * factor if n == axis else value for n, value in enumerate(self.PAD))
+                if admitted:
+                    self.assertEqual(self.rows(fast, release, pad=pad)[0]["exit"], "east_predictor")
+                    continue
+                with self.assertRaisesRegex(ValueError, "local predictor defect exceeds the tube pad"):
+                    self.rows(fast, release, pad=pad)
+
+    def test_registered_exit_needs_a_sufficient_pad(self):
+        """Step 10 of D alone, with the committed winds: only the terminal defect can fail here."""
+        files = registration.fixture_files()
+        receipt = json.loads(files["receipt.json"])
+        evidence = registration.Evidence(receipt, registration.floats(files["geometry.f32"]))
+        block = receipt["support"]["D"]
+        fields = registration.fields_for(evidence, block["origin"], block["shape"], files["fields/D.f32"])
+        last = registration.budget_rows("D", fields, evidence.cosine)[-1]
+
+        def terminal(pad):
+            return budget.step_budget(fields, last["current_box"], [0.0] * 3, last["bracket"], last["offset_s"], 900,
+                                      pad, evidence.cosine)
+        self.assertEqual(terminal(registration.PAD)["exit_margin"], last["exit_margin"])
+        with self.assertRaisesRegex(ValueError, "local predictor defect exceeds the tube pad"):
+            terminal((1e-6, 5e-5, 0.02))
+
+    def test_exit_reads_no_endpoint_wind(self):
+        fast = self.fields(lambda i, j, k: (20.0, 0.0, 0.0), east=57)
+        with unittest.mock.patch.object(fast, "view", wraps=fast.view) as view:
+            self.rows(fast, (63.5, 13.5, 150.0))
+        self.assertEqual([call.args[2] for call in view.call_args_list], [0])
+
+    def test_competing_boundaries_block_the_exit(self):
+        def rows(wind, release=(63.5, 13.5, 150.0), north=10):
+            return self.rows(self.fields(lambda i, j, k: wind, east=57, north=north), release)
+        for wind in ((20.0, 0.0, -0.2), (20.0, 0.0, 0.2)):
+            with self.assertRaisesRegex(ValueError, "ground or the model top"):
+                rows(wind)
+        with self.assertRaisesRegex(ValueError, "another edge competes"):
+            rows((20.0, 60.0, 0.0), (63.5, 39.5, 150.0), north=33)
+        with self.assertRaisesRegex(ValueError, "another edge competes"):
+            rows((20.0, -60.0, 0.0), (63.5, 0.5, 150.0), north=0)
+        # The box must lie completely beyond the inclusive edge, not only touch it.
+        fields = self.fields(lambda i, j, k: (0.0, 0.0, 0.0), east=57)
+        inside = ((13.0, 13.0), (100.0, 110.0))
+        self.assertEqual(budget.horizontal_fate(fields, [(64.0, 64.1), *inside]), "east")
+        self.assertIsNone(budget.horizontal_fate(fields, [(63.0, math.nextafter(64.0, 0.0)), *inside]))
+        for box in ((63.9, 64.0), (math.nextafter(64.0, 0.0), 64.1), (-0.1, 0.1)):
+            with self.assertRaisesRegex(ValueError, "leaves the horizontal grid"):
+                budget.horizontal_fate(fields, [box, *inside])
+
+    def test_ceiling_bounds_fractions_and_combined_weights(self):
+        """0.001 per axis moves one trilinear weight by up to 0.003 and all eight by up to 0.006."""
+        limit = registration.CEILING_FRACTION
+        rule = DOCUMENT["scientific_ceiling_rule"]["largest_change"]
+
+        def weights(point):
+            """Hat functions on the 27 nodes around one cell, so a cell change is included."""
+            return [math.prod(max(0.0, 1.0 - abs(v - n)) for v, n in zip(point, node))
+                    for node in itertools.product((-1, 0, 1), repeat=3)]
+        source = random.Random(445)
+        worst = [0.0, 0.0]
+        pairs = [([0.0] * 3, [limit] * 3), ([-limit / 2] * 3, [limit / 2] * 3)]
+        for _ in range(2000):
+            start = [source.uniform(-1.0 + limit, 1.0 - limit) for _ in range(3)]
+            pairs.append((start, [v + source.uniform(-limit, limit) for v in start]))
+        for start, end in pairs:
+            change = [abs(a - b) for a, b in zip(weights(start), weights(end))]
+            worst = [max(worst[0], max(change)), max(worst[1], sum(change))]
+        self.assertTrue(limit < 2.99 * limit < worst[0] <= rule["one_combined_weight"])
+        self.assertTrue(5.9 * limit < worst[1] <= rule["sum_of_all_weight_changes"])
 
     def test_analysis_time_ends_the_pair(self):
         with self.assertRaisesRegex(ValueError, "across a member time"):

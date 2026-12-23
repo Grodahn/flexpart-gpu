@@ -1,8 +1,11 @@
 # Independent ERA5 trajectory precision registration (#292)
 
-**Status: accepted by the maintainer on 2026-12-23
-([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)).** No paired trajectory
-was run for these cases, and no residual of #288, #325, #422 or #424 enters a limit.
+**Status: BLOCKED for execution. The revision of
+[#445](https://github.com/Grodahn/flexpart-gpu/issues/445) awaits the maintainer.** The first text was
+accepted on 2026-12-23 ([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)). #445 closes gaps in
+its proof and bindings, so the hash changed and the old acceptance does not apply to the new text. Cases,
+budgets, ceilings, fates and pass rules are the accepted ones. No paired trajectory was run for these
+cases, and no residual of #288, #325, #422 or #424 enters a limit.
 
 | Item | Result |
 | --- | --- |
@@ -11,12 +14,12 @@ was run for these cases, and no residual of #288, #325, #422 or #424 enters a li
 | #52 verdict | `INPUT_EQUIVALENT` for all five |
 | Numerical budgets | Finite for every scored predictor and corrector position |
 | Fate | D leaves through the east edge, proven for step 10, predictor stage. A, B, C and E stay inside |
-| Accepted | The scientific ceilings and the registration with its budgets |
-| Open | The paired execution, in a separate issue |
+| Accepted (#297) | The five cases, the scientific ceilings and the numerical budgets |
+| Open | The [renewed acceptance](#decision-for-the-maintainer), then the paired execution (#446) |
 
 The [registration][registration] is the contract. [`m1_registration.py`][tool] derives it from the
 committed evidence and rejects every deviation. The derivation of the bounds is in
-[`m1_registration_budget.py`][budget].
+[`m1_registration_budget.py`][budget], the dependency list in [`m1_registration_binding.py`][binding].
 
 ## Cases
 
@@ -68,7 +71,8 @@ two times, and the diagonal scale S(q) = (`dxconst`/cos latitude, `dyconst`, 1):
 
 1. **Tube.** Interval arithmetic encloses every position that either program can reach. A
    multilinear field takes its extremes at cell corners and box corners, so these ranges are exact.
-   The margin per step is larger than every local defect, which the tool checks.
+   The margin per step (the pad) is larger than every local defect, which the tool checks for every
+   step, also for the one that ends in an exit.
 2. **Local defects.** For each stage: the largest prepared-wind difference in the tube, the sampler
    rounding of both programs, the binary32 query of the original, the cosine and scale errors and
    the placement rounding. The GPU bound allows either neighbour of an inexact sum or product and
@@ -93,25 +97,164 @@ and axis for every lane.
 ## Scientific ceiling
 
 The ceiling is one thousandth of a grid cell, and one thousandth of the thinnest wind layer in the
-tube. A smaller displacement changes no interpolation weight by more than 0.001. The draft proposed
-this rule before any budget existed. The ceiling is reported separately: a result above the numerical
-budget fails, also when it is below the ceiling. The rule is not a statement about the accuracy of
-ERA5 or of the dispersion model.
+tube. The draft proposed this rule before any budget existed, and the maintainer accepted it with #297.
+The ceiling is reported separately: a result above the numerical budget fails, also when it is below
+the ceiling.
 
-The maintainer accepted this rule together with the registration.
+What the number 0.001 limits:
+
+| Quantity | Largest change at the ceiling |
+| --- | ---: |
+| Interpolation fraction of one axis | 0.001 |
+| One combined trilinear weight | 0.003 |
+| Sum of the absolute changes of all weights | 0.006 |
+
+A combined weight is a product of three factors between 0 and 1, one per axis. Each factor is a hat
+function with slope at most 1 per cell or layer, also across a cell face. So the change of the product is
+at most the sum of the three changes. The value is nearly reached at a grid node, where
+1 - 0.999^3 = 0.002997. The first version of this section claimed 0.001 for every weight, which is only
+true if one axis moves. The time weights do not change, because both programs sample at the same times.
+
+The rule limits the difference between two programs in units of the grid. It is not a statement about the
+accuracy of ERA5, of the interpolation or of the dispersion model.
 
 ## Fate and mass
 
 D must stop at step 10 in the predictor stage on both sides, before a second wind lookup, and its
-16 kg must appear as horizontal exit. The complete predictor tube lies at least 0.128 cells beyond
-the edge. All other cases end with 16 kg airborne. The [mass ledger contract](../mass-ledger.md)
-owns the exit semantics.
+16 kg must appear as horizontal exit. All other cases end with 16 kg airborne. The
+[mass ledger contract](../mass-ledger.md) owns the exit semantics.
+
+### Stop order
+
+Lines of the original are those of `d511c8cf`; eta=no selects the `#else` branches.
+
+| Order | FLEXPART 11.2 | GPU |
+| ---: | --- | --- |
+| 1 | Current wind: `advance_mod.f90:372`, in the PBL `:520` | Current sampling pass, `advection_resident.rs:502` |
+| 2 | Height: `:446`. Reflection below ground: `:447`. In the PBL `:624`, top `:625`, reflection `:645` | Height computed, not stored: `advection_predictor_query.wgsl:126` |
+| 3 | X with the latitude before the step, then Y: `:792-794` | The same operands: `:113-124` |
+| 4 | Horizontal test `:863-867`, return `:280` | Horizontal test `:135`, return `:136` |
+| 5 | Model top: `pushpartdown`, `:284` | Model top and ground clamp: `:146-149` |
+| 6 | Endpoint wind: `petterssen_corr`, `:334` and `:706` | Endpoint sampling pass after the predictor (`advection_resident.rs:510`, `:548`); a stopped lane has an inactive query (`:99`, `resident_query_adapter.wgsl:43-46`) |
+| 7 | Correction: height `:761-762`, X and Y `:768`, horizontal test, top `:772` | `advection_corrector.wgsl:100` skips a stopped lane; else test `:156-157`, then top and ground `:162-164` |
+| 8 | Next particle `timemanager_mod.f90:518`, termination `:536-537` | `advection_step_guard.wgsl:28` clears the active flag, `forward_mass_ledger.wgsl:85` books the exit |
+
+- The predicate is the same: `x < 0`, `x >= nx-1`, `y < 0` or `y > ny-1`. The production driver passes
+  `forward_exits = true` (`forward/operators.rs:162`); without it the shader would clamp at the edge.
+- The regional grid is not cyclic (`windfields_mod.f90:565`). So the original neither wraps a particle nor
+  moves it back by `eps` near the edge (`advance_mod.f90:830-838`).
+- The programs treat ground and top at different places in this order. That matters only if one of these
+  boundaries is reachable in the same stage. The proof therefore excludes them.
+- The original has already changed the height of a stopped particle; the GPU has not. The pass rules
+  compare no position of a stopped lane.
+
+### Proof of the exit
+
+Let `B` be the box of step 10 before the step, `P(B)` the interval image of the ideal predictor and
+`p = (5e-5, 5e-5, 0.02)` the pad. By induction over the steps 1 to 9 both programs are in `B`.
+
+1. For each axis, `local = h S_max d + r`. Here `d` is the sum of the prepared-wind difference, the sampler
+   rounding of both programs and the query rounding of the original. `r` is the sum of both programs'
+   scale and placement rounding. So `local` bounds the *sum* of the two distances to the ideal predictor,
+   and therefore each of them.
+2. `local <= p` on every axis. Hence both placed predictors lie in `P(B)` extended by `p`.
+3. This box is completely beyond the edge: `x >= 64.128 > 64 = nx-1`. Hence both programs evaluate the
+   same predicate as true.
+4. In the complete box `y` is inside the grid and `z` is between ground and top. Hence no other boundary
+   can act first, and the edge is unambiguous.
+5. Both programs return before the endpoint wind. The proof does not read it either.
+
+| Step 10 of D | X (cells) | Y (cells) | Z (m) |
+| --- | ---: | ---: | ---: |
+| Local defect, both programs | 4.45e-6 | 1.96e-6 | 0.00129 |
+| Pad | 5e-5 | 5e-5 | 0.02 |
+| Distance to the boundaries | 0.128 beyond the east edge | 29.9 south, 10.0 north | 8395 ground, 68155 top |
+
+Before #445 the tool returned the exit before steps 1, 2 and 4. The same check now runs for every
+predictor in one function, `predictor_stage`. The largest use of the pad in all cases and stages is 12 %.
+E stays inside: its tube never reaches the edge in 12 steps.
 
 ## Excluded
 
 The registration lists the excluded envelope. The main entries are other durations and intervals
 (including the 600 s variant of the draft), ground contact, the model top, the other lateral edges
 and all physics beyond deterministic advection. Nothing here extends to 24 or 48 hours.
+
+## Bound dependencies
+
+`verify --for-execution` passes only if all of these checks pass, in this order:
+
+1. The registration follows from the committed evidence, and no case or limit differs from the
+   [text accepted in #297][old].
+2. All 55 bound sources have the registered hash.
+3. The acceptance names the maintainer, one comment or review, the hash of the text, and a reviewed commit.
+   That commit must be an ancestor that holds the same text without an acceptance. So one commit cannot
+   change the contract and accept it.
+4. The execution identity that the runner observed equals the registered one in every field.
+
+A source is bound by hash if it can change a registered number and nothing compares its output with this
+evidence before the first step:
+
+| Group | Files |
+| --- | --- |
+| Kernels | the 17 shaders that the #270 route records, including stop, commit and ledger |
+| Host preparation | `shared_height.rs`, `shared_height_w.rs` |
+| Position encoding | `coords/mod.rs`, `release/mod.rs`, `release_adapter.rs`, `particles/mod.rs` |
+| Geometry and sampling | canonical field, resident query, horizontal, vertical and temporal sampler hosts |
+| Scale, time step and order | `advection_resident.rs`, `transport_boundary.rs`, time and bracket selection, `operators.rs` |
+| Options and audit | the #51 generator and schema, the #52 audit, the template case, `SPECIES_024`, the #320 preflight |
+| Original | release pin, environment manifest, committed build receipt |
+| Evidence and derivation | both field probes with their helpers, the three registration modules |
+
+Everything except the three derivation modules is byte-identical to the revision that produced the field
+evidence (`5fb4339e`); `bind` checks this with Git. So the evidence was not collected again.
+
+Where a complete output exists before the first step, the registration binds that output instead
+(`execution_identity`):
+
+| Part | Compared values |
+| --- | --- |
+| Original | revision, environment, build profile, executable hash, thread profile, ancillary option files |
+| GPU | hardware adapter, Vulkan, mode, X scaling, the control words of both stages as bits |
+| Prepared state | hashes of the three analyses, the 138 heights and the complete winds of both programs |
+| Case | manifest, support block, the six rendered option files, start, step length, steps, release words |
+
+The registration also lists what is deliberately not bound, with the reason (`unbound_dependencies`). For
+example, another adapter needs no source hash: its prepared winds either have the registered bytes, or the
+execution is rejected.
+
+**Particle dump.** The #51 generator renders `IPOUT=2`, a dump at the end only. The registered 1800 s
+checkpoints need `IPOUT=1`, which the qualified #320 run also used. The registered `COMMAND` hash therefore
+includes this one setting. In 11.2 the two values differ only in output (`output_mod.f90:138`,
+`timemanager_mod.f90:389`). A test derives the six #320 option files in the same way and gets their qualified
+hashes, apart from the case name in a comment.
+
+**Limits of the check.** The tool cannot prove that the maintainer wrote the linked comment, or that an
+identity document was observed and not copied. #446 has to write the identity from the consumed bytes and
+keep it with its #53 receipts.
+
+## Decision for the maintainer
+
+| | Accepted in #297 | This revision |
+| --- | --- | --- |
+| Registration SHA-256 | `085afc0f1fedb16ff898b06a7b58b66d4b080a657d63fd11962ce99b05ae1528` | `3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9` |
+| Cases, releases, steps, analyses | A to E | unchanged |
+| Numerical budgets, tubes and pad | all steps, stages and axes | unchanged |
+| Scientific ceiling | 0.001 cells or layers | unchanged; its rationale is corrected |
+| Fates, mass and pass rules | D exits at step 10, the others stay | unchanged |
+| Exit stage of D | margin only | plus local defect, pad and distance to the other boundaries |
+| Bound sources | 11 | 55 |
+| Execution identity, run options | not bound | bound |
+| Execution | authorized | **blocked** |
+
+Question: *Is the text with the new hash accepted as the contract for #446?*
+
+- **Yes:** the maintainer states the hash and the reviewed commit in one comment. A separate commit then sets
+  `status` to `ACCEPTED`, `execution_authorized` to `true` and `acceptance` to `maintainer`, `url`,
+  `registration_sha256` and `reviewed_revision`.
+- **No:** #446 stays blocked, and the objection becomes an issue.
+
+A merge of the technical changes is not an acceptance. Until the acceptance exists, #446 is **BLOCKED**.
 
 ## Reproduce
 
@@ -128,10 +271,16 @@ python scripts/corpus/m1_registration.py collect --run <new directory> --build-s
 python scripts/corpus/m1_registration.py publish --run <directory>
 ```
 
-The acceptance holds the hash of the accepted text, so any later change needs a new acceptance.
-`verify --for-execution` passes only with this acceptance and unchanged bound sources. `publish` writes
-an unaccepted registration again. A separate execution issue has to add the case-driven trajectory runner;
-the current one is fixed to `M1-ERA5-DET-320`.
+After a change of a derivation module, `bind` renews the hashes and the derivation from the same evidence.
+It refuses to run if another bound source changed; that needs a new `collect`. The admission check is:
+
+```
+python scripts/corpus/m1_registration.py verify --for-execution --identity <observed identity.json>
+```
+
+The acceptance holds the hash of the accepted text, so any later change needs a new acceptance. `publish`
+and `bind` always write an unaccepted registration. #446 has to add the case-driven trajectory runner; the
+current one is fixed to `M1-ERA5-DET-320`.
 
 Evidence level: field, geometry and arithmetic. This is not a trajectory validation and not a parity
 claim.
@@ -139,3 +288,5 @@ claim.
 [registration]: ../../fixtures/etex/m1-registration-292-v1/registration.json
 [tool]: ../../scripts/corpus/m1_registration.py
 [budget]: ../../scripts/corpus/m1_registration_budget.py
+[binding]: ../../scripts/corpus/m1_registration_binding.py
+[old]: ../../fixtures/etex/m1-registration-292-v1/superseded/registration-085afc0f.json

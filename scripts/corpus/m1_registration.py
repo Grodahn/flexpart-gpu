@@ -10,8 +10,10 @@ Subcommands
 * ``collect`` runs the two field probes: unmodified FLEXPART 11.2 routines in the locked
   container and the production preparation and sampler on the hardware adapter.
 * ``publish`` derives the registration from one collected run and writes the fixture.
+* ``bind`` renews the source binding and the derivation. The raw evidence stays unchanged.
 * ``verify``  derives every number again from the committed fixture (offline, CI).
-  ``--for-execution`` also requires the maintainer acceptance and the bound sources.
+  ``--for-execution`` also requires the maintainer acceptance of a reviewed revision, the
+  bound sources and the ``--identity`` that the runner observed (``m1_registration_binding.py``).
 
 A registration is not an execution permit. Only a maintainer fills ``acceptance``.
 """
@@ -19,11 +21,11 @@ import argparse
 from array import array
 from datetime import datetime, timedelta, timezone
 import functools
-import hashlib
 import json
 import math
 import os
 from pathlib import Path
+import re
 import shutil
 import struct
 import subprocess
@@ -33,7 +35,9 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts"), str(Path(__file__).resolve().parent)]
 import input_equivalence as audit  # noqa: E402
+import m1_registration_binding as binding  # noqa: E402
 import m1_registration_budget as budget  # noqa: E402
+from m1_registration_binding import BOUND_SOURCES, PROBE_SOURCES, sha256, source_hash  # noqa: E402
 from m1_registration_budget import GRID, require  # noqa: E402
 
 FIXTURE = ROOT / "fixtures/etex/m1-registration-292-v1"
@@ -51,8 +55,8 @@ COMPONENTS = ("u", "v", "w")
 # Tube margin per step for the local defects, in grid intervals and metres. The proof
 # requires every local defect to stay below it.
 PAD = (5e-5, 5e-5, 0.02)
-# One part in a thousand of one interpolation cell or layer: the largest admitted change
-# of an interpolation weight. It was proposed before any budget existed (PR #297).
+# One part in a thousand of one interpolation cell or layer: the largest admitted change of
+# one interpolation fraction. It was proposed before any budget existed (PR #297).
 CEILING_FRACTION = 0.001
 # Relative slack for binary64 functions that differ between platforms.
 SLACK = 1e-9
@@ -66,15 +70,27 @@ CASES = {
     "E": (5.625, 49.625, 8500.0, "19941023220000", 12, "noncrossing control of D, two cells farther west"),
 }
 EXITS = {"D": {"step": 10, "stage": "predictor", "edge": "east"}}
-# Their operation order and counts enter the bounds, or they produced the raw evidence.
-PROBE_SOURCES = (
-    "src/shaders/advection_predictor_query.wgsl", "src/shaders/advection_corrector.wgsl",
-    "src/shaders/resident_query_adapter.wgsl", "src/shaders/horizontal_interpolation.wgsl",
-    "src/shaders/vertical_sample.wgsl", "src/shaders/temporal_interpolation.wgsl",
-    "scripts/etex/m1_registration_fields.sh", "scripts/etex/m1_registration_fields_oracle.f90",
-    "src/gpu/meteorology/m1_registration_fields.rs",
-)
-BOUND_SOURCES = (*PROBE_SOURCES, "scripts/corpus/m1_registration_budget.py", "scripts/corpus/m1_registration.py")
+# The registration that this one replaces. It stays in the fixture without a change.
+SUPERSEDED = {
+    "path": "superseded/registration-085afc0f.json",
+    "registration_sha256": "085afc0f1fedb16ff898b06a7b58b66d4b080a657d63fd11962ce99b05ae1528",
+    "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/297",
+    "merge_revision": "b318ae28a9a4d1c8d0add36f1a692c9c60b79dda",
+    "reason": "#445: exit-stage proof, bound dependencies, execution identity and ceiling rationale. "
+              "No case, budget, ceiling, fate or pass rule changed.",
+}
+OPTION_FILES = ("AGECLASSES", "COMMAND", "OUTGRID", "RECEPTORS", "RELEASES", "SPECIES/SPECIES_024")
+RUN_OPTIONS = {
+    "generator": "scripts/corpus/generate_fortran_fixtures.py from the registered manifest",
+    "output_setting": {"IPOUT": 1},
+    "reason": "The generator renders IPOUT=2, a particle dump at the end only. The registered checkpoints need IPOUT=1, as in "
+              "the qualified #320 run. In 11.2 both values differ only in output (output_mod.f90:138, timemanager_mod.f90:389).",
+    "ancillary": "the four files of fixtures/etex/m1-reference-11.2-v1/preflight-11.2.json",
+}
+MAINTAINER = "Grodahn"
+# An acceptance is one comment or review of the maintainer, not a pull request as a whole.
+ACCEPTANCE_URL = re.compile(r"https://github\.com/Grodahn/flexpart-gpu/(issues|pull)/\d+"
+                            r"#(issuecomment-|pullrequestreview-|discussion_r)\d+")
 SCOPE = {
     "direction": "forward", "mode": "DeterministicAdvectionOnly", "x_scaling": "StageLocalLatitude",
     "dt_s": STEP_S, "particle_checkpoint_s": CHECKPOINT_S, "lanes": LANES, "mass_kg_per_lane": 1,
@@ -132,15 +148,6 @@ HANDOFF = {
         "comparison report with signed differences and the maximum per case, stage and axis", "#53 run manifest",
     ],
 }
-
-
-def sha256(data):
-    return hashlib.sha256(data).hexdigest()
-
-
-def source_hash(path):
-    """Hash of the committed LF text, independent of the checkout's line endings."""
-    return sha256((ROOT / path).read_bytes().replace(b"\r\n", b"\n"))
 
 
 def load(path):
@@ -329,8 +336,11 @@ def register_case(name, evidence, support, samples):
         entry = {"step": step, "epoch_s": begin, "members": [MEMBERS[row["bracket"]], MEMBERS[row["bracket"] + 1]],
                  "current_offset_s": row["offset_s"], "endpoint_offset_s": row["offset_s"] + STEP_S}
         if "exit" in row:
+            others = budget.clearances(fields, [row["predictor_box"]])
+            del others["east_grid"]
             entry["exit"] = {"stage": "predictor", "edge": "east", "box": row["predictor_box"],
-                             "margin_grid": row["exit_margin"]}
+                             "margin_grid": row["exit_margin"], "local_defect_native": row["local_predictor"],
+                             "tube_margin_native": list(PAD), "clearance_of_other_boundaries": others}
         else:
             for stage in ("predictor", "corrector"):
                 entry[stage] = {"epoch_s": begin + STEP_S, "box": row[f"{stage}_box"], "budget_native": row[stage],
@@ -347,11 +357,7 @@ def register_case(name, evidence, support, samples):
     exit_record = {"step": len(rows), "stage": "predictor", "edge": "east"} if "exit" in last else None
     require(exit_record == EXITS.get(name), f"{name}: the tube does not prove the registered fate")
     require("exit" in last or len(rows) == CASES[name][4], f"{name}: incomplete steps")
-    ends = [0.0, GRID["nx"] - 1.0, 0.0, GRID["ny"] - 1.0]
-    clearance = {
-        "west_grid": min(b[0][0] for b in boxes) - ends[0], "east_grid": ends[1] - max(b[0][1] for b in boxes),
-        "south_grid": min(b[1][0] for b in boxes) - ends[2], "north_grid": ends[3] - north,
-        "ground_m": min(b[2][0] for b in boxes), "top_m": fields.heights[-1] - max(b[2][1] for b in boxes)}
+    clearance = budget.clearances(fields, boxes)
     require(min(clearance.values()) > 0.0, f"{name}: a scored stage touches a boundary")
     maximum = {stage: {"native": [max(row[stage][axis] for row in complete) for axis in range(3)],
                        **{key: max(entry[stage]["budget"][key] for entry in table if stage in entry)
@@ -379,17 +385,31 @@ def register_case(name, evidence, support, samples):
     }
 
 
+def rendered_options(name, document=None):
+    """The files that the #51 generator renders for one case, as relative path and text."""
+    document = document or case_manifest(name)
+    files = audit.GEN.validate_and_normalize_case_for_generation(
+        document["case_id"], document, CASE_DIR / f"{document['case_id']}.json", SPECIES, None)["files"]
+    return {"SPECIES/SPECIES_024" if key == "SPECIES" else key: text for key, text in files.items()
+            if text is not None and key not in ("SPECIES_PROVENANCE", "SPECIES_SOURCE")}
+
+
+def run_options(name, document=None):
+    """The option files that the original reads: the rendered files with the #320 output setting."""
+    files = {key: text for key, text in rendered_options(name, document).items() if key in OPTION_FILES}
+    require(sorted(files) == sorted(OPTION_FILES), f"{name}: incomplete options")
+    for key, value in RUN_OPTIONS["output_setting"].items():
+        files["COMMAND"], _ = audit.GEN.set_namelist_key(files["COMMAND"], key, str(value))
+    return files
+
+
 def input_audit(name, record, evidence):
     """#52 verdict from the rendered original options and the field evidence of this case."""
-    normalized = audit.GEN.validate_and_normalize_case_for_generation(
-        case_id(name), case_manifest(name), CASE_DIR / f"{case_id(name)}.json", SPECIES, None)
     with tempfile.TemporaryDirectory() as folder:
         options = Path(folder) / case_id(name)
         (options / "SPECIES").mkdir(parents=True)
-        (options / "SPECIES/SPECIES_024").write_text(normalized["files"]["SPECIES"], encoding="utf-8", newline="\n")
-        for key, text in normalized["files"].items():
-            if text is not None and key not in ("SPECIES", "SPECIES_PROVENANCE", "SPECIES_SOURCE"):
-                (options / key).write_text(text, encoding="utf-8", newline="\n")
+        for key, text in rendered_options(name).items():
+            (options / key).write_text(text, encoding="utf-8", newline="\n")
         report = audit.build_report(case_id(name), case_manifest(name), options)
     require(report["verdict"] == audit.VERDICT_NOT_DEMONSTRATED, f"{name}: static #52 audit: {report['verdict']}")
     fields = {row["field_id"]: row for row in report["fields"]}
@@ -448,7 +468,12 @@ def derive(files):
     require(len(original) == 9 * len(points) and len(candidate) == 3 * len(points)
             and all(map(math.isfinite, original)) and all(map(math.isfinite, candidate)), "incomplete same-point samples")
     samples = [(p, original[9 * n:9 * n + 9], candidate[3 * n:3 * n + 3]) for n, p in enumerate(points)]
-    reports, cases = {}, []
+    bound = json.loads(files["binding.json"])
+    require(bound["schema"] == binding.SCHEMA and list(bound["sources"]) == list(BOUND_SOURCES), "incomplete source binding")
+    require(bound["evidence_revision"] == receipt["revision"]
+            and all(bound["sources"][path] == receipt["sources"][path] for path in PROBE_SOURCES),
+            "the bound sources did not produce the evidence")
+    reports, cases, identities = {}, [], {}
     for name in CASES:
         block = receipt["support"][name]
         record = register_case(name, evidence, (block["origin"], block["shape"], files[f"fields/{name}.f32"]), samples)
@@ -457,17 +482,32 @@ def derive(files):
         reports[path] = json.loads(encode(report))
         record["input_equivalence"] = {"path": path, "verdict": report["verdict"]}
         cases.append(record)
+        identities[record["id"]] = {
+            "manifest_sha256": record["manifest"]["sha256"], "support_sha256": record["support"]["sha256"],
+            "options_sha256": {key: sha256(text.encode()) for key, text in sorted(run_options(name).items())},
+            "start_epoch_s": record["release"]["epoch_s"], "dt_s": STEP_S, "steps": record["steps"],
+            "release_words": binding.release_words(release_grid(name))}
     document = {
         "schema": SCHEMA, "issue": 292, "status": STATUS, "acceptance": None, "execution_authorized": False,
         "scope": SCOPE, "cases": cases, "pass_rules": PASS_RULES, "projection_bounds": PROJECTION,
         "scientific_ceiling_rule": {
             "fraction": CEILING_FRACTION,
-            "reason": "A displacement below one thousandth of a cell or layer changes no interpolation weight by more than 0.001. "
-                      "It is independent of the numerical budget and needs maintainer acceptance."},
+            "largest_change": {"one_axis_fraction": CEILING_FRACTION, "one_combined_weight": 3 * CEILING_FRACTION,
+                               "sum_of_all_weight_changes": 6 * CEILING_FRACTION},
+            "reason": "Per axis, a displacement below one thousandth of a cell or of the thinnest layer changes the "
+                      "interpolation fraction by at most 0.001. A trilinear weight is a product of three such factors, so it "
+                      "can change by up to 0.003 if all axes reach the ceiling. The rule limits the difference between two "
+                      "programs in units of the grid. It says nothing about the accuracy of the analysis, of the "
+                      "interpolation or of the model. It is independent of the numerical budget."},
         "arithmetic": {"cosine_relative_error": evidence.cosine, "gpu_sampler_steps": budget.GPU_SAMPLER_STEPS,
                        "original_sampler_steps": budget.CPU_SAMPLER_STEPS, "tube_margin_per_step": list(PAD)},
         "excluded_envelope": EXCLUDED, "handoff": HANDOFF,
-        "bound_sources": {path: receipt["sources"][path] for path in BOUND_SOURCES},
+        "bound_sources": bound["sources"],
+        "execution_identity": binding.execution_identity(
+            receipt, HANDOFF["original"]["environment"], SCOPE, evidence.scales[1], identities,
+            load(REFERENCE / "preflight-11.2.json")["ancillary_options_sha256"]),
+        "run_options": RUN_OPTIONS, "unbound_dependencies": binding.NOT_BOUND,
+        "supersedes": SUPERSEDED,
         "evidence": {path: sha256(files[path]) for path in sorted(files)},
     }
     return json.loads(encode(document)), reports
@@ -526,12 +566,12 @@ def check_rules(document):
                 require(all(v <= limit for v, limit in zip(values, limits)), f"{name}: budget exceeds the scientific ceiling")
 
 
-def fixture_files(root=FIXTURE):
-    names = ["receipt.json", "geometry.f32", *(f"samples/{n}" for n in ("points.bin", "original.f32", "candidate.f32")),
+def fixture_files(root=FIXTURE, optional=()):
+    names = ["receipt.json", "binding.json", "geometry.f32", *(f"samples/{n}" for n in ("points.bin", "original.f32", "candidate.f32")),
              *(f"fields/{name}.f32" for name in CASES)]
     missing = [name for name in names if not (root / name).is_file()]
-    require(not missing, f"missing evidence: {missing}")
-    return {name: (root / name).read_bytes() for name in names}
+    require(set(missing) <= set(optional), f"missing evidence: {missing}")
+    return {name: (root / name).read_bytes() for name in names if name not in missing}
 
 
 @functools.lru_cache(maxsize=1)
@@ -545,17 +585,64 @@ def validate(document):
     expected, _ = derived()
     if document["acceptance"] is not None:
         accepted = document["acceptance"]
-        require(set(accepted) == {"maintainer", "url", "registration_sha256"} and all(accepted.values()),
-                "incomplete maintainer acceptance")
-        draft = document | {"status": STATUS, "acceptance": None, "execution_authorized": False}
-        require(accepted["registration_sha256"] == sha256(encode(draft)), "acceptance of another registration")
-        document = draft
+        require(set(accepted) == {"maintainer", "url", "registration_sha256", "reviewed_revision"}
+                and all(isinstance(value, str) for value in accepted.values()), "incomplete maintainer acceptance")
+        require(accepted["maintainer"] == MAINTAINER and ACCEPTANCE_URL.fullmatch(accepted["url"])
+                and re.fullmatch("[0-9a-f]{40}", accepted["reviewed_revision"]), "acceptance without a maintainer record")
+        require(accepted["registration_sha256"] == registration_hash(document), "acceptance of another registration")
+        document = draft(document)
     same(document, expected)
 
 
-def verify(for_execution=False):
+def draft(document):
+    """The text that a maintainer accepts: the registration without its acceptance."""
+    return document | {"status": STATUS, "acceptance": None, "execution_authorized": False}
+
+
+def registration_hash(document):
+    return sha256(encode(draft(document)))
+
+
+def without_exit_proof(case):
+    """One case without the exit evidence that #445 added."""
+    stages = [row | {"exit": {key: row["exit"][key] for key in ("stage", "edge", "box", "margin_grid")}}
+              if "exit" in row else row for row in case["stages"]]
+    return case | {"stages": stages}
+
+
+def check_superseded(document):
+    """Keep the replaced registration, and prove that no limit differs from it."""
+    old = load(FIXTURE / SUPERSEDED["path"])
+    require(old["acceptance"]["registration_sha256"] == SUPERSEDED["registration_sha256"] == registration_hash(old)
+            and old["acceptance"]["url"] == SUPERSEDED["accepted_in"], "changed superseded registration")
+    for key in ("scope", "pass_rules", "projection_bounds", "arithmetic", "excluded_envelope", "handoff"):
+        same(document[key], old[key], f"superseded.{key}")
+    same([without_exit_proof(case) for case in document["cases"]], old["cases"], "superseded.cases")
+    require(document["scientific_ceiling_rule"]["fraction"] == old["scientific_ceiling_rule"]["fraction"],
+            "changed scientific ceiling")
+
+
+def check_reviewed_revision(document):
+    """The accepted text must already exist, unaccepted, in a reviewed ancestor of this checkout.
+
+    So one commit cannot change the contract and accept it. The URL is the authority: this
+    offline check cannot prove that the maintainer wrote it.
+    """
+    accepted = document["acceptance"]
+    path = (FIXTURE / "registration.json").relative_to(ROOT).as_posix()
+    try:
+        git("merge-base", "--is-ancestor", accepted["reviewed_revision"], "HEAD")
+        reviewed = json.loads(git("show", f"{accepted['reviewed_revision']}:{path}"))
+    except subprocess.CalledProcessError as error:
+        raise ValueError("the reviewed revision is not an ancestor with this registration") from error
+    require(reviewed["acceptance"] is None and sha256(encode(reviewed)) == accepted["registration_sha256"],
+            "the reviewed revision holds another registration")
+
+
+def verify(for_execution=False, identity=None):
     document = load(FIXTURE / "registration.json")
     validate(document)
+    check_superseded(document)
     for path, report in derived()[1].items():
         same(load(FIXTURE / path), report, path)
     for name in CASES:
@@ -567,11 +654,13 @@ def verify(for_execution=False):
         require(not changed, f"changed bound sources: {changed}")
         require(document["acceptance"] is not None and document["execution_authorized"] is True,
                 "BLOCKED: no maintainer acceptance")
+        check_reviewed_revision(document)
+        binding.admit(document["execution_identity"], identity)
     return document
 
 
 def git(*arguments):
-    return subprocess.run(["git", "-C", str(ROOT), *arguments], check=True, capture_output=True, text=True).stdout.strip()
+    return subprocess.run(["git", "-C", str(ROOT), *arguments], check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
 
 
 def data_root():
@@ -690,7 +779,7 @@ def publish(run):
                       for a, b in zip(old[c * NODES:(c + 1) * NODES], new[c * NODES:(c + 1) * NODES])) for c in range(3)]
     receipt = {
         "schema": "flexpart-gpu.m1-registration-receipt.v1", "revision": revision,
-        "sources": {path: source_hash(path) for path in BOUND_SOURCES},
+        "sources": {path: source_hash(path) for path in PROBE_SOURCES},
         "original": {
             "revision": view["reference"]["pinned_commit"], "build": view["build"],
             "execution_profile": view["execution_profile"],
@@ -723,6 +812,21 @@ def publish(run):
         if sys.byteorder == "big":
             block.byteswap()
         files[f"fields/{name}.f32"] = block.tobytes()
+    write_fixture(files)
+
+
+def bind():
+    """Renew the source binding of the committed evidence, without a new probe run."""
+    write_fixture(fixture_files(optional=("binding.json",)))
+
+
+def write_fixture(files):
+    """Bind the current sources to the evidence and write the unaccepted registration."""
+    revision = json.loads(files["receipt.json"])["revision"]
+    changed = git("diff", "--name-only", revision, "--", *binding.EVIDENCE_SOURCES)
+    require(not changed, f"sources of the evidence changed after its run: {changed.split()}")
+    files["binding.json"] = encode({"schema": binding.SCHEMA, "evidence_revision": revision,
+                                    "sources": {path: source_hash(path) for path in BOUND_SOURCES}})
     document, reports = derive(files)
     check_rules(document)
     files["registration.json"] = encode(document)
@@ -735,7 +839,8 @@ def publish(run):
 
 
 def summary(document):
-    lines = [f"{document['status']}; execution authorized: {document['execution_authorized']}"]
+    lines = [f"{document['status']}; execution authorized: {document['execution_authorized']}; "
+             f"registration sha256 {registration_hash(document)}"]
     for case in document["cases"]:
         corrector, ceiling = case["maximum_budget"]["corrector"], case["scientific_ceiling"]
         lines.append(f"{case['id']}: {case['input_equivalence']['verdict']}, "
@@ -752,14 +857,20 @@ def main():
     gather.add_argument("--build-status", type=Path, required=True)
     gather.add_argument("--oracle-checkout", type=Path, required=True)
     commands.add_parser("publish").add_argument("--run", type=Path, required=True)
-    commands.add_parser("verify").add_argument("--for-execution", action="store_true")
+    commands.add_parser("bind")
+    check = commands.add_parser("verify")
+    check.add_argument("--for-execution", action="store_true")
+    check.add_argument("--identity", type=Path, help="execution identity that the runner observed (JSON)")
     args = parser.parse_args()
     if args.command == "collect":
         collect(args.run.resolve(), args.build_status.resolve(), args.oracle_checkout.resolve())
         return
     if args.command == "publish":
         publish(args.run.resolve())
-    print(summary(verify(getattr(args, "for_execution", False))))
+    if args.command == "bind":
+        bind()
+    identity = getattr(args, "identity", None)
+    print(summary(verify(getattr(args, "for_execution", False), load(identity) if identity else None)))
 
 
 if __name__ == "__main__":

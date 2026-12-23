@@ -1,0 +1,393 @@
+{
+ "schema": "flexpart-gpu.corpus-stochastic-admission-etex.v1",
+ "issue": 362,
+ "case": "ETEX-MINI-013",
+ "decision": "REJECTED",
+ "uncontrolled_consumers": [
+  "initialise_mod.f90:releaseparticles(z)"
+ ],
+ "reason": "The z draw in releaseparticles (initialise_mod.f90:270) uses ran1 with the fixed seed -7. With a vertical extent of 10 m it sets the release heights, but the #323 instrument does not change this seed. All identities therefore share one release height sample.",
+ "scope": "Unchanged #323 instrument, corrected ETEX-MINI-013 configuration, original FLEXPART 11.2 only. No statement about statistical independence, parity or observations.",
+ "environment": "resolute-eccodes-2.34.1",
+ "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4",
+ "inputs": {
+  "case_manifest_file_sha256": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68",
+  "options_sha256": {
+   "AGECLASSES": "769ef7fb9e2c41daf3675ef9731b2d576c018b3a2d8617ffa041fb8067deddc7",
+   "COMMAND": "cb713a078a08a3089101c3b0c571659c443331854deac88920c07593aae4c40a",
+   "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+   "OUTGRID": "f80fdde65d53f62ee2cd7c2f5da2d281c3e24409585f1e0c1537b12a784b786b",
+   "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+   "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+   "RELEASES": "c323589c4cb52dd3442842a4a5b2b803c0bcdc22988742c78a443a7743c54e01",
+   "SPECIES/SPECIES_024": "f87d92163c8f7724daf4c65129529ed4e543f99fb4b90cd00002919fd8d88f87",
+   "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+   "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818"
+  },
+  "release_control_command_sha256": "0fe2f2d50d4ba7242ffbe09491d941df4361ff4d291b3d9ab49b6f40efd7206d",
+  "weather_source_sha256": {
+   "era5-19941023-151821-etadot.grib": "3d2e7b01a2d898cec14921c9ec3a39ef114685e58e06b49bd7f63ade857c48a4",
+   "era5-19941023-151821-ml.grib": "0e059410504dc3d1b2ba13628372a0be81054ff30a75017cf5b06cf9144b5023",
+   "era5-19941024-000306-etadot.grib": "9927baa4ad8e3bc00a1aaf636455086659f03d7ad3f332823cff22b5adf4e4e2",
+   "era5-19941024-000306-ml.grib": "893c39cbf0b70129895588aa5c8b43dc819abb129973604147e621c05d5a472b",
+   "era5-surface-19941023-24.npz": "88cd4dcb5e8ff89aeae6c065e3f2c2f75ad09c125f5d15290bfe7a56b059668d"
+  }
+ },
+ "rng_call_surface": [
+  {
+   "file": "FLEXPART.f90",
+   "routine": "read_options_and_initialise_flexpart",
+   "lines": [
+    232,
+    234
+   ],
+   "state": "gasdev1 over ran3, idummy=-320-S",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "Fills the rannumb table at start."
+  },
+  {
+   "file": "advance_mod.f90",
+   "routine": "advance",
+   "lines": [
+    160
+   ],
+   "state": "ran3, iseed1=-7-S",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "Selects the table index for each particle step."
+  },
+  {
+   "file": "cbl_mod.f90",
+   "routine": "reinit_particle",
+   "lines": [
+    282,
+    315,
+    323
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "CBLFLAG=0."
+  },
+  {
+   "file": "cbl_mod.f90",
+   "routine": "init_cbl_vel",
+   "lines": [
+    401,
+    404,
+    407
+   ],
+   "state": "ran3 and gasdev, iseed1=-7-S",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "CBLFLAG=0."
+  },
+  {
+   "file": "conv_mod.f90",
+   "routine": "redist",
+   "lines": [
+    857
+   ],
+   "state": "ran3, iseed2=-88-S",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "LCONVECTION=0."
+  },
+  {
+   "file": "initdomain_mod.f90",
+   "routine": "init_domainfill_ncf",
+   "lines": [
+    755,
+    758,
+    760,
+    780,
+    781,
+    783,
+    784,
+    785,
+    787,
+    863
+   ],
+   "state": "ran1, fixed local seed",
+   "reached": false,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "MDOMAINFILL=0."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "releaseparticles(x)",
+   "lines": [
+    233
+   ],
+   "state": "ran1, idummy=-7 (saved local variable)",
+   "reached": true,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "LON1=LON2, so xaux=0 and the draw is multiplied by zero."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "releaseparticles(y)",
+   "lines": [
+    240
+   ],
+   "state": "ran1, idummy=-7 (saved local variable)",
+   "reached": true,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "LAT1=LAT2, so yaux=0 and the draw is multiplied by zero."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "releaseparticles(nclass)",
+   "lines": [
+    257
+   ],
+   "state": "ran1, idummy=-7 (saved local variable)",
+   "reached": true,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "nclassunc=1 (par_mod.f90:163), so every draw gives class 1."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "releaseparticles(z)",
+   "lines": [
+    270
+   ],
+   "state": "ran1, idummy=-7 (saved local variable)",
+   "reached": true,
+   "follows_identity": false,
+   "changes_result": true,
+   "reason": "Z1=5 m and Z2=15 m, so zaux=10 m and the draw sets the release height. No identity changes this seed."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "readpartpositions",
+   "lines": [
+    621
+   ],
+   "state": "ran1, fixed local seed",
+   "reached": false,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "IPIN=0."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "init_particle(boundary layer)",
+   "lines": [
+    707,
+    779,
+    780,
+    781
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "Initial turbulent velocity of each released particle."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "init_particle(CBL)",
+   "lines": [
+    789
+   ],
+   "state": "iseed1=-7-S",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "CBLFLAG=0."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "init_particle(above boundary layer)",
+   "lines": [
+    847,
+    848
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "Used when a particle starts above the boundary layer; same table and index."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "init_particle(mesoscale)",
+   "lines": [
+    869,
+    870,
+    872,
+    874
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "LTURBULENCE_MESO=0."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "init_domainfill",
+   "lines": [
+    1096,
+    1100,
+    1102,
+    1121,
+    1122,
+    1124,
+    1125,
+    1184
+   ],
+   "state": "ran1, fixed local seed",
+   "reached": false,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "MDOMAINFILL=0."
+  },
+  {
+   "file": "initialise_mod.f90",
+   "routine": "boundcond_domainfill",
+   "lines": [
+    1591,
+    1593,
+    1595,
+    1604,
+    1657,
+    1805,
+    1807,
+    1809,
+    1818,
+    1870
+   ],
+   "state": "ran1, fixed local seed",
+   "reached": false,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "MDOMAINFILL=0."
+  },
+  {
+   "file": "netcdf_output_mod.f90",
+   "routine": "readpartpositions_netcdf",
+   "lines": [
+    2516
+   ],
+   "state": "ran1, fixed local seed",
+   "reached": false,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "IPIN=0."
+  },
+  {
+   "file": "netcdf_output_mod.f90",
+   "routine": "readinitconditions_netcdf",
+   "lines": [
+    2931
+   ],
+   "state": "ran1, fixed local seed",
+   "reached": false,
+   "follows_identity": false,
+   "changes_result": false,
+   "reason": "IPIN=0."
+  },
+  {
+   "file": "turbulence_mod.f90",
+   "routine": "turbulence_pbl(horizontal)",
+   "lines": [
+    67,
+    70,
+    73,
+    76
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "The ratio of time step and Lagrangian time selects the branch; all branches use the same table."
+  },
+  {
+   "file": "turbulence_mod.f90",
+   "routine": "turbulence_pbl(CBL)",
+   "lines": [
+    109,
+    124,
+    129
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "CBLFLAG=0."
+  },
+  {
+   "file": "turbulence_mod.f90",
+   "routine": "turbulence_pbl(w over sigma_w)",
+   "lines": [
+    137,
+    143
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "CTL=-5, so turbswitch is false (readoptions_mod.f90:644-650)."
+  },
+  {
+   "file": "turbulence_mod.f90",
+   "routine": "turbulence_pbl(vertical)",
+   "lines": [
+    150
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "CTL=-5, so the original integrates w directly."
+  },
+  {
+   "file": "turbulence_mod.f90",
+   "routine": "turbulence_above_pbl",
+   "lines": [
+    206,
+    207,
+    214,
+    215,
+    217,
+    224
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": true,
+   "follows_identity": true,
+   "changes_result": true,
+   "reason": "Used when a particle is above the boundary layer; same table and index."
+  },
+  {
+   "file": "turbulence_mod.f90",
+   "routine": "turbulence_mesoscale",
+   "lines": [
+    247,
+    248,
+    253,
+    259
+   ],
+   "state": "rannumb table (gasdev1 over ran3, idummy=-320-S), index from ran3(iseed1=-7-S)",
+   "reached": false,
+   "follows_identity": true,
+   "changes_result": false,
+   "reason": "LTURBULENCE_MESO=0."
+  }
+ ],
+ "evidence": {
+  "report": "fixtures/corpus/proofs/etex-seed-qualification-v1/report.json",
+  "report_sha256": null
+ }
+}

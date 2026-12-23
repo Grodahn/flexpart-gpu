@@ -3,6 +3,26 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Pinned `logf` in the hypsometric height integration (#424)
+
+**Impact**: native model-level and interface heights on every platform.
+**Files**: `src/meteorology/vertical/model_levels.rs`, `src/meteorology/vertical/pinned_logf.rs`
+
+The pressure and temperature logarithms of the layer thickness
+(`verttransform_ecmwf_heights`) now return the words of the pinned `logf` (glibc 2.43)
+instead of those of the platform. On Windows this changes about 5 % of these logarithms
+by one ULP. The M1 heights above ground are now bit-equal to FLEXPART 11.2, and full W,
+X-slope and Y-slope have no exceedance of the unchanged rule. Shaders, tolerances and
+schemas are unchanged. See [the paired result](research/m1-pinned-logf-424.md).
+
+## RRINT=1 member timing in FLEXPART 11.2 (#212)
+
+With `numpf=3`, FLEXPART 11.2 uses the RRINT=1 members of flex_extract 7.1.2 one
+meteorological interval too late in forward runs. In backward runs their order
+inside each interval is reversed. RRINT=1 input stays rejected. The RRINT=0 path,
+production calculations and tolerances do not change; see
+[the #212 note](research/rrint1-numpf3-timing-11.2-212.md).
+
 ## Canonical JSON samples round through binary64 (#422)
 
 **Impact**: input values of snapshots read from JSON.

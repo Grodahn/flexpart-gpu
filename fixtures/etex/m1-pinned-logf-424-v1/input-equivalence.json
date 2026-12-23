@@ -1,0 +1,849 @@
+{
+  "case_file": "fixtures/corpus/cases/M1-ERA5-DET-320.json",
+  "case_id": "M1-ERA5-DET-320",
+  "conversions": [
+    {
+      "description": "MASS_kg = mass_kg (forward mass mode)",
+      "id": "forward_mass_kg_identity",
+      "version": "v1"
+    },
+    {
+      "description": "IBDATE/ITIME/IEDATE/IETIME derived from YYYYMMDDHHMMSS via Gregorian calendar; release window must lie inside integration window.",
+      "id": "time_yyyymmddhhmmss_to_ibdate_ibtime",
+      "version": "v1"
+    },
+    {
+      "description": "RELEASES LON1/LON2/LAT1/LAT2 mirror release geometry lon/lat in decimal degrees (geographic_lon_lat_degrees).",
+      "id": "lonlat_deg_to_releases",
+      "version": "v1"
+    },
+    {
+      "description": "ZKIND=1 selects meters above ground; only vertical_ref=agl is established (ASL conversion is not implemented).",
+      "id": "z_agl_to_zkind1",
+      "version": "v1"
+    },
+    {
+      "description": "LOUTSTEP/LOUTAVER/LOUTSAMPLE mirror output interval_s/averaging_window_s/sampling_interval_s with LOUTSAMPLE<=LOUTAVER<=LOUTSTEP, multiples of LSYNCTIME, and averaging/interval >= 2*LSYNCTIME.",
+      "id": "output_to_lout",
+      "version": "v1"
+    },
+    {
+      "description": "LDIRECT=1 for simulation_direction=forward (readoptions_mod.f90); backward uses source-receptor semantics and is unsupported by schema v2 output quantity.",
+      "id": "direction_to_ldirect",
+      "version": "v1"
+    },
+    {
+      "description": "OUTGRID OUTLON0/OUTLAT0/NUMXGRID/NUMYGRID/DXOUT/DYOUT/OUTHEIGHTS mirror output_grid exactly; concentration grid is separate from the meteorology/candidate domain.",
+      "id": "outgrid_from_output_grid",
+      "version": "v1"
+    },
+    {
+      "description": "Synthetic oracle meteorology uses the pinned 32x32x12 global regular_ll grid at 10800 s cadence with the 12-level simplified hybrid-eta coordinate; candidate uses the local case domain with fixed AGL levels. Both derive from the same case wind/surface via scripts/generate_synthetic_grib.py flags (METEO_ARGS.txt).",
+      "id": "synthetic_meteorology_pinned",
+      "version": "flexpart-synthetic-grib-v1"
+    },
+    {
+      "description": "Candidate runner physics/runtime pinned by reference/candidate-physics/candidate-forward-timeloop-v1.json; never from executable defaults.",
+      "id": "candidate_physics_pinned",
+      "version": "candidate-forward-timeloop-v1"
+    },
+    {
+      "description": "CTL>=0.1 selects adaptive_w_sigw (method=1, turbswitch w/sigw); CTL<0 selects fixed_sync_w (method=0/mintime=lsynctime, w formulation, effective IFINE=1). Declared turbulence_formulation must agree with CTL (readoptions_mod.f90:626,645-650,786-795).",
+      "id": "ctl_formulation",
+      "version": "v1"
+    },
+    {
+      "description": "Canonical SI units: wind m/s, height m, mass kg, time s, pressure Pa, temperature K, heat flux W/m2, shear 1/s, inv_obukhov 1/m, deposition_velocity m/s, scavenging 1/s, concentration kg/m3.",
+      "id": "units_canonical_si",
+      "version": "v1"
+    },
+    {
+      "description": "Original complete envelope owns the fort.15, flux and surface lineage; derived reader, snapshot and motion artifacts carry individual digests.",
+      "id": "m1_era5_member_lineage",
+      "version": "v1"
+    },
+    {
+      "description": "Original signed offsets relative to the frozen release are converted to UTC epoch seconds. Exact bracket endpoints and the strict-right rotation are preserved.",
+      "id": "m1_era5_analysis_brackets",
+      "version": "v1"
+    },
+    {
+      "description": "Reverse the original northwest-origin GRIB row index j to 40-j; both resolved grids use zero-based geographic coordinates from the southwest.",
+      "id": "m1_era5_scan_to_southwest",
+      "version": "v1"
+    }
+  ],
+  "fields": [
+    {
+      "candidate": {
+        "kind": "point",
+        "lat_deg": 48.058,
+        "lon_deg": -2,
+        "z_m": 10
+      },
+      "conversion": "lonlat_deg_to_releases:v1",
+      "detail": "RELEASES lon/lat mirror release geometry exactly.",
+      "field_id": "release.geometry",
+      "oracle": {
+        "LAT1": 48.058,
+        "LAT2": 48.058,
+        "LON1": -2.0,
+        "LON2": -2.0
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "at": "19941023233000",
+        "kind": "instant"
+      },
+      "conversion": "time_yyyymmddhhmmss_to_ibdate_ibtime:v1",
+      "detail": "RELEASES dates mirror release timing exactly.",
+      "field_id": "release.timing",
+      "oracle": {
+        "IDATE1": 19941023,
+        "IDATE2": 19941023,
+        "ITIME1": 233000,
+        "ITIME2": 233000
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": "agl",
+      "conversion": "z_agl_to_zkind1:v1",
+      "detail": "Release heights are AGL with ZKIND=1 on both sides.",
+      "field_id": "release.vertical_ref",
+      "oracle": {
+        "Z1": 10.0,
+        "Z2": 10.0,
+        "ZKIND": 1
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "quantity_kg": 16.0,
+        "species": "SPECIES_024",
+        "unit": "kg"
+      },
+      "conversion": "forward_mass_kg_identity:v1",
+      "detail": "RELEASES MASS matches the inventory directly in kg (rel_err=0.00e+00) and SPECNUM_REL=24 matches 24.",
+      "field_id": "release.species_inventory",
+      "oracle": {
+        "MASS_kg": 16.0,
+        "SPECNUM_REL": 24,
+        "unit": "kg"
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": 16,
+      "conversion": null,
+      "detail": "RELEASES PARTS=16 matches release.particle_count.",
+      "field_id": "release.particle_count",
+      "oracle": 16,
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "candidate_physics": {
+          "decay": false,
+          "dry_deposition": false,
+          "wet_deposition": false
+        },
+        "checked_in_fixture": {
+          "git_blob_sha": "051755a530c03a096113859e2eb7d49bb55294a0",
+          "path": "fixtures/corpus/fortran/WIND-UNI-002/SPECIES/SPECIES_024"
+        },
+        "contract_id": "species-024-inert-v1",
+        "contract_version": 1,
+        "derivation": {
+          "kind": "verbatim_upstream"
+        },
+        "oracle_physics": {
+          "decay": false,
+          "dry_deposition": false,
+          "wet_deposition": false
+        },
+        "oracle_species_source": {
+          "oracle_reference": "reference/flexpart-11.1.json",
+          "path": "examples/Tracer/SPECIES/SPECIES_024",
+          "sha256": "aabf59fdd1f51192a4843272b1b5b5d67a9d15cef05663d5fb4fca94a904f723"
+        },
+        "species_id": "SPECIES_024"
+      },
+      "conversion": null,
+      "detail": "Species contract species_024_inert_v1 matches pinned SPECIES_024 blob 051755a530c03a096113859e2eb7d49bb55294a0 (no PNDIA) and SPECNUM_REL=24.",
+      "field_id": "species_physics_contract",
+      "oracle": {
+        "SPECNUM_REL": 24,
+        "git_blob_sha": "051755a530c03a096113859e2eb7d49bb55294a0",
+        "oracle_physics": {
+          "decay": false,
+          "dry_deposition": false,
+          "wet_deposition": false
+        }
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "members": [
+          {
+            "candidate_snapshot_sha256": "a5f5e3d46a982adbfaf9d18310421d66ec29cdf8029fcdd35ec32c596d65b57a",
+            "fort15_sha256": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+            "motion_sha256": "341a764a698a0ba30ab912b8b29e26b00de2b8de06c12c24d4450557a4a2818c",
+            "reader_slots_sha256": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+            "shape": {
+              "interfaces": 138,
+              "model_levels": 137,
+              "points": 2665
+            },
+            "snapshot_sha256": "a13ac3ca4ce7d83c6b98a5d17b9f52e08892da5f09b84d5556c9ea63b0f3a353",
+            "sources_sha256": {
+              "complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+              "complete.grib": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+              "flux1994102321": "5940b23c6d6bd18432b03a0f3d36f55a4f0ec42a2517c0490022e63819c7d69c",
+              "fort.15": "17fe414fbc4f79bf1e24b4856d3711b64190cf654bab5d5a5e1ab7d653d05b9a",
+              "surface.grib": "e25a017a720836fa4ef45fcad57f9628fb3042fcbfb72dd0fbecea1286fc2cab"
+            }
+          },
+          {
+            "candidate_snapshot_sha256": "fcecac751fe54e963c7af41bccec3d3eea4325d730ca9ac8027ad36745efa43c",
+            "fort15_sha256": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+            "motion_sha256": "5de12a86280aab8d8bff67d9e5b1c355e1c1a746a128cfe53d0d9579552e0b00",
+            "reader_slots_sha256": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+            "shape": {
+              "interfaces": 138,
+              "model_levels": 137,
+              "points": 2665
+            },
+            "snapshot_sha256": "b906003140499642e5f67866f33b92731a8631dac4ac9d1859d6d68c237941b4",
+            "sources_sha256": {
+              "complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+              "complete.grib": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+              "flux1994102400": "29c1b4b4826a16ab643868ef7e5dfc9ade4800f81cdf47f8f94b57d65f9ab56e",
+              "fort.15": "ec3c01050c97f293fe433c2ca70b56199ecd56d9ecbc5a1343f734c21d05e516",
+              "surface.grib": "8c13ac52fd43cce66f659e0918a11130da85cfdb8b9c353dfa10f467146cc9d0"
+            }
+          },
+          {
+            "candidate_snapshot_sha256": "331ae8ff1ea0d38086785645a755ccab4ab2c01f095ad843c2feca58332e3d50",
+            "fort15_sha256": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+            "motion_sha256": "be141b8c843321e000ce47ccfcc5bce1912ba4610e0aa559ede0f69672682e12",
+            "reader_slots_sha256": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+            "shape": {
+              "interfaces": 138,
+              "model_levels": 137,
+              "points": 2665
+            },
+            "snapshot_sha256": "046ff246985ceaf88bee19ad3d605cb9fee54322d88d9ba3f0fb863b6aa9d5da",
+            "sources_sha256": {
+              "complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+              "complete.grib": "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb",
+              "flux1994102403": "361268bc80abeccdc8d7e936846a442fed6903ba493d8e376366f49bb9233eec",
+              "fort.15": "c62ff2d005cb556106623fcaf1dbe6c0882da00d87f48c2a0e19e941df07d922",
+              "surface.grib": "2801580dbfd3dbd8fdeddc80759d7343b32bd34e19f49cb2dfa05922c8325e94"
+            }
+          }
+        ],
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b"
+      },
+      "conversion": "m1_era5_member_lineage:v1",
+      "detail": "All three source members are shared with both 11.2 pristine executions; derived snapshot and reader artifacts retain their own hashes and equal the 11.2 reader lineage.",
+      "field_id": "meteorology.identity",
+      "oracle": {
+        "members": {
+          "1994102321": {
+            "complete.float32": "279dab2c426b08bbc11fe20477ac6212d77a2fc50ab896a00cfb3cbcd17a107e",
+            "complete.grib": "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd"
+          },
+          "1994102400": {
+            "complete.float32": "427ed6193a8837ef9f171f75259edad21e6936bca38e2e896f19f94fc1891aee",
+            "complete.grib": "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2"
+          },
+          "1994102403": {
+            "complete.float32": "67464f35d4da9c839a9bc1c871935d0779fd4697102ae0f390a0890bf5027029",
+            "complete.grib": "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+          },
+          "1994102406": {
+            "complete.float32": "d04d930aa8a7ed9868aec5e28c7ae2b5fc58b2a83357e00e01810aa69f28471d",
+            "complete.grib": "8c7971da0b6565caeabfea8555e892abb30feb584336acf85a48364f9af136e0"
+          }
+        }
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "members": {
+          "1994102321": {
+            "epoch_seconds": 782946000,
+            "snapshot_sha256": "7d3b59c58a51d49d21aa8f527be7f3139f252046bb7726e48bcef87ac238245b"
+          },
+          "1994102400": {
+            "epoch_seconds": 782956800,
+            "snapshot_sha256": "2776fb3eee2fea8c802090fe15be84236212c112a8124e89ce9988df500e9033"
+          },
+          "1994102403": {
+            "epoch_seconds": 782967600,
+            "snapshot_sha256": "54e9ae832363ab3f62470e0ae087652847edd6ee48df274d1b5e8f93add988e4"
+          }
+        },
+        "original_available": [
+          [
+            "19941023",
+            "210000",
+            "1994102321/complete.grib"
+          ],
+          [
+            "19941024",
+            "000000",
+            "1994102400/complete.grib"
+          ],
+          [
+            "19941024",
+            "030000",
+            "1994102403/complete.grib"
+          ]
+        ],
+        "queries": [
+          {
+            "application": "linear_interior",
+            "epoch_seconds": 782955000,
+            "member_epochs": [
+              782946000,
+              782956800
+            ],
+            "stage": "current_pbl",
+            "weights": {
+              "dt1_seconds": 9000.0,
+              "dt2_seconds": 1800.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "linear_interior",
+            "epoch_seconds": 782955900,
+            "member_epochs": [
+              782946000,
+              782956800
+            ],
+            "stage": "endpoint",
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "linear_interior",
+            "epoch_seconds": 782955900,
+            "member_epochs": [
+              782946000,
+              782956800
+            ],
+            "stage": "current_pbl",
+            "weights": {
+              "dt1_seconds": 9900.0,
+              "dt2_seconds": 900.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "last_endpoint",
+            "epoch_seconds": 782956800,
+            "member_epochs": [
+              782946000,
+              782956800
+            ],
+            "stage": "endpoint",
+            "weights": {
+              "dt1_seconds": 10800.0,
+              "dt2_seconds": 0.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "first_endpoint",
+            "epoch_seconds": 782956800,
+            "member_epochs": [
+              782956800,
+              782967600
+            ],
+            "stage": "current_pbl",
+            "weights": {
+              "dt1_seconds": 0.0,
+              "dt2_seconds": 10800.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "linear_interior",
+            "epoch_seconds": 782957700,
+            "member_epochs": [
+              782956800,
+              782967600
+            ],
+            "stage": "endpoint",
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "linear_interior",
+            "epoch_seconds": 782957700,
+            "member_epochs": [
+              782956800,
+              782967600
+            ],
+            "stage": "current_pbl",
+            "weights": {
+              "dt1_seconds": 900.0,
+              "dt2_seconds": 9900.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          },
+          {
+            "application": "linear_interior",
+            "epoch_seconds": 782958600,
+            "member_epochs": [
+              782956800,
+              782967600
+            ],
+            "stage": "endpoint",
+            "weights": {
+              "dt1_seconds": 1800.0,
+              "dt2_seconds": 9000.0,
+              "inverse_span_per_second": 9.259259259259259e-05
+            }
+          }
+        ],
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b",
+        "terminal_epoch_seconds": 782958600
+      },
+      "conversion": "m1_era5_analysis_brackets:v1",
+      "detail": "All four current/endpoint pairs and the terminal window are covered without extrapolation against the 11.2 AVAILABLE file and stage trace.",
+      "field_id": "meteorology.coverage",
+      "oracle": {
+        "original_available": [
+          [
+            "19941023",
+            "210000",
+            "1994102321/complete.grib"
+          ],
+          [
+            "19941024",
+            "000000",
+            "1994102400/complete.grib"
+          ],
+          [
+            "19941024",
+            "030000",
+            "1994102403/complete.grib"
+          ]
+        ]
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "first_failure": null,
+        "first_sampled_support_failure": null,
+        "prepared_wind_sha256": "5ab0243fa3592133cad3461d0f6af32efa3eb53dacac9074d063312b6bd4a871",
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b"
+      },
+      "conversion": null,
+      "detail": "Paired 11.2 original and production GPU prepared winds agree on the declared support.",
+      "field_id": "meteorology.candidate_transformation",
+      "oracle": {
+        "executable_sha256": "810c9ee1e584dff6d89b438088492828fa6db6f8bceb5ce1f12a3110dccd5493",
+        "execution_id": "ed4d1d25a4a0bf14868fbec191f70dbba44aa665e355e89f644499259ea5c804",
+        "implementation_id": "FLEXPART-11.2 verttransform_ecmwf and verttransform_ecmwf_windfields",
+        "output_sha256": "3353e4bcd1a0f4a4a4d872f021b0d4f1f16f5c190d31fc417d177bb65618e72b",
+        "reference_version": "11.2",
+        "repeat_execution_id": "3921fe9f64f0ba2f94013897156d915c7941bf81e339eca135fb8030afa7e5db",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "first_failure": null,
+        "first_sampled_support_failure": null,
+        "prepared_wind_sha256": "5ab0243fa3592133cad3461d0f6af32efa3eb53dacac9074d063312b6bd4a871",
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b"
+      },
+      "conversion": null,
+      "detail": "Paired 11.2 original and production GPU prepared winds agree on the declared support.",
+      "field_id": "meteorology.oracle_transformation",
+      "oracle": {
+        "executable_sha256": "810c9ee1e584dff6d89b438088492828fa6db6f8bceb5ce1f12a3110dccd5493",
+        "execution_id": "ed4d1d25a4a0bf14868fbec191f70dbba44aa665e355e89f644499259ea5c804",
+        "implementation_id": "FLEXPART-11.2 verttransform_ecmwf and verttransform_ecmwf_windfields",
+        "output_sha256": "3353e4bcd1a0f4a4a4d872f021b0d4f1f16f5c190d31fc417d177bb65618e72b",
+        "reference_version": "11.2",
+        "repeat_execution_id": "3921fe9f64f0ba2f94013897156d915c7941bf81e339eca135fb8030afa7e5db",
+        "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "convection": false,
+        "decay": false,
+        "dry_deposition": false,
+        "turbulence": false,
+        "wet_deposition": false
+      },
+      "conversion": null,
+      "detail": "COMMAND LTURBULENCE=0/LCONVECTION=0 mirror physics_switches.",
+      "field_id": "physics_switches",
+      "oracle": {
+        "LCONVECTION": 0,
+        "LTURBULENCE": 0
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "ctl": -5.0,
+        "ifine": 1,
+        "lsynctime_s": 900,
+        "turbulence_formulation": "fixed_sync_w"
+      },
+      "conversion": "ctl_formulation:v1",
+      "detail": "COMMAND CTL=-5.0/IFINE=1/LSYNCTIME=900 mirror formulation fixed_sync_w.",
+      "field_id": "physics.formulation",
+      "oracle": {
+        "CTL": -5.0,
+        "IFINE": 1,
+        "LSYNCTIME": 900
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": "forward",
+      "conversion": "direction_to_ldirect:v1",
+      "detail": "COMMAND LDIRECT=1 mirrors simulation_direction=forward.",
+      "field_id": "simulation_direction",
+      "oracle": 1,
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "mapping": "GRIB (i,j) -> (i,40-j) in both runtimes; normalized (x,y) -> (-8+0.25*x, 43+0.25*y) degrees",
+        "original_members": {
+          "1994102321": {
+            "dx_deg": 0.25,
+            "dy_deg": 0.25,
+            "longitude_domain": "minus180_to180",
+            "nx": 65,
+            "ny": 41,
+            "source_scanning_mode": 0,
+            "xlon0_deg": -8.0,
+            "ylat0_deg": 43.0
+          },
+          "1994102400": {
+            "dx_deg": 0.25,
+            "dy_deg": 0.25,
+            "longitude_domain": "minus180_to180",
+            "nx": 65,
+            "ny": 41,
+            "source_scanning_mode": 0,
+            "xlon0_deg": -8.0,
+            "ylat0_deg": 43.0
+          },
+          "1994102403": {
+            "dx_deg": 0.25,
+            "dy_deg": 0.25,
+            "longitude_domain": "minus180_to180",
+            "nx": 65,
+            "ny": 41,
+            "source_scanning_mode": 0,
+            "xlon0_deg": -8.0,
+            "ylat0_deg": 43.0
+          }
+        },
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b"
+      },
+      "conversion": "m1_era5_scan_to_southwest:v1",
+      "detail": "All three source grids and the runtime grid agree; both normalize to zero-based southwest grid positions in the admitted cells.",
+      "field_id": "domain_grid",
+      "oracle": {
+        "1994102321": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "source_scanning_mode": 0,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "1994102400": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "source_scanning_mode": 0,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        },
+        "1994102403": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "longitude_domain": "minus180_to180",
+          "nx": 65,
+          "ny": 41,
+          "source_scanning_mode": 0,
+          "xlon0_deg": -8.0,
+          "ylat0_deg": 43.0
+        }
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "dx_deg": 0.25,
+        "dy_deg": 0.25,
+        "heights_m": [
+          100,
+          500,
+          1000,
+          2000,
+          5000
+        ],
+        "heights_ref": "agl",
+        "horizontal_ref": "geographic_lon_lat_degrees",
+        "nx": 64,
+        "ny": 40,
+        "nz": 5,
+        "xlon0_deg": -8,
+        "ylat0_deg": 43
+      },
+      "conversion": "outgrid_from_output_grid:v1",
+      "detail": "OUTGRID mirrors output_grid exactly (origin, counts, spacing, heights).",
+      "field_id": "output_grid",
+      "oracle": {
+        "DXOUT": 0.25,
+        "DYOUT": 0.25,
+        "NUMXGRID": 64,
+        "NUMYGRID": 40,
+        "OUTHEIGHTS": [
+          100.0,
+          500.0,
+          1000.0,
+          2000.0,
+          5000.0
+        ],
+        "OUTLAT0": 43.0,
+        "OUTLON0": -8.0
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "initializer_sha256": "e3e5344762926d50c83ed27c5d3bd9f2bd3802daa9da81e9235b66c0961ef899",
+        "native_geometry_sha256": "5a302398e8ec0a232925fb134a353bd9001d479f052adf39988462f57553b5f0",
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b"
+      },
+      "conversion": null,
+      "detail": "All native geometry rows and the shared initializer target pass their existing policies against 11.2.",
+      "field_id": "vertical_coordinate",
+      "oracle": {
+        "original_probe": {
+          "executable_sha256": "e3890c21f7a550c877d1e74cb85fa988d65ce6724589f90e707dbb9567320227",
+          "execution_id": "3c465838d1b41ad22f5517965f65b72bdb5060f28f3873d9005d38903faf04c7",
+          "pin": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+          "reference_version": "11.2"
+        }
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "dt_s": 900.0,
+        "steps": 4,
+        "total_s": 3600
+      },
+      "conversion": "ctl_formulation:v1",
+      "detail": "Timestep/sub-step declared: candidate dt=900.0s x4 (total 3600s); oracle LSYNCTIME=900s/IFINE=1. Oracle file mirrors case overrides.",
+      "field_id": "integration.timestep",
+      "oracle": {
+        "CTL": -5.0,
+        "IFINE": 1,
+        "LSYNCTIME": 900
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "start": "19941023233000",
+        "total_s": 3600
+      },
+      "conversion": "time_yyyymmddhhmmss_to_ibdate_ibtime:v1",
+      "detail": "COMMAND IBDATE/IBTIME/IEDATE/IETIME mirror integration start + total_s.",
+      "field_id": "integration.window",
+      "oracle": {
+        "IBDATE": 19941023,
+        "IBTIME": 233000,
+        "IEDATE": 19941024,
+        "IETIME": 3000
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "averaging_window_s": 1800,
+        "interval_s": 1800,
+        "quantity": "time_averaged_mass_concentration_kg_m3",
+        "sampling_interval_s": 900
+      },
+      "conversion": "output_to_lout:v1",
+      "detail": "COMMAND LOUTSTEP/LOUTAVER/LOUTSAMPLE=1800/1800/900 mirror output windows; quantity=time_averaged_mass_concentration_kg_m3.",
+      "field_id": "output.windows",
+      "oracle": {
+        "LOUTAVER": 1800,
+        "LOUTSAMPLE": 900,
+        "LOUTSTEP": 1800
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "concentration": "kg/m3",
+        "heat_flux": "W/m2",
+        "height": "m",
+        "inv_obukhov": "1/m",
+        "mass": "kg",
+        "pressure": "Pa",
+        "temperature": "K",
+        "time": "s",
+        "wind": "m/s"
+      },
+      "conversion": "units_canonical_si:v1",
+      "detail": "Units are canonical SI (wind m/s, height m, mass kg, time s, concentration kg/m3); sign/coordinate conventions: lon/lat degrees geographic, heights AGL, forward RELEASES mass in native kg, time Gregorian YYYYMMDDHHMMSS.",
+      "field_id": "conversions.units_sign_coordinates",
+      "oracle": {
+        "concentration": "kg/m3",
+        "heat_flux": "W/m2",
+        "height": "m",
+        "inv_obukhov": "1/m",
+        "mass": "kg",
+        "pressure": "Pa",
+        "temperature": "K",
+        "time": "s",
+        "wind": "m/s"
+      },
+      "status": "equivalent"
+    },
+    {
+      "candidate": {
+        "basis": "m1-rebaseline-11.2:v1",
+        "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+        "case_id": "M1-ERA5-DET-320",
+        "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+        "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+        "dispositions": {
+          "arithmetic": "binary32 GPU split placement and original binary64 accumulation; isolated X only (#286, #204)",
+          "boundary": "ground actions inactive here; original reflection and GPU clamp remain different",
+          "candidate_observed_agl_range_m": [
+            10.026459693908691,
+            10.064654350280762
+          ],
+          "original_observed_agl_range_m": [
+            10.0,
+            10.064655646914616
+          ],
+          "original_pbl": "active at each current query (#280)",
+          "trajectory_scoring": "no preregistered trajectory/exit tolerance; downstream scoring dependency",
+          "transport_forcing": "verified sources, brackets and grid; prepared field mapping incomplete",
+          "wind": "eight original positions, 24 component comparisons (#281)"
+        },
+        "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+        "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f",
+        "run_manifest_sha256": "123c9ef1c58452665ad5e4d65d669e3960da5eb4e4ccd259b6c8e3181783432b"
+      },
+      "conversion": null,
+      "detail": "The same-point control supports the frozen PBL sampling branch. Boundary actions differ conditionally (#280), GPU binary32 split placement differs from original binary64 accumulation (#204/#289), and no preregistered trajectory tolerance exists (#292).",
+      "field_id": "representation_differences",
+      "oracle": {
+        "horizontal_grid": "Same regional 65x41 source grid. Original reader reverses native scans and uses grid indices; candidate uses canonical geographic coordinates and normalized order.",
+        "known_input_equivalence_limitations": [
+          {
+            "code": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+            "description": "No paired resolved transport forcing, no demonstrated equivalent original PBL/boundary semantics, and no M1 trajectory or exit tolerance contract."
+          }
+        ],
+        "pbl_diagnostics": "Original calcpar and PBL-dependent transport/ground reflection remain reachable with LTURBULENCE=0; #273 omits PBL and clamps the lower AGL bound.",
+        "temporal_resolution": "900 s fixed sync on both sides; old bracket reaches 00:00 in the predictor, terminal/current evaluation uses strict-right field selection.",
+        "vertical_coordinate": "137 native hybrid levels and 138 W interfaces; compare on the first member's original #272 138-slot shared AGL target (including ground). Runtime derives the target independently.",
+        "wind_components": "Oracle non-ETA conversion and remap; candidate #30 pressure motion to upward geometric W then #184/#188 remap. Both require parameter 134 from the same fort.15 as prepared 77."
+      },
+      "status": "not_demonstrated"
+    }
+  ],
+  "oracle_dir": "Target/issue-320/run-4/inputs/trajectory/options",
+  "provenance_dependency": {
+    "note": "Execution provenance (executable/build hashes, runtime/adapter identity, immutable input/output hashes, concrete execution-instance identity) belongs to #53 and is not evaluated here. This verdict covers declared-vs-resolved scientific inputs only; downstream scoring must additionally verify #53 attribution before any parity claim. Evaluation basis: #424 rebaseline against FLEXPART 11.2 d511c8cf (#320). The fixture's #53 run manifest binds the candidate harness executions and the 11.2 oracle and validation executions.",
+    "owner": "#53"
+  },
+  "schema_id": "schemas/input-equivalence-v1.schema.json",
+  "schema_version": 1,
+  "verdict": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+}

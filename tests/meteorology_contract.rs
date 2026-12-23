@@ -372,10 +372,12 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
         .copied()
         .filter(|path| {
             !exact_original_evidence(path)
+                && !path.ends_with(".bin")
                 && !path.ends_with(".grib")
                 && !path.ends_with(".grib2")
                 && !path.ends_with(".npz")
                 && !path.ends_with(".zip")
+                && !path.ends_with(".gz")
                 && *path != particle_output
         })
         .collect();

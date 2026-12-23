@@ -4,12 +4,12 @@
   "scientific_status": "NONPASSING",
   "parity_claimed": false,
   "m1_accepted": false,
-  "m1_input_equivalence": "INPUT_MISMATCH"
+  "m1_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
-  "FAIL": 8,
-  "BLOCKED": 78
+  "FAIL": 6,
+  "BLOCKED": 79
  },
  "owners": {
   "7": "Establish WIND input equivalence, then score horizontal transport on the production path.",
@@ -27,7 +27,6 @@
   "64": "Prove PBL vertical transport on the production path.",
   "151": "Establish input equivalence for the PBL cases.",
   "199": "Measure the candidate against the 11.2 original of the registered workload.",
-  "212": "Decide the numpf=3 timestamp alignment for the 11.2 pin.",
   "240": "Admit ICON-EU component precipitation.",
   "243": "Derive runtime heights from the HHL coordinate.",
   "292": "Preregister a trajectory tolerance.",
@@ -39,44 +38,9 @@
   "362": "Qualify or reject the seed instrument for the ETEX release.",
   "363": "Generate the ETEX 11.2 original once #362 admits a seed.",
   "364": "Decide the admission of RESTART-010.",
-  "409": "Reproduce and attribute the multi-realization crash.",
-  "424": "Reproduce the pinned logf in the hypsometric height integration."
+  "409": "Reproduce and attribute the multi-realization crash."
  },
  "findings": [
-  {
-   "owner": 424,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "After #422, 74 full-W, 47 X-slope and 54 Y-slope rows exceed the rule; U and V have none. #313 attributes the rest to the platform logarithm in the native heights.",
-   "checks": [
-    {
-     "family": "M1-PAIRED-288",
-     "consumer": "scripts/corpus/compare_m1_prepared_wind.py",
-     "check": "prepared-w-slope"
-    }
-   ],
-   "related_issues": [
-    313,
-    422
-   ]
-  },
-  {
-   "owner": 424,
-   "verdict": "FAIL",
-   "class": "KNOWN_EXISTING_PROBLEM",
-   "basis": "INPUT_MISMATCH follows from the remaining prepared W exceedances. U and V have none after #422.",
-   "checks": [
-    {
-     "family": "M1-IEQ-291",
-     "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
-     "check": "input-equivalence-verdict"
-    }
-   ],
-   "related_issues": [
-    313,
-    422
-   ]
-  },
   {
    "owner": 307,
    "verdict": "FAIL",
@@ -299,6 +263,27 @@
      "consumer": "tests/grib2_cp_units.rs",
      "check": "unresolved-classes"
     }
+   ]
+  },
+  {
+   "owner": 32,
+   "verdict": "BLOCKED",
+   "class": "UNQUALIFIED_SCOPE",
+   "basis": "FLEXPART 11.2 with numpf=3 uses the RRINT=1 members at wrong times (#212: MISALIGNED). This input is rejected and no production path exists.",
+   "checks": [
+    {
+     "family": "PHYS-DEPO-INV-114",
+     "consumer": "tests/deposition_meteorology_inventory.rs",
+     "check": "numpf3"
+    },
+    {
+     "family": "MET-RRINT-212",
+     "consumer": null,
+     "check": "numpf3-fail-closed"
+    }
+   ],
+   "related_issues": [
+    212
    ]
   },
   {
@@ -588,24 +573,6 @@
    ]
   },
   {
-   "owner": 212,
-   "verdict": "BLOCKED",
-   "class": "UNQUALIFIED_SCOPE",
-   "basis": "numpf=3 is rejected because its timestamp contract is undecided in both releases.",
-   "checks": [
-    {
-     "family": "PHYS-DEPO-INV-114",
-     "consumer": "tests/deposition_meteorology_inventory.rs",
-     "check": "numpf3"
-    },
-    {
-     "family": "MET-RRINT-212",
-     "consumer": null,
-     "check": "numpf3-fail-closed"
-    }
-   ]
-  },
-  {
    "owner": 240,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
@@ -635,7 +602,7 @@
    "owner": 292,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only.",
+   "basis": "No preregistered trajectory tolerance exists; the residuals are diagnostic only. After #422 and #424, the representation differences are the only audited input without demonstrated equivalence.",
    "checks": [
     {
      "family": "M1-TRAJ-280",
@@ -646,6 +613,11 @@
      "family": "M1-IEQ-291",
      "consumer": null,
      "check": "representation-differences"
+    },
+    {
+     "family": "M1-IEQ-291",
+     "consumer": "scripts/corpus/test_audit_corpus_inputs.py",
+     "check": "input-equivalence-verdict"
     }
    ]
   },

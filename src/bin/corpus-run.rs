@@ -19,8 +19,10 @@
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
 //!   cargo run --release --bin corpus-run -- --all --seeds 2 --out-dir target/corpus/candidate
 
+use std::cell::OnceCell;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use flexpart_gpu::config::SpeciesConfig;
 use flexpart_gpu::coords::GridDomain;
@@ -31,8 +33,8 @@ use flexpart_gpu::gpu::{
 use flexpart_gpu::particles::{Particle, ParticleInit};
 use flexpart_gpu::physics::VelocityToGridScale;
 use flexpart_gpu::simulation::{
-    ForwardStepForcing, ForwardTimeLoopConfig, ForwardTimeLoopDriver, MetTimeBracket,
-    ParticleForcingField,
+    ForwardStepForcing, ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
+    MetTimeBracket, ParticleForcingField,
 };
 use flexpart_gpu::validation::candidate_physics::CandidatePhysicsProfile;
 use flexpart_gpu::validation::case::{
@@ -124,6 +126,34 @@ struct CandidateMetrics {
     z_max_m: f64,
     z_mean_m: f64,
     z_std_m: f64,
+}
+
+/// The one GPU context of this process, shared by all of its realizations (#426).
+///
+/// It is created by the first realization that passed its input checks, so a
+/// rejected case still fails before any GPU work.
+#[derive(Default)]
+struct ProcessContext(OnceCell<Arc<GpuContext>>);
+
+impl ProcessContext {
+    fn get(&self) -> Result<Arc<GpuContext>, String> {
+        if let Some(context) = self.0.get() {
+            return Ok(Arc::clone(context));
+        }
+        let created =
+            pollster::block_on(GpuContext::new()).map_err(|e| format!("no WGSL adapter: {e}"))?;
+        Ok(Arc::clone(self.0.get_or_init(|| Arc::new(created))))
+    }
+}
+
+/// Adapter identity recorded in every member file.
+fn adapter_provenance(context: &GpuContext) -> String {
+    format!(
+        "{} backend={:?} type={:?}",
+        context.device_name(),
+        context.backend(),
+        context.adapter_type()
+    )
 }
 
 fn parse_args() -> (Vec<String>, Option<usize>, PathBuf, PathBuf) {
@@ -678,6 +708,7 @@ fn compute_metrics(
 }
 
 fn run_advective_case(
+    process_context: &ProcessContext,
     case_id: &str,
     manifest: &ValidationCaseManifest,
     out_dir: &Path,
@@ -720,14 +751,8 @@ fn run_advective_case(
     let dx = f64::from(domain.dx_deg);
     let dy = f64::from(domain.dy_deg);
 
-    let context =
-        pollster::block_on(GpuContext::new()).map_err(|e| format!("no WGSL adapter: {e}"))?;
-    let adapter = format!(
-        "{} backend={:?} type={:?}",
-        context.device_name(),
-        context.backend(),
-        context.adapter_type()
-    );
+    let context = process_context.get()?;
+    let adapter = adapter_provenance(&context);
     let software = context.is_software_adapter();
 
     let grid_domain = GridDomain {
@@ -879,6 +904,7 @@ fn load_release_species(manifest: &ValidationCaseManifest) -> Result<SpeciesConf
 
 #[allow(clippy::too_many_lines)]
 fn run_driver_case(
+    process_context: &ProcessContext,
     case_id: &str,
     manifest: &ValidationCaseManifest,
     profile: &CandidatePhysicsProfile,
@@ -951,25 +977,17 @@ fn run_driver_case(
         sync_particle_store_each_step: true,
         collect_deposition_probabilities_each_step: true,
     };
-    // Probe the adapter that the driver will select (same env-driven
-    // selection as ForwardTimeLoopDriver::new). The driver owns its context
-    // privately, so record the probe identity as run provenance.
-    let probe =
-        pollster::block_on(GpuContext::new()).map_err(|e| format!("no WGSL adapter: {e}"))?;
-    let adapter = format!(
-        "{} backend={:?} type={:?}",
-        probe.device_name(),
-        probe.backend(),
-        probe.adapter_type()
-    );
-    let software = probe.is_software_adapter();
-    drop(probe);
-    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new(
+    let context = process_context.get()?;
+    let adapter = adapter_provenance(&context);
+    let software = context.is_software_adapter();
+    let mut driver = pollster::block_on(ForwardTimeLoopDriver::new_on_context(
+        context,
         config,
         &[release],
         &species,
         release_grid,
         count as usize,
+        ForwardTimeLoopMode::Standard,
     ))
     .map_err(|e| format!("driver init: {e}"))?;
 
@@ -1134,6 +1152,7 @@ fn main() {
     let (cases, cli_seeds, out_dir, fixtures) = parse_args();
     let revision = candidate_revision();
     fs::create_dir_all(&out_dir).expect("create output directory");
+    let process_context = ProcessContext::default();
     for case_id in &cases {
         let fixture_path = fixtures.join(format!("{case_id}.json"));
         let text = fs::read_to_string(&fixture_path)
@@ -1154,7 +1173,7 @@ fn main() {
         // ADV-ANA-001 still uses the isolated advection kernel, but its inputs
         // now come exclusively from the same validated typed manifest.
         if execution_case == ADVECTIVE_CASE {
-            run_advective_case(case_id, &manifest, &out_dir, &revision)
+            run_advective_case(&process_context, case_id, &manifest, &out_dir, &revision)
                 .expect("advective case failed");
         } else {
             // Declared ensemble count is authoritative; --seeds may only
@@ -1163,6 +1182,7 @@ fn main() {
                 .unwrap_or_else(|e| panic!("{e}"));
             for seed in 0..run_seeds as u32 {
                 run_driver_case(
+                    &process_context,
                     case_id,
                     &manifest,
                     &candidate_profile,

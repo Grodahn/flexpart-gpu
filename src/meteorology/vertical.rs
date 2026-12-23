@@ -11,6 +11,7 @@ mod interfaces;
 mod layout;
 mod model_levels;
 mod motion;
+mod pinned_logf;
 mod pressure;
 mod provenance;
 mod runtime;

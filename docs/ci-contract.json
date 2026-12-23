@@ -136,6 +136,8 @@
    "meteorology::vertical::motion::tests::geometric_vertical_motion_is_identity_with_explicit_upward_semantics",
    "meteorology::vertical::motion::tests::native_vertical_motion_wrong_shape_fails_closed",
    "meteorology::vertical::motion::tests::non_finite_native_vertical_motion_fails_closed",
+   "meteorology::vertical::pinned_logf::tests::test_pinned_logf_m1_ratios_match_every_original_word",
+   "meteorology::vertical::pinned_logf::tests::test_pinned_logf_table_intervals_match_every_library_word",
    "meteorology::vertical::pressure::tests::hybrid_pressure_uses_local_surface_pressure_and_declared_ordering",
    "meteorology::vertical::pressure::tests::hybrid_surface_interface_must_match_actual_local_surface_pressure",
    "meteorology::vertical::provenance::tests::provenance_hashes_change_when_transform_inputs_change",
@@ -274,6 +276,10 @@
       [
        "Recompute model, omega and surface-pressure digests from checked-in GRIB",
        "10646f510247f5b2d63bef5501026904d42a4894df50167a3d40170a4a50ceaa"
+      ],
+      [
+       "Replay the W slope attribution from its committed words (#313)",
+       "c94dd2742062fd2c18dac6fd2f99a22d0c89671791d81b4f5b8e7421c7032b8b"
       ],
       [
        "Test verified snapshots and fail-closed controls",

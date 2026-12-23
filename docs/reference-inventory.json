@@ -259,6 +259,17 @@
    "comparison": "Factor matrix under the unchanged #184 rule, recomputed from the raw observations (v_remap_312/attribute.py verify); attribution only, no parity claim."
   },
   {
+   "id": "M1-WSLOPE-313",
+   "title": "Attribution of the W slope exceedances against FLEXPART 11.2 (#313)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "docs/w-slope-attribution-313/"
+   ],
+   "sha256": "167035c75b79752e070448487a34a8b774f764fa253135b84b113f8a0157823e",
+   "comparison": "Factor matrix under the unchanged #186/#188 rule, recomputed from the raw words (w-slope-attribution-313/attribute.py verify); attribution only, no parity claim."
+  },
+  {
    "id": "M1-JSON-422",
    "title": "M1 comparison against FLEXPART 11.2 with JSON samples rounded through binary64 (#422)",
    "kind": "paired_candidate_evidence",
@@ -268,6 +279,28 @@
    ],
    "sha256": "3dc1feb72cec0513aae57a045552fe9cea4cca42a431d8636513ed79f9666fa5",
    "comparison": "The unchanged #325 comparisons and policies; no trajectory acceptance threshold (#292)."
+  },
+  {
+   "id": "M1-LOGF-424",
+   "title": "M1 comparison against FLEXPART 11.2 with the pinned logf in the height integration (#424)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-pinned-logf-424-v1/"
+   ],
+   "sha256": "309148dbad47fb551d35f32d01a2cf6fbbea96d881f60926fa3fff1913e98dda",
+   "comparison": "The unchanged #325 comparisons and policies; no trajectory acceptance threshold (#292)."
+  },
+  {
+   "id": "LOGF-WORDS-424",
+   "title": "logf words of the FLEXPART 11.2 environment (#424)",
+   "kind": "direct_routine_oracle",
+   "basis": "glibc 2.43 of resolute-eccodes-2.34.1",
+   "paths": [
+    "fixtures/vertical/pinned-logf-424-v1/"
+   ],
+   "sha256": "8952b32caad5385637d37486c26a673097e0cd5006a7a8988191942bcb5a6f8d",
+   "comparison": "Exact binary32 words of the M1 ratios and of all table intervals."
   },
   {
    "id": "MET-INTERP-071",
@@ -445,14 +478,19 @@
    "id": "MET-RRINT-212",
    "title": "RRINT=1 / numpf=3 submember alignment",
    "kind": "source_decision",
-   "basis": "no 11.2 original",
-   "paths": [],
-   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-   "comparison": "None; consumers reject numpf=3 fail-closed.",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/accumulation/rrint1-timing-11.2-v1/",
+    "fixtures/accumulation/rrint1-timing-11.2-v1.json",
+    "scripts/precipitation/rrint1_timing_oracle.f90",
+    "scripts/precipitation/rrint1_timing_observer.f90"
+   ],
+   "sha256": "92019ccfe39e499c2f57a411d3937fd8dc6d12f13f532f12fe9c433f01e46cb5",
+   "comparison": "Instrumented original with numpf=3. Exact interval amounts and exact member returns decide the times: MISALIGNED. Consumers reject numpf=3 fail-closed.",
    "open": [
     {
-     "owner": 212,
-     "reason": "The reader stops on RRINT 1 input (numpf=3)."
+     "owner": 32,
+     "reason": "RRINT=1 input is rejected: its members are misaligned with numpf=3."
     }
    ]
   },
@@ -699,7 +737,7 @@
    "paths": [
     "fixtures/deposition/meteorology-consumer-inventory-v2.json"
    ],
-   "sha256": "b1bb1744aa63f60ca9716f560247fdce8f542a9f1e0f31bdaf84eb320bf17cf3",
+   "sha256": "2899a110f01a05da5b59d661ed59647bd4b4a27545d711ac3f7cdcac3c184c69",
    "comparison": "Inventory statuses; no numerical tolerance."
   },
   {

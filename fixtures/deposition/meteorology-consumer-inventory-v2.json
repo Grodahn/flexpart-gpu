@@ -582,16 +582,16 @@
       "production_source": "none",
       "execution": "not executed",
       "canonical_field": "LargeScalePrecipitation / ConvectivePrecipitation",
-      "canonical_temporal_semantics": "unresolved submember alignment",
+      "canonical_temporal_semantics": "submembers misaligned with their use times (#212: MISALIGNED)",
       "existing_api": "rejected by #207/#119",
       "grid_and_vertical": "surface 2-D",
       "missing": [
-        "submember timestamp decision"
+        "admitted numpf=3 input"
       ],
       "feasibility": "Unsupported and rejected fail-closed.",
       "status": "BLOCKED",
       "blockers": [
-        "#212"
+        "#32"
       ]
     }
   ]

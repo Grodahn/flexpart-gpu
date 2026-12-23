@@ -1,5 +1,7 @@
 //! Forward run state, resource lifetime and public lifecycle facade.
 
+use std::sync::Arc;
+
 use crate::config::SpeciesConfig;
 use crate::coords::GridDomain;
 use crate::gpu::advection_resident::ResidentAdvectionKernels;
@@ -55,7 +57,8 @@ pub struct ForwardTimeLoopDriver {
     transport_settling: Option<super::settling::TransportSettlingRoute>,
     release_grid: GridDomain,
     particle_store: ParticleStore,
-    gpu_context: GpuContext,
+    /// Owned alone, or shared with the caller of [`Self::new_on_context`].
+    gpu_context: Arc<GpuContext>,
     particle_buffers: ParticleBuffers,
     staged_particles: ParticleBuffers,
     released_particles: ParticleBuffers,
@@ -192,6 +195,56 @@ impl ForwardTimeLoopDriver {
         particle_capacity: usize,
         mode: ForwardTimeLoopMode,
     ) -> Result<Self, TimeLoopError> {
+        Self::from_specs(
+            None,
+            config,
+            releases,
+            species,
+            release_grid,
+            particle_capacity,
+            mode,
+        )
+        .await
+    }
+
+    /// Construct the driver of [`Self::new_with_mode`] on a context that the caller owns.
+    ///
+    /// This lets one process run several realizations, one after the other, on a single
+    /// device. Buffers and kernels stay owned by each driver. Resources that carry a
+    /// context identity are accepted only when they were created on this same context.
+    ///
+    /// # Errors
+    /// Rejects the same inputs as [`Self::new_with_mode`]; it never creates a context.
+    pub async fn new_on_context(
+        gpu_context: Arc<GpuContext>,
+        config: ForwardTimeLoopConfig,
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        release_grid: GridDomain,
+        particle_capacity: usize,
+        mode: ForwardTimeLoopMode,
+    ) -> Result<Self, TimeLoopError> {
+        Self::from_specs(
+            Some(gpu_context),
+            config,
+            releases,
+            species,
+            release_grid,
+            particle_capacity,
+            mode,
+        )
+        .await
+    }
+
+    async fn from_specs(
+        gpu_context: Option<Arc<GpuContext>>,
+        config: ForwardTimeLoopConfig,
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        release_grid: GridDomain,
+        particle_capacity: usize,
+        mode: ForwardTimeLoopMode,
+    ) -> Result<Self, TimeLoopError> {
         if mode == ForwardTimeLoopMode::DeterministicAdvectionOnly {
             let [tracer] = species else {
                 return Err(TimeLoopError::DeterministicAdvection(
@@ -229,6 +282,7 @@ impl ForwardTimeLoopDriver {
             }
         }
         Self::build(
+            gpu_context,
             config,
             ForwardSources::Canonical(releases),
             release_grid,
@@ -255,6 +309,7 @@ impl ForwardTimeLoopDriver {
             .into());
         }
         Self::build(
+            None,
             config,
             ForwardSources::LegacyDiagnostic(releases),
             release_grid,
@@ -272,6 +327,7 @@ impl ForwardTimeLoopDriver {
         particle_capacity: usize,
     ) -> Result<Self, TimeLoopError> {
         Self::build(
+            None,
             config,
             ForwardSources::LegacyDiagnostic(releases),
             release_grid,
@@ -281,7 +337,9 @@ impl ForwardTimeLoopDriver {
         .await
     }
 
+    /// Validates every input before it creates a context for a caller without one.
     async fn build(
+        gpu_context: Option<Arc<GpuContext>>,
         config: ForwardTimeLoopConfig,
         sources: ForwardSources<'_>,
         release_grid: GridDomain,
@@ -327,7 +385,10 @@ impl ForwardTimeLoopDriver {
             }
         }
         let particle_store = ParticleStore::with_capacity(particle_capacity);
-        let gpu_context = GpuContext::new().await?;
+        let gpu_context = match gpu_context {
+            Some(shared) => shared,
+            None => Arc::new(GpuContext::new().await?),
+        };
         let transport_settling = config
             .transport_settling
             .as_ref()

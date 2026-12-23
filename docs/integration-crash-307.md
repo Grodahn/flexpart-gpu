@@ -3,7 +3,7 @@
 Result: the intermittent `0xc0000005` of `cargo test --test integration` is a
 crash inside `d3d10warp.dll`, the Windows software adapter (WARP). It needs two
 WARP devices that work at the same time in one process. The target now keeps
-such tests apart and still runs all 43 tests.
+such tests apart and still runs every test.
 
 A second, rarer crash exists in the NVIDIA driver. It is the one behind
 [#347](https://github.com/Grodahn/flexpart-gpu/issues/347), it can also hit this

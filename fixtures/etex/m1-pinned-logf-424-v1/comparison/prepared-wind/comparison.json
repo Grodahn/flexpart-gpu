@@ -1,0 +1,436 @@
+{
+  "audit_fields": {
+    "meteorology.candidate_transformation": "EQUIVALENT",
+    "meteorology.oracle_transformation": "EQUIVALENT",
+    "representation_differences": "NOT_DEMONSTRATED"
+  },
+  "candidate": {
+    "adapter": {
+      "adapter_class": "hardware_gpu",
+      "backend": "vulkan",
+      "device_id": 7312,
+      "device_type": "discrete_gpu",
+      "driver": "NVIDIA",
+      "driver_info": "582.42",
+      "name": "NVIDIA GeForce MX150",
+      "software_fallback_requested": false,
+      "vendor_id": 4318
+    },
+    "executable_sha256": "6c3f81fb452db4e3eb5787987980480e896dff67644e4793750e7a5affd56ae3",
+    "repeat_sha256": "8e3417eb34e0214d9d1d9dd7e47bc554eeae428d22195a871795f536ef464d19",
+    "sha256": "08cf8ec17ee1462305ca3c32e3c72bbf7aaf4217e7687db2e7934f45c067e3bc",
+    "shader_sha256": {
+      "advection_corrector": "9da0c78023c4039a42be29d21e4349d5ae641d9ff7e8f103118e63f8a7c9723e",
+      "advection_predictor_query": "d0b9b31bb0077e35fddc81b528a34d87c018b8d768682e5ad48bcb7c2d78fcb6",
+      "advection_step_commit": "42ae89aaee9d9dce253a75021ab54538001f3c6fdf1f511fb0a2a640b425069b",
+      "advection_step_guard": "1df98bfc8b96a451e8b29a9470118a9b56ee2dcc382cf090b93fcbaee871ef75",
+      "forward_mass_commit": "60710db2255d615640549afbb99e520b93e135d70f24f7ccfc687ce3fe275efe",
+      "forward_mass_ledger": "82421fcafb16732e7a5dbc470ddde64bb7796557b3fa33d995cca97f3e045cfb",
+      "horizontal_interpolation": "d64b09e1e62a63d19b8183d1d1710b4bb468308737fc52a29c55b8a074fce393",
+      "interior_w_slope": "ffb4d251f3f30314ae0ab9680903d304a52afaa684553d3c99b425f7457b52e2",
+      "particle_query": "31213c4c7b17836ff8b5dac5bdfcde8b99459a09f5581621e262aef724d68dd5",
+      "resident_query_adapter": "b0f0dba4d69a6e6c97cb723d97e9ecedcc37826a30a98ea100298165ded4b1d2",
+      "resident_sample_status": "8b2e70a32e4c97772d98bc896e9566cd76af80e03defbf8e315c5fd0440fe856",
+      "resident_status_reset": "5c1ce3fd57b123412114458bea10e1aa80d6c4171db4bde2d923c08de3e7758c",
+      "shared_height_query_status": "43235d6b63169460b70d1cb3bbf117443d7f403968d11e2e2677c285b30cd1dd",
+      "shared_height_uv": "146fe3ff963f19f19db4ffcf690b4f7ce2053cd2f03b7c98d3d8cd719cc82ff3",
+      "shared_height_w_remap": "8433b956f1f5e8735f3b0cdbc3078356f9b58b8f2d815327872be6f1f486c389",
+      "temporal_interpolation": "26f362509a0f8768d2451b31c947c1c15da61d201049d92d1ca800ae0df44173",
+      "vertical_sample": "d6b83e4de2ed32eacae77a5eda85ee3cad0725e7de32619fa717a71bbcdae28f"
+    }
+  },
+  "case_id": "M1-ERA5-DET-320",
+  "first_failure": null,
+  "first_sampled_support_failure": null,
+  "geometry_brackets": {
+    "center": 3264,
+    "interface": 3264
+  },
+  "gpu_execution_evidence": {
+    "candidate": {
+      "implementation_id": "production-shared-height-uvw/error-in-limit-units",
+      "input_sha256": "7754d0f82ec89d6901ae302c2a21b65315bb0f38d9bc1eb0853f0d945c02f2bf",
+      "revision": "27d2a649092999817de5de9bf120e5cc97421776",
+      "shader_sha256": "b035ed020539a29a521dc53a761d5b1872f92e795d9a5c9a704fe1c3d2a435fc"
+    },
+    "case_id": "M1-ERA5-DET-320",
+    "comparison": {
+      "candidate_value_count": 9888,
+      "compared_value_count": 9888,
+      "first_failure": null,
+      "max_absolute_error": 0.0231778270337506,
+      "max_relative_error": 1.0,
+      "oracle_value_count": 9888,
+      "policy": {
+        "absolute_tolerance": 1.0,
+        "relative_tolerance": 0.0
+      },
+      "verdict": "passed"
+    },
+    "execution": {
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "failure": null,
+      "skip_reason": null,
+      "status": "passed"
+    },
+    "oracle": {
+      "executable_sha256": "810c9ee1e584dff6d89b438088492828fa6db6f8bceb5ce1f12a3110dccd5493",
+      "execution_id": "ed4d1d25a4a0bf14868fbec191f70dbba44aa665e355e89f644499259ea5c804",
+      "implementation_id": "FLEXPART-11.2 verttransform_ecmwf and verttransform_ecmwf_windfields",
+      "output_sha256": "3353e4bcd1a0f4a4a4d872f021b0d4f1f16f5c190d31fc417d177bb65618e72b",
+      "reference_version": "11.2",
+      "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+    },
+    "schema": {
+      "id": "flexpart-gpu.gpu-execution-evidence",
+      "version": 1
+    }
+  },
+  "native_geometry_artifacts_sha256": {
+    "comparison.json": "5a302398e8ec0a232925fb134a353bd9001d479f052adf39988462f57553b5f0",
+    "points.zip": "acacfbb69d40d11f128e1088571de1faf187bfce62ac14f9b20367a0bc9167ae"
+  },
+  "observations_sha256": "17b807084a3eacaf067846a7c7a161ce111fc158d1215e1a6f7ca81e372aefba",
+  "oracle": {
+    "executable_sha256": "810c9ee1e584dff6d89b438088492828fa6db6f8bceb5ce1f12a3110dccd5493",
+    "execution_id": "ed4d1d25a4a0bf14868fbec191f70dbba44aa665e355e89f644499259ea5c804",
+    "implementation_id": "FLEXPART-11.2 verttransform_ecmwf and verttransform_ecmwf_windfields",
+    "output_sha256": "3353e4bcd1a0f4a4a4d872f021b0d4f1f16f5c190d31fc417d177bb65618e72b",
+    "reference_version": "11.2",
+    "repeat_execution_id": "3921fe9f64f0ba2f94013897156d915c7941bf81e339eca135fb8030afa7e5db",
+    "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "paired": {
+    "basis": "m1-rebaseline-11.2:v1",
+    "candidate_revision": "27d2a649092999817de5de9bf120e5cc97421776",
+    "case_id": "M1-ERA5-DET-320",
+    "device_repeat_sha256": "70279d05a868d6e70803f9ff9ea37ea943fc968d2c41c9d5b97f20b8099b9da4",
+    "device_sha256": "6cb11c5b72aaa2ba7f526b520cebfcf6b95d970992597c8dad38e57ebd60bd4c",
+    "reference_handoff_sha256": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+    "reference_run_manifest_sha256": "bf9402e4fecf52256f2c56436380178b8c848968088421e7d76eb1d73ee9e02f"
+  },
+  "preregistration": "#294 preregistration b5b8d6b",
+  "raw_sha256": {
+    "1994102321.candidate.f32": "94aaea39445caf32811a4da48a1b13bb625c294b62a9ecd7bce2f7ae31573262",
+    "1994102321.original.f32": "697c238d3d572c33aeeff2dc8df0e4600fea9feaa1f73b81030add1156cc59db",
+    "1994102400.candidate.f32": "e23d6085a983b783fc99d10cdc9cc1be9387f44be88077e7a5d6ce6327b1b11b",
+    "1994102400.original.f32": "98b2df5bf503294c1777b4c07d8371ca7a03edefaec0eb2b9d08fbde37b13b4f",
+    "1994102403.candidate.f32": "0c66dd4455a0db290b085e784176c985dcc126d477290ab2ea154adc1868d37f",
+    "1994102403.original.f32": "3e1347c7b6797bd29424106ed70be6be3308ffbba378b09769784d13e7bac7b8"
+  },
+  "representation_scope": "Prepared forcing and sampled branch ordering for the frozen case only. The #280 conditional ground action and #204/#289 placement precision are separate.",
+  "reproduced_raw_observations": true,
+  "same_point_control": {
+    "path": "candidate/same-point-281.json",
+    "sha256": "88c5da291ed1e43fc5397695b676e7f7fdc94680720ecaebc9ca317bb3f9871f"
+  },
+  "sampled_slots_by_member": {
+    "1994102321": [
+      0,
+      1,
+      2
+    ],
+    "1994102400": [
+      0,
+      1,
+      2
+    ],
+    "1994102403": [
+      0,
+      1,
+      2
+    ]
+  },
+  "schema": "flexpart-gpu.m1-prepared-wind-comparison.v1",
+  "state": "EQUIVALENT",
+  "statistics": {
+    "geometric_w": {
+      "count": 1656,
+      "largest": {
+        "absolute_error": 3.725290298461914e-09,
+        "candidate": -0.04134802520275116,
+        "limit": 2e-05,
+        "member": "1994102321",
+        "original": -0.04134802147746086,
+        "original_fortran_slot": 137,
+        "quantity": "geometric_w",
+        "signed_error": -3.725290298461914e-09,
+        "slot": 1,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 2.2495714362692717e-12,
+      "outside": 0,
+      "signed_range": [
+        -3.725290298461914e-09,
+        0.0
+      ]
+    },
+    "native_u": {
+      "count": 1644,
+      "largest": {
+        "absolute_error": 0.0,
+        "candidate": 28.439197540283203,
+        "limit": 0.0,
+        "member": "1994102321",
+        "original": 28.439197540283203,
+        "original_fortran_slot": 138,
+        "quantity": "native_u",
+        "signed_error": 0.0,
+        "slot": 0,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 0.0,
+      "outside": 0,
+      "signed_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "native_v": {
+      "count": 1644,
+      "largest": {
+        "absolute_error": 0.0,
+        "candidate": -4.530076026916504,
+        "limit": 0.0,
+        "member": "1994102321",
+        "original": -4.530076026916504,
+        "original_fortran_slot": 138,
+        "quantity": "native_v",
+        "signed_error": 0.0,
+        "slot": 0,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 0.0,
+      "outside": 0,
+      "signed_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "omega": {
+      "count": 1656,
+      "largest": {
+        "absolute_error": 0.0,
+        "candidate": 0.0,
+        "limit": 0.0,
+        "member": "1994102321",
+        "original": 0.0,
+        "original_fortran_slot": 138,
+        "quantity": "omega",
+        "signed_error": 0.0,
+        "slot": 0,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 0.0,
+      "outside": 0,
+      "signed_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "shared_u": {
+      "count": 1656,
+      "largest": {
+        "absolute_error": 1.52587890625e-05,
+        "candidate": 75.44945526123047,
+        "limit": 0.0007554945526123048,
+        "member": "1994102321",
+        "original": 75.4494400024414,
+        "original_fortran_slot": 127,
+        "quantity": "shared_u",
+        "signed_error": 1.52587890625e-05,
+        "slot": 126,
+        "within_policy": true,
+        "x": 25,
+        "y": 20
+      },
+      "mean_absolute_error": 8.638354315274004e-07,
+      "outside": 0,
+      "signed_range": [
+        -7.62939453125e-06,
+        1.52587890625e-05
+      ]
+    },
+    "shared_v": {
+      "count": 1656,
+      "largest": {
+        "absolute_error": 3.814697265625e-06,
+        "candidate": 17.461763381958008,
+        "limit": 0.00017561763381958008,
+        "member": "1994102321",
+        "original": 17.461759567260742,
+        "original_fortran_slot": 129,
+        "quantity": "shared_v",
+        "signed_error": 3.814697265625e-06,
+        "slot": 128,
+        "within_policy": true,
+        "x": 25,
+        "y": 20
+      },
+      "mean_absolute_error": 2.5453366528170696e-07,
+      "outside": 0,
+      "signed_range": [
+        -3.814697265625e-06,
+        3.814697265625e-06
+      ]
+    },
+    "shared_w": {
+      "count": 1656,
+      "largest": {
+        "absolute_error": 2.9802322387695312e-08,
+        "candidate": 0.16168798506259918,
+        "limit": 2.616880148649216e-06,
+        "member": "1994102321",
+        "original": 0.16168801486492157,
+        "original_fortran_slot": 129,
+        "quantity": "shared_w",
+        "signed_error": -2.9802322387695312e-08,
+        "slot": 128,
+        "within_policy": true,
+        "x": 24,
+        "y": 21
+      },
+      "mean_absolute_error": 1.540624984537374e-09,
+      "outside": 0,
+      "signed_range": [
+        -2.9802322387695312e-08,
+        2.9802322387695312e-08
+      ]
+    },
+    "u10": {
+      "count": 12,
+      "largest": {
+        "absolute_error": 0.0,
+        "candidate": 5.319641590118408,
+        "limit": 0.0,
+        "member": "1994102321",
+        "original": 5.319641590118408,
+        "original_fortran_slot": 1,
+        "quantity": "u10",
+        "signed_error": 0.0,
+        "slot": 0,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 0.0,
+      "outside": 0,
+      "signed_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "v10": {
+      "count": 12,
+      "largest": {
+        "absolute_error": 0.0,
+        "candidate": 0.5697965621948242,
+        "limit": 0.0,
+        "member": "1994102321",
+        "original": 0.5697965621948242,
+        "original_fortran_slot": 1,
+        "quantity": "v10",
+        "signed_error": 0.0,
+        "slot": 0,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 0.0,
+      "outside": 0,
+      "signed_range": [
+        0.0,
+        0.0
+      ]
+    },
+    "x_slope_w": {
+      "count": 1632,
+      "largest": {
+        "absolute_error": 2.9802322387695312e-08,
+        "candidate": 0.1052769161760807,
+        "limit": 2.052769161760807e-06,
+        "member": "1994102403",
+        "original": 0.10527688637375832,
+        "original_fortran_slot": 130,
+        "quantity": "x_slope_w",
+        "signed_error": 2.9802322387695312e-08,
+        "slot": 129,
+        "within_policy": true,
+        "x": 24,
+        "y": 21
+      },
+      "mean_absolute_error": 1.1458864184319013e-09,
+      "outside": 0,
+      "signed_range": [
+        -2.9802322387695312e-08,
+        2.9802322387695312e-08
+      ]
+    },
+    "y_slope_w": {
+      "count": 1632,
+      "largest": {
+        "absolute_error": 2.2351741790771484e-08,
+        "candidate": -0.032430946826934814,
+        "limit": 1.3243094682693482e-06,
+        "member": "1994102400",
+        "original": -0.032430924475193024,
+        "original_fortran_slot": 128,
+        "quantity": "y_slope_w",
+        "signed_error": -2.2351741790771484e-08,
+        "slot": 127,
+        "within_policy": true,
+        "x": 25,
+        "y": 20
+      },
+      "mean_absolute_error": 3.095358218107482e-10,
+      "outside": 0,
+      "signed_range": [
+        -2.2351741790771484e-08,
+        7.450580596923828e-09
+      ]
+    },
+    "zero_slope_w": {
+      "count": 1656,
+      "largest": {
+        "absolute_error": 1.4901161193847656e-08,
+        "candidate": 0.13246504962444305,
+        "limit": 2.3246506452560423e-06,
+        "member": "1994102321",
+        "original": 0.13246506452560425,
+        "original_fortran_slot": 131,
+        "quantity": "zero_slope_w",
+        "signed_error": -1.4901161193847656e-08,
+        "slot": 130,
+        "within_policy": true,
+        "x": 24,
+        "y": 20
+      },
+      "mean_absolute_error": 6.088355799119274e-10,
+      "outside": 0,
+      "signed_range": [
+        -1.4901161193847656e-08,
+        1.4901161193847656e-08
+      ]
+    }
+  },
+  "unsupported_stencils": []
+}

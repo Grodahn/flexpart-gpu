@@ -48,7 +48,8 @@ EA_CLASS = 'fe712-grib2-eccodes-2.34.1-ea-rrint0'
 EA_ROUTE = 'prepare_flexpart.ea-grib2-cwc1-rrint0'
 EA_ANALYSES, EA_FIELDS = 8, 21
 RRINT1_CLASS = 'fe712-grib2-rrint1-numpf3'
-GRIB2_OWNER, RRINT1_OWNER = 32, 212
+# #212 decided the member times: MISALIGNED. #32 owns the admission of its input.
+GRIB2_OWNER, RRINT1_OWNER, RRINT1_DECISION = 32, 32, 212
 # The scope that #361 decided. A wider text is a new admission and needs its own evidence.
 ADMISSION_RULE = ('Exact producer and reader identity. A missing, unknown or mixed identity is rejected. '
                   'No conversion makes a rejected class admissible.')
@@ -233,7 +234,7 @@ def rejected_classes(receipts, environment):
         require(entry['admission_11_2'] == 'REJECT', f'undecided input class is admitted: {name}')
         rejected[name] = (entry['verdict'], GRIB2_OWNER)
     stop = receipts['impact_probes']['ea_reader']['rrint1']
-    require(RRINT1_CLASS in rejected and stop.startswith('ERROR STOP') and stop.endswith(f'(#{RRINT1_OWNER})'),
+    require(RRINT1_CLASS in rejected and stop.startswith('ERROR STOP') and stop.endswith(f'(#{RRINT1_DECISION})'),
             'RRINT 1 block without evidence')
     rejected[RRINT1_CLASS] = ('BLOCKED', RRINT1_OWNER)
     return [(name, *decision) for name, decision in rejected.items()]

@@ -163,7 +163,9 @@ class ReleaseInstrument(unittest.TestCase):
 
     def load(self, label, source=None, bindings=None):
         """Load a private copy of one run, optionally the files of another run."""
-        folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        folder = Path(temporary.name)
         shutil.copytree(self.evidence / (source or label), folder / label)
         shutil.copyfile(self.evidence / f"{source or label}.netcdf.json", folder / f"{label}.netcdf.json")
         mode, seed = self.campaign()[label]

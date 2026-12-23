@@ -7,6 +7,9 @@
 //! fail-closed semantics are identical. Evidence uses the #91
 //! `GpuCalculationEvidence` model plus temporal fields.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::{
     build_temporal_gpu_report, create_temporal_bracket_buffers, create_temporal_output_buffer,
     create_temporal_uniform_buffer, dispatch_temporal_blend_and_wait, download_temporal_output,
@@ -46,7 +49,7 @@ fn assert_close(actual: f64, expected: f64, what: &str) {
 }
 
 fn try_gpu_context() -> Option<flexpart_gpu::gpu::GpuContext> {
-    match pollster::block_on(flexpart_gpu::gpu::GpuContext::new()) {
+    match gpu_context::open() {
         Ok(ctx) => Some(ctx),
         Err(flexpart_gpu::gpu::GpuError::NoAdapter) => None,
         Err(err) => panic!("unexpected GPU init error: {err}"),

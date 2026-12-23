@@ -1,4 +1,4 @@
-# NVIDIA driver crash after a GPU context is released (#347, #409)
+# NVIDIA driver crash after a GPU context is released (#347, #409, #307)
 
 Result: the crash is a lifetime error in the NVIDIA Vulkan driver. Creating a
 device starts a low-priority driver thread. If that thread first runs after the
@@ -7,12 +7,14 @@ ends with `0xc0000005`.
 
 The driver starts this thread only when no other device is alive in the process.
 **One device that stays alive therefore limits a process to one such thread.**
-The library tests now keep their first NVIDIA device until the process ends.
+The library tests and the test targets under `tests/` now keep their first NVIDIA
+device until the process ends.
 
 Evidence level: device and test execution on one Windows host, NVIDIA GeForce
 MX150, Vulkan, driver 582.42, `wgpu` 24.0.5. It is not parity evidence. Other
 driver versions and GPUs were not tested. Data:
-[`evidence.json`](nvidia-context-lifecycle/evidence.json).
+[`evidence.json`](nvidia-context-lifecycle/evidence.json) and
+[`targets-307.json`](nvidia-context-lifecycle/targets-307.json).
 
 ## Cause
 
@@ -77,13 +79,51 @@ No unchanged process of this table crashed; five were stopped by the time limit 
 
 Supported command on this host: `cargo test --lib -- --test-threads=1`.
 
+## Test targets under `tests/` (#307)
+
+The same mitigation removes the exposure here. The tests create as many devices as
+before, but only the first one of each process starts a low-priority thread.
+
+| Measurement on this host | Unchanged (`b318ae2`) | First device kept |
+| --- | --- | --- |
+| 23 targets, one process each, one test thread | 140 devices, 123 low-priority threads | 140 devices, 23 low-priority threads |
+| The same, default test threads | not run | 140 devices, 23 low-priority threads |
+| 3 targets on a shared CPU core, 18 processes | 119 devices, 119 low-priority threads, 7 invalid start objects, **5 crashed** | 138 devices, 18 low-priority threads, 0 invalid, 0 crashed |
+
+- The first two rows had no crash in either build. The thread count shows the
+  difference there, not the clean runs.
+- The last row used `integration` (hardware tests), `cpu_gpu_comparison` and
+  `temporal_gpu`; each of them crashed at least once unchanged. Crashed processes
+  created fewer devices because they ended early.
+- In the first two rows every target passed the same number of tests in both builds.
+
+These targets use the normal library build, so the static variable above does not
+exist for them. They open every context through
+[`tests/support/gpu_context.rs`](../tests/support/gpu_context.rs) instead:
+
+- `open()` returns a new context of the adapter that the environment selects.
+- `open_owner()` does the same for a value that opens its own context, such as a
+  time-loop driver.
+
+Both keep a handle to the first device if it is an NVIDIA Vulkan device on
+Windows. Only the first creation in a process is exclusive; otherwise a parallel
+test could release a device before one is kept. No further device is created to
+identify the adapter, tests still run in parallel, and production code is unchanged.
+The [WARP guard](integration-crash-307.md#the-guard) is independent and stays.
+
+`scripts/test_gpu_test_contexts.py` runs in CI and fails when a target opens a
+context past this module. Tests that always request the software adapter may do so.
+`validation_etex` creates its only context inside the library and has one thread.
+
 ## What is not covered
 
 - **Other processes that release a device and create a new one** still have the
-  defect. These are the targets under `tests/`, which use the normal library
-  build, and helpers that create a context for each call, such as
-  `apply_decay_step_workflow`. [#307](https://github.com/Grodahn/flexpart-gpu/issues/307)
-  keeps this finding open.
+  defect, for example a benchmark with several drivers (`benches/advection.rs`), or
+  a caller of a helper that creates a context for each call, such as
+  `apply_decay_step_workflow`.
+- Three opt-in device tests need external data and were only compiled:
+  `shared_height_era5_gpu`, `m1_v_remap_attribution_312` and
+  `m1_w_slope_attribution`. Each opens one context.
 - A process with one context has one such thread. It is at risk only if it
   releases the context within seconds and then keeps running.
 - The WARP crashes of #307 and #348 and the Linux crash of #307 are different
@@ -103,3 +143,6 @@ python docs/nvidia-context-lifecycle/start_probe.py --exe target/release/example
 ```
 
 The addresses in the probe are those of driver 582.42.
+
+[`measure_targets.py`](nvidia-context-lifecycle/measure_targets.py) repeats the
+comparison of the test targets. It needs the test binaries of both builds.

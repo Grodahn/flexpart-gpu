@@ -13,12 +13,15 @@
 //! 3. **Full pipeline** — advection + Hanna + Langevin + deposition through
 //!    the end-to-end time loop with identical RNG seeds
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use std::collections::BTreeMap;
 
 use flexpart_gpu::coords::GridDomain;
 use flexpart_gpu::gpu::{
-    advect_particles_gpu, compute_hanna_params_gpu, GpuContext, GpuError, ParticleBuffers,
-    PblBuffers, WindBuffers,
+    advect_particles_gpu, compute_hanna_params_gpu, GpuError, ParticleBuffers, PblBuffers,
+    WindBuffers,
 };
 use flexpart_gpu::io::{
     compute_pbl_parameters_from_met, PblComputationOptions, PblMetInputGrids, TimeBoundsBehavior,
@@ -178,7 +181,7 @@ fn compare_particles(cpu: &[Particle], gpu: &[Particle]) -> ComparisonMetrics {
 
 #[test]
 fn cpu_gpu_advection_uniform_wind() {
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => return,
         Err(err) => panic!("GPU init failed: {err}"),
@@ -231,7 +234,7 @@ fn cpu_gpu_advection_uniform_wind() {
 
 #[test]
 fn cpu_gpu_advection_shear_wind() {
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => return,
         Err(err) => panic!("GPU init failed: {err}"),
@@ -284,7 +287,7 @@ fn cpu_gpu_advection_shear_wind() {
 
 #[test]
 fn cpu_gpu_advection_multistep_drift() {
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => return,
         Err(err) => panic!("GPU init failed: {err}"),
@@ -343,7 +346,7 @@ fn cpu_gpu_advection_multistep_drift() {
 
 #[test]
 fn cpu_gpu_hanna_params_consistency() {
-    let ctx = match pollster::block_on(GpuContext::new()) {
+    let ctx = match gpu_context::open() {
         Ok(ctx) => ctx,
         Err(GpuError::NoAdapter) => return,
         Err(err) => panic!("GPU init failed: {err}"),
@@ -450,12 +453,15 @@ fn cpu_gpu_full_pipeline_timeloop() {
 
     let capacity = particle_count + 128;
 
-    let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-        config.clone(),
-        &releases,
-        release_grid,
-        capacity,
-    )) {
+    let mut driver = match gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(
+            config.clone(),
+            &releases,
+            release_grid,
+            capacity,
+        ),
+        ForwardTimeLoopDriver::meteorology_context,
+    ) {
         Ok(driver) => driver,
         Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => return,
         Err(err) => panic!("driver initialization failed: {err}"),
@@ -572,12 +578,10 @@ fn gpu_pipeline_is_deterministic_across_runs() {
             ny: NY,
         };
 
-        let mut driver = match pollster::block_on(ForwardTimeLoopDriver::new_legacy_diagnostic(
-            config,
-            &releases,
-            release_grid,
-            128,
-        )) {
+        let mut driver = match gpu_context::open_owner(
+            ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, release_grid, 128),
+            ForwardTimeLoopDriver::meteorology_context,
+        ) {
             Ok(driver) => driver,
             Err(TimeLoopError::Gpu(GpuError::NoAdapter)) => return None,
             Err(err) => panic!("driver init failed: {err}"),

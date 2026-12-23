@@ -1,4 +1,7 @@
 //! #188 direct pinned four-control proof: preparation only, no query adoption.
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
 use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::*, *};
@@ -242,8 +245,7 @@ fn reference(report: &Value, variant: &str, m: usize, x: usize, y: usize, k: usi
 }
 #[test]
 fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
-    let ctx =
-        pollster::block_on(GpuContext::new()).expect("required W device execution cannot skip");
+    let ctx = gpu_context::open().expect("required W device execution cannot skip");
     let uv_preparer = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
     let preparer = pollster::block_on(SharedHeightWPreparer::new(&ctx)).unwrap();
     for filter in [
@@ -586,8 +588,8 @@ fn test_shared_w_every_fortran_control_row_and_retained_reuse() {
 
 #[test]
 fn test_shared_w_fail_closed_inputs_context_lifetimes_and_status() {
-    let ctx = pollster::block_on(GpuContext::new()).unwrap();
-    let other = pollster::block_on(GpuContext::new()).unwrap();
+    let ctx = gpu_context::open().unwrap();
+    let other = gpu_context::open().unwrap();
     let up = pollster::block_on(SharedHeightPreparer::new(&ctx)).unwrap();
     let wp = pollster::block_on(SharedHeightWPreparer::new(&ctx)).unwrap();
     let s = snapshot(1);

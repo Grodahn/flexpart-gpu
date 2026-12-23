@@ -1,6 +1,9 @@
 //! #76 composition proof, deliberately separate from the #87–#90 scientific matrices.
 //! Real device execution is mandatory here: absent adapters never pass by skipping.
 
+#[path = "support/gpu_context.rs"]
+mod gpu_context;
+
 use flexpart_gpu::gpu::{
     accumulation::{accumulated_comparison_policy, accumulated_shader_sha256},
     compare_finite_values, download_buffer_typed,
@@ -479,8 +482,7 @@ fn test_meteorology_field_specific_composition_device_handoff() {
     if report_path.exists() {
         std::fs::remove_file(&report_path).unwrap();
     }
-    let ctx =
-        pollster::block_on(GpuContext::new()).expect("#76 required GPU execution cannot skip");
+    let ctx = gpu_context::open().expect("#76 required GPU execution cannot skip");
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let mut s0 = base();
     time(&mut s0, 0);
@@ -1088,7 +1090,7 @@ fn test_meteorology_field_specific_composition_device_handoff() {
 
 #[test]
 fn test_meteorology_composition_rejects_incompatible_inputs() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("#76 cannot skip");
+    let ctx = gpu_context::open().expect("#76 cannot skip");
     let mut lower = base();
     time(&mut lower, 0);
     let mut upper = lower.clone();
@@ -1356,7 +1358,7 @@ fn test_meteorology_composition_rejects_incompatible_inputs() {
         &[None]
     )
     .is_err());
-    let other = pollster::block_on(GpuContext::new()).unwrap();
+    let other = gpu_context::open().unwrap();
     assert!(source
         .prepare_sample(&other, request(0.0, 0.0, instant(1800), None))
         .is_err());
@@ -1438,7 +1440,7 @@ mod grib202;
 /// amount, SI rate and mm/h rate, with the typed admission exposed separately.
 #[test]
 fn test_meteorology_216_admitted_intervals_sample_positive_zero() {
-    let ctx = pollster::block_on(GpuContext::new()).expect("real GPU execution; no skip");
+    let ctx = gpu_context::open().expect("real GPU execution; no skip");
     let kernels = MeteorologyCompositionKernels::new(&ctx).unwrap();
     let decision = grib202::decision();
     let snapshots = grib202::snapshots(&grib202::observations());

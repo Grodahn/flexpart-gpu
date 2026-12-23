@@ -192,6 +192,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
   stale/missing evidence, nonfinite samples and loss of mixed-lane atomicity coverage.
 
 - `integration` target, process crashes: a new GPU test there takes a guard from [gpu_lock](../../tests/integration/gpu_lock.rs) before it creates a context; [cause and evidence](../integration-crash-307.md) (#307).
+- Any target under `tests/`: open a context through [gpu_context](../../tests/support/gpu_context.rs), which keeps one NVIDIA device alive; [check](../../scripts/test_gpu_test_contexts.py), [cause and thread counts](../nvidia-context-lifecycle.md#test-targets-under-tests-307) (#307).
 - Library tests on NVIDIA Vulkan: `cargo test --lib -- --test-threads=1`; test builds keep the first device alive because of a [driver defect](../nvidia-context-lifecycle.md) (#347).
 - Focused analytical device check: `cargo test --test integration software_advection::test_sw_wgpu_advection_001_constant_wind_displacement -- --exact`; explicitly select the software adapter as in [CI](../../.github/workflows/software-wgpu.yml).
 - Focused paired corpus: `python scripts/agent_validation.py --check comparison --case ADV-ANA-001` (retained 11.2 original of `ADV-ANA-001-FP112`).
@@ -221,7 +222,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Device diagnostic: `cargo test --lib gpu::wet_deposition::tests`. No paired 11.2 comparison is admitted for WET-008 yet ([owner](../open-findings.json)).
 - Evidence: species/scavenging/precipitation identities, GPU execution, retained paired budgets and inert calibration dependency. [Corpus thresholds](../../fixtures/corpus/thresholds.json) are diagnostic.
 - Broader: owning deposition production gate; canonical rate/consumer changes additionally use the meteorology row.
-- #114 boundary: `cargo test --test deposition_meteorology_inventory` (inventory/binding lock, offline), then `cargo test --lib deposition_production_tests -- --nocapture --test-threads=1` on hardware and with `FLEXPART_GPU_SOFTWARE=1`; reports in `target/ci-gate/deposition-meteorology/report-<adapter_class>.json`. Software CI step "Prove canonical deposition consumer boundary (#114)" runs both in the production, separated-validation and compaction driver modes. Production-path boundary and atomicity evidence only; no migrated field or deposition parity.
+- #114 boundary: `cargo test --test deposition_meteorology_inventory` (inventory/binding lock, offline), then `cargo test --lib deposition_production_tests -- --nocapture --test-threads=1` on hardware and with `FLEXPART_GPU_SOFTWARE=1`; reports in `target/ci-gate/deposition-meteorology/report-<adapter_class>.json`. Software CI step "Prove canonical deposition consumer boundary (#114)" runs both in the production, separated-validation and compaction driver modes. Production-path boundary and atomicity evidence only; no migrated field or deposition parity. On Windows WARP, run it alone on an idle host ([#348](../warp-crash-348.md)).
 
 ## Dry-deposition-settling
 

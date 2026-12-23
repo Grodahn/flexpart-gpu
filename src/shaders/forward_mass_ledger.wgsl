@@ -71,12 +71,15 @@ fn main(@builtin(local_invocation_index) lane: u32) {
             else { proceed = 1u; }
         }
     }
-    if (workgroupUniformLoad(&proceed) == 0u) { return; }
+    // Every lane must reach the barriers below. With an early return here, WARP
+    // crashes or keeps running the returned lanes (docs/warp-crash-348.md).
+    let accepted = workgroupUniformLoad(&proceed) != 0u;
+    let scan_end = select(0u, params.capacity, accepted);
     let zero = vec4<f32>(0.0);
     var sum = Totals(zero, zero, zero, zero, zero);
     var err = sum;
     var fault = NO_FAULT;
-    for (var slot = lane; slot < params.capacity; slot += 64u) {
+    for (var slot = lane; slot < scan_end; slot += 64u) {
         let old = original[slot];
         let pre = released[slot];
         let post = staged[slot];
@@ -127,7 +130,7 @@ fn main(@builtin(local_invocation_index) lane: u32) {
         }
         workgroupBarrier();
     }
-    if (lane != 0u) { return; }
+    if (lane != 0u || !accepted) { return; }
     if (first_fault[0] != NO_FAULT) { reject(2u, first_fault[0]); return; }
     let step = subtotals[0];
     let injection = compensated_add(ledger.injected, ledger.injected_correction, step.release);

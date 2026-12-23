@@ -12,7 +12,7 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::physics::{philox_counter_add, LangevinStep, PhiloxCounter, PhiloxKey};
+use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey};
 
 use super::{
     render_shader_with_workgroup_size, runtime_workgroup_size, GpuContext, ParticleBuffers,
@@ -109,13 +109,15 @@ struct FusedLangevinParams {
     min_height_m: f32,
     pbl_nx: u32,
     pbl_ny: u32,
-    _pad0: u32,
+    logical_population: u32,
     _pad1: u32,
     _pad2: u32,
 }
 
 #[derive(Debug, Error)]
 pub enum GpuLangevinFusedError {
+    #[error(transparent)]
+    LogicalPhilox(#[from] crate::physics::LogicalPhiloxError),
     #[error("invalid dt_seconds: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
     #[error("PBL grid dimensions must be non-zero, got {shape:?}")]
@@ -142,7 +144,7 @@ pub fn encode_langevin_fused_gpu(
 ) -> Result<PhiloxCounter, GpuLangevinFusedError> {
     let particle_count = particles.particle_count();
     if particle_count == 0 {
-        return Ok(base_counter);
+        return Ok(particles.next_langevin_counter(base_counter, step.n_substeps)?);
     }
     if !step.dt_seconds.is_finite() || step.dt_seconds <= 0.0 {
         return Err(GpuLangevinFusedError::InvalidTimeStep {
@@ -170,7 +172,7 @@ pub fn encode_langevin_fused_gpu(
         min_height_m: step.min_height_m,
         pbl_nx: usize_to_u32(pbl_nx, "pbl_nx")?,
         pbl_ny: usize_to_u32(pbl_ny, "pbl_ny")?,
-        _pad0: 0,
+        logical_population: particles.logical_population_word(),
         _pad1: 0,
         _pad2: 0,
     };
@@ -224,9 +226,5 @@ pub fn encode_langevin_fused_gpu(
         super::dispatch_1d(&mut cpass, pc_u32, kernel.workgroup_size_x);
     }
 
-    let blocks_per_particle: u64 = if step.n_substeps <= 2 { 1 } else { 2 };
-    Ok(philox_counter_add(
-        base_counter,
-        (particle_count as u64) * blocks_per_particle,
-    ))
+    Ok(particles.next_langevin_counter(base_counter, step.n_substeps)?)
 }

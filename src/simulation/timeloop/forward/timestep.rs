@@ -233,7 +233,7 @@ impl ForwardTimeLoopDriver {
         // ── Phase 1: CPU prep (overlaps with previous GPU submission) ──
 
         let timestamp = format_timestamp_seconds(self.current_time_seconds)?;
-        let batch = if legacy_diagnostic {
+        let mut batch = if legacy_diagnostic {
             None
         } else {
             self.release_manager.prepare_batch(
@@ -241,16 +241,29 @@ impl ForwardTimeLoopDriver {
                 self.particle_buffers.capacity() - self.next_production_slot,
             )?
         };
+        let mut release_identity = self.release_identity.clone();
+        if let (Some(identity), Some((_, particles))) = (&mut release_identity, &mut batch) {
+            for particle in particles.as_mut_slice() {
+                identity.assign(particle)?;
+            }
+        }
         let release = batch
             .as_ref()
             .map_or(&[][..], |(_, batch)| batch.as_slice());
         let release_report = if legacy_diagnostic {
-            self.release_manager.inject_and_upload_for_time(
-                &timestamp,
-                &mut self.particle_store,
-                &self.particle_buffers,
+            let report = self
+                .release_manager
+                .inject_for_time(&timestamp, &mut self.particle_store)?;
+            if let Some(identity) = &mut release_identity {
+                identity.assign_slots(&mut self.particle_store, &report.released_slots)?;
+            }
+            self.particle_buffers.upload_particle_slots(
                 &self.gpu_context,
-            )?
+                &self.particle_store,
+                &report.released_slots,
+            )?;
+            self.release_identity = release_identity.clone();
+            report
         } else {
             ReleaseStepReport {
                 released_count: release.len(),
@@ -344,6 +357,7 @@ impl ForwardTimeLoopDriver {
             self.next_production_slot += release.len();
             if let Some((schedule, _)) = batch {
                 self.release_manager = schedule;
+                self.release_identity = release_identity;
             }
         }
         self.gpu_submission_pending = true;

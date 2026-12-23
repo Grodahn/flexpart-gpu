@@ -54,6 +54,7 @@ pub struct ForwardTimeLoopDriver {
     step_index: usize,
     philox_counter: PhiloxCounter,
     release_manager: ReleaseManager,
+    release_identity: Option<crate::particle_identity::LogicalReleaseIdentity>,
     transport_settling: Option<super::settling::TransportSettlingRoute>,
     release_grid: GridDomain,
     particle_store: ParticleStore,
@@ -366,6 +367,10 @@ impl ForwardTimeLoopDriver {
             }
         };
         if let ForwardSources::Canonical(releases) = sources {
+            super::config::validate_logical_step_range(
+                end_time_seconds - start_time_seconds,
+                config.timestep_seconds,
+            )?;
             let run_start = crate::release::ReleaseTime::parse_utc(&config.start_timestamp)
                 .map_err(ReleaseError::from)?
                 .unix_seconds();
@@ -384,6 +389,17 @@ impl ForwardTimeLoopDriver {
                 }
             }
         }
+        let release_identity = match sources {
+            ForwardSources::Canonical(releases) => {
+                Some(crate::particle_identity::LogicalReleaseIdentity::new(
+                    releases.iter().map(|release| release.particle_count),
+                )?)
+            }
+            ForwardSources::LegacyDiagnostic(_) => None,
+        };
+        let logical_population = release_identity
+            .as_ref()
+            .map(crate::particle_identity::LogicalReleaseIdentity::population);
         let particle_store = ParticleStore::with_capacity(particle_capacity);
         let gpu_context = match gpu_context {
             Some(shared) => shared,
@@ -410,9 +426,15 @@ impl ForwardTimeLoopDriver {
                 }
             })
             .transpose()?;
-        let particle_buffers = ParticleBuffers::from_store(&gpu_context, &particle_store);
-        let staged_particles = ParticleBuffers::from_store(&gpu_context, &particle_store);
-        let released_particles = ParticleBuffers::from_store(&gpu_context, &particle_store);
+        let particle_buffers = || match logical_population {
+            Some(population) => {
+                ParticleBuffers::from_logical_store(&gpu_context, &particle_store, population)
+            }
+            None => Ok(ParticleBuffers::from_store(&gpu_context, &particle_store)),
+        };
+        let staged_particles = particle_buffers()?;
+        let released_particles = particle_buffers()?;
+        let particle_buffers = particle_buffers()?;
         let mass_ledger = ledger::ForwardMassLedger::new(&gpu_context)?;
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
 
@@ -483,6 +505,7 @@ impl ForwardTimeLoopDriver {
             step_index: 0,
             philox_counter: initial_philox_counter,
             release_manager,
+            release_identity,
             transport_settling,
             release_grid,
             particle_store,
@@ -560,7 +583,7 @@ impl ForwardTimeLoopDriver {
 
     #[cfg(test)]
     pub(crate) fn test_prepared_releases(&self) -> Vec<crate::particles::Particle> {
-        let (_, batch) = self
+        let (_, mut batch) = self
             .release_manager
             .prepare_batch(
                 &self.config.start_timestamp,
@@ -568,6 +591,11 @@ impl ForwardTimeLoopDriver {
             )
             .expect("test source preparation")
             .expect("test source is due");
+        if let Some(mut identity) = self.release_identity.clone() {
+            for particle in batch.as_mut_slice() {
+                identity.assign(particle).unwrap();
+            }
+        }
         let mut particles = self.particle_store.as_slice().to_vec();
         particles[..batch.capacity()].copy_from_slice(batch.as_slice());
         particles

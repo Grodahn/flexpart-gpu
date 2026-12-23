@@ -17,7 +17,9 @@ use thiserror::Error;
 use wgpu::util::DeviceExt;
 
 use crate::pbl::HannaParams;
-use crate::physics::{philox_counter_add, LangevinStep, PhiloxCounter, PhiloxKey};
+#[cfg(test)]
+use crate::physics::philox_counter_add;
+use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey};
 
 use super::{
     render_shader_with_workgroup_size, runtime_workgroup_size, GpuContext, HannaParamsOutputBuffer,
@@ -104,12 +106,14 @@ struct LangevinDispatchParams {
     dt_seconds: f32,
     rho_grad_over_rho: f32,
     min_height_m: f32,
-    _pad0: u32,
+    logical_population: u32,
 }
 
 /// Errors returned by GPU Langevin turbulence dispatch.
 #[derive(Debug, Error)]
 pub enum GpuLangevinError {
+    #[error(transparent)]
+    LogicalPhilox(#[from] crate::physics::LogicalPhiloxError),
     #[error("invalid dt_seconds for Langevin update: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
     #[error(
@@ -164,7 +168,7 @@ pub fn update_particles_turbulence_langevin_gpu(
         });
     }
     if particle_count == 0 {
-        return Ok(base_counter);
+        return Ok(particles.next_langevin_counter(base_counter, step.n_substeps)?);
     }
     if !step.dt_seconds.is_finite() || step.dt_seconds <= 0.0 {
         return Err(GpuLangevinError::InvalidTimeStep {
@@ -299,7 +303,7 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
         });
     }
     if particle_count == 0 {
-        return Ok(base_counter);
+        return Ok(particles.next_langevin_counter(base_counter, step.n_substeps)?);
     }
     let required_bytes = particle_count
         .checked_mul(std::mem::size_of::<HannaParams>())
@@ -329,7 +333,7 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
         dt_seconds: step.dt_seconds,
         rho_grad_over_rho: step.rho_grad_over_rho,
         min_height_m: step.min_height_m,
-        _pad0: 0,
+        logical_population: particles.logical_population_word(),
     };
     let params_buffer = ctx
         .device
@@ -366,11 +370,7 @@ pub fn encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_ker
         cpass.set_bind_group(0, &bind_group, &[]);
         super::dispatch_1d(&mut cpass, params.particle_count, kernel.workgroup_size_x);
     }
-    let blocks_per_particle: u64 = if step.n_substeps <= 2 { 1 } else { 2 };
-    Ok(philox_counter_add(
-        base_counter,
-        (particle_count as u64) * blocks_per_particle,
-    ))
+    Ok(particles.next_langevin_counter(base_counter, step.n_substeps)?)
 }
 
 #[cfg(test)]
@@ -390,6 +390,187 @@ mod tests {
         sample_cbl_vertical_velocity, update_particles_turbulence_langevin_with_rng_cpu,
         CblPdfInputs, HannaInputs, PhiloxRng,
     };
+
+    #[test]
+    fn test_logical_particle_rng_survives_device_repack_and_cohorts() {
+        use crate::gpu::{encode_compaction_with_reorder, CompactionBuffers, CompactionPipelines};
+        use crate::particle_identity::{LogicalParticleId, LogicalParticlePopulation};
+        use crate::physics::{
+            LogicalPhiloxLayout, ParticlePhiloxProcess, LOGICAL_PHILOX_ADDRESSING_V1,
+        };
+        use crate::validation::case::ValidationCaseManifest;
+        use std::collections::BTreeMap;
+        use std::path::Path;
+
+        let ctx = pollster::block_on(GpuContext::new()).expect("device execution required");
+        let manifest = ValidationCaseManifest::load_from_file(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("fixtures/corpus/cases/WIND-UNI-002.json"),
+        )
+        .expect("pinned stochastic identity");
+        let (key, base) = manifest.candidate_seed_identity(0).expect("candidate seed");
+        let population = LogicalParticlePopulation::new(6).unwrap();
+        let input: Vec<_> = (0..6)
+            .map(|index| {
+                let mut particle = make_particle(1.0, 1.0, 100.0);
+                particle.pad0 = LogicalParticleId::new(index).unwrap().index() + 1;
+                particle
+            })
+            .collect();
+        let hanna = compute_hanna_params(HannaInputs {
+            ust: 0.3,
+            wst: 0.0,
+            ol: 100.0,
+            h: 700.0,
+            z: 100.0,
+        });
+        let mut pbl = PblState::new(2, 2);
+        pbl.ustar.fill(0.3);
+        pbl.hmix.fill(700.0);
+        pbl.oli.fill(0.01);
+        let pbl_buffers = PblBuffers::from_state(&ctx, &pbl).unwrap();
+        let fused_kernel = crate::gpu::LangevinFusedDispatchKernel::new(&ctx);
+        for (fused, substeps) in [(false, 1), (false, 4), (true, 1), (true, 4)] {
+            let step = LangevinStep {
+                dt_seconds: 45.0,
+                rho_grad_over_rho: 2.5e-4,
+                n_substeps: substeps,
+                min_height_m: 0.01,
+            };
+            let layout = LogicalPhiloxLayout::new(
+                population,
+                ParticlePhiloxProcess::Turbulence {
+                    vertical_substeps: substeps,
+                },
+            )
+            .unwrap();
+            let step_base = layout.step_counter(base, 3);
+            let run = |buffers: &ParticleBuffers| {
+                let next = if fused {
+                    let mut encoder = ctx
+                        .device
+                        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+                    let next = crate::gpu::encode_langevin_fused_gpu(
+                        &ctx,
+                        buffers,
+                        &pbl_buffers,
+                        step,
+                        key,
+                        step_base,
+                        &fused_kernel,
+                        &mut encoder,
+                    )
+                    .unwrap();
+                    ctx.queue.submit(Some(encoder.finish()));
+                    next
+                } else {
+                    update_particles_turbulence_langevin_gpu(
+                        &ctx,
+                        buffers,
+                        &vec![hanna; buffers.particle_count()],
+                        step,
+                        key,
+                        step_base,
+                    )
+                    .unwrap()
+                };
+                assert_eq!(next, layout.step_counter(base, 4));
+                pollster::block_on(buffers.download_particles(&ctx))
+                    .unwrap()
+                    .into_iter()
+                    .filter(Particle::is_active)
+                    .map(|p| {
+                        (
+                            p.logical_identity().unwrap().index(),
+                            [
+                                p.turb_u.to_bits(),
+                                p.turb_v.to_bits(),
+                                p.turb_w.to_bits(),
+                                p.pos_z.to_bits(),
+                            ],
+                        )
+                    })
+                    .collect::<BTreeMap<_, _>>()
+            };
+            let normal = ParticleBuffers::from_logical_particles(&ctx, &input, population).unwrap();
+            let baseline = run(&normal);
+            let legacy = ParticleBuffers::from_particles(&ctx, &input);
+            assert_eq!(baseline, run(&legacy));
+            let permuted = [4, 1, 5, 0, 3, 2].map(|i| input[i]);
+            let reordered =
+                ParticleBuffers::from_logical_particles(&ctx, &permuted, population).unwrap();
+            assert_eq!(baseline, run(&reordered));
+            let mut with_holes = Vec::new();
+            for particle in permuted {
+                with_holes.push(Particle::zeroed());
+                with_holes.push(particle);
+            }
+            let mut compacted =
+                ParticleBuffers::from_logical_particles(&ctx, &with_holes, population).unwrap();
+            let scratch = CompactionBuffers::new(&ctx, with_holes.len()).unwrap();
+            let pipelines = CompactionPipelines::new(&ctx);
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+            encode_compaction_with_reorder(&ctx, &compacted, &scratch, &pipelines, &mut encoder)
+                .unwrap();
+            ctx.queue.submit(Some(encoder.finish()));
+            assert_eq!(
+                pollster::block_on(scratch.download_active_count(&ctx)).unwrap(),
+                population.count()
+            );
+            compacted.set_dispatch_count(input.len());
+            assert_eq!(baseline, run(&compacted));
+            let mut cohorts = BTreeMap::new();
+            for cohort in permuted.chunks(2) {
+                let buffers =
+                    ParticleBuffers::from_logical_particles(&ctx, cohort, population).unwrap();
+                cohorts.extend(run(&buffers));
+            }
+            assert_eq!(baseline, cohorts);
+            let blocks = layout.blocks_per_step() / u64::from(population.count());
+            let gpu_uniforms = pollster::block_on(crate::gpu::sample_philox_uniform4_gpu(
+                &ctx,
+                key,
+                step_base,
+                (blocks * u64::from(population.count())) as usize,
+            ))
+            .unwrap();
+            let mut addresses = Vec::new();
+            for (index, result) in &baseline {
+                for block in 0..blocks {
+                    let address = layout
+                        .counter(
+                            base,
+                            3,
+                            LogicalParticleId::new(u64::from(*index)).unwrap(),
+                            block as u32,
+                        )
+                        .unwrap();
+                    let expected =
+                        crate::physics::philox4x32_uniforms(address, key).map(f32::to_bits);
+                    let actual = gpu_uniforms[(u64::from(*index) * blocks + block) as usize]
+                        .values
+                        .map(f32::to_bits);
+                    assert_eq!(expected, actual);
+                    addresses.push(serde_json::json!({"logical_id":index,"block":block,"counter":address,"uniform_bits":actual,"particle_state_bits":result}));
+                }
+            }
+            println!(
+                "{}",
+                serde_json::json!({"case_id":"WIND-UNI-002","seed_index":0,"candidate_identity": manifest.stochastic.candidate_philox,"addressing":LOGICAL_PHILOX_ADDRESSING_V1,"adapter":ctx.adapter_info().name,"logical_step":3,"fused":fused,"vertical_substeps":substeps,"addresses":addresses})
+            );
+        }
+        assert!(
+            ParticleBuffers::from_logical_particles(&ctx, &[input[0], input[0]], population)
+                .is_err()
+        );
+        assert!(ParticleBuffers::from_logical_particles(
+            &ctx,
+            &[make_particle(1.0, 1.0, 100.0)],
+            population
+        )
+        .is_err());
+    }
 
     fn make_particle(x: f32, y: f32, z: f32) -> Particle {
         let cell_x = x.floor() as i32;

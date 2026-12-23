@@ -15,8 +15,13 @@ use ndarray::{Array2, Array3};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
+use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
 use crate::particles::{Particle, ParticleStore};
 use crate::pbl::PblState;
+use crate::physics::rng::{
+    langevin_blocks, philox_counter_add, LogicalPhiloxError, LogicalPhiloxLayout,
+    ParticlePhiloxProcess, PhiloxCounter,
+};
 use crate::wind::WindField3D;
 
 use super::GpuContext;
@@ -24,6 +29,9 @@ use super::GpuContext;
 /// Errors for GPU buffer creation, transfer, and readback.
 #[derive(Debug, Error)]
 pub enum GpuBufferError {
+    /// Invalid or duplicate logical identity before transfer or after explicit readback.
+    #[error(transparent)]
+    LogicalParticleIdentity(#[from] LogicalParticleIdentityError),
     #[error("shape mismatch for {field}: expected {expected}, got {actual}")]
     ShapeMismatch {
         field: &'static str,
@@ -434,6 +442,7 @@ pub struct ParticleBuffers {
     pub particle_buffer: wgpu::Buffer,
     buffer_capacity: usize,
     dispatch_count: usize,
+    logical_population: Option<LogicalParticlePopulation>,
 }
 
 impl ParticleBuffers {
@@ -455,7 +464,66 @@ impl ParticleBuffers {
             particle_buffer,
             buffer_capacity: particles.len(),
             dispatch_count: particles.len(),
+            logical_population: None,
         }
+    }
+
+    /// Create buffers carrying the validated complete logical population for production RNG.
+    ///
+    /// # Errors
+    /// Rejects active particles without a unique identity in the declared population.
+    pub fn from_logical_particles(
+        ctx: &GpuContext,
+        particles: &[Particle],
+        population: LogicalParticlePopulation,
+    ) -> Result<Self, GpuBufferError> {
+        population.validate_particles(particles)?;
+        let mut buffers = Self::from_particles(ctx, particles);
+        buffers.logical_population = Some(population);
+        Ok(buffers)
+    }
+
+    /// Create production buffers from a store with explicit logical identities.
+    ///
+    /// # Errors
+    /// Rejects active particles without a unique identity in the declared population.
+    pub fn from_logical_store(
+        ctx: &GpuContext,
+        store: &ParticleStore,
+        population: LogicalParticlePopulation,
+    ) -> Result<Self, GpuBufferError> {
+        Self::from_logical_particles(ctx, store.as_slice(), population)
+    }
+
+    /// Complete logical population for production RNG, absent in explicit legacy diagnostics.
+    #[must_use]
+    pub fn logical_population(&self) -> Option<LogicalParticlePopulation> {
+        self.logical_population
+    }
+
+    /// Zero is the explicit legacy diagnostic shader mode.
+    pub(super) fn logical_population_word(&self) -> u32 {
+        self.logical_population
+            .map_or(0, LogicalParticlePopulation::count)
+    }
+
+    pub(super) fn next_langevin_counter(
+        &self,
+        base: PhiloxCounter,
+        substeps: u32,
+    ) -> Result<PhiloxCounter, LogicalPhiloxError> {
+        let blocks = if let Some(population) = self.logical_population {
+            LogicalPhiloxLayout::new(
+                population,
+                ParticlePhiloxProcess::Turbulence {
+                    vertical_substeps: substeps,
+                },
+            )?
+            .blocks_per_step()
+        } else {
+            (self.dispatch_count as u64) * u64::from(langevin_blocks(substeps))
+        };
+        Ok(philox_counter_add(base, blocks))
     }
 
     /// Number of particles to dispatch (may be reduced by compaction).
@@ -503,6 +571,9 @@ impl ParticleBuffers {
         ctx: &GpuContext,
         particles: &[Particle],
     ) -> Result<(), GpuBufferError> {
+        if let Some(population) = self.logical_population {
+            population.validate_particles(particles)?;
+        }
         write_exact_pod_slice(
             &ctx.queue,
             &self.particle_buffer,
@@ -530,6 +601,9 @@ impl ParticleBuffers {
         store: &ParticleStore,
         indices: &[usize],
     ) -> Result<(), GpuBufferError> {
+        if let Some(population) = self.logical_population {
+            population.validate_particles(store.as_slice())?;
+        }
         for &index in indices {
             let particle = store.get(index).ok_or(GpuBufferError::IndexOutOfBounds {
                 field: "particles",
@@ -559,13 +633,17 @@ impl ParticleBuffers {
         &self,
         ctx: &GpuContext,
     ) -> Result<Vec<Particle>, GpuBufferError> {
-        download_buffer_typed::<Particle>(
+        let particles = download_buffer_typed::<Particle>(
             ctx,
             &self.particle_buffer,
             self.buffer_capacity,
             "particles",
         )
-        .await
+        .await?;
+        if let Some(population) = self.logical_population {
+            population.validate_particles(&particles)?;
+        }
+        Ok(particles)
     }
 }
 

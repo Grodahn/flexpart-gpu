@@ -58,7 +58,7 @@ struct Particle {
     release_point: i32,
     class_id: i32,
     cbt: i32,
-    pad0: u32,
+    logical_id: u32,
 };
 
 struct HannaParams {
@@ -92,7 +92,7 @@ struct LangevinDispatchParams {
     dt_seconds: f32,
     rho_grad_over_rho: f32,
     min_height_m: f32,
-    _pad0: u32,
+    logical_population: u32,
 };
 
 @group(0) @binding(0)
@@ -319,23 +319,24 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         params.counter3
     );
 
+    var particle = particles[particle_id];
+    if ((particle.flags & FLAG_ACTIVE) == 0u) {
+        return;
+    }
+
     // Determine Philox blocks needed per particle:
     // 2 Gaussians (horizontal) + max(n_substeps, 1) Gaussians (vertical)
     // Each Philox block → 4 u32 → 2 Box-Muller pairs → 4 Gaussians.
     let n_vert = max(params.n_substeps, 1u);
     let blocks_needed = (2u + n_vert + 3u) / 4u;
 
+    let stream_index = select(particle_id, particle.logical_id - 1u, params.logical_population != 0u);
     let block0 = philox4x32_10(
-        counter_add(base_counter, particle_id * blocks_needed), key);
+        counter_add(base_counter, stream_index * blocks_needed), key);
     var block1 = vec4<u32>(0u, 0u, 0u, 0u);
     if (blocks_needed > 1u) {
         block1 = philox4x32_10(
-            counter_add(base_counter, particle_id * blocks_needed + 1u), key);
-    }
-
-    var particle = particles[particle_id];
-    if ((particle.flags & FLAG_ACTIVE) == 0u) {
-        return;
+            counter_add(base_counter, stream_index * blocks_needed + 1u), key);
     }
 
     // Gaussian forcing from block 0: horizontal pair + first vertical pair

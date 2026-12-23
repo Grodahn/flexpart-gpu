@@ -63,6 +63,7 @@ pub struct BackwardTimeLoopDriver {
     philox_counter: PhiloxCounter,
     release_grid: GridDomain,
     release_manager: ReleaseManager,
+    release_identity: crate::particle_identity::LogicalReleaseIdentity,
     transport_settling: Option<super::settling::TransportSettlingRoute>,
     particle_store: ParticleStore,
     gpu_context: GpuContext,
@@ -130,15 +131,26 @@ impl BackwardTimeLoopDriver {
             .expect("test particle snapshot")
     }
 
+    fn inject_logical_receptors(
+        &mut self,
+        timestamp: &str,
+    ) -> Result<crate::release::ReleaseStepReport, TimeLoopError> {
+        let report = self
+            .release_manager
+            .inject_for_time(timestamp, &mut self.particle_store)?;
+        self.release_identity
+            .assign_slots(&mut self.particle_store, &report.released_slots)?;
+        self.particle_buffers.upload_particle_slots(
+            &self.gpu_context,
+            &self.particle_store,
+            &report.released_slots,
+        )?;
+        Ok(report)
+    }
+
     #[cfg(test)]
     pub(crate) fn test_prepare_mixed_lanes(&mut self) {
-        self.release_manager
-            .inject_and_upload_for_time(
-                &self.config.start_timestamp,
-                &mut self.particle_store,
-                &self.particle_buffers,
-                &self.gpu_context,
-            )
+        self.inject_logical_receptors(&self.config.start_timestamp.clone())
             .expect("test release inventory");
         self.particle_store.as_mut_slice()[129].flags = 0x10;
         for p in self.particle_store.as_mut_slice().iter_mut().skip(130) {
@@ -173,13 +185,7 @@ impl BackwardTimeLoopDriver {
 
     #[cfg(test)]
     pub(crate) fn test_prime_releases(&mut self) {
-        self.release_manager
-            .inject_and_upload_for_time(
-                &self.config.start_timestamp,
-                &mut self.particle_store,
-                &self.particle_buffers,
-                &self.gpu_context,
-            )
+        self.inject_logical_receptors(&self.config.start_timestamp.clone())
             .expect("test initial source state");
     }
 
@@ -333,8 +339,17 @@ impl BackwardTimeLoopDriver {
                 )
             })
             .transpose()?;
-        let particle_buffers = ParticleBuffers::from_store(&gpu_context, &particle_store);
-        let staged_particles = ParticleBuffers::from_store(&gpu_context, &particle_store);
+        let release_identity = crate::particle_identity::LogicalReleaseIdentity::new(
+            config
+                .receptors
+                .iter()
+                .map(|receptor| receptor.particle_count),
+        )?;
+        let logical_population = release_identity.population();
+        let particle_buffers =
+            ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
+        let staged_particles =
+            ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
 
         let dual_wind_sampling_path = if gpu_context.supports_wind_texture_sampling() {
@@ -372,6 +387,7 @@ impl BackwardTimeLoopDriver {
             philox_counter: initial_philox_counter,
             release_grid,
             release_manager,
+            release_identity,
             transport_settling,
             particle_store,
             gpu_context,
@@ -530,12 +546,7 @@ impl BackwardTimeLoopDriver {
             })
             .transpose()?;
         let timestamp = format_timestamp_seconds(self.current_time_seconds)?;
-        let release_report = self.release_manager.inject_and_upload_for_time(
-            &timestamp,
-            &mut self.particle_store,
-            &self.particle_buffers,
-            &self.gpu_context,
-        )?;
+        let release_report = self.inject_logical_receptors(&timestamp)?;
 
         let interpolation_alpha = interpolation_alpha(
             met.time_t0_seconds,

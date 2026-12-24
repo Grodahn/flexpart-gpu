@@ -994,20 +994,21 @@
   },
   {
    "id": "BENCH-EARLY-V2",
-   "title": "Early benchmark original-only FLEXPART 11.2 workload and receipts",
+   "title": "Early benchmark workloads and separate FLEXPART 11.2 diagnostic receipts",
    "kind": "benchmark",
    "basis": "FLEXPART 11.2",
    "paths": [
     "fixtures/benchmarks/early-11.1-v2.json",
     "fixtures/benchmarks/early-11.2-oracle-v1.json",
-    "fixtures/benchmarks/early-11.2-oracle-v1-receipts/"
+    "fixtures/benchmarks/early-11.2-oracle-v1-receipts/",
+    "fixtures/benchmarks/early-11.2-diagnostics-v1/"
    ],
-   "sha256": "bc76c0b646a2350527487408b123b979950ca92a1437c4e4eb5cfa73b99259ee",
+   "sha256": "ed5cbf00391b1b39baaa849de42089e781688041ddb104205e71cd3e30465be9",
    "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; no paired speedup.",
    "open": [
     {
      "owner": 199,
-     "reason": "No 11.2 candidate timing series exists; the published wall times are measurements of the former toolchain."
+     "reason": "Fresh candidate and pristine resolute originals were timed separately. The grids, measured initial states and outputs differ, so a paired benchmark is blocked."
     }
    ]
   },

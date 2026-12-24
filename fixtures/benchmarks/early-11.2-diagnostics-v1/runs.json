@@ -1,0 +1,4381 @@
+{
+  "schema": "flexpart-gpu.early-baseline-diagnostics.v1",
+  "records": [
+    {
+      "arm": "gpu",
+      "particles": 100000,
+      "repetition": 0,
+      "warmup": true,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:08:56.706208+00:00",
+      "end_utc": "2026-12-24T07:09:01.652358+00:00",
+      "process_wall_seconds": 4.939321800018661,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 336478208,
+      "report_sha256": "6ed063b7e44ae66ce444a9148b22446453366930dbc7b70c66add0b9ce385638",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0145829,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 0.1121034,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.4971862,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 4.7972752,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.0113714,
+      "invariants": {
+        "active_particles": 100000,
+        "finite": true,
+        "mass_kg": 100000.0,
+        "max_grid_x": 23.219334602355957,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704080100,
+      "measured_start_epoch_seconds": 1704076500,
+      "measured_steps": 12,
+      "measured_wall_seconds": 1.171832,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0073925,
+      "output_write_and_hash_seconds": 0.0439048,
+      "particle_buffer_bytes_lower_bound": 28800000,
+      "particle_output_bytes": 9600000,
+      "particle_output_sha256": "6aeeaed349465b5b26a828787c214378a5184b06c28b0d0dd5225427020ed0a4",
+      "particle_steps_per_second": 1024037.5753520982,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0090732,
+        "target_identity_sha256": "9b4d5930de898112d1ab0cdb19d0d8822fe8327c52e32d212b46d2543833d6b8",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0157645,
+      "simulated_time_wall_ratio": 3072.112726056295,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 24.7526,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.0992,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 98.8984,
+            "submit_to_poll_ms": 54.6032,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0991842
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.016299999999998,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.9928,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 98.96589999999999,
+            "submit_to_poll_ms": 56.2092,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0992579
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.2085,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.3679,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 93.99889999999999,
+            "submit_to_poll_ms": 55.4943,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0942466
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.4598,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.2896,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 93.0971,
+            "submit_to_poll_ms": 54.4562,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0933666
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 25.5099,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.8527,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.4781,
+            "submit_to_poll_ms": 53.0948,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0977293
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.3276,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.427500000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.7295,
+            "submit_to_poll_ms": 56.272299999999994,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0959954
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.5362,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.185200000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.7547,
+            "submit_to_poll_ms": 56.8493,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0960165
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.307399999999998,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.835800000000003,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.6113,
+            "submit_to_poll_ms": 58.1695,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0978895
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.808,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.411299999999999,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 93.6011,
+            "submit_to_poll_ms": 54.5145,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0938575
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.918300000000002,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.6529,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.9116,
+            "submit_to_poll_ms": 56.062099999999994,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0972056
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.5399,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.499,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.07790000000001,
+            "submit_to_poll_ms": 55.0895,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0953413
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.704,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.983500000000001,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.3356,
+            "submit_to_poll_ms": 56.5603,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0976036
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 31,
+      "warmup_wall_seconds": 3.0365828,
+      "telemetry": {
+        "sample_count": 5,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 59.0,
+          "median": 46.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 398.0,
+          "median": 78.0
+        },
+        "graphics_clock_mhz": {
+          "min": 607.0,
+          "max": 1480.0,
+          "median": 1480.0
+        },
+        "memory_clock_mhz": {
+          "min": 405.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 61.0,
+          "max": 63.0,
+          "median": 63.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 100000,
+      "repetition": 1,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:15.187469+00:00",
+      "end_utc": "2026-12-24T07:09:19.983225+00:00",
+      "process_wall_seconds": 4.778964299999643,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 309764096,
+      "report_sha256": "0b793b22dc7e3758b927c65fc2dc34df868da5d4f933a8dca7116fa398e33070",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0155386,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 0.1100941,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.2797636,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 4.6212934,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.011273199999999999,
+      "invariants": {
+        "active_particles": 100000,
+        "finite": true,
+        "mass_kg": 100000.0,
+        "max_grid_x": 23.219334602355957,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704080100,
+      "measured_start_epoch_seconds": 1704076500,
+      "measured_steps": 12,
+      "measured_wall_seconds": 1.1851333,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0075909,
+      "output_write_and_hash_seconds": 0.0435402,
+      "particle_buffer_bytes_lower_bound": 28800000,
+      "particle_output_bytes": 9600000,
+      "particle_output_sha256": "6aeeaed349465b5b26a828787c214378a5184b06c28b0d0dd5225427020ed0a4",
+      "particle_steps_per_second": 1012544.3272921282,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0096775,
+        "target_identity_sha256": "a1211eca34c10b1baf10c804c0523f691921706140122658438521670c07859e",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0126977,
+      "simulated_time_wall_ratio": 3037.6329818763847,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.0418,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.700699999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.24589999999999,
+            "submit_to_poll_ms": 57.4488,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0975638
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.137700000000002,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.683699999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.4714,
+            "submit_to_poll_ms": 56.5211,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0957248
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.6188,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.557599999999999,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.711,
+            "submit_to_poll_ms": 57.2834,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0969601
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 27.5572,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.479,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 100.7499,
+            "submit_to_poll_ms": 54.567299999999996,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.101002
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.750899999999998,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.833,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.2922,
+            "submit_to_poll_ms": 56.724,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0955417
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.499000000000002,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.6735,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.9385,
+            "submit_to_poll_ms": 56.7031,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0982013
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.6202,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.618,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.1256,
+            "submit_to_poll_ms": 58.020500000000006,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0973612
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.348,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.817500000000003,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.8714,
+            "submit_to_poll_ms": 56.742599999999996,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0971957
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.303900000000002,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.8094,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 100.475,
+            "submit_to_poll_ms": 58.0565,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.1007307
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 24.604999999999997,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.5883,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.93430000000001,
+            "submit_to_poll_ms": 53.7716,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0971929
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.1709,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.1977,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.4012,
+            "submit_to_poll_ms": 55.7847,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0966587
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 24.4512,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.665499999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.7161,
+            "submit_to_poll_ms": 53.3105,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0969767
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 31,
+      "warmup_wall_seconds": 3.0663518,
+      "telemetry": {
+        "sample_count": 5,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 59.0,
+          "median": 44.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 398.0,
+          "median": 78.0
+        },
+        "graphics_clock_mhz": {
+          "min": 607.0,
+          "max": 1480.0,
+          "median": 1480.0
+        },
+        "memory_clock_mhz": {
+          "min": 405.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 64.0,
+          "max": 66.0,
+          "median": 65.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 100000,
+      "repetition": 2,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:20.022382+00:00",
+      "end_utc": "2026-12-24T07:09:24.782337+00:00",
+      "process_wall_seconds": 4.743274800013751,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 309964800,
+      "report_sha256": "ceda48d5f41707f7476b46094f46ca3d8779e571a644717809224e36d922272a",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0149296,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 0.116246,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.2698103,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 4.606037,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.011154899999999999,
+      "invariants": {
+        "active_particles": 100000,
+        "finite": true,
+        "mass_kg": 100000.0,
+        "max_grid_x": 23.219334602355957,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704080100,
+      "measured_start_epoch_seconds": 1704076500,
+      "measured_steps": 12,
+      "measured_wall_seconds": 1.183424,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0076676,
+      "output_write_and_hash_seconds": 0.0421228,
+      "particle_buffer_bytes_lower_bound": 28800000,
+      "particle_output_bytes": 9600000,
+      "particle_output_sha256": "6aeeaed349465b5b26a828787c214378a5184b06c28b0d0dd5225427020ed0a4",
+      "particle_steps_per_second": 1014006.8141257908,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0092001,
+        "target_identity_sha256": "7cf9eb3de7004d07a0c058e0e5c333eb1272f0a54fbdc9c3fb18b03d3ade13ab",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0128371,
+      "simulated_time_wall_ratio": 3042.0204423773725,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.7394,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.495,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 94.9103,
+            "submit_to_poll_ms": 54.7756,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0951708
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 20.1581,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.5182,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 93.7119,
+            "submit_to_poll_ms": 55.0548,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0939572
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.3205,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.801400000000001,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.7702,
+            "submit_to_poll_ms": 57.5744,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0960337
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 25.1583,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.940699999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.5861,
+            "submit_to_poll_ms": 53.6244,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0978446
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 24.191399999999998,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.909199999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.35549999999999,
+            "submit_to_poll_ms": 52.1508,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0956018
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.6765,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.480799999999999,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.32770000000001,
+            "submit_to_poll_ms": 55.7719,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0965965
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.6813,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 17.705599999999997,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 103.4554,
+            "submit_to_poll_ms": 62.5815,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.1037181
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.6807,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.9661,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 98.7963,
+            "submit_to_poll_ms": 57.9045,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.099104
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 24.065199999999997,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.7617,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.97500000000001,
+            "submit_to_poll_ms": 54.9865,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0982398
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.7978,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.770900000000001,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.3536,
+            "submit_to_poll_ms": 55.7699,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0976238
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 26.837699999999998,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.2828,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 99.73310000000001,
+            "submit_to_poll_ms": 54.6103,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0999946
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.5792,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.749300000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.4526,
+            "submit_to_poll_ms": 54.879200000000004,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0957206
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 31,
+      "warmup_wall_seconds": 3.0650183,
+      "telemetry": {
+        "sample_count": 5,
+        "gpu_utilization_pct": {
+          "min": 1.0,
+          "max": 59.0,
+          "median": 45.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 398.0,
+          "median": 174.0
+        },
+        "graphics_clock_mhz": {
+          "min": 1480.0,
+          "max": 1480.0,
+          "median": 1480.0
+        },
+        "memory_clock_mhz": {
+          "min": 3003.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 65.0,
+          "max": 66.0,
+          "median": 66.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 100000,
+      "repetition": 3,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:38.540540+00:00",
+      "end_utc": "2026-12-24T07:09:43.366277+00:00",
+      "process_wall_seconds": 4.810454299964476,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 310009856,
+      "report_sha256": "36bec5363ce1da357a6c0cb0b75d8de81b7792e197112ac32b51043d1344ec1d",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0154814,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 0.1149906,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.3243336,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 4.6541255,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.0117739,
+      "invariants": {
+        "active_particles": 100000,
+        "finite": true,
+        "mass_kg": 100000.0,
+        "max_grid_x": 23.219334602355957,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704080100,
+      "measured_start_epoch_seconds": 1704076500,
+      "measured_steps": 12,
+      "measured_wall_seconds": 1.1751064,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0082413,
+      "output_write_and_hash_seconds": 0.0406077,
+      "particle_buffer_bytes_lower_bound": 28800000,
+      "particle_output_bytes": 9600000,
+      "particle_output_sha256": "6aeeaed349465b5b26a828787c214378a5184b06c28b0d0dd5225427020ed0a4",
+      "particle_steps_per_second": 1021184.1242631306,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0088536,
+        "target_identity_sha256": "2d832cc48ab6c2b22b62452fc74e0f9525ca32984813532c24f98e440023486d",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0130642,
+      "simulated_time_wall_ratio": 3063.5523727893915,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.0229,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.9983,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.1494,
+            "submit_to_poll_ms": 54.1828,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0964351
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.432000000000002,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.7518,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 93.3947,
+            "submit_to_poll_ms": 55.2486,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0936571
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 23.439700000000002,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.4503,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.8927,
+            "submit_to_poll_ms": 55.0319,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0971558
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.0702,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.3744,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 94.0793,
+            "submit_to_poll_ms": 54.252700000000004,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0943407
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.1277,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.2167,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.86200000000001,
+            "submit_to_poll_ms": 57.6096,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0960929
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.0973,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 17.511,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 100.9256,
+            "submit_to_poll_ms": 58.1281,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.1011847
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 28.285500000000003,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.972,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 98.7175,
+            "submit_to_poll_ms": 51.327200000000005,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0989853
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 24.4899,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.8574,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 96.7995,
+            "submit_to_poll_ms": 53.4372,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0971671
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 21.6905,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 19.512600000000003,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 98.70819999999999,
+            "submit_to_poll_ms": 54.6695,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0989817
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 19.511,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 16.0509,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 97.1298,
+            "submit_to_poll_ms": 58.3853,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0973909
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 22.8171,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.467,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 92.5129,
+            "submit_to_poll_ms": 51.2998,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0927543
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 18.5297,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 15.9118,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 95.82690000000001,
+            "submit_to_poll_ms": 58.3971,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 0.0960837
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 31,
+      "warmup_wall_seconds": 3.0675077,
+      "telemetry": {
+        "sample_count": 5,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 56.0,
+          "median": 48.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 398.0,
+          "median": 398.0
+        },
+        "graphics_clock_mhz": {
+          "min": 607.0,
+          "max": 1480.0,
+          "median": 1480.0
+        },
+        "memory_clock_mhz": {
+          "min": 405.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 67.0,
+          "max": 68.0,
+          "median": 68.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 1000000,
+      "repetition": 0,
+      "warmup": true,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:43.413329+00:00",
+      "end_utc": "2026-12-24T07:10:55.968345+00:00",
+      "process_wall_seconds": 72.54263139999239,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 1922715648,
+      "report_sha256": "93fbc3f110c81e57747c449322bae5f34050372845e74987aafef310b478daaa",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0147988,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 3.2964693,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.351563,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 72.3530713,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.1267969,
+      "invariants": {
+        "active_particles": 1000000,
+        "finite": true,
+        "mass_kg": 1000000.0,
+        "max_grid_x": 18.350481033325195,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704071400,
+      "measured_start_epoch_seconds": 1704067800,
+      "measured_steps": 12,
+      "measured_wall_seconds": 60.7024857,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0076425,
+      "output_write_and_hash_seconds": 0.4665702,
+      "particle_buffer_bytes_lower_bound": 288000000,
+      "particle_output_bytes": 96000000,
+      "particle_output_sha256": "50aad73210e589a398cbf5636d00ed6a12425017470ea842f6aed80f7a9d43ef",
+      "particle_steps_per_second": 197685.47962443656,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0361264,
+        "target_identity_sha256": "5fc803a7302e63ee305ce3baadb950d5dab9d1217dbb854144c3b46989b8a5fb",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0128473,
+      "simulated_time_wall_ratio": 59.305643887330966,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 399.5472,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 176.1637,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 6142.5389,
+            "submit_to_poll_ms": 5565.1551,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 6.1433282
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 449.5129,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 167.7842,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 6429.1897,
+            "submit_to_poll_ms": 5810.373699999999,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 6.4294224
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 398.884,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 165.92489999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 6143.4268999999995,
+            "submit_to_poll_ms": 5576.8782,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 6.1436733
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 391.8682,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 165.3732,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 3346.7795,
+            "submit_to_poll_ms": 2788.0913,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 3.3470239
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 389.9949,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 161.23770000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 5947.804899999999,
+            "submit_to_poll_ms": 5395.0151000000005,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 5.9480357999999995
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 443.15840000000003,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 225.5231,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 6404.3448,
+            "submit_to_poll_ms": 5733.7426000000005,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 6.4046273
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 426.896,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 187.30620000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 3284.4616,
+            "submit_to_poll_ms": 2668.7504999999996,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 3.2847373
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 385.00269999999995,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 167.42950000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 5831.9496,
+            "submit_to_poll_ms": 5277.713699999999,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 5.8321802
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 404.1377,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 192.64000000000001,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 6085.742899999999,
+            "submit_to_poll_ms": 5487.1626,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 6.0859801000000004
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 432.1171,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 160.9226,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 6039.317999999999,
+            "submit_to_poll_ms": 5444.8146,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 6.0395513
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 408.0374,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 206.28830000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2609.8855,
+            "submit_to_poll_ms": 1993.9764,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.610116
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 338.93640000000005,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 155.24779999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2305.5458999999996,
+            "submit_to_poll_ms": 1809.9012,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.3057689
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 2,
+      "warmup_wall_seconds": 10.7597607,
+      "telemetry": {
+        "sample_count": 71,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 100.0,
+          "median": 10.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 1941.0,
+          "median": 1936.0
+        },
+        "graphics_clock_mhz": {
+          "min": 683.0,
+          "max": 1695.0,
+          "median": 1683.0
+        },
+        "memory_clock_mhz": {
+          "min": 2504.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 68.0,
+          "max": 76.0,
+          "median": 75.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 1000000,
+      "repetition": 1,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:12:48.074662+00:00",
+      "end_utc": "2026-12-24T07:13:30.495048+00:00",
+      "process_wall_seconds": 42.40531399997417,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 1921769472,
+      "report_sha256": "17f34ea1df1f5ed6c11a1f33c7a1c67899ebade7ff4e05f23ed4a1b39b774347",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0147972,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 2.4344147,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.3510382,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 41.7698641,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.1288973,
+      "invariants": {
+        "active_particles": 1000000,
+        "finite": true,
+        "mass_kg": 1000000.0,
+        "max_grid_x": 18.350481033325195,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704071400,
+      "measured_start_epoch_seconds": 1704067800,
+      "measured_steps": 12,
+      "measured_wall_seconds": 35.7724681,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0074319,
+      "output_write_and_hash_seconds": 1.1522223,
+      "particle_buffer_bytes_lower_bound": 288000000,
+      "particle_output_bytes": 96000000,
+      "particle_output_sha256": "50aad73210e589a398cbf5636d00ed6a12425017470ea842f6aed80f7a9d43ef",
+      "particle_steps_per_second": 335453.5104051152,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0348677,
+        "target_identity_sha256": "3dcf2a9f58cebcd343fc93a6533e508988b9d38e77a38f62ad536e4b319c6f37",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0128088,
+      "simulated_time_wall_ratio": 100.63605312153456,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 387.9193,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 150.1256,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2000.5232999999998,
+            "submit_to_poll_ms": 1461.0468,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.0034172
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 385.05830000000003,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 148.9794,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1903.8040999999998,
+            "submit_to_poll_ms": 1368.3958,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.9040216
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 387.69710000000003,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 161.7249,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2148.3469,
+            "submit_to_poll_ms": 1597.5622999999998,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.1486422
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 397.7206,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 158.7372,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2742.6469,
+            "submit_to_poll_ms": 2184.9120000000003,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.7428634
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 413.09220000000005,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 193.30349999999999,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 7428.5521,
+            "submit_to_poll_ms": 6820.3468,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 7.4288421
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 525.8221,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 158.8409,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 3775.719,
+            "submit_to_poll_ms": 3089.5684,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 3.7759515
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 382.6449,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 176.6546,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2573.2126,
+            "submit_to_poll_ms": 2011.9965999999997,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.5735273
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 415.08,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 167.6071,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2504.1316,
+            "submit_to_poll_ms": 1919.8802,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.5043976
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 427.5468,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 179.37040000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2688.9602,
+            "submit_to_poll_ms": 2080.2025999999996,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.6894259
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 421.4103,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 169.02239999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2788.7288,
+            "submit_to_poll_ms": 2196.6171,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.7890147
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 408.5285,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 168.47029999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2583.7924000000003,
+            "submit_to_poll_ms": 2005.1496000000002,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.5840952
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 402.8968,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 170.4464,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2497.3103,
+            "submit_to_poll_ms": 1922.1390999999999,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.4975655
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 2,
+      "warmup_wall_seconds": 4.4043144,
+      "telemetry": {
+        "sample_count": 41,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 100.0,
+          "median": 100.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 1941.0,
+          "median": 1936.0
+        },
+        "graphics_clock_mhz": {
+          "min": 607.0,
+          "max": 1695.0,
+          "median": 1683.0
+        },
+        "memory_clock_mhz": {
+          "min": 405.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 66.0,
+          "max": 73.0,
+          "median": 70.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 1000000,
+      "repetition": 2,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:13:30.754075+00:00",
+      "end_utc": "2026-12-24T07:14:05.417591+00:00",
+      "process_wall_seconds": 34.58645060000708,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 1922183168,
+      "report_sha256": "1840a751f413c9635a0ffd9099ce4ab28428d183742aad24f69e653c2ee27630",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0149355,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 2.6443773,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.3500492,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 34.3502536,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.12178529999999999,
+      "invariants": {
+        "active_particles": 1000000,
+        "finite": true,
+        "mass_kg": 1000000.0,
+        "max_grid_x": 18.350481033325195,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704071400,
+      "measured_start_epoch_seconds": 1704067800,
+      "measured_steps": 12,
+      "measured_wall_seconds": 28.5066771,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.009191,
+      "output_write_and_hash_seconds": 0.5226303,
+      "particle_buffer_bytes_lower_bound": 288000000,
+      "particle_output_bytes": 96000000,
+      "particle_output_sha256": "50aad73210e589a398cbf5636d00ed6a12425017470ea842f6aed80f7a9d43ef",
+      "particle_steps_per_second": 420954.0087013509,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0342999,
+        "target_identity_sha256": "ba613bd61ed279f5b7b0c27cd4d6a6fb3ca78da18ca94330fb84806e39914fb1",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0128332,
+      "simulated_time_wall_ratio": 126.28620261040525,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 411.6414,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 214.01600000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2681.5427,
+            "submit_to_poll_ms": 2054.4427,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.6823002000000002
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 419.2225,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 198.96710000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 3530.6369,
+            "submit_to_poll_ms": 2911.0792,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 3.5310014
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 399.7255,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 183.11540000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 3643.0223,
+            "submit_to_poll_ms": 3058.5151,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 3.6433695
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 398.0693,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 162.5575,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2585.5083,
+            "submit_to_poll_ms": 2023.5813,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.5857521
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 368.2872,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 165.6679,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1877.766,
+            "submit_to_poll_ms": 1342.4359,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8779808999999998
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 377.06309999999996,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 161.1635,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1914.3333,
+            "submit_to_poll_ms": 1374.6904,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.9145441
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 374.99710000000005,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 155.0772,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1898.6575,
+            "submit_to_poll_ms": 1367.1136,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8988707
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 375.3498,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 167.672,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1954.5642,
+            "submit_to_poll_ms": 1409.9877000000001,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.9547845000000001
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 382.5855,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 163.70000000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2056.1005,
+            "submit_to_poll_ms": 1508.28,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.0563125
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 380.55830000000003,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 156.174,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1892.4091,
+            "submit_to_poll_ms": 1354.3791999999999,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8926224999999999
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 373.0255,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 158.64149999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2411.9080999999996,
+            "submit_to_poll_ms": 1878.4889,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.4121523
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 382.2974,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 163.77439999999999,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1933.2967999999998,
+            "submit_to_poll_ms": 1385.7507,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.9335247
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 2,
+      "warmup_wall_seconds": 4.8985519,
+      "telemetry": {
+        "sample_count": 35,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 100.0,
+          "median": 100.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 1941.0,
+          "median": 1936.0
+        },
+        "graphics_clock_mhz": {
+          "min": 1683.0,
+          "max": 1683.0,
+          "median": 1683.0
+        },
+        "memory_clock_mhz": {
+          "min": 3003.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 71.0,
+          "max": 73.0,
+          "median": 72.0
+        }
+      }
+    },
+    {
+      "arm": "gpu",
+      "particles": 1000000,
+      "repetition": 3,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:15:56.766260+00:00",
+      "end_utc": "2026-12-24T07:16:26.940671+00:00",
+      "process_wall_seconds": 30.15471560001606,
+      "returncode": 0,
+      "host_peak_working_set_bytes": 1922543616,
+      "report_sha256": "8931c7ab8d52321575e25be0edd61f8ba2219b81b562b8aceb4e5da3be2f29ff",
+      "adapter": {
+        "adapter_class": "hardware_gpu",
+        "backend": "vulkan",
+        "device_id": 7312,
+        "device_type": "discrete_gpu",
+        "driver": "NVIDIA",
+        "driver_info": "582.42",
+        "name": "NVIDIA GeForce MX150",
+        "software_fallback_requested": false,
+        "vendor_id": 4318
+      },
+      "calculation_path": "wgsl_device",
+      "canonical_adoption_seconds": 0.0148151,
+      "canonical_identity": {
+        "source_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "geometry_identity": [
+          "snapshot=4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1",
+          "snapshot=5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760:ordering=Increasing:levels=3:nx=72:ny=32:pressure=ecmwf_hybrid_ab_local_ps_fulllevel_coefficient_mean_v2:height=flexpart11_verttransform_ecmwf_heights_v1:wheight=flexpart11_wzlev_from_uvzlev_v1"
+        ],
+        "source_times": [
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704067200
+          },
+          {
+            "calendar": "gregorian",
+            "epoch_seconds": 1704153600
+          }
+        ]
+      },
+      "cold_first_step_seconds": 2.1874398,
+      "configuration": {
+        "coverage_seconds": 86400,
+        "dt_seconds": 300,
+        "end_timestamp": "20240102000000",
+        "grid": {
+          "dx_deg": 0.25,
+          "dy_deg": 0.25,
+          "nx": 72,
+          "ny": 32,
+          "xlon0_deg": 6.0,
+          "ylat0_deg": 47.0
+        },
+        "initial_philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "max_warmup_steps": 270,
+        "meteorology": {
+          "native_omega_pa_s": 0.0,
+          "surface_pressure_pa": 101325.0,
+          "wind_u10m_m_s": 10.0,
+          "wind_u_m_s": 10.0,
+          "wind_v10m_m_s": 0.0,
+          "wind_v_m_s": 0.0
+        },
+        "philox_key": [
+          3737844653,
+          305419896
+        ],
+        "release": {
+          "lat_deg": 50.0,
+          "lon_deg": 10.0,
+          "mass_kg_per_particle": 1.0,
+          "species_name": "AIRTRACER",
+          "species_pdensity_raw": "-0.9E+9",
+          "vertical_ref": "agl",
+          "z_m": 100.0
+        },
+        "source_snapshot": "fixtures/vertical/synthetic-column-v1.json",
+        "source_snapshot_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2",
+        "start_timestamp": "20240101000000",
+        "steps": 12,
+        "transport": {
+          "initial_member": 0,
+          "mode": "deterministic_advection_only",
+          "shared_height_initialization": "regional_mother",
+          "x_displacement_scaling": "stage_local_latitude"
+        }
+      },
+      "driver_init_seconds": 0.3557085,
+      "dt_seconds": 300,
+      "end_to_end_before_report_seconds": 29.9504977,
+      "gpu_timestamp_seconds": null,
+      "host_transfers": "explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
+      "input_hashes": {
+        "native_omega_values_f32le_sha256": "1c0273095382988333e2f2b5ae487cea460737ed9be65cbad9c5de537f95bf75",
+        "normalized_snapshot_sha256": [
+          "4788daeaafc94d0d63b1df90c54e81fef3c5f4485df263896ef4cdfd72cd5f41",
+          "5de7fa894a59693bef0ec4558aebd5f689351999dd19a0e444c3174f59cac760"
+        ],
+        "source_column_sha256": "21b93661a3e9c101aae1967ad1050fe13c67a8b77704638f165fec1be9f732f2"
+      },
+      "invariant_audit_seconds": 0.11225360000000001,
+      "invariants": {
+        "active_particles": 1000000,
+        "finite": true,
+        "mass_kg": 1000000.0,
+        "max_grid_x": 18.350481033325195,
+        "max_height_m": 100.0,
+        "min_height_m": 100.0,
+        "no_boundary_contact": true,
+        "top_m": 5723.6904296875
+      },
+      "manifest_sha256": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+      "measured_end_epoch_seconds": 1704071400,
+      "measured_start_epoch_seconds": 1704067800,
+      "measured_steps": 12,
+      "measured_wall_seconds": 24.8889287,
+      "memory_peak_bytes": null,
+      "meteorology_source_seconds": 0.0071777,
+      "output_write_and_hash_seconds": 0.5236061,
+      "particle_buffer_bytes_lower_bound": 288000000,
+      "particle_output_bytes": 96000000,
+      "particle_output_sha256": "50aad73210e589a398cbf5636d00ed6a12425017470ea842f6aed80f7a9d43ef",
+      "particle_steps_per_second": 482142.08593076165,
+      "physics_operators": {
+        "excluded_operators": [
+          "pbl",
+          "hanna",
+          "langevin",
+          "pbl_reflection",
+          "convection",
+          "dry_deposition",
+          "wet_deposition",
+          "decay",
+          "settling",
+          "compaction"
+        ],
+        "executed_operators": [
+          "release",
+          "resident-petterssen",
+          "ledger-audit",
+          "ledger-publish"
+        ],
+        "meteorology_input": "ForwardStepMeteorology::CanonicalOnly (no legacy wind or PBL surface fields)",
+        "mode": "DeterministicAdvectionOnly",
+        "runtime_evidence": "next_philox_counter unchanged after every step; FLEXPART_GPU_COMPACTION=0",
+        "trace_evidence": "#273 test_deterministic_forward_device_dispatch_and_repeatability; the operator trace is a test-only hook",
+        "x_displacement_scaling": "StageLocalLatitude"
+      },
+      "regime": "canonical-production",
+      "run_start_epoch_seconds": 1704067200,
+      "schema": "flexpart-gpu.canonical-benchmark-run.v2",
+      "scientific_verdict": "NON_COMPARABLE",
+      "series": "early-11.1-v2",
+      "shared_height": {
+        "device_heights_m_agl": [
+          0.0,
+          904.052978515625,
+          3011.303955078125,
+          5723.6904296875
+        ],
+        "status_readback_seconds": 0.0342908,
+        "target_identity_sha256": "f11a204ef2dd840e4de3dedd1c408061f16c1c2395b4763e70ef3b1f9d091349",
+        "target_status": 2,
+        "selected_column": 0,
+        "transport_top_m_agl": 5723.6904296875
+      },
+      "shared_height_encode_submit_seconds": 0.0183609,
+      "simulated_time_wall_ratio": 144.6426257792285,
+      "speedup": null,
+      "steps": [
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 392.5238,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 166.80239999999998,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2130.859,
+            "submit_to_poll_ms": 1570.0729,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.1320184
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 352.3736,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 167.0905,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1853.4979,
+            "submit_to_poll_ms": 1332.6288,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8537124999999999
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 365.11969999999997,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 161.0928,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1948.3945999999999,
+            "submit_to_poll_ms": 1420.8692,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.9486069000000001
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 352.4107,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 159.95000000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1881.8845,
+            "submit_to_poll_ms": 1367.6308999999999,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8821244
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 376.7256,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 169.95340000000002,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2177.6851,
+            "submit_to_poll_ms": 1629.7259,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.1779516
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 337.3461,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 156.4742,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1876.5257,
+            "submit_to_poll_ms": 1381.3846999999998,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8767526
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 362.7135,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 194.23760000000001,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2465.3751,
+            "submit_to_poll_ms": 1906.8429,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.4656051
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 365.86249999999995,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 177.4061,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 2895.7392999999997,
+            "submit_to_poll_ms": 2351.045,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 2.8959716
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 362.01329999999996,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 164.5322,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1898.8504000000003,
+            "submit_to_poll_ms": 1370.8953999999999,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8990749
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 338.06,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 158.2844,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1905.4532,
+            "submit_to_poll_ms": 1407.5584000000001,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.9056832
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 363.6157,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 164.513,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1859.4607999999998,
+            "submit_to_poll_ms": 1329.8667,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8596770999999999
+        },
+        {
+          "phases": {
+            "deposition_upload_ms": 0.0,
+            "encode_submit_ms": 346.4274,
+            "forcing_ms": 0.0,
+            "pbl_preparation_upload_ms": 0.0,
+            "post_submit_sync_ms": 149.8026,
+            "previous_wait_ms": 0.0,
+            "reported_total_ms": 1877.895,
+            "submit_to_poll_ms": 1380.2409,
+            "surface_interpolation_ms": 0.0
+          },
+          "wall_seconds": 1.8781086999999999
+        }
+      ],
+      "sync_mode": "strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
+      "transport_path": {
+        "bracket_constructor": "CanonicalMeteorologyBracket::from_shared_height_vector",
+        "context": "ForwardTimeLoopDriver::meteorology_context",
+        "cpu_fallback": false,
+        "driver": "ForwardTimeLoopDriver::run_timestep",
+        "legacy_bracket": false,
+        "legacy_diagnostic_timestep": false,
+        "uv_preparation": "SharedHeightSource/SharedHeightPreparer RegionalMother",
+        "w_preparation": "SharedHeightWSource/SharedHeightWPreparer"
+      },
+      "vram_peak_bytes": null,
+      "warmup_steps": 2,
+      "warmup_wall_seconds": 4.1064789,
+      "telemetry": {
+        "sample_count": 30,
+        "gpu_utilization_pct": {
+          "min": 0.0,
+          "max": 100.0,
+          "median": 100.0
+        },
+        "adapter_memory_used_mib": {
+          "min": 1.0,
+          "max": 1941.0,
+          "median": 1936.0
+        },
+        "graphics_clock_mhz": {
+          "min": 607.0,
+          "max": 1695.0,
+          "median": 1695.0
+        },
+        "memory_clock_mhz": {
+          "min": 405.0,
+          "max": 3003.0,
+          "median": 3003.0
+        },
+        "temperature_c": {
+          "min": 66.0,
+          "max": 70.0,
+          "median": 68.0
+        }
+      }
+    },
+    {
+      "arm": "original",
+      "particles": 100000,
+      "repetition": 0,
+      "warmup": true,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:01.715244+00:00",
+      "end_utc": "2026-12-24T07:09:08.157116+00:00",
+      "process_wall_seconds": 6.434900299995206,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 5.69967155798804,
+      "child_peak_rss_kib": 116400,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.046875,
+      "timemanager_seconds": 5.4375,
+      "first_timestep_seconds": 0.359375,
+      "write_particle_seconds": 0.09375,
+      "reported_total_seconds": 5.671875,
+      "decode_seconds_after_model": 0.19524299999466166,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          600,
+          100000,
+          100000,
+          0
+        ],
+        [
+          900,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1200,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1500,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1800,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2100,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2400,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2700,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3000,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3600,
+          100000,
+          100000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 100000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 210538.44731074205,
+      "simulated_time_per_model_second": 631.6153419322261,
+      "case_sha256": "dda0cbbb65eabc5eacc888f9d756203f78368e3d98999dd23555375396f4e2eb",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "77a98460875df41ebea7d2845a885aac446960055f18e768e93223c254e7d17a",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+        "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+        "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "e7c5caff3fdbbd3417440c6fdb36c46d934ba50c25fbfcc7f62e6988ce888b16",
+        "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "c99fea48b86602273b20427ebd7ee1ed1201e9ef87010c40b3ffbb8660fb443d"
+      },
+      "decoded_output_sha256": "0ba99cc55ad07d42780e1a309e1d4eaebf2e93096e3f2a5b146951075b47f1b6",
+      "execution_log_sha256": "0080a33fa726f1eebdbd76f3fa2638ad743b4736af10dac06528bbcc2186c0ff"
+    },
+    {
+      "arm": "original",
+      "particles": 100000,
+      "repetition": 1,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:08.399973+00:00",
+      "end_utc": "2026-12-24T07:09:14.966551+00:00",
+      "process_wall_seconds": 6.565078899962828,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 5.820870105002541,
+      "child_peak_rss_kib": 116252,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.0625,
+      "timemanager_seconds": 5.5625,
+      "first_timestep_seconds": 0.359375,
+      "write_particle_seconds": 0.109375,
+      "reported_total_seconds": 5.796875,
+      "decode_seconds_after_model": 0.19124879996525124,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          600,
+          100000,
+          100000,
+          0
+        ],
+        [
+          900,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1200,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1500,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1800,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2100,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2400,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2700,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3000,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3600,
+          100000,
+          100000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 100000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 206154.74634431413,
+      "simulated_time_per_model_second": 618.4642390329424,
+      "case_sha256": "dda0cbbb65eabc5eacc888f9d756203f78368e3d98999dd23555375396f4e2eb",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "77a98460875df41ebea7d2845a885aac446960055f18e768e93223c254e7d17a",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+        "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+        "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "0a2e68bff94d4d041292c97ceea3ab948602d0d8d2e3b957c60ec3fa1ea7d60e",
+        "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "8de9836b2edf17912cb2adb54366e54eeaaa8bf0de84015a8cf7d69d51f74d19"
+      },
+      "decoded_output_sha256": "6c5324156d3f1512aed0ff564dfe6491fd3721f3ff8a5ca0aca9210493e09572",
+      "execution_log_sha256": "a72cb5fe4aae6cd186a5f7a7fb8cf2e4a49174739e548efeb08433f4eef9d573"
+    },
+    {
+      "arm": "original",
+      "particles": 100000,
+      "repetition": 2,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:24.842675+00:00",
+      "end_utc": "2026-12-24T07:09:31.575787+00:00",
+      "process_wall_seconds": 6.730774899944663,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 6.024358390975976,
+      "child_peak_rss_kib": 116700,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.046875,
+      "timemanager_seconds": 5.75,
+      "first_timestep_seconds": 0.34375,
+      "write_particle_seconds": 0.078125,
+      "reported_total_seconds": 6.0,
+      "decode_seconds_after_model": 0.1964741999981925,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          600,
+          100000,
+          100000,
+          0
+        ],
+        [
+          900,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1200,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1500,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1800,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2100,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2400,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2700,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3000,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3600,
+          100000,
+          100000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 100000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 199191.336590716,
+      "simulated_time_per_model_second": 597.574009772148,
+      "case_sha256": "dda0cbbb65eabc5eacc888f9d756203f78368e3d98999dd23555375396f4e2eb",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "77a98460875df41ebea7d2845a885aac446960055f18e768e93223c254e7d17a",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+        "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+        "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "e90479d423271c46f6f84c0dab7f3b3cb512d51821c55dd59adae5c7e6129e1f",
+        "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "c5328b6ee89edec8e7f8cecbaa812ff62697e5c58510d49eae215a1864aaa480"
+      },
+      "decoded_output_sha256": "f491d3af6d84bff1c57013bf2947809b3e3f742798c6944c97be744411ff97b1",
+      "execution_log_sha256": "2a7f6434308e5c3224cd10ac2c31cb1e7a295a7f17aec16bf20e4df68b579473"
+    },
+    {
+      "arm": "original",
+      "particles": 100000,
+      "repetition": 3,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:09:31.816013+00:00",
+      "end_utc": "2026-12-24T07:09:38.287747+00:00",
+      "process_wall_seconds": 6.470143500017002,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 5.753534009010764,
+      "child_peak_rss_kib": 116504,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.046875,
+      "timemanager_seconds": 5.5,
+      "first_timestep_seconds": 0.375,
+      "write_particle_seconds": 0.0625,
+      "reported_total_seconds": 5.734375,
+      "decode_seconds_after_model": 0.21264119999250397,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          600,
+          100000,
+          100000,
+          0
+        ],
+        [
+          900,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1200,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1500,
+          100000,
+          100000,
+          0
+        ],
+        [
+          1800,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2100,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2400,
+          100000,
+          100000,
+          0
+        ],
+        [
+          2700,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3000,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3300,
+          100000,
+          100000,
+          0
+        ],
+        [
+          3600,
+          100000,
+          100000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 100000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 208567.46446977594,
+      "simulated_time_per_model_second": 625.7023934093278,
+      "case_sha256": "dda0cbbb65eabc5eacc888f9d756203f78368e3d98999dd23555375396f4e2eb",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "77a98460875df41ebea7d2845a885aac446960055f18e768e93223c254e7d17a",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "208ab1356f89cfc154f1ce235aa92f8ab90b1370893cddf6b0f38e751b066564",
+        "grid_conc_20240101010000_001": "3042857979dc1154ba74ab63b12825a87ebe2552514944f452ca4538a2deb0ef",
+        "header": "c18fee7fcb549c0ba1fb4edbbd8eaf108f9c0a7c2084e000e3c59313c9dae7e8",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "fa791265c3ad828dfcef9101e0c737fe06c6904b74b14daa1818efc826e8cc85",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "da461a8f235a88f1781bc310874d7122244ba79b36d1fb73a16bf97d282488be",
+        "RELEASES.namelist": "7599e60c6cb98d99df3a4f2c4089712071764eebf4cee812baef614c5b44f087",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "b840bfbc1c4008c432d0c1125ed381cb907f521e66bd8549a6d2ff8f621dc484"
+      },
+      "decoded_output_sha256": "9eb8f9d9a9f3d6f4fa5b4e0969e2cc5e54afd9cfeba7bdfeb3fe4c01a8d91429",
+      "execution_log_sha256": "1b1f7ba375d2e7f16c59b97a05d03359a0263ef869d92c4c04e30ae1b2ae9c61"
+    },
+    {
+      "arm": "original",
+      "particles": 1000000,
+      "repetition": 0,
+      "warmup": true,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:10:56.235049+00:00",
+      "end_utc": "2026-12-24T07:11:53.279520+00:00",
+      "process_wall_seconds": 57.04219309997279,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 56.16298169098445,
+      "child_peak_rss_kib": 411640,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.046875,
+      "timemanager_seconds": 55.859375,
+      "first_timestep_seconds": 2.84375,
+      "write_particle_seconds": 0.359375,
+      "reported_total_seconds": 56.125,
+      "decode_seconds_after_model": 0.21210080001037568,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          600,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          900,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1200,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1500,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1800,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2100,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2400,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2700,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3000,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3600,
+          1000000,
+          1000000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 1000000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 213663.86966463886,
+      "simulated_time_per_model_second": 64.09916089939165,
+      "case_sha256": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "e3f6c7477be2b07c7223bdf01a32b95b3ce84f7406b60d863e16f0b1dbffebc8",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+        "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+        "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "b6e44f31eb5fcad6557d1bf70ab3e5c63e86ecbca9c76c4e276e047baea5f820",
+        "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "20d197fe008776188a119a42f7b45d5fa9e60822de51382ab6e9a60676f4903e"
+      },
+      "decoded_output_sha256": "f2d0a5f313287f732a6d68a21693b46851f6be919acd4c32a4da9eb69d24ba73",
+      "execution_log_sha256": "31dd6ee10fc2e15a114a64e911e9fac7f62752a082338a8bd9f7fe74a67f965c"
+    },
+    {
+      "arm": "original",
+      "particles": 1000000,
+      "repetition": 1,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:11:53.543737+00:00",
+      "end_utc": "2026-12-24T07:12:47.830236+00:00",
+      "process_wall_seconds": 54.27898520004237,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 53.49755187999108,
+      "child_peak_rss_kib": 411532,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.0625,
+      "timemanager_seconds": 53.234375,
+      "first_timestep_seconds": 2.625,
+      "write_particle_seconds": 0.375,
+      "reported_total_seconds": 53.46875,
+      "decode_seconds_after_model": 0.20557859999826178,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          600,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          900,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1200,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1500,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1800,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2100,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2400,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2700,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3000,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3600,
+          1000000,
+          1000000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 1000000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 224309.3296478149,
+      "simulated_time_per_model_second": 67.29279889434447,
+      "case_sha256": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "e3f6c7477be2b07c7223bdf01a32b95b3ce84f7406b60d863e16f0b1dbffebc8",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+        "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+        "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "b8b98f6a4b3e4f8e9edd593746efff362a9cc502b3e311f0918f478cb896c966",
+        "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "0650570b215dddbc82cbf580c8a15e7423246cf4163f740373fd7c20a5bad3c5"
+      },
+      "decoded_output_sha256": "7ca42425b8ce4f77ea615210c471ed3a1ea7d75f5894e0ff8cc8eea9305a41a1",
+      "execution_log_sha256": "4de744bf12bb3d297b1c8f895ec23894995211036369a7e32f56f14307c4e95c"
+    },
+    {
+      "arm": "original",
+      "particles": 1000000,
+      "repetition": 2,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:14:05.805362+00:00",
+      "end_utc": "2026-12-24T07:15:00.996706+00:00",
+      "process_wall_seconds": 55.1891873999848,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 54.01178491598694,
+      "child_peak_rss_kib": 411452,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.0625,
+      "timemanager_seconds": 53.65625,
+      "first_timestep_seconds": 2.671875,
+      "write_particle_seconds": 0.421875,
+      "reported_total_seconds": 53.953125,
+      "decode_seconds_after_model": 0.21193889999995008,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          600,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          900,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1200,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1500,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1800,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2100,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2400,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2700,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3000,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3600,
+          1000000,
+          1000000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 1000000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 222173.73520733477,
+      "simulated_time_per_model_second": 66.65212056220044,
+      "case_sha256": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "e3f6c7477be2b07c7223bdf01a32b95b3ce84f7406b60d863e16f0b1dbffebc8",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+        "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+        "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "209f9bfc43fd0152f75b294acbfbc5d25091a388e272129a1f57afd43720b9dd",
+        "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "ee3bb416518a33618bedc0729862ae26dc721f04728d247d698c489529de887e"
+      },
+      "decoded_output_sha256": "4c78b500658ffe3287daf0551bc099554a8ae7406eb5610697eb585b19465208",
+      "execution_log_sha256": "f1354662bae95e13d64de9faa6bb5e5127a0fcfa4b04d38ce71f28e7052bf204"
+    },
+    {
+      "arm": "original",
+      "particles": 1000000,
+      "repetition": 3,
+      "warmup": false,
+      "status": "completed",
+      "start_utc": "2026-12-24T07:15:01.269318+00:00",
+      "end_utc": "2026-12-24T07:15:56.533322+00:00",
+      "process_wall_seconds": 55.2573798999656,
+      "returncode": 0,
+      "host_peak_working_set_bytes": null,
+      "model_wall_seconds": 54.31365011801245,
+      "child_peak_rss_kib": 411372,
+      "container_logical_cpus": 12,
+      "read_wind_seconds": 0.03125,
+      "timemanager_seconds": 53.984375,
+      "first_timestep_seconds": 2.609375,
+      "write_particle_seconds": 0.375,
+      "reported_total_seconds": 54.265625,
+      "decode_seconds_after_model": 0.1987494999775663,
+      "particle_census": [
+        [
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          600,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          900,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1200,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1500,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          1800,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2100,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2400,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          2700,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3000,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3300,
+          1000000,
+          1000000,
+          0
+        ],
+        [
+          3600,
+          1000000,
+          1000000,
+          0
+        ]
+      ],
+      "runtime_profile": {
+        "status": "RUNTIME_SETTINGS_VERIFIED_ONLY",
+        "execution_profile": {
+          "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+          "version": 1
+        },
+        "reference_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+        "runtime_environment": {
+          "OMP_DYNAMIC": "FALSE",
+          "OMP_MAX_ACTIVE_LEVELS": "1",
+          "OMP_NESTED": "FALSE",
+          "OMP_NUM_THREADS": "1",
+          "OMP_PROC_BIND": "FALSE",
+          "OMP_SCHEDULE": "static",
+          "OMP_THREAD_LIMIT": "1",
+          "OMP_WAIT_POLICY": "PASSIVE"
+        }
+      },
+      "decoded_mass_kg": 1000000.0,
+      "decoded_concentration_files": 2,
+      "nominal_particle_steps_per_model_second": 220938.93475998126,
+      "simulated_time_per_model_second": 66.28168042799437,
+      "case_sha256": "4d9b5bc72cfd7b8bf4c890e37b8bbea79472ba8f52f0b6e9c1d13e74b81019ca",
+      "options": {
+        "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+        "COMMAND": "c77ed0cbc8ecdb45521a49a97dcf9aac4868a7c64d70256fae6d636b9249f3a1",
+        "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+        "OUTGRID": "74905f40c14902fc1bbd25b895d7007eed28680e4870a973556ecd09dcf826c6",
+        "PARTOPTIONS": "daade94ca7d871cdf6c633147244866bc1bec944381ab58154b32fb775270fb0",
+        "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+        "RELEASES": "e3f6c7477be2b07c7223bdf01a32b95b3ce84f7406b60d863e16f0b1dbffebc8",
+        "sfcdata.t": "f64072e7f7dcf0fa0bafda7662c6dbaee29f36da0f1f62f64e53778c2d2607d7",
+        "sfcdepo.t": "8a361624d3986b66208a1842f55a48a6fdf97c249fe5a04b3bbf48f853e2d818",
+        "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+      },
+      "pathnames_sha256": "2d7c186bf1b65d25dc4b5134e714c06e06884a20802b89eff7534667e61728be",
+      "outputs": {
+        "COMMAND.namelist": "d4a7472635c43bd03c82d2c31015a4187d132b0c15c1576a1aaeeba2dc656430",
+        "dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
+        "factor_drygrid": "e8131a49645c7554f4e5012bf21c7e99d235169f6822f4778331499a1d7779ca",
+        "grid_conc_20240101003000_001": "9c96f1d755bda6df7662b883a941a9f3fc93bdad8d46bd144d5599bd9d2574ba",
+        "grid_conc_20240101010000_001": "6b570b7014c51ec2a000fb939713bfd1260462bc38fa3a2659f125f803f87b6e",
+        "header": "678ae672a053b68492c069fcb8b24778ada770cee3d9ec5b11c818a9929740b4",
+        "header_txt": "274793890ad76f5333ddd148452409f7623ee64e347c56b4a4f601d347c21e42",
+        "header_txt_releases": "2768c10b77676ab30d1b62868f59e7b38899234384d406bf033da6a90c5502da",
+        "OUTGRID.namelist": "0a8bebaf0cb5316e4198ec00ba2e0a5db0e49f74f8b8eae027e1f942273922ef",
+        "PARTOPTIONS.namelist": "314e24a63e66d82720d9afe52f18800b07cc883f0952c3dfcba3334df443a2d3",
+        "partoutput_20240101000000_init.nc": "874040f8385e56a97eb931269bf858731d5e48424e755a96b10266f3abd4f399",
+        "RELEASES.namelist": "a165c97869aa4ca034110ebc4bd8e0e088781fe19dd2ace2f049a57e9a71bfbc",
+        "SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
+        "totals.nc": "13cdcf4f4496335260aeeba88d970887f78c72cd5cbc5fb625a449a1dc4ff2dc"
+      },
+      "decoded_output_sha256": "8230a86bc8bc289d97137ce6137b9308599522fc371eea07c740bdc596f6c711",
+      "execution_log_sha256": "fea7362130361d5561805b2e3b6ed852e3fd9d403cd50adb107eb7c6e7ed92fe"
+    }
+  ]
+}

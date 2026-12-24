@@ -20,6 +20,7 @@ mod interval_rates;
 pub mod resident;
 mod shared_uv;
 mod shared_w;
+pub(crate) mod shared_wind;
 mod transport_boundary;
 pub use interval_rates::IntervalRateGrid;
 use sha2::{Digest, Sha256};

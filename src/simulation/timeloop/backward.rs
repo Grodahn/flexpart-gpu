@@ -652,18 +652,6 @@ impl BackwardTimeLoopDriver {
             .set_dispatch_count(self.particle_buffers.particle_count());
         // ── Encode all GPU dispatches in a single command encoder ──────
         let (next_philox_counter, advection) = {
-            let sampling_kernels = met
-                .canonical
-                .map(|_| {
-                    crate::gpu::meteorology::MeteorologyCompositionKernels::new(&self.gpu_context)
-                })
-                .transpose()?;
-            let resident_kernels = met
-                .canonical
-                .map(|_| {
-                    crate::gpu::meteorology::resident::ResidentQueryKernels::new(&self.gpu_context)
-                })
-                .transpose()?;
             let mut encoder =
                 self.gpu_context
                     .device
@@ -702,10 +690,6 @@ impl BackwardTimeLoopDriver {
                     self.config.velocity_to_grid_scale,
                     crate::simulation::ForwardXDisplacementScaling::FixedRunScale,
                     &self.resident_advection_kernels,
-                    sampling_kernels
-                        .as_ref()
-                        .expect("canonical sampling kernels"),
-                    resident_kernels.as_ref().expect("canonical query kernels"),
                     &mut encoder,
                 )?;
 

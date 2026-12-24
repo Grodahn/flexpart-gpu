@@ -110,7 +110,7 @@ fields. Operational legacy-only inputs fail closed pending #32.
 
 Current and signed advanced times are resolved independently through #89.
 A step outside source coverage rejects, including when a legacy surface-field
-bounds policy permits clamping. The GPU samples each time through #87/#88/#89;
+bounds policy permits clamping. The GPU samples each time with the #87/#88/#89 expressions in one kernel (#471);
 no sampled particle query or velocity is returned to the host between stages.
 The previous dual-wind/one-alpha path is retained only by explicitly named
 legacy diagnostic APIs.
@@ -161,8 +161,10 @@ boundary clamps remain; changing physical model tops fail closed pending #180.
 **Consumer shaders:** `advection_predictor_query.wgsl`, `advection_corrector.wgsl`,
 `advection_step_guard.wgsl`, `advection_step_commit.wgsl`.
 
-**Orchestration:** `gpu/advection_resident.rs`; the existing sampler kernels
-retain their own scientific contracts and pinned oracle evidence.
+**Sampling shader:** `shared_height_wind_sample.wgsl` (`interpol_mod.f90:1656-1708`).
+
+**Orchestration:** `gpu/advection_resident.rs`. The #87/#88/#89 kernels keep their
+scientific contracts and pinned oracle evidence; the sampler must repeat their bits.
 
 **Fortran reference:** pinned `advance_mod.f90:664-779` (`petterssen_corr`).
 This scoped adoption does not establish full FLEXPART boundary/stochastic parity.
@@ -254,7 +256,7 @@ encoder and submission. Downstream particle stages operate on private state:
 ```
 encoder = device.create_command_encoder()
 encoder.dispatch(pbl_diagnostics)        // per grid cell
-advection = ResidentAdvectionStep::encode(...) // six samples, predictor/corrector, eligibility
+advection = ResidentAdvectionStep::encode(...) // two U/V/W samples, predictor/corrector, eligibility
 encoder.dispatch(langevin_fused)         // inline Hanna + Langevin + PBL reflection
 encoder.dispatch(dry_deposition)         // mass survival
 encoder.dispatch(wet_deposition)         // mass survival

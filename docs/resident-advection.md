@@ -13,8 +13,8 @@ grid. Current and signed advanced times must both satisfy #89 coverage.
 
 Both actual driver encoders use `gpu::advection_resident`:
 
-`scientific particles -> current #171 queries -> U/V/W #87/#88/#89 samples ->
-private boundary-adjusted predictor queries -> advanced-time U/V/W samples -> private corrected
+`prepared-source check -> scientific particles -> current #171 queries -> one U/V/W sample pass ->
+private boundary-adjusted predictor queries -> advanced-time U/V/W sample pass -> private corrected
 particles -> status eligibility -> existing downstream physics/compaction ->
 guarded scientific-state publication`.
 
@@ -27,9 +27,18 @@ Backward advection uses negative dt; backward turbulence/deposition/decay retain
 the existing positive magnitude. Existing operator order and owning submission
 are preserved. The consumer shaders perform no field interpolation.
 
-The six scalar samples have independent resident status owners. Device copies
-retain their fatal words and lane reasons in one timestep buffer; no later reset
-can erase an earlier field/stage failure. A D2D particle snapshot is private
+One kernel, [`shared_height_wind_sample.wgsl`](../src/shaders/shared_height_wind_sample.wgsl),
+samples U, V and W of one stage (#471). It finds the two bracketing levels once per
+particle and reads only those, as `interpol_wind_meter` of FLEXPART 11.2 does. The
+expressions are those of #87/#88/#89, and a device test requires the bits of the scalar
+#171 route. The only sampling scratch is the 32-byte query lane of each particle; it does
+not depend on the number of levels. See the [analysis and measurements](benchmarks/transport-sampling-471.md).
+
+The kernel writes values and status of each component into its own region of one timestep
+buffer, which is cleared once per step; no later stage can erase an earlier field/stage
+failure. Before the first sample, one check per step covers every column and level of both
+analyses. A failure outside every stencil therefore still rejects the step. A lane reports
+a nonfinite corner (reason 8) only for the two levels that it reads. A D2D particle snapshot is private
 transaction state. After all samples and corrected arithmetic finish across all
 workgroups, a separate eligibility pass makes private lanes inactive on any
 fatal status. Downstream particle physics therefore receives no eligible state
@@ -96,7 +105,7 @@ cannot be replaced by a center-W diagnostic or a default.
 | --- | --- | --- |
 | Source staging | Canonical schedule and deterministic stratified release; legacy diagnostics have their own upload path | Same canonical schedule, represented kg, species and source identity; exactly one source |
 | Surface/PBL diagnostics | Surface preparation plus GPU PBL dispatch; explicit CPU PBL diagnostic override exists | Surface interpolation, PBL preparation/upload and PBL dispatch are disabled |
-| Petterssen | Current U/V/W → boundary-adjusted predictor queries → advanced U/V/W → corrected GPU update | Same six #76/#171 samples and the same GPU operators |
+| Petterssen | Current U/V/W → boundary-adjusted predictor queries → advanced U/V/W → corrected GPU update | Same two sample passes and the same GPU operators |
 | Transport boundaries | Regional horizontal exit, lower AGL bound and the shared-height upper action at predictor and corrector; atomic sample guard | Same transport and status actions. The terminal boundary only stages any due release, audits and publishes |
 | Hanna/Langevin/other stochastic movement | Fused Hanna/Langevin, or separate Hanna then Langevin in validation mode. The same Langevin path owns PBL reflection and random draws | All such dispatches disabled in both configurations. Fresh canonical releases have zero turbulent velocity, which stays zero, and the Philox counter does not advance |
 | Standalone CBL, convection, separate RNG operators | Standalone GPU APIs, with no call or process selector in this forward driver | Unavailable. The mode cannot represent a request for those operators |

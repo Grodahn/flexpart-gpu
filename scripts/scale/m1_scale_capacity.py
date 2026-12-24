@@ -40,12 +40,9 @@ def free_host_mib():
     return status.free / MIB
 
 
-def scratch_bytes_per_particle(levels):
-    """Lower bound from ``src/gpu/meteorology/resident.rs`` (ResidentSpatial): U, V, W x two stages x two analyses.
-
-    Each level keeps a 32 byte horizontal query and a 4 byte sample, and a 4 byte height and value of the column.
-    """
-    return 3 * 2 * 2 * levels * (32 + 4 + 4 + 4)
+# Sampling scratch since #471: one query lane in ``src/gpu/meteorology/shared_wind.rs``, used by both stages.
+# Before, every level had buffers of its own: 528 bytes per particle and level, 72,864 on 138 levels.
+SCRATCH_BYTES_PER_PARTICLE = 32
 
 
 def probe(run, workload_file, folder, particles, guard_mib, limit_s):
@@ -111,14 +108,14 @@ def main():
     rows = []
     for particles in args.particles:
         row = probe(args.run, args.output / "workload-first-hour.json", args.output, particles, args.guard_mib, args.limit_s)
-        row["scratch_lower_bound_mib"] = scratch_bytes_per_particle(levels) * particles / MIB
+        row["sampling_scratch_mib"] = SCRATCH_BYTES_PER_PARTICLE * particles / MIB
         rows.append(row)
         print(json.dumps(row), flush=True)
         time.sleep(3)  # The driver returns shared memory after the process has ended.
     write_json(args.output / "capacity.json", {
         "schema": "flexpart-gpu.m1-scale-capacity.v1", "workload": workload["id"], "stage_sha256": digest(args.run / "stage.json"),
         "candidate_executable_sha256": load(args.run / "stage.json")["candidate_executable_sha256"], "levels": levels,
-        "scratch_lower_bound_bytes_per_particle": scratch_bytes_per_particle(levels), "runs": rows})
+        "sampling_scratch_bytes_per_particle": SCRATCH_BYTES_PER_PARTICLE, "runs": rows})
 
 
 if __name__ == "__main__":

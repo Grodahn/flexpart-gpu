@@ -1,0 +1,55 @@
+{
+ "accepted_observation_sha256": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+ "accepted_shaders_changed": [
+  "shared_height_wind_sample"
+ ],
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "bit_identical": true,
+ "candidate_executable_sha256": "f96c277cdf6c154162831c291eb858138abf9f1cf4c3415015668c7a6279e556",
+ "candidate_source": {
+  "dirty": false,
+  "revision": "3df1db347c693f38bb83de1ba7fbdb831000d021"
+ },
+ "cases": {
+  "M1-ERA5-PREC-292-A": {
+   "compared_values": 6472,
+   "differing_values": 0,
+   "steps": 4
+  },
+  "M1-ERA5-PREC-292-B": {
+   "compared_values": 25270,
+   "differing_values": 0,
+   "steps": 16
+  },
+  "M1-ERA5-PREC-292-C": {
+   "compared_values": 12738,
+   "differing_values": 0,
+   "steps": 8
+  },
+  "M1-ERA5-PREC-292-D": {
+   "compared_values": 18364,
+   "differing_values": 0,
+   "steps": 12
+  },
+  "M1-ERA5-PREC-292-E": {
+   "compared_values": 19004,
+   "differing_values": 0,
+   "steps": 12
+  }
+ },
+ "claim": "NO_REGISTERED_RESULT",
+ "differing_values": 0,
+ "first_differences": [],
+ "observation_sha256": "f0f0b02b3894b3e550a92a6aa76d03e7c9c6d5969e23851629530fea9c3c1efb",
+ "schema": "flexpart-gpu.m1-regression-comparison.v1"
+}

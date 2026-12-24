@@ -224,6 +224,7 @@ fn shaders() -> BTreeMap<&'static str, String> {
         "horizontal_interpolation",
         "vertical_sample",
         "temporal_interpolation",
+        "shared_height_wind_sample",
         "advection_predictor_query",
         "advection_corrector",
         "advection_step_guard",

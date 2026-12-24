@@ -1,0 +1,228 @@
+{
+ "schema": "flexpart-gpu.m1-scale-capacity.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "stage_sha256": "3877392e6a15cc05a800c2538ea4517cca00f9fc76babaa1d24adad31057f97a",
+ "candidate_executable_sha256": "11ababfc7361e989af70ed1e1685d6634679a65f4d77980156bb529fd05bf22f",
+ "levels": 138,
+ "scratch_lower_bound_bytes_per_particle": 72864,
+ "repetitions": [
+  [
+   {
+    "particles": 1000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 12.542334400000072,
+    "free_host_before_mib": 19025.76953125,
+    "free_host_min_mib": 17974.32421875,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 278.0,
+     "gpu_shared": 206.0,
+     "working_set": 959.0
+    },
+    "step_and_ledger_ms": [
+     328.7434,
+     352.5083,
+     379.0366,
+     398.9819
+    ],
+    "scratch_lower_bound_mib": 69.488525390625
+   },
+   {
+    "particles": 10000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 12.049279800000477,
+    "free_host_before_mib": 19029.515625,
+    "free_host_min_mib": 17840.140625,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 1367.0,
+     "gpu_shared": 214.0,
+     "working_set": 970.0
+    },
+    "step_and_ledger_ms": [
+     412.9348,
+     420.6642,
+     433.3249,
+     445.06719999999996
+    ],
+    "scratch_lower_bound_mib": 694.88525390625
+   },
+   {
+    "particles": 30000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 21.434121000000232,
+    "free_host_before_mib": 18939.578125,
+    "free_host_min_mib": 17322.140625,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 1938.0,
+     "gpu_shared": 844.0,
+     "working_set": 1721.0
+    },
+    "step_and_ledger_ms": [
+     2446.0679,
+     2881.3125,
+     3021.5315,
+     3272.5783
+    ],
+    "scratch_lower_bound_mib": 2084.65576171875
+   }
+  ],
+  [
+   {
+    "particles": 1000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 9.647364299999936,
+    "free_host_before_mib": 19211.484375,
+    "free_host_min_mib": 18109.53125,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 337.0,
+     "gpu_shared": 158.0,
+     "working_set": 644.0
+    },
+    "step_and_ledger_ms": [
+     258.3235,
+     255.484,
+     251.5553,
+     262.28650000000005
+    ],
+    "scratch_lower_bound_mib": 69.488525390625
+   },
+   {
+    "particles": 10000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 11.61148249999951,
+    "free_host_before_mib": 19201.60546875,
+    "free_host_min_mib": 17971.3125,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 1371.0,
+     "gpu_shared": 228.0,
+     "working_set": 797.0
+    },
+    "step_and_ledger_ms": [
+     578.6347000000001,
+     425.1935,
+     431.6335,
+     438.317
+    ],
+    "scratch_lower_bound_mib": 694.88525390625
+   },
+   {
+    "particles": 30000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 21.9277605999996,
+    "free_host_before_mib": 19071.6015625,
+    "free_host_min_mib": 17233.68359375,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 1938.0,
+     "gpu_shared": 844.0,
+     "working_set": 1690.0
+    },
+    "step_and_ledger_ms": [
+     2535.6475,
+     3106.4595,
+     2729.3788999999997,
+     2728.6162
+    ],
+    "scratch_lower_bound_mib": 2084.65576171875
+   }
+  ],
+  [
+   {
+    "particles": 1000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 11.779636999999639,
+    "free_host_before_mib": 18892.10546875,
+    "free_host_min_mib": 17788.32421875,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 337.0,
+     "gpu_shared": 160.0,
+     "working_set": 630.0
+    },
+    "step_and_ledger_ms": [
+     277.9484,
+     267.4491,
+     219.6566,
+     271.4573
+    ],
+    "scratch_lower_bound_mib": 69.488525390625
+   },
+   {
+    "particles": 10000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 11.654632599999786,
+    "free_host_before_mib": 18996.44140625,
+    "free_host_min_mib": 18067.6171875,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 1381.0,
+     "gpu_shared": 236.0,
+     "working_set": 1070.0
+    },
+    "step_and_ledger_ms": [
+     572.7861,
+     447.552,
+     422.24109999999996,
+     433.5933
+    ],
+    "scratch_lower_bound_mib": 694.88525390625
+   },
+   {
+    "particles": 30000,
+    "completed": true,
+    "exit_code": 0,
+    "stopped_by": null,
+    "seconds": 20.030965500000093,
+    "free_host_before_mib": 19233.921875,
+    "free_host_min_mib": 17380.53125,
+    "sampled_peak_mib": {
+     "gpu_dedicated": 1938.0,
+     "gpu_shared": 844.0,
+     "working_set": 1753.0
+    },
+    "step_and_ledger_ms": [
+     2255.7874,
+     2360.0249999999996,
+     2484.7723,
+     2293.7898
+    ],
+    "scratch_lower_bound_mib": 2084.65576171875
+   }
+  ]
+ ],
+ "stage": {
+  "schema": "flexpart-gpu.m1-scale-stage.v1",
+  "workload_sha256": "b455dc7366ef15c5fc43118e9511d83af20103901d9176662902dba8767d89eb",
+  "preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694",
+  "prepared": "D:\\dev\\FLEXPART-GPU\\Target\\issue-466\\prepared-b",
+  "candidate_revision": "aff674092043f2f08a6a7d019ea5555de09de615",
+  "candidate_executable_sha256": "11ababfc7361e989af70ed1e1685d6634679a65f4d77980156bb529fd05bf22f",
+  "staged_utc": "2026-12-24T14:11:51+00:00",
+  "original_case_sha256": {
+   "AVAILABLE": "7a7c5d057ae9fe2f998f6d0a59a2814b1e89eb2017129eb98db36feef4967f56",
+   "options/AGECLASSES": "1a842da37971c1b2763edfc2c88640ca9db9142e13c0e22712a047509ba0515e",
+   "options/COMMAND": "993afa511c9daa38cc00a3fc369e3be305a81db53ed69ff4877c849d1116e5c2",
+   "options/IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+   "options/OUTGRID": "c20921d8896a242fa24ac93d42386db14069fa03fbaeb53839879a4b17baafdc",
+   "options/PARTOPTIONS": "6d05f063f00a77d19e50d8baeafd33a91cdf5f2242164f22f94a0d24c0179deb",
+   "options/RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+   "options/RELEASES": "b832f7a352f1deee0ca4394461dd0fb61461646825b3176bb3a101da68f5fca3",
+   "options/sfcdata.t": "fe2592bcf4789ae394601cd6ab1c65c744d062bbbd3d03c9c3416e6fdc9e96db",
+   "options/sfcdepo.t": "4521f8fd2e868af35f3c60b91bd3ea6b6a1ff77497bf18df6862bbbba14fdf93",
+   "options/SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+   "pathnames": "1ad9129e63a68b6025d3648cb93dcf2b0dc12235bec8b876c3a486920c7d7dbf"
+  }
+ }
+}

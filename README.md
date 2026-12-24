@@ -20,34 +20,39 @@ endorsed by the official FLEXPART development team.
 **Research software under active development; not a scientifically
 interchangeable replacement for FLEXPART or an operational dispersion model.**
 
-The initial scientific milestone is deterministic forward transport with
-real regional ERA5 meteorology (M1). Subsequent milestones include full
-physics, scientific outputs, release validation and production-scale execution.
+The initial scientific milestone, deterministic forward transport with real
+regional ERA5 meteorology (M1), is
+[accepted for five registered cases](docs/research/m1-acceptance-263.md).
+It is not FLEXPART parity. Subsequent milestones include full physics,
+scientific outputs, release validation and production-scale execution.
 
 | Area | Current state |
 | --- | --- |
 | Reference and validation | FLEXPART 11.2 is the one reference of every runner, fixture and CI gate. The regression campaign is complete but not passing: open scientific obligations keep their owner issues. |
 | Real meteorology | Real ERA5 decoding, hybrid vertical geometry, and shared-height wind preparation are implemented for the bounded M1 profile. Additional operational input profiles require separate qualification. |
-| Deterministic transport | The GPU production driver has been compared with 11.2 on a frozen real-ERA5 case. The prepared winds now pass their field policies; the independent trajectory acceptance contract remains open. |
+| Deterministic transport | M1 is accepted: on one hardware adapter, the GPU production driver agrees with 11.2 in five real-ERA5 cases within error budgets that were fixed before the runs. Other cases, step lengths, durations, boundaries and adapters are not covered. |
 | Additional physics | GPU turbulence, settling, deposition, decay and related execution paths exist at different levels of integration and validation. Full process-level equivalence and production closure are not established. |
 | Scientific outputs and validation | Species-resolved output, release/source-term and loss-reservoir contracts remain in progress. Final ETEX-I and radionuclide validation is pending. |
 | Performance and scaling | Preliminary replicated benchmark campaigns exist. Equivalent full-physics workloads, the production hardware envelope and VRAM-budgeted particle cohorts remain future work. |
 
 Open scientific FAIL and BLOCKED results are listed with their owner issues in the
-[open findings](docs/open-findings.json). Track M1 in [#263](https://github.com/Grodahn/flexpart-gpu/issues/263).
+[open findings](docs/open-findings.json). The project status stays `NONPASSING`; the M1 acceptance does not change that.
 
 ### Selected reproducible evidence
 
-- **Real-ERA5 transport:** the [11.2 M1 rebaseline (#325)](docs/research/m1-rebaseline-11.2-325.md)
-  compares 16 co-located 1 kg inert particles over four 900 s steps on an
-  NVIDIA GeForce MX150 (Vulkan). The maximum horizontal position difference
-  is 1.646 mm and the maximum vertical difference is 1.76 µm against the
-  original internal trajectory. Mass and repeatability checks pass.
-  After two corrections, the [current rerun (#424)](docs/research/m1-pinned-logf-424.md)
-  has the same residuals and no prepared-wind exceedance. Input equivalence is
-  `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` because representation differences remain
-  open; this is a diagnostic result, **not scientific M1 acceptance** or a bound
-  on other trajectories.
+- **Real-ERA5 transport (M1):** the [paired run (#446)](docs/research/m1-validation-446.md)
+  executes five [registered cases](docs/research/m1-trajectory-registration-292.md)
+  of 1 to 4 hours in FLEXPART 11.2 and on an NVIDIA GeForce MX150 (Vulkan).
+  All cases pass. The largest difference is 24.1 mm on a horizontal axis and
+  2.5 mm in height, at most 42.7 % of the registered error budget. Exit
+  decisions, mass and repeats agree. These are differences between two
+  programs, not forecast errors. See the
+  [acceptance report](docs/research/m1-acceptance-263.md) for the exact scope.
+- **Earlier diagnostic case:** `M1-ERA5-DET-320`
+  ([#325](docs/research/m1-rebaseline-11.2-325.md),
+  [#424](docs/research/m1-pinned-logf-424.md)) ran before any limit was
+  registered. It stays `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` and unscored
+  ([#465](https://github.com/Grodahn/flexpart-gpu/issues/465)).
 - **Original reference corpus:** [deterministic reference runs](docs/corpus-reference-11.2.md)
   and [stochastic original executions](docs/corpus-stochastic-11.2.md) retain
   versioned case, build, seed and output evidence. Original-only execution
@@ -153,8 +158,9 @@ the GPU candidate.
 The [ETEX quickstart](docs/quickstart.md) is a diagnostic workflow. No 11.2
 original of the ETEX mini case is admitted yet, and it is not the M1
 validation route.
-See the [11.2 M1 report](docs/research/m1-rebaseline-11.2-325.md) for the
-current real-ERA5 reproduction procedure. Use
+`python scripts/corpus/m1_acceptance.py verify` checks the M1 acceptance offline.
+See the [#446 report](docs/research/m1-validation-446.md#order-of-a-run) for the
+real-ERA5 reproduction procedure. Use
 [`FLEXPART_DATA_ROOT`](docs/meteorological-data-storage.md) to reuse verified
 meteorological inputs and original build artifacts.
 
@@ -163,13 +169,11 @@ meteorological inputs and original build artifacts.
 The current development priorities are:
 
 1. Close the open obligations of the FLEXPART 11.2 regression campaign.
-2. Resolve remaining M1 input-equivalence and numerical discrepancies,
-   register an independent precision contract and complete M1 validation.
-3. Close the canonical production meteorology, source/release and particle
+2. Close the canonical production meteorology, source/release and particle
    identity contracts.
-4. Validate the remaining transport physics, deposition, decay, mass
+3. Validate the remaining transport physics, deposition, decay, mass
    accounting and scientific outputs.
-5. Complete pre-registered ETEX-I and radionuclide validation, then
+4. Complete pre-registered ETEX-I and radionuclide validation, then
    characterize the production-scale workload and hardware envelope.
 
 See [ROADMAP.md](ROADMAP.md) for the broader milestone plan and the issue

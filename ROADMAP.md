@@ -45,6 +45,12 @@ Completed foundations include:
 These foundations are intended to be reused rather than reimplemented by later
 physics and production work.
 
+The acceptance tracker M1 (#263) is a separate, narrower claim across Milestones 1
+and 2: deterministic regional forward transport with real ERA5 meteorology on the
+GPU Petterssen path. It is **accepted for five registered cases**
+([report](docs/research/m1-acceptance-263.md)). It completes no milestone of this
+document, and the project status stays `NONPASSING`.
+
 ## Milestone 2 — Canonical production dataflow
 
 **Status: in progress**

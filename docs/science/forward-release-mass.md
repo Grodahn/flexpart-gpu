@@ -101,8 +101,8 @@ python scripts/etex/release_mass_proof.py run \
 - The #52 scoring gate rejects reports that used the obsolete mass conversion.
   #28 still owns release sampling and injection parity. The synthetic
   check supplies the mass-unit prerequisite for [M1 #263](https://github.com/Grodahn/flexpart-gpu/issues/263).
-  M1 still needs independently verified ERA5/ETEX input equivalence and
-  production transport evidence. ETEX mini remains
+  The [M1 acceptance](../research/m1-acceptance-263.md) combines it with the ERA5
+  input equivalence and the production transport evidence. ETEX mini remains
   `INPUT_EQUIVALENCE_NOT_DEMONSTRATED` for other reasons than the release mass.
 - Every ETEX original run before #392 used native `MASS = 3.4000E+05`. Affected are:
   - the 11.1 ETEX evidence at revision `9634d1b0`;

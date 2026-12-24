@@ -320,6 +320,17 @@
    "comparison": "PASS under the unchanged rules of M1-REG-292; m1_registered_run.py verify scores the committed evidence again. Only the five registered cases."
   },
   {
+   "id": "M1-ACC-263",
+   "title": "Acceptance record of milestone M1, derived from the committed evidence (#263)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-acceptance-263-v1/"
+   ],
+   "sha256": "70eba08bd4d2544c45b4b95f76e70f4204e2a61e9ecfc6bdba67bea38029d6b9",
+   "comparison": "m1_acceptance.py verify derives the eight gates of #263 again from M1-REG-292, M1-VAL-446 and the 11.2 originals. It scores nothing and adds no tolerance."
+  },
+  {
    "id": "LOGF-WORDS-424",
    "title": "logf words of the FLEXPART 11.2 environment (#424)",
    "kind": "direct_routine_oracle",

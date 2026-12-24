@@ -549,14 +549,14 @@ impl<'a> Timeline<'a> {
 }
 
 /// Device, queue and the kernels of every variant.
+///
+/// Fields drop in declaration order: every device resource first, then the queue, the
+/// device, the adapter and the instance last. The instance is kept alive for that
+/// reason alone; the graphics driver here can fault while tearing down an instance
+/// whose resources still exist.
 struct Probe {
-    device: wgpu::Device,
-    queue: wgpu::Queue,
     period_ns: f32,
     adapter: Value,
-    queries: wgpu::QuerySet,
-    resolve: wgpu::Buffer,
-    staging: wgpu::Buffer,
     transport_paired: Kernel,
     transport_in_place: Kernel,
     stock_tile: Kernel,
@@ -566,6 +566,13 @@ struct Probe {
     publish: Kernel,
     coalesced_publish: Kernel,
     out_of_range: Kernel,
+    queries: wgpu::QuerySet,
+    resolve: wgpu::Buffer,
+    staging: wgpu::Buffer,
+    queue: wgpu::Queue,
+    device: wgpu::Device,
+    _adapter: wgpu::Adapter,
+    _instance: wgpu::Instance,
 }
 
 const MARK_CAPACITY: u32 = 32;
@@ -668,6 +675,8 @@ impl Probe {
             staging,
             device,
             queue,
+            _adapter: adapter,
+            _instance: instance,
         };
         Ok(probe)
     }

@@ -43,6 +43,7 @@ count with the complete number. A verdict that was never written, an incomplete 
 column all give a smaller count, so the step is rejected, also for a failure outside every
 stencil. The host only decides whether a scan is encoded again, never whether a source is valid.
 A preparation that is submitted after the first step of its bracket leaves the bracket rejected.
+See the [measurements](benchmarks/wind-qualification-476-v1.md).
 
 The verdict lasts because only the preparation writes these buffers. The public accessors `u()`,
 `v()`, `w()`, `status()` and `heights()` lend raw handles that a caller could bind for writing.

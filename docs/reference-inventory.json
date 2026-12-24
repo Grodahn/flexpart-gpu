@@ -1233,6 +1233,16 @@
     "fixtures/scale/bracket-adoption-473-v1/"
    ],
    "sha256": "d26aea5f4bbbd42b2cdd86f1efa966f51e8e9b84c7391dce989ad44234dcf24f"
+  },
+  {
+   "id": "M1-WIND-QUALIFICATION-476",
+   "title": "Receipts of the wind check once per bracket: device scans, step time and bitwise repetition of #466 and #446 (#476)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/wind-qualification-476-v1/"
+   ],
+   "sha256": "c2f142d71388c7960e992e9828cb359cc5056312de9bd459d3121202d7760a1a"
   }
  ],
  "retired_reference_names": {

@@ -1,0 +1,6 @@
+timestamp, index, utilization.gpu [%], memory.used [MiB], clocks.current.graphics [MHz], clocks.current.memory [MHz], temperature.gpu
+2026/12/24 08:09:20.081, 0, 1 %, 1 MiB, 1480 MHz, 3003 MHz, 65
+2026/12/24 08:09:21.094, 0, 59 %, 238 MiB, 1480 MHz, 3003 MHz, 66
+2026/12/24 08:09:22.107, 0, 53 %, 398 MiB, 1480 MHz, 3003 MHz, 66
+2026/12/24 08:09:23.123, 0, 45 %, 142 MiB, 1480 MHz, 3003 MHz, 66
+2026/12/24 08:09:24.133, 0, 45 %, 174 MiB, 1480 MHz, 3003 MHz, 66

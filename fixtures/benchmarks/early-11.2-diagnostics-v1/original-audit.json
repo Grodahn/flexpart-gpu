@@ -1,0 +1,1113 @@
+{
+  "schema": "flexpart-gpu.early-baseline-original-audit.v1",
+  "weather": {
+    "EN2024010100": {
+      "131": [
+        {
+          "level": 1,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 2,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 3,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 4,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 5,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 6,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 7,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 8,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 9,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 10,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 11,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 12,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        }
+      ],
+      "grid": {
+        "gridType": "regular_ll",
+        "Ni": 32,
+        "Nj": 32,
+        "iDirectionIncrementInDegrees": 11.25,
+        "jDirectionIncrementInDegrees": 5.806,
+        "dataDate": 20240101,
+        "dataTime": 0
+      },
+      "132": [
+        {
+          "level": 1,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 2,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 3,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 4,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 5,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 6,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 7,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 8,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 9,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 10,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 11,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 12,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        }
+      ],
+      "135": [
+        {
+          "level": 1,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 2,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 3,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 4,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 5,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 6,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 7,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 8,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 9,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 10,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 11,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 12,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        }
+      ],
+      "130": [
+        {
+          "level": 1,
+          "min": 291.5,
+          "max": 291.5,
+          "unit": "K"
+        },
+        {
+          "level": 2,
+          "min": 285.0,
+          "max": 285.0,
+          "unit": "K"
+        },
+        {
+          "level": 3,
+          "min": 278.5,
+          "max": 278.5,
+          "unit": "K"
+        },
+        {
+          "level": 4,
+          "min": 272.0,
+          "max": 272.0,
+          "unit": "K"
+        },
+        {
+          "level": 5,
+          "min": 265.5,
+          "max": 265.5,
+          "unit": "K"
+        },
+        {
+          "level": 6,
+          "min": 259.0,
+          "max": 259.0,
+          "unit": "K"
+        },
+        {
+          "level": 7,
+          "min": 252.5,
+          "max": 252.5,
+          "unit": "K"
+        },
+        {
+          "level": 8,
+          "min": 246.0,
+          "max": 246.0,
+          "unit": "K"
+        },
+        {
+          "level": 9,
+          "min": 239.5,
+          "max": 239.5,
+          "unit": "K"
+        },
+        {
+          "level": 10,
+          "min": 233.0,
+          "max": 233.0,
+          "unit": "K"
+        },
+        {
+          "level": 11,
+          "min": 226.5,
+          "max": 226.5,
+          "unit": "K"
+        },
+        {
+          "level": 12,
+          "min": 220.0,
+          "max": 220.0,
+          "unit": "K"
+        }
+      ],
+      "133": [
+        {
+          "level": 1,
+          "min": 0.0017499998211860657,
+          "max": 0.0017499998211860657,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 2,
+          "min": 0.0024999999441206455,
+          "max": 0.0024999999441206455,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 3,
+          "min": 0.0032499998342245817,
+          "max": 0.0032499998342245817,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 4,
+          "min": 0.003999996930360794,
+          "max": 0.003999996930360794,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 5,
+          "min": 0.004749998450279236,
+          "max": 0.004749998450279236,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 6,
+          "min": 0.005499999970197678,
+          "max": 0.005499999970197678,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 7,
+          "min": 0.006249997764825821,
+          "max": 0.006249997764825821,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 8,
+          "min": 0.006999999284744263,
+          "max": 0.006999999284744263,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 9,
+          "min": 0.007749997079372406,
+          "max": 0.007749997079372406,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 10,
+          "min": 0.008499998599290848,
+          "max": 0.008499998599290848,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 11,
+          "min": 0.009249996393918991,
+          "max": 0.009249996393918991,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 12,
+          "min": 0.009999997913837433,
+          "max": 0.009999997913837433,
+          "unit": "kg kg**-1"
+        }
+      ],
+      "134": [
+        {
+          "level": 0,
+          "min": 101325.0,
+          "max": 101325.0,
+          "unit": "Pa"
+        }
+      ],
+      "167": [
+        {
+          "level": 0,
+          "min": 289.0,
+          "max": 289.0,
+          "unit": "K"
+        }
+      ],
+      "168": [
+        {
+          "level": 0,
+          "min": 284.0,
+          "max": 284.0,
+          "unit": "K"
+        }
+      ],
+      "165": [
+        {
+          "level": 0,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        }
+      ],
+      "166": [
+        {
+          "level": 0,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        }
+      ]
+    },
+    "EN2024010103": {
+      "131": [
+        {
+          "level": 1,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 2,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 3,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 4,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 5,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 6,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 7,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 8,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 9,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 10,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 11,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 12,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        }
+      ],
+      "grid": {
+        "gridType": "regular_ll",
+        "Ni": 32,
+        "Nj": 32,
+        "iDirectionIncrementInDegrees": 11.25,
+        "jDirectionIncrementInDegrees": 5.806,
+        "dataDate": 20240101,
+        "dataTime": 300
+      },
+      "132": [
+        {
+          "level": 1,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 2,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 3,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 4,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 5,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 6,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 7,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 8,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 9,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 10,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 11,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        },
+        {
+          "level": 12,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        }
+      ],
+      "135": [
+        {
+          "level": 1,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 2,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 3,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 4,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 5,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 6,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 7,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 8,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 9,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 10,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 11,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        },
+        {
+          "level": 12,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "Pa s**-1"
+        }
+      ],
+      "130": [
+        {
+          "level": 1,
+          "min": 291.5,
+          "max": 291.5,
+          "unit": "K"
+        },
+        {
+          "level": 2,
+          "min": 285.0,
+          "max": 285.0,
+          "unit": "K"
+        },
+        {
+          "level": 3,
+          "min": 278.5,
+          "max": 278.5,
+          "unit": "K"
+        },
+        {
+          "level": 4,
+          "min": 272.0,
+          "max": 272.0,
+          "unit": "K"
+        },
+        {
+          "level": 5,
+          "min": 265.5,
+          "max": 265.5,
+          "unit": "K"
+        },
+        {
+          "level": 6,
+          "min": 259.0,
+          "max": 259.0,
+          "unit": "K"
+        },
+        {
+          "level": 7,
+          "min": 252.5,
+          "max": 252.5,
+          "unit": "K"
+        },
+        {
+          "level": 8,
+          "min": 246.0,
+          "max": 246.0,
+          "unit": "K"
+        },
+        {
+          "level": 9,
+          "min": 239.5,
+          "max": 239.5,
+          "unit": "K"
+        },
+        {
+          "level": 10,
+          "min": 233.0,
+          "max": 233.0,
+          "unit": "K"
+        },
+        {
+          "level": 11,
+          "min": 226.5,
+          "max": 226.5,
+          "unit": "K"
+        },
+        {
+          "level": 12,
+          "min": 220.0,
+          "max": 220.0,
+          "unit": "K"
+        }
+      ],
+      "133": [
+        {
+          "level": 1,
+          "min": 0.0017499998211860657,
+          "max": 0.0017499998211860657,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 2,
+          "min": 0.0024999999441206455,
+          "max": 0.0024999999441206455,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 3,
+          "min": 0.0032499998342245817,
+          "max": 0.0032499998342245817,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 4,
+          "min": 0.003999996930360794,
+          "max": 0.003999996930360794,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 5,
+          "min": 0.004749998450279236,
+          "max": 0.004749998450279236,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 6,
+          "min": 0.005499999970197678,
+          "max": 0.005499999970197678,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 7,
+          "min": 0.006249997764825821,
+          "max": 0.006249997764825821,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 8,
+          "min": 0.006999999284744263,
+          "max": 0.006999999284744263,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 9,
+          "min": 0.007749997079372406,
+          "max": 0.007749997079372406,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 10,
+          "min": 0.008499998599290848,
+          "max": 0.008499998599290848,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 11,
+          "min": 0.009249996393918991,
+          "max": 0.009249996393918991,
+          "unit": "kg kg**-1"
+        },
+        {
+          "level": 12,
+          "min": 0.009999997913837433,
+          "max": 0.009999997913837433,
+          "unit": "kg kg**-1"
+        }
+      ],
+      "134": [
+        {
+          "level": 0,
+          "min": 101325.0,
+          "max": 101325.0,
+          "unit": "Pa"
+        }
+      ],
+      "167": [
+        {
+          "level": 0,
+          "min": 289.0,
+          "max": 289.0,
+          "unit": "K"
+        }
+      ],
+      "168": [
+        {
+          "level": 0,
+          "min": 284.0,
+          "max": 284.0,
+          "unit": "K"
+        }
+      ],
+      "165": [
+        {
+          "level": 0,
+          "min": 10.0,
+          "max": 10.0,
+          "unit": "m s**-1"
+        }
+      ],
+      "166": [
+        {
+          "level": 0,
+          "min": 0.0,
+          "max": 0.0,
+          "unit": "m s**-1"
+        }
+      ]
+    }
+  },
+  "runs": {
+    "original-100000-0": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 100000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-100000-1": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 100000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-100000-2": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 100000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-100000-3": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 100000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-1000000-0": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 1000000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-1000000-1": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 1000000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-1000000-2": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 1000000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    },
+    "original-1000000-3": {
+      "initial_dump_dimensions": [
+        {
+          "name": "time",
+          "length": 1
+        },
+        {
+          "name": "particle",
+          "length": 1000000
+        }
+      ],
+      "initial_dump_variables": [
+        "lat",
+        "lat_av",
+        "lon",
+        "lon_av",
+        "particle",
+        "pv",
+        "pv_av",
+        "sh",
+        "time",
+        "z",
+        "z_av"
+      ],
+      "mass": {
+        "values": [],
+        "units": "kg"
+      },
+      "time": {
+        "values": [],
+        "units": "seconds since 2024-01-01 00:00"
+      }
+    }
+  }
+}

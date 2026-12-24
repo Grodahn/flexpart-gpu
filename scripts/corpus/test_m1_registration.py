@@ -126,7 +126,7 @@ class RegistrationTest(unittest.TestCase):
         old, new = (lambda p: reviewed[p]["evidence_sha256"]), (lambda p: reviewed[p]["bound_sha256"])
         binding.check_reviewed_changes(list(reviewed), old, new)
         path = next(iter(reviewed))
-        for changed in ([*reviewed, "src/gpu/temporal.rs"], [p for p in reviewed if p != path]):
+        for changed in ([*reviewed, "src/gpu/vertical/encode.rs"], [p for p in reviewed if p != path]):
             with self.assertRaisesRegex(ValueError, "changed after its run"):
                 binding.check_reviewed_changes(changed, old, new)
         with self.assertRaisesRegex(ValueError, f"unreviewed change of {path}"):

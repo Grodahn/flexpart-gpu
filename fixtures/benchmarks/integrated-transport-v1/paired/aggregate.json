@@ -1,0 +1,67 @@
+{
+ "window": "model_wall_seconds",
+ "series": {
+  "gpu/100000": {
+   "repetitions": 3,
+   "median_s": 0.2932578,
+   "min_s": 0.2877798,
+   "max_s": 0.2936712,
+   "stdev_s": 0.0032885654805705424
+  },
+  "gpu/1000000": {
+   "repetitions": 3,
+   "median_s": 1.7094216,
+   "min_s": 1.7031882999999999,
+   "max_s": 1.7644878,
+   "stdev_s": 0.03373615546062316
+  },
+  "original-1/100000": {
+   "repetitions": 3,
+   "median_s": 0.8816601430007722,
+   "min_s": 0.8596922760007146,
+   "max_s": 0.8829877049975039,
+   "stdev_s": 0.013083237453142322
+  },
+  "original-1/1000000": {
+   "repetitions": 3,
+   "median_s": 6.989882395999302,
+   "min_s": 6.816299015998084,
+   "max_s": 7.0284173720028775,
+   "stdev_s": 0.1129972943204247
+  },
+  "original-6/100000": {
+   "repetitions": 3,
+   "median_s": 0.42035309600032633,
+   "min_s": 0.41176620199985337,
+   "max_s": 0.42911873900084174,
+   "stdev_s": 0.00867642194070146
+  },
+  "original-6/1000000": {
+   "repetitions": 3,
+   "median_s": 2.287930475999019,
+   "min_s": 2.2698672379992786,
+   "max_s": 2.338471038001444,
+   "stdev_s": 0.03556006737267082
+  }
+ },
+ "ratios": {
+  "original-1/100000": {
+   "final_state_equals_single_thread": true,
+   "original_over_gpu": 3.0064337350985113
+  },
+  "original-1/1000000": {
+   "final_state_equals_single_thread": true,
+   "original_over_gpu": 4.08903362166437
+  },
+  "original-6/100000": {
+   "final_state_equals_single_thread": true,
+   "original_over_gpu": 1.4333910163696457
+  },
+  "original-6/1000000": {
+   "final_state_equals_single_thread": true,
+   "original_over_gpu": 1.3384237545606181
+  }
+ },
+ "statement": "Wall time of one synthetic advection-only workload on this machine. No scientific parity claim.",
+ "sizes_not_measured": []
+}

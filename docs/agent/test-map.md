@@ -258,6 +258,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Evidence: actual GPU accumulation, cell volume/output-height identity, mass and averaging semantics; CPU comparison is diagnostic.
 - Broader: owning output/corpus case and [technical gate](../ci-gates.md); NetCDF changes need the feature-enabled writer checks defined by their issue.
 - Produced-output contract (#40): `cargo test --test scientific_output` and `cargo test --lib output::` check units, cell geometry reconstruction, window and sampling bounds, wet/dry separation, ledger reconciliation and the fail-closed envelope. `python -I scripts/output/one_cell_fixtures.py verify` re-derives the analytic fixtures; `python scripts/check_scientific_output_reference.py --checkout <pristine-flexpart>` resolves the source anchors against the pin. Analytical contract evidence only; it is neither GPU execution nor parity evidence.
+- Cohort accumulation contract (#170): `cargo test --test output_accumulation` and `cargo test --lib output::accumulation` check the additivity classification, the cohort-boundary invariant for monolithic, equal, uneven, per-particle and reversed partitions, species and wet/dry lane independence, window invariance, small and bound-filling contributions, explicit overflow, the supported 10M/50M/100M envelopes and the dataset metadata. Analytical contract evidence only; #41 owns the production accumulation path.
 
 ## Validation-provenance
 

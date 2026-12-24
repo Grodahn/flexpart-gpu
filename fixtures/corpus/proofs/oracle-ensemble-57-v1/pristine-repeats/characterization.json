@@ -1,0 +1,152 @@
+{
+  "schema": "flexpart-gpu.oracle-ensemble-characterization.v1",
+  "ensemble_id": "b044d575ee36ece8229885a7b8b5e38cdfc6f36823e5e49dd0aeec53da843aae",
+  "index_sha256": "d1be003c09ad75b345d9015b99699a8f951555c08219a4e6fb9eb6056ece51c3",
+  "case_id": "ADV-ANA-001-FP112",
+  "oracle_kind": "pristine-oracle",
+  "state": "CHARACTERIZED",
+  "repeated_identities": [
+    {
+      "requested_identity": null,
+      "members": [
+        "pristine.repetition-1",
+        "pristine.repetition-2",
+        "pristine.repetition-3",
+        "pristine.repetition-4",
+        "pristine.repetition-5"
+      ],
+      "logical_values_identical": true
+    }
+  ],
+  "distinct_identities": {
+    "identities": [
+      null
+    ],
+    "pairs_compared": 0,
+    "indistinguishable_pairs": [],
+    "distinct_concentration_sets": 1
+  },
+  "member_evaluation": [
+    {
+      "member_id": "pristine.repetition-1",
+      "bound_execution_id": "2bc9b01c6e5fbc323e349b9d0fb47f44f2a128116e8d6787a4a13b5385dfec96",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "BLOCKED",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "pristine.repetition-2",
+      "bound_execution_id": "e25f2d06099c12358bf6a4ea0b83a67413f07a340ad40162d16da43c680a7ffe",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "BLOCKED",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "pristine.repetition-3",
+      "bound_execution_id": "5309611ea40de60bc6e87f3c17fa05ed7916afd043447b35dac00d4bb0d29fcd",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "BLOCKED",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "pristine.repetition-4",
+      "bound_execution_id": "2fb04f38a474acff5f6b8ead047b25a0cad2ab0727f36135f4791064c27070fe",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "BLOCKED",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "pristine.repetition-5",
+      "bound_execution_id": "932796f1aa67ce0e6b112ad0443d53c95301e388131b7696fd89c982580aef41",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "BLOCKED",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    }
+  ],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

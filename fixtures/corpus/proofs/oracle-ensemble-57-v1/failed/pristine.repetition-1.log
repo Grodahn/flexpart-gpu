@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "D:\dev\worktree\flexpart-gpu\flexpart-oracle-ensemble-6dd973\scripts\oracle_release_build.py", line 274, in <module>
+    main()
+  File "D:\dev\worktree\flexpart-gpu\flexpart-oracle-ensemble-6dd973\scripts\oracle_release_build.py", line 268, in main
+    print(json.dumps(dict(fetch_release(selection, checkout), checkout=str(checkout))))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\dev\worktree\flexpart-gpu\flexpart-oracle-ensemble-6dd973\scripts\oracle_release_build.py", line 96, in fetch_release
+    return verify_release(selection, checkout)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\dev\worktree\flexpart-gpu\flexpart-oracle-ensemble-6dd973\scripts\oracle_release_build.py", line 47, in verify_release
+    raise ValueError("oracle checkout is at the wrong revision")
+ValueError: oracle checkout is at the wrong revision

@@ -66,7 +66,7 @@ use crate::meteorology::{
         PackingDecreaseAdmission,
     },
     horizontal::{horizontal_sample_geometry, HorizontalError, HorizontalSampleGeometry},
-    temporal::{resolve_temporal_bracket, RequestedSampleTime, TemporalBracket, TemporalError},
+    temporal::{RequestedSampleTime, TemporalBracket, TemporalError, ValidatedTemporalSeries},
     vertical::{
         NormalizedVerticalMotionProvenance, VerticalRuntimeView, VerticalTransformError,
         VerticalTransformProvenance,
@@ -382,6 +382,9 @@ pub struct CanonicalGpuField<'ctx> {
     owner_context: std::sync::Arc<()>,
     field_id: FieldId,
     members: Vec<SourceMember<'ctx>>,
+    /// Present exactly for instantaneous fields; checked against the snapshots of `members`,
+    /// which never change.
+    time_series: Option<ValidatedTemporalSeries>,
     accumulation: Option<AccumulatedSource>,
 }
 
@@ -464,13 +467,9 @@ impl<'ctx> CanonicalGpuField<'ctx> {
             }
             members.push(upload_member(ctx, snapshot, field, *runtime)?);
         }
-        match members[0].field.time.kind {
+        let time_series = match members[0].field.time.kind {
             TemporalKind::Instantaneous => {
-                let request = RequestedSampleTime::new(
-                    members[0].field.time.calendar,
-                    members[0].field.time.valid_time_epoch_seconds,
-                );
-                resolve_temporal_bracket(field_id, snapshots, request)?;
+                Some(ValidatedTemporalSeries::validate(field_id, snapshots)?)
             }
             TemporalKind::Static if members.len() != 1 => {
                 return Err(MeteorologyCompositionError::Incompatible(
@@ -480,8 +479,8 @@ impl<'ctx> CanonicalGpuField<'ctx> {
             TemporalKind::IntervalMean
             | TemporalKind::IntervalTotal
             | TemporalKind::AccumulatedSinceReset
-            | TemporalKind::Static => {}
-        }
+            | TemporalKind::Static => None,
+        };
         let accumulation = if members[0].field.time.kind == TemporalKind::AccumulatedSinceReset {
             Some(upload_accumulation(ctx, field_id, &members)?)
         } else {
@@ -491,6 +490,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
             owner_context: std::sync::Arc::clone(&ctx.identity),
             field_id,
             members,
+            time_series,
             accumulation,
         })
     }
@@ -881,17 +881,16 @@ impl CanonicalGpuField<'_> {
         let kind = self.members[0].field.time.kind;
         match (kind, selection) {
             (TemporalKind::Instantaneous, MeteorologyTimeSelection::Instantaneous(request)) => {
-                let snapshots: Vec<_> = self.members.iter().map(|m| &m.snapshot).collect();
-                // Prepared W shares the exact validated U/V source time. Its source
-                // may carry normalized motion in #30 rather than a Snapshot W field.
-                let time_field = if self.field_id == FieldId::VerticalVelocity
-                    && self.members[0].prepared_w.is_some()
-                {
-                    FieldId::WindU
-                } else {
-                    self.field_id
-                };
-                let bracket = resolve_temporal_bracket(time_field, &snapshots, request)?;
+                // Prepared W shares the exact validated U/V source time, so its series is the
+                // one of U. Its source may carry normalized motion in #30 rather than a
+                // Snapshot W field.
+                let bracket = self
+                    .time_series
+                    .as_ref()
+                    .ok_or(MeteorologyCompositionError::Missing(
+                        "validated time series",
+                    ))?
+                    .resolve(request)?;
                 Ok((
                     vec![bracket.lower_index, bracket.upper_index],
                     Some(bracket),

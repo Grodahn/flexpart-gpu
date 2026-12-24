@@ -50,6 +50,7 @@ GPU_GROUPS = {
     "temporal_interpolation_pipeline": "sampling_other_passes",
     "horizontal_interpolation_pipeline": "sampling_horizontal_passes",
     "vertical_sample_pipeline": "sampling_vertical_passes",
+    "shared-height wind sample": "sampling_wind_passes",  # Replaces the per-level passes since #471.
     "Petterssen predictor query": "transport_passes", "Petterssen private corrector": "transport_passes",
     "Petterssen downstream eligibility": "transport_passes",
     "release initialization": "release_and_ledger_passes",
@@ -219,8 +220,9 @@ def attribution(host, detail, gpu):
     device starts, so the two do not overlap. The rest is the step without the first two shares.
     """
     scan = gpu["preparation_scan"] + detail[f"pass_end: {SCAN}"]
-    return {"step": host["step"], "preparation_scan": scan, "pipeline_construction": host["pipeline_construction"],
-            "rest": host["step"] - scan - host["pipeline_construction"],
+    pipelines = host.get("pipeline_construction", 0)  # A step builds none since #471.
+    return {"step": host["step"], "preparation_scan": scan, "pipeline_construction": pipelines,
+            "rest": host["step"] - scan - pipelines,
             "wait_beyond_command_buffer": host["device_wait"] - gpu["command_buffer"]}
 
 

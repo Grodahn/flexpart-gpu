@@ -43,6 +43,8 @@ pub use quantization::{
 };
 pub use schema::{ContractError, SchemaIdentity, SCHEMA_ID, SCHEMA_V1, SCHEMA_VERSION};
 pub use snapshot::{Provenance, Snapshot};
+#[cfg(test)]
+pub(crate) use temporal::tests::scans_during;
 pub use terrain_following::{
     TerrainFollowingComponent, TerrainFollowingGeometry, TerrainFollowingVolume,
 };

@@ -22,7 +22,6 @@ pub mod interpolation;
 pub mod langevin;
 pub mod langevin_fused;
 pub mod meteorology;
-pub mod particle_step;
 pub mod pbl;
 pub mod pbl_reflection;
 pub mod precipitation_members;
@@ -47,6 +46,10 @@ pub use accumulation::{
     ClassifiedTransformInputs, GpuAccumulationError, ACCUMULATED_GPU_EVIDENCE_SCHEMA_ID,
     ACCUMULATED_GPU_EVIDENCE_SCHEMA_VERSION, ACCUMULATED_GPU_IMPLEMENTATION_ID,
     TRANSFORM_MODE_DELTA, TRANSFORM_MODE_PACKING_ADMISSION, TRANSFORM_MODE_RESET,
+};
+pub use adapter::{
+    is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
+    InvalidBackendSelector, BACKEND_ENV, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
 };
 pub use advection::{
     advect_particles_dual_wind_gpu, advect_particles_gpu, advect_particles_gpu_with_sampling,
@@ -131,18 +134,6 @@ pub use langevin::{
 };
 pub use langevin_fused::{
     encode_langevin_fused_gpu, GpuLangevinFusedError, LangevinFusedDispatchKernel,
-};
-// Mega-kernel (particle_step) is abandoned due to register pressure.
-// The production path uses langevin_fused + separate advection/deposition.
-// Kept for reference and testing only.
-pub use adapter::{
-    is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
-    InvalidBackendSelector, BACKEND_ENV, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
-};
-pub use particle_step::{
-    dispatch_particle_step_gpu, encode_particle_step_gpu, encode_particle_step_gpu_persistent,
-    supports_mega_kernel, GpuParticleStepError, PackedDepositionBuffer, PackedPblBuffer,
-    ParticleStepDispatchKernel, ParticleStepInput, ParticleStepParams, ParticleStepResources,
 };
 pub use pbl::{
     dispatch_pbl_diagnostics_gpu, dispatch_pbl_diagnostics_gpu_with_kernel,

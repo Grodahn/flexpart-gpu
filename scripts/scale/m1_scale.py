@@ -72,8 +72,10 @@ def moment(stamp):
 
 def command_file(workload, particle_output):
     start, end, dt = moment(workload["start"]), moment(workload["end"]), workload["dt_seconds"]
+    # readcommand rejects LOUTAVER < 2 * LSYNCTIME, so the shortest output interval is two steps.
+    interval = workload["checkpoint_interval_seconds"]
     values = dict(LDIRECT=1, IBDATE=f"{start:%Y%m%d}", IBTIME=f"{start:%H%M%S}", IEDATE=f"{end:%Y%m%d}",
-                  IETIME=f"{end:%H%M%S}", LOUTSTEP=dt, LOUTAVER=dt, LOUTSAMPLE=dt, ITSPLIT=99999999, LSYNCTIME=dt,
+                  IETIME=f"{end:%H%M%S}", LOUTSTEP=interval, LOUTAVER=interval, LOUTSAMPLE=dt, ITSPLIT=99999999, LSYNCTIME=dt,
                   CTL="-5.0000000", IFINE=1, IOUT=0, IPOUT=particle_output, LSUBGRID=0, NXSHIFT=0, LNETCDFOUT=0,
                   LCONVECTION=0, LAGESPECTRA=0, IPIN=0, IOUTPUTFOREACHRELEASE=1, IFLUX=0, MDOMAINFILL=0, IND_SOURCE=1,
                   IND_RECEPTOR=1, MQUASILAG=0, NESTED_OUTPUT=0, LINIT_COND=0, SURF_ONLY=0, CBLFLAG=0,

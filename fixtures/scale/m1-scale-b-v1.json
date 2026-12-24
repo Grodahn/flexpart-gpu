@@ -14,6 +14,7 @@
  "start": "19941023180000",
  "end": "19941024180000",
  "dt_seconds": 900,
+ "checkpoint_interval_seconds": 1800,
  "mass_kg_per_particle": 1.0,
  "species_file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
  "species_sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",

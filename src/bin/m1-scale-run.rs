@@ -77,6 +77,8 @@ struct Workload {
     start: String,
     end: String,
     dt_seconds: i64,
+    /// Particle output interval of both programs [s]. The original accepts at least two steps.
+    checkpoint_interval_seconds: i64,
     mass_kg_per_particle: f64,
     species_file: PathBuf,
     species_sha256: String,
@@ -604,17 +606,18 @@ async fn integrate(
         ];
         let mut owners = Vec::new();
         let adoption = Instant::now();
+        // Every driver adopts the same bracket through one slot, so its identity is hashed once.
+        let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
+            [&first.snapshot, &second.snapshot],
+            views,
+            [Arc::clone(&first.uv), Arc::clone(&second.uv)],
+            [Arc::clone(&first.w), Arc::clone(&second.w)],
+        )?;
+        let mut slot = CanonicalMeteorologySlot::default();
         for run in runs.iter() {
-            let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
-                [&first.snapshot, &second.snapshot],
-                views,
-                [Arc::clone(&first.uv), Arc::clone(&second.uv)],
-                [Arc::clone(&first.w), Arc::clone(&second.w)],
-            )?;
-            let mut slot = CanonicalMeteorologySlot::default();
             let prepared = run
                 .driver
-                .prepare_canonical_meteorology(bracket, &mut slot)?;
+                .prepare_canonical_meteorology(bracket.clone(), &mut slot)?;
             owners.push(Arc::clone(prepared.resources()));
         }
         let adoption_ms = milliseconds(adoption);
@@ -634,13 +637,15 @@ async fn integrate(
                 let particles = run.driver.particle_store().as_slice();
                 match output {
                     Output::Report => run.checkpoints.push(checkpoint(&particles[0])),
-                    Output::Files => {
+                    Output::Files
+                        if (time + w.dt_seconds - start) % w.checkpoint_interval_seconds == 0 =>
+                    {
                         // One file is rewritten, so that a long run needs no terabyte.
                         let hash = write_checkpoint(particles, &folder.join("particles.bin"))?;
                         last_checkpoint = json!({"file": "particles.bin", "sha256": hash,
                             "epoch_s": time + w.dt_seconds});
                     }
-                    Output::Ledger => {}
+                    Output::Files | Output::Ledger => {}
                 }
                 output_ms += milliseconds(timer);
             }
@@ -769,7 +774,8 @@ async fn execute(arguments: &[String]) -> Result<()> {
     report["particles"] = json!(runs.iter().map(|r| r.count).sum::<usize>());
     report["output"] = json!(match output {
         Output::Report => "every checkpoint in this report",
-        Output::Files => "particle checkpoint file after every step",
+        Output::Files =>
+            "particle checkpoint file at every output time; device readback after every step",
         Output::Ledger => "device mass ledger after every step",
     });
     report["startup"] = json!({"context_ms": context_ms, "driver_ms": driver_ms,

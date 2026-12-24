@@ -494,6 +494,17 @@ pub fn create_temporal_uniform_buffer(
     })
 }
 
+/// Validated binary32 `[dt1, dt2, dtt]` of one bracket, for a kernel that blends in place (#471).
+///
+/// # Errors
+/// Returns [`GpuTemporalError`] for an invalid bracket or invalid blend weights.
+pub(crate) fn temporal_blend_weights(
+    bracket: &TemporalBracket,
+) -> Result<[f32; 3], GpuTemporalError> {
+    let params = TemporalBlendParamsRaw::from_bracket(bracket)?;
+    Ok([params.dt1, params.dt2, params.dtt])
+}
+
 /// Encode temporal blending into a caller-provided command encoder.
 ///
 /// Production composition boundary: records GPU work without submitting,

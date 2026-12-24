@@ -9,6 +9,10 @@
 //! * `test_m1_registered_trajectories` needs the permit that `m1_registered_run.py` writes
 //!   after `m1_registration.verify(for_execution=True)`. Before the first step it compares
 //!   its own identity with the registered one.
+//! * `test_m1_unregistered_regression` runs the same steps without a permit, for a changed
+//!   implementation that has no accepted registration yet (#471). It has its own schema,
+//!   which the registered score rejects. `scripts/corpus/m1_regression.py` compares it with
+//!   the accepted observation. It is no registered result and gives no scientific verdict.
 //!
 //! All cases of one process share one `GpuContext` and one set of prepared fields.
 
@@ -309,6 +313,10 @@ async fn observe(report: &mut Value, registration: &Value, execute: bool) -> Res
     Ok(())
 }
 
+const OBSERVATION_SCHEMA: &str = "flexpart-gpu.m1-registered-observation.v1";
+/// Another schema on purpose: the registered run and its score accept only the first one.
+const REGRESSION_SCHEMA: &str = "flexpart-gpu.m1-unregistered-regression.v1";
+
 fn execute(mode: &str) {
     let mut file = fs::OpenOptions::new()
         .write(true)
@@ -317,8 +325,14 @@ fn execute(mode: &str) {
         .unwrap();
     let bytes = fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(REGISTRATION)).unwrap();
     let registration = json_bytes(&bytes);
+    let regression = mode == "REGRESSION";
+    let schema = if regression {
+        REGRESSION_SCHEMA
+    } else {
+        OBSERVATION_SCHEMA
+    };
     let mut report = json!({
-        "schema": "flexpart-gpu.m1-registered-observation.v1", "mode": mode, "state": "BLOCKED",
+        "schema": schema, "mode": mode, "state": "BLOCKED",
         "calculation_path": "wgsl_device", "oracle_revision": pinned_commit(),
         "units": {"horizontal": "grid_interval", "vertical": "m_agl", "wind": "m_s", "mass": "kg", "time": "epoch_s"},
         "registration_file_sha256": sha256_hex(&bytes), "permit_sha256": null,
@@ -330,6 +344,9 @@ fn execute(mode: &str) {
     });
     let run = mode == "TRAJECTORIES";
     let result = observed(&mut report, |report| {
+        if regression {
+            report["claim"] = json!("NO_REGISTERED_RESULT");
+        }
         if run {
             let permit = std::env::var_os("FLEXPART_446_PERMIT")
                 .and_then(|path| fs::read(path).ok())
@@ -339,7 +356,7 @@ fn execute(mode: &str) {
                 .map_err(|error| Blocked::new(Blocked::PERMIT, error.to_string()))?;
             admit(&document, &registration, &sha256_hex(&bytes))?;
         }
-        pollster::block_on(observe(report, &registration, run))
+        pollster::block_on(observe(report, &registration, run || regression))
     });
     if result.is_ok() {
         report["state"] = json!("COMPLETE");
@@ -359,6 +376,12 @@ fn test_m1_registered_identity_observation() {
 #[ignore = "requires an admitted registration, its permit and Vulkan hardware"]
 fn test_m1_registered_trajectories() {
     execute("TRAJECTORIES");
+}
+
+#[test]
+#[ignore = "requires the archived ERA5 inputs, the staged cases and Vulkan hardware"]
+fn test_m1_unregistered_regression() {
+    execute("REGRESSION");
 }
 
 /// Synthetic documents only. They prove the lock, not an acceptance.

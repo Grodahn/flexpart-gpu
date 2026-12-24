@@ -1,0 +1,534 @@
+diff --git a/src/api/adapter.rs b/src/api/adapter.rs
+index 0b38c53..111f5cb 100644
+--- a/src/api/adapter.rs
++++ b/src/api/adapter.rs
+@@ -63,7 +63,13 @@ impl Adapter {
+         desc: &DeviceDescriptor<'_>,
+         trace_path: Option<&std::path::Path>,
+     ) -> impl Future<Output = Result<(Device, Queue), RequestDeviceError>> + WasmNotSend {
+-        let device = self.inner.request_device(desc, trace_path);
++        let mut desc = desc.clone();
++        if probe::wants_gpu() {
++            // The request fails on an adapter without these features; no time is invented.
++            desc.required_features |=
++                Features::TIMESTAMP_QUERY | Features::TIMESTAMP_QUERY_INSIDE_ENCODERS;
++        }
++        let device = self.inner.request_device(&desc, trace_path);
+         async move {
+             device
+                 .await
+diff --git a/src/api/bind_group.rs b/src/api/bind_group.rs
+index dcec465..2a26d6e 100644
+--- a/src/api/bind_group.rs
++++ b/src/api/bind_group.rs
+@@ -10,7 +10,9 @@ use crate::*;
+ /// Corresponds to [WebGPU `GPUBindGroup`](https://gpuweb.github.io/gpuweb/#gpubindgroup).
+ #[derive(Debug, Clone)]
+ pub struct BindGroup {
++    pub(crate) _drop_start: probe::DropStart,
+     pub(crate) inner: dispatch::DispatchBindGroup,
++    pub(crate) _drop_end: probe::DropEnd,
+ }
+ #[cfg(send_sync)]
+ static_assertions::assert_impl_all!(BindGroup: Send, Sync);
+diff --git a/src/api/buffer.rs b/src/api/buffer.rs
+index e4e3f1a..0f823f6 100644
+--- a/src/api/buffer.rs
++++ b/src/api/buffer.rs
+@@ -170,7 +170,9 @@ use crate::*;
+ /// [`MAP_WRITE`]: BufferUsages::MAP_WRITE
+ #[derive(Debug, Clone)]
+ pub struct Buffer {
++    pub(crate) _drop_start: probe::DropStart,
+     pub(crate) inner: dispatch::DispatchBuffer,
++    pub(crate) _drop_end: probe::DropEnd,
+     pub(crate) map_context: Arc<Mutex<MapContext>>,
+     pub(crate) size: wgt::BufferAddress,
+     pub(crate) usage: BufferUsages,
+@@ -244,8 +246,10 @@ impl Buffer {
+ 
+     /// Flushes any pending write operations and unmaps the buffer from host memory.
+     pub fn unmap(&self) {
++        let t = probe::start();
+         self.map_context.lock().reset();
+         self.inner.unmap();
++        probe::end(t, "buffer_unmap", self.size, None);
+     }
+ 
+     /// Destroy the associated native resources as soon as possible.
+diff --git a/src/api/command_encoder.rs b/src/api/command_encoder.rs
+index 08c45f2..501bdf0 100644
+--- a/src/api/command_encoder.rs
++++ b/src/api/command_encoder.rs
+@@ -20,6 +20,8 @@ use crate::{
+ #[derive(Debug)]
+ pub struct CommandEncoder {
+     pub(crate) inner: dispatch::DispatchCommandEncoder,
++    pub(crate) probed: bool,
++    pub(crate) label: Arc<str>,
+ }
+ #[cfg(send_sync)]
+ static_assertions::assert_impl_all!(CommandEncoder: Send, Sync);
+@@ -57,7 +59,12 @@ static_assertions::assert_impl_all!(TexelCopyTextureInfo<'_>: Send, Sync);
+ impl CommandEncoder {
+     /// Finishes recording and returns a [`CommandBuffer`] that can be submitted for execution.
+     pub fn finish(mut self) -> CommandBuffer {
++        if self.probed {
++            probe::finish_step(&mut self);
++        }
++        let t = probe::start();
+         let buffer = self.inner.finish();
++        probe::end(t, "finish", 0, Some(&self.label));
+ 
+         CommandBuffer {
+             inner: Arc::new(Mutex::new(Some(buffer))),
+@@ -99,8 +106,16 @@ impl CommandEncoder {
+         &'encoder mut self,
+         desc: &ComputePassDescriptor<'_>,
+     ) -> ComputePass<'encoder> {
+-        let cpass = self.inner.begin_compute_pass(desc);
++        let t = probe::start();
++        let cpass = if self.probed {
++            probe::begin_pass(self, desc.label)
++        } else {
++            self.inner.begin_compute_pass(desc)
++        };
++        probe::end(t, "pass_begin", 0, None);
+         ComputePass {
++            _drop_start: probe::DropStart,
++            _drop_end: probe::DropEnd("pass_end", "".into()),
+             inner: cpass,
+             _encoder_guard: api::PhantomDrop::default(),
+         }
+@@ -121,6 +136,7 @@ impl CommandEncoder {
+         destination_offset: BufferAddress,
+         copy_size: BufferAddress,
+     ) {
++        let t = probe::start();
+         self.inner.copy_buffer_to_buffer(
+             &source.inner,
+             source_offset,
+@@ -128,6 +144,7 @@ impl CommandEncoder {
+             destination_offset,
+             copy_size,
+         );
++        probe::end(t, "copy", copy_size, None);
+     }
+ 
+     /// Copy data from a buffer to a texture.
+@@ -198,7 +215,9 @@ impl CommandEncoder {
+         offset: BufferAddress,
+         size: Option<BufferAddress>,
+     ) {
++        let t = probe::start();
+         self.inner.clear_buffer(&buffer.inner, offset, size);
++        probe::end(t, "clear", 0, None);
+     }
+ 
+     /// Inserts debug marker.
+diff --git a/src/api/compute_pass.rs b/src/api/compute_pass.rs
+index c7fa746..24b1b01 100644
+--- a/src/api/compute_pass.rs
++++ b/src/api/compute_pass.rs
+@@ -8,7 +8,9 @@ use crate::*;
+ /// https://gpuweb.github.io/gpuweb/#compute-pass-encoder).
+ #[derive(Debug)]
+ pub struct ComputePass<'encoder> {
++    pub(crate) _drop_start: probe::DropStart,
+     pub(crate) inner: dispatch::DispatchComputePass,
++    pub(crate) _drop_end: probe::DropEnd,
+ 
+     /// This lifetime is used to protect the [`CommandEncoder`] from being used
+     /// while the pass is alive. This needs to be PhantomDrop to prevent the lifetime
+@@ -36,6 +38,8 @@ impl ComputePass<'_> {
+     /// regardless of the lifetime constraint or its absence.
+     pub fn forget_lifetime(self) -> ComputePass<'static> {
+         ComputePass {
++            _drop_start: self._drop_start,
++            _drop_end: self._drop_end,
+             inner: self.inner,
+             _encoder_guard: crate::api::PhantomDrop::default(),
+         }
+@@ -53,12 +57,17 @@ impl ComputePass<'_> {
+     {
+         let bg: Option<&BindGroup> = bind_group.into();
+         let bg = bg.map(|bg| &bg.inner);
++        let t = probe::start();
+         self.inner.set_bind_group(index, bg, offsets);
++        probe::end(t, "pass_command", 0, None);
+     }
+ 
+     /// Sets the active compute pipeline.
+     pub fn set_pipeline(&mut self, pipeline: &ComputePipeline) {
++        let t = probe::start();
+         self.inner.set_pipeline(&pipeline.inner);
++        self._drop_end.1 = pipeline._drop_end.1.clone();
++        probe::end(t, "pass_command", 0, None);
+     }
+ 
+     /// Inserts debug marker.
+@@ -80,7 +89,9 @@ impl ComputePass<'_> {
+     ///
+     /// `x`, `y` and `z` denote the number of work groups to dispatch in each dimension.
+     pub fn dispatch_workgroups(&mut self, x: u32, y: u32, z: u32) {
++        let t = probe::start();
+         self.inner.dispatch_workgroups(x, y, z);
++        probe::end(t, "pass_command", u64::from(x) * u64::from(y) * u64::from(z), None);
+     }
+ 
+     /// Dispatches compute work operations, based on the contents of the `indirect_buffer`.
+diff --git a/src/api/compute_pipeline.rs b/src/api/compute_pipeline.rs
+index 325f0ba..b4677e8 100644
+--- a/src/api/compute_pipeline.rs
++++ b/src/api/compute_pipeline.rs
+@@ -8,7 +8,9 @@ use crate::*;
+ /// Corresponds to [WebGPU `GPUComputePipeline`](https://gpuweb.github.io/gpuweb/#compute-pipeline).
+ #[derive(Debug, Clone)]
+ pub struct ComputePipeline {
++    pub(crate) _drop_start: probe::DropStart,
+     pub(crate) inner: dispatch::DispatchComputePipeline,
++    pub(crate) _drop_end: probe::DropEnd,
+ }
+ #[cfg(send_sync)]
+ static_assertions::assert_impl_all!(ComputePipeline: Send, Sync);
+diff --git a/src/api/device.rs b/src/api/device.rs
+index f923ab4..f5a86f2 100644
+--- a/src/api/device.rs
++++ b/src/api/device.rs
+@@ -43,7 +43,14 @@ impl Device {
+     ///
+     /// When running on WebGPU, this is a no-op. `Device`s are automatically polled.
+     pub fn poll(&self, maintain: Maintain) -> MaintainResult {
+-        self.inner.poll(maintain)
++        let t = probe::start();
++        let wait = maintain.is_wait();
++        let result = self.inner.poll(maintain);
++        probe::end(t, "poll", u64::from(wait), None);
++        if wait {
++            probe::flush(self);
++        }
++        result
+     }
+ 
+     /// The features which can be used on this device.
+@@ -78,9 +85,12 @@ impl Device {
+     /// </div>
+     #[must_use]
+     pub fn create_shader_module(&self, desc: ShaderModuleDescriptor<'_>) -> ShaderModule {
++        let t = probe::start();
++        let label = desc.label.map(str::to_owned);
+         let module = self
+             .inner
+             .create_shader_module(desc, wgt::ShaderRuntimeChecks::checked());
++        probe::end(t, "shader_module", 0, label.as_deref());
+         ShaderModule { inner: module }
+     }
+ 
+@@ -149,8 +159,16 @@ impl Device {
+     /// Creates an empty [`CommandEncoder`].
+     #[must_use]
+     pub fn create_command_encoder(&self, desc: &CommandEncoderDescriptor<'_>) -> CommandEncoder {
+-        let encoder = self.inner.create_command_encoder(desc);
+-        CommandEncoder { inner: encoder }
++        let t = probe::start();
++        let inner = self.inner.create_command_encoder(desc);
++        probe::end(t, "command_encoder", 0, desc.label);
++        let mut encoder = CommandEncoder {
++            inner,
++            probed: false,
++            label: desc.label.unwrap_or("").into(),
++        };
++        probe::begin_step(self, &mut encoder, desc.label);
++        encoder
+     }
+ 
+     /// Creates an empty [`RenderBundleEncoder`].
+@@ -169,8 +187,14 @@ impl Device {
+     /// Creates a new [`BindGroup`].
+     #[must_use]
+     pub fn create_bind_group(&self, desc: &BindGroupDescriptor<'_>) -> BindGroup {
++        let t = probe::start();
+         let group = self.inner.create_bind_group(desc);
+-        BindGroup { inner: group }
++        probe::end(t, "bind_group", 0, desc.label);
++        BindGroup {
++            _drop_start: probe::DropStart,
++            _drop_end: probe::DropEnd("drop_bind_group", "".into()),
++            inner: group,
++        }
+     }
+ 
+     /// Creates a [`BindGroupLayout`].
+@@ -179,14 +203,18 @@ impl Device {
+         &self,
+         desc: &BindGroupLayoutDescriptor<'_>,
+     ) -> BindGroupLayout {
++        let t = probe::start();
+         let layout = self.inner.create_bind_group_layout(desc);
++        probe::end(t, "bind_group_layout", 0, desc.label);
+         BindGroupLayout { inner: layout }
+     }
+ 
+     /// Creates a [`PipelineLayout`].
+     #[must_use]
+     pub fn create_pipeline_layout(&self, desc: &PipelineLayoutDescriptor<'_>) -> PipelineLayout {
++        let t = probe::start();
+         let layout = self.inner.create_pipeline_layout(desc);
++        probe::end(t, "pipeline_layout", 0, desc.label);
+         PipelineLayout { inner: layout }
+     }
+ 
+@@ -200,8 +228,14 @@ impl Device {
+     /// Creates a [`ComputePipeline`].
+     #[must_use]
+     pub fn create_compute_pipeline(&self, desc: &ComputePipelineDescriptor<'_>) -> ComputePipeline {
++        let t = probe::start();
+         let pipeline = self.inner.create_compute_pipeline(desc);
+-        ComputePipeline { inner: pipeline }
++        probe::end(t, "compute_pipeline", 0, desc.label);
++        ComputePipeline {
++            _drop_start: probe::DropStart,
++            _drop_end: probe::DropEnd("drop_pipeline", desc.label.unwrap_or("").into()),
++            inner: pipeline,
++        }
+     }
+ 
+     /// Creates a [`Buffer`].
+@@ -212,9 +246,13 @@ impl Device {
+             map_context.initial_range = 0..desc.size;
+         }
+ 
++        let t = probe::start();
+         let buffer = self.inner.create_buffer(desc);
++        probe::end(t, "buffer", desc.size, desc.label);
+ 
+         Buffer {
++            _drop_start: probe::DropStart,
++            _drop_end: probe::DropEnd("drop_buffer", "".into()),
+             inner: buffer,
+             map_context: Arc::new(Mutex::new(map_context)),
+             size: desc.size,
+@@ -296,6 +334,8 @@ impl Device {
+         };
+ 
+         Buffer {
++            _drop_start: probe::DropStart,
++            _drop_end: probe::DropEnd("drop_buffer", "".into()),
+             inner: buffer.into(),
+             map_context: Arc::new(Mutex::new(map_context)),
+             size: desc.size,
+diff --git a/src/api/queue.rs b/src/api/queue.rs
+index a95a972..fe5a882 100644
+--- a/src/api/queue.rs
++++ b/src/api/queue.rs
+@@ -110,7 +110,9 @@ impl Queue {
+     /// method avoids an intermediate copy and is often able to transfer data
+     /// more efficiently than this one.
+     pub fn write_buffer(&self, buffer: &Buffer, offset: BufferAddress, data: &[u8]) {
++        let t = probe::start();
+         self.inner.write_buffer(&buffer.inner, offset, data);
++        probe::end(t, "write_buffer", data.len() as u64, None);
+     }
+ 
+     /// Write to a buffer via a directly mapped staging buffer.
+@@ -218,7 +220,10 @@ impl Queue {
+                 .expect("Command buffer already submitted")
+         });
+ 
++        let t = probe::start();
+         let index = self.inner.submit(&mut command_buffers);
++        probe::end(t, "submit", 0, None);
++        probe::period(self);
+ 
+         SubmissionIndex { index }
+     }
+diff --git a/src/lib.rs b/src/lib.rs
+index 512f145..9838968 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -36,6 +36,7 @@ mod backend;
+ mod cmp;
+ mod dispatch;
+ mod macros;
++mod probe;
+ pub mod util;
+ 
+ //
+diff --git a/src/probe.rs b/src/probe.rs
+new file mode 100644
+index 0000000..2721091
+--- /dev/null
++++ b/src/probe.rs
+@@ -0,0 +1,172 @@
++//! Issue #472 diagnostic only: host timers and GPU timestamps at the `wgpu` API boundary.
++//!
++//! `STEP_PROBE_OUTPUT` names the event file. `STEP_PROBE_GPU=1` adds timestamps to every
++//! compute pass of the forward step encoder. Without `STEP_PROBE_OUTPUT` nothing is recorded.
++//! Host events of one thread are leaves: they never contain each other.
++use crate::*;
++use std::{cell::{Cell, RefCell}, io::Write, sync::{Arc, OnceLock}, time::Instant};
++
++const STEP_ENCODER: &str = "forward_timeloop_step_encoder";
++const QUERIES: u32 = QUERY_SET_MAX_QUERIES;
++
++struct Event { kind: &'static str, start: u64, end: u64, value: u64, label: Arc<str> }
++
++struct Gpu { set: QuerySet, resolve: Buffer, read: Buffer, period: f32 }
++
++#[derive(Default)]
++struct State {
++    events: Vec<Event>,
++    file: Option<std::io::BufWriter<std::fs::File>>,
++    drops: Vec<u64>,
++    /// Never released: thread-local destructors run after the driver has shut down.
++    gpu: Option<&'static mut Gpu>,
++    next_query: u32,
++    /// Queries of a submitted step that are not read yet.
++    pending: u32,
++}
++
++thread_local! {
++    static STATE: RefCell<State> = RefCell::default();
++    static MUTED: Cell<bool> = const { Cell::new(false) };
++}
++
++fn output() -> Option<&'static str> {
++    static PATH: OnceLock<Option<String>> = OnceLock::new();
++    PATH.get_or_init(|| std::env::var("STEP_PROBE_OUTPUT").ok()).as_deref()
++}
++
++pub(crate) fn wants_gpu() -> bool {
++    output().is_some() && std::env::var("STEP_PROBE_GPU").as_deref() == Ok("1")
++}
++
++fn now() -> u64 {
++    static BASE: OnceLock<Instant> = OnceLock::new();
++    u64::try_from(BASE.get_or_init(Instant::now).elapsed().as_nanos()).unwrap()
++}
++
++/// Start of a leaf event; `None` while the probe is off or does its own work.
++pub(crate) fn start() -> Option<u64> {
++    (output().is_some() && !MUTED.get()).then(now)
++}
++
++pub(crate) fn end(start: Option<u64>, kind: &'static str, value: u64, label: Option<&str>) {
++    if let Some(start) = start {
++        let end = now();
++        STATE.with_borrow_mut(|s| s.events.push(Event { kind, start, end, value, label: label.unwrap_or("").into() }));
++    }
++}
++
++fn muted<T>(work: impl FnOnce() -> T) -> T {
++    let before = MUTED.replace(true);
++    let result = work();
++    MUTED.set(before);
++    result
++}
++
++/// Placed before a handle, so that its drop starts the timer of the release.
++#[derive(Clone, Debug, Default)]
++pub(crate) struct DropStart;
++impl Drop for DropStart {
++    fn drop(&mut self) {
++        if let Some(t) = start() { let _ = STATE.try_with(|s| s.borrow_mut().drops.push(t)); }
++    }
++}
++/// Placed after the same handle, so that its drop records the release.
++#[derive(Clone, Debug)]
++pub(crate) struct DropEnd(pub(crate) &'static str, pub(crate) Arc<str>);
++impl Drop for DropEnd {
++    fn drop(&mut self) {
++        if output().is_some() && !MUTED.get() {
++            let _ = STATE.try_with(|s| {
++                let mut s = s.borrow_mut();
++                if let Some(start) = s.drops.pop() {
++                    s.events.push(Event { kind: self.0, start, end: now(), value: 0, label: self.1.clone() });
++                }
++            });
++        }
++    }
++}
++
++/// Whether this encoder is a step whose passes get timestamps; writes the first timestamp.
++pub(crate) fn begin_step(device: &Device, encoder: &mut CommandEncoder, label: Option<&str>) {
++    if label != Some(STEP_ENCODER) || !wants_gpu() { return; }
++    let begin = start();
++    muted(|| STATE.with_borrow_mut(|s| {
++        assert_eq!(s.pending, 0, "the previous step has unread timestamps");
++        let gpu = s.gpu.get_or_insert_with(|| {
++            let size = u64::from(QUERIES) * 8;
++            Box::leak(Box::new(Gpu {
++                set: device.create_query_set(&QuerySetDescriptor { label: None, ty: QueryType::Timestamp, count: QUERIES }),
++                resolve: device.create_buffer(&BufferDescriptor { label: None, size, usage: BufferUsages::QUERY_RESOLVE | BufferUsages::COPY_SRC, mapped_at_creation: false }),
++                read: device.create_buffer(&BufferDescriptor { label: None, size, usage: BufferUsages::MAP_READ | BufferUsages::COPY_DST, mapped_at_creation: false }),
++                period: 0.0,
++            }))
++        });
++        encoder.inner.write_timestamp(&gpu.set.inner, 0);
++        s.next_query = 1;
++    }));
++    encoder.probed = true;
++    end(begin, "probe", 0, None);
++}
++
++/// Timestamps around one pass. Running out of queries is an error, never a missing pass.
++pub(crate) fn begin_pass(encoder: &mut CommandEncoder, label: Label<'_>) -> dispatch::DispatchComputePass {
++    STATE.with_borrow_mut(|s| {
++        let first = s.next_query;
++        assert!(first + 2 < QUERIES, "too few timestamp queries for one step");
++        s.next_query += 2;
++        encoder.inner.begin_compute_pass(&ComputePassDescriptor {
++            label,
++            timestamp_writes: Some(ComputePassTimestampWrites {
++                query_set: &s.gpu.as_ref().expect("step queries").set,
++                beginning_of_pass_write_index: Some(first),
++                end_of_pass_write_index: Some(first + 1),
++            }),
++        })
++    })
++}
++
++pub(crate) fn finish_step(encoder: &mut CommandEncoder) {
++    let begin = start();
++    muted(|| STATE.with_borrow_mut(|s| {
++        let count = s.next_query + 1;
++        let gpu = s.gpu.as_ref().expect("step queries");
++        encoder.inner.write_timestamp(&gpu.set.inner, count - 1);
++        encoder.inner.resolve_query_set(&gpu.set.inner, 0, count, &gpu.resolve.inner, 0);
++        encoder.inner.copy_buffer_to_buffer(&gpu.resolve.inner, 0, &gpu.read.inner, 0, u64::from(count) * 8);
++        s.pending = count;
++    }));
++    end(begin, "probe", 0, None);
++}
++
++pub(crate) fn period(queue: &Queue) {
++    STATE.with_borrow_mut(|s| if let Some(gpu) = &mut s.gpu { gpu.period = queue.inner.get_timestamp_period(); });
++}
++
++/// After a completed wait: read the timestamps of the finished step and write all events.
++pub(crate) fn flush(device: &Device) {
++    let begin = start();
++    if begin.is_none() { return; }
++    muted(|| STATE.with_borrow_mut(|s| {
++        let file = s.file.get_or_insert_with(|| std::io::BufWriter::new(
++            std::fs::File::options().write(true).create_new(true).open(output().unwrap()).expect("new probe output")));
++        for e in s.events.drain(..) {
++            writeln!(file, "{}\t{}\t{}\t{}\t{}", e.kind, e.start, e.end - e.start, e.value, e.label).expect("probe output");
++        }
++        if s.pending > 0 {
++            let gpu = s.gpu.as_ref().expect("step queries");
++            let slice = gpu.read.slice(..u64::from(s.pending) * 8);
++            slice.map_async(MapMode::Read, |r| r.expect("timestamp readback"));
++            device.inner.poll(Maintain::Wait);
++            write!(file, "timestamps\t{}\t0\t{}\t", now(), gpu.period).expect("probe output");
++            for tick in slice.get_mapped_range().chunks_exact(8) {
++                write!(file, "{} ", u64::from_le_bytes(tick.try_into().unwrap())).expect("probe output");
++            }
++            writeln!(file).expect("probe output");
++            gpu.read.unmap();
++            s.pending = 0;
++        }
++        file.flush().expect("probe output");
++    }));
++    end(begin, "probe", 0, None);
++}

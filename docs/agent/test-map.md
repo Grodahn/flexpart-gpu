@@ -43,7 +43,8 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 
 - Device instrumentation: `cargo test --bin bench-canonical`; rejects legacy-bracket construction from v2 inputs, the legacy diagnostic timestep and missing or geometric W on the driver, and preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
 - The [11.2 diagnostic report and replay](../benchmarks/early-11.2-diagnostics-v1.md) cover the separate GPU and modern original timing series. #199 owns the paired baseline: `python scripts/benchmarks/test_early_paired.py` checks the [paired workload](../benchmarks/early-11.2-paired-v1.md), its #52 admission and its refusals offline. The archival original receipts are checked by `python scripts/check_corpus_reference_11_2.py`.
-- M1-SCALE (#466): `cargo test --bin m1-scale-run`. The [report](../benchmarks/m1-scale-466-v1.md) lists the paired, capacity and timing commands. They need the prepared data, Docker and a hardware adapter, and 100,000 particles can reset the driver of a 2 GiB card.
+- M1-SCALE (#466): `cargo test --bin m1-scale-run`. The [report](../benchmarks/m1-scale-466-v1.md) lists the paired, capacity and timing commands. They need the prepared data, Docker and a hardware adapter, and revisions before #471 can reset the driver of a 2 GiB card at 100,000 particles. `m1_scale.py repeat` compares a run bitwise with an earlier one.
+- Fixed step cost (#472): `python scripts/scale/test_m1_step_cost.py` (needs numpy). The [report](../benchmarks/m1-step-cost-472-v1.md) lists the hardware commands.
 
 ## GPU runtime
 
@@ -191,6 +192,8 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 
 - Real ERA5/ETEX forward production replay (#270): the opt-in hardware tests need the M1 inputs of the data root and check original-routine U/V/W, shared AGL heights, current and predicted queries, particle states and ledger publication; [commands and results](../research/m1-rebaseline-11.2-325.md).
 
+- Transport wind sampling (#471): `cargo test --lib shared_wind -- --nocapture --test-threads=1` requires the bits of the scalar #171 route at 4, 13 and 138 levels, rejection of a failed source outside every stencil, and equal scratch at 13 and 138 levels.
+- M1 regression of a changed implementation (#471): `python scripts/corpus/m1_regression.py <accepted #446 run> <new directory>` on the registered hardware; controls: `python scripts/corpus/test_m1_regression.py`. It replaces no registered run.
 - Canonical production adoption: `cargo test --lib gpu::meteorology::advection_production_tests`; repeat with validation and compaction environments, retaining [real-driver evidence](../resident-advection.md). Legacy diagnostic timeloop checks do not replace it. After the real-driver target, run
   `python scripts/test_check_resident_advection_evidence.py` to reject incomplete status,
   stale/missing evidence, nonfinite samples and loss of mixed-lane atomicity coverage.

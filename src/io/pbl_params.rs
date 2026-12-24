@@ -1,19 +1,12 @@
 //! CPU PBL parameter computation from meteorological surface fields.
 //!
-//! Port target and rationale:
-//! - `calcpar.f90` (surface-derived PBL scalars used by FLEXPART turbulence)
-//! - `obukhov.f90` (Monin-Obukhov length diagnostics)
-//! - `richardson.f90` and `pbl_profile.f90` (stability helpers / profile cues)
+//! Diagnostic counterpart of `src/shaders/pbl_diagnostics.wgsl`, which names the FLEXPART 11.2
+//! routines and the differences. Only the optional profile cue is specific to this module:
 //!
-//! This is an MVP implementation for IO-05 with explicit simplifications:
-//! - 2-m air temperature is used as a proxy for near-surface potential
-//!   temperature in Richardson diagnostics.
-//! - If a valid `hmix` is provided by met input, it is used (and clipped to
-//!   model bounds). If missing/invalid, a deterministic bulk-Richardson-based
-//!   fallback estimate is used.
-//! - If provided friction velocity (`u*`) or inverse Obukhov (`1/L`) are valid,
-//!   they are used. Otherwise they are derived from stress/10 m wind and
-//!   sensible heat flux.
+//! - It gives one bulk Richardson number from a single profile point, with the 2 m temperature as
+//!   potential temperature. `richardson` (`getfields_mod.f90:1459-1701`) searches the profile.
+//! - Without a provided mixing height, that number is mapped to a height between the limits by an
+//!   empirical curve that has no counterpart in FLEXPART. Without a profile, the fallback is used.
 
 use ndarray::Array2;
 use thiserror::Error;

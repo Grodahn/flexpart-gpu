@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 references for the PBL diagnosis (#495)
+
+**Impact**: none, comments only. **Files**: `src/shaders/pbl_diagnostics.wgsl`,
+`src/gpu/pbl.rs`, `src/io/pbl_params.rs`, `src/pbl/mod.rs`
+
+The shader header names the routines in `getfields_mod.f90` and lists the differences. One was not
+documented before: the original convective velocity scale divides the heat flux by `cp` only, the
+candidate by `rho cp`. Owner of the inputs: #113, of the profile method: #63.
+
+**Validation**: the sources are identical without comments, and the existing tests pass. No parity
+claim.
+
 ## One source for the Hanna profile and the Langevin update (#491)
 
 **Impact**: none; the compiled kernels are the same.

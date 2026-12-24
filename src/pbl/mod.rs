@@ -1,6 +1,7 @@
 //! PBL (Planetary Boundary Layer) and atmospheric state structures.
 //!
-//! Ported from `hanna_mod.f90` and `com_mod.f90` (ust, wst, hmix, ol, etc.).
+//! FLEXPART 11.2 keeps the particle-level values in `turbulence_mod.f90:16-17` and the gridded
+//! fields in `windfields_mod.f90:136-152`.
 //! Contains turbulence parameters needed for the Hanna (1982) scheme,
 //! which drives stochastic velocity fluctuations in the Langevin equation.
 
@@ -15,7 +16,7 @@ use ndarray::Array2;
 
 /// Per-particle turbulence parameters from the Hanna (1982) scheme.
 ///
-/// Corresponds to the module-level variables in `hanna_mod.f90`:
+/// Corresponds to the module-level variables in `turbulence_mod.f90`:
 ///   `ust, wst, ol, h, zeta, sigu, sigv, sigw, dsigwdz, dsigw2dz, tlu, tlv, tlw`
 ///
 /// These are computed from the local PBL state at each particle's position and
@@ -110,7 +111,7 @@ impl StabilityClass {
     /// Classify stability from inverse Obukhov length 1/L \[m⁻¹\].
     ///
     /// This is the form stored in the FLEXPART met fields (`oli` in
-    /// `com_mod.f90`). Very small |1/L| (< 10⁻⁵) is treated as neutral.
+    /// `windfields_mod.f90`). Very small |1/L| (< 10⁻⁵) is treated as neutral.
     #[must_use]
     pub fn from_inverse_obukhov(oli: f32) -> Self {
         if oli.abs() < NEUTRAL_OLI_THRESHOLD {
@@ -130,23 +131,24 @@ impl StabilityClass {
 /// Gridded PBL fields from meteorological input data.
 ///
 /// These 2-D fields are interpolated from ECMWF (or other met model) output
-/// and correspond to the surface/PBL arrays in `com_mod.f90` lines 420–448.
+/// and correspond to the surface/PBL arrays in `windfields_mod.f90:136-152`.
 /// Each field has dimensions `(nx, ny)` matching the meteorological grid.
 #[derive(Clone, Debug)]
 pub struct PblState {
-    /// Friction velocity u* \[m/s\] — `ustar` in `com_mod.f90`.
+    /// Friction velocity u* \[m/s\] — `ustar` in `windfields_mod.f90`.
     pub ustar: Array2<f32>,
-    /// Convective velocity scale w* \[m/s\] — `wstar` in `com_mod.f90`.
+    /// Convective velocity scale w* \[m/s\] — `wstar` in `windfields_mod.f90`.
     pub wstar: Array2<f32>,
-    /// Mixing height \[m\] — `hmix` in `com_mod.f90`.
+    /// Mixing height \[m\] — `hmix` in `windfields_mod.f90`.
     pub hmix: Array2<f32>,
-    /// Inverse Obukhov length 1/L \[m⁻¹\] — `oli` in `com_mod.f90`.
+    /// Inverse Obukhov length 1/L \[m⁻¹\] — `oli` in `windfields_mod.f90`.
     pub oli: Array2<f32>,
-    /// Surface sensible heat flux \[W/m²\] — `sshf` in `com_mod.f90`.
+    /// Surface sensible heat flux \[W/m²\], positive upward — `sshf` in `windfields_mod.f90`,
+    /// which is positive downward.
     pub sshf: Array2<f32>,
-    /// Surface solar radiation \[W/m²\] — `ssr` in `com_mod.f90`.
+    /// Surface solar radiation \[W/m²\] — `ssr` in `windfields_mod.f90`.
     pub ssr: Array2<f32>,
-    /// Surface stress \[N/m²\] — `surfstr` in `com_mod.f90`.
+    /// Surface stress \[N/m²\] — `sfcstress` in `windfields_mod.f90`.
     pub surfstr: Array2<f32>,
 }
 

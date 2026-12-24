@@ -93,3 +93,14 @@ words exactly, verifies the seeded draws and allocation mass bits, and rejects
 missing/wrong receipts, modified bytes, recomputed allocation substitutions and
 unsupported source inputs before construction. The software-WGSL CI retains the
 same device evidence.
+
+## Accepted M1 evidence
+
+No source that the M1 registration binds changes, and the archived M1 evidence
+stays pinned to its executed revision. The canonical path no longer takes its
+placement from the bound `src/release/mod.rs`: it uses `src/release/injection.rs`
+and `release_init.wgsl`, which that registration does not list. The release words
+in the registered identity are the host templates. The device pass leaves the
+position of a point release unchanged, so the M1 releases keep their exact words.
+A new registered M1 execution must also bind these two sources. A regression run
+is no such execution.

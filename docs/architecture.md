@@ -118,7 +118,6 @@ flexpart-gpu/
 │   │   ├── compaction.wgsl       # Active particle compaction (prefix-sum)
 │   │   ├── concentration_gridding.wgsl  # Particle → grid accumulation
 │   │   ├── pbl_reflection.wgsl   # Standalone PBL reflection (legacy)
-│   │   ├── wind_trilinear_interp.wgsl  # GPU wind interpolation helper
 │   │   ├── convective_mixing.wgsl
 │   │   ├── cbl.wgsl
 │   │   └── philox_rng.wgsl       # Counter-based RNG
@@ -139,7 +138,6 @@ flexpart-gpu/
 │   │   ├── pbl_reflection.rs     # PBL reflection dispatch
 │   │   ├── convection.rs         # Convective mixing dispatch
 │   │   ├── cbl.rs                # CBL dispatch
-│   │   ├── interpolation.rs      # Wind interpolation dispatch
 │   │   ├── rng.rs                # RNG dispatch
 │   │   ├── workgroup.rs          # Workgroup auto-tuning
 │   │   └── preflight.rs          # GPU capability detection

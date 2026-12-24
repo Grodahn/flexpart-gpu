@@ -159,6 +159,15 @@ historical case `M1-ERA5-DET-320` stays unscored with its open finding (#465). T
 status stays `NONPASSING`, and no FLEXPART parity is claimed. See
 [the acceptance report](research/m1-acceptance-263.md).
 
+## Snapshot identity at bracket adoption (#473)
+
+An adopted meteorology bracket uses the snapshot identity that was computed once from
+the immutable data, instead of hashing each snapshot four times. The hash function, all
+recorded identities, field values, interpolation and preparation are unchanged. Three
+sources that the M1 registration binds change, so a new registered M1 execution needs a
+new binding and its acceptance; the accepted evidence stays valid for its commit. See
+[the report](benchmarks/bracket-adoption-473-v1.md).
+
 ## GRIB2 producer and reader compatibility (#357)
 
 The unmodified 11.2 reader stores LSP, CP, SD and TCC of flex_extract 7.1.2

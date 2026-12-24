@@ -41,6 +41,15 @@ def committed_as(document):
 # evidence belongs to the executed commit and stays valid. The current code may not run a registered case: that
 # needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
 CHANGED_AFTER_EXECUTION = {
+    "src/gpu/meteorology/shared_uv.rs": (
+        "4bbc4e82916f6153eda5d6c4cc54782dee582f591ac74c0939f597499c8dc3f7",
+        "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again."),
+    "src/gpu/meteorology/shared_w.rs": (
+        "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
+        "#473: The three components of a vector share one identity for each snapshot."),
+    "src/simulation/timeloop/meteorology.rs": (
+        "a1d8e71585f5ddafc91c864f06292e953532e90ae7387f76000ee0091e854eae",
+        "#473: The bracket keeps each snapshot reference together with its identity."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "7495ad005a54a7c6d54569cf21ede971528fb731d276d8ce9a6124515cd49305",
         "#471: The recorded shader list names the new sampler. No input admission changed."),

@@ -263,6 +263,23 @@ hashes, apart from the case name in a comment.
 identity document was observed and not copied. #446 has to write the identity from the consumed bytes and
 keep it with its #53 receipts.
 
+## Bound sources that changed after the execution
+
+The paired execution of #446 belongs to commit `e9991aad` and stays valid for it. These bound sources
+changed later on `main`. The registration, its accepted hash and the published evidence are not touched,
+because the execution permit names the exact registration bytes.
+
+| Source | Change | Effect on a registered number |
+| --- | --- | --- |
+| `meteorology/shared_uv.rs`, `meteorology/shared_w.rs`, `timeloop/meteorology.rs` | A bracket takes over the snapshot identity that was computed from its immutable data, instead of hashing it again (#473) | None expected: field values, buffers, dispatches and the compared identities are the same. The 24 science cases of #466 and the five device observations of #446 are [bit-identical](../benchmarks/bracket-adoption-473-v1.md) |
+| Six sources of the transport sampling, listed in `CHANGED_AFTER_EXECUTION` | Winds are sampled on the two bracketing levels only (#471) | See the [report of #471](../benchmarks/transport-sampling-471.md) |
+
+Until a new binding is accepted, `verify --for-execution` stops at these sources, so no registered case can run
+with the current code. A requalification needs, in this order: a new registration text that binds the changed
+files and lists `1e5ed607…` as accepted and executed, its acceptance by the maintainer, and new paired evidence
+beside the evidence of #446. [`test_m1_registration.py`](../../scripts/corpus/test_m1_registration.py) compares every
+changed file with its recorded state (`CHANGED_AFTER_EXECUTION`). An unrecorded change fails there.
+
 ## Decision of the maintainer
 
 | | Accepted in #450 | This revision |

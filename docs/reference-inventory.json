@@ -1212,6 +1212,16 @@
     "fixtures/scale/m1-scale-b-471-v1/"
    ],
    "sha256": "ca28d412f1bc26cd6408de002e732b2aea4300383d5d1a2cb3d2ae0399d5239c"
+  },
+  {
+   "id": "M1-BRACKET-ADOPTION-473",
+   "title": "Receipt of the bracket adoption by a carried snapshot identity: time, host memory and bitwise repetition of #466 and #446 (#473)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/bracket-adoption-473-v1/"
+   ],
+   "sha256": "d26aea5f4bbbd42b2cdd86f1efa966f51e8e9b84c7391dce989ad44234dcf24f"
   }
  ],
  "retired_reference_names": {

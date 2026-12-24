@@ -10,6 +10,7 @@
 mod coordinate;
 mod field;
 mod grid;
+mod identity;
 mod quantization;
 mod schema;
 mod snapshot;
@@ -31,6 +32,9 @@ pub use field::{
     SignConvention, StorageOrder, TemporalPolicy, Unit, FIELD_SPECS, FLEXPART_LAND_USE_CLASS_COUNT,
 };
 pub use grid::{HorizontalGrid, LongitudeDomain};
+#[cfg(test)]
+pub(crate) use identity::tests::hashes_during;
+pub use identity::{IdentifiedSnapshot, SnapshotRef, SnapshotSource};
 pub use quantization::{
     GribPackingProvenance, SourceQuantization, CANONICAL_KG_PER_SQUARE_METER_PER_METRE,
     CONVECTIVE_PRECIPITATION_PARAM_ID, F64_DECODE_UNIT_SCALE_THEN_F32_NEAREST,

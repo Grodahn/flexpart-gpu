@@ -51,7 +51,7 @@ impl VerticalTransformProvenance {
 }
 
 /// Hash the existing compact serde encoding to retain exact input lineage.
-pub(super) fn sha256_serialized<T: Serialize>(
+pub(in crate::meteorology) fn sha256_serialized<T: Serialize>(
     value: &T,
     input: &'static str,
 ) -> Result<String, VerticalTransformError> {

@@ -372,7 +372,7 @@ def audit_reference_successor(root, case_id):
     GEN._required_execution_profile(case_id, case)
     GEN._validate_stochastic_contract(case_id, case, case["physics_switches"])
     historical = json.loads((fixtures / "cases" / f"{predecessor}.json").read_bytes())
-    report = INPUT_EQUIVALENCE.build_report(predecessor, historical, fixtures / "fortran" / predecessor)
+    report = INPUT_EQUIVALENCE.build_report(predecessor, historical, root / registered[0]["fixture"])
     if report["verdict"] not in (INPUT_EQUIVALENCE.VERDICT_EQUIVALENT,
                                 INPUT_EQUIVALENCE.VERDICT_NOT_DEMONSTRATED):
         raise ValueError(f"{case_id}: historical physical inputs have mismatches")

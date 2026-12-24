@@ -110,3 +110,6 @@ docs/corpus-stochastic-environment-admission-11.2-v2.json text eol=lf
 docs/corpus-stochastic-admission-etex-11.2-v1.json text eol=lf
 docs/corpus-stochastic-admission-etex-11.2-v2.json text eol=lf
 scripts/etex/seed_qualification.py text eol=lf
+
+# #363 hashes the script that generates the original-only ETEX reference in its receipts.
+scripts/etex/original_reference.py text eol=lf

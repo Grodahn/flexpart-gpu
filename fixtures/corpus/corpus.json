@@ -316,6 +316,13 @@
       "reference": "11.2",
       "manifest": "fixtures/corpus/cases/WET-008-FP112.json",
       "fixture": "fixtures/corpus/fortran/WET-008"
+    },
+    {
+      "id": "ETEX-MINI-013-FP112",
+      "predecessor": "ETEX-MINI-013",
+      "reference": "11.2",
+      "manifest": "fixtures/corpus/cases/ETEX-MINI-013-FP112.json",
+      "fixture": "fixtures/etex/mini/config"
     }
   ]
 }

@@ -237,28 +237,35 @@ impl ValidationCaseManifest {
                             message: "seedable-validation-oracle requires the explicit #50 strategy reference".to_string(),
                         }
                     })?;
-                    let (strategy_id, contract_path, maximum_seed) =
+                    // Version 2 of the 11.2 instrument also controls the release positions
+                    // (#444). The successor check of the original runner decides which
+                    // version a case is admitted for.
+                    let (strategy_id, contracts, maximum_seed): (_, &[(u32, &str)], _) =
                         if self.execution_profile.id == "flexpart-11.2-single-thread" {
                             (
                                 "flexpart-11.2-validation-seed-offset",
-                                "reference/oracle-stochastic-identity-11.2-v1.json",
+                                &[
+                                    (1, "reference/oracle-stochastic-identity-11.2-v1.json"),
+                                    (2, "reference/oracle-stochastic-identity-11.2-v2.json"),
+                                ],
                                 80,
                             )
                         } else {
                             (
                                 ORACLE_STOCHASTIC_STRATEGY_ID,
-                                ORACLE_STOCHASTIC_CONTRACT_PATH,
+                                &[(
+                                    ORACLE_STOCHASTIC_STRATEGY_VERSION,
+                                    ORACLE_STOCHASTIC_CONTRACT_PATH,
+                                )],
                                 1_000_000_000,
                             )
                         };
                     if strategy.strategy != strategy_id
-                        || strategy.version != ORACLE_STOCHASTIC_STRATEGY_VERSION
-                        || strategy.contract_path != contract_path
+                        || !contracts.contains(&(strategy.version, strategy.contract_path.as_str()))
                     {
                         return Err(ValidationCaseError::InvalidStochasticIdentity {
                             message: format!(
-                                "unsupported oracle strategy reference: expected {strategy_id} v{} at {contract_path}, got {} v{} at {}",
-                                ORACLE_STOCHASTIC_STRATEGY_VERSION,
+                                "unsupported oracle strategy reference: expected {strategy_id} with one of {contracts:?}, got {} v{} at {}",
                                 strategy.strategy,
                                 strategy.version,
                                 strategy.contract_path
@@ -342,8 +349,8 @@ impl ValidationCaseManifest {
 #[cfg(test)]
 mod tests {
     use super::super::test_support::{
-        load_validation_case_schema, make_minimal_manifest, minimal_manifest_json,
-        parse_json_value, validate_json_schema_subset,
+        load_checked_in_case, load_validation_case_schema, make_minimal_manifest,
+        minimal_manifest_json, parse_json_value, validate_json_schema_subset,
     };
 
     use super::super::*;
@@ -511,6 +518,31 @@ mod tests {
             contract_path: ORACLE_STOCHASTIC_CONTRACT_PATH.to_string(),
         });
         assert!(manifest.validate().is_err());
+    }
+
+    #[test]
+    fn etex_successor_binds_only_the_exact_second_seed_contract() {
+        let mut manifest = load_checked_in_case("ETEX-MINI-013-FP112");
+        let strategy = OracleStrategyRef {
+            strategy: "flexpart-11.2-validation-seed-offset".to_string(),
+            version: 2,
+            contract_path: "reference/oracle-stochastic-identity-11.2-v2.json".to_string(),
+        };
+        let oracle = manifest.stochastic.oracle_seed.as_mut().unwrap();
+        assert_eq!(oracle.strategy.as_ref(), Some(&strategy));
+        for (version, contract_path) in [
+            (1, strategy.contract_path.as_str()),
+            (2, "reference/oracle-stochastic-identity-11.2-v1.json"),
+            (3, "reference/oracle-stochastic-identity-11.2-v3.json"),
+        ] {
+            let mut changed = manifest.clone();
+            changed.stochastic.oracle_seed.as_mut().unwrap().strategy = Some(OracleStrategyRef {
+                version,
+                contract_path: contract_path.to_string(),
+                ..strategy.clone()
+            });
+            assert!(changed.validate().is_err(), "v{version} at {contract_path}");
+        }
     }
 
     #[test]

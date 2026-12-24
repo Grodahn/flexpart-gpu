@@ -1515,7 +1515,7 @@ def evaluate_reference_successor(case_id, root=REPO):
     fixtures = root / "fixtures" / "corpus"
     predecessor = _reference_successor_predecessor(case_id, root)
     case = load_case(fixtures / "cases" / f"{case_id}.json")
-    return build_report(case_id, case, fixtures / "fortran" / predecessor,
+    return build_report(case_id, case, root / _successor_entry(case_id, root)["fixture"],
                         derived_from=predecessor)
 
 

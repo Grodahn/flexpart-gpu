@@ -1828,6 +1828,9 @@ fn test_forward_mass_ledger_production() {
 #[path = "bracket_identity_tests.rs"]
 mod bracket_identity_tests;
 
+#[path = "step_time_tests.rs"]
+mod step_time_tests;
+
 #[path = "deterministic_forward_tests.rs"]
 mod deterministic_forward_tests;
 

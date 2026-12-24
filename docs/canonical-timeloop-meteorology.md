@@ -44,6 +44,14 @@ when the legacy diagnostic bounds option permits clamping. Production preflight
 checks the exact driver context, coordinate grid and retained shared-target
 transport boundary before releases. See [resident advection](resident-advection.md).
 
+The construction of a bracket checks every U and V value and all time metadata of
+both snapshots once and keeps the validated times. The adopted GPU fields do the same
+for their own copies. A step resolves its two times from these and reads no wind value
+again (#475). The bracket borrows its snapshots immutably and the fields own theirs,
+so the values cannot change under a finished check. New data need a new bracket and
+therefore a new check. `resolve_temporal_bracket` serves callers without such an owner
+and still checks everything on every call.
+
 `CanonicalMeteorologyBracket::new` retains the #173 native/normalized-center-W
 representation for explicit diagnostic sampling only. Production timesteps reject
 it. The existing `canonical_timeloop_meteorology` target still verifies that

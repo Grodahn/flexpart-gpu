@@ -42,23 +42,30 @@ def committed_as(document):
 # needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
 CHANGED_AFTER_EXECUTION = {
     "src/gpu/meteorology/shared_uv.rs": (
-        "4bbc4e82916f6153eda5d6c4cc54782dee582f591ac74c0939f597499c8dc3f7",
-        "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again."),
+        "4fc486778240521576ce4b149c6c145cc59f83c5cb86106dc442637a04a14e86",
+        "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again."
+        " #475: It keeps the validated times of the series."),
     "src/gpu/meteorology/shared_w.rs": (
         "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
         "#473: The three components of a vector share one identity for each snapshot."),
     "src/simulation/timeloop/meteorology.rs": (
-        "a1d8e71585f5ddafc91c864f06292e953532e90ae7387f76000ee0091e854eae",
-        "#473: The bracket keeps each snapshot reference together with its identity."),
+        "ea18a756b51300ce337bc1506b92b284810652993c9283f2f95f09601157e88a",
+        "#473: The bracket keeps each snapshot reference together with its identity."
+        " #475: Steps resolve from the times that the bracket validated once."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
         "7495ad005a54a7c6d54569cf21ede971528fb731d276d8ce9a6124515cd49305",
         "#471: The recorded shader list names the new sampler. No input admission changed."),
     "src/gpu/meteorology.rs": (
-        "2004b0639ae1c59d77750863afb4ed994c723ad367f628cb192e9fcb96d6218f",
-        "#471: One module declaration for the sampler."),
+        "2e0a99891a7d11e2f21884df52a4b7f7354f0e58b285a38d8cfbbd4c20fbba75",
+        "#471: One module declaration for the sampler."
+        " #475: A field keeps its validated times and selects its sources from them."),
     "src/gpu/meteorology/resident.rs": (
         "ceb254857dfde98d316eda4f1471aa95d8dd2b95ae7b78855e3fcc0643d6e98b",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed."),
+    "src/meteorology/temporal.rs": (
+        "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
+        "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
+        "Neither changed."),
     "src/gpu/temporal.rs": (
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),

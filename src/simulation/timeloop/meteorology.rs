@@ -7,7 +7,7 @@ use crate::gpu::meteorology::{
 use crate::gpu::{shared_height::PreparedSharedHeightUv, shared_height_w::PreparedSharedHeightW};
 use crate::gpu::{vertical_geometry_identity, GpuContext};
 use crate::meteorology::{
-    temporal::{resolve_temporal_bracket, RequestedSampleTime},
+    temporal::{RequestedSampleTime, ValidatedTemporalSeries},
     vertical::{
         NormalizedVerticalMotionProvenance, VerticalRuntimeView, VerticalTransformProvenance,
     },
@@ -83,15 +83,27 @@ pub struct CanonicalMeteorologyIdentity {
 ///
 /// Construction validates all three components before any device allocation or
 /// physics submission. The borrows prevent source mutation during resource use, so the
-/// identity of each source stays valid for the life of the bracket (#473).
+/// identity of each source stays valid for the life of the bracket (#473). For the same
+/// reason a step resolves its times without reading the source values again (#475).
 /// Legacy wind fields are never accepted or converted at this boundary.
 /// A fixed pair makes missing runtime slots or insufficient member counts
 /// unrepresentable; duplicate/reversed validity times still fail explicitly.
+///
+/// ```compile_fail,E0502
+/// # use flexpart_gpu::{meteorology::{vertical::VerticalRuntimeView, Snapshot}, simulation::CanonicalMeteorologyBracket};
+/// # fn change(mut snapshots: [Snapshot; 2], runtimes: [VerticalRuntimeView<'_>; 2]) {
+/// let bracket = CanonicalMeteorologyBracket::new([&snapshots[0], &snapshots[1]], runtimes);
+/// snapshots[1].fields[0].values[0] = f32::NAN;
+/// # drop(bracket);
+/// # }
+/// ```
 #[derive(Clone)]
 pub struct CanonicalMeteorologyBracket<'source> {
     sources: [SnapshotRef<'source>; 2],
     runtimes: [VerticalRuntimeView<'source>; 2],
     identity: CanonicalMeteorologyIdentity,
+    /// One series per checked component of `sources`, in U/V/W order.
+    time_series: Vec<ValidatedTemporalSeries>,
     prepared_vector: Option<PreparedCanonicalVector>,
 }
 
@@ -99,6 +111,17 @@ pub struct CanonicalMeteorologyBracket<'source> {
 struct PreparedCanonicalVector {
     uv: [Arc<PreparedSharedHeightUv>; 2],
     w: [Arc<PreparedSharedHeightW>; 2],
+}
+
+/// Check the values and times of all components once, at the construction of a bracket.
+fn validated_series(
+    fields: &[FieldId],
+    snapshots: &[&Snapshot],
+) -> Result<Vec<ValidatedTemporalSeries>, MeteorologyCompositionError> {
+    Ok(fields
+        .iter()
+        .map(|id| ValidatedTemporalSeries::validate(*id, snapshots))
+        .collect::<Result<_, _>>()?)
 }
 
 impl<'source> CanonicalMeteorologyBracket<'source> {
@@ -144,9 +167,11 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                     .clone(),
             );
         }
-        resolve_temporal_bracket(FieldId::WindU, &snapshots, times[0])?;
+        // W has no snapshot field here. Its motion was checked by #30 and its times are those of U/V.
+        let time_series = validated_series(&CANONICAL_WIND_FIELDS[..2], &snapshots)?;
         Ok(Self {
             runtimes,
+            time_series,
             identity: CanonicalMeteorologyIdentity {
                 field_ids: CANONICAL_WIND_FIELDS,
                 source_snapshot_sha256: sources.each_ref().map(|s| s.sha256().to_string()),
@@ -227,11 +252,10 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
             }
             motions.push(motion.provenance().clone());
         }
-        for id in CANONICAL_WIND_FIELDS {
-            resolve_temporal_bracket(id, &snapshots, times[0])?;
-        }
+        let time_series = validated_series(&CANONICAL_WIND_FIELDS, &snapshots)?;
         Ok(Self {
             runtimes,
+            time_series,
             prepared_vector: None,
             identity: CanonicalMeteorologyIdentity {
                 field_ids: CANONICAL_WIND_FIELDS,
@@ -279,15 +303,9 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         let calendar = self.identity.source_times[0].calendar;
         let current = RequestedSampleTime::new(calendar, current_epoch_seconds);
         let predicted = RequestedSampleTime::new(calendar, predicted);
-        let fields = if self.prepared_vector.is_some() {
-            &CANONICAL_WIND_FIELDS[..2]
-        } else {
-            &CANONICAL_WIND_FIELDS[..]
-        };
-        let snapshots = self.snapshots();
-        for &id in fields {
-            resolve_temporal_bracket(id, &snapshots, current)?;
-            resolve_temporal_bracket(id, &snapshots, predicted)?;
+        for series in &self.time_series {
+            series.resolve(current)?;
+            series.resolve(predicted)?;
         }
         Ok(CanonicalMeteorologyStepTimes {
             current: MeteorologyTimeSelection::Instantaneous(current),

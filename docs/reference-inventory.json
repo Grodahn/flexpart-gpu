@@ -1260,6 +1260,17 @@
    "sha256": "0943b29d665d54327875473c4e35d091eb61a5beae9ad0e3bd64423b19d9327d"
   },
   {
+   "id": "STEP-ARCHITECTURE-487",
+   "title": "Receipts of the #487 step architecture campaign: cost of the forward step's safety mechanisms, equivalence and fault matrix",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/step-architecture-487-v1/"
+   ],
+   "sha256": "723829b4c132c11b2fb07af79777b8bb715a114d22e70f95d64545a7fb5043c0",
+   "comparison": "Prototypes outside the production path (src/bin/step-architecture-probe.rs). Timing never implies correctness, and the comparison with pinned FLEXPART 11.2 in docs/benchmarks/step-architecture-487-v1.md is source reading, not generated oracle evidence."
+  },
+  {
    "id": "INTEGRATED-TRANSPORT-199",
    "title": "Joint transport baseline after #471 to #476: paired workload of #199, stage B of #466, regressions, memory and step cost",
    "kind": "benchmark",

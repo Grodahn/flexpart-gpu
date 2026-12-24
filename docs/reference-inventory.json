@@ -1162,11 +1162,23 @@
    "kind": "paired_candidate_evidence",
    "basis": "FLEXPART 11.2",
    "paths": [
-    "fixtures/scale/",
+    "fixtures/scale/m1-scale-b-466-v1/",
+    "fixtures/scale/m1-scale-b-v1.json",
+    "fixtures/scale/m1-scale-c-v1.json",
     "scripts/scale/m1_scale_fields_oracle.f90"
    ],
    "sha256": "19267920445f72728f0affcc461deac70d47cd8fd85244aedc999a7ef68849fa",
    "comparison": "EXPLORATORY: no acceptance budget is registered, so no PASS or parity is derived (m1_scale.py compare)."
+  },
+  {
+   "id": "M1-STEP-COST-472",
+   "title": "Receipt of the fixed step cost campaign of the GPU path on the #466 workload (#472)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/m1-step-cost-472-v1/"
+   ],
+   "sha256": "46047920bfbcf27dc3bc97d8cbb196a72d5710ec93a5a9fb8e08d2c784195037"
   }
  ],
  "retired_reference_names": {

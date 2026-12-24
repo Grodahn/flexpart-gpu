@@ -1,0 +1,288 @@
+{
+  "schema": "flexpart-gpu.scientific-output-reference.v1",
+  "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+  "output_schema": "flexpart-gpu.scientific-output",
+  "output_schema_version": 1,
+  "reference_anchors": [
+    {
+      "semantic": "averaging window gate",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 501,
+      "statement": "ldirect*itime.lt.ldirect*loutstart"
+    },
+    {
+      "semantic": "sampling cadence",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 508,
+      "statement": "mod(itime-loutstart,loutsample).eq.0"
+    },
+    {
+      "semantic": "endpoint sample half weight",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 510,
+      "statement": "weight=0.5"
+    },
+    {
+      "semantic": "interior sample full weight",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 512,
+      "statement": "weight=1.0"
+    },
+    {
+      "semantic": "sample weight total",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 514,
+      "statement": "outnum=outnum+weight"
+    },
+    {
+      "semantic": "sample accumulation call",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 515,
+      "statement": "call conccalc(itime,weight)"
+    },
+    {
+      "semantic": "write only at the closing boundary",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 534,
+      "statement": "itime.ne.loutend"
+    },
+    {
+      "semantic": "sample weight total reset after a write",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 581,
+      "statement": "outnum=0."
+    },
+    {
+      "semantic": "output instant advance",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 588,
+      "statement": "loutnext=loutnext+loutstep"
+    },
+    {
+      "semantic": "window start from the instant",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 589,
+      "statement": "loutstart=loutnext-loutaver/2"
+    },
+    {
+      "semantic": "window end from the instant",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 590,
+      "statement": "loutend=loutnext+loutaver/2"
+    },
+    {
+      "semantic": "mass sampling without density division",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 706,
+      "statement": "rhoi = 1."
+    },
+    {
+      "semantic": "vertical bin by upper bound",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 725,
+      "statement": "if (outheight(kz).gt.part(i)%z) exit"
+    },
+    {
+      "semantic": "airborne accumulation of mass times weight",
+      "source": "output_mod.f90",
+      "blob": "b8680cf20b99bf9dcaca1b6faa4e45a6f5575e77",
+      "line": 805,
+      "statement": "mass(i,ks)/rhoi*weight"
+    },
+    {
+      "semantic": "latitude band area",
+      "source": "outgrid_mod.f90",
+      "blob": "4b22022438f29d0b932c629fe9fc515ea1e0f366",
+      "line": 211,
+      "statement": "gridarea=2.*pi*r_earth*hzone*dxout/360."
+    },
+    {
+      "semantic": "cell area",
+      "source": "outgrid_mod.f90",
+      "blob": "4b22022438f29d0b932c629fe9fc515ea1e0f366",
+      "line": 214,
+      "statement": "area(ix,jy)=gridarea"
+    },
+    {
+      "semantic": "lowest layer volume",
+      "source": "outgrid_mod.f90",
+      "blob": "4b22022438f29d0b932c629fe9fc515ea1e0f366",
+      "line": 219,
+      "statement": "volume(ix,jy,1)=area(ix,jy)*outheight(1)"
+    },
+    {
+      "semantic": "layer volume",
+      "source": "outgrid_mod.f90",
+      "blob": "4b22022438f29d0b932c629fe9fc515ea1e0f366",
+      "line": 228,
+      "statement": "volume(ix,jy,kz)=area(ix,jy)*(outheight(kz)-outheight(kz-1))"
+    },
+    {
+      "semantic": "wet deposition grid has no vertical dimension",
+      "source": "unc_mod.f90",
+      "blob": "7b588fda66e35247b51c1e68ff578bc15cd2fc4f",
+      "line": 76,
+      "statement": "allocate(wetgridunc(0:numxgrid-1,0:numygrid-1,nspec,"
+    },
+    {
+      "semantic": "dry deposition grid has no vertical dimension",
+      "source": "unc_mod.f90",
+      "blob": "7b588fda66e35247b51c1e68ff578bc15cd2fc4f",
+      "line": 79,
+      "statement": "allocate(drygridunc(0:numxgrid-1,0:numygrid-1,nspec,"
+    },
+    {
+      "semantic": "deposited stock aging over one output interval",
+      "source": "unc_mod.f90",
+      "blob": "7b588fda66e35247b51c1e68ff578bc15cd2fc4f",
+      "line": 225,
+      "statement": "exp(-1.*outstep*decay(ks))"
+    },
+    {
+      "semantic": "forward concentration normalization",
+      "source": "binary_output_mod.f90",
+      "blob": "8de358808ca71adda4fd32d2096ad673f4565302",
+      "line": 1035,
+      "statement": "factor3d(ix,jy,kz)=1.e12/volume(ix,jy,kz)/outnum"
+    },
+    {
+      "semantic": "wet deposition normalization by cell area",
+      "source": "binary_output_mod.f90",
+      "blob": "8de358808ca71adda4fd32d2096ad673f4565302",
+      "line": 1199,
+      "statement": "1.e12*real(wetgrid(ix,jy))/area(ix,jy)"
+    },
+    {
+      "semantic": "dry deposition normalization by cell area",
+      "source": "binary_output_mod.f90",
+      "blob": "8de358808ca71adda4fd32d2096ad673f4565302",
+      "line": 1232,
+      "statement": "1.e12*real(drygrid(ix,jy))/area(ix,jy)"
+    },
+    {
+      "semantic": "airborne accumulator reset after a write",
+      "source": "binary_output_mod.f90",
+      "blob": "8de358808ca71adda4fd32d2096ad673f4565302",
+      "line": 1461,
+      "statement": "gridunc(:,:,:,:,:,:,:)=0."
+    },
+    {
+      "semantic": "forward concentration unit of the reference writer",
+      "source": "netcdf_output_mod.f90",
+      "blob": "0ac2dfeeb08b07ba6b4481a4a12dee1ad8e60dc7",
+      "line": 139,
+      "statement": "units = 'ng m-3'"
+    },
+    {
+      "semantic": "output levels are above ground",
+      "source": "netcdf_output_mod.f90",
+      "blob": "0ac2dfeeb08b07ba6b4481a4a12dee1ad8e60dc7",
+      "line": 414,
+      "statement": "'height above ground'"
+    },
+    {
+      "semantic": "deposition unit of the reference writer",
+      "source": "netcdf_output_mod.f90",
+      "blob": "0ac2dfeeb08b07ba6b4481a4a12dee1ad8e60dc7",
+      "line": 569,
+      "statement": "'1e-12 kg m-2'"
+    },
+    {
+      "semantic": "stored longitudes are cell centers",
+      "source": "netcdf_output_mod.f90",
+      "blob": "0ac2dfeeb08b07ba6b4481a4a12dee1ad8e60dc7",
+      "line": 625,
+      "statement": "coord(i) = outlon0 + (i-0.5)*dxout"
+    },
+    {
+      "semantic": "wet removal over the sampling interval",
+      "source": "wetdepo_mod.f90",
+      "blob": "f76aa59124e296c0c9b9e53143e818f9e66e8c9a",
+      "line": 140,
+      "statement": "(1.-exp(-wetscav*abs(ltsample)))*gridfract"
+    },
+    {
+      "semantic": "wet deposited mass accumulates per particle",
+      "source": "wetdepo_mod.f90",
+      "blob": "f76aa59124e296c0c9b9e53143e818f9e66e8c9a",
+      "line": 145,
+      "statement": "wetdeposit(jpart,ks)=wetdeposit(jpart,ks)+wettmp(ks)"
+    },
+    {
+      "semantic": "dry deposited mass accumulates per particle",
+      "source": "drydepo_mod.f90",
+      "blob": "784a121fd303b0e0b06398d7438918e7912c992b",
+      "line": 344,
+      "statement": "drydeposit(ipart,ks)=drydeposit(ipart,ks)+"
+    },
+    {
+      "semantic": "airborne mass after dry removal",
+      "source": "drydepo_mod.f90",
+      "blob": "784a121fd303b0e0b06398d7438918e7912c992b",
+      "line": 347,
+      "statement": "mass(ipart,ks)=mass(ipart,ks)*(1.-prob(ipart,ks))*decfact"
+    },
+    {
+      "semantic": "sampling interval cannot exceed the averaging window",
+      "source": "readoptions_mod.f90",
+      "blob": "befadeef83f9f9392b1b393cbd885810c6086de5",
+      "line": 1031,
+      "statement": "if (loutsample.gt.loutaver) then"
+    },
+    {
+      "semantic": "averaging window spans at least two sync steps",
+      "source": "readoptions_mod.f90",
+      "blob": "befadeef83f9f9392b1b393cbd885810c6086de5",
+      "line": 1046,
+      "statement": "if ((loutaver/lsynctime).lt.2) then"
+    },
+    {
+      "semantic": "output levels increase strictly",
+      "source": "readoptions_mod.f90",
+      "blob": "befadeef83f9f9392b1b393cbd885810c6086de5",
+      "line": 1667,
+      "statement": "if (outheight(j).le.outheight(j-1)) then"
+    },
+    {
+      "semantic": "layer center height",
+      "source": "readoptions_mod.f90",
+      "blob": "befadeef83f9f9392b1b393cbd885810c6086de5",
+      "line": 1678,
+      "statement": "outheighthalf(1)=outheight(1)*0.5"
+    },
+    {
+      "semantic": "uniform kernel attribution is enabled",
+      "source": "par_mod.f90",
+      "blob": "d63aed4917e17052f7de1c8c412df5cba5bb1638",
+      "line": 41,
+      "statement": "lusekerneloutput=.true."
+    },
+    {
+      "semantic": "earth radius",
+      "source": "par_mod.f90",
+      "blob": "d63aed4917e17052f7de1c8c412df5cba5bb1638",
+      "line": 61,
+      "statement": "r_earth=6.371e6"
+    },
+    {
+      "semantic": "deposited stock ages at the output instant",
+      "source": "timemanager_mod.f90",
+      "blob": "6f63ed3f64aba5de624e172d2a377ce67b067990",
+      "line": 375,
+      "statement": "call deposit_decay()"
+    }
+  ]
+}

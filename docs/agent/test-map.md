@@ -255,6 +255,7 @@ Start at the [stable facade](../../src/meteorology/vertical.rs) and select its
 - Integration: `cargo test --test integration scientific_invariants::concentration_gridding_gpu_matches_cpu_reference_with_outheights -- --exact`.
 - Evidence: actual GPU accumulation, cell volume/output-height identity, mass and averaging semantics; CPU comparison is diagnostic.
 - Broader: owning output/corpus case and [technical gate](../ci-gates.md); NetCDF changes need the feature-enabled writer checks defined by their issue.
+- Produced-output contract (#40): `cargo test --test scientific_output` and `cargo test --lib output::` check units, cell geometry reconstruction, window and sampling bounds, wet/dry separation, ledger reconciliation and the fail-closed envelope. `python -I scripts/output/one_cell_fixtures.py verify` re-derives the analytic fixtures; `python scripts/check_scientific_output_reference.py --checkout <pristine-flexpart>` resolves the source anchors against the pin. Analytical contract evidence only; it is neither GPU execution nor parity evidence.
 
 ## Validation-provenance
 

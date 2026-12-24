@@ -780,6 +780,29 @@
    "comparison": "Inventory statuses; no numerical tolerance."
   },
   {
+   "id": "OUTPUT-SOURCE-040",
+   "title": "Produced scientific output source crosswalk re-traced to FLEXPART 11.2",
+   "kind": "source_decision",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/output/reference-v1.json"
+   ],
+   "sha256": "564471abbb98fc1e5870a9cb67f004afd1d5b59cdb28b9edfc95320b2d7ffd4c",
+   "comparison": "Source anchors resolved against the pinned Git objects; no numerical tolerance (check_scientific_output_reference.py)."
+  },
+  {
+   "id": "OUTPUT-ANALYTICAL-040",
+   "title": "Produced scientific output one-cell analytical datasets",
+   "kind": "analytical",
+   "basis": "analytical",
+   "paths": [
+    "fixtures/output/one-cell-airborne-v1.json",
+    "fixtures/output/one-cell-deposition-v1.json"
+   ],
+   "sha256": "d09c55fb3da0e548f243693c6352d21498c810bc49859dec8570eac5183bc4d2",
+   "comparison": "Exact dataset equality and the derivation bound of docs/scientific-output.md (one_cell_fixtures.py verify)."
+  },
+  {
    "id": "STOCH-IDENTITY-050",
    "title": "Original stochastic identity and seed-only instrument (FLEXPART 11.2)",
    "kind": "source_decision",

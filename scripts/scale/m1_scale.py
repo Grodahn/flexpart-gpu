@@ -288,6 +288,34 @@ def path_length(track, grid):
     return sum(math.hypot(*separation(b, a, grid)[:2]) for a, b in zip(points, points[1:]))
 
 
+def compare_pristine(run, tracks, grid, dt):
+    """The untouched original: repeat, agreement with its trace, and rounding of its output coordinates."""
+    folder = run / "decode"
+    if not folder.exists():
+        folder.mkdir()
+        container(run, prepared_of(run), DECODER, ["/opt/conda/bin/python3", "/repo/scripts/scale/decode_particles.py",
+                                                   "/run", "/run/decode", "pristine", "pristine-repeat"], run / "decode.log")
+    first, repeat = (np.load(folder / f"{name}.npz") for name in ("pristine", "pristine-repeat"))
+    identical = {name: np.array_equal(first[name], repeat[name], equal_nan=True) for name in first.files}
+    require(all(identical.values()), "the pristine original is not reproducible")
+    east_north, up, live = [], [], 0
+    for lane, track in enumerate(tracks):
+        for column, seconds in enumerate(first["time"]):
+            point = track[int(seconds) // dt - 1]
+            if point is None:
+                continue
+            live += 1
+            longitude = grid["xlon0_deg"] + point[0] * grid["dx_deg"]
+            latitude = grid["ylat0_deg"] + point[1] * grid["dy_deg"]
+            metres = math.radians(1.0) * EARTH_RADIUS_M
+            east_north.append(math.hypot((float(first["lon"][lane, column]) - longitude) * metres * math.cos(math.radians(latitude)),
+                                         (float(first["lat"][lane, column]) - latitude) * metres))
+            up.append(float(first["z"][lane, column]) - point[2])
+    return {"repeat_identical": True, "output_times": int(first["time"].size), "compared_positions": live,
+            "output_minus_internal_horizontal_m": summary(east_north), "output_minus_internal_vertical_m": summary(up),
+            "note": "The original writes binary32 degrees. This rounding is no trajectory difference."}
+
+
 def compare(args):
     run = args.run
     workload, stage_record = load(run / "workload.json"), load(run / "stage.json")
@@ -302,6 +330,7 @@ def compare(args):
         require(report["executable_sha256"] == stage_record["candidate_executable_sha256"], "other candidate executable")
         require(all(row["state"] == "PASS" for row in report["mass_ledgers"].values()), "candidate mass ledger")
     top = first["heights_m_agl"][-1]
+    tracks = [original_track(traces[0][lane], dt, steps)[0] for lane in range(1, len(workload["science"]) + 1)]
     cases, growth = {}, {hour: [] for hour in CHECKPOINT_HOURS if hour * 3600 <= steps * dt}
     for lane, release in enumerate(workload["science"], 1):
         theirs, exit_original = original_track(traces[0][lane], dt, steps)
@@ -336,7 +365,8 @@ def compare(args):
         "workload": workload["id"], "stage_sha256": digest(run / "stage.json"),
         "candidate_revision": stage_record["candidate_revision"], "adapter": first["adapter"],
         "steps": steps, "dt_seconds": dt,
-        "reproducibility": {"original_traces_identical": True, "candidate_runs_identical": True},
+        "reproducibility": {"original_traces_identical": True, "candidate_runs_identical": True,
+                            "pristine": compare_pristine(run, tracks, grid, dt)},
         "fate": {"cases": len(fates), "same": sum(fates),
                  "exits_original": sum(row["exit_step_original"] is not None for row in cases.values()),
                  "exits_candidate": sum(row["exit_step_candidate"] is not None for row in cases.values())},

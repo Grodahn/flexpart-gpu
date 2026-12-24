@@ -27,6 +27,7 @@ from m1_scale import (CANDIDATE_ENV, OBSERVER, ROOT, candidate_command, containe
                       prepared_of, require, write_json)
 
 SENSORS = ("timestamp", "memory.used", "utilization.gpu", "clocks.gr", "clocks.mem", "temperature.gpu", "pstate")
+WARMUP_PARTICLES = 1000  # Loads images, drivers and caches. Not part of a result.
 SCOPES = {"ledger": 0, "checkpoints": 1}  # IPOUT of the original
 ENGINES = ("candidate", "original-1", "original-6")
 
@@ -156,7 +157,7 @@ def main():
     stage = load(args.run / "stage.json")
     require(digest(args.run / "m1-scale-run.exe") == stage["candidate_executable_sha256"], "candidate changed")
     args.output.mkdir(parents=True)
-    plan = [] if args.no_warmup else [(True, 0, args.scopes[0], min(args.particles), engine) for engine in args.engines]
+    plan = [] if args.no_warmup else [(True, 0, args.scopes[0], WARMUP_PARTICLES, engine) for engine in args.engines]
     for particles in args.particles:
         for scope in args.scopes:
             for repetition in range(args.repetitions):

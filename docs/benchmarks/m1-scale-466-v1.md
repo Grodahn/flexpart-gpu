@@ -99,7 +99,7 @@ The guard of the probe script stops a run when less than 5 GiB of host memory is
 ## Follow-up issues
 
 - [#471](https://github.com/Grodahn/flexpart-gpu/issues/471): scratch per particle over all levels. This blocks 1,000,000 particles and stage C.
-- [#472](https://github.com/Grodahn/flexpart-gpu/issues/472): fixed cost of about 0.24 s per step. Its parts are not measured yet.
+- [#472](https://github.com/Grodahn/flexpart-gpu/issues/472): fixed cost of about 0.24 s per step. The [step cost report](m1-step-cost-472-v1.md) attributes it.
 - [#473](https://github.com/Grodahn/flexpart-gpu/issues/473): about 26.5 s per run for adopting 8 meteorology brackets.
 
 Related owners: #309 (nonlinear scaling), #163 (cohorts), #156 (buffer reuse), #167 (preprocessing cache), #116 (Europe workload).

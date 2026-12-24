@@ -118,3 +118,6 @@ scripts/etex/seed_qualification.py text eol=lf
 
 # #363 hashes the script that generates the original-only ETEX reference in its receipts.
 scripts/etex/original_reference.py text eol=lf
+
+# The #472 probe is applied to LF sources of wgpu.
+docs/benchmarks/m1-step-cost-472-v1/*.patch text eol=lf whitespace=-blank-at-eol

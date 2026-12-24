@@ -353,6 +353,7 @@ fn run_time_loop_case(case: &str) {
     }
     assert_refused(|| pollster::block_on(driver.run_timestep(&met, &forcing)));
     assert_refused(|| pollster::block_on(driver.finalize()));
+    assert_refused(|| pollster::block_on(driver.download_last_release()));
     std::process::exit(finish());
 }
 

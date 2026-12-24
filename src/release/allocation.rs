@@ -323,7 +323,7 @@ impl TryFrom<ReleaseAllocationDocument> for ReleaseAllocation {
 /// intended execution. They must never be derived from an untrusted allocation
 /// document. The input artifacts are the compact JSON encodings of the ordered
 /// `ReleaseSpec` and `SpeciesConfig` slices, respectively.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ReleaseAllocationReceipt {
     /// #53 run identity, a lowercase SHA-256 digest.

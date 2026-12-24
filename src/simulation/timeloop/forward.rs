@@ -21,6 +21,10 @@ use crate::particles::{ParticleStore, MAX_SPECIES};
 use crate::physics::PhiloxCounter;
 use crate::release::ReleaseManager;
 use crate::release::{validate_release_bindings, LegacyReleaseConfig, ReleaseError, ReleaseSpec};
+use crate::release_injection::{
+    AdmittedReleaseAllocation, ForwardReleaseSchedule, ReleaseAllocationInput,
+    ReleaseInjectionError,
+};
 use crate::simulation::timeloop::config::{
     validate_config, ForwardTimeLoopConfig, ForwardTimeLoopMode, ForwardXDisplacementScaling,
 };
@@ -54,7 +58,7 @@ pub struct ForwardTimeLoopDriver {
     end_time_seconds: i64,
     step_index: usize,
     philox_counter: PhiloxCounter,
-    release_manager: ReleaseManager,
+    release_manager: ForwardReleaseSchedule,
     release_identity: Option<crate::particle_identity::LogicalReleaseIdentity>,
     transport_settling: Option<super::settling::TransportSettlingRoute>,
     release_grid: GridDomain,
@@ -63,12 +67,13 @@ pub struct ForwardTimeLoopDriver {
     gpu_context: Arc<GpuContext>,
     particle_buffers: ParticleBuffers,
     staged_particles: ParticleBuffers,
-    released_particles: ParticleBuffers,
+    released_particles: crate::gpu::release::ReleaseStaging,
     mass_ledger: ledger::ForwardMassLedger,
     ledger_duration_seconds: i64,
     latest_submitted_ledger_step: Option<u32>,
     production_ledger_rejected: bool,
     next_production_slot: usize,
+    latest_release_slots: Option<std::ops::Range<usize>>,
     resident_advection_kernels: ResidentAdvectionKernels,
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
@@ -156,8 +161,15 @@ pub struct ForwardTimeLoopDriver {
 }
 
 #[derive(Clone, Copy)]
+struct CanonicalReleaseSources<'a> {
+    releases: &'a [ReleaseSpec],
+    species: &'a [SpeciesConfig],
+    allocation: ReleaseAllocationInput<'a>,
+}
+
+#[derive(Clone, Copy)]
 enum ForwardSources<'a> {
-    Canonical(&'a [ReleaseSpec]),
+    Canonical(CanonicalReleaseSources<'a>),
     LegacyDiagnostic(&'a [LegacyReleaseConfig]),
 }
 
@@ -202,8 +214,43 @@ impl ForwardTimeLoopDriver {
         Self::from_specs(
             None,
             config,
-            releases,
-            species,
+            CanonicalReleaseSources {
+                releases,
+                species,
+                allocation: ReleaseAllocationInput::Fresh,
+            },
+            release_grid,
+            particle_capacity,
+            mode,
+        )
+        .await
+    }
+
+    /// Construct the same canonical forward driver with an explicit allocation artifact.
+    ///
+    /// Persisted evidence requires a trusted receipt from the #108 bridge.
+    /// The complete allocation is admitted before creating particle or GPU resources.
+    ///
+    /// # Errors
+    /// Returns a typed release error for missing or incompatible allocation provenance,
+    /// invalid authoritative inputs, or unsupported capacity and geometry.
+    pub async fn new_with_allocation(
+        config: ForwardTimeLoopConfig,
+        releases: &[ReleaseSpec],
+        species: &[SpeciesConfig],
+        release_grid: GridDomain,
+        particle_capacity: usize,
+        mode: ForwardTimeLoopMode,
+        allocation: ReleaseAllocationInput<'_>,
+    ) -> Result<Self, TimeLoopError> {
+        Self::from_specs(
+            None,
+            config,
+            CanonicalReleaseSources {
+                releases,
+                species,
+                allocation,
+            },
             release_grid,
             particle_capacity,
             mode,
@@ -231,8 +278,11 @@ impl ForwardTimeLoopDriver {
         Self::from_specs(
             Some(gpu_context),
             config,
-            releases,
-            species,
+            CanonicalReleaseSources {
+                releases,
+                species,
+                allocation: ReleaseAllocationInput::Fresh,
+            },
             release_grid,
             particle_capacity,
             mode,
@@ -243,12 +293,14 @@ impl ForwardTimeLoopDriver {
     async fn from_specs(
         gpu_context: Option<Arc<GpuContext>>,
         config: ForwardTimeLoopConfig,
-        releases: &[ReleaseSpec],
-        species: &[SpeciesConfig],
+        sources: CanonicalReleaseSources<'_>,
         release_grid: GridDomain,
         particle_capacity: usize,
         mode: ForwardTimeLoopMode,
     ) -> Result<Self, TimeLoopError> {
+        let CanonicalReleaseSources {
+            releases, species, ..
+        } = sources;
         if mode == ForwardTimeLoopMode::DeterministicAdvectionOnly {
             let [tracer] = species else {
                 return Err(TimeLoopError::DeterministicAdvection(
@@ -288,7 +340,7 @@ impl ForwardTimeLoopDriver {
         Self::build(
             gpu_context,
             config,
-            ForwardSources::Canonical(releases),
+            ForwardSources::Canonical(sources),
             release_grid,
             particle_capacity,
             mode,
@@ -359,21 +411,48 @@ impl ForwardTimeLoopDriver {
             ));
         }
         let (start_time_seconds, end_time_seconds) = validate_config(&config)?;
+        if matches!(sources, ForwardSources::Canonical(_))
+            && (i32::try_from(start_time_seconds).is_err()
+                || i32::try_from(end_time_seconds).is_err())
+        {
+            return Err(ReleaseInjectionError::Unsupported(
+                "run boundaries exceed the particle release clock".into(),
+            )
+            .into());
+        }
         let initial_philox_counter = config.initial_philox_counter;
         let met_grid_shape = (release_grid.nx, release_grid.ny);
-        let release_manager = match sources {
-            ForwardSources::Canonical(releases) => {
-                ReleaseManager::from_specs(releases, release_grid.clone())?
-            }
-            ForwardSources::LegacyDiagnostic(releases) => {
-                ReleaseManager::new_legacy(releases, release_grid.clone())?
-            }
+        let mut release_manager = match sources {
+            ForwardSources::Canonical(sources) => ForwardReleaseSchedule::admit(
+                sources.releases,
+                sources.species,
+                release_grid.clone(),
+                sources.allocation,
+            )?,
+            ForwardSources::LegacyDiagnostic(releases) => ForwardReleaseSchedule::legacy(
+                ReleaseManager::new_legacy(releases, release_grid.clone())?,
+            ),
         };
-        if let ForwardSources::Canonical(releases) = sources {
+        if let ForwardSources::Canonical(sources) = sources {
+            let releases = sources.releases;
             super::config::validate_logical_step_range(
                 end_time_seconds - start_time_seconds,
                 config.timestep_seconds,
             )?;
+            if release_manager
+                .admitted_allocation()
+                .is_some_and(|admission| {
+                    usize::try_from(admission.allocation().total_logical_particles)
+                        .map_or(true, |total| total > particle_capacity)
+                })
+            {
+                return Err(
+                    ReleaseError::from(crate::particles::ParticleError::StoreFull {
+                        capacity: particle_capacity,
+                    })
+                    .into(),
+                );
+            }
             let run_start = crate::release::ReleaseTime::parse_utc(&config.start_timestamp)
                 .map_err(ReleaseError::from)?
                 .unix_seconds();
@@ -382,27 +461,38 @@ impl ForwardTimeLoopDriver {
                 .unix_seconds();
             for release in releases {
                 let (start, end) = release.profile.bounds();
-                if start.unix_seconds() < run_start
-                    || end.unix_seconds() > run_end
-                    || (end.unix_seconds() - run_start) % config.timestep_seconds != 0
-                {
+                if start.unix_seconds() < run_start || end.unix_seconds() > run_end {
                     return Err(ReleaseError::from(crate::release::invalid_release(format!(
-                        "release `{}` must fit within the run and end on an existing scheduler tick", release.id,
-                    ))).into());
+                        "release `{}` must fit within the run",
+                        release.id,
+                    )))
+                    .into());
+                }
+                // The independent legacy scheduler requires an end boundary on its own tick.
+                if (end.unix_seconds() - run_start) % config.timestep_seconds != 0 {
+                    release_manager.legacy = None;
                 }
             }
         }
+        let logical_population = release_manager
+            .admitted_allocation()
+            .map(|admission| {
+                crate::particle_identity::LogicalParticlePopulation::new(
+                    admission.allocation().total_logical_particles,
+                )
+            })
+            .transpose()?;
         let release_identity = match sources {
-            ForwardSources::Canonical(releases) => {
+            ForwardSources::Canonical(sources) if release_manager.supports_legacy_diagnostics() => {
                 Some(crate::particle_identity::LogicalReleaseIdentity::new(
-                    releases.iter().map(|release| release.particle_count),
+                    sources
+                        .releases
+                        .iter()
+                        .map(|release| release.particle_count),
                 )?)
             }
-            ForwardSources::LegacyDiagnostic(_) => None,
+            _ => None,
         };
-        let logical_population = release_identity
-            .as_ref()
-            .map(crate::particle_identity::LogicalReleaseIdentity::population);
         let particle_store = ParticleStore::with_capacity(particle_capacity);
         let gpu_context = match gpu_context {
             Some(shared) => shared,
@@ -412,11 +502,11 @@ impl ForwardTimeLoopDriver {
             .transport_settling
             .as_ref()
             .map(|options| match sources {
-                ForwardSources::Canonical(releases) => {
+                ForwardSources::Canonical(sources) => {
                     super::settling::TransportSettlingRoute::from_specs(
                         &gpu_context,
                         options,
-                        releases,
+                        sources.releases,
                     )
                 }
                 ForwardSources::LegacyDiagnostic(releases) => {
@@ -439,6 +529,24 @@ impl ForwardTimeLoopDriver {
         let released_particles = particle_buffers()?;
         let particle_buffers = particle_buffers()?;
         let mass_ledger = ledger::ForwardMassLedger::new(&gpu_context)?;
+        let release_philox_base = if let Some(admitted) = release_manager.admitted_allocation() {
+            let population = crate::particle_identity::LogicalParticlePopulation::new(
+                admitted.allocation().total_logical_particles,
+            )?;
+            crate::physics::LogicalPhiloxLayout::new(
+                population,
+                crate::physics::ParticlePhiloxProcess::ReleaseSampling,
+            )
+            .map_err(crate::gpu::GpuLangevinError::from)?
+            .step_counter(initial_philox_counter, 0)
+        } else {
+            initial_philox_counter
+        };
+        let released_particles = crate::gpu::release::ReleaseStaging::new(
+            &gpu_context,
+            released_particles,
+            release_philox_base,
+        );
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
 
         let validation_mode = is_validation_mode();
@@ -522,6 +630,7 @@ impl ForwardTimeLoopDriver {
             latest_submitted_ledger_step: None,
             production_ledger_rejected: false,
             next_production_slot: 0,
+            latest_release_slots: None,
             resident_advection_kernels,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
@@ -587,19 +696,15 @@ impl ForwardTimeLoopDriver {
 
     #[cfg(test)]
     pub(crate) fn test_prepared_releases(&self) -> Vec<crate::particles::Particle> {
-        let (_, mut batch) = self
+        let (_, batch) = self
             .release_manager
             .prepare_batch(
                 &self.config.start_timestamp,
                 self.particle_buffers.capacity(),
+                self.config.philox_key,
             )
             .expect("test source preparation")
             .expect("test source is due");
-        if let Some(mut identity) = self.release_identity.clone() {
-            for particle in batch.as_mut_slice() {
-                identity.assign(particle).unwrap();
-            }
-        }
         let mut particles = self.particle_store.as_slice().to_vec();
         particles[..batch.capacity()].copy_from_slice(batch.as_slice());
         particles
@@ -731,6 +836,77 @@ impl ForwardTimeLoopDriver {
     #[must_use]
     pub fn end_time_seconds(&self) -> i64 {
         self.end_time_seconds
+    }
+
+    /// Return the admitted canonical release allocation and exact source evidence.
+    /// Diagnostic legacy sources have no allocation artifact.
+    #[must_use]
+    pub fn admitted_release_allocation(&self) -> Option<&AdmittedReleaseAllocation> {
+        self.release_manager.admitted_allocation()
+    }
+
+    /// Read back the most recently accepted release batch before transport or deposition.
+    /// This explicitly requested validation transfer observes the device-staged particles.
+    /// Call after each successful canonical step, including the terminal release boundary.
+    ///
+    /// # Errors
+    /// Rejects missing canonical admission, an uncommitted step, a failed device ledger
+    /// and a device wait that timed out, now or in an earlier step.
+    pub async fn download_last_release(
+        &mut self,
+    ) -> Result<Vec<crate::particles::Particle>, TimeLoopError> {
+        self.timed_out_wait.check()?;
+        let result = self.download_last_release_impl().await;
+        self.timed_out_wait.record(result)
+    }
+
+    async fn download_last_release_impl(
+        &self,
+    ) -> Result<Vec<crate::particles::Particle>, TimeLoopError> {
+        if self.admitted_release_allocation().is_none() {
+            return Err(
+                ReleaseInjectionError::InjectionEvidence("canonical allocation required").into(),
+            );
+        }
+        let slots =
+            self.latest_release_slots
+                .clone()
+                .ok_or(ReleaseInjectionError::InjectionEvidence(
+                    "no submitted release boundary",
+                ))?;
+        self.require_forward_ledger_success().await?;
+        if slots.is_empty() {
+            return Ok(Vec::new());
+        }
+        let size = (slots.len() * crate::particles::Particle::GPU_SIZE) as u64;
+        let copy = self
+            .gpu_context
+            .device
+            .create_buffer(&wgpu::BufferDescriptor {
+                label: Some("explicit release observation"),
+                size,
+                usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
+            });
+        let mut encoder = self
+            .gpu_context
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+        encoder.copy_buffer_to_buffer(
+            &self.released_particles.particle_buffer,
+            (slots.start * crate::particles::Particle::GPU_SIZE) as u64,
+            &copy,
+            0,
+            size,
+        );
+        self.gpu_context.queue.submit(Some(encoder.finish()));
+        Ok(crate::gpu::download_buffer_typed(
+            &self.gpu_context,
+            &copy,
+            slots.len(),
+            "release observation",
+        )
+        .await?)
     }
 
     /// Read-only access to host-side particle storage.

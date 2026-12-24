@@ -10,11 +10,10 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::particles::ParticleStore;
 use crate::physics::ConvectiveRedistributionMatrix;
 
 use super::buffers::wait_for_submitted_work;
-use super::{GpuBufferError, GpuContext, GpuError, ParticleBuffers};
+use super::{GpuBufferError, GpuContext, ParticleBuffers};
 
 const WORKGROUP_SIZE_X: u32 = 64;
 const SHADER_SOURCE: &str = include_str!("../shaders/convective_mixing.wgsl");
@@ -40,17 +39,6 @@ pub enum GpuConvectionError {
     #[error("matrix level count mismatch: matrix={matrix}, interfaces={interfaces}")]
     LevelCountMismatch { matrix: usize, interfaces: usize },
     #[error("gpu buffer operation failed: {0}")]
-    Buffer(#[from] GpuBufferError),
-}
-
-/// Errors for the higher-level convective workflow helper.
-#[derive(Debug, Error)]
-pub enum GpuConvectionWorkflowError {
-    #[error("gpu initialization failed: {0}")]
-    Gpu(#[from] GpuError),
-    #[error("convective mixing dispatch failed: {0}")]
-    Convection(#[from] GpuConvectionError),
-    #[error("particle buffer readback failed: {0}")]
     Buffer(#[from] GpuBufferError),
 }
 
@@ -246,35 +234,6 @@ pub fn dispatch_convective_mixing_gpu(
     Ok(())
 }
 
-/// Workflow helper that updates a CPU particle store through the required GPU path.
-///
-/// A missing adapter is returned as an explicit error; it is never represented
-/// as a successful skipped calculation.
-///
-/// # Errors
-///
-/// Returns [`GpuConvectionWorkflowError`] when GPU initialization, dispatch,
-/// or readback fails.
-pub async fn apply_convective_mixing_step_workflow(
-    particles: &mut ParticleStore,
-    level_interfaces_m: &[f32],
-    matrix: &ConvectiveRedistributionMatrix,
-) -> Result<Vec<f32>, GpuConvectionWorkflowError> {
-    let ctx = GpuContext::new().await?;
-
-    let gpu_particles = ParticleBuffers::from_store(&ctx, particles);
-    dispatch_convective_mixing_gpu(&ctx, &gpu_particles, level_interfaces_m, matrix)?;
-    let updated_particles = gpu_particles.download_particles(&ctx).await?;
-    particles.as_mut_slice().copy_from_slice(&updated_particles);
-    particles.recount_active();
-    let heights = particles
-        .as_slice()
-        .iter()
-        .map(|particle| particle.pos_z)
-        .collect();
-    Ok(heights)
-}
-
 #[cfg(test)]
 mod tests {
     use approx::assert_relative_eq;
@@ -367,46 +326,6 @@ mod tests {
                 epsilon = 1.0e-7,
                 max_relative = 1.0e-7
             );
-        }
-    }
-
-    #[test]
-    fn test_convection_workflow_runs_or_fails_explicitly() {
-        let inputs = SimplifiedEmanuelInputs {
-            level_interfaces_m: vec![0.0, 500.0, 1_500.0, 3_000.0],
-            convective_precip_mm_h: 8.0,
-            convective_velocity_scale_m_s: 2.0,
-            boundary_layer_height_m: 800.0,
-            cape_override_j_kg: Some(600.0),
-        };
-        let (column, matrix) =
-            build_simplified_convection_chain(inputs, 300.0).expect("convection chain builds");
-
-        let mut store = ParticleStore::with_capacity(2);
-        store.add(particle_at(100.0, 1.0)).expect("slot 0");
-        store.add(particle_at(900.0, 1.0)).expect("slot 1");
-        let baseline: Vec<f32> = store
-            .as_slice()
-            .iter()
-            .map(|particle| particle.pos_z)
-            .collect();
-
-        let result = pollster::block_on(apply_convective_mixing_step_workflow(
-            &mut store,
-            &column.level_interfaces_m,
-            &matrix,
-        ));
-        match result {
-            Ok(new_heights) => assert_eq!(new_heights.len(), 2),
-            Err(GpuConvectionWorkflowError::Gpu(GpuError::NoAdapter)) => {
-                let after: Vec<f32> = store
-                    .as_slice()
-                    .iter()
-                    .map(|particle| particle.pos_z)
-                    .collect();
-                assert_eq!(after, baseline);
-            }
-            Err(error) => panic!("unexpected workflow error: {error}"),
         }
     }
 }

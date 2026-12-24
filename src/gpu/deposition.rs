@@ -19,12 +19,12 @@ use thiserror::Error;
 use wgpu::util::DeviceExt;
 
 use crate::constants::HREF;
-use crate::particles::{Particle, ParticleStore, MAX_SPECIES};
+use crate::particles::{Particle, MAX_SPECIES};
 
 use super::buffers::wait_for_submitted_work;
 use super::{
     download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
-    GpuBufferError, GpuContext, GpuError, ParticleBuffers, WorkgroupKernel,
+    GpuBufferError, GpuContext, ParticleBuffers, WorkgroupKernel,
 };
 
 const SHADER_TEMPLATE: &str = include_str!("../shaders/dry_deposition.wgsl");
@@ -257,17 +257,6 @@ pub enum GpuDryDepositionError {
     Buffer(#[from] GpuBufferError),
 }
 
-/// Errors for the higher-level dry-deposition particle workflow helper.
-#[derive(Debug, Error)]
-pub enum GpuDryDepositionWorkflowError {
-    #[error("gpu initialization failed: {0}")]
-    Gpu(#[from] GpuError),
-    #[error("dry deposition dispatch failed: {0}")]
-    Deposition(#[from] GpuDryDepositionError),
-    #[error("particle buffer readback failed: {0}")]
-    Buffer(#[from] GpuBufferError),
-}
-
 fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuDryDepositionError> {
     u32::try_from(value).map_err(|_| GpuDryDepositionError::ValueTooLarge { field, value })
 }
@@ -461,34 +450,6 @@ pub async fn apply_dry_deposition_step_gpu(
     let io = DryDepositionIoBuffers::from_species_velocities(ctx, deposition_velocity_m_s)?;
     dispatch_dry_deposition_probability_gpu(ctx, particles, &io, params)?;
     io.download_probabilities(ctx).await
-}
-
-/// Workflow helper that updates a CPU particle store through the required GPU path.
-///
-/// A missing adapter is returned as an explicit error; it is never represented
-/// as a successful skipped calculation.
-///
-/// # Errors
-///
-/// Returns [`GpuDryDepositionWorkflowError`] when GPU initialization,
-/// dispatch, or readback fails.
-pub async fn apply_dry_deposition_step_workflow(
-    particles: &mut ParticleStore,
-    deposition_velocity_m_s: &[[f32; MAX_SPECIES]],
-    params: DryDepositionStepParams,
-) -> Result<Vec<[f32; MAX_SPECIES]>, GpuDryDepositionWorkflowError> {
-    let ctx = GpuContext::new().await?;
-
-    let gpu_particles = ParticleBuffers::from_store(&ctx, particles);
-    let probabilities =
-        apply_dry_deposition_step_gpu(&ctx, &gpu_particles, deposition_velocity_m_s, params)
-            .await?;
-
-    let updated_particles = gpu_particles.download_particles(&ctx).await?;
-    particles.as_mut_slice().copy_from_slice(&updated_particles);
-    particles.recount_active();
-
-    Ok(probabilities)
 }
 
 #[cfg(test)]
@@ -830,34 +791,5 @@ mod tests {
         // No command buffer is submitted on any invalid path.
         drop(encoder);
         eprintln!("DRY-BOUNDS-135: undersized IO/storage and invalid parameters rejected before submission; adapter={:?}", ctx.adapter_info());
-    }
-
-    #[test]
-    fn test_dry_deposition_workflow_runs_or_fails_explicitly() {
-        let mut store = ParticleStore::with_capacity(2);
-        let p0 = particle_at(0.5, 0.5, 1.0, 1.0);
-        let p1 = particle_at(1.5, 1.5, 2.0, 1.0);
-        store.add(p0).expect("slot 0 available");
-        store.add(p1).expect("slot 1 available");
-
-        let initial_mass: Vec<f32> = store.as_slice().iter().map(|p| p.mass[0]).collect();
-        let velocities = vec![[0.01; MAX_SPECIES], [0.02; MAX_SPECIES]];
-        let result = pollster::block_on(apply_dry_deposition_step_workflow(
-            &mut store,
-            &velocities,
-            DryDepositionStepParams {
-                dt_seconds: 30.0,
-                reference_height_m: HREF,
-            },
-        ));
-        match result {
-            Ok(probabilities) => assert_eq!(probabilities.len(), 2),
-            Err(GpuDryDepositionWorkflowError::Gpu(GpuError::NoAdapter)) => {
-                let mass_after_skip: Vec<f32> =
-                    store.as_slice().iter().map(|p| p.mass[0]).collect();
-                assert_eq!(mass_after_skip, initial_mass);
-            }
-            Err(error) => panic!("unexpected workflow error: {error}"),
-        }
     }
 }

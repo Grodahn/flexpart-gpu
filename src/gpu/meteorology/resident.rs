@@ -10,8 +10,8 @@ use super::{
     encode_horizontal_samples, encode_temporal_blend, CanonicalGpuField, FieldId, FieldTime,
     GpuContext, HorizontalGrid, HorizontalQueryBuffers, HorizontalResources, HorizontalStaggering,
     MeteorologyCompositionError, MeteorologyCompositionKernels, MeteorologyStage,
-    MeteorologyStageRecord, MeteorologyTimeSelection, SignConvention, TemporalBracketMetadata,
-    TemporalResources, VerticalStaggering, VerticalTransformProvenance,
+    MeteorologyStageRecord, MeteorologyTimeSelection, SignConvention, TemporalBracket,
+    TemporalBracketMetadata, TemporalResources, VerticalStaggering, VerticalTransformProvenance,
 };
 use crate::gpu::{
     buffers::ParticleBuffers,
@@ -97,7 +97,7 @@ fn incompatible(reason: &'static str) -> MeteorologyCompositionError {
     MeteorologyCompositionError::Incompatible(reason)
 }
 
-fn storage(
+pub(super) fn storage(
     ctx: &GpuContext,
     words: u64,
     label: &str,
@@ -755,6 +755,54 @@ impl<'ctx> CanonicalGpuField<'ctx> {
         Ok(())
     }
 
+    /// Exact field, grid, time and layout provenance of one sampled scalar batch.
+    /// `lanes` holds the capacity and the active prefix.
+    pub(super) fn resident_metadata(
+        &self,
+        lanes: [u32; 2],
+        indices: &[usize],
+        bracket: Option<&TemporalBracket>,
+        time: MeteorologyTimeSelection,
+    ) -> Result<ResidentSampleMetadata, MeteorologyCompositionError> {
+        let field = &self.members[0].field;
+        let selected: Vec<_> = indices.iter().map(|i| &self.members[*i]).collect();
+        Ok(ResidentSampleMetadata {
+            shared_height: self.shared_height_identity(indices),
+            capacity: lanes[0],
+            active_count: lanes[1],
+            component_count: 1,
+            lane_stride: 1,
+            field_id: self.field_id,
+            unit: serde_json::to_value(field.unit)?
+                .as_str()
+                .ok_or_else(|| incompatible("unit encoding"))?
+                .to_owned(),
+            sign: field.sign,
+            horizontal_grid: self.members[0].snapshot.horizontal_grid.clone(),
+            horizontal_staggering: field.horizontal_staggering,
+            vertical_staggering: field.vertical_staggering,
+            time,
+            temporal_bracket: bracket.map(|b| TemporalBracketMetadata {
+                sampling_basis: b.sampling_basis,
+                lower_index: b.lower_index,
+                upper_index: b.upper_index,
+                source_timestamps: b.source_timestamps,
+                application: b.application,
+                weights: b.weights,
+            }),
+            source_snapshot_sha256: selected.iter().map(|s| s.snapshot_sha256.clone()).collect(),
+            source_times: selected.iter().map(|s| s.field.time.clone()).collect(),
+            geometry_identity: selected
+                .iter()
+                .filter_map(|s| s.runtime.as_ref().map(|r| r.identity.clone()))
+                .collect(),
+            geometry_provenance: selected
+                .iter()
+                .filter_map(|s| s.runtime.as_ref().map(|r| r.provenance.clone()))
+                .collect(),
+        })
+    }
+
     /// Prepare batch resources using only immutable source/control metadata.
     /// Dynamic query validation and per-lane column selection run on-device.
     /// # Errors
@@ -809,42 +857,12 @@ impl<'ctx> CanonicalGpuField<'ctx> {
         } else {
             None
         };
-        let selected: Vec<_> = indices.iter().map(|i| &self.members[*i]).collect();
-        let metadata = ResidentSampleMetadata {
-            shared_height: self.shared_height_identity(&indices),
-            capacity: batch.capacity,
-            active_count: batch.active_count,
-            component_count: 1,
-            lane_stride: 1,
-            field_id: self.field_id,
-            unit: serde_json::to_value(field.unit)?
-                .as_str()
-                .ok_or_else(|| incompatible("unit encoding"))?
-                .to_owned(),
-            sign: field.sign,
-            horizontal_grid: batch.grid.clone(),
-            horizontal_staggering: field.horizontal_staggering,
-            vertical_staggering: field.vertical_staggering,
+        let metadata = self.resident_metadata(
+            [batch.capacity, batch.active_count],
+            &indices,
+            bracket.as_ref(),
             time,
-            temporal_bracket: bracket.as_ref().map(|b| TemporalBracketMetadata {
-                sampling_basis: b.sampling_basis,
-                lower_index: b.lower_index,
-                upper_index: b.upper_index,
-                source_timestamps: b.source_timestamps,
-                application: b.application,
-                weights: b.weights,
-            }),
-            source_snapshot_sha256: selected.iter().map(|s| s.snapshot_sha256.clone()).collect(),
-            source_times: selected.iter().map(|s| s.field.time.clone()).collect(),
-            geometry_identity: selected
-                .iter()
-                .filter_map(|s| s.runtime.as_ref().map(|r| r.identity.clone()))
-                .collect(),
-            geometry_provenance: selected
-                .iter()
-                .filter_map(|s| s.runtime.as_ref().map(|r| r.provenance.clone()))
-                .collect(),
-        };
+        )?;
         Ok(PreparedResidentSample {
             source: self,
             batch,

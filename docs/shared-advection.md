@@ -1,7 +1,7 @@
 # Prepared-vector production advection (#197)
 
 Both real production timestep drivers adopt the validated #184 U/V and #188 W
-resources through #190's complete typed vector and the existing #76/#171 queries.
+resources through #190's complete typed vector, #171 query lanes and the #471 vector sampler.
 The [source handoff](canonical-timeloop-meteorology.md) defines run-target ownership,
 source lifetimes, exact reuse and queue ordering. The [resident advection contract](resident-advection.md)
 retains private predictor/corrector state, six independent statuses, active prefixes,

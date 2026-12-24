@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Run the M1 cases A-E on a changed implementation and compare them bit by bit (#471).
+
+The registered run of #446 needs unchanged bound sources and a maintainer acceptance. A change
+of a bound source therefore blocks it, and this tool does not open that lock: it starts another
+test, whose report has another schema and which the registered score rejects. The result says
+only whether the changed code repeats the accepted device observation. It is no registered
+result, no comparison with the original and no scientific acceptance.
+
+Compared are the prepared winds and, for all five cases, every recorded value of every step:
+particle positions, queries, sampled winds, predictor words, stops, status words, fates and
+mass ledgers. The accepted observation is bound by its hash in the #446 run manifest.
+"""
+import argparse
+import json
+from pathlib import Path
+import shutil
+
+import m1_registered_run as registered_run
+from m1_registered_run import FIXTURE, digest, load, require, write_json
+
+TEST = "test_m1_unregistered_regression"
+SCHEMA = "flexpart-gpu.m1-unregistered-regression.v1"
+ACCEPTED, ACCEPTED_REPEAT = "candidate/observation.json", "candidate-repeat/observation.json"
+# These differ between two runs of the same executable: wall times, and hashes that include the
+# identity of the device context of one process. The accepted run and its repeat prove the list.
+PROCESS_KEYS = {"observed_wall_ms", "submit_wall_ms", "device_context_identity", "identity_sha256",
+                "target_identity_sha256", "prepared_uv_sha256"}
+PARTS = ("adapter", "input", "target", "units", "observed_identity", "cases")
+SHOWN_DIFFERENCES = 20
+
+
+def accepted_observation(run):
+    """The archived observation, if it and its repeat still have the hashes of the accepted run manifest."""
+    lines = (FIXTURE / "run-manifest.json").read_text(encoding="utf-8").splitlines()
+    for name in (ACCEPTED, ACCEPTED_REPEAT):
+        locked = {line.split('"')[3] for line in lines if f'"{name}":' in line}
+        require(len(locked) == 1 and digest(run / name) == locked.pop(), "this is not the accepted observation")
+    accepted, repeat = load(run / ACCEPTED), load(run / ACCEPTED_REPEAT)
+    require(not any(differences(accepted[name], repeat[name], name) for name in PARTS), "the accepted runs differ")
+    return accepted
+
+
+def differences(accepted, observed, path=""):
+    """Paths of all leaves that differ. JSON keeps the shortest exact text of every value."""
+    if isinstance(accepted, dict) and isinstance(observed, dict):
+        return [item for key in sorted((accepted.keys() | observed.keys()) - PROCESS_KEYS)
+                for item in (differences(accepted[key], observed[key], f"{path}/{key}")
+                             if key in accepted and key in observed else [f"{path}/{key}"])]
+    if isinstance(accepted, list) and isinstance(observed, list) and len(accepted) == len(observed):
+        return [item for index, pair in enumerate(zip(accepted, observed)) for item in differences(*pair, f"{path}/{index}")]
+    return [] if type(accepted) is type(observed) and repr(accepted) == repr(observed) else [path]
+
+
+def leaves(value):
+    if isinstance(value, dict):
+        return sum(leaves(item) for key, item in value.items() if key not in PROCESS_KEYS)
+    if isinstance(value, list):
+        return sum(map(leaves, value))
+    return 1
+
+
+def compare(accepted, observed):
+    """Bitwise verdict of one regression report against the accepted observation."""
+    require(observed["schema"] == SCHEMA and observed["claim"] == "NO_REGISTERED_RESULT", "no regression report")
+    require(observed["state"] == "COMPLETE" and observed["permit_sha256"] is None, "incomplete regression report")
+    require(len(accepted["cases"]) == 5 and all(case["state"] == "COMPLETE" for case in observed["cases"].values()),
+            "incomplete cases")
+    parts = {name: differences(accepted[name], observed[name], name) for name in PARTS}
+    changed = [path for paths in parts.values() for path in paths]
+    return {
+        "bit_identical": not changed, "differing_values": len(changed), "first_differences": changed[:SHOWN_DIFFERENCES],
+        "cases": {name: {"steps": len(case["steps"]), "compared_values": leaves(case),
+                         "differing_values": len(differences(case, observed["cases"].get(name)))}
+                  for name, case in accepted["cases"].items()},
+        "accepted_shaders_changed": sorted(name for name in accepted["shader_sha256"].keys() | observed["shader_sha256"].keys()
+                                           if accepted["shader_sha256"].get(name) != observed["shader_sha256"].get(name))}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("accepted", type=Path, help="run directory of the accepted #446 run (read only)")
+    parser.add_argument("output", type=Path, help="new directory")
+    args = parser.parse_args()
+    run, output = args.accepted.resolve(), args.output.resolve()
+    accepted = accepted_observation(run)
+    source = registered_run.source_state()
+    output.mkdir(parents=True)
+    shutil.copytree(run / "inputs/cases", output / "inputs/cases")
+    registered_run.build_candidate(output)
+    process = registered_run.candidate_process(output, "candidate", TEST)
+    require((process["exit_code"], process["passed_tests"]) == (0, 1), "the regression run failed; read process.log")
+    observed = load(output / "candidate/observation.json")
+    require(observed["candidate_executable_sha256"] == process["executable_sha256"], "another executable")
+    result = {"schema": "flexpart-gpu.m1-regression-comparison.v1", "claim": "NO_REGISTERED_RESULT", "candidate_source": source,
+              "candidate_executable_sha256": process["executable_sha256"], "adapter": observed["adapter"],
+              "accepted_observation_sha256": digest(run / ACCEPTED),
+              "observation_sha256": digest(output / "candidate/observation.json"), **compare(accepted, observed)}
+    write_json(output / "comparison.json", result)
+    print(json.dumps(result, indent=2))
+    require(result["bit_identical"], "the changed implementation does not repeat the accepted observation")
+
+
+if __name__ == "__main__":
+    main()

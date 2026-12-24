@@ -1161,7 +1161,7 @@
     "fixtures/scale/",
     "scripts/scale/m1_scale_fields_oracle.f90"
    ],
-   "sha256": "4ed608ff104bdba273a883ec32b2c0ebd05081d2d299f96bd9aa6529d435323c",
+   "sha256": "19267920445f72728f0affcc461deac70d47cd8fd85244aedc999a7ef68849fa",
    "comparison": "EXPLORATORY: no acceptance budget is registered, so no PASS or parity is derived (m1_scale.py compare)."
   }
  ],

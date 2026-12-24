@@ -1,0 +1,147 @@
+{
+ "schema": "flexpart-gpu.m1-scale-capacity.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "stage_sha256": "013bbf43683c1abde29c23e0fda97db411dd01810c24017ac2e92962eb770737",
+ "candidate_executable_sha256": "d4d4fb44c67f4982f30ff63c989ebade8305998f1dc798c31cf498b0d0783d8b",
+ "levels": 138,
+ "scratch_lower_bound_bytes_per_particle": 72864,
+ "runs": [
+  {
+   "particles": 1,
+   "completed": true,
+   "exit_code": 0,
+   "stopped_by": null,
+   "seconds": 9.168458800006192,
+   "free_host_before_mib": 17444.93359375,
+   "free_host_min_mib": 16367.6484375,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 208.0,
+    "gpu_shared": 170.0,
+    "working_set": 658.0
+   },
+   "step_and_ledger_ms": [
+    242.51120000000003,
+    250.17990000000003,
+    252.89690000000002,
+    250.75
+   ],
+   "scratch_lower_bound_mib": 0.069488525390625
+  },
+  {
+   "particles": 1000,
+   "completed": true,
+   "exit_code": 0,
+   "stopped_by": null,
+   "seconds": 8.616875100007746,
+   "free_host_before_mib": 17448.45703125,
+   "free_host_min_mib": 16361.0078125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 345.0,
+    "gpu_shared": 224.0,
+    "working_set": 1050.0
+   },
+   "step_and_ledger_ms": [
+    292.1134,
+    250.3837,
+    243.67680000000001,
+    242.59680000000003
+   ],
+   "scratch_lower_bound_mib": 69.488525390625
+  },
+  {
+   "particles": 10000,
+   "completed": true,
+   "exit_code": 0,
+   "stopped_by": null,
+   "seconds": 9.204495700018015,
+   "free_host_before_mib": 17465.14453125,
+   "free_host_min_mib": 16378.7890625,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 407.0,
+    "gpu_shared": 186.0,
+    "working_set": 803.0
+   },
+   "step_and_ledger_ms": [
+    501.3860000000001,
+    399.4726,
+    403.4728,
+    385.701
+   ],
+   "scratch_lower_bound_mib": 694.88525390625
+  },
+  {
+   "particles": 30000,
+   "completed": true,
+   "exit_code": 0,
+   "stopped_by": null,
+   "seconds": 16.3217936999863,
+   "free_host_before_mib": 17464.03125,
+   "free_host_min_mib": 15729.0234375,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1938.0,
+    "gpu_shared": 876.0,
+    "working_set": 1721.0
+   },
+   "step_and_ledger_ms": [
+    2120.0042,
+    2186.5304,
+    2233.5786,
+    2214.5571999999997
+   ],
+   "scratch_lower_bound_mib": 2084.65576171875
+  },
+  {
+   "particles": 100000,
+   "completed": true,
+   "exit_code": 0,
+   "stopped_by": null,
+   "seconds": 51.50727320002625,
+   "free_host_before_mib": 17475.37890625,
+   "free_host_min_mib": 8951.3125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1965.0,
+    "gpu_shared": 7370.0,
+    "working_set": 8385.0
+   },
+   "step_and_ledger_ms": [
+    10922.463,
+    10998.5044,
+    11060.9817,
+    10921.990600000001
+   ],
+   "scratch_lower_bound_mib": 6948.8525390625
+  },
+  {
+   "particles": 200000,
+   "completed": false,
+   "exit_code": 1,
+   "stopped_by": "guard: less than 5120 MiB of host memory free",
+   "seconds": 14.797951899992768,
+   "free_host_before_mib": 17428.4921875,
+   "free_host_min_mib": 5065.94921875,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1966.0,
+    "gpu_shared": 11652.0,
+    "working_set": 12189.0
+   },
+   "log_tail": "",
+   "scratch_lower_bound_mib": 13897.705078125
+  },
+  {
+   "particles": 1000000,
+   "completed": false,
+   "exit_code": 1,
+   "stopped_by": "guard: less than 5120 MiB of host memory free",
+   "seconds": 11.453894999984186,
+   "free_host_before_mib": 17436.734375,
+   "free_host_min_mib": 5022.20703125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 1958.0,
+    "gpu_shared": 9323.0,
+    "working_set": 10014.0
+   },
+   "log_tail": "",
+   "scratch_lower_bound_mib": 69488.525390625
+  }
+ ]
+}

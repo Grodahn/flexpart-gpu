@@ -16,10 +16,10 @@
   "vendor_id": 4318
  },
  "bit_identical": true,
- "candidate_executable_sha256": "2462b72b5f9b11e24838218c64df66143c51a50c106727cfdec25995464ce694",
+ "candidate_executable_sha256": "00c2e240d4330a7d73d08e4f17fe0d91da53be1333c756bbd0b8157b320b4f40",
  "candidate_source": {
   "dirty": false,
-  "revision": "63a7281fac95c6b73b1adaa234423b37498eaa49"
+  "revision": "9c70a3cba5870ba9b349191ee8836fe01fa881c0"
  },
  "cases": {
   "M1-ERA5-PREC-292-A": {
@@ -51,6 +51,6 @@
  "claim": "NO_REGISTERED_RESULT",
  "differing_values": 0,
  "first_differences": [],
- "observation_sha256": "6f0d9902ba5bf6a3c0d0b129090988fc09cc2e44741fd05f5700d31057938001",
+ "observation_sha256": "3bd5ed68928789e54a1af5fdb4dca40b47ee608b810bb7f7e442011c2bd4e433",
  "schema": "flexpart-gpu.m1-regression-comparison.v1"
 }

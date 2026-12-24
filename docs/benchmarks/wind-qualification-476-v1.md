@@ -8,33 +8,40 @@ Workload [`M1-SCALE-B-466-v1`](../../fixtures/scale/m1-scale-b-v1.json): 121 x 8
 
 | Quantity | Before | After |
 | --- | ---: | ---: |
+| Warm step, normal build, 1st pair | 2.71 ms (2.69 to 2.73) | 1.56 ms (1.29 to 1.69) |
+| Warm step, normal build, 2nd pair | 2.28 ms (1.91 to 2.71) | 1.44 ms (1.42 to 1.62) |
 | Scan dispatches per step after the first of a bracket | 6 | 0 |
 | Scan dispatches per bracket | 72 | 2 |
-| Device time of the scans in one of these steps | 1.05 ms (1.04 to 1.06) | 0 |
-| The same with command encoding on the host | 1.15 ms (1.13 to 1.15) | 0 |
-| Device time of the scans in the first step | 1.06 ms (1.05 to 1.07) | 0.83 ms (0.80 to 0.83) |
-| Device time of the scans per bracket, calculated | 12.7 ms | 0.8 ms |
+| Device time of the scans in one of these steps | 1.05 ms (1.04 to 1.05) | 0 |
+| The same with command encoding on the host | 1.16 ms (1.14 to 1.18) | 0 |
+| Device time of the scans in the first step | 1.06 ms (1.05 to 1.07) | 0.83 ms (0.81 to 0.83) |
 
-"Before" is `main` at `bb7a049`, "after" is `63a7281` on top of it. The later commits of this change edit only a test, documents and receipts.
+"Before" is `main` at `4733319`, which contains #471, #473 and #475. "After" is `9c70a3c`, the merge of this change with it. The later commit edits only documents and receipts. The scan rows are from the first pair. In the second pair one process ran at a higher GPU clock, which gives scan times down to 0.82 ms before.
 
-### Total time of a step
+The series ran in the order before, after, after, before, each with 3 processes. No other build or GPU program ran during them.
 
-The four series ran in the order before, after, after, before, each with 3 processes. No other build or GPU program ran during them. One attempt was discarded because another build overlapped it.
+### Before #475 was merged
 
-| Series | Warm step, normal build | Warm step with device timestamps |
+The same measurement on `bb7a049`, without #475, and `63a7281`:
+
+| | Before | After |
 | --- | ---: | ---: |
-| Before, 1st | 11.80 ms (11.32 to 11.91) | 15.16 ms (15.12 to 15.46) |
-| After, 1st | 11.08 ms (10.90 to 11.23) | 10.50 ms (10.44 to 10.62) |
-| After, 2nd | 11.07 ms (10.81 to 11.30) | 10.64 ms (10.55 to 10.82) |
-| Before, 2nd | 11.74 ms (11.31 to 12.07) | 15.22 ms (15.02 to 15.87) |
+| Warm step, normal build, both pairs | 11.80 and 11.74 ms | 11.08 and 11.07 ms |
+| Scans of a step, with encoding | 1.15 ms | 0 |
 
-The normal build is about 0.7 ms faster per step, or 6 %. The ranges of single processes touch or overlap slightly, but both pairs agree.
-
-The instrumented build shows a larger difference, about 4.6 ms. Most of it, about 3 ms, is in host sections that this change does not touch. The cause is not known, and the normal build does not show it. This report therefore claims only the scan itself and the 0.7 ms.
+There the instrumented build showed a larger difference, about 4.6 ms, mostly in host sections that this change does not touch. The cause is not known, and the normal build did not show it. One attempt was discarded because another build overlapped it.
 
 ## Was it worth it?
 
-#476 asked for a change only above 5 % of a step. Before the change the scans took 10.3 % of a warm step on `b58d900` (1.23 of 11.9 ms, with timestamps) and 7.6 % on `bb7a049` (1.15 of 15.1 ms). The saving does not depend on the particle count, so the share is small for large runs: #471 measured 36 ms per step at 100,000 particles and 107 ms at 1,000,000. There it is about 3 % and 1 %, calculated and not measured. When #475 removes the repeated scans on the host, the share of this check would have grown.
+#476 asked for a change only above 5 % of a step. Before the change, the scans took this share of an instrumented warm step:
+
+| State | Scans | Step | Share |
+| --- | ---: | ---: | ---: |
+| `b58d900`, after #471, basis of the decision | 1.23 ms | 11.9 ms | 10.3 % |
+| `bb7a049`, with #473 | 1.15 ms | 15.1 ms | 7.6 % |
+| `4733319`, with #475 | 1.16 ms | 2.3 ms | 50 % |
+
+The saving does not depend on the particle count, so the share is small for large runs. #471 measured 36 ms per step at 100,000 particles and 107 ms at 1,000,000, about 9 ms of it now removed by #475. The saving is then about 4 % and 1 %, calculated and not measured.
 
 ## How it works
 
@@ -67,8 +74,8 @@ The registration of #292 binds source files that this change edits. The registra
 
 ## What remains
 
-- The largest fixed cost is the repeated value scan on the host for the time resolution, about 9 to 13 ms per step in these runs. #475 owns it.
-- About 0.2 ms of device time per step remains at one particle: sampling, transport, ledger and copies.
+- A warm step takes about 1.5 ms at one particle. About 0.2 ms is device work. The largest host part is the allocation of buffers in every step, 0.6 to 0.7 ms.
+- The first step of a bracket still takes about 16 ms, and adoption and preparation of a bracket cost far more than all its steps ([#473](bracket-adoption-473-v1.md)).
 - Only one machine was measured, and only with one particle.
 
 ## Reproduction

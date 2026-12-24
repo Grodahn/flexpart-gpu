@@ -533,6 +533,30 @@ def require_instrument_environment(project, selection, metadata=None, build=None
         raise ValueError("seedable instrument is not qualified for this environment or build")
 
 
+# The ETEX release has its own options and needs instrument version 2 (#444).
+ETEX_CASE = "ETEX-MINI-013"
+ETEX_FIXTURE = "fixtures/etex/mini/config"
+ETEX_INSTRUMENT = 2
+
+
+def etex_oracle_seed(project, selection):
+    """Return the oracle identity that the #444 admission allows for the ETEX successor."""
+    sys.path.insert(0, str(REPO_ROOT / "etex"))
+    import seed_qualification
+
+    record = json.loads(seed_qualification.CAMPAIGNS[ETEX_INSTRUMENT][1].read_bytes())
+    if (seed_qualification.record_version(record) != ETEX_INSTRUMENT or record["decision"] != "ADMITTED"
+            or record["uncontrolled_consumers"]):
+        raise ValueError("the ETEX release is not admitted for the seed instrument")
+    seed_qualification.check_record(record)
+    contract, _ = seedable.contract(project, selection, ETEX_INSTRUMENT)
+    return {"kind": provenance.ORACLE_SEEDABLE,
+            "strategy": {"strategy": contract["strategy"], "version": ETEX_INSTRUMENT,
+                         "contract_path": seedable.INSTRUMENTS[ETEX_INSTRUMENT].contract},
+            "seed": contract["repeatability_identity"], "repetitions": contract["repeatability_repetitions"],
+            "mode": "requested_identity"}
+
+
 def require_successor_case(project, case, fixture_case, selection):
     """Bind the versioned case to the existing, unchanged physical inputs."""
     if case == fixture_case:
@@ -541,7 +565,7 @@ def require_successor_case(project, case, fixture_case, selection):
     registered = [entry for entry in index["reference_successors"] if entry["id"] == case]
     expected = {"id": case, "predecessor": fixture_case, "reference": selection.version,
                 "manifest": f"fixtures/corpus/cases/{case}.json",
-                "fixture": f"fixtures/corpus/fortran/{fixture_case}"}
+                "fixture": ETEX_FIXTURE if fixture_case == ETEX_CASE else f"fixtures/corpus/fortran/{fixture_case}"}
     if registered != [expected]:
         raise ValueError("unregistered or ambiguous reference successor")
     predecessor = json.loads((project / f"fixtures/corpus/cases/{fixture_case}.json").read_bytes())
@@ -554,19 +578,28 @@ def require_successor_case(project, case, fixture_case, selection):
         if declared != {"path": manifest.relative_to(project).as_posix(), "sha256": base.manifest_sha256}:
             raise ValueError("successor environment has a foreign base manifest")
     profile = json.loads(manifest.read_bytes())["execution_profile"]
+    if fixture_case == ETEX_CASE:
+        # The predecessor text names the retired release. The notes state the resolved native
+        # facts, which the reference check derives from the output; all other fields are bound here.
+        predecessor = json.loads(json.dumps(predecessor).replace("FLEXPART 11.1", f"FLEXPART {selection.version}"))
+        predecessor["notes"] = successor["notes"]
     predecessor["case_id"] = case
     predecessor["execution_profile"] = {"id": profile["id"], "version": profile["version"],
                                          "manifest_path": manifest.relative_to(project).as_posix()}
-    if predecessor["stochastic"]["oracle_seed"] is not None:
+    if fixture_case == ETEX_CASE:
+        predecessor["stochastic"]["oracle_seed"] = etex_oracle_seed(project, selection)
+    elif predecessor["stochastic"]["oracle_seed"] is not None:
         require_seedable_case(project, fixture_case, selection)
         predecessor["stochastic"]["oracle_seed"]["strategy"] = {
             "strategy": "flexpart-11.2-validation-seed-offset", "version": 1,
             "contract_path": seedable.CONTRACT}
     elif any(predecessor["physics_switches"].values()):
         raise ValueError("unqualified deterministic successor")
+    # Version 1 does not control the positions of an extended release.
+    geometry, timing = ("box", "window") if fixture_case == ETEX_CASE else ("point", "instant")
     if (successor != predecessor
-            or successor["release"]["geometry"]["kind"] != "point"
-            or successor["release"]["timing"]["kind"] != "instant"):
+            or successor["release"]["geometry"]["kind"] != geometry
+            or successor["release"]["timing"]["kind"] != timing):
         raise ValueError("successor physical input changed or stochastic identity is unqualified")
 
 

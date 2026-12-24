@@ -87,6 +87,9 @@ def mock_command(kind, args):
     script, *options = args
     if script == "-c":
         return
+    if Path(script).name == "original_reference.py":
+        record("original_reference.py", argv=options)
+        return
     if Path(script).name == Path(DOWNLOADER).name:
         spec = importlib.util.spec_from_file_location("downloader", script)
         module = importlib.util.module_from_spec(spec)
@@ -270,6 +273,16 @@ class SharedDataRootTests(unittest.TestCase):
         self.assertIn("/workspace/target/etex/mini/gpu_meteo", prepare)
         self.assertFalse(self.dataset.exists())
         self.assertEqual(len(self.records("acquire")), 1)
+
+    def test_original_only_step_runs_no_candidate_or_comparison(self):
+        self.dispatch("oracle", profile="mini")
+        self.dispatch("oracle", profile="full", error="ETEX_PROFILE=mini only")
+        row, = self.records("original_reference.py")
+        self.assertEqual(row["argv"][0], "run")
+        self.assertIn("--build-status", row["argv"])
+        for event in ("prepare_gpu_meteo.py", "acquire", "docker"):
+            self.assertFalse(self.records(event), event)
+        self.assertFalse((self.checkouts[0] / "target/etex/mini").exists())
 
     def test_relative_root_is_rejected(self):
         self.dispatch("download", root="relative data", error="must be an absolute path")

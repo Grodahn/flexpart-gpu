@@ -52,12 +52,12 @@ class CiGateReportTest(unittest.TestCase):
                 self.assertNotIn("PASS", entry["status"])
             # Known corpus IDs from the parallel track stay listed.
             ids = {entry["case_id"] for entry in report["pending_corpus_cases"]}
-            for expected in ("PBL-NEUTRAL-005-FP112", "REPEAT-009", "ETEX-MINI-013"):
+            for expected in ("PBL-NEUTRAL-005-FP112", "REPEAT-009", "ETEX-MINI-013-FP112"):
                 self.assertIn(expected, ids)
             # Every registered successor of the active release, and no 11.1 row it replaced.
             successors = json.loads((REPO_ROOT / "fixtures/corpus/corpus.json").read_text())["reference_successors"]
             active = [row for row in successors if row["reference"] == report["oracle"]["version"]]
-            self.assertEqual(len(active), 8)
+            self.assertEqual(len(active), 9)
             self.assertLessEqual({row["id"] for row in active}, ids)
             self.assertFalse({row["predecessor"] for row in active} & ids)
 

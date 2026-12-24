@@ -59,6 +59,23 @@ fn test_real_etex_release_matches_documented_source_term() {
 }
 
 #[test]
+fn test_etex_successor_binds_the_active_reference_and_the_kilogram_inventory() {
+    let case: serde_json::Value = serde_json::from_str(&read_repo_file(
+        "fixtures/corpus/cases/ETEX-MINI-013-FP112.json",
+    ))
+    .expect("successor case parses");
+    let manifest: serde_json::Value = serde_json::from_str(&read_repo_file(
+        case["execution_profile"]["manifest_path"]
+            .as_str()
+            .expect("execution profile names its manifest"),
+    ))
+    .expect("reference manifest parses");
+    assert_eq!(manifest["pinned_commit"], PINNED_COMMIT);
+    assert_eq!(case["release"]["inventory"]["quantity_kg"], 340);
+    assert_eq!(case["stochastic"]["oracle_seed"]["strategy"]["version"], 2);
+}
+
+#[test]
 fn test_measurement_fixture_uses_independent_station_format() {
     let measurements = read_repo_file("fixtures/etex/data/meas-t1.txt");
     assert!(

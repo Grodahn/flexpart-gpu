@@ -14,6 +14,9 @@ set -euo pipefail
 #       for one case (default: ADV-ANA-001). Every run writes a new evidence
 #       directory below target/corpus/oracle-releases/. The seedable modes use
 #       the qualified validation instrument (docs/oracle-stochastic-identity-11.2.md).
+#   scripts/run-corpus.sh oracle ETEX-MINI-013-FP112 [--jobs N]
+#       Generate the original-only ETEX reference (scripts/run-etex.sh oracle).
+#       Its runs and identities are fixed by the seed contract (#363).
 #   scripts/run-corpus.sh all
 #       Paired ADV-ANA-001 comparison with the retained original
 #       (scripts/agent_validation.py --check comparison).
@@ -130,6 +133,9 @@ case "${COMMAND}" in
   oracle)
     CASE="ADV-ANA-001"
     if [ "$#" -gt 0 ] && [[ "$1" != --* ]]; then CASE="$1"; shift; fi
+    if [ "${CASE}" = "ETEX-MINI-013-FP112" ]; then
+      ETEX_PROFILE=mini ETEX_PYTHON="${HOST_PYTHON}" exec bash "${SCRIPT_DIR}/run-etex.sh" oracle "$@"
+    fi
     require_synthetic_case "${CASE%-FP112}"
     if [ "${CASE}" = "REPEAT-009" ]; then usage_error "REPEAT-009 has no pinned oracle counterpart"; fi
     # The identity keeps its exact spelling, including an empty one: the

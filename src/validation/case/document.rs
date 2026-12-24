@@ -220,6 +220,7 @@ mod tests {
             "WET-008",
             "REPEAT-009",
             "ETEX-MINI-013",
+            "ETEX-MINI-013-FP112",
         ] {
             let path = Path::new(env!("CARGO_MANIFEST_DIR"))
                 .join("fixtures")

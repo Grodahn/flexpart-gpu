@@ -44,7 +44,9 @@ member (`ETEX-MINI-013`). Its manifest mirrors the existing mini pipeline:
 and the distinct 64×40×5 concentration output grid. No new large datasets are added. Its input audit
 status remains `INPUT_EQUIVALENCE_NOT_DEMONSTRATED`
 (`fixtures/etex/mini/README.md`, `target/etex/mini/input_equivalence_report.json`);
-a green corpus smoke test must never override that audit.
+a green corpus smoke test must never override that audit. The original-only
+reference is the successor `ETEX-MINI-013-FP112`
+(`docs/corpus-reference-11.2.md`, `proofs/etex-original-11.2-v1/`).
 
 ## Provenance
 

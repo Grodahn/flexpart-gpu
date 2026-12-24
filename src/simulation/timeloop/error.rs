@@ -15,6 +15,9 @@ use thiserror::Error;
 /// Errors produced by forward time-loop orchestration.
 #[derive(Debug, Error)]
 pub enum TimeLoopError {
+    /// Verified canonical release initialization failed before publication.
+    #[error(transparent)]
+    ReleaseInjection(#[from] crate::release_injection::ReleaseInjectionError),
     /// Invalid release member identity before particle publication.
     #[error(transparent)]
     LogicalIdentity(#[from] crate::particle_identity::LogicalParticleIdentityError),

@@ -33,7 +33,7 @@ class OracleRunManifestTest(unittest.TestCase):
 
     def test_environment_inherits_all_registered_case_bindings(self):
         cases = json.loads((PROJECT / "fixtures/corpus/corpus.json").read_bytes())["reference_successors"]
-        self.assertEqual(len(cases), 8)
+        self.assertEqual(len(cases), 9)
         for entry in cases:
             for selection in (self.selection, release_pin(root=PROJECT)):
                 with self.subTest(case=entry["id"], environment=selection.environment):

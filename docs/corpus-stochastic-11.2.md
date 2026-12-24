@@ -139,8 +139,9 @@ What the admission says, and what it does not say:
 - **Statistical independence:** not demonstrated. The same holds for an adequate ensemble
   size.
 
-ETEX-MINI-013 stays BLOCKED until #363 generates its original reference. That run must
-use version 2 and pass this gate first:
+#363 generated the original reference
+[ETEX-MINI-013-FP112](corpus-reference-11.2.md#etex-mini-013-fp112-363) with version 2.
+Every seeded ETEX original must pass this gate first:
 
 ```bash
 python scripts/etex/seed_qualification.py verify --instrument-version 2

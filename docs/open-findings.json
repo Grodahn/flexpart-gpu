@@ -13,7 +13,7 @@
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
   "FAIL": 1,
-  "BLOCKED": 79
+  "BLOCKED": 65
  },
  "owners": {
   "7": "Establish WIND input equivalence, then score horizontal transport on the production path.",
@@ -36,7 +36,6 @@
   "303": "Implement the GPU point-value reconstruction.",
   "307": "Keep concurrent WARP devices out of the remaining test processes.",
   "345": "Define mass accounting when a deposited slot is reused.",
-  "363": "Generate the ETEX 11.2 original with seed instrument version 2, which #444 admits.",
   "465": "Decide the open checks of the historical diagnostic case M1-ERA5-DET-320."
  },
  "findings": [
@@ -622,16 +621,11 @@
    ]
   },
   {
-   "owner": 363,
+   "owner": 44,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No FLEXPART 11.2 original of ETEX-MINI-013 exists. #444 admits seed instrument version 2; the runner and the case do not use it yet.",
+   "basis": "The original ETEX-MINI-013-FP112 exists (#363), but the candidate inputs are not equivalent. No paired evaluation was computed. The fixture generator, which the M1 registration binds, still knows seed contract version 1 only.",
    "checks": [
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/ci-gate-report.py",
-     "check": "pending-corpus-status"
-    },
     {
      "family": "CORPUS-ETEX-MINI-013",
      "consumer": "scripts/corpus/audit_corpus_inputs.py",
@@ -644,33 +638,8 @@
     },
     {
      "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/corpus/test_generate_fortran_fixtures.py",
-     "check": "etex-case-contract"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/etex/test_shared_data_root.py",
-     "check": "mini-input-paths"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
      "consumer": "scripts/evaluate/evaluate_case.py",
      "check": "etex-evaluation"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/run-corpus.sh",
-     "check": "etex-original-route"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/test_agent_validation.py",
-     "check": "focused-target-selection"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/test_ci_gate_report.py",
-     "check": "pending-corpus-status"
     },
     {
      "family": "CORPUS-ETEX-MINI-013",
@@ -694,54 +663,14 @@
     },
     {
      "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/write_oracle_run_manifest.py",
-     "check": "original-run-receipt"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "src/validation/case/document.rs",
-     "check": "successor-case-document"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "src/validation/case/manifest.rs",
-     "check": "successor-case-manifest"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "src/validation/case/output.rs",
-     "check": "successor-output-windows"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "src/validation/case/test_support.rs",
-     "check": "successor-case-registry"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "tests/integration/reference_environment.rs",
-     "check": "release-reference-binding"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
      "consumer": "scripts/corpus/generate_fortran_fixtures.py",
      "check": "seed-contract-selection"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "scripts/run-etex.sh",
-     "check": "original-11.2-execution"
-    },
-    {
-     "family": "CORPUS-ETEX-MINI-013",
-     "consumer": "src/validation/case/oracle.rs",
-     "check": "oracle-seed-identity"
     }
    ],
    "related_issues": [
-    44,
+    52,
     327,
-    444
+    363
    ]
   }
  ]

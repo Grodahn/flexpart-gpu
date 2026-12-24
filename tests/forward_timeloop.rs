@@ -742,3 +742,693 @@ fn test_forward_timeloop_preparation_errors_preserve_release_and_retry_state() {
     pollster::block_on(driver.finalize()).expect("finalize");
     eprintln!("TIMELOOP-ERROR-126: bracket/species/slot errors preserve clock and release state; one WGSL retry executed");
 }
+
+#[test]
+fn test_forward_timeloop_verified_release_injection_production() {
+    use flexpart_gpu::config::SpeciesConfig;
+    use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*};
+    use flexpart_gpu::meteorology::{
+        vertical::*, FieldId, SignConvention, Snapshot, TemporalKind, Unit, VerticalStaggering,
+    };
+    use flexpart_gpu::particles::Particle;
+    use flexpart_gpu::release::{
+        AllocationPolicy, ReleaseAllocation, ReleaseAllocationReceipt, ReleaseGeometry,
+        ReleaseHeight, ReleaseHeightRef, ReleaseHorizontalRef, ReleaseInventory, ReleaseProfile,
+        ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseSpecFields, ReleaseTime,
+    };
+    use flexpart_gpu::release_injection::ReleaseAllocationInput;
+    use flexpart_gpu::simulation::{
+        CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardTimeLoopMode,
+        ParticleForcingField, TransportSettlingConfig,
+    };
+    use serde_json::{json, Value};
+    use sha2::{Digest, Sha256};
+    use std::{path::Path, sync::Arc};
+
+    let _gpu_test_guard = lock_gpu_tests();
+    let species: Vec<SpeciesConfig> = ["A", "B"]
+        .map(|name| serde_json::from_value(json!({"name":name,"raw":{"pdensity":"-1"}})).unwrap())
+        .to_vec();
+    let at = |stamp| ReleaseTime::parse_utc(stamp).unwrap();
+    let window = |start, end| ReleaseProfile::UniformWindow {
+        start: at(start),
+        end: at(end),
+    };
+    let make = |id: &str, profile, count, mass_a, mass_b, seed| {
+        ReleaseSpec::new(ReleaseSpecFields {
+            id: id.into(),
+            profile,
+            horizontal_ref: ReleaseHorizontalRef::GeographicWgs84Degrees,
+            geometry: ReleaseGeometry::from_bounds(6.25, 6.50, 50.25, 50.40),
+            height: ReleaseHeight::from_bounds(ReleaseHeightRef::Agl, 100.0, 150.0),
+            inventories: vec![
+                ReleaseInventory {
+                    species_id: "A".into(),
+                    mass_slot: 0,
+                    quantity: ReleaseQuantity::Mass { kg: mass_a },
+                    conversion: None,
+                },
+                ReleaseInventory {
+                    species_id: "B".into(),
+                    mass_slot: 1,
+                    quantity: ReleaseQuantity::Mass { kg: mass_b },
+                    conversion: None,
+                },
+            ],
+            particle_count: count,
+            sampling_seed: seed,
+            source: ReleaseSource::ExplicitV1 {
+                source_id: "issue-27-injection-fixture".into(),
+            },
+        })
+        .unwrap()
+    };
+    let releases = vec![
+        make(
+            "window",
+            window("20240101000000", "20240101000003"),
+            7,
+            8.0,
+            2.0,
+            Some(91),
+        ),
+        make(
+            "small-window",
+            window("20240101000001", "20240101000003"),
+            3,
+            0.0,
+            3.0e-8,
+            Some(19),
+        ),
+        make(
+            "instant",
+            ReleaseProfile::Instant {
+                at: at("20240101000001"),
+            },
+            4,
+            0.1,
+            0.2,
+            None,
+        ),
+    ];
+    let policy = AllocationPolicy::ExplicitReleaseCountsEqualMassV1;
+    let allocation = ReleaseAllocation::new(&releases, &species, policy).unwrap();
+    assert!(allocation.total.relative_residual <= 1e-6);
+    assert!(allocation
+        .releases
+        .iter()
+        .flat_map(|r| &r.lanes)
+        .all(|lane| lane.relative_residual <= 1e-6));
+    let config = ForwardTimeLoopConfig {
+        start_timestamp: "20240101000000".into(),
+        end_timestamp: "20240101000004".into(),
+        timestep_seconds: 2,
+        transport_settling: Some(TransportSettlingConfig {
+            species: species.clone(),
+            ..Default::default()
+        }),
+        velocity_to_grid_scale: VelocityToGridScale {
+            x_grid_per_meter: 0.01,
+            y_grid_per_meter: 0.0,
+            z_grid_per_meter: 1.0,
+            ..VelocityToGridScale::IDENTITY
+        },
+        sync_particle_store_each_step: false,
+        ..Default::default()
+    };
+    let grid = GridDomain {
+        xlon0: 6.,
+        ylat0: 50.,
+        dx: 0.25,
+        dy: 0.25,
+        nx: 8,
+        ny: 4,
+    };
+    let start = at("20240101000000").unix_seconds();
+    let snapshot = |seconds| {
+        let mut s: Snapshot = serde_json::from_str(include_str!(
+            "../fixtures/vertical/synthetic-column-v1.json"
+        ))
+        .unwrap();
+        s.horizontal_grid.nx = 8;
+        s.horizontal_grid.ny = 4;
+        for f in &mut s.fields {
+            f.shape[0] = 8;
+            f.shape[1] = 4;
+            f.values = f.values.iter().flat_map(|v| [*v; 32]).collect();
+            if f.time.kind != TemporalKind::Static {
+                f.time.valid_time_epoch_seconds = seconds;
+            }
+        }
+        s.fields
+            .iter_mut()
+            .find(|f| f.id == FieldId::SurfacePressure)
+            .unwrap()
+            .values
+            .fill(101_325.0);
+        let template = s
+            .fields
+            .iter()
+            .find(|f| f.id == FieldId::Temperature)
+            .unwrap()
+            .clone();
+        let surface_template = s
+            .fields
+            .iter()
+            .find(|f| f.id == FieldId::Temperature2m)
+            .unwrap()
+            .clone();
+        for (id, value, sign, mut field) in [
+            (
+                FieldId::WindU,
+                0.5,
+                SignConvention::PositiveEastward,
+                template.clone(),
+            ),
+            (
+                FieldId::WindV,
+                0.125,
+                SignConvention::PositiveNorthward,
+                template,
+            ),
+            (
+                FieldId::WindU10m,
+                0.5,
+                SignConvention::PositiveEastward,
+                surface_template.clone(),
+            ),
+            (
+                FieldId::WindV10m,
+                0.125,
+                SignConvention::PositiveNorthward,
+                surface_template,
+            ),
+        ] {
+            field.id = id;
+            field.unit = Unit::MeterPerSecond;
+            field.sign = sign;
+            field.values.fill(value);
+            s.fields.push(field);
+        }
+        s
+    };
+    let snapshots = [snapshot(start), snapshot(start + 4)];
+    let native = NativeVerticalMotion {
+        kind: NativeVerticalMotionKind::PressureVelocityOmega,
+        unit: NativeVerticalMotionUnit::PascalPerSecond,
+        sign: NativeVerticalMotionSign::PositivePressureIncreasing,
+        vertical_staggering: VerticalStaggering::LevelInterface,
+        values: vec![0.0; 8 * 4 * 4],
+        provenance: NativeVerticalMotionProvenance {
+            source_id: "issue-27-synthetic".into(),
+        },
+    };
+    let runtimes = snapshots
+        .each_ref()
+        .map(|s| reconstruct_vertical_geometry_with_motion(s, &native).unwrap());
+    let wind = uniform_wind_field(&synthetic_wind_grid(8, 4, 3), 0.0, 0.0, 0.0);
+    let surface = synthetic_surface_fields(8, 4);
+    let forcing = ForwardStepForcing {
+        dry_deposition_velocity_m_s: vec![ParticleForcingField::Uniform(0.0); 2],
+        wet_scavenging_coefficient_s_inv: vec![ParticleForcingField::Uniform(0.0); 2],
+        decay_constant_s_inv: vec![0.0; 2],
+        ..Default::default()
+    };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("target/ci-gate/release-injection");
+    std::fs::create_dir_all(&root).unwrap();
+    let fixture = tempfile::Builder::new()
+        .prefix("run-")
+        .tempdir_in(&root)
+        .unwrap();
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("scripts/provenance/allocation_receipt_fixture.py");
+    let upstream = fixture.path().join("producer");
+    let upstream_case = upstream.join("DEMO-001");
+    std::fs::create_dir_all(&upstream_case).unwrap();
+    let mut fresh_rows = Vec::new();
+    let build = |source: ReleaseAllocationInput<'_>,
+                 releases: &[ReleaseSpec],
+                 species: &[SpeciesConfig]| {
+        let mut config = config.clone();
+        config.transport_settling.as_mut().unwrap().species = species.to_vec();
+        gpu_context::open_owner(
+            ForwardTimeLoopDriver::new_with_allocation(
+                config,
+                releases,
+                species,
+                grid.clone(),
+                16,
+                ForwardTimeLoopMode::Standard,
+                source,
+            ),
+            ForwardTimeLoopDriver::meteorology_context,
+        )
+    };
+    let run = |mut driver: ForwardTimeLoopDriver, mode: &str| {
+        let mut slot = CanonicalMeteorologySlot::default();
+        let ctx = driver.meteorology_context();
+        let views = runtimes.each_ref().map(|r| r.runtime_view().unwrap());
+        let prep = pollster::block_on(SharedHeightPreparer::new(ctx)).unwrap();
+        let wp = pollster::block_on(SharedHeightWPreparer::new(ctx)).unwrap();
+        let sources =
+            [0, 1].map(|i| SharedHeightSource::upload(ctx, &snapshots[i], views[i]).unwrap());
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        let target = prep
+            .initialize(
+                ctx,
+                &sources[0],
+                SharedHeightInitialization::RegionalMother,
+                &mut encoder,
+            )
+            .unwrap();
+        let uv = sources.map(|s| Arc::new(prep.prepare(ctx, &s, &target, &mut encoder).unwrap()));
+        let w = [0, 1].map(|i| {
+            let s = SharedHeightWSource::upload(ctx, &snapshots[i], views[i], Arc::clone(&uv[i]))
+                .unwrap();
+            Arc::new(wp.prepare(ctx, &s, &mut encoder).unwrap())
+        });
+        ctx.queue.submit(Some(encoder.finish()));
+        let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
+            snapshots.each_ref(),
+            views,
+            uv,
+            w,
+        )
+        .unwrap();
+        let prepared = driver
+            .prepare_canonical_meteorology(bracket, &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let met = MetTimeBracket {
+            canonical: Some(&owners),
+            wind_t0: &wind,
+            wind_t1: &wind,
+            surface_t0: &surface,
+            surface_t1: &surface,
+            time_t0_seconds: start,
+            time_t1_seconds: start + 4,
+        };
+        let mut observed = Vec::new();
+        for tick in [start, start + 2, start + 4] {
+            let report = pollster::block_on(driver.run_timestep(&met, &forcing)).unwrap();
+            let batch = pollster::block_on(driver.download_last_release()).unwrap();
+            assert_eq!(report.released_count, batch.len());
+            for particle in &batch {
+                let expected = allocation
+                    .logical_particle(u64::from(particle.logical_identity().unwrap().index()))
+                    .unwrap();
+                assert_eq!(
+                    start + 2 * ((expected.release_time.unix_seconds() - start + 1) / 2),
+                    tick
+                );
+                assert_eq!(particle.time_mem as i64, tick);
+                assert_eq!(
+                    particle.mass.map(f32::to_bits),
+                    expected.mass_kg.map(f32::to_bits)
+                );
+                assert!((1.0..=2.0).contains(&(particle.cell_x as f32 + particle.pos_x)));
+                assert!((1.0..=1.6).contains(&(particle.cell_y as f32 + particle.pos_y)));
+                assert!((100.0..=150.0).contains(&particle.pos_z));
+                if let Some(seed) = releases[expected.release_ordinal as usize].sampling_seed {
+                    use flexpart_gpu::particle_identity::{
+                        LogicalParticleId, LogicalParticlePopulation,
+                    };
+                    use flexpart_gpu::physics::{
+                        philox4x32_uniforms, LogicalPhiloxLayout, ParticlePhiloxProcess,
+                    };
+                    let layout = LogicalPhiloxLayout::new(
+                        LogicalParticlePopulation::new(allocation.total_logical_particles).unwrap(),
+                        ParticlePhiloxProcess::ReleaseSampling,
+                    )
+                    .unwrap();
+                    let address = layout
+                        .counter(
+                            config.initial_philox_counter,
+                            0,
+                            LogicalParticleId::new(expected.logical_index).unwrap(),
+                            0,
+                        )
+                        .unwrap();
+                    let uniforms = philox4x32_uniforms(
+                        address,
+                        [
+                            config.philox_key[0] ^ seed as u32,
+                            config.philox_key[1] ^ (seed >> 32) as u32,
+                        ],
+                    );
+                    assert!(
+                        (particle.cell_x as f32 + particle.pos_x - (1.0 + uniforms[0])).abs()
+                            <= 1e-6
+                    );
+                    assert!(
+                        (particle.cell_y as f32 + particle.pos_y - (1.0 + 0.6 * uniforms[1])).abs()
+                            <= 1e-6
+                    );
+                    assert!((particle.pos_z - (100.0 + 50.0 * uniforms[2])).abs() <= 2e-5);
+                }
+            }
+            observed.extend(batch);
+        }
+        pollster::block_on(driver.finalize()).unwrap();
+        let admission = driver.admitted_release_allocation().unwrap();
+        let summary = admission
+            .injection_summary(
+                &observed,
+                config.philox_key,
+                config.initial_philox_counter,
+                driver.meteorology_context().adapter_info(),
+            )
+            .unwrap();
+        assert_eq!(summary["injected_count"], 14);
+        // Aggregate count and mass cannot hide a wrong release, species or member.
+        let corrupted = |change: &dyn Fn(&mut Vec<Particle>)| {
+            let mut rows = observed.clone();
+            change(&mut rows);
+            admission.injection_summary(
+                &rows,
+                config.philox_key,
+                config.initial_philox_counter,
+                driver.meteorology_context().adapter_info(),
+            )
+        };
+        let release = |ordinal: i32| {
+            observed
+                .iter()
+                .position(|p| p.release_point == ordinal)
+                .unwrap()
+        };
+        let (window, small, instant) = (release(0), release(1), release(2));
+        let changes: [(&str, &dyn Fn(&mut Vec<Particle>)); 7] = [
+            ("swapped species lanes", &|rows: &mut Vec<Particle>| {
+                rows[window].mass.swap(0, 1)
+            }),
+            ("swapped release masses", &|rows: &mut Vec<Particle>| {
+                let mass = rows[window].mass;
+                rows[window].mass = rows[instant].mass;
+                rows[instant].mass = mass;
+            }),
+            ("swapped release ordinals", &|rows: &mut Vec<Particle>| {
+                rows[window].release_point = 2;
+                rows[instant].release_point = 0;
+            }),
+            ("small inventory moved to slot 0", &|rows: &mut Vec<
+                Particle,
+            >| {
+                rows[small].mass.swap(0, 1);
+            }),
+            ("missing member", &|rows: &mut Vec<Particle>| {
+                rows.remove(small);
+            }),
+            ("repeated member", &|rows: &mut Vec<Particle>| {
+                rows[window] = rows[instant]
+            }),
+            ("release before the nominal instant", &|rows: &mut Vec<
+                Particle,
+            >| {
+                rows[instant].time_mem = i32::try_from(start).unwrap();
+            }),
+        ];
+        for (name, change) in changes {
+            assert!(
+                matches!(
+                    corrupted(change),
+                    Err(
+                        flexpart_gpu::release_injection::ReleaseInjectionError::InjectionEvidence(
+                            _
+                        )
+                    )
+                ),
+                "accepted {name}"
+            );
+        }
+        assert_eq!(summary["releases"][1]["lanes"][1]["requested_kg"], 3.0e-8);
+        assert!(
+            summary["releases"][1]["lanes"][1]["injected_kg"]
+                .as_f64()
+                .unwrap()
+                > 0.0
+        );
+        let mode_root = fixture.path().join(mode).join("DEMO-001");
+        std::fs::create_dir_all(&mode_root).unwrap();
+        for (name, bytes) in [
+            ("release-specs.json", admission.release_specs_bytes()),
+            ("species-table.json", admission.species_table_bytes()),
+            ("allocation.json", admission.allocation_bytes()),
+        ] {
+            std::fs::write(mode_root.join(name), bytes).unwrap();
+        }
+        std::fs::write(
+            mode_root.join("injection-summary.json"),
+            serde_json::to_vec_pretty(&summary).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(
+            mode_root.join("meteorology.json"),
+            serde_json::to_vec(&json!({"snapshots":snapshots,"native":native})).unwrap(),
+        )
+        .unwrap();
+        std::fs::write(mode_root.join("case.json"),serde_json::to_vec(&json!({"schema_version":2,"case_id":"DEMO-001","description":"#27 overlapping release integration", "timestep_seconds":2,"key":config.philox_key,"counter":config.initial_philox_counter})).unwrap()).unwrap();
+        // The shared GPU evidence schema requires an actual device identity. Its paired
+        // comparison field is intentionally unevaluated for this analytical #169 check.
+        use flexpart_gpu::gpu::{
+            ComparisonEvidence, GpuAdapterEvidence, GpuCalculationEvidence, GpuCalculationPath,
+            GpuCandidateEvidence, GpuEvidenceSchema, GpuExecutionEvidence, GpuExecutionStatus,
+        };
+        let input_hashes = [
+            "release-specs.json",
+            "species-table.json",
+            "allocation.json",
+            "case.json",
+            "meteorology.json",
+        ]
+        .into_iter()
+        .map(|name| {
+            (
+                name,
+                format!(
+                    "{:x}",
+                    Sha256::digest(std::fs::read(mode_root.join(name)).unwrap())
+                ),
+            )
+        })
+        .collect::<BTreeMap<_, _>>();
+        let input_manifest=serde_json::to_vec(&json!({"artifacts":input_hashes,"receipt":summary["receipt"],"prior_execution_id":summary["producer_execution_id"]})).unwrap();
+        std::fs::write(mode_root.join("gpu-input-manifest.json"), &input_manifest).unwrap();
+        let revision = std::process::Command::new("git")
+            .args(["rev-parse", "HEAD"])
+            .output()
+            .unwrap();
+        assert!(revision.status.success());
+        let proof = GpuCalculationEvidence {
+            schema: GpuEvidenceSchema::default(),
+            case_id: "DEMO-001".into(),
+            candidate: GpuCandidateEvidence {
+                implementation_id: "forward-release-init-v1".into(),
+                revision: String::from_utf8(revision.stdout).unwrap().trim().into(),
+                shader_sha256: summary["release_shader_sha256"].as_str().unwrap().into(),
+                input_sha256: format!("{:x}", Sha256::digest(&input_manifest)),
+            },
+            execution: GpuExecutionEvidence {
+                status: GpuExecutionStatus::Passed,
+                calculation_path: GpuCalculationPath::WgslDevice,
+                adapter: Some(GpuAdapterEvidence::from_context(
+                    driver.meteorology_context(),
+                )),
+                failure: None,
+                skip_reason: None,
+            },
+            oracle: None,
+            comparison: ComparisonEvidence::not_evaluated(),
+        };
+        proof.validate().unwrap();
+        std::fs::write(
+            mode_root.join("gpu-execution.json"),
+            serde_json::to_vec_pretty(&proof).unwrap(),
+        )
+        .unwrap();
+        if mode == "fresh" {
+            for name in [
+                "release-specs.json",
+                "species-table.json",
+                "allocation.json",
+            ] {
+                std::fs::copy(mode_root.join(name), upstream_case.join(name)).unwrap();
+            }
+        }
+        observed.sort_by_key(|p| p.logical_identity().unwrap());
+        observed
+    };
+    fresh_rows.extend(run(
+        build(ReleaseAllocationInput::Fresh, &releases, &species).expect("fresh production device"),
+        "fresh",
+    ));
+    let bridge = std::process::Command::new(&python)
+        .arg(script)
+        .arg(&upstream)
+        .output()
+        .unwrap();
+    assert!(
+        bridge.status.success(),
+        "{}",
+        String::from_utf8_lossy(&bridge.stderr)
+    );
+    let checked: Value = serde_json::from_slice(&bridge.stdout).unwrap();
+    let receipt: ReleaseAllocationReceipt =
+        serde_json::from_value(checked["receipt"].clone()).unwrap();
+    let execution_id = checked["binding"]["execution_id"].as_str().unwrap();
+    let expected_run = checked["expected_run_id"].as_str().unwrap();
+    let expected_key = checked["expected_artifact_key"].as_str().unwrap();
+    let bytes = std::fs::read(upstream_case.join("allocation.json")).unwrap();
+    macro_rules! persisted {
+        ($bytes:expr, $receipt:expr) => {
+            ReleaseAllocationInput::Persisted {
+                bytes: $bytes,
+                expected_run_id: expected_run,
+                expected_artifact_key: expected_key,
+                producer_execution_id: execution_id,
+                receipt: $receipt,
+            }
+        };
+    }
+    let persisted_rows = run(
+        build(persisted!(&bytes, Some(&receipt)), &releases, &species)
+            .expect("verified receipt production device"),
+        "persisted",
+    );
+    assert_eq!(
+        bytemuck::cast_slice::<_, u8>(&fresh_rows),
+        bytemuck::cast_slice::<_, u8>(&persisted_rows)
+    );
+    let reject = |source: ReleaseAllocationInput<'_>,
+                  releases: &[ReleaseSpec],
+                  species: &[SpeciesConfig]| {
+        assert!(matches!(
+            build(source, releases, species),
+            Err(TimeLoopError::ReleaseInjection(_))
+        ))
+    };
+    reject(persisted!(&bytes, None), &releases, &species);
+    let mut modified = bytes.clone();
+    modified.push(b' ');
+    reject(persisted!(&modified, Some(&receipt)), &releases, &species);
+    for (run_id, artifact_key) in [
+        (
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            expected_key,
+        ),
+        (expected_run, "DEMO-001/wrong.json"),
+    ] {
+        reject(
+            ReleaseAllocationInput::Persisted {
+                bytes: &bytes,
+                expected_run_id: run_id,
+                expected_artifact_key: artifact_key,
+                producer_execution_id: execution_id,
+                receipt: Some(&receipt),
+            },
+            &releases,
+            &species,
+        );
+    }
+    let mut altered_species = species.clone();
+    altered_species[0].molecular_weight = Some(29.0);
+    reject(
+        persisted!(&bytes, Some(&receipt)),
+        &releases,
+        &altered_species,
+    );
+    for replacement in [
+        make("window", releases[0].profile, 8, 8.0, 2.0, Some(91)),
+        make("window", releases[0].profile, 7, 9.0, 2.0, Some(91)),
+        make(
+            "window",
+            window("20240101000001", "20240101000003"),
+            7,
+            8.0,
+            2.0,
+            Some(91),
+        ),
+    ] {
+        let mut altered = releases.clone();
+        altered[0] = replacement;
+        let substituted =
+            serde_json::to_vec(&ReleaseAllocation::new(&altered, &species, policy).unwrap())
+                .unwrap();
+        let mut forged = receipt.clone();
+        forged.allocation_sha256 = format!("{:x}", Sha256::digest(&substituted));
+        reject(persisted!(&substituted, Some(&forged)), &releases, &species);
+    }
+    let mut reordered = releases.clone();
+    reordered.swap(0, 1);
+    let substituted =
+        serde_json::to_vec(&ReleaseAllocation::new(&reordered, &species, policy).unwrap()).unwrap();
+    let mut forged = receipt.clone();
+    forged.allocation_sha256 = format!("{:x}", Sha256::digest(&substituted));
+    reject(persisted!(&substituted, Some(&forged)), &releases, &species);
+    let mut invalid_fields = (*releases[0]).clone();
+    invalid_fields.height = ReleaseHeight::from_bounds(ReleaseHeightRef::Asl, 100.0, 150.0);
+    let mut invalid_sources = releases.clone();
+    invalid_sources[0] = ReleaseSpec::new(invalid_fields).unwrap();
+    reject(ReleaseAllocationInput::Fresh, &invalid_sources, &species);
+    let mut invalid_fields = (*releases[0]).clone();
+    invalid_fields.geometry = ReleaseGeometry::from_bounds(0.0, 1.0, 0.0, 1.0);
+    invalid_sources[0] = ReleaseSpec::new(invalid_fields).unwrap();
+    reject(ReleaseAllocationInput::Fresh, &invalid_sources, &species);
+    assert!(gpu_context::open_owner(
+        ForwardTimeLoopDriver::new(config.clone(), &releases, &species, grid.clone(), 13),
+        ForwardTimeLoopDriver::meteorology_context
+    )
+    .is_err());
+    let mut future_config = config.clone();
+    future_config.start_timestamp = "20400101000000".into();
+    future_config.end_timestamp = "20400101000004".into();
+    let future = make(
+        "future",
+        ReleaseProfile::Instant {
+            at: at("20400101000001"),
+        },
+        1,
+        1.0,
+        1.0,
+        None,
+    );
+    assert!(matches!(
+        gpu_context::open_owner(
+            ForwardTimeLoopDriver::new(future_config, &[future], &species, grid.clone(), 1),
+            ForwardTimeLoopDriver::meteorology_context
+        ),
+        Err(TimeLoopError::ReleaseInjection(
+            flexpart_gpu::release_injection::ReleaseInjectionError::Unsupported(_)
+        ))
+    ));
+    let writer = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("scripts/provenance/release_injection_evidence.py");
+    for mode in ["fresh", "persisted"] {
+        let mut command = std::process::Command::new(&python);
+        command
+            .arg(&writer)
+            .arg(fixture.path().join(mode))
+            .arg("--case-id")
+            .arg("DEMO-001")
+            .arg("--executable")
+            .arg(std::env::current_exe().unwrap())
+            .arg("--repository")
+            .arg(env!("CARGO_MANIFEST_DIR"));
+        if mode == "persisted" {
+            command.arg("--producer").arg(&upstream);
+        }
+        let result = command.output().unwrap();
+        assert!(
+            result.status.success(),
+            "{}",
+            String::from_utf8_lossy(&result.stderr)
+        );
+        let report: Value = serde_json::from_slice(&result.stdout).unwrap();
+        assert_eq!(report["verification"]["state"], "PARTIAL");
+    }
+    let retained = fixture.keep();
+    eprintln!("#27 injection evidence: {}", retained.display());
+}

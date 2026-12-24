@@ -5,8 +5,9 @@ with `flexpart-gpu`, without modifying the engine source code.
 
 The paired ETEX workflow runs both `flexpart-gpu` and the pinned FLEXPART
 11.2 original. It reports diagnostics against station observations and does
-not assert scientific parity. No 11.2 original of the ETEX mini case is
-qualified yet ([#363](https://github.com/Grodahn/flexpart-gpu/issues/363)).
+not assert scientific parity. The qualified 11.2 original of the ETEX mini case is
+[ETEX-MINI-013-FP112](corpus-reference-11.2.md#etex-mini-013-fp112-363); the inputs of
+the paired workflow are not equivalent yet.
 
 ## 1) Prerequisites
 

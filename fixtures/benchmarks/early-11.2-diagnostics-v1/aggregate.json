@@ -1,0 +1,167 @@
+{
+  "schema": "flexpart-gpu.early-baseline-diagnostics.v1",
+  "scientific_verdict": "NON_COMPARABLE",
+  "speedup": null,
+  "series": {
+    "gpu-100000": {
+      "attempts": 3,
+      "completed": 3,
+      "process_wall_seconds": {
+        "median": 4.778964299999643,
+        "min": 4.743274800013751,
+        "max": 4.810454299964476,
+        "sample_stdev": 0.033611619321939214
+      },
+      "measured_wall_seconds": {
+        "median": 1.183424,
+        "min": 1.1751064,
+        "max": 1.1851333,
+        "sample_stdev": 0.005364123101060715
+      },
+      "invariant_audit_seconds": {
+        "median": 0.011273199999999999,
+        "min": 0.011154899999999999,
+        "max": 0.0117739,
+        "sample_stdev": 0.00032859711400639826
+      },
+      "particle_steps_per_second": {
+        "median": 1014006.8141257908,
+        "min": 1012544.3272921282,
+        "max": 1021184.1242631306,
+        "sample_stdev": 4624.1889423324465
+      },
+      "simulated_time_wall_ratio": {
+        "median": 3042.0204423773725,
+        "min": 3037.6329818763847,
+        "max": 3063.5523727893915,
+        "sample_stdev": 13.872566826997147
+      },
+      "host_peak_working_set_bytes": {
+        "median": 309964800,
+        "min": 309764096,
+        "max": 310009856,
+        "sample_stdev": 130837.12288694418
+      }
+    },
+    "gpu-1000000": {
+      "attempts": 3,
+      "completed": 3,
+      "process_wall_seconds": {
+        "median": 34.58645060000708,
+        "min": 30.15471560001606,
+        "max": 42.40531399997417,
+        "sample_stdev": 6.2028496291966
+      },
+      "measured_wall_seconds": {
+        "median": 28.5066771,
+        "min": 24.8889287,
+        "max": 35.7724681,
+        "sample_stdev": 5.542731760494035
+      },
+      "invariant_audit_seconds": {
+        "median": 0.12178529999999999,
+        "min": 0.11225360000000001,
+        "max": 0.1288973,
+        "sample_stdev": 0.008351113684014437
+      },
+      "particle_steps_per_second": {
+        "median": 420954.0087013509,
+        "min": 335453.5104051152,
+        "max": 482142.08593076165,
+        "sample_stdev": 73679.32115331526
+      },
+      "simulated_time_wall_ratio": {
+        "median": 126.28620261040525,
+        "min": 100.63605312153456,
+        "max": 144.6426257792285,
+        "sample_stdev": 22.103796345994578
+      },
+      "host_peak_working_set_bytes": {
+        "median": 1922183168,
+        "min": 1921769472,
+        "max": 1922543616,
+        "sample_stdev": 387377.0931654753
+      }
+    },
+    "original-100000": {
+      "attempts": 3,
+      "completed": 3,
+      "process_wall_seconds": {
+        "median": 6.565078899962828,
+        "min": 6.470143500017002,
+        "max": 6.730774899944663,
+        "sample_stdev": 0.13190692501476595
+      },
+      "model_wall_seconds": {
+        "median": 5.820870105002541,
+        "min": 5.753534009010764,
+        "max": 6.024358390975976,
+        "sample_stdev": 0.14100087364898356
+      },
+      "timemanager_seconds": {
+        "median": 5.5625,
+        "min": 5.5,
+        "max": 5.75,
+        "sample_stdev": 0.1301041249666333
+      },
+      "nominal_particle_steps_per_model_second": {
+        "median": 206154.74634431413,
+        "min": 199191.336590716,
+        "max": 208567.46446977594,
+        "sample_stdev": 4868.6421473535165
+      },
+      "simulated_time_per_model_second": {
+        "median": 618.4642390329424,
+        "min": 597.574009772148,
+        "max": 625.7023934093278,
+        "sample_stdev": 14.605926442060557
+      },
+      "child_peak_rss_kib": {
+        "median": 116504,
+        "min": 116252,
+        "max": 116700,
+        "sample_stdev": 224.582575756298
+      }
+    },
+    "original-1000000": {
+      "attempts": 3,
+      "completed": 3,
+      "process_wall_seconds": {
+        "median": 55.1891873999848,
+        "min": 54.27898520004237,
+        "max": 55.2573798999656,
+        "sample_stdev": 0.5462561137219334
+      },
+      "model_wall_seconds": {
+        "median": 54.01178491598694,
+        "min": 53.49755187999108,
+        "max": 54.31365011801245,
+        "sample_stdev": 0.4126286768199307
+      },
+      "timemanager_seconds": {
+        "median": 53.65625,
+        "min": 53.234375,
+        "max": 53.984375,
+        "sample_stdev": 0.3759752942348739
+      },
+      "nominal_particle_steps_per_model_second": {
+        "median": 222173.73520733477,
+        "min": 220938.93475998126,
+        "max": 224309.3296478149,
+        "sample_stdev": 1705.1420986205878
+      },
+      "simulated_time_per_model_second": {
+        "median": 66.65212056220044,
+        "min": 66.28168042799437,
+        "max": 67.29279889434447,
+        "sample_stdev": 0.5115426295861766
+      },
+      "child_peak_rss_kib": {
+        "median": 411452,
+        "min": 411372,
+        "max": 411532,
+        "sample_stdev": 80.0
+      }
+    }
+  }
+}

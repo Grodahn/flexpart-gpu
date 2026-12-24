@@ -45,6 +45,13 @@ run oracle WIND-UNI-002 --seedable-mode reject "" >/dev/null
 compgen -G "${SCRATCH}/data/Target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.*" >/dev/null ||
   fail "a seedable run shares the evidence directory of the pristine reference"
 
+# The ETEX reference has a fixed run set: the ETEX runner executes it with its own arguments.
+mkdir "${SCRATCH}/scripts"
+cp "${RUNNER}" "${SCRATCH}/scripts/"
+printf '%s\n' 'echo "${ETEX_PROFILE} $*"' > "${SCRATCH}/scripts/run-etex.sh"
+[ "$(CORPUS_PYTHON=unused bash "${SCRATCH}/scripts/run-corpus.sh" oracle ETEX-MINI-013-FP112 --jobs 2)" = \
+    "mini oracle --jobs 2" ] || fail "the ETEX successor does not use the original-only step of run-etex.sh"
+
 # A failed build must not reach the execution.
 rm "${SCRATCH}/arguments"
 if BUILD_EXIT=42 run oracle ADV-ANA-001 >/dev/null 2>&1; then fail "accepted a failed build"; fi

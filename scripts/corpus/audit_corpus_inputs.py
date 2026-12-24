@@ -358,7 +358,7 @@ def audit_reference_successor(root, case_id):
     """Audit the original-only successor with the exact historical fixture."""
     sys.path.insert(0, str(root / "scripts"))
     from oracle_reference import release_pin
-    from write_oracle_run_manifest import require_successor_case
+    from write_oracle_run_manifest import ETEX_CASE, require_successor_case
     selection = release_pin(root=root)
     fixtures = root / "fixtures/corpus"
     index = json.loads((fixtures / "corpus.json").read_bytes())
@@ -370,9 +370,12 @@ def audit_reference_successor(root, case_id):
     case = json.loads((fixtures / "cases" / f"{case_id}.json").read_bytes())
     validate_case_document(case, source=case_id)
     GEN._required_execution_profile(case_id, case)
-    GEN._validate_stochastic_contract(case_id, case, case["physics_switches"])
+    # The generator, whose bytes the M1 registration binds, knows seed contract version 1 only.
+    # require_successor_case above already bound the exact version 2 strategy of the ETEX case.
+    if predecessor != ETEX_CASE:
+        GEN._validate_stochastic_contract(case_id, case, case["physics_switches"])
     historical = json.loads((fixtures / "cases" / f"{predecessor}.json").read_bytes())
-    report = INPUT_EQUIVALENCE.build_report(predecessor, historical, fixtures / "fortran" / predecessor)
+    report = INPUT_EQUIVALENCE.build_report(predecessor, historical, root / registered[0]["fixture"])
     if report["verdict"] not in (INPUT_EQUIVALENCE.VERDICT_EQUIVALENT,
                                 INPUT_EQUIVALENCE.VERDICT_NOT_DEMONSTRATED):
         raise ValueError(f"{case_id}: historical physical inputs have mismatches")

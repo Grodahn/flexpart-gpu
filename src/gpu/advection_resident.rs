@@ -1,12 +1,11 @@
-//! Production Petterssen orchestration over canonical #171 scalar U/V/W samplers.
+//! Production Petterssen orchestration over the prepared #190 vector and its #471 sampler.
 //! No field interpolation, submission, wait or host query materialization occurs here.
 
-use super::meteorology::resident::{
-    QueryPass, ResidentQueryBatch, ResidentQueryKernels, ResidentSampleMetadata, ResidentStatus,
-};
+use super::meteorology::resident::{QueryPass, ResidentSampleMetadata, ResidentStatus};
+use super::meteorology::shared_wind::{SharedWindKernels, SharedWindStep};
 use super::meteorology::{
-    CanonicalGpuField, MeteorologyCompositionError, MeteorologyCompositionKernels,
-    MeteorologyTimeSelection, SharedHeightTransportBoundary,
+    CanonicalGpuField, MeteorologyCompositionError, MeteorologyTimeSelection,
+    SharedHeightTransportBoundary,
 };
 use super::{GpuContext, ParticleBuffers};
 use crate::meteorology::HorizontalGrid;
@@ -170,6 +169,7 @@ thread_local! {
     pub(crate) static TEST_FIXED_WINDS: std::cell::Cell<Option<[f32; 6]>> = const { std::cell::Cell::new(None) };
 
     // Validation-only producer corruption proves one failed lane blocks valid peers.
+    // (query value, stage): 0 X fraction, 1 Y fraction, 2 height of the shared U/V/W query.
     pub(crate) static TEST_QUERY_FAULT: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) };
 
     // Validation-only corruption of the resident predictor handoff before the corrector.
@@ -221,6 +221,25 @@ impl PredictorStateFault {
     }
 }
 
+/// Replace one value of query lane 0 by NaN: 0 X fraction, 1 Y fraction, 2 height.
+#[cfg(test)]
+fn encode_query_fault(
+    ctx: &GpuContext,
+    queries: &wgpu::Buffer,
+    value: usize,
+    encoder: &mut wgpu::CommandEncoder,
+) {
+    let nan = ctx
+        .device
+        .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("validation invalid query value"),
+            contents: bytemuck::bytes_of(&f32::NAN.to_bits()),
+            usage: wgpu::BufferUsages::COPY_SRC,
+        });
+    // Lane words 2, 3 and 4 hold the fractions and the height.
+    encoder.copy_buffer_to_buffer(&nan, 0, queries, (2 + value as u64) * 4, 4);
+}
+
 #[cfg(test)]
 const PREDICTOR_STATE_FAULT_WGSL: &str = "
 @group(0) @binding(0) var<storage, read> particles: array<u32>;
@@ -248,20 +267,27 @@ fn main() {
     }
 }";
 
-/// Consumer stages reuse the existing resident layout/pipeline helper.
+/// Wind sampler and its Petterssen consumers, all on the resident layout/pipeline helper.
 pub(crate) struct ResidentAdvectionKernels {
+    /// `None` on an adapter that cannot bind the vector; canonical transport then rejects,
+    /// while drivers that never use canonical meteorology still open.
+    sampling: Option<SharedWindKernels>,
     predictor: QueryPass,
     corrector: QueryPass,
     guard: QueryPass,
     commit: QueryPass,
 }
 impl ResidentAdvectionKernels {
-    /// Build the consumer pipelines once per driver, surfacing scoped device errors.
+    /// Build all transport pipelines once per driver, surfacing scoped device errors.
     pub(crate) fn new(ctx: &GpuContext) -> Result<Self, MeteorologyCompositionError> {
         ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
         ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
         ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let kernels = Self {
+        let sampling = SharedWindKernels::supported(ctx)
+            .then(|| SharedWindKernels::new(ctx))
+            .transpose();
+        let kernels = sampling.map(|sampling| Self {
+            sampling,
             predictor: QueryPass::new(
                 ctx,
                 "Petterssen predictor query",
@@ -286,7 +312,7 @@ impl ResidentAdvectionKernels {
                 include_str!("../shaders/advection_step_commit.wgsl"),
                 &[true, true, false],
             ),
-        };
+        });
         let errors: Vec<_> = (0..3)
             .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
             .collect();
@@ -295,7 +321,7 @@ impl ResidentAdvectionKernels {
                 "{errors:?}"
             )));
         }
-        Ok(kernels)
+        kernels
     }
 }
 
@@ -455,10 +481,14 @@ impl ResidentAdvectionStep {
         scale: VelocityToGridScale,
         x_scaling: ForwardXDisplacementScaling,
         kernels: &ResidentAdvectionKernels,
-        sampling: &MeteorologyCompositionKernels<'_>,
-        resident: &ResidentQueryKernels<'_>,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<Self, MeteorologyCompositionError> {
+        let sampler = kernels
+            .sampling
+            .as_ref()
+            .ok_or(MeteorologyCompositionError::Unsupported(
+                "canonical transport needs 11 storage buffers per shader stage",
+            ))?;
         let mut result = Self::prepare(
             ctx,
             original,
@@ -489,6 +519,8 @@ impl ResidentAdvectionStep {
                     usage: wgpu::BufferUsages::COPY_SRC,
                 })
         });
+        let sampling =
+            SharedWindStep::new(ctx, [capacity, active], &result.status, &result.values)?;
         // Transaction state is an explicit D2D snapshot. Scientific particles remain unchanged until commit.
         encoder.copy_buffer_to_buffer(
             &original.particle_buffer,
@@ -499,76 +531,46 @@ impl ResidentAdvectionStep {
         );
         encoder.clear_buffer(&result.status, 0, None);
         encoder.clear_buffer(&result.stop_words, 0, None);
-        for (time_stage, time) in times.into_iter().enumerate() {
-            for (component, field) in fields.iter().enumerate() {
-                let index = time_stage * 3 + component;
-                let mut batch = ResidentQueryBatch::new(ctx, grid, capacity, active)?;
-                if time_stage == 0 {
-                    batch.encode_particles(ctx, original, resident, encoder)?;
-                } else {
-                    let target = batch.encode_reset(ctx, resident, encoder)?;
-                    kernels.predictor.encode(
-                        ctx,
-                        &[
-                            &original.particle_buffer,
-                            &result.values,
-                            &result.status,
-                            target.lanes,
-                            result.boundary.target.heights(),
-                            result.boundary.target.status(),
-                            &result.predictor_state,
-                            &result.stop_words,
-                            &result.params,
-                        ],
-                        capacity,
-                        encoder,
-                    );
-                }
-                #[cfg(test)]
-                if query_fault == Some((component, time_stage)) {
-                    let fault = QueryPass::new(ctx, "validation invalid query lane",
-                        "@group(0) @binding(0) var<storage,read_write> words:array<u32>; @group(0) @binding(1) var<uniform> unused:vec4<u32>; @compute @workgroup_size(1) fn main(){words[2]=0x7fc00000u;}", &[false]);
-                    fault.encode(
-                        ctx,
-                        &[batch.write_target().lanes, &result.params],
-                        1,
-                        encoder,
-                    );
-                }
-                #[cfg(test)]
-                if component == 0 {
-                    encoder.copy_buffer_to_buffer(
-                        batch.write_target().lanes,
-                        0,
-                        &result.queries,
-                        time_stage as u64 * u64::from(capacity) * 32,
-                        u64::from(capacity) * 32,
-                    );
-                }
-                let mut plan = field.prepare_resident(ctx, &mut batch, time)?;
-                let sample = plan.encode(ctx, sampling, resident, encoder)?;
-                result.metadata.push(sample.metadata.clone());
-                let (wind_buffer, wind_offset) = (sample.values, 0);
-                #[cfg(all(test, feature = "era5-petterssen-replay"))]
-                let (wind_buffer, wind_offset) = fixed_winds
-                    .as_ref()
-                    .map_or((wind_buffer, wind_offset), |buffer| {
-                        (buffer, index as u64 * 4)
-                    });
-                encoder.copy_buffer_to_buffer(
-                    wind_buffer,
-                    wind_offset,
-                    &result.values,
-                    index as u64 * u64::from(capacity) * 4,
-                    u64::from(capacity) * 4,
+        sampler.encode_preparation_check(ctx, fields, &sampling, encoder);
+        for (stage, time) in (0_u32..).zip(times) {
+            if stage == 0 {
+                sampler.encode_particle_queries(ctx, original, &sampling, encoder);
+            } else {
+                kernels.predictor.encode(
+                    ctx,
+                    &[
+                        &original.particle_buffer,
+                        &result.values,
+                        &result.status,
+                        &sampling.queries,
+                        result.boundary.target.heights(),
+                        result.boundary.target.status(),
+                        &result.predictor_state,
+                        &result.stop_words,
+                        &result.params,
+                    ],
+                    capacity,
+                    encoder,
                 );
-                encoder.copy_buffer_to_buffer(
-                    sample.status,
-                    0,
-                    &result.status,
-                    index as u64 * (u64::from(capacity) + 1) * 4,
-                    (u64::from(capacity) + 1) * 4,
-                );
+            }
+            #[cfg(test)]
+            if let Some((value, _)) = query_fault.filter(|fault| fault.1 == stage as usize) {
+                encode_query_fault(ctx, &sampling.queries, value, encoder);
+            }
+            #[cfg(test)]
+            encoder.copy_buffer_to_buffer(
+                &sampling.queries,
+                0,
+                &result.queries,
+                u64::from(stage) * sampling.queries.size(),
+                sampling.queries.size(),
+            );
+            let metadata = sampler.encode_sample(ctx, fields, time, stage, &sampling, encoder)?;
+            result.metadata.extend(metadata);
+            #[cfg(all(test, feature = "era5-petterssen-replay"))]
+            if let Some(winds) = &fixed_winds {
+                let offset = u64::from(stage) * 12;
+                encoder.copy_buffer_to_buffer(winds, offset, &result.values, offset, 12);
             }
         }
         #[cfg(test)]

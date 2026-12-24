@@ -3,6 +3,28 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Transport winds from the two bracketing levels only (#471)
+
+**Impact**: none on results; memory and time of canonical transport.
+**Files**: `src/shaders/shared_height_wind_sample.wgsl`, `src/gpu/meteorology/shared_wind.rs`,
+`src/gpu/advection_resident.rs`
+
+Both Petterssen stages now sample U, V and W in one kernel, in the order of
+`interpol_wind_meter` (`interpol_mod.f90:1656-1708`): level pair, horizontal, vertical, time.
+Before, every component was interpolated horizontally on all levels, with buffers per level.
+Equations, operation order, tolerances and endpoint handling are those of #87, #88 and #89.
+
+One reason code can differ in a step that is rejected in both versions: a nonfinite value on a
+level that a particle does not need no longer marks its lane with reason 8. The preparation
+check covers all levels and still rejects the whole step.
+
+Known deviation, unchanged: FLEXPART multiplies by `1./(h2-h1)` (`interpol_mod.f90:411-434`),
+#88 divides by the difference.
+
+**Validation**: bitwise device comparison with the previous route, the 24 science cases of
+#466 and the five M1 cases. No new parity claim. See
+[the report](benchmarks/transport-sampling-471.md).
+
 ## Forward ledger audit without an early return before barriers (#348)
 
 **Impact**: none on results; avoids a crash and wrong execution on Windows WARP.

@@ -9,6 +9,7 @@ This tool renders the original options from it and hands the same file to ``m1-s
   original     two pristine and two traced original runs of the science releases
   candidate    two candidate runs of the science releases
   compare      EXPLORATORY trajectory differences; it applies no tolerance
+  repeat       bitwise comparison of the candidate with an earlier run of the same workload
 """
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -382,6 +383,31 @@ def compare(args):
                                                           for h, g in result["error_growth"].items()}}, indent=1))
 
 
+def compare_repeat(args):
+    """Require that a changed candidate repeats every recorded device value of an earlier run."""
+    names = ("workload", "preparation_sha256", "adapter", "heights_m_agl", "prepared_winds", "cases", "mass_ledgers")
+    reference = load(args.reference / "candidate/report.json")
+    stages = [load(run / "stage.json") for run in (args.reference, args.run)]
+    require(reference["executable_sha256"] == stages[0]["candidate_executable_sha256"], "other reference executable")
+    different = {}
+    for folder in ("candidate", "candidate-repeat"):
+        report = load(args.run / folder / "report.json")
+        require(report["state"] == reference["state"] == "COMPLETE", "incomplete run")
+        require(report["executable_sha256"] == stages[1]["candidate_executable_sha256"], "other candidate executable")
+        # The JSON text of a value is its shortest exact form, so equal text means equal bits.
+        different[folder] = [name for name in names if json.dumps(report[name]) != json.dumps(reference[name])]
+    result = {"schema": "flexpart-gpu.m1-scale-repeat.v1", "workload": reference["workload"],
+              "reference_revision": stages[0]["candidate_revision"], "candidate_revision": stages[1]["candidate_revision"],
+              "reference_report_sha256": digest(args.reference / "candidate/report.json"),
+              "candidate_report_sha256": digest(args.run / "candidate/report.json"),
+              "candidate_executable_sha256": stages[1]["candidate_executable_sha256"], "adapter": reference["adapter"],
+              "cases": len(reference["cases"]), "particle_steps": sum(map(len, reference["cases"].values())),
+              "compared": names, "different": different, "bit_identical": not any(different.values())}
+    write_json(args.run / "repeat.json", result)
+    print(json.dumps(result, indent=1))
+    require(result["bit_identical"], "the candidate does not repeat the reference")
+
+
 def run_candidate(args):
     environment = {key: value for key, value in os.environ.items() if not key.startswith("FLEXPART_GPU_")} | CANDIDATE_ENV
     for name in ("candidate", "candidate-repeat"):
@@ -406,6 +432,10 @@ def main():
         sub = commands.add_parser(name)
         sub.add_argument("run", type=Path)
         sub.set_defaults(action=action)
+    sub = commands.add_parser("repeat", help="compare the candidate bit by bit with the one of an earlier run")
+    sub.add_argument("run", type=Path)
+    sub.add_argument("reference", type=Path)
+    sub.set_defaults(action=compare_repeat)
     args = parser.parse_args()
     args.action(args)
 

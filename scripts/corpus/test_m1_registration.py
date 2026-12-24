@@ -50,7 +50,29 @@ CHANGED_AFTER_EXECUTION = {
     "src/simulation/timeloop/meteorology.rs": (
         "a1d8e71585f5ddafc91c864f06292e953532e90ae7387f76000ee0091e854eae",
         "#473: The bracket keeps each snapshot reference together with its identity."),
+    "src/gpu/meteorology/era5_forward_tests.rs": (
+        "7495ad005a54a7c6d54569cf21ede971528fb731d276d8ce9a6124515cd49305",
+        "#471: The recorded shader list names the new sampler. No input admission changed."),
+    "src/gpu/meteorology.rs": (
+        "2004b0639ae1c59d77750863afb4ed994c723ad367f628cb192e9fcb96d6218f",
+        "#471: One module declaration for the sampler."),
+    "src/gpu/meteorology/resident.rs": (
+        "ceb254857dfde98d316eda4f1471aa95d8dd2b95ae7b78855e3fcc0643d6e98b",
+        "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed."),
+    "src/gpu/temporal.rs": (
+        "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
+        "#471: The validated blend weights can be read by the sampler. No existing function changed."),
+    "src/gpu/advection_resident.rs": (
+        "f1169e1ed94a4f5719663c904daebdb1e32a5a0c3887c805fc095c5e47dbd026",
+        "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
+        "predictor, corrector and guard are the same."),
+    "src/simulation/timeloop/forward/operators.rs": (
+        "010c1002f77f821d468853389910f7020ef205b6a234bf0c8891d970d2601032",
+        "#471: The scalar sampling kernels are no longer built in every step."),
 }
+
+# Recorded shaders that the registration cannot bind, because they are younger. A registered run rejects their report.
+SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl"}  # #471
 
 
 def registered_sources():
@@ -176,8 +198,8 @@ class RegistrationTest(unittest.TestCase):
     def test_every_recorded_shader_is_bound(self):
         text = (registration.ROOT / "src/gpu/meteorology/era5_forward_tests.rs").read_text(encoding="utf-8")
         names = re.findall(r'"(\w+)"', text.split("hash_shaders!(\n")[1].split(")")[0])
-        self.assertEqual(len(names), 17)
-        self.assertEqual({f"src/shaders/{name}.wgsl" for name in names},
+        self.assertEqual(len(names), 17 + len(SHADERS_AFTER_EXECUTION))
+        self.assertEqual({f"src/shaders/{name}.wgsl" for name in names} - SHADERS_AFTER_EXECUTION,
                          {path for path in binding.BOUND_SOURCES if path.endswith(".wgsl")})
 
     def test_execution_identity(self):

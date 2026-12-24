@@ -79,16 +79,6 @@ impl ForwardTimeLoopDriver {
         }
         let standard = self.mode == ForwardTimeLoopMode::Standard;
         let (next_philox_counter, advection) = 'operators: {
-            let sampling_kernels = canonical
-                .map(|_| {
-                    crate::gpu::meteorology::MeteorologyCompositionKernels::new(&self.gpu_context)
-                })
-                .transpose()?;
-            let resident_kernels = canonical
-                .map(|_| {
-                    crate::gpu::meteorology::resident::ResidentQueryKernels::new(&self.gpu_context)
-                })
-                .transpose()?;
             // ── PBL diagnostics (both paths) ────────────────────────
             let release_slots =
                 self.next_production_slot..self.next_production_slot + release.len();
@@ -163,10 +153,6 @@ impl ForwardTimeLoopDriver {
                     self.config.velocity_to_grid_scale,
                     self.config.x_displacement_scaling,
                     &self.resident_advection_kernels,
-                    sampling_kernels
-                        .as_ref()
-                        .expect("canonical sampling kernels"),
-                    resident_kernels.as_ref().expect("canonical query kernels"),
                     &mut encoder,
                 )?;
 

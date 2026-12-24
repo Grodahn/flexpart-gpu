@@ -502,12 +502,8 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
         "advection_step_guard",
         "advection_step_commit",
         "particle_query",
-        "resident_status_reset",
-        "resident_query_adapter",
-        "horizontal_interpolation",
-        "vertical_sample",
-        "temporal_interpolation",
-        "resident_sample_status",
+        "shared_height_query_status",
+        "shared_height_wind_sample",
     ];
     let hashes: BTreeMap<_, _> = shaders
         .iter()
@@ -1090,12 +1086,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         "advection_step_guard",
         "advection_step_commit",
         "particle_query",
-        "resident_status_reset",
-        "resident_query_adapter",
-        "horizontal_interpolation",
-        "vertical_sample",
-        "temporal_interpolation",
-        "resident_sample_status",
+        "shared_height_wind_sample",
     ];
     let shader_hashes: BTreeMap<_, _> = shader_names
         .iter()

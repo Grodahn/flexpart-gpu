@@ -31,8 +31,7 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
     assert report["candidate_revision"] == revision
     assert report["scientific_verdict"] == "NO_FULL_FLEXPART_PARITY_CLAIM"
     shaders = {"advection_predictor_query", "advection_corrector", "advection_step_guard", "advection_step_commit",
-               "particle_query", "resident_status_reset", "resident_query_adapter", "horizontal_interpolation",
-               "vertical_sample", "temporal_interpolation", "resident_sample_status"}
+               "particle_query", "shared_height_query_status", "shared_height_wind_sample"}
     assert set(report["shader_sha256"]) == shaders
     for shader, digest in report["shader_sha256"].items():
         assert hashlib.sha256(Path(f"src/shaders/{shader}.wgsl").read_bytes()).hexdigest() == digest

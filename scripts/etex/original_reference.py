@@ -113,23 +113,26 @@ def applied_release_seed(run, seed):
     return applied
 
 
+def load_reference_run(evidence, label, record, bindings, contract, weather):
+    """Load one run and check its receipt, admission and inputs."""
+    mode, seed = planned_runs(contract)[label]
+    run = seeds.load_run(evidence / label, label, mode, seed, bindings)
+    receipt = run["receipt"]["execution_receipt"]
+    require(receipt["status"] == STATUS
+            and receipt.get("seed_admission") == (None if mode == "pristine" else admission_receipt(seed)),
+            f"{label}: the receipt lacks its admission")
+    seeds.audit_inputs(label, run, record)
+    prepared = {name.removeprefix("meteo/"): sha for name, sha in run["inputs"].items() if name.startswith("meteo/")}
+    require(prepared == weather, f"{label}: the prepared weather differs from the admission campaign")
+    return run
+
+
 def load_runs(evidence, record, bindings, contract, weather):
-    """Load the exact run set and check inputs, admission and release of every run."""
+    """Load the exact run set of the contract."""
     planned = planned_runs(contract)
     require({path.name for path in evidence.iterdir()} == {*planned, *(f"{name}.netcdf.json" for name in planned)},
             "missing or unregistered run")
-    runs = {}
-    for label, (mode, seed) in planned.items():
-        run = runs[label] = seeds.load_run(evidence / label, label, mode, seed, bindings)
-        receipt = run["receipt"]["execution_receipt"]
-        require(receipt["status"] == STATUS
-                and receipt.get("seed_admission") == (None if mode == "pristine" else admission_receipt(seed)),
-                f"{label}: the receipt lacks its admission")
-        seeds.audit_inputs(label, run, record)
-        prepared = {name.removeprefix("meteo/"): sha for name, sha in run["inputs"].items()
-                    if name.startswith("meteo/")}
-        require(prepared == weather, f"{label}: the prepared weather differs from the admission campaign")
-    return runs
+    return {label: load_reference_run(evidence, label, record, bindings, contract, weather) for label in planned}
 
 
 def require_reproduced(runs, contract, admitted):

@@ -37,18 +37,83 @@
     },
     {
       "id": "CORPUS-ETEX-MINI-013",
-      "status": "BLOCKED",
+      "status": "GENERATED",
       "cases": [
         "ETEX-MINI-013"
       ],
-      "blocker": "Unsupported original profile: the historical ETEX release is a timed window (1994-10-23 16:00 to 1994-10-24 03:40 UTC) with 5-15 m vertical extent at LSYNCTIME=900, which draws ran1 release positions interleaved with turbulence ran3 draws (11.2 initialise_mod.f90:150-270). #362 rejects the #323 instrument for this release (docs/corpus-stochastic-admission-etex-11.2-v1.json): the vertical draw at line 270 uses a fixed seed, so all identities share one release height sample. #444 admits instrument version 2, which offsets that seed too (docs/corpus-stochastic-admission-etex-11.2-v2.json). scripts/run-etex.sh runs the active 11.2 original, but no output of it is admitted. The #52 input-equivalence blocker remains.",
+      "predecessor": "ETEX-MINI-013",
+      "successor": "ETEX-MINI-013-FP112",
+      "case_manifest": "fixtures/corpus/cases/ETEX-MINI-013-FP112.json",
       "physical_input_sha256": {
         "fixtures/corpus/cases/ETEX-MINI-013.json": "af2a7da52f6eefd9bc2a91f900814e4ac4f75c88ff7c5d0d355a7d3e9d8a3c68"
       },
-      "owner_issues": [
-        363
+      "environment": "resolute-eccodes-2.34.1",
+      "environment_manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
+      "report": "fixtures/corpus/proofs/etex-original-11.2-v1/report.json",
+      "report_sha256": "616a08ad87371e26237f2dff1b6f2f1ab04b22de8ee95ec69a735d234658b57a",
+      "evidence_sha256": "ed56f881ae39624b326598a08b04702adefe26073fed1deb99ffbd3ec4928d60",
+      "shared_directory": "Target/etex/original-reference/run.6b3skh90",
+      "seed_strategy": {
+        "strategy": "flexpart-11.2-validation-seed-offset",
+        "version": 2,
+        "admission": "docs/corpus-stochastic-admission-etex-11.2-v2.json",
+        "admission_sha256": "a6824b110caac3a794fe9cb1e805088aca606616b69fefaf5441f9c996c2f2d2",
+        "identities": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10
+        ],
+        "repeated_identity": 3,
+        "repetitions": 5,
+        "statistical_independence": "NOT_DEMONSTRATED"
+      },
+      "release": {
+        "declared": {
+          "start": "19941023160000",
+          "end": "19941024034000",
+          "mass_kg": 340,
+          "particles": 10000
+        },
+        "resolved": {
+          "start": "19941023160000",
+          "end": "19941024034500",
+          "mass_kg": 340.0,
+          "particles": 10000
+        }
+      },
+      "output": {
+        "native_units": {
+          "release_mass": "kg",
+          "grid_conc": "ng/m3",
+          "grid_conc_per_kg": 1000000000000.0
+        },
+        "averaging_s": 10800,
+        "sampling_s": 900,
+        "window_ends": [
+          "19941023190000",
+          "19941023220000",
+          "19941024010000",
+          "19941024040000"
+        ]
+      },
+      "limitations": [
+        "Original-only reference integrity: no paired verdict, threshold or observation metric.",
+        "Repeatability and distinct realizations are shown for the executed identities. Statistical independence and an adequate ensemble size are not.",
+        "The original rounds the declared release end 03:40 UTC to the 900 s synchronisation grid and releases until 03:45 UTC. The mass stays 340 kg.",
+        "Evidence of the predecessor, including results with 340000 kg, is historical and no reference."
       ],
-      "unsupported_path": "Version-aware original-only ETEX execution (#363)."
+      "open_paired_work": {
+        "issue": 44,
+        "state": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+        "reason": "The candidate reads 16 fixed heights with omega-derived w. The original reads 137 hybrid levels with etadot."
+      }
     },
     {
       "id": "ETEX-OBS",
@@ -218,6 +283,7 @@
       "BENCH-EARLY-V2",
       "CORPUS-ADV-001",
       "CORPUS-DEPO-007-008",
+      "CORPUS-ETEX-MINI-013",
       "CORPUS-MASS-PROOF",
       "CORPUS-PBL-004-006",
       "CORPUS-SPECIES",
@@ -228,9 +294,6 @@
       "ETEX-OBS"
     ],
     "blocked": {
-      "CORPUS-ETEX-MINI-013": [
-        363
-      ],
       "CORPUS-RESTART-010": [
         19
       ]

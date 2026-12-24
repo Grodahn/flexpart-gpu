@@ -993,22 +993,20 @@ def _validate_stochastic_contract(case_id: str, case: dict, physics: dict) -> No
             if seed is not None:
                 raise SystemExit(f"{case_id}: pristine-oracle default mode requires seed=null")
         elif kind == "seedable-validation-oracle":
-            expected = [{
+            expected = {
                 "strategy": ORACLE_STOCHASTIC_STRATEGY_ID,
                 "version": ORACLE_STOCHASTIC_STRATEGY_VERSION,
                 "contract_path": ORACLE_STOCHASTIC_CONTRACT_PATH,
-            }]
+            }
             maximum_seed = 1_000_000_000
             if case["execution_profile"]["id"] == "flexpart-11.2-single-thread":
-                # Version 2 also controls the release positions (#444). The successor
-                # check decides which version a case is admitted for.
-                expected = [{
+                expected = {
                     "strategy": "flexpart-11.2-validation-seed-offset",
-                    "version": version,
-                    "contract_path": f"reference/oracle-stochastic-identity-11.2-v{version}.json",
-                } for version in (1, 2)]
+                    "version": 1,
+                    "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json",
+                }
                 maximum_seed = 80
-            if strategy not in expected:
+            if strategy != expected:
                 raise SystemExit(
                     f"{case_id}: seedable-validation-oracle requires the exact #50 strategy "
                     f"reference {expected!r}, got {strategy!r}"

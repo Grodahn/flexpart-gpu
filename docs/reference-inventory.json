@@ -966,23 +966,19 @@
   },
   {
    "id": "CORPUS-ETEX-MINI-013",
-   "title": "ETEX mini real-weather full-executable case",
+   "title": "ETEX mini real-weather full-executable case (FLEXPART 11.2 successor ETEX-MINI-013-FP112)",
    "kind": "full_executable",
-   "basis": "no 11.2 original",
+   "basis": "FLEXPART 11.2",
    "paths": [
     "fixtures/corpus/cases/ETEX-MINI-013.json",
+    "fixtures/corpus/cases/ETEX-MINI-013-FP112.json",
     "fixtures/etex/mini/",
     "fixtures/etex/real/",
-    "fixtures/etex/scaffold/"
+    "fixtures/etex/scaffold/",
+    "fixtures/corpus/proofs/etex-original-11.2-v1/"
    ],
-   "sha256": "7b209be8c71a92338e01e5c01a18f4366d807acea3d8843999bd28b9ff83fedc",
-   "comparison": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; diagnostic comparisons only.",
-   "open": [
-    {
-     "owner": 363,
-     "reason": "No 11.2 original exists."
-    }
-   ]
+   "sha256": "3d0539dbfe9d9a57ca28c25769b42e27223cfc448bf6294d8b5856d4ee6d27be",
+   "comparison": "Original reference integrity and exact logical repeatability. INPUT_EQUIVALENCE_NOT_DEMONSTRATED stays; paired comparisons are diagnostic only."
   },
   {
    "id": "ETEX-OBS",
@@ -1078,7 +1074,7 @@
     "fixtures/corpus/README.md",
     "fixtures/corpus/cases/MIGRATION_NOTES.md"
    ],
-   "sha256": "61b80f6eeb989eec3f07aa6be9541b85261c03ca6fc7f915c8a39a8602ba4792"
+   "sha256": "bf4921e7caa441fd9d363347abcee83ed2e2c7fb2222cf8c807407eb5e8e8048"
   },
   {
    "id": "REFACTOR-TRANSCRIPTS",

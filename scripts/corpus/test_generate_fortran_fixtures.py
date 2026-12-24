@@ -447,7 +447,26 @@ class OracleOverrideTest(unittest.TestCase):
         self.assertAlmostEqual(float(GEN.namelist_value(text, "CTL")), 5.0, places=6)
 
     def test_etex_manifest_matches_real_mini_pipeline_contract(self):
-        case = load_case("ETEX-MINI-013")
+        for name in ("ETEX-MINI-013", "ETEX-MINI-013-FP112"):
+            with self.subTest(name):
+                self.assert_etex_pipeline_contract(name)
+
+    def assert_etex_pipeline_contract(self, name):
+        seeds = {
+            "ETEX-MINI-013": {
+                "kind": "pristine-oracle", "strategy": None, "seed": None,
+                "repetitions": 1, "mode": "default",
+            },
+            "ETEX-MINI-013-FP112": {
+                "kind": "seedable-validation-oracle",
+                "strategy": {
+                    "strategy": "flexpart-11.2-validation-seed-offset", "version": 2,
+                    "contract_path": "reference/oracle-stochastic-identity-11.2-v2.json",
+                },
+                "seed": 3, "repetitions": 5, "mode": "requested_identity",
+            },
+        }
+        case = load_case(name)
 
         # Candidate meteorology/run contract from prepare_native_era5.py / etex-run.
         self.assertEqual(
@@ -498,12 +517,7 @@ class OracleOverrideTest(unittest.TestCase):
             "philox_key: [0xDECA_FBAD, 0x1234_5678]", forward_default.group(1)
         )
 
-        oracle_seed = case["stochastic"]["oracle_seed"]
-        self.assertEqual(oracle_seed["kind"], "pristine-oracle")
-        self.assertIsNone(oracle_seed["strategy"])
-        self.assertEqual(oracle_seed["mode"], "default")
-        self.assertIsNone(oracle_seed["seed"])
-        self.assertEqual(oracle_seed["repetitions"], 1)
+        self.assertEqual(case["stochastic"]["oracle_seed"], seeds[name])
 
         # The source preparation code is the existing ETEX GPU run authority.
         prepare = (REPO / "scripts" / "etex" / "prepare_native_era5.py").read_text(
@@ -531,7 +545,7 @@ class OracleOverrideTest(unittest.TestCase):
         self.assertEqual(source_heights, case["domain"]["wind_heights_m"])
 
         # RELEASES: geometry, timing and particle count mirror the existing config.
-        generated_releases = GEN.releases_text("ETEX-MINI-013", case, 24)
+        generated_releases = GEN.releases_text(name, case, 24)
         actual_releases = (
             REPO / "fixtures" / "etex" / "mini" / "config" / "RELEASES"
         ).read_text(encoding="utf-8")
@@ -583,7 +597,7 @@ class OracleOverrideTest(unittest.TestCase):
         self.assertEqual(overrides["ifine"], 4)
         self.assertEqual(overrides["lturbulence"], 1)
         self.assertEqual(overrides["lsynctime_s"], 900)
-        generated_command = GEN.command_text("ETEX-MINI-013", case)
+        generated_command = GEN.command_text(name, case)
         actual_command = (
             REPO / "fixtures" / "etex" / "mini" / "config" / "COMMAND"
         ).read_text(encoding="utf-8")

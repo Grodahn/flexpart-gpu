@@ -9,6 +9,9 @@ their order reverses with every repetition. Two output scopes stay apart:
 
 ``original-1`` and ``original-6`` are separate baselines of the same executable. The original
 reads and writes in container memory, the candidate on the data drive.
+
+A failed candidate run ends the campaign: a lost device can affect every later run. The records
+so far stay in ``performance.json``, which then says ``"complete": false``.
 """
 import argparse
 import csv
@@ -28,6 +31,7 @@ from m1_scale import (CANDIDATE_ENV, OBSERVER, ROOT, candidate_command, containe
 
 SENSORS = ("timestamp", "memory.used", "utilization.gpu", "clocks.gr", "clocks.mem", "temperature.gpu", "pstate")
 WARMUP_PARTICLES = 1000  # Loads images, drivers and caches. Not part of a result.
+CANDIDATE_LIMIT_S = 3600  # A lost device can leave the process waiting forever.
 SCOPES = {"ledger": 0, "checkpoints": 1}  # IPOUT of the original
 ENGINES = ("candidate", "original-1", "original-6")
 
@@ -58,18 +62,24 @@ def sensors(text):
 
 def run_candidate(run, folder, scope, particles):
     environment = {k: v for k, v in os.environ.items() if not k.startswith("FLEXPART_GPU_")} | CANDIDATE_ENV
-    monitor = subprocess.Popen(["nvidia-smi", f"--query-gpu={','.join(SENSORS)}", "--format=csv,noheader,nounits", "-l", "1"],
-                               stdout=subprocess.PIPE, text=True)
     begin = time.perf_counter()
-    with (folder / "run.log").open("xb") as log:
+    # The sensor log is a file: a pipe that nobody reads stops the monitor after about 75 lines.
+    with (folder / "run.log").open("xb") as log, (folder / "adapter.csv").open("xb") as samples:
+        monitor = subprocess.Popen(["nvidia-smi", f"--query-gpu={','.join(SENSORS)}", "--format=csv,noheader,nounits",
+                                    "-l", "1"], stdout=samples)
         process = subprocess.Popen(candidate_command(run, "performance", folder / "result", scope, str(particles)),
                                    stdout=log, stderr=subprocess.STDOUT, env=environment, cwd=ROOT)
-        code = process.wait()
-    wall = time.perf_counter() - begin
-    monitor.terminate()
-    record = {"exit_code": code, "wall_s": wall, "adapter": sensors(monitor.communicate()[0])} | peak_memory(process)
+        try:
+            code = process.wait(timeout=CANDIDATE_LIMIT_S)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            code = process.wait() or 1
+        wall = time.perf_counter() - begin
+        monitor.terminate()
+        monitor.wait()
+    record = {"exit_code": code, "wall_s": wall, "adapter": sensors((folder / "adapter.csv").read_text())} | peak_memory(process)
     if code:
-        return record | {"error": (folder / "run.log").read_text(encoding="utf-8", errors="replace")[-2000:]}
+        return record | {"timed_out": wall >= CANDIDATE_LIMIT_S, "error": (folder / "run.log").read_text(encoding="utf-8", errors="replace")[-2000:]}
     report = load(folder / "result/report.json")
     ledger = next(iter(report["mass_ledgers"].values()))
     steps, analyses = report["steps"], report["analyses"]
@@ -177,10 +187,13 @@ def main():
         records.append(row)
         print(json.dumps({key: row.get(key) for key in
                           ("index", "engine", "scope", "particles", "exit_code", "wall_s", "model_wall_s", "transport_s")}), flush=True)
+        if engine == "candidate" and row["exit_code"]:
+            break
     simulated = next((r["simulated_s"] for r in records if "simulated_s" in r), None)
     write_json(args.output / "performance.json", {
         "schema": "flexpart-gpu.m1-scale-performance.v1", "workload": workload["id"], "stage_sha256": digest(args.run / "stage.json"),
         "candidate_revision": stage["candidate_revision"], "candidate_executable_sha256": stage["candidate_executable_sha256"],
+        "planned_runs": len(plan), "complete": len(records) == len(plan) and not any(r["exit_code"] for r in records),
         "summary": summarize(records, simulated), "records": records})
 
 

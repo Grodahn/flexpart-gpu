@@ -114,7 +114,7 @@ Receipts: [before](../../fixtures/scale/m1-scale-b-471-v1/capacity-before.json),
 ## What limits the path now
 
 1. **Meteorology on the host** is now 40 s of the 43.5 s at 100,000 particles: 25.4 s for adopting the brackets (#473), 8.1 s for upload and preparation, 5.4 s for the geometry and 1.1 s for reading. It does not depend on the particle count. For the complete run it keeps the GPU path slower than the original at 100,000 particles.
-2. **Fixed cost of a step**, about 13 ms on the host for any size. #472 found that 6.4 ms of the old step resolve times by reading all wind values again. #475 owns these calls, which this change leaves in place.
+2. **Fixed cost of a step**, about 13 ms on the host for any size. Most of it is probably the time resolution: every call reads all values of a wind field in both snapshots again, about 1.6 ms per call as measured in [#472](m1-step-cost-472-v1.md). A step makes 6 of these calls now, before it was 10: 4 for the times of the step and one per stage in the sampler. #475 owns them. The product of 6 and 1.6 ms is calculated and not measured.
 3. **Device work** at 1,000,000 particles is about 83 ms per step. The complete field checks are part of it, 6 per step instead of 36. #476 owns a check once per bracket.
 4. **Particle output.** With checkpoints the runner reads all particles back after every step, although it writes only every second one. That is most of the difference between the two scopes at 1,000,000 particles. It is a setting of `m1-scale-run` and not of the sampling.
 5. **Memory** no longer limits these sizes. The rest that grows with the particles is the 96-byte particle, its copies and 100 bytes of step state. Cohorts are #163.

@@ -13,7 +13,7 @@
 //! -> later sampling/composition owned by #76
 //! ```
 //!
-//! FLEXPART `interpol_rain` (`interpol_mod.f90:1209-1582`) consumes
+//! FLEXPART `interpol_rain` (`interpol_mod.f90:1214-1587`) consumes
 //! `lsprec`/`convprec` as already-normalized mm/h rates. Deaccumulation is
 //! owned here, upstream of that sampling boundary.
 //!

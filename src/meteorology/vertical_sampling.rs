@@ -7,9 +7,9 @@
 //! `WindFieldGrid::heights_m`, and without synthesizing another W/interface
 //! height coordinate.
 //!
-//! Ported from `interpol_mod.f90:215-242` (`find_z_level_meters`, METRE mode),
-//! `interpol_mod.f90:406-430` (`find_vert_vars_lin`, `log_interpol=.false.` in
-//! the pinned build) and `interpol_mod.f90:539-547` (`vert_interpol`).
+//! Ported from `interpol_mod.f90:220-247` (`find_z_level_meters`, METRE mode),
+//! `interpol_mod.f90:411-435` (`find_vert_vars_lin`, `log_interpol=.false.` in
+//! the pinned build) and `interpol_mod.f90:544-552` (`vert_interpol`).
 //!
 //! Model-level (`LevelCenter`) fields interpolate on the #30 model-level AGL
 //! geometry. The #80-supported pressure-velocity/interface path first remaps
@@ -288,11 +288,11 @@ fn validate_field_and_staggering(
     Ok(())
 }
 
-/// Reproduce FLEXPART 11.1's `eta=no` two-stage interface-W production path.
+/// Reproduce FLEXPART 11.2's `eta=no` two-stage interface-W production path.
 ///
 /// Ported from `verttransform_mod.f90:544-545,607-622` and
-/// `interpol_mod.f90:1022-1027,1651-1703` at pinned revision
-/// `c70586c2b7f5258850705325881c61f557ea9bd8`. The #30 runtime already owns
+/// `interpol_mod.f90:1027-1032,1656-1708` at pinned revision
+/// `d511c8cf8877a7fd1e57c48308706d0930687a62`. The #30 runtime already owns
 /// the `omega * pinmconv` conversion and W/interface heights. This function
 /// remaps those values to FLEXPART's shared `[ground, model levels]` height
 /// grid before applying the ordinary meter-coordinate sampling primitive.

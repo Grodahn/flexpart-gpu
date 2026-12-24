@@ -20,7 +20,7 @@ pub enum ForwardTimeLoopMode {
 
 /// Run-owned conversion from an eastward Petterssen displacement in metres to grid X intervals.
 ///
-/// FLEXPART 11.1 regional grids (`advance_mod.f90:776-794`, `update_xy`) scale X by
+/// FLEXPART 11.2 regional grids (`advance_mod.f90:776-794`, `update_xy`) scale X by
 /// `dxconst / cos(latitude)` at the particle latitude seen by each `update_xy` call
 /// (predictor call site `advance_mod.f90:279`, corrector call site `advance_mod.f90:768`).
 /// The fixed variant keeps the existing run-wide `velocity_to_grid_scale.x_grid_per_meter`.

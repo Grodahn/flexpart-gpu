@@ -1,6 +1,6 @@
 //! GPU gravitational settling velocity for issue #35.
 //!
-//! Ports the FLEXPART 11.1 spherical settling formulation to actual
+//! Ports the FLEXPART 11.2 spherical settling formulation to actual
 //! WGSL/device execution:
 //! - `settling_mod.f90:get_settling` (sphere branch, `ishape == 0`)
 //! - `settling_mod.f90:viscosity` (Sutherland dynamic viscosity)

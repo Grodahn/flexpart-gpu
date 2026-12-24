@@ -32,7 +32,7 @@ pub struct SpeciesConfig {
     pub decay_constant: Option<f64>,
     /// Half-life from `PDECAY` [s], if positive.
     ///
-    /// Ported from `readoptions_mod.f90:2328` (`decay=0.693147/decay`).
+    /// Ported from `readoptions_mod.f90:2342` (`decay=0.693147/decay`).
     /// `None` means radioactive decay is disabled (sentinel or missing).
     pub half_life_s: Option<f64>,
     /// Below-cloud gas scavenging coefficient `A` (`PWETA_GAS`).
@@ -57,7 +57,7 @@ pub struct SpeciesConfig {
     pub particle_density_kg_m3: Option<f64>,
     /// Mean particle diameter (`PDIA`, fallback `PDQUER`) converted to [um].
     ///
-    /// Ported from `readoptions_mod.f90:2341` (`dquer=dquer*1000000`, m to um).
+    /// Ported from `readoptions_mod.f90:2355` (`dquer=dquer*1000000`, m to um).
     /// `None` means gas (no aerosol diameter).
     pub mean_diameter_um: Option<f64>,
     /// Diameter distribution width (`PDSIGMA`). Aerosols require `> 1`.
@@ -129,7 +129,7 @@ impl SpeciesConfig {
         let file_text = read_text_file(path)?;
         let context = format!("SPECIES ({})", path.display());
         // Oracle files use `&SPECIES_PARAMS ... /` (see `readspecies` in
-        // `readoptions_mod.f90:2715`). Accept that first, then the legacy
+        // `readoptions_mod.f90:2729`). Accept that first, then the legacy
         // `&SPECIES ... /` subset, then plain key/value content.
         let mut raw: Option<ConfigMap> = None;
         for section_name in ["SPECIES_PARAMS", "SPECIES"] {
@@ -235,7 +235,7 @@ impl SpeciesConfig {
     /// Gas or aerosol classification from mean diameter.
     ///
     /// Ported from `readspecies` gas/aerosol branching (`dquer > 0` means
-    /// aerosol, see `readoptions_mod.f90:3010-3013`).
+    /// aerosol, see `readoptions_mod.f90:3024-3027`).
     #[must_use]
     pub fn species_kind(&self) -> SpeciesKind {
         if self.mean_diameter_um.is_some_and(|d| d > 0.0) {
@@ -248,7 +248,7 @@ impl SpeciesConfig {
     /// Whether dry deposition is enabled for this species.
     ///
     /// Mirrors `readreleases` (`reldiff > 0`, `density > 0`, or `dryvel > 0`
-    /// sets `DRYDEPSPEC`, see `readoptions_mod.f90:2388-2391`).
+    /// sets `DRYDEPSPEC`, see `readoptions_mod.f90:2402-2405`).
     #[must_use]
     pub fn dry_deposition_active(&self) -> bool {
         self.relative_diffusivity.is_some_and(|v| v > 0.0)
@@ -357,7 +357,7 @@ impl SpeciesConfig {
 
     fn validate_gas_particle_branching(&self) -> Result<(), ConfigError> {
         // A species cannot be both gas and particle (see
-        // `readoptions_mod.f90:3114-3120`).
+        // `readoptions_mod.f90:3128-3134`).
         if self.relative_diffusivity.is_some_and(|v| v > 0.0)
             && self.particle_density_kg_m3.is_some_and(|v| v > 0.0)
         {
@@ -369,7 +369,7 @@ impl SpeciesConfig {
             });
         }
         // Gas below-cloud scavenging without a Henry constant is a hard error
-        // in FLEXPART (see `readspecies` error 996, `readoptions_mod.f90:3087-3091`).
+        // in FLEXPART (see `readspecies` error 996, `readoptions_mod.f90:3101-3105`).
         if self.species_kind() == SpeciesKind::Gas
             && (self.wet_a_gas.is_some_and(|v| v > 0.0) || self.wet_b_gas.is_some_and(|v| v > 0.0))
             && !self.henry.is_some_and(|v| v > 0.0)
@@ -393,7 +393,7 @@ impl SpeciesConfig {
             });
         }
         // Aerosol width convention changed in v10.4: values <= 1 are rejected
-        // (see `readoptions_mod.f90:3099-3112`).
+        // (see `readoptions_mod.f90:3113-3126`).
         if self.mean_diameter_um.is_some_and(|v| v > 0.0)
             && !self.diameter_sigma.is_some_and(|sigma| sigma > 1.0)
         {
@@ -408,15 +408,15 @@ impl SpeciesConfig {
     }
 }
 
-/// Half-life to decay-constant factor used by FLEXPART (`readoptions_mod.f90:2328`).
+/// Half-life to decay-constant factor used by FLEXPART (`readoptions_mod.f90:2342`).
 ///
 /// Uses the oracle's truncated `0.693147` instead of full-precision `LN_2` for
 /// bit-level parity with Fortran validation comparisons.
 #[allow(clippy::approx_constant)]
 const HALF_LIFE_TO_DECAY_FACTOR: f64 = 0.693_147;
-/// Oracle dry-velocity unit conversion (`readoptions_mod.f90:2357`, cm/s to m/s).
+/// Oracle dry-velocity unit conversion (`readoptions_mod.f90:2371`, cm/s to m/s).
 const CM_S_TO_M_S: f64 = 0.01;
-/// Oracle diameter unit conversion (`readoptions_mod.f90:2341`, m to um).
+/// Oracle diameter unit conversion (`readoptions_mod.f90:2355`, m to um).
 const M_TO_UM: f64 = 1_000_000.0;
 
 /// Parse an oracle parameter where only positive finite values enable the pathway.

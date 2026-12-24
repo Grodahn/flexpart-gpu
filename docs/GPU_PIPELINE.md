@@ -178,7 +178,7 @@ flowchart TD
 
 Do not read the target graph as one fixed function-call sequence for every field.
 
-The pinned FLEXPART 11.1 interpolation contract explicitly records sibling production call paths rather than inventing one synthetic stack. For the relevant instantaneous 3-D wind sampling path, however, the frozen scientific primitive order is:
+The pinned FLEXPART 11.2 interpolation contract explicitly records sibling production call paths rather than inventing one synthetic stack. For the relevant instantaneous 3-D wind sampling path, however, the frozen scientific primitive order is:
 
 `horizontal interpolation -> vertical interpolation -> temporal interpolation`
 
@@ -326,5 +326,5 @@ A GPU calculation change should be rejected or sent back for explicit architectu
 - [`architecture.md`](architecture.md) — broader repository architecture and current GPU implementation.
 - [`science/simulation-flow.md`](science/simulation-flow.md) — detailed current time-loop execution flow.
 - [`meteorology-contract.md`](meteorology-contract.md) — canonical meteorology schema and consumer field matrix.
-- [`interpolation-contract.md`](interpolation-contract.md) — pinned FLEXPART 11.1 interpolation semantics and call-edge evidence.
+- [`interpolation-contract.md`](interpolation-contract.md) — pinned FLEXPART 11.2 interpolation semantics and call-edge evidence.
 - [`accumulation-contract.md`](accumulation-contract.md) — accumulated-field interval/reset semantics.

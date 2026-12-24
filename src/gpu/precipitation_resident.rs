@@ -4,7 +4,7 @@
 //! memory pair is selected once on the host control plane. Four #207 planes
 //! (LSP/CP x left/right) are copied on the device, #171 lanes provide the only
 //! coordinates, #87 samples each plane, and a lane-parallel port of
-//! `interpol_mod.f90:1302-1316,1549-1550` applies the #119 time arithmetic.
+//! `interpol_mod.f90:1307-1321,1554-1555` applies the #119 time arithmetic.
 //! The caller owns encoding, submission, device error scopes and completion.
 //! Any nonzero shared status invalidates the entire step; no lane is published.
 

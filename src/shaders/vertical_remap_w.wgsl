@@ -2,8 +2,8 @@
 //
 // Ported from the #80 two-stage production path
 // (`verttransform_mod.f90:544-545,607-622` remap plus
-// `interpol_mod.f90:1022-1027,1651-1703` meter-coordinate sampling at pinned
-// revision `c70586c2b7f5258850705325881c61f557ea9bd8`) as implemented by
+// `interpol_mod.f90:1027-1032,1656-1708` meter-coordinate sampling at pinned
+// revision `d511c8cf8877a7fd1e57c48308706d0930687a62`) as implemented by
 // `src/meteorology/vertical_sampling.rs::remap_interface_motion_to_model_grid`.
 //
 // Execution order:

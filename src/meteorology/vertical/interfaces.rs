@@ -7,7 +7,7 @@ use super::layout::{
 use super::{VerticalTransformError, VerticalTransformResult};
 
 /// Preserve FLEXPART `pinmconv` on W/interfaces, including the artificial ground level.
-/// Ported from `verttransform_mod.f90:2031-2042` at the pinned 11.1 revision.
+/// Ported from `verttransform_mod.f90:2052-2063` at the pinned 11.2 revision.
 pub(super) fn pressure_velocity_interfaces_to_geometric(
     snapshot: &Snapshot,
     geometry: &VerticalTransformResult,
@@ -83,7 +83,7 @@ const fn derivative_pair(index: usize, count: usize) -> (usize, usize) {
 }
 
 /// Keep W heights distinct from model heights while anchoring the local surface at 0 m AGL.
-/// Ported from `verttransform_mod.f90:2024-2029` at the pinned 11.1 revision.
+/// Ported from `verttransform_mod.f90:2045-2050` at the pinned 11.2 revision.
 pub(super) fn reconstruct_flexpart_w_heights(
     ordering: VerticalOrdering,
     nx: usize,

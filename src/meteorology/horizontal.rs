@@ -4,9 +4,11 @@
 //! It implements the horizontal semantics frozen by #71 without rediscovering
 //! FLEXPART interpolation behavior.
 //!
-//! Ported from `interpol_mod.f90:128-166` (`find_grid_indices`, mother-grid path),
-//! `interpol_mod.f90:168-188` (`find_grid_distances`) and
-//! `interpol_mod.f90:481-504` (`hor_interpol_4d`).
+//! Ported from `interpol_mod.f90:128-163` (`find_grid_indices`, mother-grid path),
+//! `interpol_mod.f90:165-185` (`find_grid_distances`) and
+//! `interpol_mod.f90:486-509` (`hor_interpol_4d`), FLEXPART 11.2.
+//! Difference: 11.2 clamps the cell indices to the grid and `ddx`, `ddy` to 0..1, so a particle
+//! outside takes the value of the edge. This module rejects a coordinate outside the domain.
 //! Geographic mapping follows `point_mod::coordtrafo`:
 //! `xt = (lon_deg - xlon0_deg) / dx_deg`, `yt = (lat_deg - ylat0_deg) / dy_deg`.
 //!

@@ -8,8 +8,8 @@
 //! ## Scientific contract
 //!
 //! Model-level scalar sampling follows
-//! `src/meteorology/vertical_sampling.rs` (#73), which ports FLEXPART 11.1
-//! `interpol_mod.f90:215-242` (`find_z_level_meters`, METRE mode),
+//! `src/meteorology/vertical_sampling.rs` (#73), which ports FLEXPART 11.2
+//! `interpol_mod.f90:220-247` (`find_z_level_meters`, METRE mode),
 //! `:406-430` (`find_vert_vars_lin`) and `:539-547` (`vert_interpol`).
 //! Vector fields (such as `WindU`/`WindV`) are sampled as independent
 //! per-component scalar passes over the same column geometry; there is no

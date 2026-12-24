@@ -318,7 +318,7 @@ impl MassInventory {
             HorizontalExit => (before - after, &mut self.horizontal_exit_kg),
             MaximumAgeExit => (before - after, &mut self.maximum_age_exit_kg),
             // Checkpoints and startup wet deposition transfer no mass. Original
-            // minmassfrac is zero (par_mod.f90:178), so neither minimum-mass
+            // minmassfrac is zero (par_mod.f90:180), so neither minimum-mass
             // retirement category carries residual inventory in this profile.
             Wet | Sample | Close | MinimumMassExit | MinimumMassAndMaximumAgeExit => return false,
         };

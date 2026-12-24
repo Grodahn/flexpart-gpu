@@ -1493,6 +1493,18 @@ fn test_forward_mass_ledger_production() {
         "20240101000200",
         "20240101000300",
     ];
+    // Bias of the summed closing stock of 9 kg in a step that retires 3 kg, so the clause
+    // allows 3e-4 kg. Digit 5 counts 2^-29 kg: 2.89e-4 kg passes and 3.02e-4 kg does not.
+    const BELOW_ALLOWANCE: LedgerFault = LedgerFault::AirborneDigit {
+        digit: 5,
+        value: 155_000,
+    };
+    const ABOVE_ALLOWANCE: LedgerFault = LedgerFault::AirborneDigit {
+        digit: 5,
+        value: 162_000,
+    };
+    // 2^-149 kg in a step without any transfer, which allows nothing.
+    const SMALLEST_BIAS: LedgerFault = LedgerFault::AirborneDigit { digit: 0, value: 1 };
     let injection: MassLedger = serde_json::from_str(include_str!(
         "../../../fixtures/mass-ledger/injection-v1.json"
     ))
@@ -1515,7 +1527,10 @@ fn test_forward_mass_ledger_production() {
                 "negative",
                 "double_debit",
                 "duplicate",
-                "unresolved_transfer",
+                "small_release",
+                "tolerated_bias",
+                "excessive_bias",
+                "unexplained_bias",
             ]
             .map(|name| (name, None)),
         )
@@ -1543,7 +1558,7 @@ fn test_forward_mass_ledger_production() {
                 make_release(0, 6.25, [12.0, 0.0], species),
                 make_release(1, 6.25, [4.0, 0.0], species),
             ],
-            "unresolved_transfer" => vec![
+            "small_release" => vec![
                 make_release(0, 6.25, [100_000_000.0, 0.0], species),
                 make_release(1, 6.25, [1.0, 0.0], species),
             ],
@@ -1677,11 +1692,15 @@ fn test_forward_mass_ledger_production() {
                 ("missing_exit", 0) => Some(LedgerFault::ClearStops),
                 ("negative", 0) => Some(LedgerFault::NegativeMass),
                 ("double_debit", 0) => Some(LedgerFault::CreditLiveExit),
+                ("tolerated_bias", 0) => Some(BELOW_ALLOWANCE),
+                ("excessive_bias", 0) => Some(ABOVE_ALLOWANCE),
+                ("unexplained_bias", 1) => Some(SMALLEST_BIAS),
                 _ => None,
             };
             let duplicate = variant == "duplicate" && index == 1;
-            let unresolved = variant == "unresolved_transfer" && index == 1;
-            if fault.is_some() || duplicate || unresolved {
+            if variant == "tolerated_bias" {
+                TEST_LEDGER_FAULT.with(|injection| injection.set(fault));
+            } else if fault.is_some() || duplicate {
                 let before = pollster::block_on(driver.test_raw_particles());
                 if duplicate {
                     driver.test_reset_release_slot();
@@ -1693,7 +1712,7 @@ fn test_forward_mass_ledger_production() {
                     |error| error,
                     |_| pollster::block_on(driver.finalize()).unwrap_err(),
                 );
-                let expected_code = if unresolved { 3 } else { 2 };
+                let expected_code = if variant.ends_with("_bias") { 3 } else { 2 };
                 assert!(
                     matches!(status, crate::simulation::TimeLoopError::MassLedgerRejected { code, .. }
                     if code == expected_code),
@@ -1739,6 +1758,17 @@ fn test_forward_mass_ledger_production() {
             observations.push(
                 json!({"case":variant, "inputs":inputs, "input_sha256":input_sha256, "adapter":adapter, "record":actual, "balance":balance}),
             );
+        }
+        if variant == "small_release" {
+            // 1e8 kg and 1 kg have no common binary32 sum. The exact ledger resolves both.
+            let balance = pollster::block_on(driver.download_mass_ledger_balance()).unwrap();
+            assert_eq!(balance.total.injected_kg, 100_000_001.0);
+            assert_eq!(balance.total.airborne_kg, 100_000_001.0);
+            observations.push(json!({"case":variant, "inputs":inputs, "input_sha256":input_sha256, "adapter":adapter, "balance":balance}));
+        }
+        if variant == "tolerated_bias" {
+            pollster::block_on(driver.finalize()).unwrap();
+            observations.push(json!({"case":variant, "inputs":inputs, "input_sha256":input_sha256, "adapter":adapter, "verdict":"accepted"}));
         }
         if variant == "combined" {
             pollster::block_on(driver.finalize()).unwrap();
@@ -1788,6 +1818,18 @@ fn test_forward_mass_ledger_production() {
             include_bytes!("../../shaders/advection_step_guard.wgsl").as_slice(),
         ),
         (
+            "exact_mass_sum",
+            include_bytes!("../../shaders/exact_mass_sum.wgsl").as_slice(),
+        ),
+        (
+            "forward_mass_partial",
+            include_bytes!("../../shaders/forward_mass_partial.wgsl").as_slice(),
+        ),
+        (
+            "forward_mass_combine",
+            include_bytes!("../../shaders/forward_mass_combine.wgsl").as_slice(),
+        ),
+        (
             "forward_mass_ledger",
             include_bytes!("../../shaders/forward_mass_ledger.wgsl").as_slice(),
         ),
@@ -1824,6 +1866,9 @@ fn test_forward_mass_ledger_production() {
     )
     .unwrap();
 }
+
+#[path = "mass_ledger_scale_tests.rs"]
+mod mass_ledger_scale_tests;
 
 #[path = "bracket_identity_tests.rs"]
 mod bracket_identity_tests;

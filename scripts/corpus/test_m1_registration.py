@@ -55,9 +55,14 @@ CHANGED_AFTER_EXECUTION = {
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
-        "0357130ef3128a15244067f5d6eccf663a13c8e92780f0f94b574cbbe1c9f284",
+        "db0ec8ca35d34ac9cd4611fbb55a26bdc35b78e9157154b2f861e95ffda0f734",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
-        "#476: The list also names the qualification kernel."),
+        "#476: The list also names the qualification kernel. "
+        "#505: The list also names the shaders of the exact mass sums."),
+    "src/shaders/forward_mass_ledger.wgsl": (
+        "43f53d135e9e0ccc41bdeabdfda19ab9380a177bd72f818fa45eb17b3d918d81",
+        "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
+        "instead of rounded f32 sums. No particle value passes through this shader."),
     "src/gpu/meteorology.rs": (
         "c8bd6bdd2615609d0d058a36f28f601c7d8df02aa0b00a5ae211d3b730636a37",
         "#471: One module declaration for the sampler. "
@@ -96,7 +101,10 @@ CHANGED_AFTER_EXECUTION = {
 
 # Recorded shaders that the registration cannot bind, because they are younger. A registered run rejects their report.
 SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl",  # #471
-                           "src/shaders/shared_height_wind_qualification.wgsl"}  # #476
+                           "src/shaders/shared_height_wind_qualification.wgsl",  # #476
+                           "src/shaders/exact_mass_sum.wgsl",  # #505
+                           "src/shaders/forward_mass_partial.wgsl",  # #505
+                           "src/shaders/forward_mass_combine.wgsl"}  # #505
 
 
 def registered_sources():

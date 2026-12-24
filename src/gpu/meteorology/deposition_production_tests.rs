@@ -72,6 +72,9 @@ fn shader_hashes() -> BTreeMap<&'static str, String> {
         "dry_deposition",
         "wet_deposition",
         "advection_step_commit",
+        "exact_mass_sum",
+        "forward_mass_partial",
+        "forward_mass_combine",
         "forward_mass_ledger",
         "forward_mass_commit",
     ]

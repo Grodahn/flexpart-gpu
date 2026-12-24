@@ -55,6 +55,8 @@ GPU_GROUPS = {
     "Petterssen predictor query": "transport_passes", "Petterssen private corrector": "transport_passes",
     "Petterssen downstream eligibility": "transport_passes",
     "release initialization": "release_and_ledger_passes",
+    # The summation passes of the audit have existed since #505.
+    "forward mass partial sums": "release_and_ledger_passes", "forward mass combined sums": "release_and_ledger_passes",
     "forward mass audit": "release_and_ledger_passes", "forward particle publication": "release_and_ledger_passes",
 }
 

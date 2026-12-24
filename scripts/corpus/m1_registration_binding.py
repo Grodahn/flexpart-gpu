@@ -88,6 +88,28 @@ REVIEWED_CHANGES = {
         "bound_sha256": "7883a25dde3f94cb591afd214e8fb7a405d5bccae124adb550953b36594075a3",
         "reason": "#108: an optional path binds a report to verified #53 artifacts. The field audit is the same; the five "
                   "committed reports are derived again with this version and compared in every verify."},
+    "src/gpu/meteorology.rs": {
+        "evidence_sha256": "e7ad86efd8c0c0170d7d80e6b8db5a35a282305fc42b4784061804dd2f16d361",
+        "bound_sha256": "b8d643fa14359111d068f015aabd925678a1b14e302f0e4aecdcece8d40d8896",
+        "reason": "#460: one new error variant for a failed buffer transfer. No sampling parameter, layout or dispatch changed."},
+    "src/gpu/horizontal.rs": {
+        "evidence_sha256": "7deee8b4ead29de9944218a5d0fb0d4f6bed0f3250fc6de758f12945ca84c55c",
+        "bound_sha256": "0509b19924867bca1746f5c6c0a1125783b40ad9682f03753d10b0f4c3281c00",
+        "reason": "#460: the wait after pipeline creation and in the isolated dispatch helper returns an error if it takes 59 s or "
+                  "longer. The device call, its place in the sequence and the error scopes are the same."},
+    "src/gpu/temporal.rs": {
+        "evidence_sha256": "e8e3ebc4f9ba9f85e9d729480c2b29eebe52434a5c7417fd486f9f5113afcc1f",
+        "bound_sha256": "5970b840ffb8f8413653fbf1029280754dfa473e7de581a52b025308f98fadc6",
+        "reason": "#460: the same change of both waits as in horizontal.rs."},
+    "src/gpu/vertical/pipeline.rs": {
+        "evidence_sha256": "f45a69c5f96bf091be41713e92e2708720b47a2f0940043ac8fbf6a6cb496f62",
+        "bound_sha256": "0d14b7a1ded60aa7564ddd5a51fe5c63e8ce39941583a600aaaa1cb50d87e708",
+        "reason": "#460: the same change of the wait after the creation of both pipelines as in horizontal.rs."},
+    "src/gpu/advection_resident.rs": {
+        "evidence_sha256": "6f75aca63660e5b5317f6ed614da0bde567853f56692025780a3665e48e3e888",
+        "bound_sha256": "f7d962d82bb0cc6e8f6c289f89bde9237ae6f399704f0e4c2ac70d5d8dd70410",
+        "reason": "#460: a failed readback of the final status keeps its error type. The control words, the dispatches and the "
+                  "check of a status that was read are the same."},
 }
 NOT_BOUND = {
     "GRIB decoding, vertical geometry and pinned logf": "their outputs are the prepared winds and target heights, compared as bytes",

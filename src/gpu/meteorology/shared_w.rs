@@ -1,11 +1,10 @@
 //! #190 adopts #188 corrected W; preparation and #87/#88/#89 retain all science.
 
 use super::{
-    CanonicalGpuField, FieldId, GpuContext, MeteorologyCompositionError, Snapshot,
-    VerticalRuntimeView,
+    CanonicalGpuField, FieldId, GpuContext, MeteorologyCompositionError, VerticalRuntimeView,
 };
 use crate::gpu::{shared_height::PreparedSharedHeightUv, shared_height_w::PreparedSharedHeightW};
-use crate::meteorology::vertical::NormalizedVerticalMotionProvenance;
+use crate::meteorology::{vertical::NormalizedVerticalMotionProvenance, SnapshotSource};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -63,11 +62,13 @@ impl CanonicalGpuField<'_> {
     /// and their U/V, interface, target and context dependencies through consumption.
     /// A missing canonical W field is allowed: #30 normalized motion is authoritative.
     /// If present, canonical W must equal that exact normalized interface motion.
+    /// Each snapshot has one identity for all three components. It is computed here at most
+    /// once, and not at all for a snapshot that carries its proven identity (#473).
     /// # Errors
     /// Reject incomplete, foreign, mixed-source/target/time/geometry/motion vectors.
-    pub fn from_shared_height_vector<'a>(
+    pub fn from_shared_height_vector<'a, 's, S: SnapshotSource<'s>>(
         ctx: &GpuContext,
-        snapshots: &[&Snapshot],
+        snapshots: &[S],
         runtimes: &[VerticalRuntimeView<'a>],
         uv: &[Arc<PreparedSharedHeightUv>],
         w: &[Arc<PreparedSharedHeightW>],
@@ -80,7 +81,11 @@ impl CanonicalGpuField<'_> {
         {
             return Err(invalid());
         }
-        for (((snapshot, runtime), uv), w) in snapshots.iter().zip(runtimes).zip(uv).zip(w) {
+        let bound = snapshots
+            .iter()
+            .map(SnapshotSource::bind)
+            .collect::<Result<Vec<_>, _>>()?;
+        for (((source, runtime), uv), w) in bound.iter().zip(runtimes).zip(uv).zip(w) {
             w.require_reuse(ctx, w.source())?;
             let motion = runtime.vertical_velocity().ok_or_else(invalid)?;
             if !std::ptr::eq(uv.as_ref(), w.source().uv())
@@ -88,23 +93,24 @@ impl CanonicalGpuField<'_> {
             {
                 return Err(invalid());
             }
-            if let Some(field) = snapshot
+            if let Some(field) = source
+                .snapshot()
                 .fields
                 .iter()
                 .find(|f| f.id == FieldId::VerticalVelocity)
             {
                 super::validate_runtime_binding(
-                    snapshot,
+                    source.snapshot(),
                     field,
                     *runtime,
-                    &super::snapshot_hash(snapshot)?,
+                    source.sha256(),
                 )?;
             }
         }
         let mut fields = [
-            Self::from_shared_height(ctx, FieldId::WindU, snapshots, runtimes, uv)?,
-            Self::from_shared_height(ctx, FieldId::WindV, snapshots, runtimes, uv)?,
-            Self::from_shared_height(ctx, FieldId::WindU, snapshots, runtimes, uv)?,
+            Self::adopt_shared_height(ctx, FieldId::WindU, &bound, runtimes, uv)?,
+            Self::adopt_shared_height(ctx, FieldId::WindV, &bound, runtimes, uv)?,
+            Self::adopt_shared_height(ctx, FieldId::WindU, &bound, runtimes, uv)?,
         ];
         for field in &mut fields {
             for (member, w) in field.members.iter_mut().zip(w) {
@@ -129,6 +135,7 @@ impl CanonicalGpuField<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::meteorology::Snapshot;
 
     #[test]
     fn test_prepared_w_descriptor_preserves_horizontal_shape_and_replaces_z() {

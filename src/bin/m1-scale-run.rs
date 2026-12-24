@@ -34,9 +34,9 @@ use flexpart_gpu::{
             NativeVerticalMotionUnit, VerticalTransformResult,
         },
         Axis, Calendar, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering,
-        LongitudeDomain, Requirements, SchemaIdentity, Snapshot, StorageOrder, TemporalKind,
-        VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering, VerticalReference,
-        VerticalStaggering, FIELD_SPECS,
+        IdentifiedSnapshot, LongitudeDomain, Requirements, SchemaIdentity, Snapshot, StorageOrder,
+        TemporalKind, VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering,
+        VerticalReference, VerticalStaggering, FIELD_SPECS,
     },
     particles::Particle,
     physics::VelocityToGridScale,
@@ -135,7 +135,7 @@ struct PreparedMember {
 struct Member {
     stamp: String,
     epoch: i64,
-    snapshot: Snapshot,
+    snapshot: IdentifiedSnapshot,
     geometry: VerticalTransformResult,
     uv: Arc<PreparedSharedHeightUv>,
     w: Arc<PreparedSharedHeightW>,
@@ -340,6 +340,10 @@ impl<'a> Loader<'a> {
             member,
             &path.join(&self.preparation.bundle.file),
         )?;
+        // The one identity of this analysis. Every bracket that adopts it uses this value.
+        let identity = Instant::now();
+        let snapshot = IdentifiedSnapshot::new(snapshot)?;
+        let identity_ms = milliseconds(identity);
         let decode_ms = milliseconds(decode);
         let geometry_timer = Instant::now();
         let geometry = reconstruct_vertical_geometry_with_motion(&snapshot, &motion)?;
@@ -378,7 +382,8 @@ impl<'a> Loader<'a> {
             );
         }
         self.records.push(
-            json!({"analysis": stamp, "read_and_hash_ms": decode_ms, "geometry_ms": geometry_ms,
+            json!({"analysis": stamp, "read_and_hash_ms": decode_ms,
+            "identity_part_ms": identity_ms, "geometry_ms": geometry_ms,
             "upload_encode_submit_ms": upload_ms, "device_wait_and_status_ms": milliseconds(wait)}),
         );
         Ok(Member {

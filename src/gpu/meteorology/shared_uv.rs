@@ -1,18 +1,19 @@
 //! Typed #184 resource adoption; all numerical sampling stays with #87/#88/#89.
 
 use super::{
-    resident, resolve_temporal_bracket, snapshot_hash, validate_runtime_binding,
-    vertical_geometry_identity, CanonicalGpuField, FieldId, GpuContext, HorizontalFieldBuffers,
-    HorizontalStaggering, MeteorologyCompositionError, MeteorologyHeight,
-    PreparedMeteorologySample, RequestedSampleTime, Requirements, RuntimeColumns, Snapshot,
-    SourceMember, TemporalKind, VerticalGridBuffers, VerticalQueryBuffers, VerticalReference,
-    VerticalRuntimeView, VerticalSampleOutput, VerticalStaggering, VALUE_BYTES,
+    resident, resolve_temporal_bracket, validate_runtime_binding, vertical_geometry_identity,
+    CanonicalGpuField, FieldId, GpuContext, HorizontalFieldBuffers, HorizontalStaggering,
+    MeteorologyCompositionError, MeteorologyHeight, PreparedMeteorologySample, RequestedSampleTime,
+    Requirements, RuntimeColumns, Snapshot, SourceMember, TemporalKind, VerticalGridBuffers,
+    VerticalQueryBuffers, VerticalReference, VerticalRuntimeView, VerticalSampleOutput,
+    VerticalStaggering, VALUE_BYTES,
 };
 use crate::gpu::shared_height::PreparedSharedHeightUv;
 use crate::gpu::vertical::{
     create_vertical_device_shared_grid, create_vertical_output_buffer,
     create_vertical_query_buffers,
 };
+use crate::meteorology::{SnapshotRef, SnapshotSource};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use wgpu::util::DeviceExt;
@@ -40,16 +41,33 @@ impl CanonicalGpuField<'_> {
     /// owner retains every prepared member and its single run target through submission.
     /// Preparation may precede queries in the same encoder; its successful device status
     /// is mandatory at consumption, rather than requiring an intermediate host checkpoint.
+    /// A snapshot that carries its proven identity is not hashed again (#473).
     /// # Errors
     /// Rejects non-U/V fields, absent resources, source/time/geometry/context mismatch,
     /// independently initialized targets and invalid canonical time sequences.
-    pub fn from_shared_height<'a>(
+    pub fn from_shared_height<'a, 's, S: SnapshotSource<'s>>(
         ctx: &GpuContext,
         field_id: FieldId,
-        snapshots: &[&Snapshot],
+        snapshots: &[S],
         runtimes: &[VerticalRuntimeView<'a>],
         prepared: &[Arc<PreparedSharedHeightUv>],
     ) -> Result<CanonicalGpuField<'a>, MeteorologyCompositionError> {
+        let bound = snapshots
+            .iter()
+            .map(SnapshotSource::bind)
+            .collect::<Result<Vec<_>, _>>()?;
+        Self::adopt_shared_height(ctx, field_id, &bound, runtimes, prepared)
+    }
+
+    /// Check one component of the prepared U/V members against the identified sources.
+    pub(super) fn adopt_shared_height<'a>(
+        ctx: &GpuContext,
+        field_id: FieldId,
+        bound: &[SnapshotRef<'_>],
+        runtimes: &[VerticalRuntimeView<'a>],
+        prepared: &[Arc<PreparedSharedHeightUv>],
+    ) -> Result<CanonicalGpuField<'a>, MeteorologyCompositionError> {
+        let snapshots: Vec<&Snapshot> = bound.iter().map(SnapshotRef::snapshot).collect();
         let invalid =
             || MeteorologyCompositionError::Incompatible("shared-height U/V resource identity");
         if !matches!(field_id, FieldId::WindU | FieldId::WindV)
@@ -63,13 +81,14 @@ impl CanonicalGpuField<'_> {
             required_fields: [field_id].into_iter().collect(),
         };
         let mut members = Vec::new();
-        for ((snapshot, runtime), resource) in snapshots.iter().zip(runtimes).zip(prepared) {
+        for ((source, runtime), resource) in bound.iter().zip(runtimes).zip(prepared) {
+            let snapshot = source.snapshot();
             snapshot.validate(&requirements)?;
             let field = snapshot.fields.iter().find(|f| f.id == field_id).ok_or(
                 MeteorologyCompositionError::Missing("shared-height U/V field"),
             )?;
-            let hash = snapshot_hash(snapshot)?;
-            validate_runtime_binding(snapshot, field, *runtime, &hash)?;
+            let hash = source.sha256();
+            validate_runtime_binding(snapshot, field, *runtime, hash)?;
             let identity = resource.source_identity();
             if !resource.belongs_to(ctx)
                 || !resource.shares_target(&prepared[0])
@@ -103,8 +122,8 @@ impl CanonicalGpuField<'_> {
                 prepared_w: None,
                 prepared_uv: Some(Arc::clone(resource)),
                 resident_values: None,
-                snapshot: (*snapshot).clone(),
-                snapshot_sha256: hash,
+                snapshot: snapshot.clone(),
+                snapshot_sha256: hash.to_string(),
                 field: field.clone(),
                 planes,
                 plane_values,
@@ -123,7 +142,7 @@ impl CanonicalGpuField<'_> {
         }
         resolve_temporal_bracket(
             field_id,
-            snapshots,
+            &snapshots,
             RequestedSampleTime::new(
                 members[0].field.time.calendar,
                 members[0].field.time.valid_time_epoch_seconds,

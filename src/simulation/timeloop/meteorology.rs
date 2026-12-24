@@ -1,7 +1,7 @@
 //! Explicit legacy and validated canonical meteorology preparation handoffs.
 
 use crate::gpu::meteorology::{
-    snapshot_hash, validate_runtime_binding, CanonicalGpuField, MeteorologyCompositionError,
+    validate_runtime_binding, CanonicalGpuField, MeteorologyCompositionError,
     MeteorologyTimeSelection,
 };
 use crate::gpu::{shared_height::PreparedSharedHeightUv, shared_height_w::PreparedSharedHeightW};
@@ -11,7 +11,8 @@ use crate::meteorology::{
     vertical::{
         NormalizedVerticalMotionProvenance, VerticalRuntimeView, VerticalTransformProvenance,
     },
-    FieldId, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot, VerticalStaggering,
+    FieldId, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot, SnapshotRef,
+    SnapshotSource, VerticalStaggering,
 };
 use crate::wind::{SurfaceFields, WindField3D};
 use serde::Serialize;
@@ -81,13 +82,14 @@ pub struct CanonicalMeteorologyIdentity {
 /// Caller-owned, canonical-valid source pair and its exact derived #30 geometry.
 ///
 /// Construction validates all three components before any device allocation or
-/// physics submission. The borrows prevent source mutation during resource use.
+/// physics submission. The borrows prevent source mutation during resource use, so the
+/// identity of each source stays valid for the life of the bracket (#473).
 /// Legacy wind fields are never accepted or converted at this boundary.
 /// A fixed pair makes missing runtime slots or insufficient member counts
 /// unrepresentable; duplicate/reversed validity times still fail explicitly.
 #[derive(Clone)]
 pub struct CanonicalMeteorologyBracket<'source> {
-    snapshots: [&'source Snapshot; 2],
+    sources: [SnapshotRef<'source>; 2],
     runtimes: [VerticalRuntimeView<'source>; 2],
     identity: CanonicalMeteorologyIdentity,
     prepared_vector: Option<PreparedCanonicalVector>,
@@ -104,15 +106,19 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
     /// The caller encodes #184/#188 preparation before the timestep in queue order;
     /// Every query revalidates all preparation statuses on device. Owners retain
     /// the original run target and native uploads through their final consumer.
+    /// An [`IdentifiedSnapshot`](crate::meteorology::IdentifiedSnapshot) lends the identity
+    /// that it carries. A plain snapshot is hashed here once, and not again at adoption.
     /// # Errors
     /// Rejects invalid source chronology, geometry or missing normalized motion.
     /// Exact prepared resource identities are checked by #190 at driver adoption.
-    pub fn from_shared_height_vector(
-        snapshots: [&'source Snapshot; 2],
+    pub fn from_shared_height_vector<S: SnapshotSource<'source>>(
+        snapshots: [S; 2],
         runtimes: [VerticalRuntimeView<'source>; 2],
         uv: [Arc<PreparedSharedHeightUv>; 2],
         w: [Arc<PreparedSharedHeightW>; 2],
     ) -> Result<Self, MeteorologyCompositionError> {
+        let sources = [snapshots[0].bind()?, snapshots[1].bind()?];
+        let snapshots = sources.each_ref().map(SnapshotRef::snapshot);
         let mut times = Vec::new();
         let mut motions = Vec::new();
         for (snapshot, runtime) in snapshots.iter().zip(runtimes) {
@@ -140,20 +146,17 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         }
         resolve_temporal_bracket(FieldId::WindU, &snapshots, times[0])?;
         Ok(Self {
-            snapshots,
             runtimes,
             identity: CanonicalMeteorologyIdentity {
                 field_ids: CANONICAL_WIND_FIELDS,
-                source_snapshot_sha256: [
-                    snapshot_hash(snapshots[0])?,
-                    snapshot_hash(snapshots[1])?,
-                ],
+                source_snapshot_sha256: sources.each_ref().map(|s| s.sha256().to_string()),
                 source_times: [times[0], times[1]],
                 geometry_identity: runtimes.map(vertical_geometry_identity),
                 geometry_provenance: runtimes.map(|r| r.provenance().clone()),
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
             },
             prepared_vector: Some(PreparedCanonicalVector { uv, w }),
+            sources,
         })
     }
 
@@ -190,15 +193,15 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
                 "canonical bracket grid or vertical coordinate changes",
             ));
         }
-        let hashes = [snapshot_hash(snapshots[0])?, snapshot_hash(snapshots[1])?];
+        let sources = [snapshots[0].bind()?, snapshots[1].bind()?];
         let mut times = Vec::with_capacity(2);
         let mut motions = Vec::with_capacity(2);
-        for ((snapshot, runtime), hash) in snapshots.iter().zip(runtimes).zip(&hashes) {
+        for ((snapshot, runtime), source) in snapshots.iter().zip(runtimes).zip(&sources) {
             for id in CANONICAL_WIND_FIELDS {
                 let field = snapshot.fields.iter().find(|f| f.id == id).ok_or(
                     MeteorologyCompositionError::Missing("canonical wind component"),
                 )?;
-                validate_runtime_binding(snapshot, field, runtime, hash)?;
+                validate_runtime_binding(snapshot, field, runtime, source.sha256())?;
                 if id == FieldId::WindU {
                     times.push(RequestedSampleTime::new(
                         field.time.calendar,
@@ -228,18 +231,22 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
             resolve_temporal_bracket(id, &snapshots, times[0])?;
         }
         Ok(Self {
-            snapshots,
             runtimes,
             prepared_vector: None,
             identity: CanonicalMeteorologyIdentity {
                 field_ids: CANONICAL_WIND_FIELDS,
-                source_snapshot_sha256: hashes,
+                source_snapshot_sha256: sources.each_ref().map(|s| s.sha256().to_string()),
                 source_times: [times[0], times[1]],
                 geometry_identity: runtimes.map(vertical_geometry_identity),
                 geometry_provenance: runtimes.map(|r| r.provenance().clone()),
                 motion_provenance: [motions[0].clone(), motions[1].clone()],
             },
+            sources,
         })
+    }
+
+    fn snapshots(&self) -> [&'source Snapshot; 2] {
+        self.sources.each_ref().map(SnapshotRef::snapshot)
     }
 
     /// Borrow the validated source/grid/geometry identity for downstream auditing.
@@ -251,7 +258,7 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
     /// Borrow the canonical horizontal grid without reconstructing it from legacy wind.
     #[must_use]
     pub fn horizontal_grid(&self) -> &HorizontalGrid {
-        &self.snapshots[0].horizontal_grid
+        &self.sources[0].snapshot().horizontal_grid
     }
 
     /// Resolve current and signed predicted-step coverage using the existing #89 policy.
@@ -277,9 +284,10 @@ impl<'source> CanonicalMeteorologyBracket<'source> {
         } else {
             &CANONICAL_WIND_FIELDS[..]
         };
+        let snapshots = self.snapshots();
         for &id in fields {
-            resolve_temporal_bracket(id, &self.snapshots, current)?;
-            resolve_temporal_bracket(id, &self.snapshots, predicted)?;
+            resolve_temporal_bracket(id, &snapshots, current)?;
+            resolve_temporal_bracket(id, &snapshots, predicted)?;
         }
         Ok(CanonicalMeteorologyStepTimes {
             current: MeteorologyTimeSelection::Instantaneous(current),
@@ -456,12 +464,12 @@ impl<'source> CanonicalMeteorologySlot<'source> {
                 });
             }
         }
-        let snapshots = &bracket.snapshots;
+        let snapshots = &bracket.snapshots();
         let runtimes = &bracket.runtimes.map(Some);
         let fields = if let Some(vector) = &bracket.prepared_vector {
             CanonicalGpuField::from_shared_height_vector(
                 context,
-                snapshots,
+                &bracket.sources,
                 &bracket.runtimes,
                 &vector.uv,
                 &vector.w,

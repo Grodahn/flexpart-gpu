@@ -3,7 +3,7 @@
 **Verdict: PASS for the five registered cases A to E.** FLEXPART 11.2 and the GPU ran in pairs under the accepted
 registration `1e5ed607428d37909f688a8cce4286f4ec261fd8b4926327931b1e1a70c5311f`
 ([acceptance](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477)). The verdict covers only
-[this envelope](#scope). It is not the acceptance of M1, which stays with #263.
+[this envelope](#scope). It is not the acceptance of M1, which is a [separate decision](m1-acceptance-263.md) (#263).
 
 | Case | Verdict | Largest error east / north / vertical | Largest share of a budget | Fate of both programs | Mass at the end |
 | --- | --- | --- | --- | --- | --- |
@@ -142,8 +142,8 @@ Three limits of the evidence:
 - **GPU projection:** the harness projects the device readback with the `grid_to_geo` function of the crate. Its error
   of zero shows that this function agrees with the registered grid. It is no test of a product writer.
 - **Edge of case D on the GPU:** it is derived, as described [above](#scoring-rules).
-- **Finding of #292 in the open findings:** it concerns `M1-ERA5-DET-320`. The registration does not score that case, so
-  the finding stays open.
+- **Finding of `M1-ERA5-DET-320` in the open findings:** the registration does not score that case, so the finding stays
+  open. #465 owns it since the acceptance of M1; before, #292 did.
 
 [verdict]: ../../fixtures/etex/m1-validation-446-v1/verdict.json
 [handoff]: ../../fixtures/etex/m1-validation-446-v1/handoff.json

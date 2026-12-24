@@ -30,6 +30,7 @@ Project-level entry points:
 |----------|-------------|
 | [evaluation.md](evaluation.md) | Versioned scientific metrics, report schema and evaluation commands |
 | [reference-environment.md](reference-environment.md) | FLEXPART 11.2 reference, toolchain, build cache and routine probes |
+| [research/m1-acceptance-263.md](research/m1-acceptance-263.md) | Acceptance of milestone M1: decision, scope, gates and evidence |
 | [ci-gates.md](ci-gates.md) | CI gates, reproducible automation, and local corpus reproduction |
 | [benchmarks.md](benchmarks.md) | Performance measurement methodology and recipes |
 | [scientific-changelog.md](scientific-changelog.md) | Log of physics-affecting changes |

@@ -1,0 +1,370 @@
+{
+ "schema": "flexpart-gpu.m1-acceptance.v1",
+ "issue": 263,
+ "decision": "PASS",
+ "claim": "Deterministic regional forward transport on the normal GPU Petterssen path with real ERA5 meteorology agrees with FLEXPART 11.2 inside the registered configuration of the five cases.",
+ "not_claimed": [
+  "arbitrary weather, domains, time steps or durations",
+  "boundary conditions that no registered case tests",
+  "other GPU adapters",
+  "turbulence and full PBL physics",
+  "deposition, radioactive decay and convection",
+  "agreement with ETEX observations",
+  "full FLEXPART 11.2 parity",
+  "performance of a 48 h Europe run",
+  "forecast accuracy: the deviations are differences between two programs"
+ ],
+ "authoritative_verdict": {
+  "path": "fixtures/etex/m1-validation-446-v1/verdict.json",
+  "gate": "PASS",
+  "verifier": "scripts/corpus/m1_registered_run.py"
+ },
+ "gates": {
+  "source_identity": {
+   "state": "PASS",
+   "checks": {
+    "all requests name ERA5 Complete": true,
+    "original reader check passes for every used analysis": true,
+    "analyses are the qualified reader files": true,
+    "eta-dot preprocessing has the recorded source": true,
+    "every execution consumed these analyses": true,
+    "137 levels and 138 interfaces": true,
+    "winds vary in time": true
+   },
+   "measured": {
+    "analyses_of_the_cases": {
+     "M1-ERA5-PREC-292-A": [
+      "1994102321",
+      "1994102400"
+     ],
+     "M1-ERA5-PREC-292-B": [
+      "1994102321",
+      "1994102400",
+      "1994102403"
+     ],
+     "M1-ERA5-PREC-292-C": [
+      "1994102321",
+      "1994102400",
+      "1994102403"
+     ],
+     "M1-ERA5-PREC-292-D": [
+      "1994102321",
+      "1994102400",
+      "1994102403"
+     ],
+     "M1-ERA5-PREC-292-E": [
+      "1994102321",
+      "1994102400",
+      "1994102403"
+     ]
+    }
+   },
+   "evidence": [
+    "fixtures/etex/reader-envelope-v1/vertical-inputs.json",
+    "fixtures/etex/m1-reference-11.2-v1/reader/comparison.json",
+    "fixtures/etex/m1-validation-446-v1/identity.json",
+    "fixtures/etex/m1-pinned-logf-424-v1/summary.json"
+   ]
+  },
+  "release_identity": {
+   "state": "PASS",
+   "checks": {
+    "#52 INPUT_EQUIVALENT for every case": true,
+    "original executable proves kg": true,
+    "both programs release 1 kg per particle": true,
+    "both programs start at the registered point": true,
+    "height reference is AGL on both sides": true,
+    "original consumed the registered options": true
+   },
+   "measured": {
+    "mass_kg_per_case": [
+     16.0
+    ]
+   },
+   "evidence": [
+    "fixtures/corpus/proofs/forward-mass-v2/report.json",
+    "fixtures/etex/m1-registration-292-v1/input-equivalence/A.json",
+    "fixtures/etex/m1-registration-292-v1/input-equivalence/B.json",
+    "fixtures/etex/m1-registration-292-v1/input-equivalence/C.json",
+    "fixtures/etex/m1-registration-292-v1/input-equivalence/D.json",
+    "fixtures/etex/m1-registration-292-v1/input-equivalence/E.json",
+    "fixtures/etex/m1-validation-446-v1/evidence.json"
+   ]
+  },
+  "vertical_science": {
+   "state": "PASS",
+   "checks": {
+    "native geometry, U, V, W and slopes are inside their policies": true,
+    "shared heights and same-point winds are inside their policies": true,
+    "W preprocessing equals the original reader": true,
+    "wind heights are bit-identical": true,
+    "the runs used the fields of the registration": true
+   },
+   "measured": {
+    "largest_prepared_wind_difference_m_s": {
+     "u": 2.002716064453125e-05,
+     "v": 1.621246337890625e-05,
+     "w": 5.580484867095947e-06
+    }
+   },
+   "evidence": [
+    "fixtures/etex/m1-pinned-logf-424-v1/summary.json",
+    "fixtures/etex/m1-reference-11.2-v1/reader/comparison.json",
+    "fixtures/etex/m1-registration-292-v1/receipt.json"
+   ]
+  },
+  "gpu_execution": {
+   "state": "PASS",
+   "checks": {
+    "hardware adapter on Vulkan": true,
+    "no software fallback": true,
+    "calculation on the device": true,
+    "deterministic mode with stage-local latitude": true,
+    "two processes ran every case on one adapter": true
+   },
+   "measured": {
+    "adapter": "NVIDIA GeForce MX150/Vulkan"
+   },
+   "evidence": [
+    "fixtures/etex/m1-validation-446-v1/identity.json",
+    "fixtures/etex/m1-validation-446-v1/run-manifest.json"
+   ]
+  },
+  "trajectory_evidence": {
+   "state": "PASS",
+   "checks": {
+    "accepted registration": true,
+    "every execution consumed the permit of this registration": true,
+    "#446 verdict is PASS for all cases": true,
+    "paired evidence on hardware": true,
+    "every stage and lane is scored": true,
+    "budgets and scientific ceilings hold": true,
+    "fates are the registered ones": true,
+    "no wind query after an exit": true,
+    "output projection": true
+   },
+   "measured": {
+    "scored_positions": 1568,
+    "largest_budget_fraction": 0.42654939731857516
+   },
+   "evidence": [
+    "fixtures/etex/m1-registration-292-v1/registration.json",
+    "fixtures/etex/m1-validation-446-v1/permit.json",
+    "fixtures/etex/m1-validation-446-v1/evidence.json",
+    "fixtures/etex/m1-validation-446-v1/verdict.json"
+   ]
+  },
+  "mass_conservation": {
+   "state": "PASS",
+   "checks": {
+    "a ledger row after every step": true,
+    "injected = airborne + exits within the limit": true,
+    "the full release is injected": true,
+    "no negative and no unnamed stock": true,
+    "final stock of every case is the registered one": true,
+    "small-transfer controls exist": true
+   },
+   "measured": {
+    "limit": 0.0001,
+    "largest_relative_error": 0.0,
+    "ledger_rows": 57
+   },
+   "evidence": [
+    "fixtures/etex/m1-validation-446-v1/evidence.json",
+    "fixtures/etex/m1-validation-446-v1/verdict.json"
+   ]
+  },
+  "reproduction": {
+   "state": "PASS",
+   "checks": {
+    "#53 attribution VERIFIED": true,
+    "pinned original": true,
+    "clean candidate commit": true,
+    "all original runs and repeats are recorded": true,
+    "repeats of both programs are identical": true,
+    "every execution has input and output hashes": true
+   },
+   "measured": {
+    "run_id": "f44815f77d96c9632ef51dab0b902f9e0fae7dacea439a09e5d2de95d1a82322",
+    "executions": 35
+   },
+   "evidence": [
+    "fixtures/etex/m1-validation-446-v1/run-manifest.json",
+    "fixtures/etex/m1-validation-446-v1/handoff.json",
+    "fixtures/etex/m1-reference-11.2-v1/handoff.json"
+   ]
+  },
+  "scoped_claim": {
+   "state": "PASS",
+   "checks": {
+    "forward deterministic advection only": true,
+    "all other physics is off": true,
+    "the excluded envelope is part of the registration": true,
+    "the historical case is not scored": true
+   },
+   "measured": {
+    "historical_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+   },
+   "evidence": [
+    "fixtures/etex/m1-registration-292-v1/registration.json",
+    "fixtures/etex/m1-pinned-logf-424-v1/summary.json"
+   ]
+  }
+ },
+ "cases": [
+  {
+   "id": "M1-ERA5-PREC-292-A",
+   "outcome": "PASS",
+   "exit": null,
+   "final_mass_kg": {
+    "airborne_kg": 16.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 16.0,
+    "other_kg": 0.0,
+    "step": 5
+   },
+   "largest_error_m": [
+    0.0005998092574268192,
+    0.0008373663082392762,
+    6.910413503646851e-07
+   ],
+   "largest_budget_fraction": 0.2771800007636305
+  },
+  {
+   "id": "M1-ERA5-PREC-292-B",
+   "outcome": "PASS",
+   "exit": null,
+   "final_mass_kg": {
+    "airborne_kg": 16.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 16.0,
+    "other_kg": 0.0,
+    "step": 17
+   },
+   "largest_error_m": [
+    0.01024979882851094,
+    0.004821935456141146,
+    0.00015225261449813843
+   ],
+   "largest_budget_fraction": 0.1719467067337059
+  },
+  {
+   "id": "M1-ERA5-PREC-292-C",
+   "outcome": "PASS",
+   "exit": null,
+   "final_mass_kg": {
+    "airborne_kg": 16.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 16.0,
+    "other_kg": 0.0,
+    "step": 9
+   },
+   "largest_error_m": [
+    0.002462826163129121,
+    0.004378576290039578,
+    0.0002699717879295349
+   ],
+   "largest_budget_fraction": 0.10467926457621683
+  },
+  {
+   "id": "M1-ERA5-PREC-292-D",
+   "outcome": "PASS",
+   "exit": {
+    "edge": "east",
+    "stage": "predictor",
+    "step": 10
+   },
+   "final_mass_kg": {
+    "airborne_kg": 0.0,
+    "horizontal_exit_kg": 16.0,
+    "injected_kg": 16.0,
+    "other_kg": 0.0,
+    "step": 13
+   },
+   "largest_error_m": [
+    0.00436361434486732,
+    0.004478898437113655,
+    0.0013204067945480347
+   ],
+   "largest_budget_fraction": 0.42654939731857516
+  },
+  {
+   "id": "M1-ERA5-PREC-292-E",
+   "outcome": "PASS",
+   "exit": null,
+   "final_mass_kg": {
+    "airborne_kg": 16.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 16.0,
+    "other_kg": 0.0,
+    "step": 13
+   },
+   "largest_error_m": [
+    0.024131630651748875,
+    0.0216307493884882,
+    0.002450287342071533
+   ],
+   "largest_budget_fraction": 0.2747841893918986
+  }
+ ],
+ "identities": {
+  "registration_sha256": "1e5ed607428d37909f688a8cce4286f4ec261fd8b4926327931b1e1a70c5311f",
+  "acceptance": "https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477",
+  "candidate": {
+   "revision": "e9991aad7fe007ffeac89edf9f50f34f5bf7a525",
+   "executable_sha256": "4b9a1dcb61b9f536e578bf30a19de7ba31c7c69a5067d14c263b7ec0d3db4b0f"
+  },
+  "original": {
+   "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+   "environment": "resolute-eccodes-2.34.1",
+   "executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1"
+  },
+  "adapter": "NVIDIA GeForce MX150/Vulkan",
+  "adapter_of_the_field_probe": {
+   "adapter_class": "hardware_gpu",
+   "backend": "vulkan",
+   "device_id": 7312,
+   "device_type": "discrete_gpu",
+   "driver": "NVIDIA",
+   "driver_info": "582.42",
+   "name": "NVIDIA GeForce MX150",
+   "software_fallback_requested": false,
+   "vendor_id": 4318
+  },
+  "run_id": "f44815f77d96c9632ef51dab0b902f9e0fae7dacea439a09e5d2de95d1a82322"
+ },
+ "excluded_envelope": [
+  "other cases, analyses, grids, levels, sync intervals and longer durations; no extrapolation to 24 or 48 hours",
+  "600 s sync interval (#292-D600): no admitted original route",
+  "ground contact: the original reflects, the GPU clamps at zero (#280)",
+  "model top, west, south and north edges, periodic longitude and polar routes",
+  "a corrector exit and any tube that touches an edge without a proven crossing",
+  "turbulence, convection, settling, deposition, decay, nests, backward runs and restarts",
+  "other GPU shader sources, another Y scale or another FLEXPART build"
+ ],
+ "historical_case": {
+  "id": "M1-ERA5-DET-320",
+  "input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+  "trajectory": "DIAGNOSTIC_NO_PREREGISTERED_TOLERANCE"
+ },
+ "evidence_sha256": {
+  "fixtures/corpus/proofs/forward-mass-v2/report.json": "97d0040f4d8ec41013373c3b7649ec31341907bf55c0ba559379f28c8ab270b6",
+  "fixtures/etex/m1-pinned-logf-424-v1/summary.json": "48d247d205db12f6c53d22292ff3069726de030ca10aef3bd9e1b3aaedb30c89",
+  "fixtures/etex/m1-reference-11.2-v1/handoff.json": "78979b89c249ccf31f1bec49c4731af8c0166dbeb37d91093871b537838af289",
+  "fixtures/etex/m1-reference-11.2-v1/reader/comparison.json": "e2e03e3927684bc7706643b509e767e4310884453bbd9cf92b6d71186f294b40",
+  "fixtures/etex/m1-registration-292-v1/input-equivalence/A.json": "2674eac55342b5ae585afd320e5fcadc954bdde2d1c068789cf5f9a9e331a7a9",
+  "fixtures/etex/m1-registration-292-v1/input-equivalence/B.json": "452b11387e448946b7dbc3944c60346bcf81dc5941c2a241151acd5d9bcebbfd",
+  "fixtures/etex/m1-registration-292-v1/input-equivalence/C.json": "ba8920c771fcae348629fc7f7e68bf59fd8feb27673823f321c43f147ae0eae9",
+  "fixtures/etex/m1-registration-292-v1/input-equivalence/D.json": "c3e817761eca5d57ff9124cf4ea750b2a70caa318dc39120b55f43d8f9c80431",
+  "fixtures/etex/m1-registration-292-v1/input-equivalence/E.json": "5ea1c3257bce45e2a732bfaa35ddbafd18da968117b10397ded1cfe4c5308319",
+  "fixtures/etex/m1-registration-292-v1/receipt.json": "0a57365604f30ec64d72846363cdf7d343f4fed8528317e393a175c42be3e528",
+  "fixtures/etex/m1-registration-292-v1/registration.json": "969dbffaba8d6ecc9623a8682c412ce7e8f765000cc9b9b4596a0b29f577104d",
+  "fixtures/etex/m1-validation-446-v1/evidence.json": "9a07ea06e166d661fcf0ce6d1166ba75ded7af65bcb4d8993b9140fac597dbfa",
+  "fixtures/etex/m1-validation-446-v1/handoff.json": "5de543e92f33e73145b72b892beffd8303b12b49a42f20824783670f695f4993",
+  "fixtures/etex/m1-validation-446-v1/identity.json": "0f8ce4b7643495a22425c21fc2207082ce0195670e7f7a41fc658913f6a74407",
+  "fixtures/etex/m1-validation-446-v1/permit.json": "780809aeac1647651c62eb8b17767e81bad61c3658ca20dc2ebefd38fe39725c",
+  "fixtures/etex/m1-validation-446-v1/run-manifest.json": "3e175ee3b009e0b5260aa3dfd60b9209719db11a64d4fbc76fd98da4c676d6fa",
+  "fixtures/etex/m1-validation-446-v1/verdict.json": "a80137de48dcaa0f8e64bdc6fe0fb113060c1cce39548ed9ed6aa9ded94a5d69",
+  "fixtures/etex/reader-envelope-v1/vertical-inputs.json": "41e2b3ba89d5b3da4d29759ba3716119327b2522fd90b9f0502eb1a80f58d7aa"
+ }
+}

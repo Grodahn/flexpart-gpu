@@ -3,8 +3,12 @@
  "statement": {
   "scientific_status": "NONPASSING",
   "parity_claimed": false,
-  "m1_accepted": false,
-  "m1_input_equivalence": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+  "m1_accepted": true,
+  "m1_acceptance_record": "fixtures/etex/m1-acceptance-263-v1/acceptance.json",
+  "m1_input_equivalence": {
+   "registered_cases": "INPUT_EQUIVALENT",
+   "M1-ERA5-DET-320": "INPUT_EQUIVALENCE_NOT_DEMONSTRATED"
+  }
  },
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
@@ -29,11 +33,11 @@
   "199": "Measure the candidate against the 11.2 original of the registered workload.",
   "240": "Admit ICON-EU component precipitation.",
   "243": "Derive runtime heights from the HHL coordinate.",
-  "292": "Preregister a trajectory tolerance.",
   "303": "Implement the GPU point-value reconstruction.",
   "307": "Keep concurrent WARP devices out of the remaining test processes.",
   "345": "Define mass accounting when a deposited slot is reused.",
-  "363": "Generate the ETEX 11.2 original with seed instrument version 2, which #444 admits."
+  "363": "Generate the ETEX 11.2 original with seed instrument version 2, which #444 admits.",
+  "465": "Decide the open checks of the historical diagnostic case M1-ERA5-DET-320."
  },
  "findings": [
   {
@@ -564,10 +568,10 @@
    ]
   },
   {
-   "owner": 292,
+   "owner": 465,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No accepted trajectory tolerance exists for this case; the residuals are diagnostic only. The accepted registration covers five other cases and does not score this one. After #422 and #424, the representation differences are the only audited input of this case without demonstrated equivalence.",
+   "basis": "No accepted trajectory tolerance exists for this case; the residuals are diagnostic only. The accepted registration (#292) covers five other cases and does not score this one, and the M1 acceptance (#263) does not use it. After #422 and #424, the representation differences are the only audited input of this case without demonstrated equivalence.",
    "checks": [
     {
      "family": "M1-TRAJ-280",

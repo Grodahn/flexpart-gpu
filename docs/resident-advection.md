@@ -142,8 +142,8 @@ The focused test retains its versioned `deterministic-forward-273-*.json`
 inputs and per-configuration evidence under
 `target/ci-gate/resident-advection-production/`. This test covers operator
 selection and regression on a canonical synthetic source. #270 owns real ERA5
-provider integration. #263 owns paired M1 validation, including the equivalent
-pinned FLEXPART 11.2 process setup and real-data transport verdict.
+provider integration. The paired real-data verdict against the pinned FLEXPART
+11.2 is in the [M1 acceptance](research/m1-acceptance-263.md) (#263).
 
 ## Supported boundary and unresolved inputs
 

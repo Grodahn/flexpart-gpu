@@ -194,6 +194,11 @@ fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) wid: 
         }
         // A stop word may only accompany a retired slot, and only the admitted reason.
         if ((stop != 0u && stop != 4u) || (stop == 4u && alive)) { fault = min(fault, slot * 4u); }
+        // A slot that holds mass and is not alive must carry the classification that
+        // retired it. This detects a lost particle on one population, per slot and
+        // without a tolerance, as long as the stop word covers the step that retired
+        // the slot.
+        if (!alive && stop == 0u && any(m != vec4<f32>(0.0))) { fault = min(fault, slot * 4u); }
         if (alive) { stock += m; }
         if (stop == 4u) { credit += m; }
         slot += 64u;
@@ -1151,7 +1156,11 @@ fn encode_step(
     } else {
         timeline.mark("transport");
     }
-    if variant.transactional() {
+    // The skipped transport shows what no balance can see: a step that computes
+    // nothing conserves mass exactly.
+    if faults == Faults::SkippedTransport {
+        // nothing is dispatched
+    } else if variant.transactional() {
         timeline.dispatch(
             &probe.device,
             &probe.transport_paired,
@@ -1326,6 +1335,12 @@ enum Faults {
     DoubleCredit,
     /// A store far outside the particle buffer.
     OutOfRangeStore,
+    /// A mass that is not a number.
+    NonFiniteMass,
+    /// A live particle that disappears without a classification.
+    LostParticle,
+    /// The transport pass is never dispatched, so the step computes nothing.
+    SkippedTransport,
 }
 
 impl Faults {
@@ -1337,6 +1352,9 @@ impl Faults {
             Self::MissingExitCredit => "missing_exit_credit",
             Self::DoubleCredit => "double_credit",
             Self::OutOfRangeStore => "out_of_range_store",
+            Self::NonFiniteMass => "non_finite_mass",
+            Self::LostParticle => "lost_particle",
+            Self::SkippedTransport => "skipped_transport",
         }
     }
 
@@ -1385,6 +1403,24 @@ impl Faults {
                 timeline
                     .encoder
                     .copy_buffer_to_buffer(&fault, 0, &step.stops, 4, 4);
+            }
+            Self::SkippedTransport => {}
+            Self::NonFiniteMass | Self::LostParticle => {
+                let (bits, word) = if self == Self::NonFiniteMass {
+                    (f32::NAN.to_bits(), MASS_WORD)
+                } else {
+                    (0, FLAGS_WORD)
+                };
+                let fault = value(bits);
+                let offset = u64::from(2 * PARTICLE_WORDS + word) * 4;
+                let computed = if variant.transactional() {
+                    &step.staged
+                } else {
+                    &step.accepted
+                };
+                timeline
+                    .encoder
+                    .copy_buffer_to_buffer(&fault, 0, computed, offset, 4);
             }
             Self::OutOfRangeStore => {
                 let params = probe.uniform(&[step.capacity * PARTICLE_WORDS + 4096, 0, 0, 0]);
@@ -1568,7 +1604,10 @@ fn faults(probe: &Probe, step: &Step) -> Result<Value> {
         Faults::NegativeMass,
         Faults::MissingExitCredit,
         Faults::DoubleCredit,
+        Faults::NonFiniteMass,
+        Faults::LostParticle,
         Faults::OutOfRangeStore,
+        Faults::SkippedTransport,
     ] {
         for variant in [
             Variant::Transaction,

@@ -31,8 +31,12 @@ LADDER = (
     ("B_terminal", "C_constructive", "fused exit credit, selective writes, sticky transport status"),
     ("A_transaction", "C_constructive", "the complete step architecture"),
 )
-# Faults that must leave the step unpublished in every variant.
-REJECTED_FAULTS = ("transport_status", "negative_mass", "missing_exit_credit", "double_credit")
+# Faults that must leave the step unpublished in every variant whose clean step is accepted.
+REJECTED_FAULTS = ("transport_status", "negative_mass", "missing_exit_credit", "double_credit",
+                   "non_finite_mass", "lost_particle")
+# Faults no variant detects. They are recorded, not required, and the report explains why
+# no runtime check can see them.
+UNDETECTED_FAULTS = ("out_of_range_store", "skipped_transport")
 
 
 def spread(values):
@@ -89,9 +93,11 @@ def check_claims(record, size):
                 f"{size} particles: {row['variant']} changes the accepted particles "
                 f"({row['differing_words']} differing words)")
     for row in record["faults"]:
-        if row["fault"] in REJECTED_FAULTS:
+        if row["fault"] in REJECTED_FAULTS and row["baseline_accepted"]:
             require(not row["step_accepted"],
                     f"{size} particles: {row['variant']} accepted the step under {row['fault']}")
+        require(row["fault"] in REJECTED_FAULTS or row["fault"] in UNDETECTED_FAULTS,
+                f"{size} particles: {row['fault']} is in no expectation list")
     seen = {(row["fault"], row["variant"]) for row in record["faults"]}
     variants = set(record["variants"])
     for fault in REJECTED_FAULTS:
@@ -115,11 +121,13 @@ def summarize(reports):
     particles = {}
     for size in sizes:
         table = variant_table(reports, size)
-        record = {"variants": table, "ladder": ladder(table),
-                  "equivalence": agreed(reports, size, "equivalence"),
-                  "faults": agreed(reports, size, "faults"),
-                  "closure_resolution": agreed(reports, size, "closure_resolution"),
-                  "reduction_tiles": agreed(reports, size, "reduction_tiles")}
+        record = {"variants": table, "ladder": ladder(table)}
+        # Every other per-size record is a device result of a fixed configuration and
+        # must be identical in each process.
+        for key in ("equivalence", "faults", "closure_resolution", "closure_residual",
+                    "production_balance", "carried_stock", "exit_share_choice",
+                    "reduction_tiles", "probe_device_bytes"):
+            record[key] = agreed(reports, size, key)
         check_claims(record, size)
         particles[size] = record
     return {"schema": SCHEMA, "issue": 487, "processes": len(reports),
@@ -130,6 +138,13 @@ def summarize(reports):
             "ledger_relative_tolerance": reports[0]["ledger_relative_tolerance"],
             "statistic": "median over processes of the median warm step of each process",
             "particles": particles}
+
+
+def process_reports(directory):
+    """The process reports of a campaign directory, in order."""
+    paths = sorted(directory.glob("process-*.json"))
+    require(paths, f"{directory} holds no process reports")
+    return [load(path) for path in paths]
 
 
 def run_probe(binary, report, particles):
@@ -147,16 +162,23 @@ def main():
     parser.add_argument("--processes", type=int, default=3)
     parser.add_argument("--binary", type=Path,
                         default=ROOT / "target/release/step-architecture-probe.exe")
+    parser.add_argument("--aggregate", action="store_true",
+                        help="aggregate the process reports already in the directory")
     args = parser.parse_args()
     require(args.processes >= 1, "a campaign needs at least one process")
-    require(args.binary.exists(), f"{args.binary} does not exist; build the probe first")
-    args.directory.mkdir(parents=True)
-    reports = []
-    for index in range(args.processes):
-        report = args.directory / f"process-{index}.json"
-        run_probe(args.binary, report, args.particles)
-        reports.append(load(report))
-        print(f"process {index}: {report}")
+    if args.aggregate:
+        reports = process_reports(args.directory)
+        require(len(reports) >= args.processes,
+                f"{args.directory} holds {len(reports)} process reports, {args.processes} required")
+    else:
+        require(args.binary.exists(), f"{args.binary} does not exist; build the probe first")
+        args.directory.mkdir(parents=True)
+        reports = []
+        for index in range(args.processes):
+            report = args.directory / f"process-{index}.json"
+            run_probe(args.binary, report, args.particles)
+            reports.append(load(report))
+            print(f"process {index}: {report}")
     campaign = summarize(reports)
     write_json(args.directory / "campaign.json", campaign)
     for size, record in campaign["particles"].items():

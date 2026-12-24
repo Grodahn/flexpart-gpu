@@ -22,9 +22,11 @@ def variant(name, total):
 
 def report(totals, revision="abc"):
     """One synthetic probe report with the given command-buffer time per variant."""
-    faults = [{"fault": fault, "variant": name, "step_accepted": False,
+    faults = [{"fault": fault, "variant": name, "baseline_accepted": True,
+               "step_accepted": fault in step_architecture.UNDETECTED_FAULTS,
                "accepted_particles_changed": False, "device_errors": []}
-              for fault in step_architecture.REJECTED_FAULTS for name in VARIANTS]
+              for fault in step_architecture.REJECTED_FAULTS + step_architecture.UNDETECTED_FAULTS
+              for name in VARIANTS]
     equivalence = {"particles": [{"variant": name, "identical_to_A_transaction": True, "differing_words": 0}
                                  for name in VARIANTS[1:]]}
     return {"schema": step_architecture.PROBE_SCHEMA, "revision": revision, "adapter": {"name": "probe"},
@@ -32,7 +34,10 @@ def report(totals, revision="abc"):
             "ledger_relative_tolerance": 1e-4,
             "particles": {"1000": {"variants": [variant(name, total) for name, total in totals.items()],
                                    "equivalence": equivalence, "faults": faults,
-                                   "closure_resolution": [], "reduction_tiles": 1}}}
+                                   "closure_resolution": [], "closure_residual": {},
+                                   "production_balance": {}, "carried_stock": {},
+                                   "exit_share_choice": {}, "reduction_tiles": 1,
+                                   "probe_device_bytes": 16}}}
 
 
 TOTALS = {"A_transaction": 8.0, "A_coalesced_publish": 6.0, "D_parallel_audit": 4.0,
@@ -67,6 +72,18 @@ class AggregationTest(unittest.TestCase):
     def test_summarize_rejects_a_published_faulty_step(self):
         broken = report(TOTALS)
         broken["particles"]["1000"]["faults"][0]["step_accepted"] = True
+        with self.assertRaises(ValueError):
+            step_architecture.summarize([broken])
+
+    def test_summarize_accepts_a_refused_configuration_without_claiming_detection(self):
+        tolerated = report(TOTALS)
+        for row in tolerated["particles"]["1000"]["faults"]:
+            row.update({"baseline_accepted": False, "step_accepted": True})
+        step_architecture.summarize([tolerated])
+
+    def test_summarize_rejects_a_fault_in_no_expectation_list(self):
+        broken = report(TOTALS)
+        broken["particles"]["1000"]["faults"][0]["fault"] = "something_new"
         with self.assertRaises(ValueError):
             step_architecture.summarize([broken])
 

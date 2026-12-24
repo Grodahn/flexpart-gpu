@@ -248,6 +248,7 @@ binary32 masses and the first tick at or after each nominal instant. It is not
   release member `k` at the first sync boundary at or after its instant and
   must reject the run before buffer publication on any allocation error. On a
   device path it copies the lane bits rather than dividing again.
+  See the [production release injection contract](release-injection.md).
 - **#168** maps `(release_ordinal, member_index)`, or the derived contiguous
   logical index, to its logical particle identity and Philox address. The
   allocation index never depends on storage position. #168 owns the versioned

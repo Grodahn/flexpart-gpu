@@ -146,7 +146,7 @@ impl ForwardMassLedger {
     pub(super) fn encode_release(
         ctx: &GpuContext,
         original: &ParticleBuffers,
-        released: &ParticleBuffers,
+        released: &crate::gpu::release::ReleaseStaging,
         start_slot: usize,
         batch: &[Particle],
         encoder: &mut wgpu::CommandEncoder,
@@ -158,16 +158,7 @@ impl ForwardMassLedger {
             0,
             original.particle_buffer.size(),
         );
-        if batch.is_empty() {
-            return None;
-        }
-        let payload = ctx
-            .device
-            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("forward represented release masses and positions"),
-                contents: bytemuck::cast_slice(batch),
-                usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::STORAGE,
-            });
+        let payload = released.encode_payload(ctx, batch, encoder)?;
         encoder.copy_buffer_to_buffer(
             &payload,
             0,

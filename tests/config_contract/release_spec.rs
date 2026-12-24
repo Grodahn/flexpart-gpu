@@ -5,10 +5,11 @@ use std::path::{Path, PathBuf};
 use flexpart_gpu::config::{ReleaseConfig, SimulationConfig, SpeciesConfig};
 use flexpart_gpu::coords::GridDomain;
 use flexpart_gpu::release::{
-    validate_release_bindings, ReleaseConversion, ReleaseGeometry, ReleaseHeight, ReleaseHeightRef,
-    ReleaseProfile, ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseTime,
+    validate_release_bindings, AllocationError, ReleaseConversion, ReleaseGeometry, ReleaseHeight,
+    ReleaseHeightRef, ReleaseProfile, ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseTime,
 };
-use flexpart_gpu::simulation::{ForwardTimeLoopConfig, ForwardTimeLoopDriver};
+use flexpart_gpu::release_injection::ReleaseInjectionError;
+use flexpart_gpu::simulation::{ForwardTimeLoopConfig, ForwardTimeLoopDriver, TimeLoopError};
 use flexpart_gpu::validation::case::ValidationCaseManifest;
 use serde_json::json;
 
@@ -292,10 +293,15 @@ fn test_release_spec_canonical_document_validates_version_enums_and_provenance()
         serde_json::from_value::<ReleaseSpec>(serde_json::to_value(&activity).unwrap()).unwrap(),
         activity
     );
-    assert!(forward_error(activity, &species()).contains("activity cannot be injected as mass"));
+    assert!(matches!(
+        forward_error(activity, &species()),
+        TimeLoopError::ReleaseInjection(ReleaseInjectionError::Allocation(
+            AllocationError::Activity { .. }
+        ))
+    ));
 }
 
-fn forward_error(spec: ReleaseSpec, species: &[SpeciesConfig]) -> String {
+fn forward_error(spec: ReleaseSpec, species: &[SpeciesConfig]) -> TimeLoopError {
     let grid = GridDomain {
         xlon0: 0.0,
         ylat0: 0.0,
@@ -312,7 +318,7 @@ fn forward_error(spec: ReleaseSpec, species: &[SpeciesConfig]) -> String {
         1,
     )) {
         Ok(_) => panic!("unsupported release reached the driver"),
-        Err(error) => error.to_string(),
+        Err(error) => error,
     }
 }
 
@@ -321,16 +327,25 @@ fn test_release_spec_forward_rejects_invalid_lane_and_unsupported_asl_before_dev
     let species = species();
     let mut specs = releases(&format!("{POINT}\n{WINDOW}"), &species);
     let window = specs.pop().unwrap();
-    assert!(forward_error(window, &species).contains("requires AGL"));
+    assert!(
+        matches!(forward_error(window, &species), TimeLoopError::ReleaseInjection(ReleaseInjectionError::Unsupported(message)) if message.contains("AGL"))
+    );
     let point = specs.pop().unwrap();
-    assert!(forward_error(point, &species[..1]).contains("does not bind"));
+    assert!(forward_error(point, &species[..1])
+        .to_string()
+        .contains("does not bind"));
 }
 
 #[test]
 fn test_release_spec_forward_rejects_subnormal_particle_mass_before_device() {
     let species = species();
     let point = releases(&POINT.replace("MASS_KG=8", "MASS_KG=1e-40"), &species).remove(0);
-    assert!(forward_error(point, &species).contains("outside existing f32 particle mass range"));
+    assert!(matches!(
+        forward_error(point, &species),
+        TimeLoopError::ReleaseInjection(ReleaseInjectionError::Allocation(
+            AllocationError::UnrepresentableParticleMass { .. }
+        ))
+    ));
 }
 
 #[test]

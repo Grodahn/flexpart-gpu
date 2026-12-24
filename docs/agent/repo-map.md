@@ -10,7 +10,9 @@ first. Inspect dependencies only when the task crosses their named handoff.
 Use a scoped `rg -n <symbol> <listed-file>` if a symbol is missing; widen to the
 listed dependency before searching a directory. Do not inventory the repository
 for a task already covered here. Update this map in the same change when a mapped
-path moves. Markdown links are the machine-readable path surface, audited by
+path moves. For the FLEXPART 11.2 routine behind a domain and the state of its local
+reference comments, see the [reference-semantics inventory](reference-semantics-inventory.md).
+Markdown links are the machine-readable path surface, audited by
 [the navigation checker](../../scripts/check_agent_navigation.py).
 
 ## Early performance baseline

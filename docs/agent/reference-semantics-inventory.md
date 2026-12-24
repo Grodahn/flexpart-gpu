@@ -1,0 +1,163 @@
+# Reference-semantics inventory (#490)
+
+Finite worklist for epic #489: where local reference context or a small structural
+alignment helps maintenance, and where the code should stay as it is. It is an index
+of responsibilities, not a second description of the code. Domain ownership stays in
+the [repository map](repo-map.md), scientific qualification in the linked contracts.
+
+- Candidate baseline: `698eea9`. Reference: pristine FLEXPART 11.2 `d511c8cf`.
+- Method: every row compares the candidate source with the named 11.2 routine. Nothing
+  was executed, so no row is a parity claim. A difference listed here is a reading
+  result, to be qualified by the owner named in the row.
+- Existing 11.1 -> 11.2 traces reused:
+  [physics](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flexpart-11.2-physics-322.md),
+  [meteorology](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flexpart-11.2-meteorology-321.md).
+
+Classes: **RETAIN** (good as is), **ANNOTATE** (category A), **REORGANIZE** (category B),
+**DEFER** (blocked, owner named), **FOLLOW-UP** (science or architecture, own issue).
+
+## State of the Fortran citations
+
+99 of the Rust/WGSL sources cite a Fortran file. Citations that name a line range were
+aligned mechanically between the two pinned source trees.
+
+| Citation state against 11.2 | Not M1-bound | M1-bound |
+| --- | ---: | ---: |
+| File does not exist in 11.1 or 11.2 (10.x name) | 75 | 5 |
+| Lines moved | 47 | 10 |
+| Cited lines changed | 5 | 25 |
+| Lines identical | 59 | 28 |
+| File or routine only, resolvable | 40 | 5 |
+| flex_extract | 4 | 0 |
+
+1. **The largest defect is not 11.1 against 11.2.** 80 citations in 36 files use 10.x file
+   names (`advance.f90`, `hanna.f90`, `get_wetscav.f90`, ...). No pinned tree contains
+   them, so a reader cannot open them. The rule in
+   [the reference environment](../reference-environment.md#source-citations) that an
+   unversioned line means 11.1 does not hold for these.
+2. "Moved" and "changed" assume an 11.1 origin. `src/output/*` and
+   `src/gpu/meteorology/shared_wind.rs` already cite correct 11.2 lines and need nothing.
+
+## Matrix
+
+Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding, see below.
+
+| 11.2 routine | Candidate | Existing reference | Difference | Recommendation |
+| --- | --- | --- | --- | --- |
+| **Control** `timemanager_mod::timemanager` 16 | `simulation/timeloop.rs`, `timeloop/forward/{timestep,operators}.rs` | `timemanager.f90` (10.x), no order anchor | Original: wet deposition before the new fields and release, then convection, sampling, `advance`, dry deposition with decay. Candidate: release, PBL, advection, turbulence, dry, wet, decay. Ledger runs reject active deposition and decay. | ANNOTATE `timeloop.rs`; `operators.rs` is bound. Order owned by #34/#37/#39 |
+| **Advection** `advance_mod::{advance 38, petterssen_corr 664, update_xy 776, pushpartdown 871}` | `gpu/advection_resident.rs`, `advection_{predictor_query,corrector,step_guard,step_commit}.wgsl` | Precise, 11.1 label; file identical in 11.2 | Documented at the site and in [advection](../science/advection.md) | RETAIN; label with the next binding |
+| Legacy advection | `physics/{advection,interpolation}.rs`, `advection.wgsl` | 10.x names | Not the production path | DEFER to #117/#132 |
+| **Interpolation** `interpol_mod` 128-552 | `meteorology/{horizontal,vertical_sampling,temporal}.rs`, `gpu/{horizontal,vertical,temporal}.rs` and kernels | Precise, 11.1 lines | 11.2 clamps indices and guards equal memory times | ANNOTATE free files (anchors only), DEFER bound files |
+| **Vertical** `verttransform_mod`, `windfields_mod` | `meteorology/vertical/*`, `gpu/shared_height*.rs` and kernels | Precise, 11.1 lines | `drhodz` index order changed in 11.2 (#321) | As above |
+| **Precipitation** `interpol_mod::interpol_rain` 1214 | `gpu/precipitation_*.rs`, `accumulation.rs`, kernels | Precise, 11.1 lines | Documented | ANNOTATE (anchors only) |
+| **Release** `initialise_mod::releaseparticles` 68, `readoptions_mod` | `release/{allocation,legacy,spec,injection}.rs`; `release/mod.rs` bound | Good, 11.1 lines | Release-instant rule documented | ANNOTATE (anchors only), DEFER `mod.rs` |
+| **PBL** `getfields_mod::{calcpar 879, obukhov 1391, richardson 1459, scalev 1703}` | `pbl_diagnostics.wgsl`, `gpu/pbl.rs`, `io/pbl_params.rs`, `pbl/mod.rs` | 10.4 names, no lines | Flux sign, dry instead of virtual temperature, no excess-temperature iteration, fallback mixing height instead of Richardson on the GPU, floors; none stated at the site | ANNOTATE; science #62/#63/#113 |
+| **Turbulence** `turbulence_mod::{turbulence_pbl 24, hanna 265, hanna_short 525}` | `langevin_fused.wgsl` (production), `hanna_params.wgsl` + `langevin.wgsl` (validation, backward), `physics/{hanna,langevin}.rs` | 10.x names; two science documents contradict the code | See [pilot](#pilot-turbulence) | ANNOTATE + REORGANIZE: **pilot** |
+| `turbulence_mod::{hanna1 386, turbulence_above_pbl 187, turbulence_mesoscale 229}` | None | Documentation claims an above-PBL scheme | Not implemented | Correct the claim; science #62/#63 |
+| **CBL** `cbl_mod::{cbl 13, reinit_particle 237}` | `physics/cbl.rs`, `gpu/cbl.rs`, `cbl.wgsl` | 10.x names | Standalone, not composed | ANNOTATE status and names; science #63 |
+| **Dry deposition** `drydepo_mod::{drydepo_probability 827, drydepo_massloss 324, getvdep 867, partdep 1236, getrb 1437}` | `dry_deposition.wgsl`, `gpu/deposition.rs`, `physics/deposition.rs` | 10.x names | One factor per step instead of accumulation over PBL substeps; `getrb` differs (Prandtl number 0.72, exponent 0.67, inverse meaning of `reldiff`) | ANNOTATE; science #36/#37 |
+| **Wet deposition** `wetdepo_mod::{wetdepo 17, get_wetscav 204}` | `wet_deposition.wgsl`, `gpu/wet_deposition.rs`, `physics/wet_scavenging.rs` | 10.x names | **CPU rates are the 10.x scheme**, see below | ANNOTATE; science #33/#34 |
+| **Settling** `settling_mod::get_settling` 93 | `settling_velocity.wgsl`, `gpu/settling.rs` | Complete local semantics | Documented | RETAIN: model for the convention |
+| **Convection** `conv_mod::{convmix 138, calcmatrix 554, redist 711, CONVECT 1002}` | `physics/convection.rs`, `gpu/convection.rs`, `convective_mixing.wgsl` | 10.x names, simplification stated | Not an Emanuel port, not composed | ANNOTATE names and status; science #23-#25 |
+| **Decay** `timemanager_mod` particle loop, `unc_mod::deposit_decay` 200 | `decay.wgsl`, `gpu/decay.rs`, `physics/species.rs` | Good | Documented | RETAIN; two moved anchors |
+| **Particle state** `particle_mod`, `com_mod` | `particles/mod.rs` | 10.x lines | Layout owned by #162 | DEFER (bound) |
+| **RNG** `random_mod` | Philox kernels | Correctly has no original counterpart | Deliberate | RETAIN |
+| **Sampling** `output_mod::conccalc` 598 | `concentration_gridding.wgsl`, `gpu/gridding.rs` | 10.x names | Count and mass per host cell; no kernel, half weights or volume | ANNOTATE header only; #41 replaces it |
+| **Output contract** `output_mod`, `binary_output_mod`, `outgrid_mod` | `output/*` | Exact 11.2 lines with a checker | Documented | RETAIN |
+| Provider input `readwind`, `verttransform_mod` | `io/{grib2,netcdf,netcdf_output,temporal,vertical_transform}.rs` | 10.x names | Transitional | DEFER to #117/#132 |
+
+### Findings that reading alone would not reveal
+
+- **Wet scavenging rates.** `physics/wet_scavenging.rs` says "ported from `get_wetscav.f90`",
+  but 11.1 and 11.2 differ from it: below-cloud aerosol follows Wang et al. (2014) there and
+  Laakso/Kyrö here; `ratio_incloud` is 0.005 there (`par_mod.f90:85`) and 6.2 here; the
+  precipitating fraction is 1 unless `lgridfraction` (`par_mod.f90:311`, false); the 0.01 mm/h
+  threshold is also subtracted; mixed phase spans 250.16-273.16 K there and 253-273 K here.
+  The coefficients are host-side and the production ledger rejects wet deposition, so no
+  production result is affected today. #33 owns the decision.
+- **Neutral `hanna_short`.** The original stores `dsigwdz` before `sigw` is multiplied by
+  `ust` (`turbulence_mod.f90:561-563`); the candidate includes the factor `ust`.
+- **Abandoned kernel labelled as production.** `particle_step.wgsl` (884 lines) calls itself
+  the default production path. `gpu/mod.rs` records it as abandoned and no driver uses it.
+  Removal belongs to #132; the label should be corrected now.
+- `src/io/pbl_oracle.rs`, named in #62 and #63, does not exist at this baseline.
+
+## Documentation
+
+| Document | Finding | Recommendation |
+| --- | --- | --- |
+| [Turbulent diffusion](../science/turbulent-diffusion.md) | Neutral sigma_v wrong, above-PBL scheme does not exist, `hanna_short` misdescribed | Correct with the pilot |
+| [Known limitations](../science/known-limitations.md) | Items 1 and 2 ask questions that 11.2 answers; item 5 predates per-species slots; item 8 describes the duplication | Correct with the owning slice |
+| [Simulation flow](../science/simulation-flow.md) | 18.7 KB; repeats formulas owned by kernels and cites files that do not exist | Keep order and data flow, replace repeated formulas with owner links |
+| [Deposition](../science/deposition.md) | Presents the 10.x scheme without a version | State version and owner |
+| [GPU pipeline](../GPU_PIPELINE.md) | Two "11.1" interpolation labels | Correct labels |
+| Decomposition records in `docs/agent/` | Historical evidence of completed work | RETAIN |
+
+## Source bindings
+
+The M1 registration (#292, #445, #446) binds sources by content hash. A comment changes
+the hash. `scripts/corpus/test_m1_registration.py` fails when a bound file changes without
+a reviewed entry, and probe sources may not change at all without new evidence.
+
+- **No slice below edits a bound file.** Bound: all production advection, query,
+  shared-height and ledger kernels, their `src/gpu` owners, `coords/mod.rs`,
+  `particles/mod.rs`, `release/mod.rs`, `meteorology/temporal.rs`,
+  `simulation/timeloop/{time,meteorology}.rs` and `forward/operators.rs`. The list is
+  `sources` in `fixtures/etex/m1-registration-292-v1/binding.json`.
+- `src/gpu/meteorology/m1_paired_production.rs` and `src/shaders/release_init.wgsl` are hashed
+  by the M1 run manifest and by release receipts and are excluded too.
+- Bound files hold 73 of the 303 citations. Their anchors are refreshed when the maintainer
+  approves the next successor binding for another reason. Comments alone do not justify one.
+- Turbulence, PBL, deposition, convection and gridding sources are not bound.
+
+## Pilot: turbulence
+
+Clear original (`turbulence_mod.f90`), existing device and time-loop tests, no open pull
+request on these files, no M1 binding, and the worst navigation of all domains: the
+production kernel names files that do not exist, and the formulas exist in three kernels,
+one CPU module and two documents that disagree.
+
+- **A:** one local reference at the owner of the Hanna profile and one at the Langevin update,
+  with the deliberate differences.
+- **B:** `compute_hanna`, `hanna_short_w`, the two update functions and their constants are
+  textual copies in the production and validation kernels. One WGSL source, concatenated at
+  compile time as `shared_wind.rs` already does, removes the copies. Entry points, bindings,
+  dispatches and buffers stay the same. Proof: identical compiled modules before and after,
+  plus the existing device tests.
+- **Not in the pilot:** any formula, the `ust` factor above, `hanna1`, above-PBL diffusion,
+  adaptive substeps, `particle_step.wgsl` beyond its status label.
+
+## Navigation tasks
+
+Repeatable measurement: list the files a reader must open to answer the question with
+evidence, then sum `wc -c`. Whole files are counted, so the numbers compare layouts and do
+not predict tokens. The map section is excluded because it is the same before and after.
+
+| Task | Files at baseline | Count | Bytes |
+| --- | --- | ---: | ---: |
+| N1 Which 11.2 routine does the production sigma/T_L profile follow, and where does it differ on purpose? | `langevin_fused.wgsl`, `hanna_params.wgsl`, `turbulent-diffusion.md`, `known-limitations.md`, original `turbulence_mod.f90` | 5 | 59,815 |
+| N2 Change the vertical Langevin update consistently in production and validation | `langevin_fused.wgsl`, `langevin.wgsl`, `particle_step.wgsl` (to learn that it is unused), `gpu/mod.rs`, `turbulent-diffusion.md`, original | 6 | 113,691 |
+| N3 Which sign does the surface heat flux have, and how is L derived compared with `obukhov`? | `pbl_diagnostics.wgsl`, `gpu/pbl.rs`, `io/pbl_params.rs`, `meteorology-contract.md`, original `getfields_mod.f90` | 5 | 167,299 |
+| N4 Is the below-cloud aerosol rate the 11.2 scheme? | `wet_deposition.wgsl`, `physics/wet_scavenging.rs`, `deposition.md`, original `wetdepo_mod.f90` | 4 | 71,099 |
+| N5 Control: which drag scheme does settling use, and where does it differ? | `settling_velocity.wgsl` | 1 | 5,359 |
+
+N5 shows the target: one file answers the question because the kernel already carries its
+reference.
+
+## Slices
+
+| Order | Slice | Class | Files | Lines in files | Evidence | Depends on |
+| ---: | --- | --- | ---: | ---: | --- | --- |
+| 1 | Turbulence pilot (#491) | A+B | 15 | 7,717 | Module equality, Hanna/Langevin device tests, forward/backward time loop in both modes | This report |
+| 2 | PBL diagnosis | A | 5 | 2,281 | Comment-only proof, PBL tests | Pilot convention |
+| 3 | Deposition and scavenging | A | 7 | 3,553 | Comment-only proof, deposition tests | Pilot convention |
+| 4 | Convection, sampling, control order | A | 6 | 1,838 | Comment-only proof | Pilot convention |
+| 5 | Moved 11.1 anchors in unbound meteorology, precipitation, release and species files | A | about 20 | n/a | Mechanical alignment plus reading of the changed ranges | Pilot convention |
+| 6 | Bound M1 files | DEFER | 41 | n/a | Maintainer-approved successor binding | Next binding |
+
+"Lines in files" is the size of the files, not the size of the change. Slices 2 to 5 change
+comments and documents only. Files of #117, #132, #162, #41 and #487 stay untouched, apart
+from status labels that are wrong today.
+
+Each slice stops when a comment cannot be made true without changing a formula, a tolerance,
+an operator order, a buffer layout or a bound file. The finding then goes to the owner issue.

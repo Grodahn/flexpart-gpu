@@ -10,8 +10,8 @@ PLANE = 121 * 81 * 4
 
 def step(ticks, *extra):
     """One step: 1 ms pipeline, one scan pass, one plane copy, one adapter pass, submit, wait."""
-    rows = [("command_encoder", 1, 0, cost.STEP_ENCODER), ("compute_pipeline", 1, 0, cost.SCAN),
-            ("pass_end", 1, 0, cost.SCAN), ("copy", 1, PLANE, ""), *extra, ("pass_end", 1, 0, "resident #87 adapter"),
+    rows = [("command_encoder", 1, 0, cost.STEP_ENCODER), ("compute_pipeline", 1, 0, cost.SCANS[0]),
+            ("pass_end", 1, 0, cost.SCANS[0]), ("copy", 1, PLANE, ""), *extra, ("pass_end", 1, 0, "resident #87 adapter"),
             ("finish", 1, 0, cost.STEP_ENCODER), ("submit", 1, 0, ""), ("poll", 0, 1, ""),
             ("finish", 1, 0, cost.READBACK_ENCODER), ("poll", 5, 1, "")]
     return rows, ticks
@@ -64,6 +64,15 @@ class Attribution(unittest.TestCase):
         self.assertAlmostEqual(shares["pipeline_construction"], 1)
         self.assertAlmostEqual(shares["rest"], host["step"] - 4)
         self.assertAlmostEqual(shares["wait_beyond_command_buffer"], 5 - 15)
+
+    def test_step_without_scan_and_pipeline_has_zero_shares(self):
+        rows, _ = step(GOOD)
+        rows = [row for row in rows if row[3] != cost.SCANS[0]]
+        (only,) = cost.split_steps(events((rows, [0, 3 * MS, 6 * MS, 10 * MS])))
+        host, _, detail = cost.host_costs(only)
+        shares = cost.attribution(host, detail, cost.gpu_costs(only, PLANE)[0])
+        self.assertEqual((shares["preparation_scan"], shares["pipeline_construction"]), (0, 0))
+        self.assertAlmostEqual(shares["rest"], host["step"])
 
     def test_missing_timestamp_backward_clock_mixed_copies_and_unknown_pass_fail(self):
         for bad in (step(GOOD[:-1]), step([0, 3, 2, 4, 5, 6]), step(GOOD, ("copy", 1, 4, "")),

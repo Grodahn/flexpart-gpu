@@ -162,6 +162,7 @@ boundary clamps remain; changing physical model tops fail closed pending #180.
 `advection_step_guard.wgsl`, `advection_step_commit.wgsl`.
 
 **Sampling shader:** `shared_height_wind_sample.wgsl` (`interpol_mod.f90:1656-1708`).
+`shared_height_wind_qualification.wgsl` checks the prepared winds once per bracket.
 
 **Orchestration:** `gpu/advection_resident.rs`. The #87/#88/#89 kernels keep their
 scientific contracts and pinned oracle evidence; the sampler must repeat their bits.

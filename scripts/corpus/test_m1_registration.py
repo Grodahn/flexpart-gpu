@@ -42,37 +42,54 @@ def committed_as(document):
 # needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
 CHANGED_AFTER_EXECUTION = {
     "src/gpu/meteorology/shared_uv.rs": (
-        "4bbc4e82916f6153eda5d6c4cc54782dee582f591ac74c0939f597499c8dc3f7",
-        "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again."),
+        "f51d7a1d68cdceee24f6197a47e4f949df9ed17fb69ac8c3b98a2a7b8492f8af",
+        "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
+        "#476: Library reads of the prepared buffers use the read-only access."),
     "src/gpu/meteorology/shared_w.rs": (
         "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
         "#473: The three components of a vector share one identity for each snapshot."),
     "src/simulation/timeloop/meteorology.rs": (
-        "a1d8e71585f5ddafc91c864f06292e953532e90ae7387f76000ee0091e854eae",
-        "#473: The bracket keeps each snapshot reference together with its identity."),
+        "e5d91029266c4c48b8b6e802dd7d8d5cc75abcd5a25ac33e11030bac05a29f9a",
+        "#473: The bracket keeps each snapshot reference together with its identity. "
+        "#476: An adopted bracket owns the device verdict on its prepared vector."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
-        "7495ad005a54a7c6d54569cf21ede971528fb731d276d8ce9a6124515cd49305",
-        "#471: The recorded shader list names the new sampler. No input admission changed."),
+        "0357130ef3128a15244067f5d6eccf663a13c8e92780f0f94b574cbbe1c9f284",
+        "#471: The recorded shader list names the new sampler. No input admission changed. "
+        "#476: The list also names the qualification kernel."),
     "src/gpu/meteorology.rs": (
-        "2004b0639ae1c59d77750863afb4ed994c723ad367f628cb192e9fcb96d6218f",
-        "#471: One module declaration for the sampler."),
+        "6582f846bbc4edf4a82501a5a6b7e7478e8aefd1139f8d8cf831e7df5f783b0d",
+        "#471: One module declaration for the sampler. "
+        "#476: The scalar route reads the target heights through the read-only access."),
     "src/gpu/meteorology/resident.rs": (
-        "ceb254857dfde98d316eda4f1471aa95d8dd2b95ae7b78855e3fcc0643d6e98b",
-        "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed."),
+        "530ca1a43d05617f1a96e7c0b23ac1c9529b9c751c64b44361e11ae82984d55a",
+        "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
+        "#476: The same read-only access. No dispatch changed."),
     "src/gpu/temporal.rs": (
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "f1169e1ed94a4f5719663c904daebdb1e32a5a0c3887c805fc095c5e47dbd026",
+        "29759a728b2b3f7333de66ed5953a93c859ab22eb652130e05066278e163d31b",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
-        "predictor, corrector and guard are the same."),
+        "predictor, corrector and guard are the same. "
+        "#476: The prepared winds are checked once per bracket, and each stage reads the verdict."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "010c1002f77f821d468853389910f7020ef205b6a234bf0c8891d970d2601032",
-        "#471: The scalar sampling kernels are no longer built in every step."),
+        "7a0732dbddc2a96e048e0487a4e8dff7a7d04d1e0b339930ca6681f42d603781",
+        "#471: The scalar sampling kernels are no longer built in every step. "
+        "#476: The step passes the verdict of its bracket and reports its submission."),
+    "src/gpu/shared_height.rs": (
+        "b67702a5046d910f84573a7296e717754aa09448b957328aeec9916a8cc5d4b2",
+        "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same."),
+    "src/gpu/shared_height_w.rs": (
+        "ba12a6c2a3cca7798daed1e1daf8e4df858dd1cb0b970cd60b621746b5b01837",
+        "#476: The same record for W. Kernels, inputs and values are the same."),
+    "src/gpu/meteorology/transport_boundary.rs": (
+        "84b902bba59a76ad723a7a0abbf400e195ba246a393cf10083d0f8de7dbae14d",
+        "#476: The size check reads the target heights through the read-only access."),
 }
 
 # Recorded shaders that the registration cannot bind, because they are younger. A registered run rejects their report.
-SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl"}  # #471
+SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl",  # #471
+                           "src/shaders/shared_height_wind_qualification.wgsl"}  # #476
 
 
 def registered_sources():

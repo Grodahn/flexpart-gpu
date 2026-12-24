@@ -42,14 +42,16 @@ HOST_GROUPS = {
 }
 GROUP_OF = {kind: group for group, kinds in HOST_GROUPS.items() for kind in kinds}
 # Pipeline labels of the passes. An unknown label is an error, so no pass can disappear.
-SCAN = "shared-height query preparation status"
+# Scan in every step until #476, then once per bracket in its first step.
+SCANS = ("shared-height query preparation status", "shared-height wind qualification")
 GPU_GROUPS = {
-    SCAN: "preparation_scan",
+    **dict.fromkeys(SCANS, "preparation_scan"),
     "resident reset": "sampling_other_passes", "particle query producer": "sampling_other_passes",
     "resident #87 adapter": "sampling_other_passes", "resident result status": "sampling_other_passes",
     "temporal_interpolation_pipeline": "sampling_other_passes",
     "horizontal_interpolation_pipeline": "sampling_horizontal_passes",
     "vertical_sample_pipeline": "sampling_vertical_passes",
+    "shared-height wind sample": "sampling_vector_passes",
     "Petterssen predictor query": "transport_passes", "Petterssen private corrector": "transport_passes",
     "Petterssen downstream eligibility": "transport_passes",
     "release initialization": "release_and_ledger_passes",
@@ -218,9 +220,11 @@ def attribution(host, detail, gpu):
     The scan counts its device time and the encoding of its passes. The host encodes before the
     device starts, so the two do not overlap. The rest is the step without the first two shares.
     """
-    scan = gpu["preparation_scan"] + detail[f"pass_end: {SCAN}"]
-    return {"step": host["step"], "preparation_scan": scan, "pipeline_construction": host["pipeline_construction"],
-            "rest": host["step"] - scan - host["pipeline_construction"],
+    # A step may run no scan and build no pipeline (#471, #476); its share is then zero.
+    scan = gpu.get("preparation_scan", 0.0) + sum(detail.get(f"pass_end: {label}", 0.0) for label in SCANS)
+    pipelines = host.get("pipeline_construction", 0.0)
+    return {"step": host["step"], "preparation_scan": scan, "pipeline_construction": pipelines,
+            "rest": host["step"] - scan - pipelines,
             "wait_beyond_command_buffer": host["device_wait"] - gpu["command_buffer"]}
 
 
@@ -247,7 +251,7 @@ def report(args):
     for particles in sorted({r["particles"] for r in campaign["records"]}):
         entry = {}
         for arm in ARMS:
-            wall, first, host, counts, details, gpu, gpu_counts, terminal, shares = ([] for _ in range(9))
+            wall, first, host, counts, details, gpu, gpu_counts, terminal, shares, scans = ([] for _ in range(10))
             for record in campaign["records"]:
                 if (record["arm"], record["particles"]) != (arm, particles):
                     continue
@@ -273,6 +277,9 @@ def report(args):
                     device = [gpu_costs(step, plane_bytes) for step in warm]
                     gpu.append(medians([d[0] for d in device]))
                     gpu_counts.append(medians([d[1] for d in device]))
+                    opening = gpu_costs(steps[0], plane_bytes)  # The first step of the only bracket.
+                    scans.append({"dispatches_first_step": opening[1]["preparation_scan"], "gpu_ms_first_step": opening[0]["preparation_scan"],
+                                  "dispatches_bracket": opening[1]["preparation_scan"] + sum(d[1]["preparation_scan"] for d in device)})
                     shares.append(medians([attribution(c[0], c[2], d[0]) for c, d in zip(costs, device)]))
             entry[arm] = {"processes": len(wall), "warm_step_ms": spread(wall), "first_step_ms": spread(first)}
             if arm != "plain":
@@ -281,7 +288,7 @@ def report(args):
                 require(all(c == counts[0] for c in counts), "counts differ between processes")
             if arm == "gpu":
                 entry[arm] |= {"gpu_ms": across(gpu), "gpu_interval_counts": gpu_counts[0],
-                               "attribution_ms": across(shares)}
+                               "attribution_ms": across(shares), "bracket_scans": across(scans)}
         result[particles] = entry
     write_json(args.output, {
         "schema": "flexpart-gpu.m1-step-cost.v1", "issue": 472, "revision": campaign["revision"],

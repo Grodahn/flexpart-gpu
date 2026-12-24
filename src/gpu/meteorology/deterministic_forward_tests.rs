@@ -435,7 +435,7 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
             "shared_height_w_remap.wgsl",
             "interior_w_slope.wgsl",
             "particle_query.wgsl",
-            "shared_height_query_status.wgsl",
+            "shared_height_wind_qualification.wgsl",
             "shared_height_wind_sample.wgsl",
             "advection_predictor_query.wgsl",
             "advection_corrector.wgsl",

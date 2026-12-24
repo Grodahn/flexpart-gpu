@@ -3,6 +3,24 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Prepared winds checked once per bracket (#476)
+
+**Impact**: none on accepted results; fixed device time of canonical transport.
+**Files**: `src/shaders/shared_height_wind_qualification.wgsl`,
+`src/shaders/shared_height_wind_sample.wgsl`, `src/gpu/meteorology/shared_wind.rs`
+
+FLEXPART prepares a wind field once and then only reads it (`getfields_mod.f90:159-165`).
+The device now checks status and values of all prepared columns in the first step of a bracket,
+not in every step, and every step reads that verdict on the device. Equations, sampling, query
+checks and reason codes are the same.
+
+One rejection is stricter: if a bracket is used before its preparation is submitted, all steps of
+this bracket are rejected, also after a late submission. Before, a later step could succeed.
+
+**Validation**: device tests with invalid, missing and late preparation, bitwise repetition of the
+24 science cases of #466 and the five M1 cases. No new parity claim. See
+[the report](benchmarks/wind-qualification-476-v1.md).
+
 ## Additive cohort accumulation representation (#170)
 
 **Impact**: none on current results; it fixes how additive output fields are

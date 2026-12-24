@@ -9,6 +9,7 @@
 //! Pending=0/1, invalid=3, nonfinite result=4 are failures, never usable outputs.
 
 use super::{
+    buffers::{download_buffer_typed, GpuBufferError},
     meteorology::{snapshot_hash, validate_runtime_binding, MeteorologyCompositionError},
     vertical::{physical_model_column_from_runtime, sha256_hex, vertical_geometry_identity},
     GpuContext,
@@ -19,7 +20,10 @@ use crate::meteorology::{
 };
 use bytemuck::{Pod, Zeroable};
 use serde::Serialize;
-use std::sync::Arc;
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
 use wgpu::util::DeviceExt;
 
 /// Exact shader source retained for scientific execution hashes.
@@ -99,14 +103,55 @@ pub struct SharedHeightTargetIdentity {
     pub identity_sha256: String,
 }
 
+/// Output buffer of one preparation, which knows whether other code can write to it (#476).
+///
+/// The library writes it once, when it encodes the preparation, and binds it read-only afterwards.
+/// `STORAGE | COPY_SRC` rejects queue writes, copies into it and mapping. The public accessors
+/// lend the raw handle, though, and a caller could bind that to a kernel that writes. A buffer that
+/// was lent once is therefore never treated as immutable again.
+pub(crate) struct PreparedBuffer {
+    buffer: wgpu::Buffer,
+    lent: AtomicBool,
+}
+impl PreparedBuffer {
+    pub(crate) fn new(buffer: wgpu::Buffer) -> Self {
+        Self {
+            buffer,
+            lent: AtomicBool::new(false),
+        }
+    }
+    /// Handle for a read-only binding or readback inside the library.
+    pub(crate) fn read_only(&self) -> &wgpu::Buffer {
+        &self.buffer
+    }
+    /// Raw handle for a caller whose use of it cannot be checked.
+    pub(crate) fn lend(&self) -> &wgpu::Buffer {
+        self.lent.store(true, Ordering::Relaxed);
+        &self.buffer
+    }
+    /// Whether only the preparation can have written this buffer.
+    pub(crate) fn is_immutable(&self) -> bool {
+        !self.lent.load(Ordering::Relaxed)
+    }
+    /// Explicit D2H of the complete buffer.
+    pub(crate) async fn read<T: Pod>(
+        &self,
+        ctx: &GpuContext,
+        label: &'static str,
+    ) -> Result<Vec<T>, GpuBufferError> {
+        let count = usize::try_from(self.buffer.size()).unwrap_or(usize::MAX) / size_of::<T>();
+        download_buffer_typed(ctx, &self.buffer, count, label).await
+    }
+}
+
 /// Shared GPU target. Its initializer is encoded exactly once by the private constructor.
 #[derive(Clone)]
 pub struct SharedHeightTarget(Arc<Target>);
 struct Target {
     source: SharedHeightSource,
     identity: SharedHeightTargetIdentity,
-    heights: wgpu::Buffer,
-    status: wgpu::Buffer,
+    heights: PreparedBuffer,
+    status: PreparedBuffer,
 }
 
 /// Immutable U/V scalar resources in x-fastest [target-level,y,x] order, m/s.
@@ -114,9 +159,9 @@ struct Target {
 pub struct PreparedSharedHeightUv {
     source: SharedHeightSource,
     target: SharedHeightTarget,
-    u: wgpu::Buffer,
-    v: wgpu::Buffer,
-    status: wgpu::Buffer,
+    u: PreparedBuffer,
+    v: PreparedBuffer,
+    status: PreparedBuffer,
 }
 
 /// Typed physical/storage contract lent with each immutable prepared member.
@@ -348,14 +393,30 @@ impl SharedHeightTarget {
     /// Lend device heights for status-aware consumers and explicit validation readback.
     #[must_use]
     pub fn heights(&self) -> &wgpu::Buffer {
-        &self.0.heights
+        self.0.heights.lend()
+    }
+    /// Target heights and status for library kernels that bind them read-only.
+    pub(crate) fn resident(&self) -> [&PreparedBuffer; 2] {
+        [&self.0.heights, &self.0.status]
+    }
+    /// Explicit readback of the target heights \[m AGL\]. It keeps the target immutable.
+    /// # Errors
+    /// Surfaces device and mapping errors.
+    pub async fn read_heights(&self, ctx: &GpuContext) -> Result<Vec<f32>, GpuBufferError> {
+        self.0.heights.read(ctx, "target heights").await
+    }
+    /// Explicit readback of the two target status words. It keeps the target immutable.
+    /// # Errors
+    /// Surfaces device and mapping errors.
+    pub async fn read_status(&self, ctx: &GpuContext) -> Result<Vec<u32>, GpuBufferError> {
+        self.0.status.read(ctx, "target status").await
     }
     /// Target status: consumers require word zero == 2 before using any prepared value.
     /// Word one records the selected x-fastest column index on success. Status 3
     /// rejects an invalid or unmatched initializer without selecting a fallback.
     #[must_use]
     pub fn status(&self) -> &wgpu::Buffer {
-        &self.0.status
+        self.0.status.lend()
     }
 }
 
@@ -502,12 +563,16 @@ impl SharedHeightPreparer {
         identity.identity_sha256 = sha256_hex(&serde_json::to_vec(&identity)?);
         let target = SharedHeightTarget(Arc::new(Target {
             source: source.clone(),
-            heights: storage(
+            heights: PreparedBuffer::new(storage(
                 ctx,
                 u64::from(source.identity().levels) * 4,
                 "run shared heights",
-            ),
-            status: storage(ctx, 8, "run shared height status and selected column"),
+            )),
+            status: PreparedBuffer::new(storage(
+                ctx,
+                8,
+                "run shared height status and selected column",
+            )),
             identity,
         }));
         let dummy_u = storage(ctx, 4, "initializer unused U");
@@ -548,15 +613,23 @@ impl SharedHeightPreparer {
         let prepared = PreparedSharedHeightUv {
             source: source.clone(),
             target: target.clone(),
-            u: storage(ctx, bytes, "prepared shared U m/s"),
-            v: storage(ctx, bytes, "prepared shared V m/s"),
-            status: storage(ctx, u64::from(columns) * 4, "shared U/V column status"),
+            u: PreparedBuffer::new(storage(ctx, bytes, "prepared shared U m/s")),
+            v: PreparedBuffer::new(storage(ctx, bytes, "prepared shared V m/s")),
+            status: PreparedBuffer::new(storage(
+                ctx,
+                u64::from(columns) * 4,
+                "shared U/V column status",
+            )),
         };
         self.encode(
             ctx,
             source,
             target,
-            [&prepared.u, &prepared.v, &prepared.status],
+            [
+                prepared.u.read_only(),
+                prepared.v.read_only(),
+                prepared.status.read_only(),
+            ],
             false,
             encoder,
         );
@@ -588,8 +661,8 @@ impl SharedHeightPreparer {
             });
         let resources = [
             &source.0.native,
-            &target.0.heights,
-            &target.0.status,
+            target.0.heights.read_only(),
+            target.0.status.read_only(),
             outputs[0],
             outputs[1],
             outputs[2],
@@ -687,17 +760,36 @@ impl PreparedSharedHeightUv {
     /// Read-only scalar U binding, m/s in [target-level,y,x] storage order.
     #[must_use]
     pub fn u(&self) -> &wgpu::Buffer {
-        &self.u
+        self.u.lend()
     }
     /// Read-only scalar V binding, m/s in [target-level,y,x] storage order.
     #[must_use]
     pub fn v(&self) -> &wgpu::Buffer {
-        &self.v
+        self.v.lend()
     }
     /// One status per column; every required column must equal 2 before acceptance.
     #[must_use]
     pub fn status(&self) -> &wgpu::Buffer {
-        &self.status
+        self.status.lend()
+    }
+    /// U, V and their column status for library kernels that bind them read-only.
+    pub(crate) fn resident(&self) -> [&PreparedBuffer; 3] {
+        [&self.u, &self.v, &self.status]
+    }
+    /// Explicit readback of U and V \[m/s\]. It keeps the member immutable.
+    /// # Errors
+    /// Surfaces device and mapping errors.
+    pub async fn read_winds(&self, ctx: &GpuContext) -> Result<[Vec<f32>; 2], GpuBufferError> {
+        Ok([
+            self.u.read(ctx, "prepared U").await?,
+            self.v.read(ctx, "prepared V").await?,
+        ])
+    }
+    /// Explicit readback of the status of every column. It keeps the member immutable.
+    /// # Errors
+    /// Surfaces device and mapping errors.
+    pub async fn read_status(&self, ctx: &GpuContext) -> Result<Vec<u32>, GpuBufferError> {
+        self.status.read(ctx, "U/V status").await
     }
     /// Retained run target, including its mandatory status resource.
     #[must_use]

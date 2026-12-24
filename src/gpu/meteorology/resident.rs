@@ -594,7 +594,7 @@ impl super::SourceMember<'_> {
         if let Some(prepared) = &self.prepared_uv {
             return Ok((
                 self.prepared_values().expect("typed prepared U/V resource"),
-                prepared.target().heights(),
+                prepared.target().resident()[0].read_only(),
             ));
         }
         let values = self.resident_values.as_ref().ok_or_else(unsupported)?;

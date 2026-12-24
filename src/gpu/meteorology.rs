@@ -1287,13 +1287,8 @@ impl SpatialResources {
         let mut device_copies = 0;
         device_copies += member.encode_prepared_planes(encoder);
         if let (Some(prepared), Some(grid)) = (&member.prepared_uv, &self.vertical_grid) {
-            encoder.copy_buffer_to_buffer(
-                prepared.target().heights(),
-                0,
-                &grid.heights,
-                0,
-                prepared.target().heights().size(),
-            );
+            let heights = prepared.target().resident()[0].read_only();
+            encoder.copy_buffer_to_buffer(heights, 0, &grid.heights, 0, heights.size());
             device_copies += 1;
         }
         if let Some(inputs) = &member.w_inputs {

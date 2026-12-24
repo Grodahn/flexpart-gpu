@@ -8,7 +8,7 @@ use super::{
     VerticalQueryBuffers, VerticalReference, VerticalRuntimeView, VerticalSampleOutput,
     VerticalStaggering, VALUE_BYTES,
 };
-use crate::gpu::shared_height::PreparedSharedHeightUv;
+use crate::gpu::shared_height::{PreparedBuffer, PreparedSharedHeightUv};
 use crate::gpu::vertical::{
     create_vertical_device_shared_grid, create_vertical_output_buffer,
     create_vertical_query_buffers,
@@ -198,14 +198,19 @@ impl CanonicalGpuField<'_> {
 impl SourceMember<'_> {
     pub(super) fn prepared_values(&self) -> Option<&wgpu::Buffer> {
         if self.field.id == FieldId::VerticalVelocity {
-            return self.prepared_w.as_ref().map(|p| p.w());
+            return self
+                .prepared_w
+                .as_ref()
+                .map(|p| p.resident()[0].read_only());
         }
         self.prepared_uv.as_ref().map(|p| {
+            let [u, v, _] = p.resident();
             if self.field.id == FieldId::WindU {
-                p.u()
+                u
             } else {
-                p.v()
+                v
             }
+            .read_only()
         })
     }
 
@@ -341,18 +346,17 @@ impl PreparationStatusKernel {
                 prepared.source_identity().grid.nx * prepared.source_identity().grid.ny,
             )
             .expect("#184 validated column count fits u32");
+            let [u, v, uv_status] = prepared.resident().map(PreparedBuffer::read_only);
+            let [_, target_status] = prepared.target().resident().map(PreparedBuffer::read_only);
             let dependencies = if let Some(w) = &member.prepared_w {
-                vec![
-                    (prepared.u(), prepared.status()),
-                    (prepared.v(), prepared.status()),
-                    (w.w(), w.status()),
-                ]
+                let [w, w_status] = w.resident().map(PreparedBuffer::read_only);
+                vec![(u, uv_status), (v, uv_status), (w, w_status)]
             } else {
                 vec![(
                     member
                         .prepared_values()
                         .expect("validated prepared U/V member"),
-                    prepared.status(),
+                    uv_status,
                 )]
             };
             // Every component of a complete vector requires all three dependencies.
@@ -360,7 +364,7 @@ impl PreparationStatusKernel {
                 self.0.encode(
                     ctx,
                     &[
-                        prepared.target().status(),
+                        target_status,
                         preparation,
                         status,
                         values,

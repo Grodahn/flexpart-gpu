@@ -30,7 +30,7 @@ SOURCE_FILES = {
 }
 SHADERS = {
     'transport_top_fixture_assign', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit',
-    'particle_query', 'shared_height_query_status', 'shared_height_wind_sample', 'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope',
+    'particle_query', 'shared_height_wind_qualification', 'shared_height_wind_sample', 'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope',
 }
 START = 1704067200
 

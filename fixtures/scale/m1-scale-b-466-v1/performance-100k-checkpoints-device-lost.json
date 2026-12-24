@@ -1,0 +1,173 @@
+{
+ "schema": "flexpart-gpu.m1-scale-performance.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "stage_sha256": "013bbf43683c1abde29c23e0fda97db411dd01810c24017ac2e92962eb770737",
+ "candidate_revision": "418ebc2ce9dc0279d174d32b02508bab271c2f4e",
+ "candidate_executable_sha256": "d4d4fb44c67f4982f30ff63c989ebade8305998f1dc798c31cf498b0d0783d8b",
+ "planned_runs": 12,
+ "complete": false,
+ "summary": {
+  "checkpoints/100000/candidate": {
+   "runs": 1,
+   "failed": 1
+  }
+ },
+ "records": [
+  {
+   "index": 0,
+   "warmup": true,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000,
+   "engine": "candidate",
+   "exit_code": 0,
+   "wall_s": 59.212312899999915,
+   "adapter": {
+    "samples": 58,
+    "memory.used": {
+     "median": 279.0,
+     "max": 407.0,
+     "min": 0.0
+    },
+    "utilization.gpu": {
+     "median": 0.0,
+     "max": 38.0,
+     "min": 0.0
+    },
+    "clocks.gr": {
+     "median": 1025.0,
+     "max": 1480.0,
+     "min": 607.0
+    },
+    "clocks.mem": {
+     "median": 3003.0,
+     "max": 3003.0,
+     "min": 405.0
+    },
+    "temperature.gpu": {
+     "median": 67.0,
+     "max": 67.0,
+     "min": 66.0
+    }
+   },
+   "peak_working_set_bytes": 1159380992,
+   "peak_commit_bytes": 1842376704,
+   "model_wall_s": 57.7775517,
+   "startup_s": 1.1135239,
+   "step_s": 16.6471043,
+   "ledger_readback_s": 0.1184095,
+   "output_s": 0.0152499,
+   "meteorology_s": 40.8371145,
+   "meteorology_parts_s": {
+    "read_and_hash_ms": 1.1412272,
+    "geometry_ms": 5.4393396,
+    "upload_encode_submit_ms": 8.557034,
+    "device_wait_and_status_ms": 0.1055901,
+    "bracket_adoption": 25.593923599999997
+   },
+   "first_step_s": 0.2103149,
+   "warm_step_median_s": 0.17262719999999998,
+   "particle_steps": 96000.0,
+   "transport_s": 16.765513799999997,
+   "ledger": {
+    "airborne_kg": 1000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   },
+   "last_checkpoint": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "2e0fe7510b10fc8c282adf7c0a07a297ffed35212577688b83bfc203b24f0056"
+   },
+   "simulated_s": 86400
+  },
+  {
+   "index": 1,
+   "warmup": true,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000,
+   "engine": "original-1",
+   "exit_code": 0,
+   "wall_s": 12.231835399999909,
+   "model_wall_s": 8.166175694000003,
+   "particle_steps": 96000,
+   "user_s": 7.645154,
+   "peak_rss_bytes": 605278208,
+   "timemanager_s": 7.59594727,
+   "meteorology_s": 4.38623047,
+   "output_s": 0.0546875,
+   "first_step_s": 1.74804688,
+   "transport_s": 3.1550293,
+   "threads": 1
+  },
+  {
+   "index": 2,
+   "warmup": true,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000,
+   "engine": "original-6",
+   "exit_code": 0,
+   "wall_s": 8.691222800000105,
+   "model_wall_s": 4.637635567999951,
+   "particle_steps": 96000,
+   "user_s": 10.104521,
+   "peak_rss_bytes": 605925376,
+   "timemanager_s": 4.00500488,
+   "meteorology_s": 2.80114746,
+   "output_s": 0.0792236328,
+   "first_step_s": 1.05200195,
+   "transport_s": 1.1246337872000003,
+   "threads": 6
+  },
+  {
+   "index": 3,
+   "warmup": false,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "candidate",
+   "exit_code": 1,
+   "wall_s": 39.46302209999999,
+   "adapter": {
+    "samples": 39,
+    "memory.used": {
+     "median": 1934.0,
+     "max": 1952.0,
+     "min": 0.0
+    },
+    "utilization.gpu": {
+     "median": 1.0,
+     "max": 100.0,
+     "min": 0.0
+    },
+    "clocks.gr": {
+     "median": 1480.0,
+     "max": 1695.0,
+     "min": 139.0
+    },
+    "clocks.mem": {
+     "median": 3003.0,
+     "max": 3003.0,
+     "min": 405.0
+    },
+    "temperature.gpu": {
+     "median": 69.0,
+     "max": 71.0,
+     "min": 67.0
+    }
+   },
+   "peak_working_set_bytes": 8451661824,
+   "peak_commit_bytes": 10675077120,
+   "timed_out": false,
+   "error": "Error: no committed forward mass ledger observation\n"
+  }
+ ]
+}

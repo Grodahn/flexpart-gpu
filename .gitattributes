@@ -11,6 +11,7 @@ fixtures/**/*.txt text eol=lf
 fixtures/**/*.zip binary
 fixtures/vertical/pinned-logf-424-v1/*.bin binary
 fixtures/etex/*/comparison/prepared-wind/exceedances.csv text eol=lf
+fixtures/scale/m1-scale-b-466-v1/*.csv text eol=lf
 fixtures/**/AGECLASSES text eol=lf
 fixtures/**/COMMAND text eol=lf
 fixtures/**/OUTGRID text eol=lf

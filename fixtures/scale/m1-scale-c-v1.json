@@ -1,0 +1,188 @@
+{
+ "schema": "flexpart-gpu.m1-scale-workload.v1",
+ "id": "M1-SCALE-C-466-v1",
+ "domain": "c",
+ "evidence_class": "EXPLORATORY",
+ "grid": {
+  "nx": 201,
+  "ny": 141,
+  "xlon0_deg": -15.0,
+  "ylat0_deg": 35.0,
+  "dx_deg": 0.25,
+  "dy_deg": 0.25
+ },
+ "start": "19941023180000",
+ "end": "19941025180000",
+ "dt_seconds": 900,
+ "checkpoint_interval_seconds": 1800,
+ "mass_kg_per_particle": 1.0,
+ "species_file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+ "species_sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+ "disabled_physics": [
+  "turbulence",
+  "subgrid_terrain",
+  "convection",
+  "cbl",
+  "dry_deposition",
+  "wet_deposition",
+  "decay",
+  "settling",
+  "splitting"
+ ],
+ "selection": "Six sites times four heights, fixed before any result of stage B or C was known: ETEX source, Atlantic inflow, Alps, southern Norway, central Mediterranean and Ukraine. All heights are above ground.",
+ "science": [
+  {
+   "id": "ETEX-100",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "ETEX-1000",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "ETEX-3000",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "ETEX-8000",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "IRELAND-100",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "IRELAND-1000",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "IRELAND-3000",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "IRELAND-8000",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "ALPS-100",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "ALPS-1000",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "ALPS-3000",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "ALPS-8000",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "NORWAY-100",
+   "lon_deg": 9.0,
+   "lat_deg": 61.0,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "NORWAY-1000",
+   "lon_deg": 9.0,
+   "lat_deg": 61.0,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "NORWAY-3000",
+   "lon_deg": 9.0,
+   "lat_deg": 61.0,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "NORWAY-8000",
+   "lon_deg": 9.0,
+   "lat_deg": 61.0,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "MEDITERRANEAN-100",
+   "lon_deg": 14.0,
+   "lat_deg": 40.0,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "MEDITERRANEAN-1000",
+   "lon_deg": 14.0,
+   "lat_deg": 40.0,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "MEDITERRANEAN-3000",
+   "lon_deg": 14.0,
+   "lat_deg": 40.0,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "MEDITERRANEAN-8000",
+   "lon_deg": 14.0,
+   "lat_deg": 40.0,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "UKRAINE-100",
+   "lon_deg": 30.0,
+   "lat_deg": 50.0,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "UKRAINE-1000",
+   "lon_deg": 30.0,
+   "lat_deg": 50.0,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "UKRAINE-3000",
+   "lon_deg": 30.0,
+   "lat_deg": 50.0,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "UKRAINE-8000",
+   "lon_deg": 30.0,
+   "lat_deg": 50.0,
+   "z_m_agl": 8000.0
+  }
+ ],
+ "performance": {
+  "id": "ETEX-COLOCATED",
+  "lon_deg": -2.0083,
+  "lat_deg": 48.058,
+  "z_m_agl": 100.0
+ },
+ "performance_particles": [
+  1000000
+ ]
+}

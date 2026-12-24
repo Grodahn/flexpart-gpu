@@ -1,0 +1,480 @@
+{
+ "schema": "flexpart-gpu.bracket-adoption-473.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "sources": {
+  "before": "768c670 (library of aff6740)",
+  "after": "481e2a1"
+ },
+ "executables_sha256": {
+  "before": "73600a4a0482f4d6629eac86069a05d816e8db332e3666cfdfd0e7c70a430050",
+  "after": "a6cd6a561df904f6d58f719805991fa22e26edfff0b821713491d5f653bc359d"
+ },
+ "adoption": {
+  "before": {
+   "adoptions_ms": [
+    [
+     3239.7,
+     3314.4,
+     3246.9
+    ],
+    [
+     3337.5,
+     3297.7,
+     3319.8
+    ],
+    [
+     3297.5,
+     3249.4,
+     3294.1
+    ]
+   ],
+   "run_medians": {
+    "bracket_ms": {
+     "n": 3,
+     "median": 768.173,
+     "min": 758.61,
+     "max": 787.858
+    },
+    "driver_ms": {
+     "n": 3,
+     "median": 2506.589,
+     "min": 2499.423,
+     "max": 2538.829
+    },
+    "adoption_ms": {
+     "n": 3,
+     "median": 3294.142,
+     "min": 3246.899,
+     "max": 3319.754
+    }
+   },
+   "one_snapshot": {
+    "serialize_ms": {
+     "n": 3,
+     "median": 147.445,
+     "min": 145.707,
+     "max": 149.07
+    },
+    "digest_ms": {
+     "n": 3,
+     "median": 230.332,
+     "min": 225.521,
+     "max": 230.982
+    },
+    "clone_ms": {
+     "n": 3,
+     "median": 3.799,
+     "min": 3.786,
+     "max": 3.9
+    },
+    "validate_ms": {
+     "n": 3,
+     "median": 4.742,
+     "min": 4.709,
+     "max": 4.92
+    },
+    "serialized_bytes": {
+     "n": 3,
+     "median": 59579096.5,
+     "min": 59579096.5,
+     "max": 59579096.5
+    },
+    "serialization_capacity_bytes": {
+     "n": 3,
+     "median": 67108864.0,
+     "min": 67108864.0,
+     "max": 67108864.0
+    },
+    "value_bytes": {
+     "n": 3,
+     "median": 21719016.0,
+     "min": 21719016.0,
+     "max": 21719016.0
+    }
+   },
+   "one_analysis": {
+    "read_and_hash_ms": {
+     "n": 6,
+     "median": 124.372,
+     "min": 122.543,
+     "max": 131.569
+    },
+    "geometry_ms": {
+     "n": 6,
+     "median": 620.919,
+     "min": 598.133,
+     "max": 650.148
+    },
+    "upload_encode_submit_ms": {
+     "n": 6,
+     "median": 927.292,
+     "min": 922.571,
+     "max": 935.529
+    },
+    "device_wait_and_status_ms": {
+     "n": 6,
+     "median": 14.097,
+     "min": 13.219,
+     "max": 14.49
+    }
+   }
+  },
+  "after": {
+   "adoptions_ms": [
+    [
+     239.8,
+     230.9,
+     234.6
+    ],
+    [
+     237.6,
+     241.2,
+     234.8
+    ],
+    [
+     235.6,
+     228.4,
+     234.2
+    ]
+   ],
+   "run_medians": {
+    "bracket_ms": {
+     "n": 3,
+     "median": 12.902,
+     "min": 12.842,
+     "max": 12.925
+    },
+    "driver_ms": {
+     "n": 3,
+     "median": 222.071,
+     "min": 220.374,
+     "max": 224.664
+    },
+    "adoption_ms": {
+     "n": 3,
+     "median": 234.558,
+     "min": 234.229,
+     "max": 237.589
+    }
+   },
+   "one_snapshot": {
+    "serialize_ms": {
+     "n": 3,
+     "median": 146.429,
+     "min": 143.837,
+     "max": 149.261
+    },
+    "digest_ms": {
+     "n": 3,
+     "median": 226.734,
+     "min": 221.686,
+     "max": 227.468
+    },
+    "clone_ms": {
+     "n": 3,
+     "median": 3.755,
+     "min": 3.718,
+     "max": 3.843
+    },
+    "validate_ms": {
+     "n": 3,
+     "median": 5.296,
+     "min": 5.191,
+     "max": 5.462
+    },
+    "serialized_bytes": {
+     "n": 3,
+     "median": 59579096.5,
+     "min": 59579096.5,
+     "max": 59579096.5
+    },
+    "serialization_capacity_bytes": {
+     "n": 3,
+     "median": 67108864.0,
+     "min": 67108864.0,
+     "max": 67108864.0
+    },
+    "value_bytes": {
+     "n": 3,
+     "median": 21719016.0,
+     "min": 21719016.0,
+     "max": 21719016.0
+    }
+   },
+   "one_analysis": {
+    "read_and_hash_ms": {
+     "n": 6,
+     "median": 514.237,
+     "min": 494.508,
+     "max": 596.558
+    },
+    "geometry_ms": {
+     "n": 6,
+     "median": 616.942,
+     "min": 604.964,
+     "max": 856.288
+    },
+    "upload_encode_submit_ms": {
+     "n": 6,
+     "median": 942.925,
+     "min": 937.406,
+     "max": 964.855
+    },
+    "device_wait_and_status_ms": {
+     "n": 6,
+     "median": 14.316,
+     "min": 10.687,
+     "max": 15.256
+    }
+   }
+  }
+ },
+ "host_allocations_first_of_3_adoptions": {
+  "before": {
+   "peak_extra_bytes": 230540316,
+   "retained_bytes": 196078930,
+   "allocated_bytes": 1281210486,
+   "snapshot_encodings": 8
+  },
+  "after": {
+   "peak_extra_bytes": 201447569,
+   "retained_bytes": 196078978,
+   "allocated_bytes": 207469910,
+   "snapshot_encodings": 0
+  }
+ },
+ "performance_1000_particles_ledger": {
+  "order": "before and after alternate; a foreign clippy build overlapped the third pair",
+  "before": {
+   "model_wall_s": {
+    "n": 3,
+    "median": 62.499,
+    "min": 62.432,
+    "max": 71.109
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 43.314,
+    "min": 42.503,
+    "max": 50.105
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 19.763,
+    "min": 19.018,
+    "max": 20.819
+   },
+   "startup_s": {
+    "n": 3,
+    "median": 0.419,
+    "min": 0.408,
+    "max": 0.525
+   },
+   "peak_working_set_bytes": {
+    "n": 3,
+    "median": 1148616704,
+    "min": 1148084224,
+    "max": 1151500288
+   },
+   "peak_commit_bytes": {
+    "n": 3,
+    "median": 1837985792,
+    "min": 1808019456,
+    "max": 1839636480
+   },
+   "meteorology_parts_s": {
+    "read_and_hash": {
+     "n": 3,
+     "median": 1.197,
+     "min": 1.159,
+     "max": 1.403
+    },
+    "geometry": {
+     "n": 3,
+     "median": 5.716,
+     "min": 5.408,
+     "max": 7.004
+    },
+    "upload_encode_submit": {
+     "n": 3,
+     "median": 8.776,
+     "min": 8.487,
+     "max": 11.152
+    },
+    "device_wait_and_status": {
+     "n": 3,
+     "median": 0.183,
+     "min": 0.139,
+     "max": 0.188
+    },
+    "bracket_adoption": {
+     "n": 3,
+     "median": 27.731,
+     "min": 27.021,
+     "max": 30.358
+    }
+   },
+   "bracket_adoption_s_by_run": [
+    27.021,
+    27.731,
+    30.358
+   ],
+   "model_wall_s_by_run": [
+    62.4,
+    62.5,
+    71.1
+   ]
+  },
+  "after": {
+   "model_wall_s": {
+    "n": 3,
+    "median": 38.105,
+    "min": 37.031,
+    "max": 43.5
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 21.69,
+    "min": 20.997,
+    "max": 25.391
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 16.246,
+    "min": 15.873,
+    "max": 17.944
+   },
+   "startup_s": {
+    "n": 3,
+    "median": 0.471,
+    "min": 0.466,
+    "max": 0.496
+   },
+   "peak_working_set_bytes": {
+    "n": 3,
+    "median": 1127383040,
+    "min": 1126940672,
+    "max": 1128435712
+   },
+   "peak_commit_bytes": {
+    "n": 3,
+    "median": 1839509504,
+    "min": 1805651968,
+    "max": 1839579136
+   },
+   "meteorology_parts_s": {
+    "read_and_hash": {
+     "n": 3,
+     "median": 4.687,
+     "min": 4.674,
+     "max": 5.253
+    },
+    "geometry": {
+     "n": 3,
+     "median": 5.675,
+     "min": 5.627,
+     "max": 6.831
+    },
+    "upload_encode_submit": {
+     "n": 3,
+     "median": 9.225,
+     "min": 8.567,
+     "max": 10.903
+    },
+    "device_wait_and_status": {
+     "n": 3,
+     "median": 0.109,
+     "min": 0.107,
+     "max": 0.132
+    },
+    "bracket_adoption": {
+     "n": 3,
+     "median": 2.057,
+     "min": 1.959,
+     "max": 2.272
+    }
+   },
+   "bracket_adoption_s_by_run": [
+    1.959,
+    2.057,
+    2.272
+   ],
+   "model_wall_s_by_run": [
+    37.0,
+    38.1,
+    43.5
+   ]
+  }
+ },
+ "science": {
+  "bit_identical": [
+   "cases",
+   "mass_ledgers",
+   "prepared_winds",
+   "heights_m_agl"
+  ],
+  "cases": 24,
+  "checkpoints": 2304,
+  "checkpoints_after_exit": 500,
+  "analyses": 9,
+  "backend": "vulkan",
+  "adapter_class": "hardware_gpu",
+  "reference_reports_sha256": {
+   "science-b-after-reboot/candidate": "f3541a1f0ef2807a6db98bf32f5f2c8307f5eeca0d7b32199aff22e76a85a00a",
+   "science-b-2/candidate": "5f3d60cfa0f72d5f22e37cd7930dae63903f68608aec8c2f57efbc5d66e3a3e2",
+   "science-b-2/candidate-repeat": "f3b946f45cc6fa8b922a90d7318c844dd8a017773c0ccb01f524a98e19812251"
+  },
+  "new_reports_sha256": [
+   "2c80a4548a270b16b5a8a34d791c403c214bfaf9b21e1c56515071c7155612b8",
+   "a20854c6f85a69e6b6fa8fbb172ebebd9e14476fb3a4a755b9bbaf4a449752c4"
+  ],
+  "source": "481e2a1"
+ },
+ "merged_with_main": {
+  "source": "05bfaa3 (this change merged with 0530545, which holds #471 and #472)",
+  "executable_sha256": "99236c489bfb86bfdd4e0d7780fc0eb38670413ce8994b583afb73faea5b5bf0",
+  "science_466": {
+   "bit_identical": true,
+   "reports_sha256": [
+    "7f2533760dfd0c68c5a0cca4c9464baa57a75e8483a19b0f3586b15b245c6b33",
+    "196f21776a8cd2a4cad221f0b0b2426388f28b94fc02766197a4f9506ccb1494"
+   ]
+  },
+  "m1_regression_446": {
+   "schema": "flexpart-gpu.m1-regression-comparison.v1",
+   "claim": "NO_REGISTERED_RESULT",
+   "bit_identical": true,
+   "differing_values": 0,
+   "cases": {
+    "M1-ERA5-PREC-292-A": {
+     "compared_values": 6472,
+     "differing_values": 0,
+     "steps": 4
+    },
+    "M1-ERA5-PREC-292-B": {
+     "compared_values": 25270,
+     "differing_values": 0,
+     "steps": 16
+    },
+    "M1-ERA5-PREC-292-C": {
+     "compared_values": 12738,
+     "differing_values": 0,
+     "steps": 8
+    },
+    "M1-ERA5-PREC-292-D": {
+     "compared_values": 18364,
+     "differing_values": 0,
+     "steps": 12
+    },
+    "M1-ERA5-PREC-292-E": {
+     "compared_values": 19004,
+     "differing_values": 0,
+     "steps": 12
+    }
+   },
+   "accepted_observation_sha256": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+   "observation_sha256": "0d6ce6db38e277a662badac4a5a0caa2396948e2c156f1a09a344d11cd8ec5d6",
+   "candidate_executable_sha256": "81f87cb73108626004ea8fe11e5e31d5735393d20f4809e7143069cbbaf87fd9"
+  }
+ }
+}

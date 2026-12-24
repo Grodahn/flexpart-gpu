@@ -271,7 +271,7 @@ because the execution permit names the exact registration bytes.
 
 | Source | Change | Effect on a registered number |
 | --- | --- | --- |
-| `meteorology/shared_uv.rs`, `meteorology/shared_w.rs`, `timeloop/meteorology.rs` | A bracket takes over the snapshot identity that was computed from its immutable data, instead of hashing it again (#473) | None expected: field values, buffers, dispatches and the compared identities are the same. The 24 science cases of #466 are [bit-identical](../benchmarks/bracket-adoption-473-v1.md) |
+| `meteorology/shared_uv.rs`, `meteorology/shared_w.rs`, `timeloop/meteorology.rs` | A bracket takes over the snapshot identity that was computed from its immutable data, instead of hashing it again (#473) | None expected: field values, buffers, dispatches and the compared identities are the same. The 24 science cases of #466 and the five device observations of #446 are [bit-identical](../benchmarks/bracket-adoption-473-v1.md) |
 | Six sources of the transport sampling, listed in `CHANGED_AFTER_EXECUTION` | Winds are sampled on the two bracketing levels only (#471) | See the [report of #471](../benchmarks/transport-sampling-471.md) |
 
 Until a new binding is accepted, `verify --for-execution` stops at these sources, so no registered case can run

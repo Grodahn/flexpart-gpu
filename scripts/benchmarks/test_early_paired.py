@@ -126,6 +126,8 @@ class Admission(unittest.TestCase):
             (root / "admission/admission.json").write_text(json.dumps(valid))
             with self.assertRaisesRegex(paired.PairedError, "too few repetitions"):
                 paired.campaign(session, executable, 2, 1)
+            with self.assertRaisesRegex(paired.PairedError, "only registered"):
+                paired.campaign(session, executable, 3, 1, [100000, 500000])
             self.assertFalse((root / "runs").exists())
 
 

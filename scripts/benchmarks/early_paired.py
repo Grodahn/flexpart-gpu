@@ -37,6 +37,8 @@ OPTION_FILES = ("AGECLASSES", "COMMAND", "OUTGRID", "RECEPTORS", "RELEASES", "SP
 GPU_ENV = {"WGPU_BACKEND": "vulkan", "FLEXPART_GPU_PROFILE": "0", "FLEXPART_GPU_PBL_CPU": "0",
            "FLEXPART_GPU_VALIDATION": "0", "FLEXPART_GPU_COMPACTION": "0", "FLEXPART_GPU_SOFTWARE": "0"}
 ADMISSION_PARTICLES = 1000
+# After a driver reset the GPU program can wait forever, so a run that takes this long has failed.
+GPU_TIMEOUT_SECONDS = 600
 PATHNAMES = "./options/\n./output/\n/weather/\n/weather/AVAILABLE\n" + "=" * 44 + "\n"
 PARTICLE = np.dtype([("fraction", "<f4", 2), ("z", "<f4"), ("cell", "<i4", 2), ("flags", "<u4"),
                      ("mass", "<f4", 4), ("rest", "<f4", 14)])
@@ -352,7 +354,7 @@ def run_candidate(session, executable, directory, count):
     directory.mkdir()
     report_path = directory / "candidate.json"
     seconds = run_logged([str(executable), str(MANIFEST), str(count), str(report_path)], directory / "execution.log",
-                         env=os.environ | GPU_ENV, cwd=ROOT)
+                         env=os.environ | GPU_ENV, cwd=ROOT, timeout=GPU_TIMEOUT_SECONDS)
     report = load(report_path)
     require(report["particles"] == count and report["integration_steps"] == session.workload["candidate"]["steps"]
             and report["manifest_sha256"] == digest(MANIFEST)
@@ -428,8 +430,14 @@ def attempt_order(arms, repetitions):
         yield from ((index, arm) for arm in arms[shift:] + arms[:shift])
 
 
-def campaign(session, executable, repetitions, threads):
-    """Time all arms of the admitted workload and write the raw evidence."""
+def campaign(session, executable, repetitions, threads, counts=None):
+    """Time all arms of the admitted workload and write the raw evidence.
+
+    ``counts`` selects registered sizes. The aggregate names every registered size left out.
+    """
+    registered = session.workload["particle_counts"]
+    counts = counts or registered
+    require(set(counts) <= set(registered) and len(set(counts)) == len(counts), "only registered particle counts are allowed")
     folder = session.output / "admission"
     admission = load(folder / "admission.json")
     require(admission["verdict"] == audit.VERDICT_EQUIVALENT
@@ -444,7 +452,7 @@ def campaign(session, executable, repetitions, threads):
     arms = ["gpu", "original-1"] + ([f"original-{threads}"] if threads > 1 else [])
     runs, rows, references = session.output / "runs", [], {}
     runs.mkdir()
-    for count in session.workload["particle_counts"]:
+    for count in counts:
         for index, arm in attempt_order(arms, repetitions):
             directory = runs / f"{arm}-{count}-{index}"
             row = {"arm": arm, "particles": count, "repetition": index, "warmup": index == 0, "directory": directory.name}
@@ -461,7 +469,8 @@ def campaign(session, executable, repetitions, threads):
              compare_state(session, runs / f"gpu-{count}-0", runs / f"original-1-{count}-0", count))
     require(admission["candidate_executable_sha256"] == digest(executable), "the GPU executable changed")
     save(session.output / "runs.json", rows)
-    save(session.output / "aggregate.json", summarize(rows))
+    save(session.output / "aggregate.json",
+         summarize(rows) | {"sizes_not_measured": [count for count in registered if count not in counts]})
     for arm in arms[1:]:
         write_manifest(session, executable, revision, [row for row in rows if row["arm"] in ("gpu", arm)], arm)
 
@@ -496,7 +505,7 @@ def write_manifest(session, executable, revision, rows, original_arm):
     build = provenance.candidate_build_identity(revision, executable_sha256)
     cases, records, labeled, adapter = {}, [], [], None
     profile = next(row["profile"] for row in rows if row["arm"] == original_arm)
-    for count in session.workload["particle_counts"]:
+    for count in sorted({row["particles"] for row in rows}):
         path = runs / f"{original_arm}-{count}-0" / "case.json"
         cases[count] = provenance.case_manifest_identity(path) | {"manifest_path": path.relative_to(session.output).as_posix()}
     for row in rows:
@@ -548,6 +557,7 @@ def main():
     parser.add_argument("--candidate", type=Path)
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--threads", type=int, default=1, help="add an original arm with this many OpenMP threads")
+    parser.add_argument("--particles", type=int, nargs="+", help="measure only these registered sizes")
     args = parser.parse_args()
     session = Session(args)
     if args.command == "prepare":
@@ -558,7 +568,7 @@ def main():
     if args.command == "admit":
         admit(session, executable)
     else:
-        campaign(session, executable, args.repetitions, args.threads)
+        campaign(session, executable, args.repetitions, args.threads, args.particles)
 
 
 if __name__ == "__main__":

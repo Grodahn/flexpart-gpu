@@ -25,8 +25,7 @@ def probe():
 
 
 def candidate():
-    ranges = {"u": [10.0, 10.0], "v": [0.0, 0.0], "w": [0.0, 0.0]}
-    return {"shared_height": {"device_heights_m_agl": HEIGHTS.tolist()}, "prepared_wind_ranges_m_s": [ranges, dict(ranges)]}
+    return {"shared_height": {"device_heights_m_agl": HEIGHTS.tolist()}, "prepared_winds": probe()["winds"]}
 
 
 def verdict(weather=WEATHER, original=None, ours=None):
@@ -74,24 +73,40 @@ class Workload(unittest.TestCase):
 
 
 class Admission(unittest.TestCase):
-    def test_paired_admission_accepts_only_exact_inputs(self):
+    def test_paired_admission_accepts_only_exact_inputs_and_heights(self):
         self.assertEqual(verdict(), "INPUT_EQUIVALENT")
         weather = copy.deepcopy(WEATHER)
         weather["members"][1]["surface"]["temperature2m"] += 1
         self.assertEqual(verdict(weather=weather), "INPUT_MISMATCH")
-        for key, index in (("heights", 1), ("winds", 0)):
-            original = probe()
-            field = original[key][index] if key == "heights" else original[key][index]["w"]
-            field = field.copy()
-            field[3] = np.nextafter(field[3], np.float32(np.inf))
-            if key == "heights":
-                original[key][index] = field
-            else:
-                original[key][index]["w"] = field
-            self.assertEqual(verdict(original=original), "INPUT_MISMATCH", key)
+        original = probe()
+        original["heights"][1] = np.nextafter(HEIGHTS, np.float32(np.inf))
+        self.assertEqual(verdict(original=original), "INPUT_MISMATCH")
         original = probe()
         original["grid"][0] = 71
         self.assertEqual(verdict(original=original), "INPUT_MISMATCH")
+
+    def test_paired_prepared_wind_follows_the_registered_policy_at_every_node(self):
+        # The #80 limit is 1.01e-4 m/s at 10 m/s and 1e-6 m/s at rest.
+        for name, shift, expected in (("u", 9e-5, "INPUT_EQUIVALENT"), ("u", 1.2e-4, "INPUT_MISMATCH"),
+                                      ("w", 9e-7, "INPUT_EQUIVALENT"), ("w", 2e-6, "INPUT_MISMATCH"),
+                                      ("v", np.nan, "INPUT_MISMATCH")):
+            for side in ("original", "ours"):
+                document = {"original": probe, "ours": candidate}[side]()
+                document["winds" if side == "original" else "prepared_winds"][1][name][3] += shift
+                with self.subTest(name=name, shift=shift, side=side):
+                    self.assertEqual(verdict(**{side: document}), expected)
+        # Equal ranges do not hide a node at the wrong place.
+        ours, original = candidate(), probe()
+        ours["prepared_winds"][0]["u"][3] = original["winds"][0]["u"][4] = 11
+        self.assertEqual(verdict(original=original, ours=ours), "INPUT_MISMATCH")
+
+    def test_paired_wind_file_must_be_complete(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "winds"
+            np.arange(12, dtype="<f4").tofile(path)
+            self.assertEqual(paired.read_candidate_winds(path, 2)[1]["v"].tolist(), [8, 9])
+            with self.assertRaises(paired.PairedError):
+                paired.read_candidate_winds(path, 3)
 
     def test_paired_campaign_refuses_without_admission(self):
         with tempfile.TemporaryDirectory() as folder:

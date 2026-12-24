@@ -31,6 +31,7 @@ from write_oracle_run_manifest import digest, provenance, release_container, tre
 
 MANIFEST = ROOT / "fixtures/benchmarks/early-11.2-paired-v1.json"
 SPECIES = ROOT / "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024"
+VELOCITY_POLICY = ROOT / "fixtures/interpolation/shared-height-v2/report.json"
 ANCILLARY = ("IGBP_int1.dat", "sfcdata.t", "sfcdepo.t")
 OPTION_FILES = ("AGECLASSES", "COMMAND", "OUTGRID", "RECEPTORS", "RELEASES", "SPECIES/SPECIES_024")
 GPU_ENV = {"WGPU_BACKEND": "vulkan", "FLEXPART_GPU_PROFILE": "0", "FLEXPART_GPU_PBL_CPU": "0",
@@ -167,10 +168,29 @@ def read_probe(path):
                       for row in rows]}
 
 
+def read_candidate_winds(path, nodes):
+    """Read the prepared winds of both members that the GPU program wrote, in probe order."""
+    values = np.fromfile(path, "<f4")
+    require(len(values) == 6 * nodes, "incomplete prepared GPU winds")
+    return [dict(zip("uvw", member)) for member in values.reshape(2, 3, nodes)]
+
+
+def velocity_deviation(ours, original):
+    """Compare every node with the registered #80 velocity policy of this height remap."""
+    policy = load(VELOCITY_POLICY)["comparison_policy"]
+    ours, original = np.float64(ours), np.float64(original)
+    difference = np.abs(ours - original)
+    limit = policy["absolute_m_s"] + policy["relative"] * np.maximum(np.abs(ours), np.abs(original))
+    return {"within_policy": bool(np.all(difference <= limit)), "nodes": difference.size,
+            "different_nodes": int(np.count_nonzero(difference)), "largest_difference_m_s": float(difference.max()),
+            "largest_share_of_limit": float((difference / limit).max())}
+
+
 def input_audit(workload, weather, probe, candidate, case):
     """#52 report: the static audit, completed by what both programs actually prepared.
 
-    Every comparison is exact. A difference is a mismatch, never a tolerated deviation.
+    Every input comparison is exact. The prepared winds are results of each program's own
+    height remap. They follow the registered #80 velocity policy at every node.
     """
     with tempfile.TemporaryDirectory() as folder:
         options = Path(folder) / case["case_id"]
@@ -205,15 +225,22 @@ def input_audit(workload, weather, probe, candidate, case):
            all(np.array_equal(heights, row) for row in probe["heights"]), "paired_target_heights:v1",
            "Target heights compared bit by bit for both members.",
            {"heights_m": heights.tolist()}, {"heights_m": [row.tolist() for row in probe["heights"]]})
-    original = [{name: [float(field.min()), float(field.max())] for name, field in member.items()}
-                for member in probe["winds"]]
-    equal = original == candidate["prepared_wind_ranges_m_s"]
+    winds = {"candidate": candidate["prepared_winds"], "original": probe["winds"]}
+    ranges = {side: [{name: [float(field.min()), float(field.max())] for name, field in member.items()} for member in members]
+              for side, members in winds.items()}
+    pairs = [{name: velocity_deviation(ours[name], theirs[name]) for name in "uvw"}
+             for ours, theirs in zip(winds["candidate"], winds["original"], strict=True)]
+    equal = all(row["within_policy"] for member in pairs for row in member.values())
     for field in (audit.FIELD_METEOROLOGY_CANDIDATE_TRANSFORMATION, audit.FIELD_METEOROLOGY_ORACLE_TRANSFORMATION):
-        decide(field, equal, "paired_prepared_wind:v1", "Minimum and maximum prepared U/V/W over all nodes and both members.",
-               {"ranges_m_s": candidate["prepared_wind_ranges_m_s"]}, {"ranges_m_s": original})
-    uniform = all(low == high for member in original for low, high in member.values())
-    decide(audit.FIELD_REPRESENTATION_DIFFERENCES, equal and uniform, "paired_uniform_wind:v1",
-           "Both prepared winds are the same constant, so interpolation order and the PBL route select equal values.",
+        decide(field, equal, "paired_prepared_wind:v2", "Every prepared U/V/W node of both members within the #80 velocity policy.",
+               {"ranges_m_s": ranges["candidate"], "deviation": pairs}, {"ranges_m_s": ranges["original"]})
+    met = scenario["meteorology"]
+    declared = {"u": met["wind_u_m_s"], "v": met["wind_v_m_s"], "w": 0.0}
+    require(met["native_omega_pa_s"] == 0, "the workload needs zero pressure motion")
+    uniform = all(velocity_deviation(member[name], np.full_like(member[name], value))["within_policy"]
+                  for members in winds.values() for member in members for name, value in declared.items())
+    decide(audit.FIELD_REPRESENTATION_DIFFERENCES, equal and uniform, "paired_uniform_wind:v2",
+           "Every prepared node of both programs is the declared constant wind within the #80 velocity policy, so interpolation order and the PBL route select the same wind.",
            {"uniform": uniform}, {"uniform": uniform})
     report["fields"] = list(fields.values())
     report["verdict"] = audit._overall_verdict(report["fields"])
@@ -375,9 +402,11 @@ def admit(session, executable):
     heights, count = preparation["heights_m"], ADMISSION_PARTICLES
     run_candidate(session, executable, folder / "gpu", count)
     run_original(session, session.output, heights, folder / "original", count, 1)
+    probe = read_probe(session.output / "probe/original-fields.bin")
+    candidate = load(folder / "gpu/candidate.json")
+    candidate["prepared_winds"] = read_candidate_winds(folder / "gpu/candidate.winds.bin", len(probe["winds"][0]["u"]))
     # The committed decode was compared with the generated bytes by ``prepare``.
-    report = input_audit(session.workload, load(ROOT / session.workload["weather"]["decoded"]),
-                         read_probe(session.output / "probe/original-fields.bin"), load(folder / "gpu/candidate.json"),
+    report = input_audit(session.workload, load(ROOT / session.workload["weather"]["decoded"]), probe, candidate,
                          case_document(session.workload, count, heights))
     save(folder / "input-equivalence.json", report)
     difference = compare_state(session, folder / "gpu", folder / "original", count)

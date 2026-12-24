@@ -956,15 +956,19 @@ async fn complete_run(
     })
 }
 
-/// Range of each prepared wind component over all columns, levels and both members, m/s.
-async fn prepared_wind_ranges(
+/// Write every prepared U, V and W value of both members in m/s and return their ranges.
+///
+/// The file holds little-endian binary32 values, x fastest, then y, level, component and member.
+async fn write_prepared_winds(
     ctx: &GpuContext,
     s: &Scenario,
     vector: &PreparedVector,
+    path: &Path,
 ) -> Result<Value> {
     let levels = usize::try_from(vector.target.identity().initial_source.levels)?;
     let nodes = s.grid.nx * s.grid.ny * levels;
     let mut ranges = Vec::new();
+    let mut bytes = Vec::new();
     for (uv, w) in vector.uv.iter().zip(&vector.w) {
         let mut member = serde_json::Map::new();
         for (name, buffer) in [("u", uv.u()), ("v", uv.v()), ("w", w.w())] {
@@ -974,12 +978,14 @@ async fn prepared_wind_ranges(
                 values.iter().all(|v| v.is_finite()),
                 "nonfinite prepared wind"
             );
+            bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));
             let low = values.iter().copied().fold(f32::INFINITY, f32::min);
             let high = values.iter().copied().fold(f32::NEG_INFINITY, f32::max);
             member.insert(name.into(), json!([low, high]));
         }
         ranges.push(Value::Object(member));
     }
+    std::fs::write(path, bytes)?;
     Ok(Value::Array(ranges))
 }
 
@@ -1028,7 +1034,13 @@ async fn paired_report(
         .context("transport top")? as f32;
     let invariants =
         validate_particles(measured.driver.particle_store().as_slice(), count, top, s)?;
-    let winds = prepared_wind_ranges(ctx, s, &measured.vector).await?;
+    let winds = write_prepared_winds(
+        ctx,
+        s,
+        &measured.vector,
+        &output.with_extension("winds.bin"),
+    )
+    .await?;
     Ok(json!({"schema":PAIRED_REPORT_SCHEMA,"series":s.series.id(),
         "regime":"canonical-production","calculation_path":"wgsl_device",
         "adapter":GpuAdapterEvidence::from_context(ctx),
@@ -1226,7 +1238,11 @@ mod tests {
                 .as_array()
                 .expect("members")
             {
-                assert_eq!(member["u"], json!([10.0_f32, 10.0_f32]));
+                // Issue #80 velocity policy: WGSL does not guarantee a correctly rounded division.
+                for bound in member["u"].as_array().expect("range") {
+                    let u = bound.as_f64().expect("wind");
+                    assert!((u - 10.0).abs() <= 1e-6 + 1e-5 * u.abs().max(10.0), "{u}");
+                }
                 assert_eq!(member["v"], json!([0.0_f32, 0.0_f32]));
             }
             assert_eq!(report["invariants"]["active_particles"], 4);

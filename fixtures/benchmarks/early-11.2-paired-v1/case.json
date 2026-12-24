@@ -194,7 +194,7 @@
   "vertical_coordinate": "Both programs remap the same 12 hybrid levels to 13 AGL levels. The admission compares the levels bit by bit.",
   "horizontal_grid": "Same regional 72x32 grid. Both programs reverse the north-to-south GRIB rows.",
   "temporal_resolution": "Same two analyses, 300 s sync step and linear time weights.",
-  "wind_components": "Uniform wind and zero pressure motion. The admission requires the same constant prepared wind in both programs.",
+  "wind_components": "Uniform wind and zero pressure motion. The admission requires this constant prepared wind at every node of both programs within the #80 velocity policy.",
   "pbl_diagnostics": "The original selects its PBL route below the mixing height. Without turbulence it reads the same field."
  },
  "require_source_containment": true,

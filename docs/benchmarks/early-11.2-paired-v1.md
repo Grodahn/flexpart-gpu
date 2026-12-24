@@ -51,11 +51,15 @@ NetCDF, the GPU program writes its raw particle records.
 ## Admission (#52) and provenance (#53)
 
 `admit` runs both programs with 1,000 particles. The report starts from the static #52 audit.
-The seven runtime fields then need exact agreement of weather, time bracket, grid, all
-target heights and the prepared U/V/W of both members. There is no tolerance.
+The seven runtime fields then need exact agreement of weather, time bracket, grid and all
+target heights. The prepared U/V/W are results of each program's own height remap. Every
+node of both members must meet the registered #80 velocity policy
+(`abs(a-b) <= 1e-6 + 1e-5*max(abs(a),abs(b))` in m/s, read from the
+[shared-height report](../../fixtures/interpolation/shared-height-v2/report.json)). Every node
+must also meet it against the declared constant wind.
 `run` refuses to start without `INPUT_EQUIVALENT` for the same executable and manifest.
 
-### Rejected attempts
+### Rejected attempts and the changed criterion
 
 Two attempts on 2026-12-24 (GeForce MX150, Vulkan) ended with `INPUT_MISMATCH`. Weather, time
 bracket, grid, all target heights and V/W agreed exactly. Only the prepared U differed, by
@@ -69,7 +73,9 @@ rounding of `(u*dz2 + u*dz1)/(dz1 + dz2)`:
 Latitude, height and mass of all 1,000 particles were identical in both attempts. The trial
 shows that no choice of wind removes the difference in general, because WGSL does not guarantee a
 correctly rounded division. The exact criterion therefore tests device arithmetic
-as well as input equivalence. It stays in force until #199 decides otherwise.
+as well as input equivalence. After these results the maintainer replaced it, for the prepared
+winds only, by the existing #80 policy. No new tolerance was introduced, and all other
+comparisons stay exact.
 
 Final position differences and mass sums are reported without a pass limit. They are no
 parity claim. Each original profile gets its own #53 manifest, verified against the files.

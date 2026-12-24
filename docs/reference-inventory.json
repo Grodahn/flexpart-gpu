@@ -1007,7 +1007,7 @@
     "scripts/benchmarks/paired_weather_oracle.f90",
     "scripts/benchmarks/paired_weather_oracle.sh"
    ],
-   "sha256": "f4036207106f83678ff0b35b093796409bf8e099e69e60ca88a93952152e3502",
+   "sha256": "d3529221313907f142389f3a80ad3840fb36592905d308b5dec419b9bb003d48",
    "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; no paired speedup.",
    "open": [
     {

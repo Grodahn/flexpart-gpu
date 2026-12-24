@@ -43,6 +43,7 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 
 - Device instrumentation: `cargo test --bin bench-canonical`; rejects legacy-bracket construction from v2 inputs, the legacy diagnostic timestep and missing or geometric W on the driver, and preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
 - The [11.2 diagnostic report and replay](../benchmarks/early-11.2-diagnostics-v1.md) cover the separate GPU and modern original timing series. #199 owns the blocked paired baseline. The archival original receipts are checked by `python scripts/check_corpus_reference_11_2.py`.
+- M1-SCALE (#466): `cargo test --bin m1-scale-run`. The [report](../benchmarks/m1-scale-466-v1.md) lists the paired, capacity and timing commands. They need the prepared data, Docker and a hardware adapter, and 100,000 particles can reset the driver of a 2 GiB card.
 
 ## GPU runtime
 

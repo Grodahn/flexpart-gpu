@@ -1,0 +1,321 @@
+{
+ "schema": "flexpart-gpu.m1-scale-performance.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "stage_sha256": "013bbf43683c1abde29c23e0fda97db411dd01810c24017ac2e92962eb770737",
+ "candidate_revision": "418ebc2ce9dc0279d174d32b02508bab271c2f4e",
+ "candidate_executable_sha256": "d4d4fb44c67f4982f30ff63c989ebade8305998f1dc798c31cf498b0d0783d8b",
+ "planned_runs": 8,
+ "complete": true,
+ "summary": {
+  "checkpoints/100000/original-1": {
+   "runs": 3,
+   "failed": 0,
+   "wall_s": {
+    "n": 3,
+    "median": 17.56128119999994,
+    "min": 17.35965299999998,
+    "max": 17.57735849999972,
+    "stdev": 0.1213178300585164
+   },
+   "model_wall_s": {
+    "n": 3,
+    "median": 13.58410710599992,
+    "min": 13.428754535999815,
+    "max": 13.632183135000105,
+    "stdev": 0.10632412744471881
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 7.571411179999999,
+    "min": 7.50036622,
+    "max": 7.593261760000001,
+    "stdev": 0.04857025073648421
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 4.36022949,
+    "min": 4.30480957,
+    "max": 4.39819336,
+    "stdev": 0.04696302657933397
+   },
+   "output_s": {
+    "n": 3,
+    "median": 1.04858398,
+    "min": 1.03283691,
+    "max": 1.05334473,
+    "stdev": 0.01073317004508141
+   },
+   "first_step_s": {
+    "n": 3,
+    "median": 1.81201172,
+    "min": 1.78198242,
+    "max": 1.81506348,
+    "stdev": 0.018282179977194557
+   },
+   "peak_rss_bytes": {
+    "n": 3,
+    "median": 619585536,
+    "min": 619565056,
+    "max": 619794432,
+    "stdev": 126931.94934819733
+   },
+   "particle_steps_per_transport_s": {
+    "n": 3,
+    "median": 1267927.440707295,
+    "min": 1264278.817644764,
+    "max": 1279937.5015050932,
+    "stdev": 8192.968436988891
+   },
+   "particle_steps_per_model_s": {
+    "n": 3,
+    "median": 706708.2087242824,
+    "min": 704215.8915362845,
+    "max": 714883.8691082121,
+    "stdev": 5580.603509091355
+   },
+   "simulated_s_per_model_s": {
+    "n": 3,
+    "median": 6360.373878518542,
+    "min": 6337.94302382656,
+    "max": 6433.954821973908,
+    "stdev": 50.2254315818218
+   }
+  },
+  "checkpoints/100000/original-6": {
+   "runs": 3,
+   "failed": 0,
+   "wall_s": {
+    "n": 3,
+    "median": 9.807488000000376,
+    "min": 9.768542199999956,
+    "max": 10.264424599999984,
+    "stdev": 0.2757435965973528
+   },
+   "model_wall_s": {
+    "n": 3,
+    "median": 5.899130621999802,
+    "min": 5.875216532999957,
+    "max": 6.216872595999803,
+    "stdev": 0.1907269912198516
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 2.17285156,
+    "min": 2.168457026,
+    "max": 2.3741455019999997,
+    "stdev": 0.11750624960271898
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 2.60424805,
+    "min": 2.59326172,
+    "max": 2.71801758,
+    "stdev": 0.06907511612685314
+   },
+   "output_s": {
+    "n": 3,
+    "median": 0.54284668,
+    "min": 0.521240234,
+    "max": 0.549804688,
+    "stdev": 0.01489507981626317
+   },
+   "first_step_s": {
+    "n": 3,
+    "median": 0.831054688,
+    "min": 0.819091797,
+    "max": 0.876953125,
+    "stdev": 0.03054425902971083
+   },
+   "peak_rss_bytes": {
+    "n": 3,
+    "median": 620036096,
+    "min": 619986944,
+    "max": 620109824,
+    "stdev": 61848.24369373798
+   },
+   "particle_steps_per_transport_s": {
+    "n": 3,
+    "median": 4418157.30845415,
+    "min": 4043560.090109423,
+    "max": 4427111.021751924,
+    "stdev": 218904.30258344137
+   },
+   "particle_steps_per_model_s": {
+    "n": 3,
+    "median": 1627358.438919531,
+    "min": 1544184.7732535235,
+    "max": 1633982.3300262473,
+    "stdev": 50042.20851119079
+   },
+   "simulated_s_per_model_s": {
+    "n": 3,
+    "median": 14646.225950275779,
+    "min": 13897.662959281712,
+    "max": 14705.840970236226,
+    "stdev": 450.3798766007172
+   }
+  }
+ },
+ "records": [
+  {
+   "index": 0,
+   "warmup": true,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000,
+   "engine": "original-1",
+   "exit_code": 0,
+   "wall_s": 13.065530500000023,
+   "model_wall_s": 8.253203568000117,
+   "particle_steps": 96000,
+   "user_s": 7.764584,
+   "peak_rss_bytes": 605425664,
+   "timemanager_s": 7.63903809,
+   "meteorology_s": 4.45300293,
+   "output_s": 0.0557861328,
+   "first_step_s": 1.78796387,
+   "transport_s": 3.1302490271999996,
+   "threads": 1
+  },
+  {
+   "index": 1,
+   "warmup": true,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000,
+   "engine": "original-6",
+   "exit_code": 0,
+   "wall_s": 8.515943300000117,
+   "model_wall_s": 4.5594321200001104,
+   "particle_steps": 96000,
+   "user_s": 10.170904,
+   "peak_rss_bytes": 605962240,
+   "timemanager_s": 3.96508789,
+   "meteorology_s": 2.76489258,
+   "output_s": 0.0792236328,
+   "first_step_s": 0.958007812,
+   "transport_s": 1.1209716771999998,
+   "threads": 6
+  },
+  {
+   "index": 2,
+   "warmup": false,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "original-1",
+   "exit_code": 0,
+   "wall_s": 17.35965299999998,
+   "model_wall_s": 13.428754535999815,
+   "particle_steps": 9600000,
+   "user_s": 13.024371,
+   "peak_rss_bytes": 619794432,
+   "timemanager_s": 12.8380127,
+   "meteorology_s": 4.30480957,
+   "output_s": 1.03283691,
+   "first_step_s": 1.81201172,
+   "transport_s": 7.50036622,
+   "threads": 1
+  },
+  {
+   "index": 3,
+   "warmup": false,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "original-6",
+   "exit_code": 0,
+   "wall_s": 9.807488000000376,
+   "model_wall_s": 5.899130621999802,
+   "particle_steps": 9600000,
+   "user_s": 17.437154,
+   "peak_rss_bytes": 619986944,
+   "timemanager_s": 5.30895996,
+   "meteorology_s": 2.59326172,
+   "output_s": 0.54284668,
+   "first_step_s": 0.819091797,
+   "transport_s": 2.17285156,
+   "threads": 6
+  },
+  {
+   "index": 4,
+   "warmup": false,
+   "repetition": 1,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "original-6",
+   "exit_code": 0,
+   "wall_s": 10.264424599999984,
+   "model_wall_s": 6.216872595999803,
+   "particle_steps": 9600000,
+   "user_s": 18.50977,
+   "peak_rss_bytes": 620036096,
+   "timemanager_s": 5.64196777,
+   "meteorology_s": 2.71801758,
+   "output_s": 0.549804688,
+   "first_step_s": 0.876953125,
+   "transport_s": 2.3741455019999997,
+   "threads": 6
+  },
+  {
+   "index": 5,
+   "warmup": false,
+   "repetition": 1,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "original-1",
+   "exit_code": 0,
+   "wall_s": 17.56128119999994,
+   "model_wall_s": 13.58410710599992,
+   "particle_steps": 9600000,
+   "user_s": 13.242953,
+   "peak_rss_bytes": 619585536,
+   "timemanager_s": 12.9849854,
+   "meteorology_s": 4.36022949,
+   "output_s": 1.05334473,
+   "first_step_s": 1.78198242,
+   "transport_s": 7.571411179999999,
+   "threads": 1
+  },
+  {
+   "index": 6,
+   "warmup": false,
+   "repetition": 2,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "original-1",
+   "exit_code": 0,
+   "wall_s": 17.57735849999972,
+   "model_wall_s": 13.632183135000105,
+   "particle_steps": 9600000,
+   "user_s": 13.291731,
+   "peak_rss_bytes": 619565056,
+   "timemanager_s": 13.0400391,
+   "meteorology_s": 4.39819336,
+   "output_s": 1.04858398,
+   "first_step_s": 1.81506348,
+   "transport_s": 7.593261760000001,
+   "threads": 1
+  },
+  {
+   "index": 7,
+   "warmup": false,
+   "repetition": 2,
+   "scope": "checkpoints",
+   "particles": 100000,
+   "engine": "original-6",
+   "exit_code": 0,
+   "wall_s": 9.768542199999956,
+   "model_wall_s": 5.875216532999957,
+   "particle_steps": 9600000,
+   "user_s": 17.13059,
+   "peak_rss_bytes": 620109824,
+   "timemanager_s": 5.29394531,
+   "meteorology_s": 2.60424805,
+   "output_s": 0.521240234,
+   "first_step_s": 0.831054688,
+   "transport_s": 2.168457026,
+   "threads": 6
+  }
+ ]
+}

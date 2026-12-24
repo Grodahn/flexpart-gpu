@@ -1,0 +1,465 @@
+{
+ "schema": "flexpart-gpu.m1-scale-fields.v1",
+ "members": {
+  "1994102318": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102321": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102400": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102403": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102406": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102409": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102412": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102415": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102418": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  },
+  "1994102421": {
+   "surface_pressure": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "orography": {
+    "different_words": 5213,
+    "max_abs_difference": 0.000244140625
+   },
+   "temperature2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "dewpoint2m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v10m": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "temperature": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "specific_humidity": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_u": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "wind_v": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   },
+   "interface_motion": {
+    "different_words": 0,
+    "max_abs_difference": 0.0
+   }
+  }
+ }
+}

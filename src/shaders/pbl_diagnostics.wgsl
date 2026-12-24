@@ -1,16 +1,33 @@
 // PBL diagnostics compute shader (S-02 / Tier 2.1).
 //
-// Ported from pbl_params.rs: compute_pbl_parameters_from_met()
-// Reference: calcpar.f90, obukhov.f90 (FLEXPART 10.4)
+// REFERENCE: FLEXPART 11.2 `getfields_mod.f90`: `calcpar` (879-1151) calls, for each cell,
+// `scalev` (1703-1736), `obukhov` (1391-1457) and `richardson` (1459-1701).
 //
-// Each workgroup item processes one grid cell independently, computing:
-//   - Friction velocity u* from surface stress or neutral log-law
-//   - Obukhov length L from u* and sensible heat flux
-//   - Mixing height hmix (clamp met-provided or fallback)
-//   - Convective velocity scale w* for unstable conditions
+// Original semantics. `hf` is the sensible heat flux, positive DOWNWARD:
+//   rho      = ps / (R Tv), Tv from the 2 m temperature and dew point
+//   ustar    = max(sqrt(|stress|/rho), 1e-8)
+//   theta*   = hf / (rho cp ustar)
+//   L        = theta ustar^2 / (k g theta*), limited to |L| <= 9999 m; theta is the potential
+//              temperature of the first model level. L > 0 is stable. oli = 1/L.
+//   h        = first height with Ri > 0.25 above a non-unstable layer, found on the profile
+//              and refined in 20 parts; the shear term includes 100 ustar^2
+//   w*       = (-h g/theta_ref hf/cp)^0.333 for hf < 0, else 0. For hf < 0, h and w* are
+//              iterated up to three times with an excess temperature -8.5 hf/(cp w*).
+//   h        = h + subgrid orography excess, then limited to 100 m .. 4500 m
 //
-// TODO: Bulk Richardson diagnostics from optional profile points (requires
-//       additional input buffers; see pbl_params.rs profile_point path)
+// Candidate differences:
+//   - H is positive UPWARD (docs/meteorology-contract.md), so L has the opposite sign in H and
+//     w* exists for H > 0.
+//   - Provided u*, 1/L and mixing height are preferred; the original derives all three.
+//   - Without a stress, u* comes from a neutral log law with the 10 m wind. Floor 1e-4 m/s.
+//   - Dry density, and the 2 m temperature instead of the virtual and potential temperatures.
+//   - |H| below a threshold gives 1/L = 0; the original keeps |1/L| >= 1e-4.
+//   - No Richardson mixing height: a missing height becomes the configured fallback. There is no
+//     excess temperature and no orography excess.
+//   - w* divides H by rho cp and uses the exponent 1/3; the original divides by cp only.
+// None of these is qualified against 11.2. Owners: #113 (inputs), #63 (profile and fallback).
+//
+// Diagnostic CPU counterpart: src/io/pbl_params.rs.
 
 // ---------------------------------------------------------------------------
 // Physical constants (must match src/lib.rs constants module)
@@ -127,8 +144,6 @@ fn positive_infinity() -> f32 {
 
 // ---------------------------------------------------------------------------
 // Physics: friction velocity u* [m/s]
-// Ported from pbl_params.rs: estimate_friction_velocity_m_s()
-//
 // Precedence:
 // 1. If valid stress and density: u* = sqrt(tau / rho)
 // 2. Else neutral log-law from 10 m wind
@@ -162,7 +177,6 @@ fn estimate_friction_velocity(
 // ---------------------------------------------------------------------------
 // Physics: Obukhov length L [m] from surface flux
 // L = -(rho * cp * T * u*^3) / (kappa * g * H)
-// Ported from pbl_params.rs: obukhov_length_from_surface_flux_m()
 // ---------------------------------------------------------------------------
 
 fn obukhov_length_from_flux(
@@ -194,7 +208,6 @@ fn obukhov_length_from_flux(
     return ol;
 }
 
-// Ported from pbl_params.rs: inverse_obukhov_length_per_m()
 fn inverse_obukhov_from_length(ol: f32) -> f32 {
     if (!is_finite_scalar(ol) || abs(ol) > 1.0e5) {
         return 0.0;
@@ -209,7 +222,6 @@ fn clamp_mixing_height(v: f32) -> f32 {
 // ---------------------------------------------------------------------------
 // Physics: convective velocity scale w* [m/s]
 // w* = (g/T * H/(rho*cp) * hmix)^(1/3)  for H > 0
-// Ported from pbl_params.rs: compute_convective_velocity_scale_m_s()
 // ---------------------------------------------------------------------------
 
 fn convective_velocity_scale(
@@ -281,8 +293,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     }
 
     // Mixing height: use met-provided if valid, else fallback
-    // TODO: port bulk Richardson mixing-height estimate from profile points
-    //       (pbl_params.rs: estimate_mixing_height_from_bulk_richardson_m)
     var hmix: f32;
     if (is_finite_scalar(input.mixing_height_m) && input.mixing_height_m > 0.0) {
         hmix = clamp_mixing_height(input.mixing_height_m);

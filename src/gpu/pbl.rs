@@ -4,8 +4,8 @@
 //! interpolated surface meteorological fields. Each workgroup item processes
 //! one grid cell independently (embarrassingly parallel).
 //!
-//! Ported from `src/io/pbl_params.rs` (`compute_pbl_parameters_from_met`).
-//! Reference: `calcpar.f90`, `obukhov.f90` (FLEXPART 10.4).
+//! The equations, their FLEXPART 11.2 origin and the differences are in
+//! `src/shaders/pbl_diagnostics.wgsl`.
 //!
 //! The GPU output writes directly into [`PblBuffers`] so that downstream
 //! shaders (Hanna, Langevin) consume it without any layout conversion.

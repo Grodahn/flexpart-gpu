@@ -1,11 +1,48 @@
 # Paired early benchmark workload `early-11.2-paired-v1`
 
-Status: **registered, admission rejected**. No benchmark timing or speedup exists. The
+Status: **100,000 particles measured, 1,000,000 blocked**. At 100,000 particles the GPU program is
+slower than the original on this machine. The
 verdict of the [earlier diagnostic series](early-11.2-diagnostics-v1.md) stays
 `NON_COMPARABLE`. Issue #199 owns this series and #309 owns the GPU scaling analysis.
 
 The [manifest](../../fixtures/benchmarks/early-11.2-paired-v1.json) is an additive
 successor. It pins the hashes of both earlier workload definitions, which stay unchanged.
+
+## Result, 2026-12-24
+
+GeForce MX150 (2 GB, Vulkan, driver 582.42) and Core i7-9850H (6 cores), three measured runs per
+arm after one excluded warm-up. Seconds of `model_wall_seconds` at 100,000 particles:
+
+| Program | Median | Min to max | Original / GPU |
+|---|---|---|---|
+| GPU | 2.45 | 2.33 to 2.60 | |
+| Original, 1 thread | 1.09 | 0.95 to 1.41 | 0.44 |
+| Original, 6 threads | 0.53 | 0.52 to 0.60 | 0.22 |
+
+The admission is `INPUT_EQUIVALENT` in all 21 fields. Prepared U differs by at most 9.5e-7 m/s,
+about 1 % of the #80 limit. The final position, height and mass of all particles are identical
+in both programs, and byte-identical between 1 and 6 threads. This is one synthetic
+advection-only workload on one laptop. It is no parity claim and says nothing about larger sizes.
+The [receipts](../../fixtures/benchmarks/early-11.2-paired-v1/receipts-100k/aggregate.json) hold every run and
+the #53 manifests. About 2.1 to 2.4 s of the GPU window are the integration steps.
+
+The runs started soon after a restart, and the single-thread original spread by 48 %. An earlier
+campaign of the same executables gave medians of 2.18, 0.88 and 0.47 s at 100,000 particles. It was
+aborted at 1,000,000 particles and is not part of the receipts.
+
+### Blocked size: 1,000,000 particles
+
+The GPU program does not finish the warm-up. Windows logs an NVIDIA driver reset (`nvlddmkm` event
+153), and the program then waits forever. Both attempts with this workload failed.
+So did the old workload with today's program and with the unchanged executable of the #468
+campaign, which had finished four runs that morning. It failed again after a restart with no other
+GPU process. 500,000 and 800,000 particles also failed in one attempt each, before that restart and
+shortly after other resets.
+
+The cause is not proven. In the morning runs one step of the old workload already took 1.3 to 6.9 s
+of device time at 1,000,000 particles. Windows resets a GPU that does not respond for about 2 s by
+default, so the size was marginal before. #309 owns this analysis. The runner now ends a GPU run
+after 600 s.
 
 ## Common workload
 
@@ -18,7 +55,7 @@ successor. It pins the hashes of both earlier workload definitions, which stay u
 | Time | 00:00 to 01:00 UTC, 12 steps of 300 s |
 | Physics | resolved wind with the Petterssen correction; no turbulence, convection, deposition or decay |
 | Output | one final particle state: position, height and mass |
-| Sizes | 100,000 and 1,000,000 particles |
+| Sizes | 100,000 and 1,000,000 particles (the larger one is blocked, see above) |
 
 The original reads the GRIB files. The GPU column holds the values decoded from the same
 bytes ([decode](../../fixtures/benchmarks/early-11.2-paired-v1/weather.json)).
@@ -96,5 +133,5 @@ cargo build --release --locked --bin bench-canonical
 $common = '--output', 'target/issue-199-paired/v1', '--build-status', $status, '--checkout', $checkout
 python scripts/benchmarks/early_paired.py prepare @common
 python scripts/benchmarks/early_paired.py admit @common --candidate target/release/bench-canonical.exe
-python scripts/benchmarks/early_paired.py run @common --candidate target/release/bench-canonical.exe --repetitions 3 --threads 4
+python scripts/benchmarks/early_paired.py run @common --candidate target/release/bench-canonical.exe --repetitions 3 --threads 6 --particles 100000
 ~~~

@@ -1007,12 +1007,12 @@
     "scripts/benchmarks/paired_weather_oracle.f90",
     "scripts/benchmarks/paired_weather_oracle.sh"
    ],
-   "sha256": "d3529221313907f142389f3a80ad3840fb36592905d308b5dec419b9bb003d48",
-   "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; no paired speedup.",
+   "sha256": "8c314ca706232173702c5c0d66fecc628b73e777d31e8b1966a7c9d8f83e2ea5",
+   "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; paired ratio only at 100,000 particles.",
    "open": [
     {
      "owner": 199,
-     "reason": "Fresh candidate and pristine resolute originals were timed separately. The grids, measured initial states and outputs differ, so a paired benchmark is blocked. The successor workload early-11.2-paired-v1 is registered but not executed."
+     "reason": "Fresh candidate and pristine resolute originals were timed separately. The grids, measured initial states and outputs differ, so a paired benchmark is blocked. The successor workload early-11.2-paired-v1 is admitted and measured at 100,000 particles. 1,000,000 particles are blocked by GPU driver resets on the MX150."
     }
    ]
   },

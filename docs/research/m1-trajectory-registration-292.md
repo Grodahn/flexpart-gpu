@@ -24,7 +24,7 @@ cases, and no residual of #288, #325, #422 or #424 enters a limit.
 | Numerical budgets | Finite for every scored predictor and corrector position |
 | Fate | D leaves through the east edge, proven for step 10, predictor stage. A, B, C and E stay inside |
 | Accepted (#463) | The complete text with hash `1e5ed607…` ([decision](#decision-of-the-maintainer)) |
-| Open | The paired execution (#446) |
+| Paired execution | [PASS for all five cases](m1-validation-446.md) (#446) |
 
 The [registration][registration] is the contract. [`m1_registration.py`][tool] derives it from the
 committed evidence and rejects every deviation. The derivation of the bounds is in

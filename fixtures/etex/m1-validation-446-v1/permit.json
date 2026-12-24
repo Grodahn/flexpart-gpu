@@ -1,0 +1,208 @@
+{
+ "identity": {
+  "candidate": {
+   "adapter_class": "hardware_gpu",
+   "backend": "vulkan",
+   "calculation_path": "wgsl_device",
+   "control_words": {
+    "active_count": 16,
+    "dt": "0x44610000",
+    "dxconst": "0x3816e191",
+    "dy_deg": "0x3e800000",
+    "forward_exits": 1,
+    "nx": 65,
+    "ny": 41,
+    "periodic_x": 0,
+    "pi180": "0x3c8efa35",
+    "stop_route": 0,
+    "target_levels": 138,
+    "top_margin_m": "0x3cb17e4b",
+    "x_mode": 1,
+    "y_scale": "0x3816e191",
+    "ylat0_deg": "0x422c0000"
+   },
+   "mode": "DeterministicAdvectionOnly",
+   "software_fallback_requested": false,
+   "x_scaling": "StageLocalLatitude"
+  },
+  "cases": {
+   "M1-ERA5-PREC-292-A": {
+    "dt_s": 900,
+    "manifest_sha256": "e3c84adf8c2c609b9a36108f187102a6b1efad975ef6359456a3259baccb52eb",
+    "options_sha256": {
+     "AGECLASSES": "9841fc0f1d25f2658cd44e7a8d6fb6b218bb0a196e4adcb2e069d2a27e0f9b98",
+     "COMMAND": "bc1f73b2062a74969a45607ded999ec667cc067018ee952423dad8845a17ae4d",
+     "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+     "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+     "RELEASES": "ba4f6e476e02d2bac79578a3ddd88da3166d64986215357283b7f278a908d70e",
+     "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+    },
+    "release_words": {
+     "cell_x": 26,
+     "cell_y": 18,
+     "pos_x": "0x3f000000",
+     "pos_y": "0x3f000000",
+     "pos_z": "0x41200000"
+    },
+    "start_epoch_s": 782949600,
+    "steps": 4,
+    "support_sha256": "d95c20a4418ae3b10474a3ff58f8e5bc135db55e34ad8b5ab4ca752cd88da010"
+   },
+   "M1-ERA5-PREC-292-B": {
+    "dt_s": 900,
+    "manifest_sha256": "0f77d89f79425b1b9889e496c869dcb4c195fe9d1c4e216fe893c1ef1814f005",
+    "options_sha256": {
+     "AGECLASSES": "139e615c4e0fc57beb194d8f8bfc6d34cf416b73cef636818bb99f6e1f29ed23",
+     "COMMAND": "108a8de8d99e9abef2f0a721e14620d4214ddfabad9b6fd44d0f27d0536e07ef",
+     "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+     "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+     "RELEASES": "192ae1fd7b6117e9056c19033e3ffe43dfe4920c698f66413501dea3bafb5d16",
+     "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+    },
+    "release_words": {
+     "cell_x": 40,
+     "cell_y": 21,
+     "pos_x": "0x3f000000",
+     "pos_y": "0x3f000000",
+     "pos_z": "0x43fa0000"
+    },
+    "start_epoch_s": 782947800,
+    "steps": 16,
+    "support_sha256": "b5cfa50e30046425e54b0202e39d703c03ce2f23d8799c9bfc89c188432ebe57"
+   },
+   "M1-ERA5-PREC-292-C": {
+    "dt_s": 900,
+    "manifest_sha256": "a4a3cb85093ab3a5b490ae7becfa6e685201dc1dfc20e8280f5f445e39b8b036",
+    "options_sha256": {
+     "AGECLASSES": "17b7420975dff48b332dacc3b77517ee08069b88c3aac2e2dab5ae45a632ffe8",
+     "COMMAND": "decb15b8c6089754961b2625704492b62e7a7be55cda2b67101ca4d51b86edb6",
+     "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+     "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+     "RELEASES": "df81cd072476c44d589cf3ca937718f344cc55771fe83e20b1d8bce046f5c178",
+     "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+    },
+    "release_words": {
+     "cell_x": 51,
+     "cell_y": 15,
+     "pos_x": "0x3f000000",
+     "pos_y": "0x3f000000",
+     "pos_z": "0x453b8000"
+    },
+    "start_epoch_s": 782955000,
+    "steps": 8,
+    "support_sha256": "c01773361b2f57a424c6396a260672c27ba2cfb124a047ce249906d484b828a2"
+   },
+   "M1-ERA5-PREC-292-D": {
+    "dt_s": 900,
+    "manifest_sha256": "80a7d9698907113d5a1c821a73ebf0456ecb0bd7c3354b98a87d49d0470363de",
+    "options_sha256": {
+     "AGECLASSES": "166be170c84854a072de25a6b4907cece96bc5e79142a8298c252caaf175ae87",
+     "COMMAND": "8ed5b4a75bd97b29879162643f89a08b5bb41e8d36979b5a7a0354cbe8c91f87",
+     "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+     "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+     "RELEASES": "b7a976eec21eea399beffb53e291284f0bda51e5c5846e2a6bc060cba3c9a0c7",
+     "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+    },
+    "release_words": {
+     "cell_x": 56,
+     "cell_y": 26,
+     "pos_x": "0x3f000000",
+     "pos_y": "0x3f000000",
+     "pos_z": "0x4604d000"
+    },
+    "start_epoch_s": 782949600,
+    "steps": 12,
+    "support_sha256": "adada9160ee6e5956136041e91d82c2fec5d9aa9d89e26150022a40c2c2aec84"
+   },
+   "M1-ERA5-PREC-292-E": {
+    "dt_s": 900,
+    "manifest_sha256": "be88fd2a8bd3a7579ef1cef9697570565b866be9acc1dd3d3f512a2707d23e2e",
+    "options_sha256": {
+     "AGECLASSES": "166be170c84854a072de25a6b4907cece96bc5e79142a8298c252caaf175ae87",
+     "COMMAND": "8ed5b4a75bd97b29879162643f89a08b5bb41e8d36979b5a7a0354cbe8c91f87",
+     "OUTGRID": "72ea84e05453eeab56c578121a8a6e30cb8652ffaadd2a24870c5608648eda76",
+     "RECEPTORS": "d4695cc54c7178b43e2c874bbef65b1d2e3fad5a70b7da3143b39fdafa9d199d",
+     "RELEASES": "b9b12ada6f2a8427950ca83a6f5bef2088f793393dc2b8121fa1d81ae81c9385",
+     "SPECIES/SPECIES_024": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020"
+    },
+    "release_words": {
+     "cell_x": 54,
+     "cell_y": 26,
+     "pos_x": "0x3f000000",
+     "pos_y": "0x3f000000",
+     "pos_z": "0x4604d000"
+    },
+    "start_epoch_s": 782949600,
+    "steps": 12,
+    "support_sha256": "f343fd8a4915e62be0a18b1b5be8c042d330379fa3866a9999f0bfeb5f0dde70"
+   }
+  },
+  "original": {
+   "ancillary_options_sha256": {
+    "IGBP_int1.dat": "0931bb9989bf96b2cb4361118d807e7df0d0429fdec19ada4cbd9a15d9e0d124",
+    "PARTOPTIONS": "dee3213286d2b0a53247a5c0ce7f39a73ef2ed3d18e1357149f9e56baf667109",
+    "sfcdata.t": "fe2592bcf4789ae394601cd6ab1c65c744d062bbbd3d03c9c3416e6fdc9e96db",
+    "sfcdepo.t": "4521f8fd2e868af35f3c60b91bd3ea6b6a1ff77497bf18df6862bbbba14fdf93"
+   },
+   "build_profile": {
+    "eccodes": "2.34.1",
+    "effective_fortran_flags": "-O3 -m64 -cpp -mcmodel=large -fconvert=little-endian -frecord-marker=4 -DUSE_NCF -UETA -march=x86-64 -fopenmp",
+    "fortran_compiler": "gfortran 15.2.0",
+    "make_arguments": [
+     "FC=gfortran",
+     "eta=no",
+     "arch=x86-64",
+     "ncf=yes",
+     "serial=no",
+     "debug=no",
+     "shared=no",
+     "O_LEV=3",
+     "V=1",
+     "-j4"
+    ],
+    "makefile": "src/makefile",
+    "netcdf_fortran": "4.6.2"
+   },
+   "environment": "resolute-eccodes-2.34.1",
+   "execution_profile": {
+    "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+    "runtime_environment": {
+     "OMP_DYNAMIC": "FALSE",
+     "OMP_MAX_ACTIVE_LEVELS": "1",
+     "OMP_NESTED": "FALSE",
+     "OMP_NUM_THREADS": "1",
+     "OMP_PROC_BIND": "FALSE",
+     "OMP_SCHEDULE": "static",
+     "OMP_THREAD_LIMIT": "1",
+     "OMP_WAIT_POLICY": "PASSIVE"
+    },
+    "version": 1
+   },
+   "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+   "revision": "d511c8cf8877a7fd1e57c48308706d0930687a62"
+  },
+  "prepared": {
+   "candidate_sha256": [
+    "2c8f8b2244b9db48ae21ac6d15c47f4398631e609370238a92ae613ff95854ec",
+    "ce8c185147a2096dda6f83e0d888ab366c642ec067f00fe1053e13cc5b992a50",
+    "988f21bdda59c1158caaabdf29e0035e1b0ee89e8f17e27618c71df768b6c0db"
+   ],
+   "envelope_sha256": [
+    "e77663b63b6e0a6a421ae0d47f05db1c6d0dd82d4f4e02a81a921506dedb4bfd",
+    "2e180207488b380fcc3e49efcd00d4e56e93b685d3b2a4b4e041d01b20ebb2e2",
+    "7f748732603a5013c92fbbf0ce6c0bef9a49aeb66fba19514431c2ad7af018cb"
+   ],
+   "heights_sha256": "2f1ff8cd40d7f98f35073d644028e438e148d8f99677d68cafa14d21d5af6ed6",
+   "original_sha256": [
+    "6a1e92e13c9d82df1bd2dd0711aafa744930f36b679f6efba90aa88c9b393fab",
+    "bbe26b7d49615bb8ca036624bb85cef26610846980a03bf2998423afe6ba45c4",
+    "36f5977e1cc8122003f1c21b147f3808cb5ae6f0fbfbafb8234823dd9ea8a80f"
+   ]
+  },
+  "schema": "flexpart-gpu.m1-execution-identity.v1"
+ },
+ "registration_file_sha256": "969dbffaba8d6ecc9623a8682c412ce7e8f765000cc9b9b4596a0b29f577104d",
+ "registration_sha256": "1e5ed607428d37909f688a8cce4286f4ec261fd8b4926327931b1e1a70c5311f",
+ "schema": "flexpart-gpu.m1-execution-permit.v1",
+ "state": "ADMITTED"
+}

@@ -1,14 +1,19 @@
 # Independent ERA5 trajectory precision registration (#292)
 
-**Status: ACCEPTED on 2026-12-23. The maintainer accepted the current text of
-[#445](https://github.com/Grodahn/flexpart-gpu/issues/445) ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110)).**
-An execution also needs a matching observed identity. The first text was
-accepted on 2026-12-23 ([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)). #445 closes gaps in
-its proof and bindings, so the hash changed and the old acceptance does not apply to the new text. Cases,
-budgets, ceilings, fates and pass rules are the accepted ones. The maintainer also accepted the
-revisions `3ccfe397…` ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864)) and
-`fe52ac95…` ([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020)). Each time a bound
-source changed on `main` before the merge, so these texts cannot admit an execution. No paired trajectory was run for these
+**Status: ACCEPTED on 2026-12-24. The maintainer accepted the current text `1e5ed607…`
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477)).**
+An execution also needs a matching observed identity. The maintainer had accepted the
+[#445](https://github.com/Grodahn/flexpart-gpu/issues/445) text `051592f2…` on 2026-12-23
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110)). After its merge,
+[PR #460](https://github.com/Grodahn/flexpart-gpu/pull/460) changed five bound sources on `main`, so that text
+cannot admit an execution any more. The current text binds the new file states. Only the source binding
+differs; cases, budgets, ceilings, fates, pass rules and execution identity are the accepted ones.
+
+Earlier acceptances stay on record and do not carry over: `085afc0f…`
+([PR #297](https://github.com/Grodahn/flexpart-gpu/pull/297)), `3ccfe397…`
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002210864)) and `fe52ac95…`
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020)). The agent posted the three
+comments in #450 and the one in #463 on the explicit instruction of the maintainer. No paired trajectory was run for these
 cases, and no residual of #288, #325, #422 or #424 enters a limit.
 
 | Item | Result |
@@ -18,8 +23,8 @@ cases, and no residual of #288, #325, #422 or #424 enters a limit.
 | #52 verdict | `INPUT_EQUIVALENT` for all five |
 | Numerical budgets | Finite for every scored predictor and corrector position |
 | Fate | D leaves through the east edge, proven for step 10, predictor stage. A, B, C and E stay inside |
-| Accepted (#450) | The complete text with hash `051592f2…` ([decision](#decision-of-the-maintainer)) |
-| Open | The paired execution (#446) |
+| Accepted (#463) | The complete text with hash `1e5ed607…` ([decision](#decision-of-the-maintainer)) |
+| Paired execution | [PASS for all five cases](m1-validation-446.md) (#446) |
 
 The [registration][registration] is the contract. [`m1_registration.py`][tool] derives it from the
 committed evidence and rejects every deviation. The derivation of the bounds is in
@@ -210,9 +215,9 @@ evidence before the first step:
 | Original | release pin, environment manifest, committed build receipt |
 | Evidence and derivation | both field probes with their helpers, the three registration modules |
 
-Everything except the three derivation modules and the four files below is byte-identical to the revision
+Everything except the three derivation modules and the nine files below is byte-identical to the revision
 that produced the field evidence (`5fb4339e`); `bind` checks this with Git. So the evidence was not collected
-again. The registration lists the four changes with both hashes (`reviewed_source_changes`):
+again. The registration lists the nine changes with both hashes (`reviewed_source_changes`):
 
 | File | Change on `main` | Why no registered number changes |
 | --- | --- | --- |
@@ -220,9 +225,19 @@ again. The registration lists the four changes with both hashes (`reviewed_sourc
 | `release/mod.rs` | Three more re-exported names (#308) | No placement or encoding code changed |
 | `forward_mass_ledger.wgsl` | All lanes reach the barriers after a rejected step (#348) | An accepted step is scanned as before; the audit writes no position |
 | `input_equivalence.py` | Optional path that binds a report to verified #53 artifacts (#108) | The five reports are derived again with this version in every `verify` and equal the committed ones |
+| `meteorology.rs` | An error variant for a failed buffer transfer (#460) | No sampling parameter, layout or dispatch changed |
+| `horizontal.rs`, `temporal.rs` | The wait after pipeline creation and in the isolated dispatch helper returns an error if it takes 59 s or longer (#460) | Same device call at the same place; the error scopes are closed in the same order. The resident route does not call the dispatch helpers |
+| `vertical/pipeline.rs` | The same change after the creation of both pipelines (#460) | As above |
+| `advection_resident.rs` | A failed readback of the final status keeps its error type (#460) | Control words, dispatches and the check of a status that was read are unchanged |
 
-Apart from the recomputed reports, this conclusion comes from reading the changes, not from a new probe run. `bind` admits only these exact file
-states, and never a changed probe source or counted kernel.
+The #460 changes cannot change a result, only withhold one: a wait of 59 s or longer now ends the run with an
+error, also in the rare case that the device had finished in time. If only this wait and error handling is
+undone in the five files, each file has the hash that the maintainer accepted in #450. So they contain no
+other change, no bound shader changed, and the operation counts and field evidence behind the budgets still
+apply.
+
+Apart from the recomputed reports and this comparison, the conclusion comes from reading the changes, not from
+a new probe run. `bind` admits only these exact file states, and never a changed probe source or counted kernel.
 
 Where a complete output exists before the first step, the registration binds that output instead
 (`execution_identity`):
@@ -250,29 +265,29 @@ keep it with its #53 receipts.
 
 ## Decision of the maintainer
 
-| | Accepted in #297 | This revision |
+| | Accepted in #450 | This revision |
 | --- | --- | --- |
-| Registration SHA-256 | `085afc0f1fedb16ff898b06a7b58b66d4b080a657d63fd11962ce99b05ae1528` | `051592f2e2308b8d71889b64ffb6d3091770b6c083b67f93ccae0484f16e4cbf` |
+| Registration SHA-256 | `051592f2e2308b8d71889b64ffb6d3091770b6c083b67f93ccae0484f16e4cbf` | `1e5ed607428d37909f688a8cce4286f4ec261fd8b4926327931b1e1a70c5311f` |
 | Cases, releases, steps, analyses | A to E | unchanged |
 | Numerical budgets, tubes and pad | all steps, stages and axes | unchanged |
-| Scientific ceiling | 0.001 cells or layers | unchanged; its rationale is corrected |
+| Scientific ceiling | 0.001 cells or layers | unchanged |
 | Fates, mass and pass rules | D exits at step 10, the others stay | unchanged |
-| Exit stage of D | margin only | plus local defect, pad and distance to the other boundaries |
-| Bound sources | 11 | 55 |
-| Execution identity, run options | not bound | bound |
-| Execution | authorized | authorized, with a matching execution identity |
+| Execution identity, run options | bound | unchanged |
+| Bound sources | 55 | the same 55; five with the file state of #460, two derivation modules with the new records |
+| Reviewed source changes | 4 | 9 |
+| Execution | authorized, but blocked by the changed sources | authorized, with a matching execution identity |
 
-Compared with the accepted revisions `3ccfe397…` (commit `78dcc2e`) and `fe52ac95…` (commit `3012dcc`), only the
-source binding differs: the reviewed files, the hashes of two derivation modules, and the records of both.
-These acceptances do not carry over.
+The cases and limits are also those of the first accepted text,
+`085afc0f1fedb16ff898b06a7b58b66d4b080a657d63fd11962ce99b05ae1528` (#297); `verify` compares them.
 
 Question: *Is the text with the new hash accepted as the contract for #446?* The answer is **yes**
-([comment](https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110), reviewed commit `28cac25`). The agent posted the comment
+([comment](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477), reviewed commit `1ae12df`). The agent posted the comment
 on the explicit instruction of the maintainer. The options were:
 
 - **Yes:** the maintainer states the hash and the reviewed commit in one comment. A separate commit then sets
   `status` to `ACCEPTED`, `execution_authorized` to `true` and `acceptance` to `maintainer`, `url`,
-  `registration_sha256` and `reviewed_revision`.
+  `registration_sha256` and `reviewed_revision`. The reviewed commit must stay in the history, so the pull
+  request needs a merge commit, not a squash.
 - **No:** #446 stays blocked, and the objection becomes an issue.
 
 A merge of the technical changes is not an acceptance. If a bound source changes, the admission check fails

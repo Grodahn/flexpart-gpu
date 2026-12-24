@@ -1,5 +1,6 @@
 //! Reusable vertical pipelines with the #88 shader layouts and creation-time wait.
 use super::error::{pop_device_error_scopes, push_device_error_scopes, GpuVerticalError};
+use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::GpuContext;
 
 /// WGSL source for the ordinary METRE-mode particle-height sample.
@@ -98,8 +99,10 @@ impl VerticalSampleKernel {
             pipeline,
             workgroup_size_x: WORKGROUP_SIZE_X,
         };
-        let _ = ctx.device.poll(wgpu::Maintain::Wait);
+        let completed = wait_for_submitted_work(ctx);
+        // Close the error scopes before a timeout is returned.
         pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        completed?;
         Ok(kernel)
     }
 
@@ -194,8 +197,10 @@ impl VerticalWRemapKernel {
             pipeline,
             workgroup_size_x: WORKGROUP_SIZE_X,
         };
-        let _ = ctx.device.poll(wgpu::Maintain::Wait);
+        let completed = wait_for_submitted_work(ctx);
+        // Close the error scopes before a timeout is returned.
         pop_device_error_scopes(&ctx.device, "pipeline creation")?;
+        completed?;
         Ok(kernel)
     }
 

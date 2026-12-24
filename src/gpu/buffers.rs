@@ -58,6 +58,10 @@ pub enum GpuBufferError {
         "GPU readback not confirmed: the wait for the copy took {waited:?}, which reaches the wgpu wait limit"
     )]
     ReadbackTimedOut { waited: Duration },
+    #[error(
+        "GPU work not confirmed: the device wait took {waited:?}, which reaches the wgpu wait limit"
+    )]
+    DeviceWaitTimedOut { waited: Duration },
     #[error("index out of bounds for {field}: index {index}, len {len}")]
     IndexOutOfBounds {
         field: &'static str,
@@ -66,7 +70,7 @@ pub enum GpuBufferError {
     },
 }
 
-/// Longest device wait that still proves completion of the submitted copy.
+/// Longest device wait that still proves completion of the submitted work.
 ///
 /// `wgpu-core` 24 ends `Maintain::Wait` after 60 s (`CLEANUP_WAIT_MS`), drops the
 /// timeout result and reports the submission as complete. The public API gives no
@@ -137,15 +141,37 @@ fn wait_for_device(device: &wgpu::Device) -> Duration {
     start.elapsed()
 }
 
-/// Reject a wait that may have ended by timeout instead of by completion.
+/// Whether a wait of this length ended by completion and not by timeout.
+fn is_confirmed_wait(waited: Duration) -> bool {
+    waited < MAX_CONFIRMED_WAIT
+}
+
+/// Reject a readback wait that may have ended by timeout instead of by completion.
 ///
 /// Waiting again is not an option: `wgpu` has then already released the resources
 /// of the work that still runs.
 fn require_confirmed_wait(waited: Duration) -> Result<(), GpuBufferError> {
-    if waited >= MAX_CONFIRMED_WAIT {
+    if !is_confirmed_wait(waited) {
         return Err(GpuBufferError::ReadbackTimedOut { waited });
     }
     Ok(())
+}
+
+/// Block until all submitted work is complete, for callers that read nothing back.
+///
+/// After an error the device state is unknown: `wgpu` counts the work as complete,
+/// so a second wait would return at once and prove nothing.
+///
+/// # Errors
+///
+/// Returns [`GpuBufferError::DeviceWaitTimedOut`] when completion is not confirmed.
+pub(crate) fn wait_for_submitted_work(ctx: &GpuContext) -> Result<(), GpuBufferError> {
+    let waited = wait_for_device(&ctx.device);
+    if is_confirmed_wait(waited) {
+        Ok(())
+    } else {
+        Err(GpuBufferError::DeviceWaitTimedOut { waited })
+    }
 }
 
 /// Download raw bytes from `source` using an internal MAP_READ staging buffer.

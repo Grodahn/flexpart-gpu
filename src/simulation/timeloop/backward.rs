@@ -2,6 +2,7 @@
 
 use crate::coords::GridDomain;
 use crate::gpu::advection_resident::{ResidentAdvectionKernels, ResidentAdvectionStep};
+use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
     encode_hanna_params_gpu_with_kernel, encode_pbl_diagnostics_gpu_with_kernel,
@@ -24,7 +25,7 @@ use crate::simulation::timeloop::config::{
     validate_backward_config, BackwardReceptorConfig, BackwardSourceCollection,
     BackwardSourceRegionConfig, BackwardTimeLoopConfig, TimeDirection,
 };
-use crate::simulation::timeloop::error::TimeLoopError;
+use crate::simulation::timeloop::error::{TimeLoopError, TimedOutWaitLatch};
 use crate::simulation::timeloop::forcing::{
     cast_species_lanes, materialize_species_forcing_into, ForwardStepForcing,
 };
@@ -67,6 +68,8 @@ pub struct BackwardTimeLoopDriver {
     transport_settling: Option<super::settling::TransportSettlingRoute>,
     particle_store: ParticleStore,
     gpu_context: GpuContext,
+    /// Refuses further work once a device wait has timed out.
+    timed_out_wait: TimedOutWaitLatch,
     particle_buffers: ParticleBuffers,
     staged_particles: ParticleBuffers,
     resident_advection_kernels: ResidentAdvectionKernels,
@@ -391,6 +394,7 @@ impl BackwardTimeLoopDriver {
             transport_settling,
             particle_store,
             gpu_context,
+            timed_out_wait: TimedOutWaitLatch::default(),
             particle_buffers,
             staged_particles,
             resident_advection_kernels,
@@ -470,6 +474,17 @@ impl BackwardTimeLoopDriver {
     }
 
     async fn run_timestep_impl(
+        &mut self,
+        met: &MetTimeBracket<'_>,
+        forcing: &ForwardStepForcing,
+        legacy_diagnostic: bool,
+    ) -> Result<BackwardStepReport, TimeLoopError> {
+        self.timed_out_wait.check()?;
+        let result = self.run_step(met, forcing, legacy_diagnostic).await;
+        self.timed_out_wait.record(result)
+    }
+
+    async fn run_step(
         &mut self,
         met: &MetTimeBracket<'_>,
         forcing: &ForwardStepForcing,
@@ -801,7 +816,7 @@ impl BackwardTimeLoopDriver {
         {
             self.latest_advection = advection.clone();
         }
-        self.gpu_context.device.poll(wgpu::Maintain::Wait);
+        wait_for_submitted_work(&self.gpu_context)?;
         if let Some(step) = &advection {
             step.require_success(&self.gpu_context).await?;
         }

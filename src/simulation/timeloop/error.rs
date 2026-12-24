@@ -1,5 +1,6 @@
 //! Driver errors preserve the existing propagation boundary.
 
+use crate::gpu::meteorology::MeteorologyCompositionError;
 use crate::gpu::{
     GpuAdvectionError, GpuBufferError, GpuCompactionError, GpuConcentrationGriddingError,
     GpuDecayError, GpuDryDepositionError, GpuError, GpuHannaError, GpuLangevinError,
@@ -8,6 +9,7 @@ use crate::gpu::{
 use crate::io::{PblParameterError, TemporalInterpolationError};
 use crate::particles::ParticleSortError;
 use crate::release::ReleaseError;
+use std::time::Duration;
 use thiserror::Error;
 
 /// Errors produced by forward time-loop orchestration.
@@ -21,7 +23,7 @@ pub enum TimeLoopError {
     LogicalIdentity(#[from] crate::particle_identity::LogicalParticleIdentityError),
     /// Canonical meteorology preflight/preparation failed before physics submission.
     #[error("canonical meteorology preparation failed: {0}")]
-    CanonicalMeteorology(#[from] crate::gpu::meteorology::MeteorologyCompositionError),
+    CanonicalMeteorology(#[from] MeteorologyCompositionError),
     #[error("invalid timestamp `{value}`: expected 14 digits YYYYMMDDHHMMSS")]
     InvalidTimestamp { value: String },
     #[error("timestamp out of representable range: seconds={seconds}")]
@@ -122,4 +124,93 @@ pub enum TimeLoopError {
     GpuCompaction(#[from] GpuCompactionError),
     #[error("GPU fused Hanna+Langevin dispatch failed: {0}")]
     GpuLangevinFused(#[from] GpuLangevinFusedError),
+}
+
+impl TimeLoopError {
+    /// Length of the device wait that ended without confirmed completion, if this
+    /// error reports one.
+    pub(super) fn timed_out_wait(&self) -> Option<Duration> {
+        let (Self::GpuBuffer(error)
+        | Self::CanonicalMeteorology(MeteorologyCompositionError::Buffer(error))
+        | Self::GpuDryDeposition(GpuDryDepositionError::Buffer(error))
+        | Self::GpuWetDeposition(GpuWetDepositionError::Buffer(error))) = self
+        else {
+            return None;
+        };
+        match error {
+            GpuBufferError::DeviceWaitTimedOut { waited }
+            | GpuBufferError::ReadbackTimedOut { waited } => Some(*waited),
+            _ => None,
+        }
+    }
+}
+
+/// Keeps a driver stopped after a device wait that timed out.
+///
+/// `wgpu` counts the unfinished work as complete and has released its resources.
+/// The next wait would succeed at once, so the driver itself must remember it.
+#[derive(Debug, Default)]
+pub(super) struct TimedOutWaitLatch(Option<Duration>);
+
+impl TimedOutWaitLatch {
+    /// Fail if an earlier wait of this driver timed out.
+    pub(super) fn check(&self) -> Result<(), TimeLoopError> {
+        match self.0 {
+            Some(waited) => Err(GpuBufferError::DeviceWaitTimedOut { waited }.into()),
+            None => Ok(()),
+        }
+    }
+
+    /// Remember a timeout reported by `result` and pass the result on.
+    pub(super) fn record<T>(
+        &mut self,
+        result: Result<T, TimeLoopError>,
+    ) -> Result<T, TimeLoopError> {
+        if let Err(error) = &result {
+            self.0 = self.0.or(error.timed_out_wait());
+        }
+        result
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_timed_out_wait_latch_refuses_every_later_call() {
+        let waited = Duration::from_secs(60);
+        let timeouts: [TimeLoopError; 5] = [
+            MeteorologyCompositionError::from(GpuBufferError::ReadbackTimedOut { waited }).into(),
+            GpuBufferError::DeviceWaitTimedOut { waited }.into(),
+            GpuBufferError::ReadbackTimedOut { waited }.into(),
+            GpuDryDepositionError::from(GpuBufferError::ReadbackTimedOut { waited }).into(),
+            GpuWetDepositionError::from(GpuBufferError::ReadbackTimedOut { waited }).into(),
+        ];
+        for timeout in timeouts {
+            let mut latch = TimedOutWaitLatch::default();
+            assert!(latch.record::<()>(Err(timeout)).is_err());
+            assert!(latch.record(Ok(())).is_ok());
+            for _ in 0..2 {
+                assert!(matches!(
+                    latch.check(),
+                    Err(TimeLoopError::GpuBuffer(
+                        GpuBufferError::DeviceWaitTimedOut { waited: reported }
+                    )) if reported == waited
+                ));
+            }
+        }
+    }
+
+    #[test]
+    fn test_timed_out_wait_latch_ignores_other_errors() {
+        let mut latch = TimedOutWaitLatch::default();
+        for error in [
+            TimeLoopError::SimulationComplete,
+            GpuBufferError::MapChannelClosed.into(),
+        ] {
+            assert!(latch.record::<()>(Err(error)).is_err());
+            assert!(latch.check().is_ok());
+        }
+    }
 }

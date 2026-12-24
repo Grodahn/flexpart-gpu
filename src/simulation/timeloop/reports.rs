@@ -59,7 +59,7 @@ pub struct StepTimingReport {
     pub wait_prev_gpu_ms: f64,
     /// CPU-side command encoding: `create_command_encoder` through `queue.submit()`.
     pub gpu_encode_ms: f64,
-    /// GPU execution: `queue.submit()` to `device.poll(Wait)` completion.
+    /// GPU execution: `queue.submit()` to confirmed completion of the device wait.
     pub gpu_exec_ms: f64,
     /// Compaction encode + submit + readback (O-07). Zero when compaction
     /// is disabled or all particles are active.

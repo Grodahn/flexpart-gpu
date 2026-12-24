@@ -1,0 +1,13 @@
+{
+ "artifacts": {
+  "evidence.json": "9a07ea06e166d661fcf0ce6d1166ba75ded7af65bcb4d8993b9140fac597dbfa",
+  "identity.json": "0f8ce4b7643495a22425c21fc2207082ce0195670e7f7a41fc658913f6a74407",
+  "permit.json": "780809aeac1647651c62eb8b17767e81bad61c3658ca20dc2ebefd38fe39725c",
+  "report.md": "e29e2460b2d2548d1f88e4cf13ceb3bf7571109676c1c59189cb56726980a3e8",
+  "run-manifest.json": "3e175ee3b009e0b5260aa3dfd60b9209719db11a64d4fbc76fd98da4c676d6fa",
+  "verdict.json": "a80137de48dcaa0f8e64bdc6fe0fb113060c1cce39548ed9ed6aa9ded94a5d69"
+ },
+ "gate": "PASS",
+ "issue": 446,
+ "schema": "flexpart-gpu.m1-validation-handoff.v1"
+}

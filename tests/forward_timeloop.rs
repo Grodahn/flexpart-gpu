@@ -357,7 +357,7 @@ fn test_forward_timeloop_operator_call_order_is_preserved() {
         "self.particle_buffers.upload_particle_slots(",
         "self.prepare_meteorology(",
         "self.prepare_forcing(",
-        "self.gpu_context.device.poll(wgpu::Maintain::Wait)",
+        "self.wait_for_pending_submission()",
         "self.submit_operators(",
         "self.gpu_submission_pending = true",
         "self.pbl_write_index = 1 - self.pbl_write_index",

@@ -48,6 +48,7 @@ use crate::meteorology::{
     Calendar, FieldId, FieldTime, HorizontalGrid, SignConvention, Unit,
 };
 
+use super::buffers::wait_for_submitted_work;
 use super::{
     download_buffer_typed,
     meteorology::{
@@ -1269,7 +1270,8 @@ fn finish_device_error_scopes(
     ctx: &GpuContext,
     stage: &'static str,
 ) -> Result<(), PrecipitationMemberError> {
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    let completed = wait_for_submitted_work(ctx);
+    // Close the error scopes before a timeout is returned.
     let validation = pollster::block_on(ctx.device.pop_error_scope());
     let out_of_memory = pollster::block_on(ctx.device.pop_error_scope());
     let internal = pollster::block_on(ctx.device.pop_error_scope());
@@ -1279,7 +1281,7 @@ fn finish_device_error_scopes(
             message: error.to_string(),
         });
     }
-    Ok(())
+    Ok(completed?)
 }
 
 #[cfg(test)]

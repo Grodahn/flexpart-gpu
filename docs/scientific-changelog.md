@@ -97,8 +97,25 @@ from trajectories. No production calculation changes, no trajectory is scored,
 and the maintainer accepted the scientific ceilings and the registration (#297).
 #445 adds the missing proof for the exit step, the complete dependency list and
 the execution identity, and corrects the rationale of the ceiling. No case or
-limit changes. The maintainer accepted the current text; #446 owns the execution. See
+limit changes. #460 changed five bound sources without an effect on a calculation, so
+the text is bound again. The maintainer accepted it in #463; #446 owns the execution. See
 [the registration report](research/m1-trajectory-registration-292.md).
+
+## Paired execution of the registered ERA5 trajectories (#446)
+
+FLEXPART 11.2 and the GPU ran the five registered cases A to E in pairs on an MX150 with
+Vulkan. All positions, fates, masses and projections pass the unchanged registered rules;
+the largest error uses 42.7 % of its budget. No production calculation, case or limit
+changes. The verdict covers only these cases. See
+[the validation report](research/m1-validation-446.md).
+
+## Acceptance of milestone M1 (#263)
+
+All eight gates of #263 pass on the committed evidence, so M1 is accepted for the five
+registered cases. No production calculation, case, limit or earlier verdict changes. The
+historical case `M1-ERA5-DET-320` stays unscored with its open finding (#465). The project
+status stays `NONPASSING`, and no FLEXPART parity is claimed. See
+[the acceptance report](research/m1-acceptance-263.md).
 
 ## GRIB2 producer and reader compatibility (#357)
 

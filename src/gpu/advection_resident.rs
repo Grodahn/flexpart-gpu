@@ -655,10 +655,7 @@ impl ResidentAdvectionStep {
             6 * (self.capacity as usize + 1) + 1,
             "Petterssen final status",
         )
-        .await
-        .map_err(|_| {
-            MeteorologyCompositionError::Incompatible("Petterssen status readback failed")
-        })?;
+        .await?;
         for region in words[..words.len() - 1].chunks_exact(self.capacity as usize + 1) {
             ResidentStatus {
                 fatal: region[0] != 0,

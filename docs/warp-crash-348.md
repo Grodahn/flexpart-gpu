@@ -140,13 +140,13 @@ show the effect but are not performance values.
 
 The unchanged shader crashed in 2 of 2 WARP runs.
 
-**Remaining limit.** The 60 s limit of `wgpu` still exists for any other submission.
+**Remaining limit.** The 60 s limit of `wgpu` still exists.
 The one failed deterministic run shows its effect: no error came up, but the
 particle readback held zeros, and only a test assertion noticed. The ledger status
 failed visibly in this case; a plain buffer download did not. Since then a download
 whose wait reaches this limit returns `ReadbackTimedOut`
-([test](../tests/readback_timeout.rs)). Submissions without a readback still do not
-report it.
+([test](../tests/readback_timeout.rs)). A wait without a
+readback returns `DeviceWaitTimedOut` ([test](../tests/device_wait_timeout.rs)).
 
 ## Repeat the experiment
 

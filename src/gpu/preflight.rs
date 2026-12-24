@@ -14,6 +14,7 @@ use super::adapter::{
     is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
     InvalidBackendSelector, BACKEND_ENV,
 };
+use super::buffers::{wait_for_submitted_work, GpuBufferError};
 use super::evidence::{GpuAdapterEvidence, GpuEvidenceSchema, GpuExecutionStatus};
 use super::{GpuContext, GpuError};
 
@@ -255,6 +256,8 @@ pub enum GpuPreflightError {
     BufferMap(#[from] wgpu::BufferAsyncError),
     #[error("buffer map callback channel closed unexpectedly")]
     MapChannelClosed,
+    #[error("GPU buffer operation failed: {0}")]
+    Buffer(#[from] GpuBufferError),
     #[error("compute smoke test mismatch: expected 0x{expected:08x}, got 0x{actual:08x}")]
     SmokeTestMismatch { expected: u32, actual: u32 },
     #[error("GPU smoke operation failed: {0}")]
@@ -401,7 +404,7 @@ fn run_compute_smoke_test_scoped(context: &GpuContext) -> Result<u32, GpuPreflig
         &bind_group,
         &output_buffer,
         &staging_buffer,
-    );
+    )?;
     let value = read_smoke_result(context, &staging_buffer)?;
     if value != SMOKE_EXPECTED_VALUE {
         return Err(GpuPreflightError::SmokeTestMismatch {
@@ -532,7 +535,7 @@ fn submit_smoke_dispatch(
     bind_group: &wgpu::BindGroup,
     output_buffer: &wgpu::Buffer,
     staging_buffer: &wgpu::Buffer,
-) {
+) -> Result<(), GpuPreflightError> {
     let mut encoder = context
         .device
         .create_command_encoder(&wgpu::CommandEncoderDescriptor {
@@ -551,7 +554,7 @@ fn submit_smoke_dispatch(
 
     encoder.copy_buffer_to_buffer(output_buffer, 0, staging_buffer, 0, 4);
     context.queue.submit(Some(encoder.finish()));
-    let _ = context.device.poll(wgpu::Maintain::Wait);
+    Ok(wait_for_submitted_work(context)?)
 }
 
 fn read_smoke_result(
@@ -563,7 +566,7 @@ fn read_smoke_result(
     slice.map_async(wgpu::MapMode::Read, move |result| {
         let _ = tx.send(result);
     });
-    let _ = context.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(context)?;
 
     let map_result = rx.recv().map_err(|_| GpuPreflightError::MapChannelClosed)?;
     map_result?;

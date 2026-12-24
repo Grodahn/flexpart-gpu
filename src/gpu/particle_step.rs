@@ -22,10 +22,11 @@ use wgpu::util::DeviceExt;
 
 use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey, VelocityToGridScale};
 
+use super::buffers::wait_for_submitted_work;
 use super::buffers::DualWindBuffers;
 use super::{
-    render_shader_with_workgroup_size, runtime_workgroup_size, GpuContext, ParticleBuffers,
-    PblBuffers, WorkgroupKernel,
+    render_shader_with_workgroup_size, runtime_workgroup_size, GpuBufferError, GpuContext,
+    ParticleBuffers, PblBuffers, WorkgroupKernel,
 };
 
 const SHADER_TEMPLATE: &str = include_str!("../shaders/particle_step.wgsl");
@@ -428,6 +429,8 @@ pub enum GpuParticleStepError {
         "device supports only {actual} storage buffers per stage, mega-kernel requires {REQUIRED_STORAGE_BUFFERS}"
     )]
     InsufficientStorageBuffers { actual: u32 },
+    #[error("GPU buffer operation failed: {0}")]
+    Buffer(#[from] GpuBufferError),
 }
 
 fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuParticleStepError> {
@@ -771,6 +774,6 @@ pub fn dispatch_particle_step_gpu(
     )?;
 
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(ctx)?;
     Ok(next_counter)
 }

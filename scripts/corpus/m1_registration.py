@@ -79,7 +79,7 @@ SUPERSEDED = {
     "reason": "#445: exit-stage proof, bound dependencies, execution identity and ceiling rationale. "
               "No case, budget, ceiling, fate or pass rule changed.",
 }
-# Accepted, but main changed a bound source before the merge. Each text stays in its reviewed revision.
+# Accepted, but main changed a bound source before a run. Each text stays in its reviewed revision.
 ACCEPTED_WITHOUT_EXECUTION = [
     {"registration_sha256": "3ccfe39772932f6ba33a7d3d59288c70032de88f62a554920a1743b177d1cdc9",
      "reviewed_revision": "78dcc2e3fb8ea272ce1250c9c8410e87a4851b59",
@@ -89,6 +89,10 @@ ACCEPTED_WITHOUT_EXECUTION = [
      "reviewed_revision": "3012dcc5e33156b2418458f6a65625063970be0d",
      "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020",
      "reason": "The input audit changed on main (#108). Only the source binding differs."},
+    {"registration_sha256": "051592f2e2308b8d71889b64ffb6d3091770b6c083b67f93ccae0484f16e4cbf",
+     "reviewed_revision": "28cac255d32888343b691dd2b55bee8ca058d5f0",
+     "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110",
+     "reason": "Five bound sources changed on main after the merge (#460). Only the source binding differs."},
 ]
 OPTION_FILES = ("AGECLASSES", "COMMAND", "OUTGRID", "RECEPTORS", "RELEASES", "SPECIES/SPECIES_024")
 RUN_OPTIONS = {

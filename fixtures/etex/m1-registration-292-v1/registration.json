@@ -4,9 +4,9 @@
  "status": "ACCEPTED",
  "acceptance": {
   "maintainer": "Grodahn",
-  "url": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110",
-  "registration_sha256": "051592f2e2308b8d71889b64ffb6d3091770b6c083b67f93ccae0484f16e4cbf",
-  "reviewed_revision": "28cac255d32888343b691dd2b55bee8ca058d5f0"
+  "url": "https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477",
+  "registration_sha256": "1e5ed607428d37909f688a8cce4286f4ec261fd8b4926327931b1e1a70c5311f",
+  "reviewed_revision": "1ae12df198c6732473ecb3cca83b1fb72036f643"
  },
  "execution_authorized": true,
  "scope": {
@@ -4184,17 +4184,17 @@
   "src/release/mod.rs": "a24b38b803726dcc8d2e03e2054b1613d56c94e926151b2c2ce5f4b6e1dbeda6",
   "src/validation/release_adapter.rs": "00f64c09b52705b757001ced82bc3aeab2c7c07f5f0e3a827465d1f90f910b15",
   "src/particles/mod.rs": "2600ba2cb06884b770bfd562217cfb17c4d1cba65a048672e1b38735e20b9cb6",
-  "src/gpu/meteorology.rs": "e7ad86efd8c0c0170d7d80e6b8db5a35a282305fc42b4784061804dd2f16d361",
+  "src/gpu/meteorology.rs": "b8d643fa14359111d068f015aabd925678a1b14e302f0e4aecdcece8d40d8896",
   "src/gpu/meteorology/resident.rs": "78b413bd58c23c68010576d5f6dfca85cfa9301398bf84d9cb228c5d064549b8",
   "src/gpu/meteorology/shared_uv.rs": "5233afb61150c1dcaa2f91bbdec42249ccc24530c77d09480b23783a356fb65b",
   "src/gpu/meteorology/shared_w.rs": "45f0bd5cd77956ebabff785eb49aa9be933f9a4d21fd583eeb1b9d7e61640ab1",
-  "src/gpu/horizontal.rs": "7deee8b4ead29de9944218a5d0fb0d4f6bed0f3250fc6de758f12945ca84c55c",
-  "src/gpu/temporal.rs": "e8e3ebc4f9ba9f85e9d729480c2b29eebe52434a5c7417fd486f9f5113afcc1f",
+  "src/gpu/horizontal.rs": "0509b19924867bca1746f5c6c0a1125783b40ad9682f03753d10b0f4c3281c00",
+  "src/gpu/temporal.rs": "5970b840ffb8f8413653fbf1029280754dfa473e7de581a52b025308f98fadc6",
   "src/gpu/vertical/encode.rs": "55d13782947ee0c6de97c2486d4e1f574e393fbfd620d1547235b3e97b01feb0",
-  "src/gpu/vertical/pipeline.rs": "f45a69c5f96bf091be41713e92e2708720b47a2f0940043ac8fbf6a6cb496f62",
+  "src/gpu/vertical/pipeline.rs": "0d14b7a1ded60aa7564ddd5a51fe5c63e8ce39941583a600aaaa1cb50d87e708",
   "src/gpu/vertical/resources.rs": "da9f8391d1c31e8bf27c73bcee7f364cd4449f5a1af77d159b2350232414fbef",
   "src/meteorology/temporal.rs": "367650046fe9b0ca9378c99685c40efddf532662403e32fe9856ac6f70738291",
-  "src/gpu/advection_resident.rs": "6f75aca63660e5b5317f6ed614da0bde567853f56692025780a3665e48e3e888",
+  "src/gpu/advection_resident.rs": "f7d962d82bb0cc6e8f6c289f89bde9237ae6f399704f0e4c2ac70d5d8dd70410",
   "src/gpu/meteorology/transport_boundary.rs": "e0ce0e01211172b1ac14ef31a0eab2d4fc264acfa3022e6814b33d943c3c634d",
   "src/simulation/timeloop/time.rs": "55544088b2a2253a815a3f920b83fc10245cb01f3da7bdd6c1a12ae71bdd293a",
   "src/simulation/timeloop/meteorology.rs": "24c8a5c4cf3a6179a019899ebf68d7925b1d95fa0c01edb89be959c68738b19d",
@@ -4209,8 +4209,8 @@
   "reference/environments/resolute-eccodes-2.34.1.json": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98",
   "fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/build.json": "53b476e3540568ee8523ce7ad973cdde452487dbab84fe2b369c433a3aed2809",
   "scripts/corpus/m1_registration_budget.py": "9e2e303ad2dd09f347d9dac3fe038edf2d58b7def00772f00f324d61ee1ce63d",
-  "scripts/corpus/m1_registration_binding.py": "763da7977b47485d923f8d86651955331ea5f91cd939ba5915ff529f2b143823",
-  "scripts/corpus/m1_registration.py": "8ade9c49a208b66e4c6ba96a1ccd09ba7d6e444d1f66c33ba6f2d09e84b5fd8d"
+  "scripts/corpus/m1_registration_binding.py": "1a5d50815fae53a6fdfaac612652baf6765675953385d78832ab482300e315af",
+  "scripts/corpus/m1_registration.py": "041cddfcf5f98d36f0e05e9eaf235501141a9022bbdfc5f6bc7b7d48760054b0"
  },
  "reviewed_source_changes": {
   "src/gpu/meteorology/resident.rs": {
@@ -4232,6 +4232,31 @@
    "evidence_sha256": "5686f921515e01c393221dd45cb78dc661907702fdceeb1b6d6db10175b00b1e",
    "bound_sha256": "7883a25dde3f94cb591afd214e8fb7a405d5bccae124adb550953b36594075a3",
    "reason": "#108: an optional path binds a report to verified #53 artifacts. The field audit is the same; the five committed reports are derived again with this version and compared in every verify."
+  },
+  "src/gpu/meteorology.rs": {
+   "evidence_sha256": "e7ad86efd8c0c0170d7d80e6b8db5a35a282305fc42b4784061804dd2f16d361",
+   "bound_sha256": "b8d643fa14359111d068f015aabd925678a1b14e302f0e4aecdcece8d40d8896",
+   "reason": "#460: one new error variant for a failed buffer transfer. No sampling parameter, layout or dispatch changed."
+  },
+  "src/gpu/horizontal.rs": {
+   "evidence_sha256": "7deee8b4ead29de9944218a5d0fb0d4f6bed0f3250fc6de758f12945ca84c55c",
+   "bound_sha256": "0509b19924867bca1746f5c6c0a1125783b40ad9682f03753d10b0f4c3281c00",
+   "reason": "#460: the wait after pipeline creation and in the isolated dispatch helper returns an error if it takes 59 s or longer. The device call, its place in the sequence and the error scopes are the same."
+  },
+  "src/gpu/temporal.rs": {
+   "evidence_sha256": "e8e3ebc4f9ba9f85e9d729480c2b29eebe52434a5c7417fd486f9f5113afcc1f",
+   "bound_sha256": "5970b840ffb8f8413653fbf1029280754dfa473e7de581a52b025308f98fadc6",
+   "reason": "#460: the same change of both waits as in horizontal.rs."
+  },
+  "src/gpu/vertical/pipeline.rs": {
+   "evidence_sha256": "f45a69c5f96bf091be41713e92e2708720b47a2f0940043ac8fbf6a6cb496f62",
+   "bound_sha256": "0d14b7a1ded60aa7564ddd5a51fe5c63e8ce39941583a600aaaa1cb50d87e708",
+   "reason": "#460: the same change of the wait after the creation of both pipelines as in horizontal.rs."
+  },
+  "src/gpu/advection_resident.rs": {
+   "evidence_sha256": "6f75aca63660e5b5317f6ed614da0bde567853f56692025780a3665e48e3e888",
+   "bound_sha256": "f7d962d82bb0cc6e8f6c289f89bde9237ae6f399704f0e4c2ac70d5d8dd70410",
+   "reason": "#460: a failed readback of the final status keeps its error type. The control words, the dispatches and the check of a status that was read are the same."
   }
  },
  "execution_identity": {
@@ -4470,10 +4495,16 @@
    "reviewed_revision": "3012dcc5e33156b2418458f6a65625063970be0d",
    "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8002412020",
    "reason": "The input audit changed on main (#108). Only the source binding differs."
+  },
+  {
+   "registration_sha256": "051592f2e2308b8d71889b64ffb6d3091770b6c083b67f93ccae0484f16e4cbf",
+   "reviewed_revision": "28cac255d32888343b691dd2b55bee8ca058d5f0",
+   "accepted_in": "https://github.com/Grodahn/flexpart-gpu/pull/450#issuecomment-8009168110",
+   "reason": "Five bound sources changed on main after the merge (#460). Only the source binding differs."
   }
  ],
  "evidence": {
-  "binding.json": "1c0a8383d87154b14880913a8c3484bc2a2ebdf9f007004363e0681f1f10d335",
+  "binding.json": "9920ed4fed8cabfd71aa6209f47eb95038bc491ae5447d43fb5025b284c4d15b",
   "fields/A.f32": "d95c20a4418ae3b10474a3ff58f8e5bc135db55e34ad8b5ab4ca752cd88da010",
   "fields/B.f32": "b5cfa50e30046425e54b0202e39d703c03ce2f23d8799c9bfc89c188432ebe57",
   "fields/C.f32": "c01773361b2f57a424c6396a260672c27ba2cfb124a047ce249906d484b828a2",

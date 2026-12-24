@@ -21,9 +21,10 @@ use crate::pbl::HannaParams;
 use crate::physics::philox_counter_add;
 use crate::physics::{LangevinStep, PhiloxCounter, PhiloxKey};
 
+use super::buffers::wait_for_submitted_work;
 use super::{
-    render_shader_with_workgroup_size, runtime_workgroup_size, GpuContext, HannaParamsOutputBuffer,
-    ParticleBuffers, WorkgroupKernel,
+    render_shader_with_workgroup_size, runtime_workgroup_size, GpuBufferError, GpuContext,
+    HannaParamsOutputBuffer, ParticleBuffers, WorkgroupKernel,
 };
 
 const SHADER_TEMPLATE: &str = include_str!("../shaders/langevin.wgsl");
@@ -129,6 +130,8 @@ pub enum GpuLangevinError {
     InsufficientHannaStorage { expected: u64, actual: u64 },
     #[error("byte-size overflow while preparing Hanna input")]
     HannaSizeOverflow,
+    #[error("GPU buffer operation failed: {0}")]
+    Buffer(#[from] GpuBufferError),
 }
 
 fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuLangevinError> {
@@ -248,7 +251,7 @@ pub fn update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel(
             &mut encoder,
         )?;
     ctx.queue.submit(Some(encoder.finish()));
-    let _ = ctx.device.poll(wgpu::Maintain::Wait);
+    wait_for_submitted_work(ctx)?;
     Ok(next_counter)
 }
 

@@ -59,6 +59,17 @@ impl ForwardTimeLoopDriver {
         forcing: &ForwardStepForcing,
         legacy_diagnostic: bool,
     ) -> Result<ForwardStepReport, TimeLoopError> {
+        self.timed_out_wait.check()?;
+        let result = self.run_step_phases(met, forcing, legacy_diagnostic).await;
+        self.timed_out_wait.record(result)
+    }
+
+    async fn run_step_phases(
+        &mut self,
+        met: ForwardStepMeteorology<'_>,
+        forcing: &ForwardStepForcing,
+        legacy_diagnostic: bool,
+    ) -> Result<ForwardStepReport, TimeLoopError> {
         if legacy_diagnostic && !self.release_manager.supports_legacy_diagnostics() {
             return Err(
                 crate::release_injection::ReleaseInjectionError::InjectionEvidence(
@@ -331,14 +342,9 @@ impl ForwardTimeLoopDriver {
 
         // ── Phase 2: Wait for previous GPU submission ──────────────────
 
-        let wait_prev_dur = if self.gpu_submission_pending {
-            let t = profiling.then(Instant::now);
-            self.gpu_context.device.poll(wgpu::Maintain::Wait);
-            self.gpu_submission_pending = false;
-            t.map_or(Duration::ZERO, |t| t.elapsed())
-        } else {
-            Duration::ZERO
-        };
+        let t = (profiling && self.gpu_submission_pending).then(Instant::now);
+        self.wait_for_pending_submission()?;
+        let wait_prev_dur = t.map_or(Duration::ZERO, |t| t.elapsed());
 
         let dispatch = if self.use_compaction && !legacy_diagnostic {
             self.next_production_slot + release.len()
@@ -389,8 +395,7 @@ impl ForwardTimeLoopDriver {
 
         let gpu_exec_dur = if profiling {
             let t = Instant::now();
-            self.gpu_context.device.poll(wgpu::Maintain::Wait);
-            self.gpu_submission_pending = false;
+            self.wait_for_pending_submission()?;
             t.elapsed()
         } else {
             Duration::ZERO
@@ -432,10 +437,7 @@ impl ForwardTimeLoopDriver {
 
         let t_compact = profiling.then(Instant::now);
         if self.use_compaction && !terminal {
-            if self.gpu_submission_pending {
-                self.gpu_context.device.poll(wgpu::Maintain::Wait);
-                self.gpu_submission_pending = false;
-            }
+            self.wait_for_pending_submission()?;
             let active_count = self
                 .compaction_buffers
                 .as_ref()
@@ -453,10 +455,7 @@ impl ForwardTimeLoopDriver {
             self.particle_store.reset_after_compaction(dispatch);
         }
         if self.config.sync_particle_store_each_step {
-            if self.gpu_submission_pending {
-                self.gpu_context.device.poll(wgpu::Maintain::Wait);
-                self.gpu_submission_pending = false;
-            }
+            self.wait_for_pending_submission()?;
             self.sync_store_from_gpu().await?;
         }
         let compaction_dur = t_compact.map_or(Duration::ZERO, |t| t.elapsed());

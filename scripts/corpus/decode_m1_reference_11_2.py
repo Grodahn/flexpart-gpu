@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Decode the #320 FLEXPART 11.2 trajectory executions (original-only).
+"""Decode the FLEXPART 11.2 M1 trajectory executions of #320 and #446 (original-only).
 
 Parses the #280 stage trace, checks its branches and decodes the native NetCDF
 particles. Every decoded file is bound by SHA-256 so the host-side comparison
 can verify that it consumes exactly these bytes. Needs netCDF4.
+
+``--cases`` decodes the registered cases of #446 instead. It keeps every trace row and every
+native particle dump without a judgement; ``m1_registered_score.py`` owns the checks.
 """
 
 import argparse
@@ -17,6 +20,9 @@ STAGES = ("current_pbl", "predictor_raw_pbl", "endpoint", "corrector_raw", "fina
 NATIVE_PARTICLES = "partoutput_19941023233000_init.nc"
 PRISTINE_MODES = ("pristine", "pristine-repeat")
 OBSERVATION_MODES = ("observation", "trace", "update-xy")
+# Runs of every registered case (m1_reference_11_2_original.sh, stage_cases).
+TRACE_MODES = ("trace", "trace-repeat")
+CASE_MODES = (*PRISTINE_MODES, "observation", *TRACE_MODES)
 GROUND_EXPECTED = ((0, 0, 10, 10, 10), (-0.03125, -0.03125, -18.125, 18.125, 18.125),
                    (0, -0.03125, 10, 10, 4.0625))
 
@@ -76,6 +82,54 @@ def native_particles(directory):
                     and not values.mask.any(), f"invalid native {name} field")
             result[name] = values.tolist()
         return result
+
+
+def case_particles(directory):
+    """Every native dump of one run. A particle that the original skipped becomes null."""
+    from netCDF4 import Dataset
+
+    path, = (directory / "output").glob("partoutput_*.nc")
+    with Dataset(path) as ds:
+        units = {name: ds[name].units for name in ("time", "lon", "lat", "z", "m001")}
+        require(all(ds[name].dimensions == ("particle", "time") for name in ("lon", "lat", "z", "m001")),
+                "native particle layout")
+        particles, times = ds["particle"][:].tolist(), ds["time"][:].tolist()
+        columns = [plain(ds[name][:]) for name in ("lon", "lat", "z", "m001")]
+    rows = []
+    for column, time in enumerate(times):
+        for index, particle in enumerate(particles):
+            values = [table[index][column] for table in columns]
+            # output_mod.f90 writes -1 to every field of a skipped particle.
+            skipped = any(value is None for value in values) or set(values) == {-1.0}
+            rows.append({"time_s": time, "particle": particle,
+                         "lon_lat_z_mass": None if skipped else values})
+    return {"file": path.name, "units": units, "particles": particles, "times_s": times, "rows": rows}
+
+
+def decode_cases(root):
+    """Decode all modes of every case directory below ``root``."""
+    cases, hashes = {}, {}
+    for directory in sorted(path for path in root.iterdir() if path.is_dir()):
+        modes = {}
+        for mode in CASE_MODES:
+            run = directory / mode
+            require((run / "exit-code.txt").read_text().strip() == "0", f"{directory.name}/{mode} did not exit 0")
+            modes[mode] = {"native": case_particles(run)}
+            if mode in TRACE_MODES:
+                modes[mode]["trace"] = [json.loads(line[len(b"M1_TRACE "):])
+                                        for line in (run / "gdb.log").read_bytes().splitlines()
+                                        if line.startswith(b"M1_TRACE ")]
+            for path in sorted((run / "output").iterdir()):
+                hashes[f"{directory.name}/{mode}/output/{path.name}"] = digest(path)
+            for name in ("stdout.log", "stderr.log", "gdb.log", "exit-code.txt", "staged.sha256"):
+                if (run / name).is_file():
+                    hashes[f"{directory.name}/{mode}/{name}"] = digest(run / name)
+        cases[directory.name] = modes
+    require(cases, "no case directory")
+    return {"schema": "flexpart-gpu.m1-registered-original-decode.v1",
+            "units": {"horizontal": "grid_interval", "vertical": "m_agl", "wind": "m_s", "mass": "kg",
+                      "time": "seconds_after_start"},
+            "cases": cases, "sha256": hashes}
 
 
 def digest(path):
@@ -160,8 +214,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("trajectory", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--cases", action="store_true", help="decode the case directories of #446")
     args = parser.parse_args()
-    result = decode(args.trajectory)
+    result = (decode_cases if args.cases else decode)(args.trajectory)
     with args.output.open("x", encoding="utf-8", newline="\n") as stream:
         json.dump(result, stream, indent=2, allow_nan=False)
         stream.write("\n")

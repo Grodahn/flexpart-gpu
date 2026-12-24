@@ -1,7 +1,8 @@
 //! Production forward driver over two adjacent brackets that share one analysis (#476).
 //!
-//! Required adapter. The run checks its ledger only at the end, as the scale runner does, so the
-//! host does not stop it early: every step after a failed source has to be rejected by the device.
+//! Required adapter. Without compaction the ledger is checked only at the end, as in the scale
+//! runner, so every step after a failed source has to be rejected by the device. With compaction
+//! the host reads the count after each step and stops the run at the first rejected one.
 //! The kernel-level controls of the verdict are in `shared_wind_tests.rs`.
 
 use super::{analytic_snapshot, gas_settling, overwrite_at, runtime, START_SECONDS};
@@ -18,7 +19,7 @@ use crate::{
     release::ReleaseSpec,
     simulation::{
         CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardStepForcing,
-        ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
+        ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode, TimeLoopError,
     },
 };
 use std::sync::{atomic::Ordering, Arc};
@@ -26,6 +27,10 @@ use std::sync::{atomic::Ordering, Arc};
 /// Steps of 1 s in each of the two brackets.
 const STEPS: i64 = 3;
 const CAPACITY: usize = 3;
+
+fn compaction() -> bool {
+    std::env::var("FLEXPART_GPU_COMPACTION").as_deref() == Ok("1")
+}
 
 fn driver() -> ForwardTimeLoopDriver {
     let mut transport = gas_settling(1);
@@ -145,7 +150,6 @@ fn run(fault: Option<usize>) -> (Vec<Step>, [u32; 2], bool) {
             let result = pollster::block_on(
                 driver.run_timestep(owners.as_ref(), &ForwardStepForcing::default()),
             );
-            assert!(result.is_ok(), "the host checks at the end: {result:?}");
             let (after, status, ..) = pollster::block_on(driver.test_advection_state());
             steps.push(Step {
                 rejected: status[..6 * (CAPACITY + 1)]
@@ -159,38 +163,55 @@ fn run(fault: Option<usize>) -> (Vec<Step>, [u32; 2], bool) {
                 .unwrap()
                 .scans
                 .load(Ordering::Relaxed);
+            match result {
+                Ok(_) => {}
+                Err(TimeLoopError::MassLedgerRejected { step, .. }) if compaction() => {
+                    assert_eq!(
+                        step as usize,
+                        steps.len() - 1,
+                        "stopped at the rejected step"
+                    );
+                    return (steps, scans, false);
+                }
+                Err(error) => panic!("the host checks at the end: {error:?}"),
+            }
         }
     }
     let accepted = pollster::block_on(driver.finalize()).is_ok();
     (steps, scans, accepted)
 }
 
+/// Run with one faulty analysis and compare every step with the brackets that have to fail.
+fn check(fault: Option<usize>, failed: [bool; 2]) {
+    let (steps, scans, accepted) = run(fault);
+    let first_failed = failed.iter().position(|&bracket_failed| bracket_failed);
+    let per_bracket = usize::try_from(STEPS).unwrap();
+    let executed = match first_failed {
+        Some(bracket) if compaction() => bracket * per_bracket + 1,
+        _ => 2 * per_bracket,
+    };
+    assert_eq!(steps.len(), executed);
+    for (index, step) in steps.iter().enumerate() {
+        let bracket = index / per_bracket;
+        assert_eq!(step.rejected, failed[bracket], "step {index}: {step:?}");
+        let state_is_lost = first_failed.is_some_and(|first| first <= bracket);
+        assert_eq!(step.published, !state_is_lost, "step {index}: {step:?}");
+    }
+    let expected = [0, 1].map(|bracket| 2 * u32::from(bracket * per_bracket < executed));
+    assert_eq!(
+        scans, expected,
+        "one scan for each analysis and used bracket"
+    );
+    assert_eq!(accepted, first_failed.is_none());
+}
+
 #[test]
 fn test_forward_driver_qualifies_each_bracket_once_and_never_publishes_a_failed_one() {
-    let (steps, scans, accepted) = run(None);
-    assert!(steps.iter().all(|s| !s.rejected && s.published));
-    assert_eq!(scans, [2, 2], "one scan for each analysis and bracket");
-    assert!(accepted);
-
-    // The second bracket fails: the valid verdict of the first one is not taken over.
-    let (steps, scans, accepted) = run(Some(2));
-    let (first, second) = steps.split_at(3);
-    assert!(first.iter().all(|s| !s.rejected && s.published));
-    assert!(second.iter().all(|s| s.rejected && !s.published));
-    assert_eq!(scans, [2, 2]);
-    assert!(!accepted);
-
-    // The first bracket fails: the sampling of the second one is valid again.
-    let (steps, scans, accepted) = run(Some(0));
-    let (first, second) = steps.split_at(3);
-    assert!(first.iter().all(|s| s.rejected && !s.published));
-    assert!(second.iter().all(|s| !s.rejected));
-    assert_eq!(scans, [2, 2]);
-    assert!(!accepted, "a lost step still fails the run");
-
+    check(None, [false, false]);
+    // The valid verdict of the first bracket is not taken over by the second one.
+    check(Some(2), [false, true]);
+    // The sampling of the second bracket is valid again, but the lost steps still fail the run.
+    check(Some(0), [true, false]);
     // The shared analysis fails: both brackets reject on their own scan.
-    let (steps, scans, accepted) = run(Some(1));
-    assert!(steps.iter().all(|s| s.rejected && !s.published));
-    assert_eq!(scans, [2, 2]);
-    assert!(!accepted);
+    check(Some(1), [true, true]);
 }

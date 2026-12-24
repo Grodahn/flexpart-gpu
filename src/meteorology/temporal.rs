@@ -929,6 +929,8 @@ pub(crate) mod tests {
     use super::*;
     use std::cell::Cell;
 
+    type Change = fn(&mut Snapshot);
+
     const FIRST: i64 = 1_704_067_200;
     const SPAN: i64 = 10_800;
 
@@ -1020,7 +1022,7 @@ pub(crate) mod tests {
 
     #[test]
     fn test_validated_series_rejects_invalid_values_and_metadata() {
-        let changes: [(&str, fn(&mut Snapshot)); 9] = [
+        let changes: [(&str, Change); 9] = [
             ("NaN", |s| {
                 *temperature(s).values.last_mut().expect("value") = f32::NAN;
             }),

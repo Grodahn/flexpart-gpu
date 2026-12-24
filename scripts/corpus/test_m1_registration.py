@@ -63,7 +63,7 @@ CHANGED_AFTER_EXECUTION = {
         "ceb254857dfde98d316eda4f1471aa95d8dd2b95ae7b78855e3fcc0643d6e98b",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed."),
     "src/meteorology/temporal.rs": (
-        "f40b4cb18e771e84eb28e13a7e9399d74da5916340e8ab8e6e3b020f6dab68fb",
+        "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
         "Neither changed."),
     "src/gpu/temporal.rs": (

@@ -34,6 +34,7 @@ const GRID: GridDomain = GridDomain {
     ny: 4,
 };
 
+#[allow(clippy::large_enum_variant)] // One driver at a time, held on the stack of one test.
 enum Driver {
     Forward(ForwardTimeLoopDriver),
     Backward(BackwardTimeLoopDriver),

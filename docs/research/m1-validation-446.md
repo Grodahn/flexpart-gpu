@@ -1,9 +1,24 @@
 # Paired execution of the registered M1 cases (#446)
 
-**Status: BLOCKED. The runner is ready, and no registered case has been executed.** Five bound sources
-changed on `main` with #460. The maintainer accepted the renewed registration `1e5ed607…`
-([comment](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477)), but #463 is not on `main` yet.
-A run needs a checkout that contains both. This page describes the runner. It contains no scientific result.
+**Verdict: PASS for the five registered cases A to E.** FLEXPART 11.2 and the GPU ran in pairs under the accepted
+registration `1e5ed607428d37909f688a8cce4286f4ec261fd8b4926327931b1e1a70c5311f`
+([acceptance](https://github.com/Grodahn/flexpart-gpu/pull/463#issuecomment-8012192477)). The verdict covers only
+[this envelope](#scope). It is not the acceptance of M1, which stays with #263.
+
+| Case | Verdict | Largest error east / north / vertical | Largest share of a budget | Fate of both programs | Mass at the end |
+| --- | --- | --- | --- | --- | --- |
+| A | PASS | 0.60 mm / 0.84 mm / 0.0007 mm | 27.7 % | airborne | 16 kg airborne |
+| B | PASS | 10.2 mm / 4.8 mm / 0.15 mm | 17.2 % | airborne | 16 kg airborne |
+| C | PASS | 2.5 mm / 4.4 mm / 0.27 mm | 10.5 % | airborne | 16 kg airborne |
+| D | PASS | 4.4 mm / 4.5 mm / 1.3 mm | 42.7 % | east exit in the predictor of step 10 | 16 kg horizontal exit |
+| E | PASS | 24.1 mm / 21.6 mm / 2.5 mm | 27.5 % | airborne | 16 kg airborne |
+
+Each error is the maximum over all lanes, steps and stages. The share is the largest error relative to the budget
+of its own stage and axis. No case has a failed boundary.
+
+The machine-readable result is [`verdict.json`][verdict], with the signed residuals and the first difference per case.
+The [fixture][handoff] also holds the scored evidence, the observed identity, the permit and the #53 manifest.
+`python scripts/corpus/m1_registered_run.py verify` scores the committed evidence again.
 
 The [registration](m1-trajectory-registration-292.md) owns the cases, tubes, budgets, ceilings, fates and
 projection bounds. The runner adds no limit and changes none.
@@ -82,31 +97,56 @@ The GPU stores no position of a stopped predictor. Its edge follows from its own
 A GPU timeout (#456, #459) ends the process with `GPU_TIMEOUT`. Completed cases keep their raw data, the
 interrupted and later cases are `BLOCKED`, and so is the verdict.
 
-## Verification so far
+## Execution record
+
+| Item | Value |
+| --- | --- |
+| Candidate | commit `e9991aa`, NVIDIA GeForce MX150, Vulkan, driver 582.42 |
+| Original | FLEXPART 11.2 `d511c8cf8877a7fd1e57c48308706d0930687a62`, `resolute-eccodes-2.34.1`, eta=no, one thread |
+| Identity | observed before the first step and again from the files of both GPU processes; no difference from the registered one |
+| Programs | per case two pristine originals, one observation build and two traces; two GPU processes with all cases |
+| Repeats | original: native values and trace rows identical; GPU: all device words identical |
+| Attribution | #53 manifest `VERIFIED`, nothing missing |
+| Raw data | `Target/issue-446/run-2` below `FLEXPART_DATA_ROOT` |
+
+**An earlier run was not scored.** `run-1` (commit `442ff4b`) executed all programs, but `compare` stopped before the
+score. The manifest named the reader envelopes by their data-root path, and the #53 verifier found three files of
+that name in the run directory. Commit `e9991aa` names the run copy and hashes the consumed files again. It changes no
+scoring rule. The deviations of `run-1` were not inspected before that fix. The lock rejects a run directory after a
+runner change, so all programs ran again. Decoded original data and GPU device words of both runs are identical.
+`run-1` is retained.
+
+**Second evaluation.** A separate script joined the raw trace rows with the raw GPU lanes without the scorer. Its 2,368
+positions have no gap and none lies outside a tube. The largest native errors and budget shares equal the verdict.
+In case D all 16 particles stop in step 10, and neither program queries an endpoint wind in that step. This script
+is a diagnostic and not part of the fixture.
+
+## Other verification
 
 | Check | Evidence level | Result |
 | --- | --- | --- |
-| `test_m1_registered_score.py`, `test_m1_registered_run.py` | synthetic controls; both readers on committed #320 and #424 observations | pass |
+| `test_m1_registered_score.py`, `test_m1_registered_run.py` | synthetic controls; both readers on committed #320 and #424 observations; the committed verdict | pass |
 | `test_m1_registered_*` in Rust, including the 8x4 exit control | synthetic, on a hardware adapter | pass |
 | `M1-ERA5-DET-320` through the shared GPU loop | regression on a hardware adapter | device words equal the #424 observation |
 | `M1-ERA5-DET-320` through the case stages of the original (`stage --qualification`, `qualify`) | regression of the original | trace equals the published #320 trace |
-| `stage`, `observe` for the cases A to E, commit `473a9e1` | observed identity on MX150/Vulkan and in the original container; no time step | no difference from the registered identity |
-| `admit`, `execute` and `compare` on the same directory | lock | rejected: changed bound sources, then no permit |
+| `admit`, `execute` and `compare` before #463 was on the branch (`lock-check-2`) | lock | rejected: changed bound sources, then no permit |
 
-The last two rows are in `Target/issue-446/lock-check-2`, the regression of the original in
-`Target/issue-446/qualification-3`, both below `FLEXPART_DATA_ROOT`. The renewed registration has the same cases and the
-same execution identity.
+## Scope
 
-These checks do not score a registered case. The exit row of the original has only synthetic controls until
-case D runs.
+The verdict covers the five cases with their analyses, grid, 900 s steps and durations, on the observed adapter.
+The registration lists what stays [excluded](../../fixtures/etex/m1-registration-292-v1/registration.json)
+(`excluded_envelope`), for example ground contact, the other edges, turbulence, deposition and longer runs.
 
-## Scope of a later verdict
+Three limits of the evidence:
 
-A `PASS` would cover the five cases with their analyses, grid, step length and durations, on the observed
-adapter. The registration lists what stays [excluded](../../fixtures/etex/m1-registration-292-v1/registration.json)
-(`excluded_envelope`), for example ground contact, the other edges, turbulence, deposition and longer runs. #263 keeps
-the acceptance of M1.
+- **GPU projection:** the harness projects the device readback with the `grid_to_geo` function of the crate. Its error
+  of zero shows that this function agrees with the registered grid. It is no test of a product writer.
+- **Edge of case D on the GPU:** it is derived, as described [above](#scoring-rules).
+- **Finding of #292 in the open findings:** it concerns `M1-ERA5-DET-320`. The registration does not score that case, so
+  the finding stays open.
 
+[verdict]: ../../fixtures/etex/m1-validation-446-v1/verdict.json
+[handoff]: ../../fixtures/etex/m1-validation-446-v1/handoff.json
 [run]: ../../scripts/corpus/m1_registered_run.py
 [permit]: ../../scripts/corpus/m1_execution_permit.py
 [original]: ../../scripts/corpus/m1_reference_11_2_original.sh

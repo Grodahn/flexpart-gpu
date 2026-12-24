@@ -5,6 +5,7 @@ Evidence levels: synthetic documents for the lock and the reports, and the commi
 """
 import copy
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -414,6 +415,15 @@ class HistoricalEvidenceTest(unittest.TestCase):
         native = {"units": units, "particles": list(range(1, 17)), "times_s": [], "rows": []}
         path = scoring.normalize_original(self.RECORD, {"trace": {"trace": trace}, "pristine": {"native": native}}, synthetic.UNITS)
         self.assertEqual([len(path[key]) for key in ("samples", "queries", "exits")], [192, 128, 0])
+
+
+class PublishedVerdictTest(unittest.TestCase):
+    def test_published_verdict_follows_from_the_published_evidence(self):
+        with mock.patch.object(runner, "print", create=True), mock.patch.dict("os.environ"):
+            os.environ.pop("FLEXPART_DATA_ROOT", None)
+            self.assertEqual(runner.main(["verify"]), 0)
+        verdict = runner.load(runner.FIXTURE / "verdict.json")
+        self.assertEqual((verdict["gate"], verdict["evidence_level"]), ("PASS", scoring.PAIRED))
 
 
 if __name__ == "__main__":

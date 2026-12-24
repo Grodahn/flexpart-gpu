@@ -309,6 +309,17 @@
    "comparison": "Budgets derived again from the committed fields (m1_registration.py verify); no trajectory is compared. The maintainer accepted the limits in #297; the #445 revision with the same limits was accepted in #450; its rebinding after #460 is accepted in #463."
   },
   {
+   "id": "M1-VAL-446",
+   "title": "Paired execution of the five registered ERA5 trajectory cases (#446)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/etex/m1-validation-446-v1/"
+   ],
+   "sha256": "4c18d0710511110c90843cdb4ddd081ac5f88a2f07f44f4a0ccfb1324f8ccfba",
+   "comparison": "PASS under the unchanged rules of M1-REG-292; m1_registered_run.py verify scores the committed evidence again. Only the five registered cases."
+  },
+  {
    "id": "LOGF-WORDS-424",
    "title": "logf words of the FLEXPART 11.2 environment (#424)",
    "kind": "direct_routine_oracle",

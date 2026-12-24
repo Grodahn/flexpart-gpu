@@ -101,6 +101,14 @@ limit changes. #460 changed five bound sources without an effect on a calculatio
 the text is bound again. The maintainer accepted it in #463; #446 owns the execution. See
 [the registration report](research/m1-trajectory-registration-292.md).
 
+## Paired execution of the registered ERA5 trajectories (#446)
+
+FLEXPART 11.2 and the GPU ran the five registered cases A to E in pairs on an MX150 with
+Vulkan. All positions, fates, masses and projections pass the unchanged registered rules;
+the largest error uses 42.7 % of its budget. No production calculation, case or limit
+changes. The verdict covers only these cases, and #263 keeps the acceptance of M1. See
+[the validation report](research/m1-validation-446.md).
+
 ## GRIB2 producer and reader compatibility (#357)
 
 The unmodified 11.2 reader stores LSP, CP, SD and TCC of flex_extract 7.1.2

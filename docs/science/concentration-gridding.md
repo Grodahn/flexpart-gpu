@@ -3,8 +3,12 @@
 ## Principle
 
 The Lagrangian model carries mass on individual particles. To produce Eulerian
-output fields (concentration in kg/m³, deposition in kg/m²), particle masses
-are accumulated into a regular output grid at prescribed time intervals.
+output fields, particle masses are accumulated into grid cells.
+
+The current kernel is a diagnostic: it uses the cells of the meteorological grid and does not
+average over time. The FLEXPART 11.2 routines and all differences are in the header of
+[`concentration_gridding.wgsl`](../../src/shaders/concentration_gridding.wgsl). The output
+contract that will replace it is in [output accumulation](../output-accumulation.md) (#41).
 
 ## Output Grid Definition
 
@@ -34,13 +38,7 @@ For each active particle:
 4. **Particle count**: an atomic counter tracks the number of particles per
    cell (useful for diagnostics).
 
-The final concentration in physical units is recovered by dividing by
-`mass_scale` and by the cell volume:
-
-```
-C [kg/m³] = concentration_mass_scaled / (mass_scale · V_cell)
-V_cell    = dx_m · dy_m · dz_m
-```
+The host divides by `mass_scale` and returns kg per cell. It does not divide by the cell volume.
 
 ## GPU Implementation Notes
 

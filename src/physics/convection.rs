@@ -1,10 +1,17 @@
-//! CPU reference convection chain (C-01, C-02).
+//! Simplified convection chain (C-01, C-02). **Not the FLEXPART scheme and not a port.**
 //!
-//! Ported in simplified form from FLEXPART convection routines:
-//! - `convect43c.f90` (Emanuel-style deep convection trigger and mass-flux idea)
-//! - `calcmatrix.f90` (vertical redistribution matrix construction)
+//! REFERENCE for the replacement (#23, #24, #25): FLEXPART 11.2 `conv_mod.f90`: `convmix`
+//! (138-552), `calcmatrix` (554-709), `CONVECT` (1002-2024), `redist` (711-993).
 //!
-//! ## Simplified assumptions (MVP)
+//! Original semantics: for each column with particles, `CONVECT` (Emanuel scheme 4.3c) computes
+//! the mass fluxes from the profiles of temperature and humidity, and `calcmatrix` turns them into
+//! mass fractions between levels. `redist` draws one random number for each particle, picks its new
+//! level from the fractions (the transposed matrix in backward runs), and moves the particles that
+//! stay in their level with the compensating subsidence.
+//!
+//! No production time loop calls this module or `src/gpu/convection.rs`.
+//!
+//! ## Assumptions of this module
 //! - CAPE is approximated from available convective diagnostics
 //!   (`w*`, convective precipitation), unless explicitly overridden.
 //! - Cloud base and top are derived from boundary-layer height and CAPE proxy.

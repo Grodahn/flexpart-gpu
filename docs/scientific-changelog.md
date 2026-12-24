@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 references for convection, sampling and operator order (#497)
+
+**Impact**: none, comments only. **Files**: `src/simulation/timeloop.rs`,
+`src/physics/convection.rs`, `src/gpu/{convection,gridding}.rs`,
+`src/shaders/{convective_mixing,concentration_gridding}.wgsl`
+
+The time-loop documentation shows the operator order of `timemanager` next to the candidate order.
+Wet deposition follows `getfields` in the original; a comment there still says the opposite.
+
+**Validation**: the sources are identical without comments, and the existing tests pass. No parity
+claim.
+
 ## FLEXPART 11.2 references for deposition (#496)
 
 **Impact**: none, comments only. **Files**: `src/shaders/{dry,wet}_deposition.wgsl`,

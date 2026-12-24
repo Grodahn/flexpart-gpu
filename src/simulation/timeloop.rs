@@ -1,18 +1,32 @@
 //! Forward time-loop orchestration (I-01).
 //!
-//! This module provides an MVP integration manager equivalent in role to
-//! FLEXPART's `timemanager.f90` forward loop:
-//! 1. release/update particles (A-06),
-//! 2. interpolate met fields to current time (IO-04),
-//! 3. derive PBL diagnostics from interpolated surface fields (IO-05),
-//! 4. dispatch advection (A-04),
-//! 5. dispatch Langevin turbulence (H-04),
-//! 6. dispatch dry and wet deposition (D-02, D-04).
+//! REFERENCE: FLEXPART 11.2 `timemanager_mod.f90`, `timemanager`, loop from line 187.
+//!
+//! Operator order of one step:
+//!
+//! | Original | Candidate |
+//! | --- | --- |
+//! | `getfields` (217), PBL fields at the source times | release |
+//! | `wetdepo` (244) | surface fields at the step time, PBL diagnosis |
+//! | `convmix`, backward only (259) | resident Petterssen advection |
+//! | `releaseparticles` (353) | turbulence |
+//! | `convmix`, forward only (369) | dry deposition |
+//! | `output_conc` (398) | wet deposition |
+//! | `advance` for each particle (516) | decay |
+//! | `drydepo_massloss` with decay (589) | mass ledger, compaction |
+//! | termination by mass and age | output sampling on request |
+//!
+//! The comment at line 191 of the original still says that wet deposition comes before the new
+//! fields; the calls do not. `advance` mixes turbulence and mean wind in one particle loop. The
+//! candidate runs one operator after the other for all particles.
+//!
+//! Differences and owners: wet deposition position #34, decay coupling #37 and #39, sampling
+//! position and weights #41, convection #25. Runs with a mass ledger reject active deposition.
 //!
 //! It also provides a backward-mode MVP (`ldirect = -1` equivalent) used for
 //! receptor-driven source attribution (B-01).
 //!
-//! ## MVP assumptions
+//! ## Assumptions
 //! - CBL-specific turbulence branch is not orchestrated yet.
 //! - PBL profile cues are not temporally interpolated in this baseline; IO-05 is
 //!   driven from interpolated surface fields only.

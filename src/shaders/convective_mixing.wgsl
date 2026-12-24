@@ -5,6 +5,10 @@
 // destination height:
 //   z_new = sum_i( M(i, source_level) * z_center(i) ).
 //
+// FLEXPART 11.2 does something else: `redist` (`conv_mod.f90:711-993`) draws a random destination
+// level, so a population keeps its spread. The mean used here contracts it. Not used by any
+// production time loop; #25 owns the replacement. See src/physics/convection.rs.
+//
 // Buffer contract:
 // - binding(0): particles storage buffer (read_write)
 // - binding(1): redistribution matrix, column-major (read)

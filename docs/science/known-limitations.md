@@ -56,20 +56,10 @@ resolutions and domains.
 
 ## 5. Single Deposition Velocity / Scavenging Coefficient per Particle
 
-**Severity:** low · **Status:** design choice
+**Status:** resolved
 
-The dry and wet deposition GPU kernels apply a single deposition velocity
-(v\_d) and scavenging coefficient (λ) per particle. All four species mass
-slots on each particle receive the same survival factor.
-
-This is correct when all species share the same deposition properties, but
-will need extension for multi-species simulations where species have
-different v\_d or λ values.
-
-**Files:** `src/shaders/dry_deposition.wgsl`, `src/shaders/wet_deposition.wgsl`
-
-**To resolve:** pass per-species v\_d / λ arrays and compute per-slot
-survival factors in the shader.
+Both kernels read one value for each species slot and compute a separate survival factor. The
+precipitating fraction is shared, as in the original.
 
 ## 6. No Pole or Date Line Handling in Coordinates
 
@@ -119,7 +109,7 @@ The production and validation kernels compile the same `hanna_profiles.wgsl` and
 | 2 | Additive σ floors | None | Resolved, same as the original |
 | 3 | No convection (Emanuel) | Medium | Not yet implemented |
 | 4 | No nested grids | Low | Not yet implemented |
-| 5 | Single v\_d / λ per particle | Low | Design choice |
+| 5 | Single v\_d / λ per particle | None | Resolved |
 | 6 | No pole / date line | Low | Out of scope |
 | 7 | f32 precision | Low | Deliberate |
 | 8 | Hanna physics duplicated across shaders | Low | Reduced |

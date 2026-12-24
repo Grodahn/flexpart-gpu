@@ -1,6 +1,18 @@
 // WGSL per-species dry deposition probability kernel (D-02).
 //
-// Ported from FLEXPART `advance.f90` / `get_vdep_prob.f90`.
+// REFERENCE: FLEXPART 11.2 `drydepo_mod.f90`, `drydepo_probability` (827-865), called by
+// `advance_mod.f90:642` in each boundary-layer step, and `drydepo_massloss` (324-353), called once
+// per synchronisation step by `timemanager_mod.f90:589`.
+//
+// Original semantics:
+//   for z < 2 href:  prob = 1 + (prob - 1) exp(-vdep |dt| / (2 href))   (accumulated over steps)
+//   at the end:      deposit = m prob f;  m = m (1 - prob) f,  f = exp(-lambda_decay |lsynctime|)
+//
+// Candidate differences (owner #37):
+//   - One factor for the whole step at the final height, applied to the mass at once. The original
+//     accumulates over the substeps of the particle, so time below 2 href counts.
+//   - Decay is a separate stage. The deposited mass is not accumulated here.
+//   - `vdep` is an input. Its formulas and their origin are in src/physics/deposition.rs.
 //
 // For active particles in the dry-deposition layer (z < 2*href), compute per
 // species slot `s`:

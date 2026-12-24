@@ -3,6 +3,19 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 references for deposition (#496)
+
+**Impact**: none, comments only. **Files**: `src/shaders/{dry,wet}_deposition.wgsl`,
+`src/gpu/{deposition,wet_deposition}.rs`, `src/physics/{deposition,wet_scavenging}.rs`,
+`src/simulation/timeloop/forcing.rs`
+
+The diagnostic wet scavenging coefficients are labelled as the FLEXPART 10.x scheme and the 11.2
+scheme is described next to them (#33). The dry velocity module states that its relative
+diffusivity is the inverse of the FLEXPART species value (#36).
+
+**Validation**: the sources are identical without comments, and the existing tests pass. No parity
+claim.
+
 ## FLEXPART 11.2 references for the PBL diagnosis (#495)
 
 **Impact**: none, comments only. **Files**: `src/shaders/pbl_diagnostics.wgsl`,

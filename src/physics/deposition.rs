@@ -1,14 +1,22 @@
 //! CPU reference dry deposition utilities (resistance model).
 //!
-//! Ported from FLEXPART:
-//! - `getvdep.f90` (gas deposition and resistance combination `ra + rb + rc`)
-//! - `partdep.f90` (particle deposition with settling + deposition-layer resistance)
-//! - `advance.f90` (deposition probability accumulation term)
+//! REFERENCE: FLEXPART 11.2 `drydepo_mod.f90`: `getvdep` (867-1051), `raerod` (282-322),
+//! `getrb` (1437-1473), `partdep` (1236-1435); `psih` in `pbl_profile_mod.f90` (9-61).
+//! Diagnostic only: production receives `vdep` as input (`docs/deposition-meteorology-migration.md`).
 //!
-//! This module provides an MVP CPU reference with explicit assumptions:
-//! - land-use and particle-bin fractions are normalized internally if needed;
-//! - gas surface resistance `rc` is provided by caller (land-use/season logic is external);
-//! - aerodynamic resistance uses a standard Monin-Obukhov log-law approximation.
+//! Original semantics:
+//! - Gas: sum over land use of `fraction / (ra + rb + rc)`; 9.999 m/s if the sum is not positive.
+//!   `rc` comes from `getrc` with land use, season, temperature, radiation, humidity and rain.
+//! - Particles: `|v| + 1/(ra + rdp + ra rdp |v|)` for each diameter bin, weighted by mass fraction,
+//!   with the mean `ra` and a settling velocity iterated at surface air density.
+//!
+//! Candidate differences (owner #36):
+//! - `rb`: the original uses `2 (Sc/0.72)^0.67 / (k u*)` with `Sc = nu/D_H2O * reldiff`, so
+//!   `reldiff` is D_H2O/D_species. Here `reldiff` is the inverse ratio, the Prandtl number is
+//!   missing and the exponent is 2/3. A FLEXPART species value must not be passed unchanged.
+//! - `ra`: the stable correction is linear, `-5 z/L`; the original uses the form in `psih`.
+//! - `rc` and the settling velocity are inputs; the original computes both.
+//! - Land-use and bin fractions are normalized here, not in the original.
 
 use crate::constants::{GA, HREF, VON_KARMAN};
 use crate::particles::Particle;
@@ -102,7 +110,7 @@ pub struct ParticleSpeciesDepositionInput<'a> {
 
 /// Compute molecular diffusivity of water vapor [m^2/s].
 ///
-/// Ported from `getvdep.f90`:
+/// `getvdep` (`drydepo_mod.f90`):
 /// `diffh2o = 2.11e-5 * (T/273.15)^1.94 * (101325 / p)`.
 #[must_use]
 pub fn water_vapor_diffusivity_m2_s(air_temperature_k: f32, pressure_pa: f32) -> f32 {
@@ -114,7 +122,7 @@ pub fn water_vapor_diffusivity_m2_s(air_temperature_k: f32, pressure_pa: f32) ->
 
 /// Compute dynamic viscosity of air [kg/(m·s)].
 ///
-/// Ported from `getvdep.f90` piecewise polynomial in Celsius.
+/// Piecewise polynomial in Celsius from `getvdep`.
 #[must_use]
 pub fn dynamic_viscosity_air_kg_m_s(air_temperature_k: f32) -> f32 {
     let tc = air_temperature_k - 273.15;
@@ -136,8 +144,7 @@ pub fn kinematic_viscosity_air_m2_s(air_temperature_k: f32, pressure_pa: f32) ->
 
 /// Compute aerodynamic resistance `ra` [s/m].
 ///
-/// This is the CPU resistance-model approximation equivalent to FLEXPART's
-/// `raerod(...)` call used in `getvdep.f90`.
+/// Same log law as `raerod`; the stable correction differs (see the module documentation).
 #[must_use]
 pub fn aerodynamic_resistance_s_m(inputs: DryDepMeteoInputs, roughness_length_m: f32) -> f32 {
     let ustar = inputs.friction_velocity_m_s.max(USTAR_MIN);
@@ -159,7 +166,8 @@ pub fn aerodynamic_resistance_s_m(inputs: DryDepMeteoInputs, roughness_length_m:
 /// Compute gas quasi-laminar resistance `rb` [s/m].
 ///
 /// Uses `rb = 2/(k*u*) * Sc^(2/3)` with `Sc = nu / D_species` and
-/// `D_species = relative_diffusivity_to_h2o * D_h2o`.
+/// `D_species = relative_diffusivity_to_h2o * D_h2o`. `getrb` differs (see the module
+/// documentation).
 #[must_use]
 pub fn gas_quasi_laminar_resistance_s_m(
     meteo: DryDepMeteoInputs,
@@ -180,7 +188,7 @@ pub fn gas_quasi_laminar_resistance_s_m(
 
 /// Compute dry deposition velocity from resistance sum `ra + rb + rc`.
 ///
-/// Ported from `getvdep.f90`:
+/// As in `getvdep`:
 /// `vd = 1 / (ra + rb + rc)` for positive denominator.
 #[must_use]
 pub fn dry_deposition_velocity_from_resistances_m_s(
@@ -227,7 +235,7 @@ pub fn weighted_aerodynamic_resistance_s_m(
 
 /// Compute gas dry-deposition velocity [m/s], weighted by land-use fractions.
 ///
-/// Follows `getvdep.f90` logic:
+/// Follows `getvdep`:
 /// - `rb` computed once for species;
 /// - `ra` and `rc` per land-use class;
 /// - weighted sum over classes.
@@ -270,7 +278,7 @@ pub fn gas_dry_deposition_velocity_m_s(
 
 /// Compute particle dry-deposition velocity [m/s] for one species.
 ///
-/// Ported from `partdep.f90`:
+/// As in `partdep`:
 /// - settling + resistance interaction:
 ///   `vdep_bin = vset + 1/(ra + rdp + ra*rdp*vset)`.
 #[must_use]
@@ -341,7 +349,7 @@ pub fn in_dry_deposition_layer(particle: &Particle, reference_height_m: f32) -> 
 
 /// One-step dry-deposition probability from velocity [m/s].
 ///
-/// Uses the same exponential form as `advance.f90`:
+/// Same exponential form as `drydepo_probability`:
 /// `p = 1 - exp(-vdep * |dt| / (2*href))`.
 #[must_use]
 pub fn dry_deposition_probability_step(
@@ -356,7 +364,7 @@ pub fn dry_deposition_probability_step(
 
 /// Accumulate dry-deposition probability over multiple substeps.
 ///
-/// Ported from `advance.f90` update:
+/// As in `drydepo_probability`:
 /// `prob_new = 1 + (prob_old - 1) * exp(-vdep*|dt|/(2*href))`.
 #[must_use]
 pub fn accumulate_dry_deposition_probability(

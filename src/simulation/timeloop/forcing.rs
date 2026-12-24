@@ -80,8 +80,8 @@ pub struct ForwardStepForcing {
     pub wet_scavenging_coefficient_s_inv: Vec<ParticleForcingField>,
     /// Wet precipitating-area fraction [0..1], shared across species.
     ///
-    /// The precipitating sub-grid area is geometric (see `get_wetscav.f90`
-    /// `grfraction` logic) and identical for all species of one particle.
+    /// The precipitating sub-grid area is geometric (see `get_gridfract`,
+    /// `wetdepo_mod.f90:669-717`) and identical for all species of one particle.
     pub wet_precipitating_fraction: ParticleForcingField,
     /// Radioactive decay constant `lambda` [1/s] per species, uniform across
     /// particles. Zero means stable.

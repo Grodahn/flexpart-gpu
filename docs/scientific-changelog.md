@@ -21,6 +21,29 @@ this bracket are rejected, also after a late submission. Before, a later step co
 24 science cases of #466 and the five M1 cases. No new parity claim. See
 [the report](benchmarks/wind-qualification-476-v1.md).
 
+## Cohort accumulation contract version 2 (#484)
+
+**Impact**: none on current results; no production path uses the contract yet.
+**Files**: `src/output/accumulation.rs`, `src/output/dyadic.rs`,
+`schemas/scientific-output-v1.schema.json`,
+`fixtures/output/one-cell-cohort-fixed-point-v2.json`.
+
+The per-cell bound is now `floor(B * S + E / 2)`, which includes half a quantum
+of rounding for each of the `E` contributions, and the scale is chosen from it.
+Version 1 used the rounded physical bound and could reject legitimate cells. An
+accuracy that needs more than the 63-bit scale limit is refused; version 1
+capped the requirement and admitted a quantum that was too coarse. Contributions
+are declared per quantity, because deposition follows the model step and not the
+output sampling. The documented WGSL addition reports the wrap of
+`high_add + carry`, and a rejected cohort merge leaves the totals unchanged.
+
+Lane layout, quantum, rounding point and decoded values are unchanged. Version 1
+datasets stay readable and the #170 fixture is untouched.
+
+**Validation**: analytical only. `cargo test --test output_accumulation_hardening`,
+`cargo test --lib output::`. See
+[the contract](output-accumulation.md#contract-versions).
+
 ## Additive cohort accumulation representation (#170)
 
 **Impact**: none on current results; it fixes how additive output fields are

@@ -354,28 +354,34 @@ LANE_RANGE_QUANTA = 2**64 - 2048  # The largest lane content a binary64 can name
 MAX_SCALE_EXPONENT_BITS = 63
 
 
-def admitted_scale_exponent_bits(bound):
-    """Finest binary scale whose worst case still fits one 64-bit lane.
+def cell_quanta_bound(bound, contributions, bits):
+    """`floor(bound * 2^bits + contributions / 2)` for an integer bound."""
+    return (2 * bound * 2**bits + contributions) // 2
 
-    Mirrors `AccumulationEnvelope::maximum_scale_exponent_bits`. Range failures
-    are detected and fail closed, while a quantum that is too coarse loses mass
-    silently, so the contract spends the spare bits on resolution.
+
+def lane(unit, bound, contributions):
+    """One declared accumulator lane with its scale and per-cell bound.
+
+    Mirrors `AccumulationEnvelope::maximum_scale_exponent_bits`: the finest
+    binary scale whose worst case, including half a quantum of rounding for each
+    contribution, still fits one lane. Range failures are detected and fail
+    closed, while a quantum that is too coarse loses mass silently, so the
+    contract spends the spare bits on resolution. Contract version 1 (#170) had
+    no rounding reserve, which is the case of zero contributions.
     """
-    bits = 0
-    while bits < MAX_SCALE_EXPONENT_BITS and bound * 2 ** (bits + 1) <= LANE_RANGE_QUANTA:
-        bits += 1
-    return bits
+    bits = max(
+        exponent
+        for exponent in range(MAX_SCALE_EXPONENT_BITS + 1)
+        if cell_quanta_bound(bound, contributions, exponent) <= LANE_RANGE_QUANTA
+    )
+    return {
+        "unit": unit,
+        "scale_exponent_bits": bits,
+        "max_cell_quanta": cell_quanta_bound(bound, contributions, bits),
+    }
 
 
-def lane(unit, bound):
-    """One declared accumulator lane with its scale and per-cell bound."""
-    bits = admitted_scale_exponent_bits(bound)
-    quanta = bound * 2**bits
-    assert quanta <= LANE_RANGE_QUANTA, "the declared bound must fit one lane"
-    return {"unit": unit, "scale_exponent_bits": bits, "max_cell_quanta": quanta}
-
-
-def cohort_fixed_point_fixture():
+def cohort_fixed_point_fixture(case_id, contract_version, residence_contributions, mass_contributions):
     """One cell assembled from three cohorts of one logical population (#170).
 
     Eight logical particles carry 0.125 kg each, so the released inventory is
@@ -390,6 +396,9 @@ def cohort_fixed_point_fixture():
     Every stored additive value is a dyadic rational, hence an exact multiple of
     the declared quantum, and the assembled totals are therefore identical for
     any partition of the population and any completion order.
+
+    The contribution counts are those of the complete population. They change
+    only the declared per-cell bound, never a stored value.
     """
     averaging_s = 3600
     sampling_s = 900
@@ -409,21 +418,25 @@ def cohort_fixed_point_fixture():
             "mode": "forward_concentration_deposition_v1",
             "representation": {
                 "device_fixed_point_q64_v1": {
-                    "contract_version": 1,
+                    "contract_version": contract_version,
                     "width_bits": 64,
                     "lane_words": 2,
                     "device_atomic_width_bits": 32,
                     "signed": False,
                     "merged_cohort_count": 3,
                     "lanes": [
-                        lane("kilogram_second", int(inventory_kg * averaging_s)),
-                        lane("kilogram", int(inventory_kg)),
+                        lane(
+                            "kilogram_second",
+                            int(inventory_kg * averaging_s),
+                            residence_contributions,
+                        ),
+                        lane("kilogram", int(inventory_kg), mass_contributions),
                     ],
                 }
             },
-            "provenance": provenance("OUT-ANA-003"),
+            "provenance": provenance(case_id),
             "requested_output": {
-                "case_id": "OUT-ANA-003",
+                "case_id": case_id,
                 "output_grid_sha256": digest(0x9B),
                 "interval_s": averaging_s,
                 "averaging_window_s": averaging_s,
@@ -505,10 +518,30 @@ def cohort_fixed_point_fixture():
     )
 
 
+def cohort_contract_v1_fixture():
+    """The historical #170 dataset, whose bounds carry no rounding reserve."""
+    return cohort_fixed_point_fixture("OUT-ANA-003", 1, 0, 0)
+
+
+def cohort_contract_v2_fixture():
+    """The same analytic case under the hardened contract of #484.
+
+    Each of the eight particles is sampled five times, and it deposits at most
+    once by each path in each of the four 900 s steps of the interval.
+    """
+    particles = 8
+    samples = 5
+    deposition_steps = 4
+    return cohort_fixed_point_fixture(
+        "OUT-ANA-004", 2, particles * samples, particles * deposition_steps
+    )
+
+
 FIXTURE_FILES = {
     "one-cell-airborne-v1.json": airborne_fixture,
     "one-cell-deposition-v1.json": deposition_fixture,
-    "one-cell-cohort-fixed-point-v1.json": cohort_fixed_point_fixture,
+    "one-cell-cohort-fixed-point-v1.json": cohort_contract_v1_fixture,
+    "one-cell-cohort-fixed-point-v2.json": cohort_contract_v2_fixture,
 }
 
 

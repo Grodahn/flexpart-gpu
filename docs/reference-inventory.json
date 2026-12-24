@@ -814,6 +814,17 @@
    "comparison": "Exact quantum equality of the declared fixed-point lanes (docs/output-accumulation.md); one_cell_fixtures.py verify."
   },
   {
+   "id": "OUTPUT-ANALYTICAL-484",
+   "title": "Produced scientific output cohort accumulation dataset, contract version 2",
+   "kind": "analytical",
+   "basis": "analytical",
+   "paths": [
+    "fixtures/output/one-cell-cohort-fixed-point-v2.json"
+   ],
+   "sha256": "af63d636eeb4bb33f760e40f9fc28fbb6f988ff0645a4e108eee3bc0875aec3a",
+   "comparison": "Exact quantum equality of the declared fixed-point lanes, including the rounding reserve of the per-cell bound (docs/output-accumulation.md); one_cell_fixtures.py verify."
+  },
+  {
    "id": "STOCH-IDENTITY-050",
    "title": "Original stochastic identity and seed-only instrument (FLEXPART 11.2)",
    "kind": "source_decision",

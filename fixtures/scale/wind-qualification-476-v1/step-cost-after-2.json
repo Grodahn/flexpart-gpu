@@ -566,7 +566,7 @@
       "min": 0.006752,
       "max": 0.007136
      },
-     "sampling_vector_passes": {
+     "sampling_wind_passes": {
       "median": 0.037248,
       "min": 0.037184,
       "max": 0.037472000000000005
@@ -581,7 +581,7 @@
      "other_copies_and_barriers": 9,
      "release_and_ledger_passes": 2,
      "sampling_other_passes": 1,
-     "sampling_vector_passes": 2,
+     "sampling_wind_passes": 2,
      "transport_passes": 3
     },
     "attribution_ms": {

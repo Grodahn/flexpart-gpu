@@ -360,6 +360,8 @@ fn extract_series<'a>(
             None => series_calendar = Some(field.time.calendar),
             Some(_) => {}
         }
+        #[cfg(test)]
+        tests::count_scan();
         for (element_index, value) in field.values.iter().enumerate() {
             if !value.is_finite() {
                 return Err(TemporalError::NonFiniteValue {
@@ -445,7 +447,140 @@ pub struct TemporalBracket {
     pub series_timestamps_epoch_seconds: Vec<i64>,
 }
 
+/// Time metadata of one field series that passed every #74 check, without its values (#475).
+///
+/// [`Self::validate`] is the only constructor and reads all values once. Afterwards
+/// [`Self::resolve`] needs only times, as `getfields` of FLEXPART 11.2 only compares two
+/// times while the fields are in memory (`getfields_mod.f90:159-165`).
+///
+/// The series says nothing about data that change later. An owner therefore keeps it in a
+/// private field next to the snapshots that it owns or borrows immutably, and builds a new
+/// one for new data.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ValidatedTemporalSeries {
+    field_id: FieldId,
+    sampling_basis: InstantaneousSamplingBasis,
+    calendar: Calendar,
+    element_count: usize,
+    /// At least two, strictly increasing.
+    timestamps_epoch_seconds: Vec<i64>,
+}
+
+impl ValidatedTemporalSeries {
+    /// Check the complete series, including every value of the field in every snapshot.
+    ///
+    /// # Errors
+    /// Returns [`TemporalError`] for every invalid series that [`resolve_temporal_bracket`]
+    /// rejects independently of the requested time.
+    pub(crate) fn validate(
+        field_id: FieldId,
+        snapshots: &[&Snapshot],
+    ) -> Result<Self, TemporalError> {
+        let series = extract_series(field_id, snapshots)?;
+        Ok(Self {
+            field_id,
+            sampling_basis: instantaneous_sampling_basis(field_id)
+                .expect("extract_series accepts only fields with an approved sampling basis"),
+            calendar: series[0].calendar,
+            element_count: series[0].values.len(),
+            timestamps_epoch_seconds: series
+                .iter()
+                .map(|entry| entry.timestamp_epoch_seconds)
+                .collect(),
+        })
+    }
+
+    /// Resolve the bracketing pair and its weights for one request from times alone.
+    ///
+    /// # Errors
+    /// Rejects another calendar and a request outside the covered time range.
+    pub(crate) fn resolve(
+        &self,
+        request: RequestedSampleTime,
+    ) -> Result<TemporalBracket, TemporalError> {
+        let timestamps = &self.timestamps_epoch_seconds;
+        if request.calendar != self.calendar {
+            return Err(TemporalError::CalendarMismatch {
+                requested: request.calendar,
+                series: self.calendar,
+            });
+        }
+        let (first, last) = (timestamps[0], timestamps[timestamps.len() - 1]);
+        if request.epoch_seconds < first {
+            return Err(TemporalError::BeforeFirstCoverage {
+                requested: request.epoch_seconds,
+                first,
+            });
+        }
+        if request.epoch_seconds > last {
+            return Err(TemporalError::AfterLastCoverage {
+                requested: request.epoch_seconds,
+                last,
+            });
+        }
+
+        let exact_index = timestamps
+            .iter()
+            .position(|timestamp| *timestamp == request.epoch_seconds);
+        let application = match exact_index {
+            Some(0) => TemporalApplication::FirstEndpoint,
+            Some(index) if index + 1 == timestamps.len() => TemporalApplication::LastEndpoint,
+            Some(_) => TemporalApplication::ExactSourceTimestamp,
+            None => TemporalApplication::LinearInterior,
+        };
+
+        // The leftmost bracketing pair that contains the request. For an exact
+        // interior timestamp this is (previous, exact) because the request equals
+        // the upper member there; first and last endpoints reduce to the
+        // all-inclusive edge pairs.
+        let lower_index = (0..timestamps.len() - 1)
+            .find(|&index| {
+                timestamps[index] <= request.epoch_seconds
+                    && request.epoch_seconds <= timestamps[index + 1]
+            })
+            .expect("request within coverage must have a bracketing pair");
+        let upper_index = lower_index + 1;
+        let (lower, upper) = (timestamps[lower_index], timestamps[upper_index]);
+
+        // Calculate in i128 first so every ordered pair of public i64 timestamps
+        // remains overflow-safe before conversion to the interpolation precision.
+        let dt1_i128 = i128::from(request.epoch_seconds) - i128::from(lower);
+        let dt2_i128 = i128::from(upper) - i128::from(request.epoch_seconds);
+        #[allow(clippy::cast_precision_loss)]
+        let dt1 = dt1_i128 as f64;
+        #[allow(clippy::cast_precision_loss)]
+        let dt2 = dt2_i128 as f64;
+        let span = dt1 + dt2;
+        debug_assert!(span > 0.0 && dt1 >= 0.0 && dt2 >= 0.0);
+        let inverse_span = 1.0 / span;
+
+        Ok(TemporalBracket {
+            field_id: self.field_id,
+            sampling_basis: self.sampling_basis,
+            request,
+            application,
+            source_timestamps: SourceTimestamps {
+                lower_epoch_seconds: lower,
+                upper_epoch_seconds: upper,
+            },
+            weights: TemporalWeights {
+                dt1_seconds: dt1,
+                dt2_seconds: dt2,
+                inverse_span_per_second: inverse_span,
+            },
+            lower_index,
+            upper_index,
+            calendar: self.calendar,
+            element_count: self.element_count,
+            series_timestamps_epoch_seconds: timestamps.clone(),
+        })
+    }
+}
+
 /// Resolve and validate the temporal bracketing pair without blending values.
+///
+/// Every call reads all values of the field. An owner of validated, immutable snapshots
+/// resolves its steps through its own validated series instead (#475).
 ///
 /// Preserves #74 semantics exactly: ordered snapshots, exact-source behavior,
 /// first/last endpoints, frozen #71/#74 weights, and fail-closed rejection of
@@ -467,93 +602,7 @@ pub fn resolve_temporal_bracket(
     snapshots: &[&Snapshot],
     request: RequestedSampleTime,
 ) -> Result<TemporalBracket, TemporalError> {
-    let series = extract_series(field_id, snapshots)?;
-    let sampling_basis = instantaneous_sampling_basis(field_id)
-        .expect("extract_series accepts only fields with an approved sampling basis");
-    if request.calendar != series[0].calendar {
-        return Err(TemporalError::CalendarMismatch {
-            requested: request.calendar,
-            series: series[0].calendar,
-        });
-    }
-    if request.epoch_seconds < series[0].timestamp_epoch_seconds {
-        return Err(TemporalError::BeforeFirstCoverage {
-            requested: request.epoch_seconds,
-            first: series[0].timestamp_epoch_seconds,
-        });
-    }
-    let last = series
-        .last()
-        .expect("extract_series guarantees at least two snapshots")
-        .timestamp_epoch_seconds;
-    if request.epoch_seconds > last {
-        return Err(TemporalError::AfterLastCoverage {
-            requested: request.epoch_seconds,
-            last,
-        });
-    }
-
-    let exact_index = series
-        .iter()
-        .position(|entry| entry.timestamp_epoch_seconds == request.epoch_seconds);
-    let application = match exact_index {
-        Some(0) => TemporalApplication::FirstEndpoint,
-        Some(index) if index + 1 == series.len() => TemporalApplication::LastEndpoint,
-        Some(_) => TemporalApplication::ExactSourceTimestamp,
-        None => TemporalApplication::LinearInterior,
-    };
-
-    // The leftmost bracketing pair that contains the request. For an exact
-    // interior timestamp this is (previous, exact) because the request equals
-    // the upper member there; first and last endpoints reduce to the
-    // all-inclusive edge pairs.
-    let lower_index = (0..series.len() - 1)
-        .find(|&index| {
-            series[index].timestamp_epoch_seconds <= request.epoch_seconds
-                && request.epoch_seconds <= series[index + 1].timestamp_epoch_seconds
-        })
-        .expect("request within coverage must have a bracketing pair");
-    let upper_index = lower_index + 1;
-    let lower = &series[lower_index];
-    let upper = &series[upper_index];
-
-    // Calculate in i128 first so every ordered pair of public i64 timestamps
-    // remains overflow-safe before conversion to the interpolation precision.
-    let dt1_i128 = i128::from(request.epoch_seconds) - i128::from(lower.timestamp_epoch_seconds);
-    let dt2_i128 = i128::from(upper.timestamp_epoch_seconds) - i128::from(request.epoch_seconds);
-    #[allow(clippy::cast_precision_loss)]
-    let dt1 = dt1_i128 as f64;
-    #[allow(clippy::cast_precision_loss)]
-    let dt2 = dt2_i128 as f64;
-    let span = dt1 + dt2;
-    debug_assert!(span > 0.0 && dt1 >= 0.0 && dt2 >= 0.0);
-    let inverse_span = 1.0 / span;
-
-    let series_timestamps_epoch_seconds: Vec<i64> = series
-        .iter()
-        .map(|entry| entry.timestamp_epoch_seconds)
-        .collect();
-
-    Ok(TemporalBracket {
-        field_id,
-        sampling_basis,
-        request,
-        application,
-        source_timestamps: SourceTimestamps {
-            lower_epoch_seconds: lower.timestamp_epoch_seconds,
-            upper_epoch_seconds: upper.timestamp_epoch_seconds,
-        },
-        weights: TemporalWeights {
-            dt1_seconds: dt1,
-            dt2_seconds: dt2,
-            inverse_span_per_second: inverse_span,
-        },
-        lower_index,
-        upper_index,
-        calendar: series[0].calendar,
-        element_count: lower.values.len(),
-        series_timestamps_epoch_seconds,
-    })
+    ValidatedTemporalSeries::validate(field_id, snapshots)?.resolve(request)
 }
 
 /// Sample one canonical instantaneous field at a requested validity time.
@@ -873,4 +922,163 @@ pub fn build_comparison_report(
         rows,
         status,
     })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    type Change = fn(&mut Snapshot);
+
+    const FIRST: i64 = 1_704_067_200;
+    const SPAN: i64 = 10_800;
+
+    thread_local! {
+        /// Complete reads of one field in one snapshot by this test thread.
+        static SCANNED_FIELDS: Cell<usize> = const { Cell::new(0) };
+    }
+
+    pub(super) fn count_scan() {
+        SCANNED_FIELDS.with(|count| count.set(count.get() + 1));
+    }
+
+    /// Run `action` and return how many complete fields the time resolution read in it.
+    pub(crate) fn scans_during<T>(action: impl FnOnce() -> T) -> (T, usize) {
+        let before = SCANNED_FIELDS.with(Cell::get);
+        let result = action();
+        (result, SCANNED_FIELDS.with(Cell::get) - before)
+    }
+
+    fn snapshot(seconds: i64) -> Snapshot {
+        let mut snapshot: Snapshot = serde_json::from_str(include_str!(
+            "../../fixtures/vertical/synthetic-column-v1.json"
+        ))
+        .expect("canonical fixture");
+        for field in &mut snapshot.fields {
+            if field.time.kind != TemporalKind::Static {
+                field.time.valid_time_epoch_seconds = seconds;
+            }
+        }
+        snapshot
+    }
+
+    fn temperature(snapshot: &mut Snapshot) -> &mut crate::meteorology::Field {
+        snapshot
+            .fields
+            .iter_mut()
+            .find(|field| field.id == FieldId::Temperature)
+            .expect("fixture field")
+    }
+
+    #[test]
+    fn test_validated_series_resolves_like_public_interface_without_reading_values() {
+        for count in [2, 3] {
+            let snapshots: Vec<_> = (0..count).map(|i| snapshot(FIRST + i * SPAN)).collect();
+            let snapshots: Vec<_> = snapshots.iter().collect();
+            let calendar = temperature(&mut snapshots[0].clone()).time.calendar;
+            let (series, scans) = scans_during(|| {
+                ValidatedTemporalSeries::validate(FieldId::Temperature, &snapshots)
+                    .expect("valid series")
+            });
+            assert_eq!(scans, snapshots.len(), "adoption reads every value once");
+            let last = FIRST + (count - 1) * SPAN;
+            let times = [i64::MIN, FIRST - 1, FIRST, FIRST + 1, FIRST + SPAN / 2]
+                .into_iter()
+                .chain([FIRST + SPAN - 1, FIRST + SPAN, FIRST + SPAN + 1])
+                .chain([last, last + 1, i64::MAX]);
+            for time in times {
+                for calendar in [Calendar::Gregorian, Calendar::ProlepticGregorian] {
+                    let request = RequestedSampleTime::new(calendar, time);
+                    let (resolved, scans) = scans_during(|| series.resolve(request));
+                    assert_eq!(scans, 0, "a request must not read values");
+                    let (public, scans) = scans_during(|| {
+                        resolve_temporal_bracket(FieldId::Temperature, &snapshots, request)
+                    });
+                    assert_eq!(scans, snapshots.len(), "the public interface checks values");
+                    assert_eq!(resolved, public, "{time} {calendar:?}");
+                }
+            }
+            let at = |time| series.resolve(RequestedSampleTime::new(calendar, time));
+            let middle = at(FIRST + SPAN / 2).expect("middle");
+            assert_eq!(middle.application, TemporalApplication::LinearInterior);
+            assert_eq!(middle.weights.normalized(), (0.5, 0.5));
+            assert_eq!(
+                at(FIRST - 1),
+                Err(TemporalError::BeforeFirstCoverage {
+                    requested: FIRST - 1,
+                    first: FIRST
+                })
+            );
+            assert_eq!(
+                at(last + 1),
+                Err(TemporalError::AfterLastCoverage {
+                    requested: last + 1,
+                    last
+                })
+            );
+        }
+    }
+
+    #[test]
+    fn test_validated_series_rejects_invalid_values_and_metadata() {
+        let changes: [(&str, Change); 9] = [
+            ("NaN", |s| {
+                *temperature(s).values.last_mut().expect("value") = f32::NAN;
+            }),
+            ("infinity", |s| temperature(s).values[0] = f32::INFINITY),
+            ("calendar", |s| {
+                let time = &mut temperature(s).time;
+                time.calendar = match time.calendar {
+                    Calendar::Gregorian => Calendar::ProlepticGregorian,
+                    Calendar::ProlepticGregorian => Calendar::Gregorian,
+                };
+            }),
+            ("temporal kind", |s| {
+                temperature(s).time.kind = TemporalKind::IntervalMean;
+            }),
+            ("interval metadata", |s| {
+                temperature(s).time.interval_start_epoch_seconds = Some(FIRST);
+            }),
+            ("missing field", |s| {
+                s.fields.retain(|field| field.id != FieldId::Temperature);
+            }),
+            ("value count", |s| {
+                temperature(s).values.pop();
+            }),
+            ("staggering", |s| {
+                temperature(s).vertical_staggering = VerticalStaggering::LevelInterface;
+            }),
+            ("equal times", |s| {
+                let time = &mut temperature(s).time.valid_time_epoch_seconds;
+                *time = if *time == FIRST { FIRST + SPAN } else { FIRST };
+            }),
+        ];
+        let valid = [snapshot(FIRST), snapshot(FIRST + SPAN)];
+        for (name, change) in changes {
+            for index in 0..2 {
+                let mut snapshots = valid.clone();
+                change(&mut snapshots[index]);
+                let snapshots = snapshots.each_ref();
+                let error = ValidatedTemporalSeries::validate(FieldId::Temperature, &snapshots)
+                    .expect_err(name);
+                let request = RequestedSampleTime::new(Calendar::Gregorian, FIRST);
+                let public = resolve_temporal_bracket(FieldId::Temperature, &snapshots, request);
+                assert_eq!(public, Err(error), "{name} in snapshot {index}");
+            }
+        }
+        let reversed = [&valid[1], &valid[0]];
+        assert!(matches!(
+            ValidatedTemporalSeries::validate(FieldId::Temperature, &reversed),
+            Err(TemporalError::NonMonotonicTimestamps { .. })
+        ));
+        assert!(matches!(
+            ValidatedTemporalSeries::validate(FieldId::Temperature, &reversed[..1]),
+            Err(TemporalError::InsufficientTemporalCoverage { snapshots: 1 })
+        ));
+        assert!(matches!(
+            ValidatedTemporalSeries::validate(FieldId::Orography, &valid.each_ref()),
+            Err(TemporalError::UnsupportedTemporalPolicy { .. })
+        ));
+    }
 }

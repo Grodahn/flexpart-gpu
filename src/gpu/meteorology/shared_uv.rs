@@ -1,12 +1,11 @@
 //! Typed #184 resource adoption; all numerical sampling stays with #87/#88/#89.
 
 use super::{
-    resident, resolve_temporal_bracket, validate_runtime_binding, vertical_geometry_identity,
-    CanonicalGpuField, FieldId, GpuContext, HorizontalFieldBuffers, HorizontalStaggering,
-    MeteorologyCompositionError, MeteorologyHeight, PreparedMeteorologySample, RequestedSampleTime,
-    Requirements, RuntimeColumns, Snapshot, SourceMember, TemporalKind, VerticalGridBuffers,
-    VerticalQueryBuffers, VerticalReference, VerticalRuntimeView, VerticalSampleOutput,
-    VerticalStaggering, VALUE_BYTES,
+    resident, validate_runtime_binding, vertical_geometry_identity, CanonicalGpuField, FieldId,
+    GpuContext, HorizontalFieldBuffers, HorizontalStaggering, MeteorologyCompositionError,
+    MeteorologyHeight, PreparedMeteorologySample, Requirements, RuntimeColumns, Snapshot,
+    SourceMember, TemporalKind, ValidatedTemporalSeries, VerticalGridBuffers, VerticalQueryBuffers,
+    VerticalReference, VerticalRuntimeView, VerticalSampleOutput, VerticalStaggering, VALUE_BYTES,
 };
 use crate::gpu::shared_height::{PreparedBuffer, PreparedSharedHeightUv};
 use crate::gpu::vertical::{
@@ -140,18 +139,12 @@ impl CanonicalGpuField<'_> {
                 shared_heights: None,
             });
         }
-        resolve_temporal_bracket(
-            field_id,
-            &snapshots,
-            RequestedSampleTime::new(
-                members[0].field.time.calendar,
-                members[0].field.time.valid_time_epoch_seconds,
-            ),
-        )?;
+        let time_series = Some(ValidatedTemporalSeries::validate(field_id, &snapshots)?);
         Ok(CanonicalGpuField {
             owner_context: Arc::clone(&ctx.identity),
             field_id,
             members,
+            time_series,
             accumulation: None,
         })
     }

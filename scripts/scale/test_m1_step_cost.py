@@ -74,6 +74,14 @@ class Attribution(unittest.TestCase):
         self.assertEqual((shares["preparation_scan"], shares["pipeline_construction"]), (0, 0))
         self.assertAlmostEqual(shares["rest"], host["step"])
 
+    def test_step_without_pipelines_has_no_pipeline_share(self):
+        rows, ticks = step(GOOD)
+        (only,) = cost.split_steps(events(([row for row in rows if row[0] != "compute_pipeline"], ticks)))
+        host, _, detail = cost.host_costs(only)
+        shares = cost.attribution(host, detail, cost.gpu_costs(only, PLANE)[0])
+        self.assertEqual(shares["pipeline_construction"], 0)
+        self.assertAlmostEqual(shares["rest"], host["step"] - 3)
+
     def test_missing_timestamp_backward_clock_mixed_copies_and_unknown_pass_fail(self):
         for bad in (step(GOOD[:-1]), step([0, 3, 2, 4, 5, 6]), step(GOOD, ("copy", 1, 4, "")),
                     step(GOOD + [16 * MS, 17 * MS], ("pass_end", 1, 0, "unknown"))):

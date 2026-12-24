@@ -205,6 +205,16 @@ historical case `M1-ERA5-DET-320` stays unscored with its open finding (#465). T
 status stays `NONPASSING`, and no FLEXPART parity is claimed. See
 [the acceptance report](research/m1-acceptance-263.md).
 
+## Time resolution of an adopted bracket (#475)
+
+A transport step resolves its times and weights from the metadata that the bracket
+validated at its construction, instead of reading all wind values of both snapshots
+again. The checks, their errors, the weights and all results are unchanged. FLEXPART
+11.2 also compares only two times while the fields are in memory
+(`getfields_mod.f90:159-165`). A V series that does not match across the snapshots is
+now rejected when the bracket is built and no longer at its adoption. See
+[the report](benchmarks/step-time-resolution-475-v1.md).
+
 ## Snapshot identity at bracket adoption (#473)
 
 An adopted meteorology bracket uses the snapshot identity that was computed once from

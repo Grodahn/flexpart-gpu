@@ -51,7 +51,7 @@ GPU_GROUPS = {
     "temporal_interpolation_pipeline": "sampling_other_passes",
     "horizontal_interpolation_pipeline": "sampling_horizontal_passes",
     "vertical_sample_pipeline": "sampling_vertical_passes",
-    "shared-height wind sample": "sampling_vector_passes",
+    "shared-height wind sample": "sampling_wind_passes",  # Replaces the per-level passes since #471.
     "Petterssen predictor query": "transport_passes", "Petterssen private corrector": "transport_passes",
     "Petterssen downstream eligibility": "transport_passes",
     "release initialization": "release_and_ledger_passes",

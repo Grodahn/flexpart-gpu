@@ -1,0 +1,494 @@
+{
+ "schema": "flexpart-gpu.step-time-resolution-475.v1",
+ "workload": "M1-SCALE-B-466-v1, first 3 h bracket, 12 steps of 900 s",
+ "stage_sha256": "0a920136243a124842048116012b70694292c4d31830ff0cc8263f212517599f",
+ "statistic": "3 processes per arm, revisions alternate; median over the 11 warm steps of one process, then median, minimum and maximum over the processes",
+ "field_scans": {
+  "unit": "complete reads of one wind field in one snapshot by the time resolution, counted by step_time_tests",
+  "before": {
+   "adoption": 16,
+   "step_forward": 12,
+   "step_backward": 12
+  },
+  "after": {
+   "adoption": 10,
+   "step_forward": 0,
+   "step_backward": 0
+  }
+ },
+ "before": {
+  "revision": "250ab91221f12bed23df57a94403e57158e62d79",
+  "executable_sha256": {
+   "plain": "54a4ba5b757fa5f92095b8189ba4a4d332fe381920a3f4b0546a33e7c69a568b",
+   "probe": "44d1ec862c5cdd014830cc6aad7fcc5a98483a4b772a5182911870e44836aefb"
+  },
+  "final_particles_sha256": "5cd2d8eacc4fa08f577b05a7e30ff1c0fe38b75d426da602dbe687130707bc22",
+  "bracket_adoption_ms": {
+   "median": 232.166,
+   "min": 211.886,
+   "max": 259.596
+  },
+  "machine_cpu_busy": {
+   "median": 0.193,
+   "min": 0.098,
+   "max": 0.214
+  },
+  "gpu_clock_mhz_median": {
+   "median": 1480.0,
+   "min": 759.0,
+   "max": 1480.0
+  },
+  "particles": {
+   "1": {
+    "warm_step_ms": {
+     "plain": {
+      "median": 11.665,
+      "min": 11.331,
+      "max": 11.744
+     },
+     "host": {
+      "median": 15.259,
+      "min": 14.978,
+      "max": 15.313
+     },
+     "gpu": {
+      "median": 15.595,
+      "min": 14.917,
+      "max": 15.798
+     }
+    },
+    "first_step_ms": {
+     "median": 25.342,
+     "min": 25.194,
+     "max": 26.041
+    },
+    "all_12_steps_ms": {
+     "median": 154.08,
+     "min": 153.661,
+     "max": 155.06
+    },
+    "host_ms": {
+     "bind_groups": {
+      "median": 0.09,
+      "min": 0.089,
+      "max": 0.093
+     },
+     "buffer_allocation": {
+      "median": 0.721,
+      "min": 0.718,
+      "max": 0.876
+     },
+     "command_encoding": {
+      "median": 0.304,
+      "min": 0.296,
+      "max": 0.308
+     },
+     "device_wait": {
+      "median": 1.152,
+      "min": 0.73,
+      "max": 1.399
+     },
+     "long_host_gaps": {
+      "median": 12.747,
+      "min": 12.445,
+      "max": 12.798
+     },
+     "other_host_code": {
+      "median": 0.093,
+      "min": 0.088,
+      "max": 0.097
+     },
+     "step": {
+      "median": 15.201,
+      "min": 14.89,
+      "max": 15.281
+     },
+     "submit": {
+      "median": 0.114,
+      "min": 0.113,
+      "max": 0.167
+     }
+    },
+    "long_host_gaps": 3,
+    "gpu_ms": {
+     "command_buffer": {
+      "median": 1.305,
+      "min": 1.017,
+      "max": 1.319
+     },
+     "preparation_scan": {
+      "median": 1.029,
+      "min": 0.82,
+      "max": 1.039
+     }
+    }
+   },
+   "1000": {
+    "warm_step_ms": {
+     "plain": {
+      "median": 11.718,
+      "min": 11.523,
+      "max": 11.803
+     },
+     "host": {
+      "median": 15.486,
+      "min": 15.325,
+      "max": 15.864
+     },
+     "gpu": {
+      "median": 15.611,
+      "min": 14.943,
+      "max": 16.336
+     }
+    },
+    "first_step_ms": {
+     "median": 20.621,
+     "min": 20.19,
+     "max": 26.548
+    },
+    "all_12_steps_ms": {
+     "median": 149.899,
+     "min": 148.963,
+     "max": 156.639
+    },
+    "host_ms": {
+     "bind_groups": {
+      "median": 0.096,
+      "min": 0.094,
+      "max": 0.099
+     },
+     "buffer_allocation": {
+      "median": 0.853,
+      "min": 0.79,
+      "max": 0.896
+     },
+     "command_encoding": {
+      "median": 0.316,
+      "min": 0.314,
+      "max": 0.35
+     },
+     "device_wait": {
+      "median": 1.295,
+      "min": 1.097,
+      "max": 1.331
+     },
+     "long_host_gaps": {
+      "median": 12.431,
+      "min": 12.355,
+      "max": 13.156
+     },
+     "other_host_code": {
+      "median": 0.108,
+      "min": 0.106,
+      "max": 0.117
+     },
+     "step": {
+      "median": 15.491,
+      "min": 15.237,
+      "max": 15.817
+     },
+     "submit": {
+      "median": 0.187,
+      "min": 0.106,
+      "max": 0.21
+     }
+    },
+    "long_host_gaps": 3,
+    "gpu_ms": {
+     "command_buffer": {
+      "median": 1.399,
+      "min": 1.072,
+      "max": 1.415
+     },
+     "preparation_scan": {
+      "median": 1.032,
+      "min": 0.827,
+      "max": 1.045
+     }
+    }
+   }
+  }
+ },
+ "after": {
+  "revision": "37a883acd0f66dbb87d9d9c9714dd15d9f849dd1",
+  "executable_sha256": {
+   "plain": "33f697d53ae7f6601f44fac8d8d6a25c422a5e19812239afec399c3828afd31a",
+   "probe": "31a6985eda776d904e4a5e86095cf80a338436e6770279297d97920bd9470343"
+  },
+  "final_particles_sha256": "5cd2d8eacc4fa08f577b05a7e30ff1c0fe38b75d426da602dbe687130707bc22",
+  "bracket_adoption_ms": {
+   "median": 235.629,
+   "min": 210.549,
+   "max": 251.358
+  },
+  "machine_cpu_busy": {
+   "median": 0.187,
+   "min": 0.105,
+   "max": 0.215
+  },
+  "gpu_clock_mhz_median": {
+   "median": 1480.0,
+   "min": 759.0,
+   "max": 1480.0
+  },
+  "particles": {
+   "1": {
+    "warm_step_ms": {
+     "plain": {
+      "median": 2.627,
+      "min": 2.619,
+      "max": 2.72
+     },
+     "host": {
+      "median": 2.592,
+      "min": 1.881,
+      "max": 2.789
+     },
+     "gpu": {
+      "median": 1.743,
+      "min": 1.714,
+      "max": 2.549
+     }
+    },
+    "first_step_ms": {
+     "median": 17.051,
+     "min": 16.799,
+     "max": 17.398
+    },
+    "all_12_steps_ms": {
+     "median": 45.599,
+     "min": 45.441,
+     "max": 46.848
+    },
+    "host_ms": {
+     "bind_groups": {
+      "median": 0.067,
+      "min": 0.066,
+      "max": 0.082
+     },
+     "buffer_allocation": {
+      "median": 0.748,
+      "min": 0.618,
+      "max": 0.772
+     },
+     "command_encoding": {
+      "median": 0.251,
+      "min": 0.251,
+      "max": 0.296
+     },
+     "device_wait": {
+      "median": 1.355,
+      "min": 0.731,
+      "max": 1.399
+     },
+     "other_host_code": {
+      "median": 0.085,
+      "min": 0.075,
+      "max": 0.105
+     },
+     "step": {
+      "median": 2.562,
+      "min": 1.805,
+      "max": 2.693
+     },
+     "submit": {
+      "median": 0.113,
+      "min": 0.079,
+      "max": 0.122
+     }
+    },
+    "long_host_gaps": 0,
+    "gpu_ms": {
+     "command_buffer": {
+      "median": 1.021,
+      "min": 1.019,
+      "max": 1.398
+     },
+     "preparation_scan": {
+      "median": 0.822,
+      "min": 0.822,
+      "max": 1.039
+     }
+    }
+   },
+   "1000": {
+    "warm_step_ms": {
+     "plain": {
+      "median": 2.258,
+      "min": 2.121,
+      "max": 2.915
+     },
+     "host": {
+      "median": 2.279,
+      "min": 1.935,
+      "max": 2.51
+     },
+     "gpu": {
+      "median": 2.266,
+      "min": 2.076,
+      "max": 2.612
+     }
+    },
+    "first_step_ms": {
+     "median": 16.067,
+     "min": 15.912,
+     "max": 17.679
+    },
+    "all_12_steps_ms": {
+     "median": 41.057,
+     "min": 39.669,
+     "max": 49.623
+    },
+    "host_ms": {
+     "bind_groups": {
+      "median": 0.068,
+      "min": 0.063,
+      "max": 0.072
+     },
+     "buffer_allocation": {
+      "median": 0.59,
+      "min": 0.579,
+      "max": 0.872
+     },
+     "command_encoding": {
+      "median": 0.254,
+      "min": 0.242,
+      "max": 0.263
+     },
+     "device_wait": {
+      "median": 1.041,
+      "min": 0.809,
+      "max": 1.196
+     },
+     "other_host_code": {
+      "median": 0.081,
+      "min": 0.077,
+      "max": 0.09
+     },
+     "step": {
+      "median": 2.225,
+      "min": 1.865,
+      "max": 2.464
+     },
+     "submit": {
+      "median": 0.082,
+      "min": 0.078,
+      "max": 0.112
+     }
+    },
+    "long_host_gaps": 0,
+    "gpu_ms": {
+     "command_buffer": {
+      "median": 1.413,
+      "min": 1.399,
+      "max": 1.486
+     },
+     "preparation_scan": {
+      "median": 1.042,
+      "min": 1.032,
+      "max": 1.044
+     }
+    }
+   }
+  }
+ },
+ "science_466": {
+  "466": {
+   "reference_revision": "418ebc2ce9dc0279d174d32b02508bab271c2f4e",
+   "candidate_revision": "37a883acd0f66dbb87d9d9c9714dd15d9f849dd1",
+   "reference_report_sha256": "5f3d60cfa0f72d5f22e37cd7930dae63903f68608aec8c2f57efbc5d66e3a3e2",
+   "candidate_report_sha256": "b34a42050a610a2bbd7de05c6760b1c4b0c2a85a682917040f6cd64adf605108",
+   "candidate_executable_sha256": "33f697d53ae7f6601f44fac8d8d6a25c422a5e19812239afec399c3828afd31a",
+   "cases": 24,
+   "particle_steps": 2304,
+   "compared": [
+    "workload",
+    "preparation_sha256",
+    "adapter",
+    "heights_m_agl",
+    "prepared_winds",
+    "cases",
+    "mass_ledgers"
+   ],
+   "different": {
+    "candidate": [],
+    "candidate-repeat": []
+   },
+   "bit_identical": true
+  },
+  "471": {
+   "reference_revision": "3df1db347c693f38bb83de1ba7fbdb831000d021",
+   "candidate_revision": "37a883acd0f66dbb87d9d9c9714dd15d9f849dd1",
+   "reference_report_sha256": "451d4fb20a38f651f440046d9a2b2a90acc99a3296e29ad6abaf740c7f63c1e4",
+   "candidate_report_sha256": "b34a42050a610a2bbd7de05c6760b1c4b0c2a85a682917040f6cd64adf605108",
+   "candidate_executable_sha256": "33f697d53ae7f6601f44fac8d8d6a25c422a5e19812239afec399c3828afd31a",
+   "cases": 24,
+   "particle_steps": 2304,
+   "compared": [
+    "workload",
+    "preparation_sha256",
+    "adapter",
+    "heights_m_agl",
+    "prepared_winds",
+    "cases",
+    "mass_ledgers"
+   ],
+   "different": {
+    "candidate": [],
+    "candidate-repeat": []
+   },
+   "bit_identical": true
+  }
+ },
+ "m1_regression_446": {
+  "schema": "flexpart-gpu.m1-regression-comparison.v1",
+  "claim": "NO_REGISTERED_RESULT",
+  "bit_identical": true,
+  "differing_values": 0,
+  "cases": {
+   "M1-ERA5-PREC-292-A": {
+    "compared_values": 6472,
+    "differing_values": 0,
+    "steps": 4
+   },
+   "M1-ERA5-PREC-292-B": {
+    "compared_values": 25270,
+    "differing_values": 0,
+    "steps": 16
+   },
+   "M1-ERA5-PREC-292-C": {
+    "compared_values": 12738,
+    "differing_values": 0,
+    "steps": 8
+   },
+   "M1-ERA5-PREC-292-D": {
+    "compared_values": 18364,
+    "differing_values": 0,
+    "steps": 12
+   },
+   "M1-ERA5-PREC-292-E": {
+    "compared_values": 19004,
+    "differing_values": 0,
+    "steps": 12
+   }
+  },
+  "candidate_source": {
+   "dirty": false,
+   "revision": "37a883acd0f66dbb87d9d9c9714dd15d9f849dd1"
+  },
+  "accepted_observation_sha256": "30df48e91f5fa3b43ebf25d115fab110074da15304c8295ac47843465aa00f3f",
+  "observation_sha256": "394d34a02ba9e8d81f90a5ba393fa2d9d5a4d9fb31db53374f16aa517fe4560b",
+  "candidate_executable_sha256": "0282512eb1c02178d84708f5533ae733ef8245b6621b333611bce141c82f60c1",
+  "adapter": {
+   "adapter_class": "hardware_gpu",
+   "backend": "vulkan",
+   "device_id": 7312,
+   "device_type": "discrete_gpu",
+   "driver": "NVIDIA",
+   "driver_info": "582.42",
+   "name": "NVIDIA GeForce MX150",
+   "software_fallback_requested": false,
+   "vendor_id": 4318
+  }
+ }
+}

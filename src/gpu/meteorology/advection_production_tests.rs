@@ -1831,6 +1831,9 @@ mod bracket_identity_tests;
 #[path = "wind_qualification_tests.rs"]
 mod wind_qualification_tests;
 
+#[path = "step_time_tests.rs"]
+mod step_time_tests;
+
 #[path = "deterministic_forward_tests.rs"]
 mod deterministic_forward_tests;
 

@@ -1242,7 +1242,17 @@
    "paths": [
     "fixtures/scale/wind-qualification-476-v1/"
    ],
-   "sha256": "c2f142d71388c7960e992e9828cb359cc5056312de9bd459d3121202d7760a1a"
+   "sha256": "a1ece26114a124631790057f6dc38a1a5641d1885b6581d680e958ede9cb9590"
+  },
+  {
+   "id": "M1-STEP-TIME-475",
+   "title": "Receipt of the step time resolution without field reads: cost and bitwise repetition of #466 and #446 (#475)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/step-time-resolution-475-v1/"
+   ],
+   "sha256": "0943b29d665d54327875473c4e35d091eb61a5beae9ad0e3bd64423b19d9327d"
   }
  ],
  "retired_reference_names": {

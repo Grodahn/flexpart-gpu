@@ -12,14 +12,31 @@ The probe is not the production path and computes no science. Its numbers are ar
 of the step structure, not FLEXPART-GPU model performance.
 """
 import argparse
+import json
 from pathlib import Path
 import statistics
 import subprocess
-import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(ROOT / "scripts/scale"))
-from m1_scale import load, require, write_json  # noqa: E402
+
+
+def require(condition, message):
+    """Reject a campaign instead of reporting an unenforced claim as a result."""
+    if not condition:
+        raise ValueError(message)
+
+
+def load(path):
+    """Read one JSON report."""
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def write_json(path, value):
+    """Write one JSON report, refusing to overwrite an existing receipt."""
+    with Path(path).open("x", encoding="utf-8", newline="\n") as stream:
+        json.dump(value, stream, indent=1, allow_nan=False)
+        stream.write("\n")
+
 
 SCHEMA = "flexpart-gpu.step-architecture-487-campaign.v1"
 PROBE_SCHEMA = "flexpart-gpu.step-architecture-487.v1"

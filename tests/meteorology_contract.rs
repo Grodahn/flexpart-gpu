@@ -659,7 +659,7 @@ fn test_committed_snapshot_fixtures_keep_their_binary32_samples() {
         }
     }
     println!("{snapshots} snapshots, {samples} samples");
-    assert_eq!(snapshots, 9, "committed snapshot inventory changed");
+    assert_eq!(snapshots, 10, "committed snapshot inventory changed");
     assert_eq!(changed, Vec::<String>::new());
 }
 

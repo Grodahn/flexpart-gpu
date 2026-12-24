@@ -1,6 +1,6 @@
 # Paired early benchmark workload `early-11.2-paired-v1`
 
-Status: **registered, not executed**. No timing, admission or speedup exists yet. The
+Status: **registered, admission rejected**. No benchmark timing or speedup exists. The
 verdict of the [earlier diagnostic series](early-11.2-diagnostics-v1.md) stays
 `NON_COMPARABLE`. Issue #199 owns this series and #309 owns the GPU scaling analysis.
 
@@ -54,6 +54,22 @@ NetCDF, the GPU program writes its raw particle records.
 The seven runtime fields then need exact agreement of weather, time bracket, grid, all
 target heights and the prepared U/V/W of both members. There is no tolerance.
 `run` refuses to start without `INPUT_EQUIVALENT` for the same executable and manifest.
+
+### Rejected attempts
+
+Two attempts on 2026-12-24 (GeForce MX150, Vulkan) ended with `INPUT_MISMATCH`. Weather, time
+bracket, grid, all target heights and V/W agreed exactly. Only the prepared U differed, by
+rounding of `(u*dz2 + u*dz1)/(dz1 + dz2)`:
+
+| Input U (m/s) | Original | GPU | Largest final longitude difference |
+|---|---|---|---|
+| 10 (registered) | 9.999999 to 10 | 10 to 10.000001 | 0 degrees |
+| 8 (trial, reverted) | 8 | 7.9999995 to 8 | 1.6e-7 degrees |
+
+Latitude, height and mass of all 1,000 particles were identical in both attempts. The trial
+shows that no choice of wind removes the difference in general, because WGSL does not guarantee a
+correctly rounded division. The exact criterion therefore tests device arithmetic
+as well as input equivalence. It stays in force until #199 decides otherwise.
 
 Final position differences and mass sums are reported without a pass limit. They are no
 parity claim. Each original profile gets its own #53 manifest, verified against the files.

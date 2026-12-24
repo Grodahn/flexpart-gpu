@@ -1,29 +1,22 @@
 // WGSL Langevin turbulence update kernel (H-04).
 //
-// Ported from FLEXPART `advance.f90` turbulence branch via the Rust CPU
-// reference in `src/physics/langevin.rs` (H-03).
+// Second stage of the separated turbulence path (validation mode and backward runs).
+// The update, its FLEXPART origin and the differences are in `langevin_update.wgsl`.
 //
 // For each particle slot:
 // 1) Generate deterministic Philox4x32-10 uniforms from (key, base_counter+id)
 // 2) Convert uniforms to Gaussian forcing (Box-Muller)
 // 3) Update turbulent velocity memory `turb_u/turb_v/turb_w`
 //
-// When n_substeps >= 1, vertical turbulence is sub-stepped (Fortran `ifine`):
+// When n_substeps >= 1, vertical turbulence is sub-stepped (original `ifine`):
 //   for each sub-step: update turb_w with dt_sub, apply vertical displacement
-//   (pos_z += turb_w * dt_sub), and PBL reflection at z=0 and z=hmix.
+//   (pos_z += turb_w * dt_sub), and PBL reflection at min_height_m and h.
 // When n_substeps == 0, turb_w is updated without displacement (legacy mode).
 //
 // The mapping uses ceil((2 + max(n_substeps,1)) / 4) Philox blocks per slot.
 // For n_substeps <= 2 this is 1 block (same as legacy).
 
 const FLAG_ACTIVE: u32 = 1u;
-
-// Hanna constants for hanna_short_w (vertical param recalculation)
-const USTAR_MIN: f32 = 1.0e-4;
-const TLW_MIN: f32 = 30.0;
-const SIGMA_FLOOR: f32 = 1.0e-2;
-const H_MIN: f32 = 1.0;
-const NEUTRAL_OLI_THRESHOLD: f32 = 1.0e-5;
 
 const PHILOX_M0: u32 = 0xD2511F53u;
 const PHILOX_M1: u32 = 0xCD9E8D57u;
@@ -34,7 +27,6 @@ const U32_TO_UNIT_SCALE_24BIT: f32 = 1.0 / 16777216.0;
 const BOX_MULLER_U_MIN: f32 = 1.1754944e-38;
 const BOX_MULLER_U_MAX: f32 = 0.99999994;
 const TWO_PI: f32 = 6.2831855;
-const F32_MAX_FINITE: f32 = 3.4028235e38;
 const MAX_SUBSTEPS: u32 = 4u;
 
 struct Particle {
@@ -59,25 +51,6 @@ struct Particle {
     class_id: i32,
     cbt: i32,
     logical_id: u32,
-};
-
-struct HannaParams {
-    ust: f32,
-    wst: f32,
-    ol: f32,
-    h: f32,
-    zeta: f32,
-    sigu: f32,
-    sigv: f32,
-    sigw: f32,
-    dsigwdz: f32,
-    dsigw2dz: f32,
-    tlu: f32,
-    tlv: f32,
-    tlw: f32,
-    pad0: f32,
-    pad1: f32,
-    pad2: f32,
 };
 
 struct LangevinDispatchParams {
@@ -175,127 +148,6 @@ fn box_muller_normals(u0: f32, u1: f32) -> vec2<f32> {
     return vec2<f32>(radius * cos(theta), radius * sin(theta));
 }
 
-fn is_finite_scalar(value: f32) -> bool {
-    return (value == value) && (abs(value) <= F32_MAX_FINITE);
-}
-
-fn sanitize_positive(value: f32) -> f32 {
-    if (is_finite_scalar(value) && value > 0.0) {
-        return value;
-    }
-    return 0.0;
-}
-
-fn update_horizontal_component(previous: f32, sigma_in: f32, tl_in: f32, dt: f32, eta: f32) -> f32 {
-    let sigma = sanitize_positive(sigma_in);
-    let tl = sanitize_positive(tl_in);
-    if (tl == 0.0) {
-        return 0.0;
-    }
-
-    let ratio = dt / tl;
-    var next: f32;
-    if (ratio < 0.5) {
-        next = (1.0 - ratio) * previous + eta * sigma * sqrt(max(2.0 * ratio, 0.0));
-    } else {
-        let corr = exp(-ratio);
-        next = corr * previous + eta * sigma * sqrt(max(1.0 - corr * corr, 0.0));
-    }
-    if (is_finite_scalar(next)) {
-        return next;
-    }
-    return 0.0;
-}
-
-fn update_vertical_component(
-    previous: f32,
-    hanna: HannaParams,
-    dt: f32,
-    rho_grad_over_rho: f32,
-    eta: f32
-) -> f32 {
-    let sigma_w = sanitize_positive(hanna.sigw);
-    let tlw = sanitize_positive(hanna.tlw);
-    if (tlw == 0.0) {
-        return 0.0;
-    }
-
-    let drift = sigma_w * (hanna.dsigwdz + rho_grad_over_rho * sigma_w);
-    let ratio = dt / tlw;
-    var next: f32;
-    if (ratio < 0.5) {
-        next = (1.0 - ratio) * previous + eta * sigma_w * sqrt(max(2.0 * ratio, 0.0)) + dt * drift;
-    } else {
-        let corr = exp(-ratio);
-        next = corr * previous
-            + eta * sigma_w * sqrt(max(1.0 - corr * corr, 0.0))
-            + tlw * (1.0 - corr) * drift;
-    }
-
-    if (is_finite_scalar(next)) {
-        return next;
-    }
-    return 0.0;
-}
-
-// Recalculate vertical Hanna turbulence parameters at a new height.
-// Mirrors Fortran hanna_short(z): only updates sigw, dsigwdz, tlw.
-// PBL fields (ust, wst, ol, h) come from the initial Hanna computation.
-fn hanna_short_w(ust_in: f32, wst_in: f32, ol: f32, h_in: f32, z_in: f32,
-                 out_sigw: ptr<function, f32>,
-                 out_dsigwdz: ptr<function, f32>,
-                 out_tlw: ptr<function, f32>) {
-    let ust = max(ust_in, USTAR_MIN);
-    let wst = max(wst_in, 0.0);
-    let h = max(h_in, H_MIN);
-    let z = clamp(z_in, 0.0, h);
-    let zeta = clamp(z / h, 0.0, 1.0);
-
-    var sigw: f32;
-    var dsigwdz: f32;
-    var tlw: f32;
-
-    if (!is_finite_scalar(ol) || ol == 0.0 || h / abs(ol) < 1.0) {
-        // Neutral
-        let corr = z / ust;
-        sigw = 1.3 * ust * exp(-2.0e-4 * corr);
-        dsigwdz = -2.0e-4 * sigw;
-        sigw = sigw + SIGMA_FLOOR;
-        tlw = 0.5 * z / sigw / (1.0 + 1.5e-3 * corr);
-    } else if (ol < 0.0) {
-        // Unstable
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)
-            + (1.8 - 1.4 * zeta) * ust * ust;
-        sigw = sqrt(sigw_sq) + SIGMA_FLOOR;
-        dsigwdz = 0.5 / sigw / h
-            * (-1.4 * ust * ust
-                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -1.0 / 3.0)
-                    - 1.8 * pow(zeta, 2.0 / 3.0)));
-        if (z < abs(ol)) {
-            tlw = 0.1 * z / (sigw * (0.55 - 0.38 * abs(z / ol)));
-        } else if (zeta < 0.1) {
-            tlw = 0.59 * z / sigw;
-        } else {
-            tlw = 0.15 * h / sigw * (1.0 - exp(-5.0 * zeta));
-        }
-    } else {
-        // Stable
-        sigw = SIGMA_FLOOR + 1.3 * ust * (1.0 - zeta);
-        dsigwdz = -1.3 * ust / h;
-        tlw = 0.1 * h / sigw * pow(zeta, 0.8);
-    }
-
-    tlw = max(tlw, TLW_MIN);
-    if (dsigwdz == 0.0) { dsigwdz = 1.0e-10; }
-    if (!is_finite_scalar(sigw) || sigw <= 0.0) { sigw = SIGMA_FLOOR; }
-    if (!is_finite_scalar(tlw)) { tlw = TLW_MIN; }
-    if (!is_finite_scalar(dsigwdz)) { dsigwdz = 1.0e-10; }
-
-    *out_sigw = sigw;
-    *out_dsigwdz = dsigwdz;
-    *out_tlw = tlw;
-}
-
 // Select the vertical Gaussian forcing for a given sub-step index.
 fn select_eta_w(sub: u32, g0: f32, g1: f32, g2: f32, g3: f32) -> f32 {
     if (sub == 0u) { return g0; }
@@ -350,7 +202,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
 
     var hanna = hanna_params[particle_id];
 
-    // --- Horizontal turbulence: one full-dt update (matching Fortran) ---
+    // --- Horizontal turbulence: one full-dt update ---
     particle.turb_u = update_horizontal_component(
         particle.turb_u, hanna.sigu, hanna.tlu,
         params.dt_seconds, eta_uv.x);
@@ -365,7 +217,6 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             particle.turb_w, hanna, params.dt_seconds,
             params.rho_grad_over_rho, eta_w01.x);
     } else {
-        // Sub-stepped vertical diffusion (Fortran ifine).
         let dt_sub = params.dt_seconds / f32(params.n_substeps);
         let h = hanna.h;
         let z_min = params.min_height_m;
@@ -382,7 +233,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
             // Apply vertical displacement
             particle.pos_z = particle.pos_z + particle.turb_w * dt_sub;
 
-            // PBL reflection (Thomson 1987 / advance.f90)
+            // PBL reflection
             if (h > z_min) {
                 var z = particle.pos_z;
                 var cbt = particle.cbt;
@@ -404,8 +255,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
                 particle.cbt = cbt;
             }
 
-            // Recalculate vertical Hanna params at new height (Fortran hanna_short)
-            // Skipped after the last sub-step, matching: if (i.ne.ifine) call hanna_short(zt)
+            // Skipped after the last sub-step, as in the original.
             if (sub < params.n_substeps - 1u) {
                 var new_sigw: f32;
                 var new_dsigwdz: f32;

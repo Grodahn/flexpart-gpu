@@ -76,7 +76,7 @@ Line numbers are the start of the 11.2 routine. "Bound" means M1 source binding,
   The coefficients are host-side and the production ledger rejects wet deposition, so no
   production result is affected today. #33 owns the decision.
 - **Neutral `hanna_short`.** The original stores `dsigwdz` before `sigw` is multiplied by
-  `ust` (`turbulence_mod.f90:561-563`); the candidate includes the factor `ust`.
+  `ust` (`turbulence_mod.f90:561-563`); the candidate includes the factor `ust`. #500 owns this and three related substep differences.
 - **Abandoned kernel labelled as production.** `particle_step.wgsl` (884 lines) calls itself
   the default production path. `gpu/mod.rs` records it as abandoned and no driver uses it.
   Removal belongs to #132; the label should be corrected now.
@@ -144,18 +144,38 @@ not predict tokens. The map section is excluded because it is the same before an
 N5 shows the target: one file answers the question because the kernel already carries its
 reference.
 
+### Pilot result (#491)
+
+| Task | Before | After | What the reader still opens |
+| --- | ---: | ---: | --- |
+| N1 | 5 files, 59,815 bytes | 1 file, 7,144 bytes | `hanna_profiles.wgsl`; the original only to verify |
+| N2 | 6 files, 113,691 bytes | 3 files, 22,376 bytes | `langevin_update.wgsl` and the two kernels with the substep loop |
+
+- Accesses to the original: one per task before, because no candidate file stated the
+  differences; none after, unless the statement itself is to be checked (23,691 bytes).
+- One owner for the profile and one for the update; before, each formula had three WGSL copies
+  in use or abandoned, one CPU copy and one document.
+- The gain comes from the local statement of differences. Removing the copies alone would not
+  have answered N1. Tokens were not measured.
+- Cost: the two reference headers must be checked at each reference upgrade.
+- Execution is unchanged: the three modules are identical before and after in canonical form
+  (naga 24, unreachable items dropped, local names normalized), and a changed coefficient is
+  detected by the same comparison. No dispatch, binding or buffer changed, so no benchmark ran.
+- The substep loop stays written twice. Sharing it would need a function boundary in the hot
+  loop, which is a different module.
+
 ## Slices
 
-| Order | Slice | Class | Files | Lines in files | Evidence | Depends on |
+| Issue | Slice | Class | Files | Lines in files | Evidence | Depends on |
 | ---: | --- | --- | ---: | ---: | --- | --- |
-| 1 | Turbulence pilot (#491) | A+B | 15 | 7,717 | Module equality, Hanna/Langevin device tests, forward/backward time loop in both modes | This report |
-| 2 | PBL diagnosis | A | 5 | 2,281 | Comment-only proof, PBL tests | Pilot convention |
-| 3 | Deposition and scavenging | A | 7 | 3,553 | Comment-only proof, deposition tests | Pilot convention |
-| 4 | Convection, sampling, control order | A | 6 | 1,838 | Comment-only proof | Pilot convention |
-| 5 | Moved 11.1 anchors in unbound meteorology, precipitation, release and species files | A | about 20 | n/a | Mechanical alignment plus reading of the changed ranges | Pilot convention |
-| 6 | Bound M1 files | DEFER | 41 | n/a | Maintainer-approved successor binding | Next binding |
+| #491 | Turbulence pilot | A+B | 15 | 7,717 | Module equality, Hanna/Langevin device tests, forward/backward time loop in both modes | This report |
+| #495 | PBL diagnosis | A | 5 | 2,281 | Comment-only proof, PBL tests | Pilot convention |
+| #496 | Deposition and scavenging | A | 7 | 3,553 | Comment-only proof, deposition tests | Pilot convention |
+| #497 | Convection, sampling, control order | A | 6 | 1,838 | Comment-only proof | Pilot convention |
+| #498 | Moved 11.1 anchors in unbound meteorology, precipitation, release and species files | A | about 20 | n/a | Mechanical alignment plus reading of the changed ranges | Pilot convention |
+| #499 | Bound M1 files | DEFER | 41 | n/a | Maintainer-approved successor binding | Next binding |
 
-"Lines in files" is the size of the files, not the size of the change. Slices 2 to 5 change
+"Lines in files" is the size of the files, not the size of the change. Slices #495 to #498 change
 comments and documents only. Files of #117, #132, #162, #41 and #487 stay untouched, apart
 from status labels that are wrong today.
 

@@ -1,7 +1,7 @@
 // PBL boundary reflection kernel.
 //
-// Implements reflecting boundaries at z=0 (ground) and z=h (mixing height)
-// following FLEXPART Fortran's advance.f90 (Thomson 1987 well-mixed criterion).
+// Standalone form of the reflection in the turbulence substep loops, at min_height_m and at
+// the mixing height h. Origin and differences: `langevin_update.wgsl`.
 //
 // Runs after advection, before the next Hanna/Langevin update.
 // Uses the previous step's Hanna params for per-particle mixing height h.

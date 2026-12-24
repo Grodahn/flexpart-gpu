@@ -1,8 +1,7 @@
 //! PBL boundary reflection kernel (post-advection).
 //!
-//! Implements reflecting boundaries at z=0 and z=h following FLEXPART Fortran's
-//! well-mixed criterion (Thomson 1987). Particles that cross the ground or PBL
-//! top are reflected back, and their turbulent vertical velocity is reversed.
+//! Particles that cross `min_height_m` or the PBL top are reflected back, and their
+//! turbulent vertical velocity is reversed. Origin: `src/shaders/langevin_update.wgsl`.
 
 use bytemuck::{Pod, Zeroable};
 use thiserror::Error;

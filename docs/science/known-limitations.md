@@ -7,52 +7,19 @@ needed to resolve it.
 
 ## 1. Neutral σ\_v = σ\_w in the Hanna Parameterisation
 
-**Severity:** low–medium · **Status:** inherited from Fortran FLEXPART
+**Status:** resolved, same as the original
 
-In Hanna (1982), the neutral-stability profiles are:
-
-```
-σ_u = σ_v = 2 · u* · exp(-3×10⁻⁴ · z/u*)
-σ_w       = 1.3 · u* · exp(-2×10⁻⁴ · z/u*)
-```
-
-The code assigns `σ_v = σ_w` instead of `σ_v = σ_u`. This means the
-lateral velocity variance is underestimated in neutral conditions (σ\_w < σ\_u
-by roughly 35 % at z = 0). The same choice appears in Fortran FLEXPART's
-`hanna.f90`, so this may be intentional (possibly to compensate for missing
-mesoscale diffusion), but it deviates from the strict Hanna (1982)
-formulation.
-
-**Impact:** horizontal dispersion in neutral conditions is narrower than
-the published parameterisation predicts. For short-range releases (Seveso
-use case), the effect is small because unstable/stable regimes dominate
-daytime/nighttime dispersion.
-
-**Files:** `src/shaders/hanna_params.wgsl`, `src/shaders/langevin_fused.wgsl`
-(inline `compute_hanna`), `src/physics/hanna.rs`
-
-**To resolve:** cross-check Fortran `hanna.f90` and, if confirmed as
-intentional, add a code comment citing the Fortran source. If unintentional,
-set `σ_v = σ_u` in the neutral branch (in all three files).
+FLEXPART 11.2 sets σ\_v = σ\_w in neutral conditions on purpose and cites Hanna (1982), Eq. 7.26
+(`turbulence_mod.f90:311-318`). The candidate does the same. An earlier version of this page
+questioned the choice.
 
 ## 2. Additive σ Floor Values
 
-**Severity:** low · **Status:** deliberate
+**Status:** resolved, same as the original
 
-The Hanna kernel adds a constant floor (`SIGMA_FLOOR = 0.01 m/s`) to each
-sigma component:
-
-```
-σ_w = SIGMA_FLOOR + 1.3 · u* · exp(…)
-```
-
-A strict reading of the Hanna (1982) floor would use `max(σ, floor)`
-instead. The additive form slightly raises σ everywhere, not only near zero.
-The practical difference is negligible (0.01 m/s is well below typical
-turbulent velocities), but it is a minor departure from the reference.
-
-**Files:** `src/shaders/hanna_params.wgsl`, `src/shaders/langevin_fused.wgsl`
-(inline `compute_hanna`), `src/physics/hanna.rs`
+FLEXPART 11.2 also adds 10⁻² m/s to each σ (`turbulence_mod.f90:309,317`). The differences that do
+exist are listed in [`hanna_profiles.wgsl`](../../src/shaders/hanna_profiles.wgsl) and
+[`langevin_update.wgsl`](../../src/shaders/langevin_update.wgsl).
 
 ## 3. Convection (Emanuel Scheme) Not Yet Implemented
 
@@ -135,35 +102,24 @@ observed in ETEX-scale validation.
 
 ## 8. Hanna Physics Duplicated Across Shaders
 
-**Severity:** low · **Status:** by design (performance trade-off)
+**Status:** reduced
 
-The Hanna turbulence parameterisation logic exists in three locations:
+The production and validation kernels compile the same `hanna_profiles.wgsl` and
+`langevin_update.wgsl`. These copies remain:
 
-- `src/shaders/hanna_params.wgsl` — standalone Hanna kernel (validation path)
-- `src/shaders/langevin_fused.wgsl` — inlined `compute_hanna()` (production path)
-- `src/physics/hanna.rs` — CPU reference implementation
-
-The production fused kernel embeds Hanna inline to eliminate an intermediate
-buffer and dispatch barrier. Any physics change to the Hanna parameterisation
-must be applied to all three files.
-
-**Impact:** risk of silent divergence between production and validation paths
-if one file is updated without the others.
-
-**Mitigation:** the `compute_hanna()` function in `langevin_fused.wgsl` is a
-verbatim copy of the one in `hanna_params.wgsl` (verified by textual diff).
-Integration tests exercise the production path; validation mode exercises the
-separated path.
+- `src/physics/hanna.rs` and `src/physics/langevin.rs`, the CPU counterparts used by device tests.
+- The vertical substep loop, written in `langevin_fused.wgsl` and `langevin.wgsl`.
+- `src/shaders/particle_step.wgsl`, abandoned and unused (#132).
 
 ## Summary
 
 | # | Item | Severity | Status |
 |---|------|----------|--------|
-| 1 | Neutral σ\_v = σ\_w | Low–Medium | Inherited from Fortran |
-| 2 | Additive σ floors | Low | Deliberate |
+| 1 | Neutral σ\_v = σ\_w | None | Resolved, same as the original |
+| 2 | Additive σ floors | None | Resolved, same as the original |
 | 3 | No convection (Emanuel) | Medium | Not yet implemented |
 | 4 | No nested grids | Low | Not yet implemented |
 | 5 | Single v\_d / λ per particle | Low | Design choice |
 | 6 | No pole / date line | Low | Out of scope |
 | 7 | f32 precision | Low | Deliberate |
-| 8 | Hanna physics duplicated across shaders | Low | By design |
+| 8 | Hanna physics duplicated across shaders | Low | Reduced |

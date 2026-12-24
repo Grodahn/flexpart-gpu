@@ -1,7 +1,7 @@
 // WGSL CBL vertical-velocity sampling kernel (H-06).
 //
-// Ported from FLEXPART CBL logic (`cbl.f90`) through the Rust CPU reference in
-// `src/physics/cbl.rs` (H-05). For each active particle:
+// Same moments and components as `src/physics/cbl.rs`, which owns the FLEXPART origin, the
+// differences and the status (standalone). For each active particle:
 // - reconstruct CBL bi-Gaussian PDF from local (z, h, w*, sigma_w, L)
 // - sample one vertical turbulent velocity perturbation w'
 //

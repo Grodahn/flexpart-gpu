@@ -8,10 +8,9 @@
 //   4. Dry deposition — exponential mass survival factor
 //   5. Wet deposition — scavenging mass survival factor
 //
-// Physics is identical to the separated kernel path (advection_dual_wind.wgsl +
-// hanna_params.wgsl + langevin.wgsl + dry_deposition.wgsl + wet_deposition.wgsl).
-// This is the default production path; set FLEXPART_GPU_VALIDATION=1 to use
-// the separated multi-dispatch path for scientific debugging.
+// Status: abandoned because of register pressure and not used by any driver. The production
+// turbulence kernel is langevin_fused.wgsl. #132 owns the removal. This file keeps its own
+// copies of the turbulence and deposition formulas; do not port changes to it.
 //
 // Bindings (single bind group):
 //   @binding(0):  particles storage buffer (read_write)

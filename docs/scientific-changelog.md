@@ -3,6 +3,21 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## One source for the Hanna profile and the Langevin update (#491)
+
+**Impact**: none; the compiled kernels are the same.
+**Files**: `src/shaders/{hanna_profiles,langevin_update,hanna_params,langevin,langevin_fused}.wgsl`,
+`src/gpu/{hanna,langevin,langevin_fused}.rs`
+
+The production and validation kernels compile one shared source instead of textual copies. Its
+header names the FLEXPART 11.2 routines (`turbulence_mod.f90`) and lists the known differences.
+Two of them were not documented before: the neutral `dsigwdz` of `hanna_short` (561-563) and the
+height at which `hanna_short` is evaluated (176-180). The entry of 2026-03-06 below calls this
+call an exact match; that is not correct. No formula changed; #500 owns the decision.
+
+**Validation**: canonical comparison of the compiled modules before and after, Hanna, Langevin,
+forward (both modes) and backward device tests on software WGSL. No parity claim.
+
 ## Prepared winds checked once per bracket (#476)
 
 **Impact**: none on accepted results; fixed device time of canonical transport.

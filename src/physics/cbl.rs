@@ -1,15 +1,16 @@
 //! CPU reference CBL skewed PDF utilities (H-05).
 //!
-//! Ported as a scientific MVP from FLEXPART `cbl.f90` and
-//! `re_initialize_particle.f90`:
-//! - bi-Gaussian reconstruction of vertical velocity PDF from moments
-//! - deterministic sampling helpers for turbulence-step integration
+//! REFERENCE: FLEXPART 11.2 `cbl_mod.f90`, `cbl` (13-224) for the moments and the two
+//! Gaussian components, `reinit_particle` (237-330) for the branch sign. Closure after
+//! Luhar et al. (1996) and Cassiani et al. (2015).
 //!
-//! Scientific assumptions in this MVP:
-//! - focus on PDF moments + sampling path used by CBL branching
-//! - no full `Phi/Q/ath` drift closure from `cbl.f90` yet
-//! - numerically robust fallbacks for near-neutral / near-zero skewness
-//!   are used to avoid singular bi-Gaussian parameterization.
+//! Status: standalone, with `src/gpu/cbl.rs`. No driver composes it; #63 owns that.
+//!
+//! Candidate differences:
+//! - only the PDF and its sampling exist. The drift `ath` from `Phi/Q` and the diffusion
+//!   `bth`, which move particles in the original, are missing;
+//! - near-zero skewness falls back to a symmetric Gaussian split, and the weights and the
+//!   transition factor are clamped.
 
 use crate::constants::PI;
 
@@ -107,7 +108,7 @@ fn sanitize_inputs(inputs: CblPdfInputs) -> (f32, f32, f32, f32, f32) {
     (z_m, h_m, z_over_h, wstar_m_s, sigma_w_m_s)
 }
 
-/// Stability transition from `cbl.f90` (Cassiani-style blend).
+/// Stability transition of `cbl` and `reinit_particle` for `-h/L < 15`.
 ///
 /// Returns a value in `[0, 1]` that damps CBL skewness in weakly convective
 /// conditions.
@@ -294,7 +295,7 @@ pub fn sample_cbl_vertical_velocity_with_rng(pdf: &CblBiGaussianPdf, rng: &mut P
 
 /// Infer CBL branch sign from previous velocity and time direction.
 ///
-/// Matches the branching criterion in `re_initialize_particle.f90`.
+/// Same criterion as `reinit_particle`: the sign of `wp * ldirect`.
 #[must_use]
 pub fn infer_cbl_branch(previous_w_prime_m_s: f32, time_direction: i32) -> CblBranch {
     let signed = previous_w_prime_m_s.signum() * time_direction_scale(time_direction);

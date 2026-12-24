@@ -14,18 +14,26 @@
 
 use flexpart_gpu::output::{
     AccumulatedUnit, AccumulationEnvelope, AccumulationError, AccumulationKey, AccumulationRole,
-    CohortAccumulator, DeviceAccumulatorLane, FixedPointFormat, PopulationAccumulator,
-    ProducedQuantity, ScientificOutputDataset, FAULT_OVERFLOW,
+    CohortAccumulator, DeviceAccumulatorLane, FixedPointFormat, ParticleContributionLimits,
+    PopulationAccumulator, ProducedQuantity, ScientificOutputDataset,
+    ACCUMULATION_CONTRACT_VERSION, FAULT_OVERFLOW, LEGACY_ACCUMULATION_CONTRACT_VERSION,
 };
 use serde_json::Value;
 
-const COHORT_FIXTURE: &str = include_str!("../fixtures/output/one-cell-cohort-fixed-point-v1.json");
+/// The analytic dataset under the current contract version.
+const COHORT_FIXTURE: &str = include_str!("../fixtures/output/one-cell-cohort-fixed-point-v2.json");
+
+/// The same case as #170 published it, under contract version 1.
+const HISTORICAL_COHORT_FIXTURE: &str =
+    include_str!("../fixtures/output/one-cell-cohort-fixed-point-v1.json");
 
 /// Logical population of the analytic cases: eight particles, five samples.
 const LOGICAL_PARTICLES: u32 = 8;
 const SAMPLES_PER_WINDOW: u32 = 5;
 const SAMPLING_INTERVAL_S: f64 = 900.0;
 const WINDOW_S: f64 = 3600.0;
+/// Each particle deposits at most once per path in each 900 s step.
+const DEPOSITION_STEPS_PER_WINDOW: u64 = 4;
 const INVENTORY_KG: f64 = 1.0;
 
 /// The envelope the analytic cases declare.
@@ -34,7 +42,12 @@ fn envelope() -> AccumulationEnvelope {
         species_inventory_kg: INVENTORY_KG,
         longest_window_s: WINDOW_S,
         logical_particle_count: u64::from(LOGICAL_PARTICLES),
-        samples_per_window: SAMPLES_PER_WINDOW,
+        contributions_per_particle: ParticleContributionLimits {
+            airborne_residence: Some(u64::from(SAMPLES_PER_WINDOW)),
+            airborne_instant: Some(1),
+            wet_deposition: Some(DEPOSITION_STEPS_PER_WINDOW),
+            dry_deposition: Some(DEPOSITION_STEPS_PER_WINDOW),
+        },
         relative_accuracy: 1e-9,
     }
 }
@@ -190,8 +203,10 @@ fn test_cohort_partitions_and_orders_assemble_identical_quanta() {
         .sum();
     let terms = f64::from(LOGICAL_PARTICLES * SAMPLES_PER_WINDOW);
     let reference_summation_bound = terms * (f64::EPSILON / 2.0) * analytic.abs();
-    let bound =
-        envelope().quantization_error_bound(monolithic.format()) + reference_summation_bound;
+    let bound = envelope()
+        .quantization_error_bound(monolithic.format())
+        .expect("the analytic limits are declared")
+        + reference_summation_bound;
     assert!(
         (assembled - analytic).abs() <= bound,
         "assembled {assembled} differs from the analytic integral {analytic} by more than {bound}"
@@ -369,8 +384,17 @@ fn test_one_cell_may_hold_the_whole_inventory_up_to_the_declared_bound() {
         .add_sample(lane, INVENTORY_KG * WINDOW_S)
         .expect("the worst case is representable");
     population.merge(&cohort).expect("merged");
-    assert_eq!(population.total_quanta(&lane), u128::from(bound));
+    let physical = population.total_quanta(&lane);
     assert!((population.physical(&lane) - INVENTORY_KG * WINDOW_S).abs() == 0.0);
+
+    // Up to half a quantum of rounding for each of the 40 contributions is
+    // legitimate on top of the physical content, and nothing beyond it.
+    let reserve = u64::from(LOGICAL_PARTICLES * SAMPLES_PER_WINDOW / 2);
+    assert_eq!(physical + u128::from(reserve), u128::from(bound));
+    let mut rounding = CohortAccumulator::new(2, format);
+    rounding.add_quanta(lane, reserve).expect("representable");
+    population.merge(&rounding).expect("the reserve is usable");
+    assert_eq!(population.total_quanta(&lane), u128::from(bound));
 
     let mut beyond = CohortAccumulator::new(1, format);
     beyond
@@ -480,6 +504,7 @@ fn test_cohort_fixture_declares_the_admitted_accumulator_contract() {
         panic!("the cohort fixture stores decoded fixed-point totals");
     };
     contract.validate().expect("a supported contract");
+    assert_eq!(contract.contract_version, ACCUMULATION_CONTRACT_VERSION);
     assert_eq!(contract.merged_cohort_count, 3);
 
     let residence_lane = contract
@@ -499,6 +524,12 @@ fn test_cohort_fixture_declares_the_admitted_accumulator_contract() {
         "the declared mass scale must be the one the envelope admits"
     );
     assert_eq!(residence_lane.max_cell_quanta, residence_bound());
+    assert_eq!(
+        mass_lane.max_cell_quanta,
+        envelope()
+            .max_cell_quanta(&mass_format())
+            .expect("the worst case fits a lane")
+    );
 
     for variable in &dataset.variables {
         if variable.quantity.accumulation_role() != AccumulationRole::AdditiveQuanta {
@@ -516,6 +547,40 @@ fn test_cohort_fixture_declares_the_admitted_accumulator_contract() {
             );
         }
     }
+}
+
+#[test]
+fn test_historical_cohort_fixture_stays_readable_with_its_own_identity() {
+    // Contract version 2 changes the declared per-cell bound only. The dataset
+    // of #170 keeps its version, its bounds without a rounding reserve and
+    // every stored value.
+    let historical: Value = serde_json::from_str(HISTORICAL_COHORT_FIXTURE).expect("JSON");
+    let current: Value = serde_json::from_str(COHORT_FIXTURE).expect("JSON");
+    serde_json::from_value::<ScientificOutputDataset>(historical.clone())
+        .expect("a version 1 dataset stays readable");
+    let contract = |document: &Value| {
+        document["dataset"]["representation"]["device_fixed_point_q64_v1"].clone()
+    };
+    assert_eq!(
+        contract(&historical)["contract_version"],
+        serde_json::json!(LEGACY_ACCUMULATION_CONTRACT_VERSION)
+    );
+    for (lane, reserve) in [(0, 20), (1, 16)] {
+        let (old, new) = (
+            &contract(&historical)["lanes"][lane],
+            &contract(&current)["lanes"][lane],
+        );
+        assert_eq!(old["unit"], new["unit"]);
+        assert_eq!(old["scale_exponent_bits"], new["scale_exponent_bits"]);
+        assert_eq!(
+            old["max_cell_quanta"].as_u64().expect("an integer") + reserve,
+            new["max_cell_quanta"].as_u64().expect("an integer")
+        );
+    }
+    assert_eq!(
+        historical["dataset"]["variables"],
+        current["dataset"]["variables"]
+    );
 }
 
 #[test]
@@ -542,7 +607,7 @@ fn test_stored_values_that_contradict_the_accumulator_contract_fail_closed() {
     without_lane["dataset"]["representation"]["device_fixed_point_q64_v1"]["lanes"] = serde_json::json!([{
         "unit": "kilogram_second",
         "scale_exponent_bits": 52,
-        "max_cell_quanta": 16_212_958_658_533_785_600u64,
+        "max_cell_quanta": residence_bound(),
     }]);
     let message = serde_json::from_value::<ScientificOutputDataset>(without_lane)
         .expect_err("a stored mass field needs a declared mass lane")
@@ -583,13 +648,22 @@ fn test_scalable_transport_populations_are_admissible_at_the_declared_accuracy()
     // The population enters only through the number of quantization events, so
     // the question is whether range and resolution can be met at the same time.
     let three_hour_window_s = 10_800.0;
-    let samples_per_window = 13; // 3 h / 900 s, both endpoints included.
+    // 3 h / 900 s, both endpoints included, and one deposition contribution per
+    // path in each 900 s step of a 3 h output interval. The step is a parameter
+    // of this envelope, not a statement about the production time step.
+    let contributions_per_particle = ParticleContributionLimits {
+        wet_deposition: Some(12),
+        dry_deposition: Some(12),
+        ..ParticleContributionLimits::airborne_quadrature(10_800, 900, 1)
+            .expect("a whole number of samples")
+    };
+    assert_eq!(contributions_per_particle.airborne_residence, Some(13));
     for logical_particle_count in [10_000_000u64, 50_000_000, 100_000_000] {
         let stress = AccumulationEnvelope {
             species_inventory_kg: 1.0,
             longest_window_s: three_hour_window_s,
             logical_particle_count,
-            samples_per_window,
+            contributions_per_particle,
             relative_accuracy: 1e-9,
         };
         for unit in [AccumulatedUnit::Kilogram, AccumulatedUnit::KilogramSecond] {
@@ -605,7 +679,9 @@ fn test_scalable_transport_populations_are_admissible_at_the_declared_accuracy()
                 "{logical_particle_count} particles, {unit:?}: the worst case must be representable"
             );
             assert!(
-                stress.quantization_error_bound(&format)
+                stress
+                    .quantization_error_bound(&format)
+                    .expect("every limit is declared")
                     <= stress.relative_accuracy * worst_case,
                 "{logical_particle_count} particles, {unit:?}: the quantum must meet the accuracy claim"
             );
@@ -622,7 +698,7 @@ fn test_scalable_transport_populations_are_admissible_at_the_declared_accuracy()
         species_inventory_kg: 1.0,
         longest_window_s: three_hour_window_s,
         logical_particle_count: u64::from(u32::MAX) * 1_000_000,
-        samples_per_window,
+        contributions_per_particle,
         relative_accuracy: 1e-15,
     };
     assert!(matches!(

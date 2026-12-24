@@ -316,7 +316,7 @@
         "lanes"
       ],
       "properties": {
-        "contract_version": { "const": 1 },
+        "contract_version": { "enum": [1, 2] },
         "width_bits": { "const": 64 },
         "lane_words": { "const": 2 },
         "device_atomic_width_bits": { "const": 32 },

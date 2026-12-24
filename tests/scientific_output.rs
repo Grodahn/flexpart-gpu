@@ -9,6 +9,7 @@
 
 use flexpart_gpu::output::{
     cell_area_m2, cell_volume_m3, ProducedQuantity, ScientificOutputDataset,
+    ACCUMULATION_CONTRACT_VERSION, LEGACY_ACCUMULATION_CONTRACT_VERSION,
     SCIENTIFIC_OUTPUT_SCHEMA_ID, SCIENTIFIC_OUTPUT_SCHEMA_VERSION,
 };
 use serde_json::{json, Value};
@@ -161,6 +162,13 @@ fn test_scientific_output_schema_document_matches_rust_contract() {
     assert_eq!(
         schema["properties"]["schema_version"]["const"],
         json!(SCIENTIFIC_OUTPUT_SCHEMA_VERSION)
+    );
+    assert_eq!(
+        schema["$defs"]["accumulation_contract"]["properties"]["contract_version"]["enum"],
+        json!([
+            LEGACY_ACCUMULATION_CONTRACT_VERSION,
+            ACCUMULATION_CONTRACT_VERSION
+        ])
     );
     for (definition, pointer) in [
         ("dataset", "/dataset"),

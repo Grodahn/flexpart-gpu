@@ -1,4 +1,5 @@
-//! Additive cohort accumulation contract for produced output fields (#170).
+//! Additive cohort accumulation contract for produced output fields (#170,
+//! hardened by #484).
 //!
 //! A simulation may be executed as several particle cohorts, because the
 //! resident particle population is bounded by device memory (#163) while the
@@ -37,13 +38,26 @@
 //! WGSL exposes 32-bit atomics only, so one accumulator lane is a pair of
 //! `atomic<u32>` words plus a fault word:
 //!
-//! ```text
-//! let previous = atomicAdd(&low[cell], low_words(quanta));
-//! let carry    = select(0u, 1u, previous > 0xffffffffu - low_words(quanta));
-//! let add_high = high_words(quanta) + carry;
-//! let previous_high = atomicAdd(&high[cell], add_high);
-//! if (previous_high > 0xffffffffu - add_high) { atomicOr(&fault[cell], FAULT_OVERFLOW); }
+//! ```wgsl
+//! fn add_quanta(cell: u32, low_add: u32, high_add: u32) {
+//!     let previous_low = atomicAdd(&low[cell], low_add);
+//!     let carry = select(0u, 1u, previous_low > 0xffffffffu - low_add);
+//!     let add_high = high_add + carry;
+//!     let carry_wrapped = add_high < carry;
+//!     let previous_high = atomicAdd(&high[cell], add_high);
+//!     let high_wrapped = previous_high > 0xffffffffu - add_high;
+//!     if (carry_wrapped || high_wrapped) {
+//!         atomicOr(&fault[cell], FAULT_OVERFLOW);
+//!     }
+//! }
 //! ```
+//!
+//! Every wrap of the high word is reported by exactly one invocation, either
+//! where the carry wraps `add_high` or where the atomic addition wraps, so for
+//! any interleaving the words hold the exact sum modulo `2^64` and the fault bit
+//! is set if and only if the exact sum reaches `2^64`. Between the two atomic
+//! additions the words are torn, so a lane may only be read after every
+//! contributing dispatch has completed.
 //!
 //! [`DeviceAccumulatorLane`] is the host-side normative model of exactly that
 //! sequence, including its fault semantics. The lane is unsigned: every
@@ -65,13 +79,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use super::dyadic::Dyadic;
 use super::schema::{PhysicalUnit, ProducedQuantity};
 
 /// Version of the accumulation contract defined by this module.
 ///
 /// A produced dataset records this version so a consumer can decide whether it
-/// is able to interpret the stored quanta at all.
-pub const ACCUMULATION_CONTRACT_VERSION: u32 = 1;
+/// is able to interpret the stored quanta at all. Version 2 (#484) includes the
+/// per-contribution rounding reserve in the per-cell bound and derives the
+/// scale from it; the lane layout, the quantum and the decoded values are those
+/// of version 1.
+pub const ACCUMULATION_CONTRACT_VERSION: u32 = 2;
+
+/// Superseded contract version that a reader still accepts.
+///
+/// Its per-cell bound is the rounded physical bound without a rounding reserve.
+/// No new dataset may declare it.
+pub const LEGACY_ACCUMULATION_CONTRACT_VERSION: u32 = 1;
 
 /// Width of one accumulator lane [bit].
 pub const ACCUMULATOR_WIDTH_BITS: u32 = 64;
@@ -81,6 +105,14 @@ pub const ACCUMULATOR_LANE_WORDS: u32 = 2;
 
 /// Width of the atomic integer available in WGSL [bit].
 pub const DEVICE_ATOMIC_WIDTH_BITS: u32 = 32;
+
+/// Largest per-cell quantum total an envelope may be admitted with.
+///
+/// This is `2^64 - 2048`, the largest binary64 value below the lane modulus. A
+/// total up to it decodes to a value that is again inside the lane range,
+/// whereas the totals just below `2^64` round up to the modulus and could not
+/// be stored in a dataset.
+pub const MAX_ADMITTED_CELL_QUANTA: u64 = u64::MAX - 2047;
 
 /// Largest binary scale exponent a lane can carry.
 ///
@@ -309,27 +341,132 @@ impl FixedPointFormat {
     }
 }
 
-/// Supported population envelope for one species and accumulator lane.
+/// Largest number of separately quantized contributions that one particle can
+/// make to one lane, per produced quantity.
 ///
-/// The worst-case content of a single cell and window does **not** follow from
+/// A lane is one quantity, species, window and cell. Each contribution is
+/// rounded on its own, so this count, not the physical event count, bounds the
+/// accumulated rounding error: a half-weighted endpoint sample is a full
+/// contribution, and an event that a producer splits into several additions to
+/// the same lane counts once per addition. Parts that reach different cells are
+/// different lanes and count once in each.
+///
+/// `None` means that no bound has been derived, and an envelope that needs it is
+/// refused. `Some(0)` states that the path is disabled in the run. Deposition
+/// follows the model step, not the output sampling cadence, so its limits are
+/// never inferred from the samples of a window.
+///
+/// The accumulator does not count contributions. An understated limit is
+/// therefore not detectable from a lane, and the producer (#41) must prove each
+/// declared value for its production path.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ParticleContributionLimits {
+    /// Contributions to [`ProducedQuantity::AirborneMassResidenceTime`].
+    pub airborne_residence: Option<u64>,
+    /// Contributions to [`ProducedQuantity::AirborneMassInstant`].
+    pub airborne_instant: Option<u64>,
+    /// Contributions to [`ProducedQuantity::WetDepositionMass`] over the
+    /// deposition interval of a window.
+    pub wet_deposition: Option<u64>,
+    /// Contributions to [`ProducedQuantity::DryDepositionMass`] over the
+    /// deposition interval of a window.
+    pub dry_deposition: Option<u64>,
+}
+
+impl ParticleContributionLimits {
+    /// Airborne limits of the half-weighted sample quadrature.
+    ///
+    /// An averaging window holds `averaging / sampling + 1` samples because both
+    /// endpoints are sampled (`output_mod.f90:508-514`), one more than its
+    /// weight total. The closing snapshot is a single sample. The deposition
+    /// limits stay undeclared.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a zero duration or count and a window that is not a whole number
+    /// of sampling intervals.
+    pub fn airborne_quadrature(
+        averaging_window_s: u32,
+        sampling_interval_s: u32,
+        contributions_per_sample: u32,
+    ) -> Result<Self, AccumulationError> {
+        if averaging_window_s == 0
+            || sampling_interval_s == 0
+            || contributions_per_sample == 0
+            || !averaging_window_s.is_multiple_of(sampling_interval_s)
+        {
+            return Err(AccumulationError::DegenerateEnvelope {
+                message:
+                    "the averaging window must be a positive multiple of the sampling interval",
+            });
+        }
+        let samples = u64::from(averaging_window_s / sampling_interval_s) + 1;
+        let per_sample = u64::from(contributions_per_sample);
+        Ok(Self {
+            airborne_residence: Some(samples * per_sample),
+            airborne_instant: Some(per_sample),
+            wet_deposition: None,
+            dry_deposition: None,
+        })
+    }
+
+    /// Largest limit among the quantities that share one lane unit.
+    ///
+    /// All `kg` quantities use one format and one per-cell bound, so the bound
+    /// must hold for the quantity with the most contributions.
+    fn largest(&self, unit: AccumulatedUnit) -> Result<u64, AccumulationError> {
+        let declared: &[(ProducedQuantity, Option<u64>)] = match unit {
+            AccumulatedUnit::KilogramSecond => &[(
+                ProducedQuantity::AirborneMassResidenceTime,
+                self.airborne_residence,
+            )],
+            AccumulatedUnit::Kilogram => &[
+                (ProducedQuantity::AirborneMassInstant, self.airborne_instant),
+                (ProducedQuantity::WetDepositionMass, self.wet_deposition),
+                (ProducedQuantity::DryDepositionMass, self.dry_deposition),
+            ],
+        };
+        let mut largest = 0;
+        for (quantity, limit) in declared {
+            let limit = limit.ok_or(AccumulationError::UndeclaredContributions {
+                quantity: *quantity,
+            })?;
+            largest = largest.max(limit);
+        }
+        Ok(largest)
+    }
+}
+
+/// Supported population envelope for one species.
+///
+/// The physical content of a single cell and window does **not** follow from
 /// the particle count: it is bounded by the released inventory, because every
 /// particle carries a share of that inventory and the bound is reached when the
-/// whole inventory occupies one cell. The particle count enters the *resolution*
-/// requirement instead, through the number of quantization events.
+/// whole inventory occupies one cell. The particle count enters through the
+/// number of rounded contributions, which adds to the quantum bound and limits
+/// the resolution.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AccumulationEnvelope {
-    /// Total released inventory of one species over the simulation [kg].
+    /// Upper bound of the released inventory of one species [kg].
+    ///
+    /// It bounds the exact sum of the masses the producer offers to one lane,
+    /// not only the nominal release. A producer whose shares or weights are
+    /// rounded, such as a binary32 kernel, must include that excess here.
     pub species_inventory_kg: f64,
     /// Longest averaging window of the run [s].
     pub longest_window_s: f64,
     /// Number of logical particles of the complete population, over all
     /// cohorts.
     pub logical_particle_count: u64,
-    /// Samples contributing to one window, FLEXPART `LOUTAVER/LOUTSAMPLE`.
-    pub samples_per_window: u32,
+    /// Contributions one particle can make to one lane.
+    pub contributions_per_particle: ParticleContributionLimits,
     /// Relative accuracy required of an assembled field, measured against the
     /// worst-case cell content.
+    ///
+    /// It is not a relative accuracy of every cell: a weakly occupied cell has
+    /// the same absolute error per contribution and a larger relative one.
     pub relative_accuracy: f64,
 }
 
@@ -339,7 +476,8 @@ impl AccumulationEnvelope {
     /// For [`AccumulatedUnit::Kilogram`] the bound is the released inventory:
     /// deposited mass and airborne mass are both shares of it. For
     /// [`AccumulatedUnit::KilogramSecond`] the bound is the inventory held in
-    /// one cell for the whole window.
+    /// one cell for the whole window. The value is the nearest binary64 for
+    /// reporting; admission uses the exact product.
     #[must_use]
     pub fn worst_case_cell_value(&self, unit: AccumulatedUnit) -> f64 {
         match unit {
@@ -348,80 +486,135 @@ impl AccumulationEnvelope {
         }
     }
 
-    /// Number of quantization events that can contribute to one cell and
-    /// window: every logical particle, at every sample of the window.
-    #[must_use]
-    pub fn quantization_events(&self) -> u128 {
-        u128::from(self.logical_particle_count) * u128::from(self.samples_per_window)
+    /// Largest number of rounded contributions that one lane can receive.
+    ///
+    /// # Errors
+    ///
+    /// Rejects a quantity of this unit whose contribution limit is undeclared,
+    /// and an envelope without any contribution.
+    pub fn quantization_events(&self, unit: AccumulatedUnit) -> Result<u128, AccumulationError> {
+        let events = u128::from(self.logical_particle_count)
+            * u128::from(self.contributions_per_particle.largest(unit)?);
+        if events == 0 {
+            return Err(AccumulationError::DegenerateEnvelope {
+                message: "the population and its contributions must be positive",
+            });
+        }
+        Ok(events)
     }
 
-    /// Absolute error bound of the assembled field from quantization alone.
+    /// Absolute error bound of an assembled lane from quantization alone.
     ///
-    /// Every event rounds by at most half a quantum, and the bound assumes the
-    /// worst case that all of them round in the same direction.
-    #[must_use]
-    pub fn quantization_error_bound(&self, format: &FixedPointFormat) -> f64 {
-        // The event count of a supported population is far below 2^53.
-        #[allow(clippy::cast_precision_loss)]
-        let events = self.quantization_events() as f64;
-        0.5 * events * format.quantum()
+    /// Every contribution rounds by at most half a quantum, and the bound
+    /// assumes the worst case that all of them round in the same direction. It
+    /// applies to every cell, however small its content is.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::quantization_events`].
+    pub fn quantization_error_bound(
+        &self,
+        format: &FixedPointFormat,
+    ) -> Result<f64, AccumulationError> {
+        let events = self.quantization_events(format.unit())?;
+        // The nearest binary64 may lie below the exact count; an upper bound may
+        // not. The value is a magnitude, so converting back only compares it.
+        #[allow(
+            clippy::cast_precision_loss,
+            clippy::cast_possible_truncation,
+            clippy::cast_sign_loss
+        )]
+        let count = {
+            let nearest = events as f64;
+            if (nearest as u128) < events {
+                nearest.next_up()
+            } else {
+                nearest
+            }
+        };
+        Ok(0.5 * count * format.quantum())
     }
 
     /// Largest quantum total the declared envelope can produce in one cell.
     ///
+    /// With `B` the physical bound, `S` the quanta per unit and `E` the number
+    /// of contributions, `round(x * S) <= x * S + 1/2` for every contribution,
+    /// so their sum is an integer of at most `floor(B * S + E / 2)`. That value
+    /// is computed in exact integer arithmetic. The rounded physical bound
+    /// `round(B * S)` is not an upper bound.
+    ///
     /// # Errors
     ///
-    /// Rejects an envelope whose worst case does not fit a lane.
+    /// Rejects a degenerate envelope, and one whose bound exceeds
+    /// [`MAX_ADMITTED_CELL_QUANTA`].
     pub fn max_cell_quanta(&self, format: &FixedPointFormat) -> Result<u64, AccumulationError> {
-        format.quantize(self.worst_case_cell_value(format.unit()))
+        let bound = self.checked_bound(format.unit())?;
+        let events = self.quantization_events(format.unit())?;
+        admitted_cell_quanta(bound, events, format.scale_exponent_bits()).ok_or_else(|| {
+            AccumulationError::RangeExceeded {
+                value: self.worst_case_cell_value(format.unit()),
+                max: format.max_representable(),
+            }
+        })
     }
 
     /// Smallest binary scale that still meets [`Self::relative_accuracy`].
     ///
-    /// The requirement is `0.5 * events * 2^-bits <= accuracy * bound`, so
-    /// `bits >= log2(events / (2 * accuracy * bound))`.
+    /// The requirement is `E / 2 * 2^-bits <= accuracy * B`. The result is the
+    /// actual requirement and may exceed [`MAX_SCALE_EXPONENT_BITS`], in which
+    /// case no format can serve the envelope. The budget is evaluated without
+    /// ever rounding it up, so the scale is never too coarse.
     ///
     /// # Errors
     ///
     /// Rejects a degenerate envelope: a non-positive inventory, window,
-    /// accuracy or sample count.
+    /// accuracy, population or contribution count, and an undeclared one.
     pub fn minimum_scale_exponent_bits(
         &self,
         unit: AccumulatedUnit,
     ) -> Result<u32, AccumulationError> {
         let bound = self.checked_bound(unit)?;
-        // The event count of a supported population is far below 2^53.
-        #[allow(clippy::cast_precision_loss)]
-        let events = self.quantization_events() as f64;
-        let required = events / (2.0 * self.relative_accuracy * bound);
-        if !required.is_finite() {
-            return Err(AccumulationError::DegenerateEnvelope {
-                message: "the resolution requirement is not finite",
-            });
+        let events = self.quantization_events(unit)?;
+        let accuracy = Dyadic::from_positive(self.relative_accuracy)
+            .filter(|_| self.relative_accuracy < 1.0)
+            .ok_or(AccumulationError::DegenerateEnvelope {
+                message: "the relative accuracy must lie in (0, 1)",
+            })?;
+        let budget = bound.product_lower_bound(accuracy);
+        let mut bits = 0;
+        // `E <= floor(2 * budget * 2^bits)` is the requirement for an integer
+        // `E`; a budget beyond `u128` exceeds every count. The budget is
+        // positive and doubles with each step, so the search ends.
+        while budget
+            .scaled_floor(bits + 1)
+            .is_some_and(|affordable| affordable < events)
+        {
+            bits += 1;
         }
-        Ok(ceil_log2(required))
+        Ok(bits)
     }
 
     /// Largest binary scale whose worst case still fits one lane.
     ///
-    /// The requirement is `bound * 2^bits <= 2^64 - 1`.
+    /// The requirement is `floor(B * 2^bits + E / 2)` of at most
+    /// [`MAX_ADMITTED_CELL_QUANTA`], see [`Self::max_cell_quanta`].
     ///
     /// # Errors
     ///
-    /// Rejects a degenerate envelope, and an inventory so large that not even a
-    /// quantum of one unit fits the lane.
+    /// Rejects a degenerate envelope, and one so large that not even a quantum
+    /// of one unit fits the lane.
     pub fn maximum_scale_exponent_bits(
         &self,
         unit: AccumulatedUnit,
     ) -> Result<u32, AccumulationError> {
         let bound = self.checked_bound(unit)?;
-        let available = MAX_LANE_QUANTA_F64 / bound;
-        if available < 1.0 {
-            return Err(AccumulationError::DegenerateEnvelope {
+        let events = self.quantization_events(unit)?;
+        (0..=MAX_SCALE_EXPONENT_BITS)
+            .rev()
+            .find(|bits| admitted_cell_quanta(bound, events, *bits).is_some())
+            .ok_or(AccumulationError::DegenerateEnvelope {
                 message: "the worst case of one cell does not fit a 64-bit lane",
-            });
-        }
-        Ok(floor_log2(available))
+            })
     }
 
     /// Select the format of this envelope: the finest scale that still fits.
@@ -465,27 +658,34 @@ impl AccumulationEnvelope {
         Ok(())
     }
 
-    fn checked_bound(&self, unit: AccumulatedUnit) -> Result<f64, AccumulationError> {
-        let degenerate = |message: &'static str| AccumulationError::DegenerateEnvelope { message };
-        if !(self.species_inventory_kg.is_finite() && self.species_inventory_kg > 0.0) {
-            return Err(degenerate("the released inventory must be positive"));
-        }
-        if !(self.longest_window_s.is_finite() && self.longest_window_s > 0.0) {
-            return Err(degenerate("the longest window must be positive"));
-        }
-        if !(self.relative_accuracy.is_finite()
-            && self.relative_accuracy > 0.0
-            && self.relative_accuracy < 1.0)
-        {
-            return Err(degenerate("the relative accuracy must lie in (0, 1)"));
-        }
-        if self.logical_particle_count == 0 || self.samples_per_window == 0 {
-            return Err(degenerate(
-                "the population and the sample count must be positive",
-            ));
-        }
-        Ok(self.worst_case_cell_value(unit))
+    /// Exact physical bound of one cell in a lane unit.
+    fn checked_bound(&self, unit: AccumulatedUnit) -> Result<Dyadic, AccumulationError> {
+        let inventory = Dyadic::from_positive(self.species_inventory_kg).ok_or(
+            AccumulationError::DegenerateEnvelope {
+                message: "the released inventory must be positive",
+            },
+        )?;
+        let window = Dyadic::from_positive(self.longest_window_s).ok_or(
+            AccumulationError::DegenerateEnvelope {
+                message: "the longest window must be positive",
+            },
+        )?;
+        Ok(match unit {
+            AccumulatedUnit::Kilogram => inventory,
+            // Exact, because both factors are binary64 values.
+            AccumulatedUnit::KilogramSecond => inventory.product_lower_bound(window),
+        })
     }
+}
+
+/// `floor(bound * 2^bits + events / 2)`, if a lane may be admitted with it.
+fn admitted_cell_quanta(bound: Dyadic, events: u128, bits: u32) -> Option<u64> {
+    // Halving the integer `floor(2 * B * S) + E` gives the same floor as halving
+    // the exact sum, because `E` is an integer.
+    let doubled = bound.scaled_floor(bits + 1)?.checked_add(events)?;
+    u64::try_from(doubled / 2)
+        .ok()
+        .filter(|quanta| *quanta <= MAX_ADMITTED_CELL_QUANTA)
 }
 
 /// One 64-bit accumulator lane as two device words plus a fault word.
@@ -563,21 +763,33 @@ impl DeviceAccumulatorLane {
     /// leaves them, because the fault word, not the content, is what makes the
     /// cell unusable. There is no saturation and no silent wraparound.
     pub fn add_quanta(&mut self, quanta: u64) -> Result<(), AccumulationError> {
-        #[allow(clippy::cast_possible_truncation)]
-        let low_add = quanta as u32;
-        #[allow(clippy::cast_possible_truncation)]
-        let high_add = (quanta >> 32) as u32;
-        let (low, low_carried) = self.low.overflowing_add(low_add);
-        self.low = low;
-        let carry = u32::from(low_carried);
-        let (high, high_carried) = self.high.overflowing_add(high_add);
-        let (high, carry_carried) = high.overflowing_add(carry);
-        self.high = high;
-        if high_carried || carry_carried {
-            self.fault |= FAULT_OVERFLOW;
+        let (low_add, high_add) = device_words(quanta);
+        let carry = self.atomic_add_low(low_add);
+        if self.atomic_add_high(high_add, carry) {
+            self.record_fault(FAULT_OVERFLOW);
             return Err(AccumulationError::LaneOverflow { quanta });
         }
         Ok(())
+    }
+
+    /// First atomic step of the device sequence; returns the carry.
+    fn atomic_add_low(&mut self, low_add: u32) -> u32 {
+        let previous_low = self.low;
+        self.low = previous_low.wrapping_add(low_add);
+        u32::from(previous_low > u32::MAX - low_add)
+    }
+
+    /// Second atomic step of the device sequence; returns whether it overflowed.
+    ///
+    /// `high_add + carry` wraps to zero for a full high word, and the atomic
+    /// addition of zero cannot report that, so the wrap is tested on its own.
+    fn atomic_add_high(&mut self, high_add: u32, carry: u32) -> bool {
+        let add_high = high_add.wrapping_add(carry);
+        let carry_wrapped = add_high < carry;
+        let previous_high = self.high;
+        self.high = previous_high.wrapping_add(add_high);
+        let high_wrapped = previous_high > u32::MAX - add_high;
+        carry_wrapped || high_wrapped
     }
 
     /// Record a rejected contribution on the lane.
@@ -587,6 +799,12 @@ impl DeviceAccumulatorLane {
     pub fn record_fault(&mut self, fault: u32) {
         self.fault |= fault;
     }
+}
+
+/// Low and high device word of a quantum count.
+#[allow(clippy::cast_possible_truncation)]
+const fn device_words(quanta: u64) -> (u32, u32) {
+    (quanta as u32, (quanta >> 32) as u32)
 }
 
 /// Identity of one accumulator lane.
@@ -815,13 +1033,17 @@ impl PopulationAccumulator {
         Ok(self.physical(key) / divisor)
     }
 
-    /// Merge one cohort's lanes into the population.
+    /// Merge one cohort's lanes into the population, completely or not at all.
+    ///
+    /// Every lane is checked before the first total changes, so a rejected
+    /// cohort leaves the totals and the set of merged cohorts untouched and may
+    /// be offered again once it is corrected. The check reads the existing
+    /// totals in place; the assembled field is not copied.
     ///
     /// # Errors
     ///
     /// Rejects a format mismatch, a cohort that was merged before, a faulted
-    /// lane, and a total beyond the declared envelope. Every one of these is a
-    /// fail-closed rejection: no partial result is published.
+    /// lane, and a total beyond the declared envelope.
     pub fn merge(&mut self, cohort: &CohortAccumulator) -> Result<(), AccumulationError> {
         if cohort.format() != &self.format {
             return Err(AccumulationError::FormatMismatch {
@@ -829,22 +1051,27 @@ impl PopulationAccumulator {
                 found: *cohort.format(),
             });
         }
-        if !self.merged_cohorts.insert(cohort.cohort_index()) {
+        if self.merged_cohorts.contains(&cohort.cohort_index()) {
             return Err(AccumulationError::DuplicateCohort {
                 cohort_index: cohort.cohort_index(),
             });
         }
         for (key, lane) in cohort.lanes() {
-            let quanta = u128::from(lane.quanta()?);
-            let total = self.totals.entry(*key).or_default();
-            *total += quanta;
-            if *total > u128::from(self.max_cell_quanta) {
+            // Both terms are at most `u64::MAX`, so the sum cannot overflow.
+            let quanta = self.total_quanta(key) + u128::from(lane.quanta()?);
+            if quanta > u128::from(self.max_cell_quanta) {
                 return Err(AccumulationError::EnvelopeExceeded {
-                    quanta: *total,
+                    quanta,
                     max: self.max_cell_quanta,
                 });
             }
         }
+        // Keys are unique within a cohort, so the checks above cover every
+        // addition below and nothing can fail from here on.
+        for (key, lane) in cohort.lanes() {
+            *self.totals.entry(*key).or_default() += u128::from(lane.raw_quanta());
+        }
+        self.merged_cohorts.insert(cohort.cohort_index());
         Ok(())
     }
 }
@@ -857,7 +1084,8 @@ pub struct AccumulationLaneRef {
     pub unit: AccumulatedUnit,
     /// Binary scale exponent of one quantum of this lane.
     pub scale_exponent_bits: u32,
-    /// Largest quantum total the declared envelope admits per cell.
+    /// Largest quantum total the declared envelope admits per cell, including
+    /// the rounding reserve since contract version 2.
     pub max_cell_quanta: u64,
 }
 
@@ -949,7 +1177,12 @@ impl AccumulationContractRef {
     /// version this implementation cannot honor, a dataset without a cohort or
     /// a lane, a repeated lane unit, and an unusable lane scale.
     pub fn validate(&self) -> Result<(), AccumulationError> {
-        if self.contract_version != ACCUMULATION_CONTRACT_VERSION {
+        if ![
+            LEGACY_ACCUMULATION_CONTRACT_VERSION,
+            ACCUMULATION_CONTRACT_VERSION,
+        ]
+        .contains(&self.contract_version)
+        {
             return Err(AccumulationError::ContractVersion {
                 version: self.contract_version,
             });
@@ -1065,6 +1298,12 @@ pub enum AccumulationError {
         /// Largest admissible exponent.
         maximum: u32,
     },
+    /// The envelope does not bound the contributions of a quantity it covers.
+    #[error("no contribution limit is declared for {quantity:?}")]
+    UndeclaredContributions {
+        /// Quantity without a declared limit.
+        quantity: ProducedQuantity,
+    },
     /// The envelope itself is not a physical configuration.
     #[error("degenerate accumulation envelope: {message}")]
     DegenerateEnvelope {
@@ -1138,11 +1377,7 @@ impl AccumulationError {
 /// `2^64`, the lane modulus, as the smallest binary64 above the lane range.
 const LANE_MODULUS_F64: f64 = 18_446_744_073_709_551_616.0;
 
-/// `2^64 - 1` quanta, the largest lane content, rounded up in binary64.
-///
-/// Binary64 cannot represent `2^64 - 1`, so the nearest value is the modulus
-/// itself. Range decisions below therefore use the exact integer where the
-/// distinction matters and this value only to derive an exponent.
+/// [`MAX_ADMITTED_CELL_QUANTA`] as a binary64 value, which is exact.
 const MAX_LANE_QUANTA_F64: f64 = LANE_MODULUS_F64 - 2048.0;
 
 /// `2^exponent` as a binary64 value.
@@ -1150,27 +1385,6 @@ fn exp2(exponent: u32) -> f64 {
     // The exponent is bounded by MAX_SCALE_EXPONENT_BITS, far inside binary64.
     #[allow(clippy::cast_possible_wrap, clippy::cast_possible_truncation)]
     f64::powi(2.0, exponent as i32)
-}
-
-/// Smallest `bits` with `2^bits >= value`, for a positive finite `value`.
-fn ceil_log2(value: f64) -> u32 {
-    if value <= 1.0 {
-        return 0;
-    }
-    let mut bits = 0;
-    while exp2(bits) < value && bits < MAX_SCALE_EXPONENT_BITS {
-        bits += 1;
-    }
-    bits
-}
-
-/// Largest `bits` with `2^bits <= value`, for a `value` of at least one.
-fn floor_log2(value: f64) -> u32 {
-    let mut bits = 0;
-    while bits < MAX_SCALE_EXPONENT_BITS && exp2(bits + 1) <= value {
-        bits += 1;
-    }
-    bits
 }
 
 #[cfg(test)]
@@ -1292,6 +1506,217 @@ mod tests {
         assert_eq!(lane.raw_quanta(), 1u64 << 32);
     }
 
+    /// Quanta around every word and lane boundary.
+    const BOUNDARY_QUANTA: [u64; 10] = [
+        0,
+        1,
+        0xffff_ffff,
+        0x1_0000_0000,
+        0x1_0000_0001,
+        1 << 63,
+        0xffff_ffff_0000_0000,
+        0xffff_ffff_0000_0001,
+        u64::MAX - 1,
+        u64::MAX,
+    ];
+
+    #[test]
+    fn test_lane_words_and_fault_match_exact_addition_at_every_boundary() {
+        for (existing, incoming, faulted) in [
+            (u64::MAX - 1, 1, false),
+            (u64::MAX, 1, true),
+            (1, u64::MAX, true),
+            // A carry without overflow.
+            (0xffff_ffff, 1, false),
+            // The high word overflows without a carry from the low word.
+            (1 << 63, 1 << 63, true),
+            (u64::MAX, u64::MAX, true),
+            (u64::MAX, 0, false),
+        ] {
+            let mut lane = DeviceAccumulatorLane::new();
+            lane.add_quanta(existing).expect("one addition fits");
+            assert_eq!(
+                lane.add_quanta(incoming).is_err(),
+                faulted,
+                "{existing} + {incoming}"
+            );
+            assert_eq!(lane.is_faulted(), faulted, "{existing} + {incoming}");
+            assert_eq!(lane.raw_quanta(), existing.wrapping_add(incoming));
+        }
+    }
+
+    #[test]
+    fn test_superseded_word_sequence_misses_the_wrap_of_the_carry() {
+        // Contract version 1 documented `add_high = high_word(quanta) + carry`
+        // and tested only the atomic addition that followed. This is that
+        // sequence, kept as the counterexample that motivated #484.
+        let (low_add, high_add) = device_words(u64::MAX);
+        let mut lane = DeviceAccumulatorLane::new();
+        lane.add_quanta(1).expect("fits");
+        let carry = lane.atomic_add_low(low_add);
+        let add_high = high_add.wrapping_add(carry);
+        let superseded_check = lane.high > u32::MAX - add_high;
+        assert_eq!((carry, add_high), (1, 0), "the carry wraps the high addend");
+        assert!(!superseded_check, "the superseded check sees no overflow");
+        assert!(
+            lane.atomic_add_high(high_add, carry),
+            "the current sequence reports it"
+        );
+        assert_eq!(lane.raw_quanta(), 0, "the total itself has wrapped to zero");
+    }
+
+    /// Next atomic step of one invocation of the device sequence.
+    #[derive(Clone, Copy)]
+    enum DeviceStep {
+        Low,
+        High { carry: u32 },
+        Fault,
+        Done,
+    }
+
+    /// Run every schedule of the remaining atomic steps and check its outcome.
+    ///
+    /// Returns the number of complete schedules.
+    fn check_every_interleaving(
+        lane: DeviceAccumulatorLane,
+        contributors: &[(u64, DeviceStep)],
+        faults: u128,
+        exact: u128,
+    ) -> u32 {
+        let mut schedules = 0;
+        for (index, (quanta, step)) in contributors.iter().enumerate() {
+            let (low_add, high_add) = device_words(*quanta);
+            let mut lane = lane;
+            let mut faults = faults;
+            let next = match *step {
+                DeviceStep::Low => DeviceStep::High {
+                    carry: lane.atomic_add_low(low_add),
+                },
+                DeviceStep::High { carry } => {
+                    if lane.atomic_add_high(high_add, carry) {
+                        DeviceStep::Fault
+                    } else {
+                        DeviceStep::Done
+                    }
+                }
+                DeviceStep::Fault => {
+                    lane.record_fault(FAULT_OVERFLOW);
+                    faults += 1;
+                    DeviceStep::Done
+                }
+                DeviceStep::Done => continue,
+            };
+            let mut remaining = contributors.to_vec();
+            remaining[index].1 = next;
+            schedules += check_every_interleaving(lane, &remaining, faults, exact);
+        }
+        if schedules > 0 {
+            return schedules;
+        }
+        assert_eq!(
+            u128::from(lane.raw_quanta()) + (faults << 64),
+            exact,
+            "every wrap of the lane must be reported exactly once"
+        );
+        assert_eq!(lane.is_faulted(), exact > u128::from(u64::MAX));
+        assert_eq!(lane.quanta().is_err(), lane.is_faulted());
+        1
+    }
+
+    #[test]
+    fn test_every_interleaving_of_concurrent_contributors_is_exact() {
+        let start = |quanta: &[u64]| -> Vec<(u64, DeviceStep)> {
+            quanta
+                .iter()
+                .map(|quanta| (*quanta, DeviceStep::Low))
+                .collect()
+        };
+        let mut schedules = 0;
+        for first in BOUNDARY_QUANTA {
+            for second in BOUNDARY_QUANTA {
+                for third in BOUNDARY_QUANTA {
+                    let quanta = [first, second, third];
+                    let exact = quanta.iter().copied().map(u128::from).sum();
+                    schedules += check_every_interleaving(
+                        DeviceAccumulatorLane::new(),
+                        &start(&quanta),
+                        0,
+                        exact,
+                    );
+                }
+            }
+        }
+        // Three contributors of two steps have 6!/2^3 = 90 schedules, and the
+        // fault steps only add to that.
+        assert!(schedules >= 90 * 1_000, "{schedules} schedules");
+    }
+
+    #[test]
+    fn test_lane_is_torn_between_the_two_atomic_additions() {
+        // This is why a lane may only be read at a completed boundary: the low
+        // word has wrapped, the high word has not followed, and no fault says so.
+        let mut lane = DeviceAccumulatorLane::new();
+        lane.add_quanta(u64::from(u32::MAX)).expect("fits");
+        let (low_add, high_add) = device_words(1);
+        let carry = lane.atomic_add_low(low_add);
+        assert_eq!(lane.quanta().expect("no fault is visible"), 0);
+        assert!(!lane.atomic_add_high(high_add, carry));
+        assert_eq!(lane.quanta().expect("complete"), 1 << 32);
+    }
+
+    #[test]
+    fn test_lane_fault_persists_through_later_valid_contributions() {
+        let mut lane = DeviceAccumulatorLane::new();
+        lane.add_quanta(1).expect("fits");
+        lane.add_quanta(u64::MAX).expect_err("overflows");
+        for quanta in [0, 1, 1 << 40] {
+            lane.add_quanta(quanta).expect("the addition itself fits");
+            assert_eq!(lane.fault(), FAULT_OVERFLOW);
+            assert!(matches!(
+                lane.quanta(),
+                Err(AccumulationError::FaultedLane { .. })
+            ));
+        }
+    }
+
+    /// Code lines of the first WGSL block of a document.
+    fn wgsl_block(document: &str, comment_prefix: &str) -> Vec<String> {
+        document
+            .lines()
+            .map(|line| line.strip_prefix(comment_prefix).unwrap_or(line))
+            .map(|line| line.trim().to_string())
+            .skip_while(|line| line != "```wgsl")
+            .skip(1)
+            .take_while(|line| line != "```")
+            .collect()
+    }
+
+    #[test]
+    fn test_documented_wgsl_sequence_is_one_valid_text() {
+        let contract = wgsl_block(include_str!("../../docs/output-accumulation.md"), "");
+        let module = wgsl_block(include_str!("accumulation.rs"), "//!");
+        assert!(contract.len() > 5, "the contract documents the sequence");
+        assert_eq!(contract, module, "both documents state the same sequence");
+
+        let shader = format!(
+            "const FAULT_OVERFLOW: u32 = {FAULT_OVERFLOW}u;\n\
+             @group(0) @binding(0) var<storage, read_write> low: array<atomic<u32>>;\n\
+             @group(0) @binding(1) var<storage, read_write> high: array<atomic<u32>>;\n\
+             @group(0) @binding(2) var<storage, read_write> fault: array<atomic<u32>>;\n\
+             {}\n\
+             @compute @workgroup_size(1) fn main() {{ add_quanta(0u, 1u, 0u); }}\n",
+            contract.join("\n")
+        );
+        // Syntax and types only: executing the sequence on a device is #41.
+        let module = wgpu::naga::front::wgsl::parse_str(&shader).expect("valid WGSL syntax");
+        wgpu::naga::valid::Validator::new(
+            wgpu::naga::valid::ValidationFlags::all(),
+            wgpu::naga::valid::Capabilities::empty(),
+        )
+        .validate(&module)
+        .expect("valid WGSL");
+    }
+
     #[test]
     fn test_non_additive_quantity_is_refused_by_the_accumulator() {
         let mut cohort = CohortAccumulator::new(0, kilogram_second_format());
@@ -1334,7 +1759,10 @@ mod tests {
             species_inventory_kg: 1.0,
             longest_window_s: 10_800.0,
             logical_particle_count: 100_000_000,
-            samples_per_window: 12,
+            contributions_per_particle: ParticleContributionLimits::airborne_quadrature(
+                10_800, 900, 1,
+            )
+            .expect("a whole number of samples"),
             relative_accuracy: 1e-9,
         };
         let format = envelope
@@ -1343,7 +1771,9 @@ mod tests {
         envelope.admit_format(&format).expect("its own format");
         assert!(format.max_representable() >= envelope.worst_case_cell_value(format.unit()));
         assert!(
-            envelope.quantization_error_bound(&format)
+            envelope
+                .quantization_error_bound(&format)
+                .expect("the airborne limits are declared")
                 <= envelope.relative_accuracy
                     * envelope.worst_case_cell_value(AccumulatedUnit::KilogramSecond)
         );
@@ -1355,7 +1785,12 @@ mod tests {
             species_inventory_kg: 0.0,
             longest_window_s: 3600.0,
             logical_particle_count: 1,
-            samples_per_window: 1,
+            contributions_per_particle: ParticleContributionLimits {
+                airborne_instant: Some(1),
+                wet_deposition: Some(1),
+                dry_deposition: Some(1),
+                ..ParticleContributionLimits::default()
+            },
             relative_accuracy: 1e-9,
         };
         assert!(matches!(
@@ -1374,6 +1809,18 @@ mod tests {
         let lane = AccumulationLaneRef::of(&population);
         let reference = AccumulationContractRef::new(1, vec![lane]);
         reference.validate().expect("a supported contract");
+        assert_eq!(reference.contract_version, ACCUMULATION_CONTRACT_VERSION);
+        for (contract_version, supported) in [(0, false), (1, true), (2, true), (3, false)] {
+            let declared = AccumulationContractRef {
+                contract_version,
+                ..reference.clone()
+            };
+            assert_eq!(
+                declared.validate().is_ok(),
+                supported,
+                "version {contract_version}"
+            );
+        }
         assert_eq!(lane.format().expect("supported"), format);
         assert_eq!(reference.lane(AccumulatedUnit::KilogramSecond), Some(&lane));
         let mismatched = AccumulationContractRef {

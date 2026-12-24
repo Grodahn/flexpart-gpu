@@ -1,4 +1,4 @@
-//! Produced scientific output contracts (#40, #170).
+//! Produced scientific output contracts (#40, #170, #484).
 //!
 //! [`schema`] defines the versioned meaning of a produced concentration and
 //! deposition dataset; [`geometry`] reconstructs the cell area and volume its
@@ -10,6 +10,7 @@
 //! requested output grid and window by the #51 validation-case manifest.
 
 pub mod accumulation;
+mod dyadic;
 pub mod geometry;
 pub mod schema;
 
@@ -19,9 +20,11 @@ pub(crate) mod test_support;
 pub use accumulation::{
     AccumulatedUnit, AccumulationContractRef, AccumulationEnvelope, AccumulationError,
     AccumulationKey, AccumulationLaneRef, AccumulationRole, CohortAccumulator,
-    DeviceAccumulatorLane, FixedPointFormat, PopulationAccumulator, ACCUMULATION_CONTRACT_VERSION,
-    ACCUMULATOR_LANE_WORDS, ACCUMULATOR_WIDTH_BITS, DEVICE_ATOMIC_WIDTH_BITS, FAULT_NEGATIVE,
-    FAULT_NONE, FAULT_NONFINITE, FAULT_OVERFLOW, FAULT_RANGE, MAX_SCALE_EXPONENT_BITS,
+    DeviceAccumulatorLane, FixedPointFormat, ParticleContributionLimits, PopulationAccumulator,
+    ACCUMULATION_CONTRACT_VERSION, ACCUMULATOR_LANE_WORDS, ACCUMULATOR_WIDTH_BITS,
+    DEVICE_ATOMIC_WIDTH_BITS, FAULT_NEGATIVE, FAULT_NONE, FAULT_NONFINITE, FAULT_OVERFLOW,
+    FAULT_RANGE, LEGACY_ACCUMULATION_CONTRACT_VERSION, MAX_ADMITTED_CELL_QUANTA,
+    MAX_SCALE_EXPONENT_BITS,
 };
 pub use geometry::{cell_area_m2, cell_volume_m3, layer_center_m, FLEXPART_EARTH_RADIUS_M};
 pub use schema::{

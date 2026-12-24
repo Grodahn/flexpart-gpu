@@ -8,6 +8,14 @@ and #188 corrected W owners. The slot calls the existing
 No wind, target, normalization or correction is reconstructed at this boundary.
 A canonical W field is optional; #30 normalized interface motion is authoritative.
 
+An `IdentifiedSnapshot` owns its data read-only and carries the SHA-256 that was
+computed from them. Hand it to the bracket to adopt an analysis without hashing it
+again (#473). A plain `Snapshot` still works and is hashed once for each bracket.
+Adoption compares this identity with the #30 lineage and with the prepared U/V
+owner, as before. Nobody can state an identity: the type has no such constructor,
+no deserialization and no mutable access. Changed data need a new
+`IdentifiedSnapshot`. The hash function and all recorded values are unchanged.
+
 Use `driver.meteorology_context()` for explicit source uploads and caller-owned
 #184/#188 preparation encoders. Initialize the existing `SharedHeightTarget`
 once at initial mother-member preparation, retain it for the run and prepare new

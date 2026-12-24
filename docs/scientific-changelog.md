@@ -3,6 +3,34 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Additive cohort accumulation representation (#170)
+
+**Impact**: none on current results; it fixes how additive output fields are
+accumulated and how a partitioned population assembles. **Files**:
+`src/output/accumulation.rs`, `src/output/schema.rs`,
+`fixtures/output/one-cell-cohort-fixed-point-v1.json`.
+
+Additive produced fields accumulate as unsigned 64-bit quantum counters with a
+binary scale, built from two 32-bit WGSL atomics plus a fault word. Quantization
+happens once per particle sample, so the assembled total is identical for any
+cohort partition and any completion order. The scale is the finest one whose
+worst case still fits a lane: a range failure is detected and fails closed, a
+coarse quantum loses mass silently.
+
+This supersedes the `u32` mass atomic of `src/gpu/gridding.rs`, which quantizes
+with a decimal scale of `1e6` and saturates at `0xffffffff`. That accumulator
+holds `4.29e3 kg s`, while one cell of a 1 kg, 3 h window envelope needs
+`1.08e4 kg s`; saturation also lost mass without reporting it. #41 owns the
+production path that replaces it.
+
+Normalized fields (concentration, deposition area density) are derived once from
+the assembled population total and are never accumulated per cohort, so no
+cohort-dependent division enters a published field.
+
+**Validation**: analytical only. `cargo test --test output_accumulation`,
+`cargo test --lib output::accumulation`. See
+[the contract](output-accumulation.md).
+
 ## Produced-output units and geometry evaluation (#40)
 
 **Impact**: none on current results; it fixes how produced output datasets are

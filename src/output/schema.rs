@@ -43,6 +43,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use super::accumulation::{AccumulationContractRef, AccumulationRole};
 use crate::gpu::{GpuAdapterEvidence, GpuCalculationPath};
 use crate::particles::MAX_SPECIES;
 use crate::validation::case::{OutputQuantity as RequestedQuantity, VerticalRef};
@@ -97,14 +98,26 @@ pub enum OutputMode {
 /// Numerical representation of the stored field values.
 ///
 /// This is a fail-closed extension point: a consumer that does not know a
-/// variant must reject the dataset. #170 adds the device fixed-point variant
-/// and its accumulator contract; version 1 of the document grammar is unchanged
-/// by that addition.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// variant must reject the dataset. The document grammar of version 1 is
+/// unchanged by a new variant, because the accumulator contract travels inside
+/// the variant rather than as a separate top-level field.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ValueRepresentation {
     /// Values are exact binary64 physical magnitudes in the declared unit.
+    ///
+    /// Used by analytic datasets and by any producer that assembles its fields
+    /// in host binary64. It carries no accumulator contract, so a consumer must
+    /// not assume that stored additive values are quantum multiples.
     PhysicalBinary64V1,
+    /// Values are decoded totals of the #170 64-bit fixed-point accumulator.
+    ///
+    /// The payload is the accumulator contract a consumer needs to interpret
+    /// the stored values: lane unit, binary scale, width, lane layout,
+    /// signedness, per-cell bound and the number of merged cohorts. Additive
+    /// fields are then exact multiples of one quantum, and the stored value of
+    /// a cell is independent of how the population was partitioned.
+    DeviceFixedPointQ64V1(AccumulationContractRef),
 }
 
 /// Longitude range convention of the stored horizontal coordinates.
@@ -725,6 +738,12 @@ pub enum ScientificOutputError {
         /// Reason.
         message: String,
     },
+    /// The declared value representation contradicts the stored fields.
+    #[error("scientific output representation: {message}")]
+    Representation {
+        /// Reason.
+        message: String,
+    },
     /// The produced dataset contradicts the #51 request it references.
     #[error("scientific output request reference `{field}`: {message}")]
     RequestedOutput {
@@ -824,6 +843,7 @@ impl ScientificOutputDataset {
         validate_species(&fields.species)?;
         validate_windows(&fields)?;
         validate_variables(&fields)?;
+        validate_representation(&fields)?;
         validate_derivations(&fields)?;
         validate_mass_balance(&fields)?;
         Ok(Self(fields))
@@ -1338,6 +1358,55 @@ fn validate_variables(fields: &ScientificOutputFields) -> Result<(), ScientificO
             });
         }
         validate_layout(variable, &fields.grid)?;
+    }
+    Ok(())
+}
+
+/// Check the declared value representation against the stored fields.
+///
+/// A fixed-point dataset must declare one lane per accumulated unit it stores,
+/// and every additive field must be a decoded quantum total inside the declared
+/// per-cell bound. A value that is not a quantum multiple cannot have come from
+/// the declared accumulator, so the dataset is rejected instead of being read
+/// as if the accumulator contract held.
+fn validate_representation(fields: &ScientificOutputFields) -> Result<(), ScientificOutputError> {
+    let ValueRepresentation::DeviceFixedPointQ64V1(contract) = &fields.representation else {
+        return Ok(());
+    };
+    let reject = |message: String| ScientificOutputError::Representation { message };
+    contract
+        .validate()
+        .map_err(|error| reject(error.to_string()))?;
+    for variable in &fields.variables {
+        if variable.quantity.accumulation_role() != AccumulationRole::AdditiveQuanta {
+            continue;
+        }
+        let unit = variable.quantity.accumulated_unit();
+        let Some(lane) = contract.lane(unit) else {
+            return Err(reject(format!(
+                "field `{}` is accumulated in {unit:?}, which the contract does not declare",
+                variable.name
+            )));
+        };
+        let format = lane.format().map_err(|error| reject(error.to_string()))?;
+        let max_value = lane
+            .max_value()
+            .map_err(|error| reject(error.to_string()))?;
+        for (index, value) in variable.values.iter().enumerate() {
+            if !format.is_exact_multiple(*value) {
+                return Err(reject(format!(
+                    "field `{}` value {index} = {value} is not a multiple of the declared quantum {}",
+                    variable.name,
+                    format.quantum()
+                )));
+            }
+            if *value > max_value {
+                return Err(reject(format!(
+                    "field `{}` value {index} = {value} exceeds the declared per-cell bound {max_value}",
+                    variable.name
+                )));
+            }
+        }
     }
     Ok(())
 }

@@ -803,6 +803,17 @@
    "comparison": "Exact dataset equality and the derivation bound of docs/scientific-output.md (one_cell_fixtures.py verify)."
   },
   {
+   "id": "OUTPUT-ANALYTICAL-170",
+   "title": "Produced scientific output cohort accumulation dataset",
+   "kind": "analytical",
+   "basis": "analytical",
+   "paths": [
+    "fixtures/output/one-cell-cohort-fixed-point-v1.json"
+   ],
+   "sha256": "d44fc46f94e2eb58f63af8c251d6bc0e9b50859a4b5bcab48975f82709000377",
+   "comparison": "Exact quantum equality of the declared fixed-point lanes (docs/output-accumulation.md); one_cell_fixtures.py verify."
+  },
+  {
    "id": "STOCH-IDENTITY-050",
    "title": "Original stochastic identity and seed-only instrument (FLEXPART 11.2)",
    "kind": "source_decision",

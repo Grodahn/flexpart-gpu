@@ -1154,6 +1154,18 @@
     "fixtures/corpus/proofs/environment-probes-360-v1.json"
    ],
    "sha256": "c966ffa996516306a8d2d311e076efe5f2437de384f8c4d31b2cb526ea2dda83"
+  },
+  {
+   "id": "M1-SCALE-466",
+   "title": "M1-SCALE workloads, original field probe and campaign receipts (#466)",
+   "kind": "paired_candidate_evidence",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/scale/",
+    "scripts/scale/m1_scale_fields_oracle.f90"
+   ],
+   "sha256": "4ed608ff104bdba273a883ec32b2c0ebd05081d2d299f96bd9aa6529d435323c",
+   "comparison": "EXPLORATORY: no acceptance budget is registered, so no PASS or parity is derived (m1_scale.py compare)."
   }
  ],
  "retired_reference_names": {

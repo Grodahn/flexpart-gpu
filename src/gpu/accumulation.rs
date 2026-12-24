@@ -1034,23 +1034,6 @@ pub fn dispatch_accumulated_intervals_gpu_with_kernel(
     finish_device_error_scopes(ctx, "dispatch")
 }
 
-/// Dispatch the accumulation transformation with a transient kernel.
-///
-/// Convenience path for isolated oracle validation only. See
-/// [`dispatch_accumulated_intervals_gpu_with_kernel`].
-///
-/// # Errors
-///
-/// Forwards [`GpuAccumulationError`] from encoding.
-pub fn dispatch_accumulated_intervals_gpu(
-    ctx: &GpuContext,
-    inputs: &AccumulatedTransformInputs,
-    outputs: &AccumulatedIntervalBuffers,
-) -> Result<(), GpuAccumulationError> {
-    let kernel = AccumulatedIntervalKernel::new(ctx)?;
-    dispatch_accumulated_intervals_gpu_with_kernel(ctx, inputs, outputs, &kernel)
-}
-
 /// Transform one validated observation sequence on the GPU and read back.
 ///
 /// Convenience helper for isolated oracle validation only. Production code

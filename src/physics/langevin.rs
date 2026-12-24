@@ -246,57 +246,6 @@ pub fn update_particle_turbulence_langevin_cpu(
     })
 }
 
-/// Update one particle turbulent velocity using deterministic Philox noise.
-///
-/// Returns the updated turbulent velocity.
-///
-/// # Errors
-///
-/// Returns [`LangevinError::InvalidTimeStep`] when `dt_seconds` is not finite
-/// or not strictly positive.
-pub fn update_particle_turbulence_langevin_with_rng_cpu(
-    particle: &mut Particle,
-    params: &HannaParams,
-    step: LangevinStep,
-    rng: &mut PhiloxRng,
-) -> Result<TurbulentVelocity, LangevinError> {
-    let noise = sample_langevin_noise(rng);
-    update_particle_turbulence_langevin_cpu(particle, params, step, noise)
-}
-
-/// Batch update with explicit per-particle noise.
-///
-/// Inactive particles are skipped, but a noise entry is still expected for
-/// every slot to keep index-stable deterministic mapping.
-///
-/// # Errors
-///
-/// Returns:
-/// - [`LangevinError::InvalidTimeStep`] when `dt_seconds` is invalid
-/// - [`LangevinError::MismatchedInputLengths`] when slice lengths differ
-pub fn update_particles_turbulence_langevin_cpu(
-    particles: &mut [Particle],
-    params: &[HannaParams],
-    step: LangevinStep,
-    noise: &[LangevinNoise],
-) -> Result<(), LangevinError> {
-    validate_step(step)?;
-    if particles.len() != params.len() || particles.len() != noise.len() {
-        return Err(LangevinError::MismatchedInputLengths {
-            particles: particles.len(),
-            params: params.len(),
-            noise: noise.len(),
-        });
-    }
-
-    for ((particle, hanna), forcing) in particles.iter_mut().zip(params).zip(noise) {
-        if particle.is_active() {
-            let _ = update_particle_turbulence_langevin_cpu(particle, hanna, step, *forcing)?;
-        }
-    }
-    Ok(())
-}
-
 /// Batch update using deterministic Philox noise generation.
 ///
 /// One `LangevinNoise` tuple is consumed per particle slot.

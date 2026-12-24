@@ -83,7 +83,7 @@ pub(crate) use resources::VerticalBatchBuffers;
 
 pub use dispatch::{
     dispatch_vertical_remap_w_with_kernel, dispatch_vertical_sample_with_kernel,
-    download_vertical_samples, sample_vertical_grid_gpu, sample_vertical_w_gpu_two_stage,
+    download_vertical_samples, sample_vertical_grid_gpu,
 };
 pub use encode::{
     encode_vertical_remap_w_with_kernel, encode_vertical_sample_with_kernel,

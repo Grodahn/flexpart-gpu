@@ -277,7 +277,9 @@ class CompleteRunTest(unittest.TestCase):
             return runner.digest(path)
         executable = text("candidate-build/flexpart_gpu_tests.exe")
         for member in runner.registered.MEMBERS:
+            # A real run holds a copy of each file, so its name alone is ambiguous.
             text(f"../../{runner.READER}/{member}/complete.grib", member)
+            text(f"field-probe/fields/readers/{member}/complete.grib", member)
         text("original/observation-executable.sha256", "b" * 64 + "  FLEXPART\n")
         cases = {}
         for record in DOCUMENT["cases"]:
@@ -322,6 +324,11 @@ class CompleteRunTest(unittest.TestCase):
     def call(self, *argv):
         with mock.patch.object(scoring, "candidate_repeats", side_effect=lambda a, b: a["cases"] == b["cases"]):
             return runner.main([*argv])
+
+    def test_changed_meteorology_is_never_scored(self):
+        (self.run_dir / f"../../{runner.READER}/{runner.registered.MEMBERS[1]}/complete.grib").write_text("other", encoding="utf-8")
+        self.assertEqual(self.call("compare", "--run", str(self.run_dir)), 2)
+        self.assertFalse((self.run_dir / "score").exists())
 
     def test_complete_run_is_scored_published_and_verified(self):
         self.assertEqual(self.call("compare", "--run", str(self.run_dir)), 0)

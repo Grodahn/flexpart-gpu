@@ -45,6 +45,8 @@ IDENTITY_SCHEMA = registered.binding.IDENTITY_SCHEMA
 FIXTURE = ROOT / "fixtures/etex/m1-validation-446-v1"
 TEMPLATE_RUN = "Target/issue-320/run-4/inputs"
 READER = "Target/issue-266/reader-review-4"
+# Copies in the run directory. The field stage and observe_identity require the same bytes as in READER.
+READER_COPY = "field-probe/fields/readers"
 OBSERVER_IMAGE = "flexpart-415-observer:resolute"
 DECODER_IMAGE = "flexpart-gpu-cdo-302:2.6.5"
 ADAPTER_NAME = "NVIDIA GeForce MX150"
@@ -309,7 +311,7 @@ def observe_identity(run, receipt, report, name):
     prepared = observed["prepared"]
     require(heights == {prepared["heights_sha256"]}, "the programs use different target heights")
     require([sha256(data) for data in winds] == prepared["candidate_sha256"], "the dumped winds are not the reported ones")
-    probe = [digest(run / f"field-probe/fields/readers/{m}/complete.grib") for m in registered.MEMBERS]
+    probe = [digest(run / f"{READER_COPY}/{m}/complete.grib") for m in registered.MEMBERS]
     envelopes = [execution["envelope_sha256"][m] for m in registered.MEMBERS]
     require(envelopes == probe == prepared["envelope_sha256"], "the programs read different envelopes")
 
@@ -489,7 +491,7 @@ def run_manifest(run, receipt, document, reports):
     relative = lambda path: path.relative_to(run).as_posix()  # noqa: E731
     common = {f"recipe/{path}": value for path, value in receipt["recipe_sha256"].items()}
     common |= {name: digest(run / name) for name in ("inputs/stage.json", "identity.json", "permit.json")}
-    common |= {f"{READER}/{m}/complete.grib": execution["envelope_sha256"][m] for m in registered.MEMBERS}
+    common |= {f"{READER_COPY}/{m}/complete.grib": execution["envelope_sha256"][m] for m in registered.MEMBERS}
     fields = {relative(path): digest(path) for path in sorted((run / "field-probe/fields/output").iterdir()) if path.is_file()}
     cases, records = [], []
     for record in document["cases"]:
@@ -549,6 +551,9 @@ def compare(args):
         if report["state"] == "COMPLETE":
             require(observe_identity(run, receipt, report, name) == permit["identity"], "the consumed identity differs from the permit")
         reports[name] = report
+    envelopes = load(run / "original/execution.json")["envelope_sha256"]
+    require(all(digest(registered.data_root() / READER / m / "complete.grib") == envelopes[m] for m in registered.MEMBERS),
+            "meteorological input changed after the execution")
     manifest = run_manifest(run, receipt, document, reports)
     oracle_reference.require_run_reference(oracle_reference.resolve_reference(), manifest)
     score = run / "score"

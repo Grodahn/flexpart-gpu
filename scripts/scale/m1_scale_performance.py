@@ -12,6 +12,7 @@ reads and writes in container memory, the candidate on the data drive.
 
 A failed candidate run ends the campaign: a lost device can affect every later run. The records
 so far stay in ``performance.json``, which then says ``"complete": false``.
+``--collect`` rebuilds that file from the run records of a campaign that was interrupted.
 """
 import argparse
 import csv
@@ -26,7 +27,7 @@ import statistics
 import subprocess
 import time
 
-from m1_scale import (CANDIDATE_ENV, OBSERVER, ROOT, candidate_command, container, digest, load, original_case,
+from m1_scale import (CANDIDATE_ENV, OBSERVER, ROOT, candidate_command, container, digest, load, moment, original_case,
                       prepared_of, require, write_json)
 
 SENSORS = ("timestamp", "memory.used", "utilization.gpu", "clocks.gr", "clocks.mem", "temperature.gpu", "pstate")
@@ -162,11 +163,13 @@ def main():
     parser.add_argument("--engines", nargs="+", choices=ENGINES, default=list(ENGINES))
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--no-warmup", action="store_true")
+    parser.add_argument("--collect", action="store_true", help="run nothing, summarize an existing output directory")
     args = parser.parse_args()
     workload, preparation = load(args.run / "workload.json"), load(prepared_of(args.run) / "preparation.json")
     stage = load(args.run / "stage.json")
     require(digest(args.run / "m1-scale-run.exe") == stage["candidate_executable_sha256"], "candidate changed")
-    args.output.mkdir(parents=True)
+    if not args.collect:
+        args.output.mkdir(parents=True)
     plan = [] if args.no_warmup else [(True, 0, args.scopes[0], WARMUP_PARTICLES, engine) for engine in args.engines]
     for particles in args.particles:
         for scope in args.scopes:
@@ -176,6 +179,13 @@ def main():
     records = []
     for index, (warmup, repetition, scope, particles, engine) in enumerate(plan):
         folder = args.output / f"{index:02}-{engine}-{scope}-{particles}"
+        if args.collect:
+            if (folder / "record.json").exists():
+                records.append(load(folder / "record.json"))
+            elif folder.exists():
+                records.append({"index": index, "warmup": warmup, "repetition": repetition, "scope": scope,
+                                "particles": particles, "engine": engine, "exit_code": None, "error": "interrupted"})
+            continue
         folder.mkdir()
         if engine == "candidate":
             row = run_candidate(args.run, folder, scope, particles)
@@ -189,11 +199,11 @@ def main():
                           ("index", "engine", "scope", "particles", "exit_code", "wall_s", "model_wall_s", "transport_s")}), flush=True)
         if engine == "candidate" and row["exit_code"]:
             break
-    simulated = next((r["simulated_s"] for r in records if "simulated_s" in r), None)
+    simulated = (moment(workload["end"]) - moment(workload["start"])).total_seconds()
     write_json(args.output / "performance.json", {
         "schema": "flexpart-gpu.m1-scale-performance.v1", "workload": workload["id"], "stage_sha256": digest(args.run / "stage.json"),
         "candidate_revision": stage["candidate_revision"], "candidate_executable_sha256": stage["candidate_executable_sha256"],
-        "planned_runs": len(plan), "complete": len(records) == len(plan) and not any(r["exit_code"] for r in records),
+        "planned_runs": len(plan), "complete": len(records) == len(plan) and not any(r["exit_code"] != 0 for r in records),
         "summary": summarize(records, simulated), "records": records})
 
 

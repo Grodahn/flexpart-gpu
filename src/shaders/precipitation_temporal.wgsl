@@ -1,4 +1,4 @@
-// FLEXPART 11.1 interpol_mod.f90:1302-1316,1549-1550, eta=no, numpf=1.
+// FLEXPART 11.2 interpol_mod.f90:1307-1321,1554-1555, eta=no, numpf=1.
 // r = (r0 * real(t1-t) + r1 * real(t-t0)) / (real(t1-t0) / 3).
 // Inputs are #87 spatial samples of #207 reconstructed point rates [mm/h].
 // At the final genuine timestamp only: dt=0, dt1=0 -> dt=1, dt2=1.

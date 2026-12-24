@@ -8,10 +8,10 @@
 //! capacity, cohort size and execution order are not inputs, so a cohort cannot
 //! be renormalized to the release inventory.
 //!
-//! FLEXPART 11.1 counterpart (revision `c70586c2`): an explicit positive
-//! `PARTS` per release (`readoptions_mod.f90:2449,2460-2467`) and one mass per
+//! FLEXPART 11.2 counterpart (revision `d511c8cf`): an explicit positive
+//! `PARTS` per release (`readoptions_mod.f90:2463,2474-2481`) and one mass per
 //! species for every particle of a release, `xmass(i,k) / real(npart(i))`
-//! (`initialise_mod.f90:249-251`). The release-instant rule is a candidate
+//! (`initialise_mod.f90:251-253`). The release-instant rule is a candidate
 //! decision. `docs/release-allocation.md` records the contract, alternatives and
 //! numerical limits.
 

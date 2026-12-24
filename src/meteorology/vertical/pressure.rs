@@ -77,7 +77,7 @@ pub fn reconstruct_hybrid_pressure(
     let mut interfaces = vec![0.0_f32; expected_surface_count * interface_count];
     let mut levels = vec![0.0_f32; expected_surface_count * nz];
 
-    // FLEXPART 11.1 windfields_mod.f90:824–848 rounds each coefficient mean
+    // FLEXPART 11.2 windfields_mod.f90:739-763 rounds each coefficient mean
     // before using it with any local surface pressure.
     let full_level_coefficients: Vec<_> = a
         .windows(2)
@@ -139,7 +139,7 @@ pub fn reconstruct_hybrid_pressure(
             )?;
 
             for (k, &(full_a_pa, full_b)) in full_level_coefficients.iter().enumerate() {
-                // verttransform_mod.f90:2006–2008 uses separate binary32
+                // verttransform_mod.f90:2027-2029 uses separate binary32
                 // multiply and add. Rust's ordinary operators preserve both
                 // roundings, whereas mul_add would contract them.
                 let scaled_surface_pressure_pa = full_b * ps;

@@ -3,6 +3,18 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## FLEXPART 11.2 line anchors in unbound sources (#498)
+
+**Impact**: none, comments only. **Files**: meteorology, precipitation, release, species
+and settling sources that are not bound by the M1 registration
+
+All line numbers point to FLEXPART 11.2. The cited blocks are textually equal in both releases,
+except `find_grid_indices` and `find_grid_distances`, which now clamp to the grid; the candidate
+rejects such coordinates.
+
+**Validation**: the sources are identical without comments, and the existing tests pass. No parity
+claim.
+
 ## FLEXPART 11.2 references for convection, sampling and operator order (#497)
 
 **Impact**: none, comments only. **Files**: `src/simulation/timeloop.rs`,

@@ -19,7 +19,7 @@ pub struct LegacyReleaseConfig {
     /// Per-species release masses [kg], slot `s` ↔ simulation species `s`.
     ///
     /// Mirrors FLEXPART's `xmass(numpoint, nspec)` release matrix
-    /// (`readoptions_mod.f90:2446-2448`); positional mapping replaces the
+    /// (`readoptions_mod.f90:2460-2462`); positional mapping replaces the
     /// Fortran `SPECNUM_REL` number mapping on this transitional path. `None`
     /// retains the diagnostic convention of placing `mass_kg` into slot 0.
     pub species_masses_kg: Option<Vec<f64>>,

@@ -43,7 +43,7 @@ pub(crate) struct TransportSettlingRoute {
     pub(crate) provenance_json: String,
 }
 
-/// Ported from readoptions_mod.f90:2574-2585; eps2 is an original f32 constant.
+/// Ported from readoptions_mod.f90:2588-2599; eps2 is an original f32 constant.
 fn original_enabled(masses: &[Vec<f64>], species: usize, mquasilag: i32) -> bool {
     const RELEASE_THRESHOLD_KG: f64 = 1.0e-9_f32 as f64;
     if mquasilag != 0 {

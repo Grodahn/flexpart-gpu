@@ -1,6 +1,6 @@
 //! Precipitation-specific time sampling of #207 point members (issue #119).
 //!
-//! Ports unchanged FLEXPART 11.1 `interpol_mod.f90:1302-1316,1549-1550`.
+//! Ports unchanged FLEXPART 11.2 `interpol_mod.f90:1307-1321,1554-1555`.
 //! #87 owns all spatial arithmetic. The caller owns encoding, submission,
 //! device error scopes and completion. Every consumer must check the shared
 //! fatal status before publishing or using the batch; encoding is not success.

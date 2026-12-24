@@ -1,9 +1,9 @@
 //! Per-species parameter mapping for multi-nuclide forcing.
 //!
 //! Ported from FLEXPART pathway branching:
-//! - `readoptions_mod.f90:2306-2394` (`readreleases` species setup: gas vs
+//! - `readoptions_mod.f90:2320-2408` (`readreleases` species setup: gas vs
 //!   aerosol classification, `DRYDEPSPEC`/`WETDEPSPEC` flags, unit conversions)
-//! - `readoptions_mod.f90:3087-3091` (gas wet removal requires Henry constant)
+//! - `readoptions_mod.f90:3101-3105` (gas wet removal requires Henry constant)
 //! - `drydepo_mod.f90:337-338` (radioactive decay factor `exp(-|dt|*decay)`)
 //!
 //! These pure mappings convert [`SpeciesConfig`] into the existing physics
@@ -58,7 +58,7 @@ pub fn gas_deposition_input(species: &SpeciesConfig) -> Option<GasSpeciesDeposit
 ///
 /// Returns `Some` when gas below-cloud removal is enabled (either coefficient
 /// positive), mirroring the `WETDEPSPEC` flag
-/// (`readoptions_mod.f90:2363-2364`). Missing partners default to `0`, which
+/// (`readoptions_mod.f90:2377-2378`). Missing partners default to `0`, which
 /// the scavenging formula sanitizes exactly like the Fortran sentinels.
 #[must_use]
 pub fn gas_below_cloud_params(species: &SpeciesConfig) -> Option<GasBelowCloudParams> {

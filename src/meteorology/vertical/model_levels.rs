@@ -25,7 +25,7 @@ fn vertical_transform_requirements() -> Requirements {
     }
 }
 
-/// Reconstruct FLEXPART-11.1-compatible model-level heights for every column.
+/// Reconstruct FLEXPART-11.2-compatible model-level heights for every column.
 ///
 /// FLEXPART \`verttransform_ecmwf_heights\` starts at the local surface with
 /// AGL=0, surface pressure, and virtual temperature derived from 2-m
@@ -37,7 +37,7 @@ fn vertical_transform_requirements() -> Requirements {
 ///
 /// Orography is canonical metres ASL. The hypsometric integral therefore
 /// produces AGL directly; ASL is obtained by adding local orography.
-/// Ported from `verttransform_mod.f90:1997-2022` at the pinned 11.1 revision.
+/// Ported from `verttransform_mod.f90:2018-2043` at the pinned 11.2 revision.
 pub fn reconstruct_vertical_geometry(
     snapshot: &Snapshot,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
@@ -253,7 +253,7 @@ fn flexpart_ew_pa(temperature_k: f32) -> Option<f32> {
     (vapor_pressure_pa.is_finite() && vapor_pressure_pa >= 0.0).then_some(vapor_pressure_pa)
 }
 
-/// FLEXPART-11.1 hypsometric layer integration.
+/// FLEXPART-11.2 hypsometric layer integration.
 ///
 /// The >0.2 K virtual-temperature branch is preserved exactly from
 /// \`verttransform_ecmwf_heights\`; the near-isothermal branch avoids the

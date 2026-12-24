@@ -470,7 +470,7 @@ impl Session<'_> {
             time_bounds_behavior: TimeBoundsBehavior::Strict,
             x_displacement_scaling: ForwardXDisplacementScaling::StageLocalLatitude,
             velocity_to_grid_scale: VelocityToGridScale {
-                // windfields_mod.f90:631 uses binary32 for the regional Y conversion.
+                // windfields_mod.f90:547 uses binary32 for the regional Y conversion.
                 y_grid_per_meter: 180.0 / (dy_deg * EARTH_RADIUS_M * std::f32::consts::PI),
                 ..VelocityToGridScale::IDENTITY
             },

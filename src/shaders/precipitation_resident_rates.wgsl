@@ -1,4 +1,4 @@
-// FLEXPART 11.1 interpol_mod.f90:1302-1316,1549-1550, eta=no, numpf=1 (#227).
+// FLEXPART 11.2 interpol_mod.f90:1307-1321,1554-1555, eta=no, numpf=1 (#227).
 // Lane-parallel form of precipitation_temporal.wgsl (#119): one forward step
 // shares itime and the memory pair, so dt1/dt2/dt are uniform for all lanes.
 // r = (r0 * real(t1-t) + r1 * real(t-t0)) / (real(t1-t0) / 3).

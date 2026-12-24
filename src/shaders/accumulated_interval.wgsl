@@ -2,7 +2,7 @@
 //
 // Ported from the canonical CPU semantics in `src/meteorology/accumulation.rs`
 // (issue #75), which owns `reset_deaccumulation` upstream of FLEXPART
-// `interpol_mod.f90:1209-1582` (`interpol_rain`).
+// `interpol_mod.f90:1214-1587` (`interpol_rain`).
 //
 // This kernel executes ONLY the supported numerical transformation for
 // pre-validated canonical inputs:

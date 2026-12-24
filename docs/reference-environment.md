@@ -135,9 +135,15 @@ originals and requires the committed bytes.
 
 ## Source citations
 
-Fortran line numbers in documents and code comments that do not name a release refer to
-v11.1 (`c70586c2`), the revision these routines were ported from. They are source pointers
-only: every fixture and comparison uses the 11.2 pin. The re-trace of the cited physics and
+Line numbers are source pointers only: every fixture and comparison uses the 11.2 pin. Which
+release they refer to, if the text does not name one, depends on the file:
+
+- Source files that are not bound by the M1 registration refer to v11.2.
+- [Bound source files](agent/reference-semantics-inventory.md#source-bindings), documents and
+  fixtures refer to v11.1 (`c70586c2`), the revision the routines were ported from. The bound
+  files move to v11.2 with their next approved binding (#499).
+
+A few legacy files still name FLEXPART 10.x files, which neither release contains (#117, #132). The re-trace of the cited physics and
 meteorology blocks to 11.2 is recorded at revision `9634d1b0`
 ([physics](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flexpart-11.2-physics-322.md),
 [meteorology](https://github.com/Grodahn/flexpart-gpu/blob/9634d1b08de0d4544953db4d21bc9520ac7339a1/docs/research/flexpart-11.2-meteorology-321.md)).

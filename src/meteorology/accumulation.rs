@@ -16,10 +16,10 @@
 //!
 //! > `reset_deaccumulation: not_performed_here; owned_by_issue_75`
 //!
-//! FLEXPART `interpol_rain` (`interpol_mod.f90:1209-1582`) samples `lsprec` /
+//! FLEXPART `interpol_rain` (`interpol_mod.f90:1214-1587`) samples `lsprec` /
 //! `convprec` as already-normalized mm/h rates; deaccumulation is done upstream
 //! of that boundary, here, not by emulating the interpolation quirk
-//! `dtt = dt/3` (`interpol_mod.f90:1302-1316`). The derived mm/h rate is the
+//! `dtt = dt/3` (`interpol_mod.f90:1307-1321`). The derived mm/h rate is the
 //! handoff unit to the #71 contract, while interval amounts and SI rates are the
 //! physically distinctive outputs.
 //!

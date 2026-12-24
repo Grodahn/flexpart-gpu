@@ -1285,9 +1285,6 @@
   "scripts/test_oracle_reference.py": "Negative control: the retired selection is rejected.",
   "scripts/test_reference_inventory.py": "Negative control of this check.",
   "scripts/test_run_corpus_shell.sh": "Negative control: the retired selection is rejected.",
-  "src/meteorology/vertical_sampling.rs": "Ported-from citation: the quoted line numbers belong to this release.",
-  "src/release/allocation.rs": "Ported-from citation: the quoted line numbers belong to this release.",
-  "src/shaders/vertical_remap_w.wgsl": "Ported-from citation: the quoted line numbers belong to this release.",
   "tests/icon_eu_interface_pressure_decision.rs": "The sealed #242 decision records the release it was traced against.",
   "tests/icon_eu_vertical_geometry.rs": "The sealed #231 decision records the release it was traced against.",
   "tests/meteorology_contract.rs": "The sealed ERA5 provenance file records this release."

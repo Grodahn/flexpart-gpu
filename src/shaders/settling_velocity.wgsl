@@ -1,11 +1,13 @@
 // WGSL gravitational settling velocity kernel for issue #35.
 //
-// Ported from FLEXPART 11.1 `settling_mod.f90:get_settling` (sphere branch,
+// Ported from FLEXPART 11.2 `settling_mod.f90:get_settling` (93-289, sphere branch,
 // `ishape == 0`) with initialization from `drydepo_mod.f90:part0` and
 // constants from `par_mod.f90`.
 //
 // Spherical settling only. Non-spherical shapes (`PSHAPE != 0`, Bagheri &
 // Bonadonna) are rejected on the host and never reach this kernel.
+//
+// Temperature and air density are inputs. The original samples them at the nearest grid point.
 //
 // For one query with volume-equivalent diameter `d`, particle density
 // `rho_p`, air temperature `T` and moist-air density `rho_air`:

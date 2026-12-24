@@ -57,6 +57,9 @@ boundary. Accumulate snapshots across all boundaries and pass them to
 identity and adapter. The summary checks unique complete logical identities,
 release ordinals, exact lane bits and nominal-time eligibility, then checks
 per-release/per-species and coupled inventory within 1e-5 GPU relative error.
+Swapped species lanes, release masses or ordinals fail although the aggregate
+count and mass still agree. After a timed-out device wait (#459) the readback
+is refused like every later step.
 The #169 analytical allocation remains within 1e-6 CPU relative error.
 
 The release integration test writes per-execution `release-specs.json`,

@@ -850,8 +850,17 @@ impl ForwardTimeLoopDriver {
     /// Call after each successful canonical step, including the terminal release boundary.
     ///
     /// # Errors
-    /// Rejects missing canonical admission, an uncommitted step or failed device ledger.
+    /// Rejects missing canonical admission, an uncommitted step, a failed device ledger
+    /// and a device wait that timed out, now or in an earlier step.
     pub async fn download_last_release(
+        &mut self,
+    ) -> Result<Vec<crate::particles::Particle>, TimeLoopError> {
+        self.timed_out_wait.check()?;
+        let result = self.download_last_release_impl().await;
+        self.timed_out_wait.record(result)
+    }
+
+    async fn download_last_release_impl(
         &self,
     ) -> Result<Vec<crate::particles::Particle>, TimeLoopError> {
         if self.admitted_release_allocation().is_none() {

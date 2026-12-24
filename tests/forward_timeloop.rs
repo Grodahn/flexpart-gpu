@@ -750,6 +750,7 @@ fn test_forward_timeloop_verified_release_injection_production() {
     use flexpart_gpu::meteorology::{
         vertical::*, FieldId, SignConvention, Snapshot, TemporalKind, Unit, VerticalStaggering,
     };
+    use flexpart_gpu::particles::Particle;
     use flexpart_gpu::release::{
         AllocationPolicy, ReleaseAllocation, ReleaseAllocationReceipt, ReleaseGeometry,
         ReleaseHeight, ReleaseHeightRef, ReleaseHorizontalRef, ReleaseInventory, ReleaseProfile,
@@ -1102,6 +1103,67 @@ fn test_forward_timeloop_verified_release_injection_production() {
             )
             .unwrap();
         assert_eq!(summary["injected_count"], 14);
+        // Aggregate count and mass cannot hide a wrong release, species or member.
+        let corrupted = |change: &dyn Fn(&mut Vec<Particle>)| {
+            let mut rows = observed.clone();
+            change(&mut rows);
+            admission.injection_summary(
+                &rows,
+                config.philox_key,
+                config.initial_philox_counter,
+                driver.meteorology_context().adapter_info(),
+            )
+        };
+        let release = |ordinal: i32| {
+            observed
+                .iter()
+                .position(|p| p.release_point == ordinal)
+                .unwrap()
+        };
+        let (window, small, instant) = (release(0), release(1), release(2));
+        let changes: [(&str, &dyn Fn(&mut Vec<Particle>)); 7] = [
+            ("swapped species lanes", &|rows: &mut Vec<Particle>| {
+                rows[window].mass.swap(0, 1)
+            }),
+            ("swapped release masses", &|rows: &mut Vec<Particle>| {
+                let mass = rows[window].mass;
+                rows[window].mass = rows[instant].mass;
+                rows[instant].mass = mass;
+            }),
+            ("swapped release ordinals", &|rows: &mut Vec<Particle>| {
+                rows[window].release_point = 2;
+                rows[instant].release_point = 0;
+            }),
+            ("small inventory moved to slot 0", &|rows: &mut Vec<
+                Particle,
+            >| {
+                rows[small].mass.swap(0, 1);
+            }),
+            ("missing member", &|rows: &mut Vec<Particle>| {
+                rows.remove(small);
+            }),
+            ("repeated member", &|rows: &mut Vec<Particle>| {
+                rows[window] = rows[instant]
+            }),
+            ("release before the nominal instant", &|rows: &mut Vec<
+                Particle,
+            >| {
+                rows[instant].time_mem = i32::try_from(start).unwrap();
+            }),
+        ];
+        for (name, change) in changes {
+            assert!(
+                matches!(
+                    corrupted(change),
+                    Err(
+                        flexpart_gpu::release_injection::ReleaseInjectionError::InjectionEvidence(
+                            _
+                        )
+                    )
+                ),
+                "accepted {name}"
+            );
+        }
         assert_eq!(summary["releases"][1]["lanes"][1]["requested_kg"], 3.0e-8);
         assert!(
             summary["releases"][1]["lanes"][1]["injected_kg"]

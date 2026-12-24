@@ -3,8 +3,8 @@
 //! Applies a precomputed convective redistribution matrix to particles by moving
 //! each active particle to the expected destination height for its source layer.
 //!
-//! Matrix generation remains CPU-side (`physics::convection`), mirroring the
-//! FLEXPART split between convection diagnostics and matrix application.
+//! Matrix generation is CPU-side (`physics::convection`). That module describes the FLEXPART 11.2
+//! scheme, which this simplified chain does not implement.
 
 use bytemuck::{Pod, Zeroable};
 use thiserror::Error;

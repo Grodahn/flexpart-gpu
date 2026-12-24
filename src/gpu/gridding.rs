@@ -1,14 +1,14 @@
 //! GPU concentration gridding dispatch (I-02).
 //!
-//! Ported from FLEXPART particle-to-grid accumulation workflow in
-//! `conccalc.f90`. This module maps active particles to Eulerian grid cells
+//! The FLEXPART 11.2 counterpart and the differences are in
+//! `src/shaders/concentration_gridding.wgsl`. This module maps active particles to Eulerian grid cells
 //! and atomically accumulates:
 //! - particle count per cell `[-]`
 //! - selected species mass per cell `[kg]` (stored as scaled `u32` atomics).
 //!
-//! MVP assumptions:
+//! Assumptions:
 //! - nearest-cell mapping: `(ix, iy) = (cell_x, cell_y)`,
-//!   `iz = floor(pos_z)`, each clamped to domain bounds.
+//!   `iz` from `outheights` (or `floor(pos_z)` without them), each clamped to domain bounds.
 //! - concentration is represented as accumulated species mass per cell (no
 //!   cell-volume normalization yet).
 //! - mass atomics use deterministic fixed-point quantization with

@@ -1,8 +1,19 @@
 // WGSL concentration gridding kernel (I-02).
 //
-// Ported from FLEXPART `conccalc.f90` particle-to-grid accumulation pattern.
+// REFERENCE: FLEXPART 11.2 `output_mod.f90`: `output_conc` (474-596), `conccalc` (598-1280).
 //
-// MVP contract:
+// Original semantics: mass divided by air density (or not, by output unit) is added to the output
+// cell with a sample weight of 1, or 0.5 at both ends of the averaging interval. Particles younger
+// than 3 h or near the grid edge go to one cell, all others are spread over four cells
+// (`lusekerneloutput`, `par_mod.f90:41`). Particles above the output grid are ignored. The mean over the samples and the division
+// by the cell volume follow at output time.
+//
+// Candidate differences (owner #41): host cell of the meteorological grid instead of an output
+// grid, no kernel, no time weight or averaging, no density, no volume, and particles above the top
+// level are counted in the top level. A particle exactly on a level belongs to the layer below it,
+// in the original to the layer above.
+//
+// Contract:
 // - each active particle contributes one count to its host cell;
 // - selected species mass is atomically accumulated after quantization:
 //     mass_scaled = round(max(mass_kg, 0) * mass_scale)

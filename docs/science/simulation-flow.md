@@ -98,7 +98,7 @@ The `ReleaseManager` checks whether the current simulation time falls within
 any active release window defined in `RELEASES`. If so, new particles are
 initialised (position, mass, species) and uploaded to the GPU particle buffer.
 
-**Fortran equivalent:** `releaseparticles` in `timemanager.f90`.
+**FLEXPART 11.2:** `releaseparticles` (`initialise_mod.f90`).
 
 ### 2. Canonical Wind Preparation (`simulation/timeloop/meteorology.rs`)
 
@@ -117,25 +117,11 @@ legacy diagnostic APIs.
 
 ### 3. PBL Diagnostics — GPU (`shaders/pbl_diagnostics.wgsl`)
 
-Surface fields (friction velocity, sensible heat flux, surface stress,
-2 m temperature) are uploaded to the GPU. A compute shader computes, per
-grid cell:
+Surface fields are uploaded, and a compute shader writes u\*, w\*, 1/L and the mixing height for
+each grid cell to separate buffers. The turbulence kernels read them. The equations, the
+FLEXPART 11.2 routines and the differences are in the header of the shader.
 
-- friction velocity u\*
-- convective velocity scale w\*
-- Obukhov length L
-- mixing height h
-
-The result is written to PBL buffers (separate `ustar`, `wstar`, `hmix`,
-`oli` arrays) consumed by the fused Hanna+Langevin kernel (production) or
-the separated Hanna kernel (validation).
-
-**Dispatch:** `gpu/pbl.rs`
-
-**Fortran equivalent:** `calcpar` → `obukhov`, `richardson`.
-
-**Fallback:** The CPU-side reference (`io/pbl_params.rs`) still exists and is
-used in CPU-only tests.
+**Dispatch:** `gpu/pbl.rs`. `io/pbl_params.rs` is a CPU counterpart for tests.
 
 ### 4. Advection — GPU
 
@@ -201,35 +187,17 @@ In **validation mode**, these are two separate dispatches:
 
 ### 6. Dry Deposition — GPU
 
-For particles with `pos_z < 2 · h_ref` (h\_ref = 15 m):
-
-```
-survival = exp(−v_d · |dt| / (2 · h_ref))
-mass ← mass · survival
-```
-
-The deposition velocity v\_d is provided per particle by the forcing vector.
-
-**Shaders:** `shaders/dry_deposition.wgsl`
+Particles below `2 · h_ref` (30 m) lose mass with the deposition velocity given by the forcing.
+Formula, FLEXPART 11.2 routines and differences: `shaders/dry_deposition.wgsl`.
 
 **Dispatch:** `gpu/deposition.rs`
 
-**Fortran equivalent:** `drydepokernel.f90`, `getvdep.f90`.
-
 ### 7. Wet Deposition — GPU
 
-```
-P_wet = gr_fraction · (1 − exp(−λ · |dt|))
-mass ← mass · (1 − P_wet)
-```
-
-The scavenging coefficient λ and precipitating fraction are forcing inputs.
-
-**Shaders:** `shaders/wet_deposition.wgsl`
+Particles lose mass with the scavenging coefficient and the precipitating fraction given by the
+forcing. Formula, FLEXPART 11.2 routine and differences: `shaders/wet_deposition.wgsl`.
 
 **Dispatch:** `gpu/wet_deposition.rs`
-
-**Fortran equivalent:** `wetdepo.f90`, `wetdepokernel.f90`.
 
 ### 8. Host Readback (optional)
 
@@ -239,13 +207,11 @@ deferred (fire-and-forget) for maximum throughput.
 
 ### 9. Concentration Gridding — GPU (`shaders/concentration_gridding.wgsl`)
 
-At output intervals, particle masses are binned into the 3D output grid
-(OUTGRID) using atomic integer additions. The grid is then downloaded to CPU
-and written to the output file.
+On request of the caller, particle masses are added to the cells of the meteorological grid with
+atomic integer additions, and the grid is downloaded. The shader header lists the differences from
+FLEXPART 11.2 `output_conc` and `conccalc`.
 
 **Dispatch:** `gpu/gridding.rs`
-
-**Fortran equivalent:** `conccalc.f90` → `concoutput.f90`.
 
 ## GPU Command Encoding
 
@@ -282,19 +248,21 @@ advection.encode_commit(...)
 queue.submit(encoder)
 ```
 
-## Comparison with Fortran FLEXPART
+## Comparison with FLEXPART 11.2
 
-| Aspect | Fortran (`timemanager.f90`) | GPU (`simulation/timeloop.rs`) |
-|--------|---------------------------|-------------------------------|
-| Met I/O | `getfields` reads GRIB each step | Canonical wind/geometry upload on source change; operational decoding pending #32 |
-| Wind interpolation | CPU, per-particle, per-step | GPU #87/#88/#89 at current and predicted positions/times |
-| PBL | `calcpar` (u\*, L, h) on CPU | `pbl_diagnostics.wgsl` on GPU (per grid cell) |
-| Convection | Emanuel scheme (`convmix`) | Not yet implemented |
-| Advection | `advance.f90` (per-particle loop) | GPU shader, all particles in parallel |
-| Turbulence | `hanna` + Langevin in `advance.f90` | Fused Hanna+Langevin (prod) or two separate passes (validation) |
-| Deposition | `wetdepo`, `drydepokernel` | Separate dry + wet dispatches (both paths) |
-| Output | `conccalc` + `concoutput` | GPU gridding + CPU download |
-| Nested grids | Supported | Not yet implemented |
+The operator order of both models is in the module documentation of
+[`simulation/timeloop.rs`](../../src/simulation/timeloop.rs).
+
+| Aspect | FLEXPART 11.2 | GPU |
+|--------|---------------|-----|
+| Met I/O | `getfields` reads new fields when needed | Canonical wind and geometry upload on source change; operational decoding pending #32 |
+| Wind interpolation | CPU, for each particle | GPU #87/#88/#89 at current and predicted positions and times |
+| PBL | `calcpar` at the source times, then interpolation | On the GPU for each step, from interpolated surface fields |
+| Convection | Emanuel scheme (`convmix`) | Not in the time loop |
+| Advection and turbulence | `advance`, one particle at a time | One dispatch after the other for all particles |
+| Deposition | `wetdepo`, `drydepo_probability`, `drydepo_massloss` | Separate dry and wet dispatches |
+| Output | `output_conc` | GPU gridding and download on request |
+| Nested grids | Supported | Not implemented |
 
 ## Source Files
 

@@ -1,0 +1,89 @@
+{
+ "note": "Separate runs with the memory sampler, no timings. paired-100000 ended before the first sample, so its GPU memory is unknown.",
+ "paired_program_sha256": "427ac1459f72381bd69bae946b4527e72d50c6f2cf79e8a360da4095b797060b",
+ "scale_program_sha256": "d30ef7b86a0f524d37ab321c8e078db4bc1ad0d1f5264920e4e8683e7af94668",
+ "runs": {
+  "paired-100000": {
+   "command": [
+    "bench-canonical.exe",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/src/fixtures/benchmarks/early-11.2-paired-v1.json",
+    "100000",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/memory/paired-100000-run.json"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 0,
+   "free_host_min_mib": 18940.1484375,
+   "sampled_peak_mib": null,
+   "peak_working_set_bytes": 290758656,
+   "peak_commit_bytes": 638861312
+  },
+  "paired-1000000": {
+   "command": [
+    "bench-canonical.exe",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/src/fixtures/benchmarks/early-11.2-paired-v1.json",
+    "1000000",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/memory/paired-1000000-run.json"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 3,
+   "free_host_min_mib": 18001.34375,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 665.0,
+    "gpu_shared": 522.0,
+    "working_set": 881.0
+   },
+   "peak_working_set_bytes": 1275858944,
+   "peak_commit_bytes": 2019295232
+  },
+  "scale-100000": {
+   "command": [
+    "plain.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/memory/scale-100000",
+    "ledger",
+    "100000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 20,
+   "free_host_min_mib": 18648.59765625,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 335.0,
+    "gpu_shared": 142.0,
+    "working_set": 461.0
+   },
+   "peak_working_set_bytes": 561180672,
+   "peak_commit_bytes": 1145929728
+  },
+  "scale-1000000": {
+   "command": [
+    "plain.exe",
+    "performance",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/stage-b/workload.json",
+    "D:/dev/FLEXPART-GPU/Target/issue-466/prepared-b",
+    "D:/dev/FLEXPART-GPU/Target/transport-baseline-1/memory/scale-1000000",
+    "ledger",
+    "1000000"
+   ],
+   "exit_code": 0,
+   "stopped_by": [],
+   "completed": true,
+   "samples": 28,
+   "free_host_min_mib": 18169.5703125,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 859.0,
+    "gpu_shared": 397.0,
+    "working_set": 912.0
+   },
+   "peak_working_set_bytes": 1060081664,
+   "peak_commit_bytes": 1842786304
+  }
+ }
+}

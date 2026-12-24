@@ -31,6 +31,7 @@ ELSEWHERE = {
     "scripts/fixtures/test_era5_etex_native_values.py": "era5-etex-decoder.yml runs it",
     "scripts/etex/test_retrieve_etex_lnsp.py": "era5-etex-decoder.yml runs it",
     "scripts/benchmarks/test_early_paired.py": LOCAL,
+    "scripts/benchmarks/test_integrated_transport.py": LOCAL,
     "scripts/corpus/test_m1_native_geometry.py": LOCAL,
     "scripts/corpus/test_m1_prepared_wind.py": LOCAL,
     "scripts/etex/test_oracle_comparison.py": LOCAL,

@@ -1053,13 +1053,7 @@
     "scripts/benchmarks/paired_weather_oracle.sh"
    ],
    "sha256": "8c314ca706232173702c5c0d66fecc628b73e777d31e8b1966a7c9d8f83e2ea5",
-   "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; paired ratio only at 100,000 particles.",
-   "open": [
-    {
-     "owner": 199,
-     "reason": "Fresh candidate and pristine resolute originals were timed separately. The grids, measured initial states and outputs differ, so a paired benchmark is blocked. The successor workload early-11.2-paired-v1 is admitted and measured at 100,000 particles. 1,000,000 particles are blocked by GPU driver resets on the MX150."
-    }
-   ]
+   "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness. The paired ratios at both registered sizes are in INTEGRATED-TRANSPORT-199."
   },
   {
    "id": "REF-PINS",
@@ -1264,6 +1258,17 @@
     "fixtures/scale/step-time-resolution-475-v1/"
    ],
    "sha256": "0943b29d665d54327875473c4e35d091eb61a5beae9ad0e3bd64423b19d9327d"
+  },
+  {
+   "id": "INTEGRATED-TRANSPORT-199",
+   "title": "Joint transport baseline after #471 to #476: paired workload of #199, stage B of #466, regressions, memory and step cost",
+   "kind": "benchmark",
+   "basis": "FLEXPART 11.2",
+   "paths": [
+    "fixtures/benchmarks/integrated-transport-v1/"
+   ],
+   "sha256": "d18edab13fbda2f5be13f59ab3d11ef0c47c3c44420d5b88509d48c0b830f450",
+   "comparison": "Timing never implies correctness. The 24 cases of #466 stay EXPLORATORY and the M1 repetition is unregistered."
   }
  ],
  "retired_reference_names": {

@@ -1,0 +1,20 @@
+{
+ "verdict": "INPUT_EQUIVALENT",
+ "candidate_executable_sha256": "427ac1459f72381bd69bae946b4527e72d50c6f2cf79e8a360da4095b797060b",
+ "manifest_sha256": "3017ed5dc7a7905af2b1961e8655d9648a6e129f5f5719bfa4f8c4c538c55a68",
+ "report_sha256": "2ec62711fad8be3a8cc6e94ea04533967fe83ce2be00a850d2c64f73a23c8f0f",
+ "final_state": {
+  "particles": 1000,
+  "largest_absolute_difference": {
+   "longitude_deg": 0.0,
+   "latitude_deg": 0.0,
+   "height_m": 0.0,
+   "mass_kg": 0.0
+  },
+  "mass_sum_kg": {
+   "candidate": 1000.0,
+   "original": 1000.0
+  },
+  "tolerance": null
+ }
+}

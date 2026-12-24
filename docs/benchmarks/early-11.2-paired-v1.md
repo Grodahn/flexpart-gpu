@@ -1,5 +1,8 @@
 # Paired early benchmark workload `early-11.2-paired-v1`
 
+> **Successor:** the [integrated transport benchmark](integrated-transport-v1.md) measures this workload at both sizes
+> after #471 to #476. The text and results below describe the campaign before these changes.
+
 Status: **100,000 particles measured, 1,000,000 blocked**. At 100,000 particles the GPU program is
 slower than the original on this machine. The
 verdict of the [earlier diagnostic series](early-11.2-diagnostics-v1.md) stays

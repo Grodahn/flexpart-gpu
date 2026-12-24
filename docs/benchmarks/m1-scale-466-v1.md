@@ -1,5 +1,8 @@
 # M1-SCALE stage B: paired transport and timing on real ERA5 (#466)
 
+> **Successor:** the [integrated transport benchmark](integrated-transport-v1.md) repeats the timing after #471 to #476,
+> now also with 1,000,000 particles. This report stays the record of the campaign before these changes.
+
 Stage B compares the GPU forward driver with the original FLEXPART 11.2 on a Central European ERA5 domain over 24 h. This is evidence after M1. It changes nothing in the accepted M1 evidence, closes no part of #116 and claims no parity.
 
 ## Verdicts

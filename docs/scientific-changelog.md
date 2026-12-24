@@ -3,6 +3,26 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Produced-output units and geometry evaluation (#40)
+
+**Impact**: none on current results; it fixes how produced output datasets are
+expressed. **Files**: `src/output/`, `schemas/scientific-output-v1.schema.json`.
+
+The produced-output contract stores SI kilograms: `kg s` for the airborne
+residence-time integral, `kg m-3` for time-averaged concentration and `kg m-2`
+for deposition. FLEXPART 11.2 writes the same physics scaled by `1e12`, as
+`ng m-3` and `1e-12 kg m-2` (`netcdf_output_mod.f90:139,569`). A comparison
+against reference fields must apply that factor; no other difference is implied.
+
+Cell area and volume are evaluated in binary64 with `std` constants, while the
+reference evaluates `outgrid_mod.f90:211-228` in binary32 with
+`pi=3.14159265`. The relative difference is of order `1e-7`, far below any
+scientific threshold, but it exceeds the `1e-12` self-consistency bound this
+contract uses to audit stored geometry against its own metadata.
+
+**Validation**: analytical only. `cargo test --test scientific_output`,
+`cargo test --lib output::`. See [the contract](scientific-output.md).
+
 ## Transport winds from the two bracketing levels only (#471)
 
 **Impact**: none on results; memory and time of canonical transport.

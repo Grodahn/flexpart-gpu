@@ -302,7 +302,7 @@ taken over here):
   Cases include `ADV-ANA-001`, `WIND-UNI-002`, `WIND-SHEAR-003`,
   `PBL-STABLE-004/005/006`, `DRY-007`, `WET-008`, `REPEAT-009` (plus blocked
   `RESTART-010`, `DECAY-011`, `CONV-012` and `ETEX-MINI-013` via
-  `scripts/run-etex.sh mini`). Raw outputs live under
+  `scripts/run-etex.sh mini`; its original is `ETEX-MINI-013-FP112`). Raw outputs live under
   `target/corpus/candidate/<CASE>/seed_*.json` and
   `target/corpus/oracle/<CASE>/`; the comparison writes
   `target/corpus/comparison_report.json` (mass, COM, covariance/eigenvalues,

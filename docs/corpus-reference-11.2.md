@@ -48,26 +48,11 @@ The handoff enumerates each blocked case and its historical input hashes.
 successors under the #323 instrument. See the [case admission, original
 run receipts and #326 handoff](corpus-stochastic-11.2.md).
 
-Two families remain BLOCKED. Each row names a separate open owner, so
+One family remains BLOCKED. Each blocked row names a separate open owner, so
 closing #324 does not leave an unsupported path without an owner. The
 checker rejects a blocked row that has no owner, that #324 owns itself,
 or whose owners differ from the inventory blockers.
 
-- **CORPUS-ETEX-MINI-013 (unsupported original profile).** The
-  historical release is a timed window from 1994-10-23 16:00 to
-  1994-10-24 03:40 UTC, 5-15 m above ground and run at LSYNCTIME=900.
-  In 11.2, `initialise_mod.f90:150-270` spreads the release over the sync
-  steps and draws the x, y, class and z positions with `ran1`. These
-  draws are interleaved with the turbulence `ran3` draws
-  (`advance_mod.f90:160`). The #323 qualification and the #335 admissions
-  cover only instantaneous, zero-extent point releases. #362
-  [rejects the #323 instrument](corpus-stochastic-11.2.md#etex-release-rejected-362)
-  for this release: the vertical draw uses a fixed seed. #444
-  [admits version 2 of the instrument](corpus-stochastic-11.2.md#etex-release-admitted-with-version-2-444),
-  which offsets that seed too. #363 owns the version-aware original-only
-  runner and the `ETEX-MINI-013-FP112` successor. The inventory
-  classifies the family as REQUIRES_CONTRACT, so #363 can register a
-  REGENERATED successor. The #52 input-equivalence blocker remains.
 - **CORPUS-RESTART-010 (`OUT_OF_ADMITTED_SCOPE`).** #364 decided from the
   pinned source that RESTART-010 is not admitted as an original-only
   reference. The [decision record](corpus-restart-admission-11.2-v1.json) quotes
@@ -88,6 +73,41 @@ or whose owners differ from the inventory blockers.
   follow-up issue is needed now. The record lists the conditions to reopen the
   decision. This is source tracing; no restart was executed.
 
+### ETEX-MINI-013-FP112 (#363)
+
+The registered successor binds the corrected ETEX mini case to FLEXPART 11.2 in
+`resolute-eccodes-2.34.1`. The
+[report](../fixtures/corpus/proofs/etex-original-11.2-v1/report.json) covers 16 original
+runs, each in a fresh directory: one pristine control, the instrument default, the
+identities 1-10, and four more repetitions of identity 3. The seed contract prescribes this
+set. Every instrumented run first passed the
+[#444 admission](corpus-stochastic-11.2.md#etex-release-admitted-with-version-2-444) of
+instrument version 2, and its log shows the release seed -(7+N).
+
+| Fact | Declared case | Resolved by the original |
+| --- | --- | --- |
+| Release | 1994-10-23 16:00 to 1994-10-24 03:40 UTC, 5-15 m above ground | until 03:45 UTC, 48 steps of 900 s |
+| Inventory | 340 kg, 10,000 particles | 340 kg, 10,000 particles |
+| Concentration | mean over 3 h, samples every 900 s | `grid_conc` in ng/m3, windows end 19, 22, 01 and 04 UTC |
+
+The grid mass of every window equals the mean released mass within the 1e-3 closure of
+[#392](science/forward-release-mass.md). All runs repeat the native values of the #444
+campaign, which used the predecessor case.
+
+```bash
+# Generate again: Docker, the verified build and a clean checkout. No candidate runs.
+scripts/run-corpus.sh oracle ETEX-MINI-013-FP112 --jobs 4
+# Derive every result again, offline; --shared-root also checks the complete native output.
+python scripts/etex/original_reference.py verify --shared-root "$FLEXPART_DATA_ROOT"
+```
+
+The committed archive omits the 16 particle files. Their hashes are bound, and the files
+stay in the `shared_directory` of the handoff.
+
+This is an original-only reference. It has no paired verdict and no observation metric, and
+it does not show that the identities are statistically independent. The candidate inputs are
+still not equivalent, so the paired work stays open in #44.
+
 The independent ETEX observation data and analytical synthetic GRIB profile
 remain unchanged. M1 belongs to #320, REPEAT-009 to #323, and the legacy
 unexecuted large workloads to #116.
@@ -100,9 +120,9 @@ states exactly.
 
 | State | Families | Treatment |
 | --- | --- | --- |
-| GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
+| GENERATED | CORPUS-ADV-001, CORPUS-MASS-PROOF, CORPUS-SPECIES, BENCH-EARLY-V2, CORPUS-WIND-002-003, CORPUS-PBL-004-006, CORPUS-DEPO-007-008, CORPUS-ETEX-MINI-013 | Bind the listed successor cases, #53 receipts and raw/decoded hashes; obtain its own candidate/device and input-equivalence evidence |
 | UNCHANGED | CORPUS-SYNTH-GRIB, ETEX-OBS | Keep the existing analytical/independent references |
-| BLOCKED | CORPUS-ETEX-MINI-013 (#363), CORPUS-RESTART-010 (#19, deferred by #364) | Record as BLOCKED with these owners; never PASS |
+| BLOCKED | CORPUS-RESTART-010 (#19, deferred by #364) | Record as BLOCKED with this owner; never PASS |
 
 The outside-scope rows (M1 #320, REPEAT-009 #323, DECAY-011/CONV-012,
 #116 workloads) are listed with their owners. Benchmark timing is

@@ -142,7 +142,7 @@
  "restrictions": [
   "The committed 11.2 fixtures come from the former toolchain. Each gate run reproduces them byte for byte in this environment for the direct-routine families.",
   "A paired comparison exists only for cases with a retained deterministic 11.2 original.",
-  "The ETEX pair is incomplete (#363) and its candidate inputs need #32."
+  "The ETEX original exists (#363), but the pair is incomplete because its candidate inputs need #32."
  ],
  "verified_runs": {
   "qualification": "https://github.com/Grodahn/flexpart-gpu/actions/runs/51114602074",

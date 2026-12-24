@@ -15,6 +15,7 @@ ETEX_PROFILE="${ETEX_PROFILE:-full}"
 #
 # Usage:
 #   scripts/run-etex.sh [step]
+#   ETEX_PROFILE=mini scripts/run-etex.sh oracle [--jobs N]
 #
 # Steps:
 #   all              Run both models and the paired observation comparison
@@ -23,6 +24,9 @@ ETEX_PROFILE="${ETEX_PROFILE:-full}"
 #   prepare          Prepare both model inputs from ERA5
 #   parse        Parse ETEX measurements
 #   fortran      Run Fortran FLEXPART
+#   oracle       Generate the original-only reference ETEX-MINI-013-FP112 (#363):
+#                admitted seed instrument 2, fresh directory, no candidate and no
+#                observation comparison. Only the mini profile has this step.
 #   audit        Check paired mini-run inputs and list unresolved differences
 #   gpu          Run flexpart-gpu
 #   compare      Compare outputs against observations
@@ -285,6 +289,25 @@ PATHEOF
 }
 
 # ---------------------------------------------------------------------------
+# The Python runner gates every instrumented run with the #444 admission and
+# writes to its own new directory, never to the paired run directories.
+step_oracle() {
+    log_step "Generate the original-only ETEX reference"
+
+    if [ "${ETEX_PROFILE}" != "mini" ]; then
+        log_error "The original-only reference exists for ETEX_PROFILE=mini only"
+        return 2
+    fi
+    if ! command -v docker &>/dev/null; then
+        log_error "Docker is required for the pinned FLEXPART run"
+        return 1
+    fi
+    require_oracle_toolchain
+    "${HOST_PYTHON}" "${PROJECT_ROOT}/scripts/etex/original_reference.py" run \
+        --build-status "${PROJECT_ROOT}/target/active-oracle-build-status.json" "$@"
+}
+
+# ---------------------------------------------------------------------------
 step_gpu() {
     log_step "Run flexpart-gpu"
 
@@ -480,6 +503,7 @@ case "${STEP}" in
     prepare)  step_prepare ;;
     parse)    step_parse ;;
     fortran)  step_fortran ;;
+    oracle)   shift; step_oracle "$@" ;;
     audit)    step_audit ;;
     gpu)      step_gpu ;;
     compare)  step_compare ;;
@@ -496,7 +520,7 @@ case "${STEP}" in
         step_report
         ;;
     *)
-        echo "Usage: scripts/run-etex.sh [all|all-with-fortran|status|download|prepare|parse|fortran|audit|gpu|compare|report]"
+        echo "Usage: scripts/run-etex.sh [all|all-with-fortran|status|download|prepare|parse|fortran|oracle|audit|gpu|compare|report]"
         exit 2
         ;;
 esac

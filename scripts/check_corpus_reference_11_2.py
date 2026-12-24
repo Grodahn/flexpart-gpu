@@ -11,11 +11,14 @@ from audit_oracle_stochastic_11_2 import run_receipt as stochastic_receipt
 from write_oracle_run_manifest import provenance, digest, tree_hashes, require_successor_case, validate_runtime_profile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / 'corpus'))
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'etex'))
 from validation_case_schema import validate_case_document
 from generate_fortran_fixtures import set_namelist_key
+import original_reference
 
 ROOT = Path(__file__).resolve().parents[1]
 HANDOFF = "docs/corpus-reference-11.2-v1.json"
+ETEX_FAMILY = "CORPUS-ETEX-MINI-013"
 STOCHASTIC_FAMILIES = {"CORPUS-WIND-002-003", "CORPUS-PBL-004-006", "CORPUS-DEPO-007-008"}
 
 
@@ -194,6 +197,49 @@ def audit_deterministic_reference(root, selection, handoff):
     return entry, case, receipt, build, run
 
 
+def etex_handoff(root, report):
+    """The facts that the handoff must state, derived from the verified original campaign."""
+    case = json.loads((root / f"fixtures/corpus/cases/{report['case']}.json").read_bytes())
+    seed, release, observed = case["stochastic"]["oracle_seed"], case["release"], report["observed"]
+    predecessor = f"fixtures/corpus/cases/{report['predecessor']}.json"
+    proof = original_reference.PROOF.relative_to(original_reference.ROOT).as_posix()
+    admission = original_reference.admission_receipt(None)
+    return {
+        "id": ETEX_FAMILY, "status": "GENERATED", "cases": [report["predecessor"]],
+        "predecessor": report["predecessor"], "successor": report["case"],
+        "case_manifest": f"fixtures/corpus/cases/{report['case']}.json",
+        "physical_input_sha256": {predecessor: digest(root / predecessor)},
+        "environment": report["environment"], "environment_manifest_sha256": report["reference_manifest_sha256"],
+        "report": f"{proof}/report.json", "report_sha256": digest(root / proof / "report.json"),
+        "evidence_sha256": report["evidence_sha256"], "shared_directory": report["shared_directory"],
+        "seed_strategy": {
+            "strategy": seed["strategy"]["strategy"], "version": seed["strategy"]["version"],
+            "admission": admission["record"], "admission_sha256": admission["record_sha256"],
+            "identities": sorted({int(run["requested_identity"]) for run in observed["runs"].values()
+                                  if run["requested_identity"]}),
+            "repeated_identity": seed["seed"], "repetitions": seed["repetitions"],
+            "statistical_independence": report["statistical_independence"]},
+        "release": {
+            "declared": {"start": release["timing"]["start"], "end": release["timing"]["end"],
+                         "mass_kg": release["inventory"]["quantity_kg"], "particles": release["particle_count"]},
+            "resolved": {"start": observed["release"]["resolved_start"], "end": observed["release"]["resolved_end"],
+                         "mass_kg": observed["release"]["native_header"]["mass_kg"],
+                         "particles": observed["release"]["native_header"]["particles"]}},
+        "output": {"native_units": observed["native_units"], "averaging_s": case["output"]["averaging_window_s"],
+                   "sampling_s": case["output"]["sampling_interval_s"],
+                   "window_ends": [window["end"] for window in observed["runs"]["pristine"]["windows"]]},
+    }
+
+
+def audit_etex_family(root, family, report):
+    """The ETEX row must state exactly the verified campaign, its limits and the open paired work."""
+    stated = {key: value for key, value in family.items() if key not in {"limitations", "open_paired_work"}}
+    if stated != etex_handoff(root, report):
+        raise ValueError("ETEX handoff differs from the verified original campaign")
+    if not family.get("limitations") or not family.get("open_paired_work"):
+        raise ValueError("ETEX handoff lacks its limitations or the open paired work")
+
+
 def audit(root, shared_root=None):
     selection = release_pin(root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
@@ -268,6 +314,8 @@ def audit(root, shared_root=None):
                 covered.add(case)
         if covered != set(campaign["cases"]):
             raise ValueError("stochastic report has incomplete handoff coverage")
+    etex = next(entry for entry in families if entry["id"] == ETEX_FAMILY)
+    audit_etex_family(root, etex, original_reference.verify(shared_root=shared_root))
     observations = next(entry for entry in families if entry["id"] == "ETEX-OBS")
     for name, sha in observations["sha256"].items():
         if digest(root / name) != sha:

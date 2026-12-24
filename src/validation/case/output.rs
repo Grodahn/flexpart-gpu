@@ -438,7 +438,7 @@ mod tests {
                 "{case_id} ldirect mapping"
             );
             let (interval_s, averaging_window_s, sampling_interval_s) = match *case_id {
-                "ETEX-MINI-013" => (10800, 10800, 900),
+                "ETEX-MINI-013" | "ETEX-MINI-013-FP112" => (10800, 10800, 900),
                 id if id.starts_with("M1-ERA5-") => (1800, 1800, 900),
                 _ => (1800, 1800, 300),
             };

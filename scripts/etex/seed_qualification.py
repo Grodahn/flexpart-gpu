@@ -21,6 +21,7 @@ no input equivalence, no parity and no statement of statistical independence.
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import ctypes
+from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
 import json
@@ -86,6 +87,24 @@ OMITTED = re.compile(r"raw/partoutput_\d{14}_init\.nc")
 RANDOM_CALL = re.compile(r"\b(?:ran1|ran3|gasdev1?|rannumb|iseed[12])\s*\(|\brandom_(?:number|seed|init)\b", re.I)
 # The generators and the storage of their tables are no consumers.
 GENERATOR_FILES = {"random_mod.f90", "com_mod.f90"}
+
+
+@dataclass(frozen=True)
+class Plan:
+    """What one campaign runs and how its #53 receipts describe the runs.
+
+    The defaults are those of the qualification. The original reference (#363) executes
+    its own runs of the successor case with the same steps and the admission ``gate``.
+    """
+
+    runs: dict
+    note: str
+    case: str = CASE
+    status: str = "SEED_QUALIFICATION_RUN"
+    base: str = "target/etex/seed-qualification"
+    inputs: tuple = ()
+    gate: object = None
+    controls: bool = True
 
 
 def labels(contract):
@@ -202,6 +221,7 @@ def load_run(folder, label, mode, seed, bindings):
     from write_oracle_run_manifest import provenance, tree_hashes, validate_runtime_profile
 
     selection, case = bindings["selection"], case_of(label)
+    name = bindings.get("etex_case", CASE) if case == CASE else case
     version = version_of(label, bindings["version"])
     receipt = json.loads((folder / "run_manifest.json").read_bytes())
     qualification.require_run_reference(selection, receipt)
@@ -214,8 +234,8 @@ def load_run(folder, label, mode, seed, bindings):
             f"{label}: unqualified runtime")
     instrumented = mode != "pristine"
     build = bindings["pristine" if not instrumented else "previous" if PREVIOUS in label else "instrument"]
-    require(execution["case_id"] == case and execution["role"] == "oracle"
-            and execution["case_manifest_sha256"] == bindings["case_sha256"][case]
+    require(execution["case_id"] == name and execution["role"] == "oracle"
+            and execution["case_manifest_sha256"] == bindings["case_sha256"][name]
             and execution["realization"] == realization(label, mode, seed)
             and execution["oracle_kind"] == (seedable.KIND if instrumented else "pristine-oracle")
             and execution["oracle_executable_sha256"] == build["executable_sha256"]
@@ -226,10 +246,10 @@ def load_run(folder, label, mode, seed, bindings):
     require(record["exit_code"] == 0 and record["source_before"] == record["source_after"]
             and record["source_before"]["pristine"] and record["source_before"]["commit"] == selection.pinned_commit,
             f"{label}: unqualified execution")
-    outputs = {name.removeprefix(f"{case}/"): sha for name, sha in execution["outputs_sha256"].items()}
+    outputs = {path.removeprefix(f"{name}/"): sha for path, sha in execution["outputs_sha256"].items()}
     files = tree_hashes(folder)
     del files["run_manifest.json"]
-    omitted = {name: sha for name, sha in outputs.items() if OMITTED.fullmatch(name) and name not in files}
+    omitted = {path: sha for path, sha in outputs.items() if OMITTED.fullmatch(path) and path not in files}
     netcdf = json.loads((folder.parent / f"{label}.netcdf.json").read_bytes())
     require({**files, **omitted} == outputs, f"{label}: native output is missing, stale or changed")
     raw = {name.removeprefix("raw/"): sha for name, sha in outputs.items() if name.startswith("raw/")}
@@ -250,8 +270,9 @@ def load_run(folder, label, mode, seed, bindings):
     else:
         require(execution["oracle_strategy"] is None and seedable.INITIAL_STATE_MARKER not in log,
                 f"{label}: instrument reported as pristine")
-    inputs = {name.removeprefix(f"{case}/"): sha for name, sha in execution["inputs_sha256"].items()}
-    return {"raw": raw, "decoded": decoded, "netcdf": netcdf, "log": log, "inputs": inputs, "folder": folder}
+    inputs = {path.removeprefix(f"{name}/"): sha for path, sha in execution["inputs_sha256"].items()}
+    return {"raw": raw, "decoded": decoded, "netcdf": netcdf, "log": log, "inputs": inputs, "folder": folder,
+            "receipt": receipt}
 
 
 def realization(label, mode, seed):
@@ -346,6 +367,20 @@ def bound_heights(evidence, label, run, heights):
     return heights
 
 
+def audit_inputs(label, run, record):
+    """The original must have consumed exactly the admitted options and weather sources."""
+    admitted = case_inputs(record, case_of(label))
+    options = dict(admitted["options_sha256"])
+    if label.startswith(RELEASE_PREFIX):
+        options["COMMAND"] = admitted["release_control_command_sha256"]
+    consumed = {name.removeprefix("options/"): sha for name, sha in run["inputs"].items()
+                if name.startswith("options/")}
+    weather = {name.removeprefix("weather-source/"): sha for name, sha in run["inputs"].items()
+               if name.startswith("weather-source/")}
+    require(consumed == options and weather == admitted["weather_source_sha256"],
+            f"{label}: consumed inputs differ from the admission record")
+
+
 def load_campaign(evidence, record, bindings, contract, extra):
     """Load every run and check its inputs and the release that the original resolved."""
     campaign = labels(contract)
@@ -357,16 +392,7 @@ def load_campaign(evidence, record, bindings, contract, extra):
     releases = {}
     for label, run in runs.items():
         control, case = label.startswith(RELEASE_PREFIX), case_of(label)
-        admitted = case_inputs(record, case)
-        options = dict(admitted["options_sha256"])
-        if control:
-            options["COMMAND"] = admitted["release_control_command_sha256"]
-        consumed = {name.removeprefix("options/"): sha for name, sha in run["inputs"].items()
-                    if name.startswith("options/")}
-        weather = {name.removeprefix("weather-source/"): sha for name, sha in run["inputs"].items()
-                   if name.startswith("weather-source/")}
-        require(consumed == options and weather == admitted["weather_source_sha256"],
-                f"{label}: consumed inputs differ from the admission record")
+        audit_inputs(label, run, record)
         prepared = {name: sha for name, sha in run["inputs"].items() if name.startswith("meteo/")}
         first = runs[POINT_PREFIX + "pristine" if case == POINT_CASE else "pristine"]
         require(len(prepared) == (4 if case == POINT_CASE else 7)
@@ -478,8 +504,11 @@ def conclude_release_instrument(evidence, record, bindings, contract):
     }
 
 
-def expected_bindings(report):
-    """Bind the evidence to the active reference, the #413 admission and the case."""
+def expected_bindings(report, previous=True):
+    """Bind the evidence to the active reference, the #413 admission and the case.
+
+    Only a qualification also runs the ``previous`` instrument version.
+    """
     from oracle_ci_images import load_lock
     from oracle_environment import committed_build
     from oracle_reference import resolve_reference
@@ -506,7 +535,7 @@ def expected_bindings(report):
             and report["docker_image_reference"] == image["reference"]
             and report["docker_image_id"] in image_ids,
             "evidence belongs to another executable or toolchain image")
-    if version > 1:
+    if version > 1 and previous:
         require_instrument_environment(ROOT, selection, version=version - 1)
         previous = json.loads((ROOT / ENVIRONMENT_ADMISSIONS[version - 1][0]).read_bytes())
         require(report["previous_instrument"]["executable_sha256"] == previous["instrument_executable_sha256"],
@@ -674,7 +703,22 @@ def write_archive(evidence, target):
                 archive.writestr(zipfile.ZipInfo(name), path.read_bytes(), zipfile.ZIP_DEFLATED)
 
 
-def execute(work, build_status, record, jobs):
+def write_release_heights(evidence, paths, version, inspect):
+    """Read the native release heights of the runs without turbulence."""
+    particles = {owner: path for path, (owner, name) in paths.items()
+                 if owner.startswith(RELEASE_PREFIX) and name.startswith("partoutput_")}
+    heights = json.loads(inspect(["python3", "-B", "scripts/etex/seed_qualification.py", "heights",
+                                  *particles.values()]))
+    if version == 1:
+        path = evidence / "release-heights.json"
+        path.write_text(json.dumps(heights[particles[RELEASE_PREFIX + "pristine"]]), encoding="utf-8")
+        return
+    (evidence / "release-heights").mkdir()
+    for label, path in particles.items():
+        (evidence / f"release-heights/{label}.f32").write_bytes(struct.pack(f"<{PARTICLES}f", *heights[path]))
+
+
+def execute(work, build_status, record, jobs, plan=None):
     """Run the complete campaign with the verified original and instrument builds."""
     import oracle_release_build as release
     import oracle_seedable_release as seedable
@@ -694,7 +738,10 @@ def execute(work, build_status, record, jobs):
                                         release.toolchain_identity(image["image_id"]))
     require(build["identity"] == identity and release.valid_release(metadata.parent, identity),
             "the build is not the verified original")
-    campaign = labels(contract)
+    if plan is None:
+        plan = Plan(labels(contract), f"Original-only seed qualification (#{CAMPAIGNS[version][0]}). "
+                                      "No ETEX reference and no paired verdict.")
+    campaign = plan.runs
     instruments = {}
     for number in sorted({version_of(label, version) for label in campaign}):
         require_instrument_environment(ROOT, selection, metadata, build, version=number)
@@ -711,7 +758,7 @@ def execute(work, build_status, record, jobs):
     audit_surface(record["rng_call_surface"], sites)
 
     evidence, runs, meteo = work / "evidence", work / "runs", work / "meteo"
-    for folder in (evidence, runs, meteo, evidence / "rejections"):
+    for folder in (evidence, runs, meteo):
         folder.mkdir(parents=True)
     repository = (ROOT, "/workspace/flexpart-gpu", True)
 
@@ -730,19 +777,21 @@ python3 -B scripts/etex/prepare_native_era5.py --native-dir fixtures/etex/native
 cp /tmp/meteo/* /meteo/
 """]), check=True, stdout=subprocess.DEVNULL)
     prepared = {CASE: meteo}
-    if version > 1:
+    if POINT_CASE in map(case_of, campaign):
         prepared[POINT_CASE], _ = qualified_meteo(ROOT, POINT_FIXTURE, image["image_id"], selection.environment)
     weather = {case: tree_hashes(folder) for case, folder in prepared.items()}
     sources = {CASE: native_sources, POINT_CASE: point_sources}
     cases = {}
     for name in prepared:
-        cases[name] = provenance.case_manifest_identity(str(case_manifest(name)))
-        cases[name]["manifest_path"] = case_manifest(name).relative_to(ROOT).as_posix()
+        path = case_manifest(plan.case if name == CASE else name)
+        cases[name] = provenance.case_manifest_identity(str(path))
+        cases[name]["manifest_path"] = path.relative_to(ROOT).as_posix()
     repository_inputs = [selection.manifest_path, Path(__file__), ROOT / "scripts/oracle_seedable_release.py",
                          *(ROOT / name for name in (
                              "scripts/etex/prepare_native_era5.py", "scripts/etex/prepare_flexpart_input_from_npy.py",
                              "scripts/etex/verify_native_model_levels.py", "scripts/corpus/decode_oracle_output.py",
-                             "scripts/corpus/inspect_oracle_netcdf.py", "scripts/provenance/run_provenance.py"))]
+                             "scripts/corpus/inspect_oracle_netcdf.py", "scripts/provenance/run_provenance.py",
+                             *plan.inputs))]
     # The original writes its user name into the NetCDF history. #323 accepts only a complete
     # entry, but the user of a CI runner is unknown inside the image. Windows runs as root.
     users = []
@@ -790,7 +839,7 @@ cp /tmp/meteo/* /meteo/
 
     def inputs_of(case, folder, instrument):
         inputs = {f"repository/{path.relative_to(ROOT).as_posix()}": digest(path)
-                  for path in (*repository_inputs, case_manifest(case))}
+                  for path in (*repository_inputs, ROOT / cases[case]["manifest_path"])}
         inputs.update({f"options/{name}": sha for name, sha in tree_hashes(folder / "options").items()})
         inputs.update({f"meteo/{name}": sha for name, sha in tree_hashes(prepared[case]).items()})
         inputs.update({f"weather-source/{name}": sha for name, sha in sources[case]().items()})
@@ -800,7 +849,7 @@ cp /tmp/meteo/* /meteo/
                            "instrument/patch": instrument["patch_sha256"],
                            "instrument/contract.json": instrument["contract_sha256"],
                            "instrument/environment_admission.json": instrument["admission_sha256"]})
-        return {f"{case}/{name}": sha for name, sha in inputs.items()}
+        return {f"{cases[case]['case_id']}/{name}": sha for name, sha in inputs.items()}
 
     def original(label, mode, seed):
         name, number = case_of(label), version_of(label, version)
@@ -810,6 +859,7 @@ cp /tmp/meteo/* /meteo/
         (target / "raw").mkdir(parents=True)
         artifacts = (instrument["directory"] if instrument else metadata.parent) / "artifacts"
         inputs, before = inputs_of(name, folder, instrument), source_state()
+        gate = plan.gate(seed) if plan.gate and instrument else None
         status = model(name, folder, target, artifacts, seed)
         log = (target / "fortran.log").read_text(encoding="utf-8", errors="replace")
         require(status == 0 and "CONGRATULATIONS" in log, f"the original failed: {target / 'fortran.log'}")
@@ -838,23 +888,22 @@ cp /tmp/meteo/* /meteo/
             role="oracle", case=case, realization=realization(label, mode, seed), oracle_kind=kind,
             oracle_strategy=strategy, oracle_revision=selection.pinned_commit, oracle_executable_sha256=executable,
             oracle_profile=runtime["execution_profile"], cpu_runtime=image["image_id"], inputs_sha256=inputs,
-            outputs_sha256={f"{name}/{path}": sha for path, sha in tree_hashes(target).items()})
-        base = "target/etex/seed-qualification"
+            outputs_sha256={f"{case['case_id']}/{path}": sha for path, sha in tree_hashes(target).items()})
         manifest = provenance.create_run_manifest(
             cases=[case], candidate={},
             oracle={"kind": kind, "pinned_commit": selection.pinned_commit, "executable_sha256": executable,
                     "execution_profile": runtime["execution_profile"], "worktree_dirty": False, "strategy": strategy},
-            runtime={"cpu_runtime": image["image_id"]}, executions=[execution], base=base,
-            run_dir=f"{base}/evidence/{label}",
-            notes=[f"Original-only seed qualification (#{CAMPAIGNS[version][0]}). "
-                   "No ETEX reference and no paired verdict."])
+            runtime={"cpu_runtime": image["image_id"]}, executions=[execution], base=plan.base,
+            run_dir=f"{plan.base}/evidence/{label}", notes=[plan.note])
         manifest["execution_receipt"] = {
-            "status": "SEED_QUALIFICATION_RUN", "reference_manifest_sha256": selection.manifest_sha256,
+            "status": plan.status, "reference_manifest_sha256": selection.manifest_sha256,
             "build_receipt_sha256": pristine_sha, "build_cache_key": identity["cache_key"],
             "source_before": before, "source_after": after, "exit_code": status,
             "executable": "/oracle-build/FLEXPART", "runtime": runtime,
             "instrument_build_sha256": instrument["build_sha256"] if instrument else None,
             "environment": selection.environment}
+        if gate:
+            manifest["execution_receipt"]["seed_admission"] = gate
         require_run_reference(selection, manifest)
         provenance.verify_manifest_integrity(manifest)
         atomic_json(target / "run_manifest.json", manifest)
@@ -870,7 +919,9 @@ cp /tmp/meteo/* /meteo/
             pool.shutdown(cancel_futures=True)
             raise
     current = instruments[version]
-    for index, value in enumerate(INVALID, 1):
+    if plan.controls:
+        (evidence / "rejections").mkdir()
+    for index, value in enumerate(INVALID if plan.controls else (), 1):
         folder, target = stage(f"reject-{index}"), work / "rejected" / str(index)
         target.mkdir(parents=True)
         status = model(CASE, folder, target, current["directory"] / "artifacts", value)
@@ -886,19 +937,11 @@ cp /tmp/meteo/* /meteo/
     for label in campaign:
         atomic_json(evidence / f"{label}.netcdf.json",
                     {name: inspected[path] for path, (owner, name) in paths.items() if owner == label})
-    particles = {owner: path for path, (owner, name) in paths.items()
-                 if owner.startswith(RELEASE_PREFIX) and name.startswith("partoutput_")}
-    heights = json.loads(subprocess.check_output(container(
-        [repository, (evidence, "/runs", True)],
-        ["python3", "-B", "scripts/etex/seed_qualification.py", "heights", *particles.values()])))
-    if version == 1:
-        atomic_json(evidence / "release-heights.json", heights[particles[RELEASE_PREFIX + "pristine"]])
-    else:
-        (evidence / "release-heights").mkdir()
-        for label, path in particles.items():
-            (evidence / f"release-heights/{label}.f32").write_bytes(struct.pack(f"<{PARTICLES}f", *heights[path]))
     for instrument in instruments.values():
         seedable.validate_instrument(instrument["directory"], instrument["record"]["identity"], build)
+    if plan.controls:
+        write_release_heights(evidence, paths, version, lambda command: subprocess.check_output(
+            container([repository, (evidence, "/runs", True)], command)))
     report = {
         "schema": SCHEMA.replace(".v1", f".v{version}"), "issue": CAMPAIGNS[version][0], "case": CASE,
         "scope": "Original-only stochastic identity. No ETEX reference, parity or statistical independence.",
@@ -913,8 +956,9 @@ cp /tmp/meteo/* /meteo/
     }
     if version > 1:
         report["instrument_version"] = version
-        report["previous_instrument"] = instrument_binding(instruments[version - 1])
         report["instrument_build"] = current["record"]
+        if version - 1 in instruments:
+            report["previous_instrument"] = instrument_binding(instruments[version - 1])
     return report
 
 

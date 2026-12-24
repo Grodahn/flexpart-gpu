@@ -97,9 +97,9 @@ def grid_mass(output, stamp, grid):
     return total
 
 
-def observe(directory):
+def observe(directory, native="output"):
     """Derive release, particle and grid mass from native files."""
-    output = directory / "output"
+    output = directory / native
     header = io_fortran.read_release_header(output / "header_txt_releases")
     released = spawned((directory / "fortran.log").read_text(encoding="utf-8", errors="replace"))
     grid = io_fortran.parse_header_txt(output / "header_txt")

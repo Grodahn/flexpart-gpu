@@ -41,7 +41,7 @@ PENDING_CORPUS = [
     "RESTART-010",
     "DECAY-011",
     "CONV-012",
-    "ETEX-MINI-013",
+    "ETEX-MINI-013-FP112",
 ]
 
 

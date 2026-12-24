@@ -1485,7 +1485,13 @@ mod tests {
         for entry in others {
             let err = resolve_execution_case(&entry.id, &load_manifest(&entry.id), &cases_dir())
                 .expect_err("stochastic");
-            assert!(err.contains("stochastic"), "{err}");
+            // The ETEX release is no case of this runner at all.
+            let reason = if is_corpus_case(&entry.predecessor) {
+                "stochastic"
+            } else {
+                "contradicts"
+            };
+            assert!(err.contains(reason), "{err}");
         }
     }
 

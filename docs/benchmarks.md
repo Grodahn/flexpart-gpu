@@ -5,7 +5,8 @@
 > advection (`canonical: None`, `run_legacy_diagnostic_timestep`). They do not measure
 > current canonical production and support no speedup claim. The canonical production
 > binary is `bench-canonical`. The [11.2 diagnostic campaign](benchmarks/early-11.2-diagnostics-v1.md)
-> records separate hardware and original timings. The paired baseline remains open (#199).
+> records separate hardware and original timings. The [paired successor workload](benchmarks/early-11.2-paired-v1.md)
+> is registered but not executed, so the paired baseline remains open (#199).
 
 This project ships a Criterion benchmark suite in `benches/advection.rs` that covers:
 

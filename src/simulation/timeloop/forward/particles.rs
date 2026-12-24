@@ -4,6 +4,22 @@ use super::ForwardTimeLoopDriver;
 use crate::simulation::timeloop::error::TimeLoopError;
 
 impl ForwardTimeLoopDriver {
+    /// Download the particle state once at an explicit host output boundary.
+    ///
+    /// A run without [`sync_particle_store_each_step`] keeps its particles on the device.
+    /// This drains the pending submission, requires the device ledger verdict of
+    /// [`finalize`](Self::finalize) and then replaces the host store.
+    ///
+    /// [`sync_particle_store_each_step`]: crate::simulation::ForwardTimeLoopConfig::sync_particle_store_each_step
+    ///
+    /// # Errors
+    /// Fails like [`finalize`](Self::finalize), or when the particle download fails.
+    pub async fn sync_particle_store(&mut self) -> Result<(), TimeLoopError> {
+        self.finalize().await?;
+        let result = self.sync_store_from_gpu().await;
+        self.timed_out_wait.record(result)
+    }
+
     pub(super) async fn sync_store_from_gpu(&mut self) -> Result<(), TimeLoopError> {
         let updated = self
             .particle_buffers

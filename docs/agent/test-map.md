@@ -42,7 +42,7 @@ Keep the final checks and owner-specific pinned-oracle gates described below.
 ## Early performance baseline
 
 - Device instrumentation: `cargo test --bin bench-canonical`; rejects legacy-bracket construction from v2 inputs, the legacy diagnostic timestep and missing or geometric W on the driver, and preserves the [canonical driver regression gate](../resident-advection.md#verification-and-retained-evidence).
-- The [11.2 diagnostic report and replay](../benchmarks/early-11.2-diagnostics-v1.md) cover the separate GPU and modern original timing series. #199 owns the blocked paired baseline. The archival original receipts are checked by `python scripts/check_corpus_reference_11_2.py`.
+- The [11.2 diagnostic report and replay](../benchmarks/early-11.2-diagnostics-v1.md) cover the separate GPU and modern original timing series. #199 owns the paired baseline: `python scripts/benchmarks/test_early_paired.py` checks the [paired workload](../benchmarks/early-11.2-paired-v1.md), its #52 admission and its refusals offline. The archival original receipts are checked by `python scripts/check_corpus_reference_11_2.py`.
 
 ## GPU runtime
 

@@ -16,7 +16,7 @@ path moves. Markdown links are the machine-readable path surface, audited by
 ## Early performance baseline
 
 - Owner: [canonical production binary](../../src/bin/bench-canonical.rs), [registered workload](../../fixtures/benchmarks/early-11.1-v2.json) (the file name is a frozen scenario identity), [11.2 original workload](../../fixtures/benchmarks/early-11.2-oracle-v1.json) and [receipts](../../fixtures/benchmarks/early-11.2-oracle-v1-receipts/), [methodology](../benchmarks.md).
-- Verification: [focused entry](test-map.md#early-performance-baseline). The [11.2 diagnostic series](../benchmarks/early-11.2-diagnostics-v1.md) times the two workloads separately. #199 owns the blocked paired baseline.
+- Verification: [focused entry](test-map.md#early-performance-baseline). The [11.2 diagnostic series](../benchmarks/early-11.2-diagnostics-v1.md) times the two workloads separately. The [paired successor](../benchmarks/early-11.2-paired-v1.md) with its [runner](../../scripts/benchmarks/early_paired.py) is registered but not executed; #199 owns it.
 - Handoff: [simulation](#simulation), [GPU contract](../GPU_CONTRACT.md), [reference environment](../reference-environment.md). Legacy timings remain separately identified.
 
 ## GPU runtime

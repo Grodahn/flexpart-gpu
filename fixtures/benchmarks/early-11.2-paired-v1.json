@@ -1,0 +1,90 @@
+{
+  "schema": "flexpart-gpu.early-benchmark.v3",
+  "series": "early-11.2-paired-v1",
+  "issue": 199,
+  "predecessors": {
+    "fixtures/benchmarks/early-11.1-v2.json": "6405a9d816c25aa62bccb30946115cef18f1c5874c2e129ed815a49b363ee40a",
+    "fixtures/benchmarks/early-11.2-oracle-v1.json": "bc954579fc4e0212eeb42a7a3e1b775ce599e377feaa2721fe6d9802df16ab10"
+  },
+  "hash_rule": "sha256 of file bytes after CRLF->LF normalization",
+  "particle_counts": [
+    100000,
+    1000000
+  ],
+  "repetitions": 3,
+  "warmup": "One complete excluded run per arm on its own state: a separate driver in the GPU process, a separate process for the original. Every measured run starts from the release at start_timestamp.",
+  "candidate": {
+    "steps": 12,
+    "dt_seconds": 300,
+    "start_timestamp": "20240101000000",
+    "end_timestamp": "20240101010000",
+    "coverage_seconds": 10800,
+    "source_snapshot": "fixtures/benchmarks/early-11.2-paired-v1/column.json",
+    "source_snapshot_sha256": "1ad23fcb4bcbd17b6e56bb7fd89ab2d281459c9bbef52a92a506c5e2114ce9cb",
+    "grid": {
+      "nx": 72,
+      "ny": 32,
+      "xlon0_deg": 6.0,
+      "ylat0_deg": 47.0,
+      "dx_deg": 0.25,
+      "dy_deg": 0.25
+    },
+    "meteorology": {
+      "surface_pressure_pa": 101325.0,
+      "wind_u_m_s": 10.0,
+      "wind_v_m_s": 0.0,
+      "wind_u10m_m_s": 10.0,
+      "wind_v10m_m_s": 0.0,
+      "native_omega_pa_s": 0.0
+    },
+    "transport": {
+      "mode": "deterministic_advection_only",
+      "x_displacement_scaling": "stage_local_latitude",
+      "shared_height_initialization": "regional_mother",
+      "initial_member": 0
+    },
+    "release": {
+      "lon_deg": 10.0,
+      "lat_deg": 50.0,
+      "z_m": 100.0,
+      "vertical_ref": "agl",
+      "mass_kg_per_particle": 1.0,
+      "species_name": "AIRTRACER",
+      "species_pdensity_raw": "-0.9E+9"
+    },
+    "philox_key": [
+      3737844653,
+      305419896
+    ],
+    "initial_philox_counter": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "weather": {
+    "generator": "scripts/benchmarks/paired_weather.py",
+    "decoded": "fixtures/benchmarks/early-11.2-paired-v1/weather.json",
+    "decoded_sha256": "6378975320efd42d68625440b593010fd74882c7468abf33e86b760215b10eac"
+  },
+  "original": {
+    "case": "fixtures/benchmarks/early-11.2-paired-v1/case.json",
+    "reference_manifest": "reference/flexpart-11.2.json",
+    "output_setting": {
+      "IOUT": 0,
+      "IPOUT": 2
+    },
+    "particle_output": [
+      "LONGITUDE",
+      "LATITUDE",
+      "HEIGHT",
+      "MASS"
+    ]
+  },
+  "measurement": {
+    "primary": "model_wall_seconds",
+    "candidate": "First input byte to last particle byte written: meteorology load, driver and pipeline creation, shared-height preparation, release, 12 steps and the terminal ledger sample, final particle download and write. Device creation and process start are reported separately.",
+    "original": "Wall time of the pristine executable: option and meteorology input, initialization, release, 12 steps, final particle dump. Container start, runtime guard and decode are reported separately."
+  }
+}

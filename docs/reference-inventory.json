@@ -1001,14 +1001,18 @@
     "fixtures/benchmarks/early-11.1-v2.json",
     "fixtures/benchmarks/early-11.2-oracle-v1.json",
     "fixtures/benchmarks/early-11.2-oracle-v1-receipts/",
-    "fixtures/benchmarks/early-11.2-diagnostics-v1/"
+    "fixtures/benchmarks/early-11.2-diagnostics-v1/",
+    "fixtures/benchmarks/early-11.2-paired-v1.json",
+    "fixtures/benchmarks/early-11.2-paired-v1/",
+    "scripts/benchmarks/paired_weather_oracle.f90",
+    "scripts/benchmarks/paired_weather_oracle.sh"
    ],
-   "sha256": "ed5cbf00391b1b39baaa849de42089e781688041ddb104205e71cd3e30465be9",
+   "sha256": "f4036207106f83678ff0b35b093796409bf8e099e69e60ca88a93952152e3502",
    "comparison": "Methodology in docs/benchmarks.md; timing never implies correctness; no paired speedup.",
    "open": [
     {
      "owner": 199,
-     "reason": "Fresh candidate and pristine resolute originals were timed separately. The grids, measured initial states and outputs differ, so a paired benchmark is blocked."
+     "reason": "Fresh candidate and pristine resolute originals were timed separately. The grids, measured initial states and outputs differ, so a paired benchmark is blocked. The successor workload early-11.2-paired-v1 is registered but not executed."
     }
    ]
   },

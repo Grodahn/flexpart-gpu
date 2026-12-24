@@ -5,6 +5,7 @@
 //!
 //! * `science` starts one driver per declared point release and keeps every particle
 //!   checkpoint. Its times are no performance evidence.
+//! * `adoption` adopts the first bracket repeatedly without transport and times the parts (#473).
 //! * `performance` starts one driver with all particles at one declared point and times it.
 //!
 //! Only the two analyses of the current bracket are resident. The next one replaces the
@@ -33,9 +34,9 @@ use flexpart_gpu::{
             NativeVerticalMotionUnit, VerticalTransformResult,
         },
         Axis, Calendar, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering,
-        LongitudeDomain, SchemaIdentity, Snapshot, StorageOrder, TemporalKind, VerticalCoordinate,
-        VerticalCoordinateKind, VerticalOrdering, VerticalReference, VerticalStaggering,
-        FIELD_SPECS,
+        LongitudeDomain, Requirements, SchemaIdentity, Snapshot, StorageOrder, TemporalKind,
+        VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering, VerticalReference,
+        VerticalStaggering, FIELD_SPECS,
     },
     particles::Particle,
     physics::VelocityToGridScale,
@@ -557,6 +558,92 @@ fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<String> {
     Ok(sha256_hex(&bytes))
 }
 
+/// The bracket of two prepared analyses, as every mode hands it to the driver.
+fn bracket_of<'m>(
+    first: &'m Member,
+    second: &'m Member,
+) -> Result<CanonicalMeteorologyBracket<'m>> {
+    Ok(CanonicalMeteorologyBracket::from_shared_height_vector(
+        [&first.snapshot, &second.snapshot],
+        [
+            first.geometry.runtime_view()?,
+            second.geometry.runtime_view()?,
+        ],
+        [Arc::clone(&first.uv), Arc::clone(&second.uv)],
+        [Arc::clone(&first.w), Arc::clone(&second.w)],
+    )?)
+}
+
+/// Adopt the first bracket of the run repeatedly, each time as a new one, and time its parts (#473).
+///
+/// `unit` holds the cost of one operation on each complete snapshot, outside the adoption time.
+async fn adopt_only(run: &Run, loader: &mut Loader<'_>, repetitions: usize) -> Result<Value> {
+    ensure!(repetitions > 0, "at least one adoption");
+    let start = run.driver.current_time_seconds();
+    let stamps: Vec<String> = loader
+        .preparation
+        .members
+        .iter()
+        .filter(|(_, member)| member.epoch_s >= start)
+        .take(2)
+        .map(|(stamp, _)| stamp.clone())
+        .collect();
+    ensure!(stamps.len() == 2, "no bracket at the start of the run");
+    let members = [
+        loader.load(&stamps[0]).await?,
+        loader.load(&stamps[1]).await?,
+    ];
+    let mut adoptions = Vec::new();
+    let mut unit = Vec::new();
+    for _ in 0..repetitions {
+        let timer = Instant::now();
+        let bracket = bracket_of(&members[0], &members[1])?;
+        let bracket_ms = milliseconds(timer);
+        let identity = bracket.identity().clone();
+        // A new slot holds no owners, so nothing of the last adoption can be reused.
+        let mut slot = CanonicalMeteorologySlot::default();
+        let timer = Instant::now();
+        let prepared = run
+            .driver
+            .prepare_canonical_meteorology(bracket, &mut slot)?;
+        let driver_ms = milliseconds(timer);
+        ensure!(!prepared.reused, "a new slot cannot reuse a bracket");
+        adoptions.push(json!({"bracket_ms": bracket_ms, "driver_ms": driver_ms,
+            "adoption_ms": bracket_ms + driver_ms}));
+        for (member, adopted) in members.iter().zip(&identity.source_snapshot_sha256) {
+            unit.push(snapshot_costs(member, adopted)?);
+        }
+    }
+    Ok(json!({"adoptions": adoptions, "unit": unit, "analyses": loader.records}))
+}
+
+/// Time each complete pass over one snapshot, and compare the adopted identity with its data.
+fn snapshot_costs(member: &Member, adopted: &str) -> Result<Value> {
+    let snapshot: &Snapshot = &member.snapshot;
+    let timer = Instant::now();
+    let bytes = serde_json::to_vec(snapshot)?;
+    let serialize_ms = milliseconds(timer);
+    let timer = Instant::now();
+    let digest = sha256_hex(&bytes);
+    let digest_ms = milliseconds(timer);
+    ensure!(digest == adopted, "adopted identity differs from its data");
+    let timer = Instant::now();
+    let copy = std::hint::black_box(snapshot.clone());
+    let clone_ms = milliseconds(timer);
+    let timer = Instant::now();
+    copy.validate(&Requirements {
+        required_fields: std::iter::once(FieldId::WindU).collect(),
+    })?;
+    let validate_ms = milliseconds(timer);
+    Ok(
+        json!({"analysis": member.stamp, "snapshot_sha256": digest, "serialized_bytes": bytes.len(),
+        "serialization_capacity_bytes": bytes.capacity(),
+        "value_bytes": 4 * snapshot.fields.iter().map(|f| f.values.len()).sum::<usize>(),
+        "serialize_ms": serialize_ms, "digest_ms": digest_ms, "clone_ms": clone_ms,
+        "validate_ms": validate_ms}),
+    )
+}
+
 /// Integrate all runs through the brackets and record the wall time of each part.
 #[allow(clippy::too_many_lines)] // one linear sequence with adjacent timing boundaries
 async fn integrate(
@@ -600,19 +687,10 @@ async fn integrate(
             prepared.push(save_winds(loader, &second, folder).await?);
         }
         let closing = *epoch >= end || index + 1 == stamps.len();
-        let views = [
-            first.geometry.runtime_view()?,
-            second.geometry.runtime_view()?,
-        ];
         let mut owners = Vec::new();
         let adoption = Instant::now();
-        // Every driver adopts the same bracket through one slot, so its identity is hashed once.
-        let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
-            [&first.snapshot, &second.snapshot],
-            views,
-            [Arc::clone(&first.uv), Arc::clone(&second.uv)],
-            [Arc::clone(&first.w), Arc::clone(&second.w)],
-        )?;
+        // Every driver adopts the same bracket through one slot, so its identity is checked once.
+        let bracket = bracket_of(&first, &second)?;
         let mut slot = CanonicalMeteorologySlot::default();
         for run in runs.iter() {
             let prepared = run
@@ -711,6 +789,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
         ("science", None) => ("science", Output::Report),
         ("performance", Some("ledger")) => ("performance", Output::Ledger),
         ("performance", Some("checkpoints")) => ("performance", Output::Files),
+        ("adoption", Some(_)) => ("adoption", Output::Ledger),
         _ => bail!("{USAGE}"),
     };
     let folder = Path::new(&arguments[2]);
@@ -754,6 +833,8 @@ async fn execute(arguments: &[String]) -> Result<()> {
         for release in &workload.science {
             runs.push(session.run(release, 1, true).await?);
         }
+    } else if mode == "adoption" {
+        runs.push(session.run(&workload.performance, 1, false).await?);
     } else {
         let count = arguments[5].parse()?;
         let sync = output == Output::Files;
@@ -763,7 +844,11 @@ async fn execute(arguments: &[String]) -> Result<()> {
     let timer = Instant::now();
     let mut loader = Loader::new(&ctx, &preparation, folder).await?;
     let preparer_ms = milliseconds(timer);
-    let mut report = integrate(&session, &mut loader, &mut runs, output, result).await?;
+    let mut report = if mode == "adoption" {
+        adopt_only(&runs[0], &mut loader, arguments[4].parse()?).await?
+    } else {
+        integrate(&session, &mut loader, &mut runs, output, result).await?
+    };
     report["schema"] = json!("flexpart-gpu.m1-scale-candidate.v1");
     report["mode"] = json!(mode);
     report["workload"] = json!({"id": workload.id, "sha256": sha256_hex(&workload_bytes)});
@@ -772,12 +857,14 @@ async fn execute(arguments: &[String]) -> Result<()> {
     report["adapter"] = json!(adapter);
     report["device_limits"] = device_limits(&ctx);
     report["particles"] = json!(runs.iter().map(|r| r.count).sum::<usize>());
-    report["output"] = json!(match output {
-        Output::Report => "every checkpoint in this report",
-        Output::Files =>
-            "particle checkpoint file at every output time; device readback after every step",
-        Output::Ledger => "device mass ledger after every step",
-    });
+    if mode != "adoption" {
+        report["output"] = json!(match output {
+            Output::Report => "every checkpoint in this report",
+            Output::Files =>
+                "particle checkpoint file at every output time; device readback after every step",
+            Output::Ledger => "device mass ledger after every step",
+        });
+    }
     report["startup"] = json!({"context_ms": context_ms, "driver_ms": driver_ms,
         "preparer_ms": preparer_ms});
     report["heights_m_agl"] = json!(loader.heights().await?);
@@ -795,11 +882,12 @@ async fn execute(arguments: &[String]) -> Result<()> {
 
 const USAGE: &str = "\
 usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
-       m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR ledger|checkpoints PARTICLES";
+       m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR ledger|checkpoints PARTICLES
+       m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS";
 
 fn main() -> Result<()> {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
-    ensure!(matches!(arguments.len(), 4 | 6), "{USAGE}");
+    ensure!(matches!(arguments.len(), 4..=6), "{USAGE}");
     // Profiling would wait after every step, and the other switches select other paths.
     for (key, value) in [
         ("FLEXPART_GPU_PROFILE", "0"),

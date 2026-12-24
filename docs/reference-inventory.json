@@ -861,7 +861,7 @@
     "fixtures/corpus/cases/ADV-ANA-001-FP112.json",
     "fixtures/corpus/proofs/corpus-11.2-v1/"
    ],
-   "sha256": "865baddc82d4132d73750c7f441f00526a9e829253bc275aa9fc8e667d9d76b2",
+   "sha256": "be3b1260dade8f5f827451366d65eba66f7df51896419994a83adaf9760a40e4",
    "comparison": "Analytical advection expectation plus corpus thresholds.json diagnostics; no oracle-vs-candidate parity gate is versioned (thresholds.json oracle_parity_note)."
   },
   {

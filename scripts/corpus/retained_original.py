@@ -10,6 +10,8 @@ evaluator can bind both sides without relabelling either one.
 
 Usage:
     python scripts/corpus/retained_original.py stage --case ID --oracle-dir DIR
+    python scripts/corpus/retained_original.py materialize --case ID --artifact-root DIR
+    python scripts/corpus/retained_original.py verify --case ID --artifact-root DIR
     python scripts/corpus/retained_original.py manifest --case ID \\
         --oracle-dir DIR --candidate-dir DIR --candidate-exe EXE \\
         --consumed REPORT [--consumed REPORT] --output run-manifest.json
@@ -20,7 +22,9 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+from zipfile import BadZipFile, ZipFile
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
@@ -28,6 +32,9 @@ sys.path.insert(0, str(REPO / "scripts"))
 from check_corpus_reference_11_2 import HANDOFF, audit_deterministic_reference  # noqa: E402
 from oracle_reference import release_pin  # noqa: E402
 from write_oracle_run_manifest import digest, provenance, tree_hashes  # noqa: E402
+
+ARCHIVE_NAME = "ADV-ANA-001-FP112-producer-inputs.zip"
+ARCHIVED_RECEIPT_SHA256 = "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
 
 
 def retained_reference(root, case_id):
@@ -58,6 +65,71 @@ def stage(root, case_id, oracle_dir):
             "flexpart_version": reference["selection"].version,
             "pinned_commit": reference["selection"].pinned_commit,
             "receipt_sha256": digest(reference["receipt"]), "staged": str(staged.resolve())}
+
+
+def archive_reference(root, case_id):
+    """Select the fixed receipt whose original inputs were recovered for #455."""
+    reference = retained_reference(root, case_id)
+    if digest(reference["receipt"]) != ARCHIVED_RECEIPT_SHA256:
+        raise ValueError("retained producer receipt differs from the original #455 receipt")
+    return reference
+
+
+def verify_archive(reference, artifact_root):
+    """Verify an exact-layout archive before passing its root to a consumer."""
+    run = reference["run"]
+    receipt_key = f"{reference['case'].stem}/run_manifest.json"
+    receipt = artifact_root / receipt_key
+    artifacts = run["artifacts"]
+    expected = {**artifacts["inputs"], **artifacts["outputs"],
+                receipt_key: ARCHIVED_RECEIPT_SHA256}
+    for key, sha256 in expected.items():
+        if not (artifact_root / key).is_file():
+            raise ValueError(f"missing exact archive key {key!r} (expected sha256 {sha256})")
+    for path in artifact_root.rglob("*"):
+        relative = path.relative_to(artifact_root).as_posix()
+        if path.is_symlink() or (path.is_file() and relative not in expected):
+            raise ValueError(f"unexpected path in retained producer archive: {relative}")
+    if digest(receipt) != ARCHIVED_RECEIPT_SHA256:
+        raise ValueError("retained producer receipt bytes changed")
+    result = provenance.verify_run_manifest(receipt, search_roots=[artifact_root], expected_document=run)
+    verified_keys = {f"{section}/{key}" for section, entries in artifacts.items() for key in entries}
+    if result["state"] != "PARTIAL" or set(result["verified"]) != verified_keys:
+        raise ValueError("retained producer archive has incomplete or inconsistent verification")
+    return {"state": "RETAINED_PRODUCER_ARTIFACTS_VERIFIED", "attribution": result["state"],
+            "artifact_root": str(artifact_root.resolve()), "receipt": str(receipt.resolve()),
+            "receipt_sha256": ARCHIVED_RECEIPT_SHA256, "run_id": run["run_id"],
+            "execution_id": run["executions"][0]["execution_id"], "artifacts": artifacts}
+
+
+def materialize_archive(root, case_id, artifact_root):
+    """Publish the verified portable tree from the recovered inputs and retained outputs."""
+    reference = archive_reference(root, case_id)
+    if artifact_root.exists() or artifact_root.is_symlink():
+        raise FileExistsError(f"retained producer artifact root already exists: {artifact_root}")
+    artifact_root.parent.mkdir(parents=True, exist_ok=True)
+    artifacts = reference["run"]["artifacts"]
+    build_key = f"{case_id}/build.json"
+    input_keys = artifacts["inputs"].keys() - {build_key}
+    with tempfile.TemporaryDirectory(dir=artifact_root.parent) as temp:
+        staged = Path(temp) / "archive"
+        shutil.copytree(reference["receipt"].parent, staged / case_id)
+        shutil.copyfile(reference["build"], staged / build_key)
+        with ZipFile(reference["build"].parent / ARCHIVE_NAME) as inputs:
+            names = inputs.namelist()
+            if len(names) != len(set(names)):
+                raise ValueError("duplicate key in the retained producer inputs archive")
+            if set(names) != input_keys:
+                raise ValueError(f"retained producer inputs archive key mismatch: "
+                                 f"missing {sorted(input_keys - set(names))}, "
+                                 f"unexpected {sorted(set(names) - input_keys)}")
+            for key in sorted(input_keys):
+                path = staged / key
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(inputs.read(key))
+        verify_archive(reference, staged)
+        staged.rename(artifact_root)
+    return verify_archive(reference, artifact_root)
 
 
 def candidate_revision(root):
@@ -121,18 +193,29 @@ def build_manifest(root, case_id, oracle_dir, candidate_dir, candidate_exe, cons
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", choices=("stage", "manifest"))
+    parser.add_argument("action", choices=("stage", "manifest", "materialize", "verify"))
     parser.add_argument("--case", dest="case_id", required=True)
-    parser.add_argument("--oracle-dir", type=Path, required=True)
+    parser.add_argument("--oracle-dir", type=Path)
+    parser.add_argument("--artifact-root", type=Path)
     parser.add_argument("--candidate-dir", type=Path)
     parser.add_argument("--candidate-exe", type=Path)
     parser.add_argument("--consumed", type=Path, action="append", default=[],
                         help="Report bound as an input of the candidate evaluation (repeatable).")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.action in {"stage", "manifest"} and not args.oracle_dir:
+        parser.error(f"{args.action} needs --oracle-dir")
+    if args.action in {"materialize", "verify"} and not args.artifact_root:
+        parser.error(f"{args.action} needs --artifact-root")
     if args.action == "manifest" and not (args.candidate_dir and args.candidate_exe and args.output):
         parser.error("manifest needs --candidate-dir, --candidate-exe and --output")
     try:
+        if args.action == "materialize":
+            print(json.dumps(materialize_archive(REPO, args.case_id, args.artifact_root)))
+            return
+        if args.action == "verify":
+            print(json.dumps(verify_archive(archive_reference(REPO, args.case_id), args.artifact_root)))
+            return
         if args.action == "stage":
             print(json.dumps(stage(REPO, args.case_id, args.oracle_dir)))
             return
@@ -142,7 +225,7 @@ def main():
         provenance.ensure_non_overwriting_write(args.output, payload)
         print(json.dumps({"run_id": manifest["run_id"],
                           "attribution": manifest["attribution"]["state"]}))
-    except (KeyError, OSError, ValueError) as error:
+    except (BadZipFile, KeyError, OSError, ValueError) as error:
         raise SystemExit(f"retained original refused: {error}") from None
 
 

@@ -350,9 +350,165 @@ def deposition_fixture():
     )
 
 
+LANE_RANGE_QUANTA = 2**64 - 2048  # The largest lane content a binary64 can name.
+MAX_SCALE_EXPONENT_BITS = 63
+
+
+def admitted_scale_exponent_bits(bound):
+    """Finest binary scale whose worst case still fits one 64-bit lane.
+
+    Mirrors `AccumulationEnvelope::maximum_scale_exponent_bits`. Range failures
+    are detected and fail closed, while a quantum that is too coarse loses mass
+    silently, so the contract spends the spare bits on resolution.
+    """
+    bits = 0
+    while bits < MAX_SCALE_EXPONENT_BITS and bound * 2 ** (bits + 1) <= LANE_RANGE_QUANTA:
+        bits += 1
+    return bits
+
+
+def lane(unit, bound):
+    """One declared accumulator lane with its scale and per-cell bound."""
+    bits = admitted_scale_exponent_bits(bound)
+    quanta = bound * 2**bits
+    assert quanta <= LANE_RANGE_QUANTA, "the declared bound must fit one lane"
+    return {"unit": unit, "scale_exponent_bits": bits, "max_cell_quanta": quanta}
+
+
+def cohort_fixed_point_fixture():
+    """One cell assembled from three cohorts of one logical population (#170).
+
+    Eight logical particles carry 0.125 kg each, so the released inventory is
+    1 kg. The population is executed as cohorts of three, three and two
+    particles; nothing else differs from a monolithic run. The five samples of
+    the 3600 s window observe 1.0, 1.0, 0.75, 0.625 and 0.625 kg in the cell:
+    0.25 kg leaves by wet scavenging between the second and third sample and
+    0.125 kg by dry deposition between the third and fourth. With the
+    half-weighted quadrature of `output_mod.f90:508-514` the residence-time
+    integral is `(0.5 + 1 + 0.75 + 0.625 + 0.3125) * 900 s * kg = 2868.75 kg s`.
+
+    Every stored additive value is a dyadic rational, hence an exact multiple of
+    the declared quantum, and the assembled totals are therefore identical for
+    any partition of the population and any completion order.
+    """
+    averaging_s = 3600
+    sampling_s = 900
+    inventory_kg = 1.0
+    levels = [100.0]
+    geometry = grid(1, 1, 1, 10.0, 50.0, 0.5, 0.5, levels)
+    area = geometry["cell_area_m2"][0]
+    volume = geometry["cell_volume_m3"][0]
+    weighted_samples = 0.5 * 1.0 + 1.0 * 1.0 + 1.0 * 0.75 + 1.0 * 0.625 + 0.5 * 0.625
+    residence = weighted_samples * sampling_s
+    airborne_end = 0.625
+    wet, dry = 0.25, 0.125
+    dims_3d = [("longitude", 1), ("latitude", 1), ("height", 1)]
+    dims_2d = [("longitude", 1), ("latitude", 1)]
+    return document(
+        {
+            "mode": "forward_concentration_deposition_v1",
+            "representation": {
+                "device_fixed_point_q64_v1": {
+                    "contract_version": 1,
+                    "width_bits": 64,
+                    "lane_words": 2,
+                    "device_atomic_width_bits": 32,
+                    "signed": False,
+                    "merged_cohort_count": 3,
+                    "lanes": [
+                        lane("kilogram_second", int(inventory_kg * averaging_s)),
+                        lane("kilogram", int(inventory_kg)),
+                    ],
+                }
+            },
+            "provenance": provenance("OUT-ANA-003"),
+            "requested_output": {
+                "case_id": "OUT-ANA-003",
+                "output_grid_sha256": digest(0x9B),
+                "interval_s": averaging_s,
+                "averaging_window_s": averaging_s,
+                "sampling_interval_s": sampling_s,
+                "requested_quantity": "time_averaged_mass_concentration_kg_m3",
+            },
+            "grid": geometry,
+            "species": [species("tracer", 0)],
+            "windows": [window(0, averaging_s // 2, averaging_s, 0, averaging_s // sampling_s)],
+            "variables": [
+                variable(
+                    "tracer_airborne_mass_residence_time",
+                    "airborne_mass_residence_time",
+                    "kilogram_second",
+                    "tracer",
+                    0,
+                    dims_3d,
+                    [residence],
+                ),
+                variable(
+                    "tracer_airborne_mass_concentration",
+                    "airborne_mass_concentration",
+                    "kilogram_per_cubic_meter",
+                    "tracer",
+                    0,
+                    dims_3d,
+                    [residence / (averaging_s * volume)],
+                ),
+                variable(
+                    "tracer_airborne_mass_instant",
+                    "airborne_mass_instant",
+                    "kilogram",
+                    "tracer",
+                    0,
+                    dims_3d,
+                    [airborne_end],
+                ),
+                variable(
+                    "tracer_wet_deposition_mass",
+                    "wet_deposition_mass",
+                    "kilogram",
+                    "tracer",
+                    0,
+                    dims_2d,
+                    [wet],
+                ),
+                variable(
+                    "tracer_wet_deposition_area_density",
+                    "wet_deposition_area_density",
+                    "kilogram_per_square_meter",
+                    "tracer",
+                    0,
+                    dims_2d,
+                    [wet / area],
+                ),
+                variable(
+                    "tracer_dry_deposition_mass",
+                    "dry_deposition_mass",
+                    "kilogram",
+                    "tracer",
+                    0,
+                    dims_2d,
+                    [dry],
+                ),
+                variable(
+                    "tracer_dry_deposition_area_density",
+                    "dry_deposition_area_density",
+                    "kilogram_per_square_meter",
+                    "tracer",
+                    0,
+                    dims_2d,
+                    [dry / area],
+                ),
+            ],
+            "mass_balance": [
+                balance(0, "tracer", residence / averaging_s, wet, dry)
+            ],
+        }
+    )
+
+
 FIXTURE_FILES = {
     "one-cell-airborne-v1.json": airborne_fixture,
     "one-cell-deposition-v1.json": deposition_fixture,
+    "one-cell-cohort-fixed-point-v1.json": cohort_fixed_point_fixture,
 }
 
 

@@ -217,7 +217,8 @@ No physics was implemented to satisfy a formal dependency.
   window semantics.
 - **#170** classifies these quantities as additive or derived and owns the
   accumulator representation, range and overflow behavior behind
-  `representation`.
+  `representation`; see [the accumulation contract](output-accumulation.md),
+  which adds the `device_fixed_point_q64_v1` variant and its lane metadata.
 - **#42** serializes a validated dataset and proves the round trip and paired
   FLEXPART 11.2 field comparison. Storage precision and file format are its
   concern, not this contract's.

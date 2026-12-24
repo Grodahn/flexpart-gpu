@@ -5,9 +5,9 @@
 //! (with sub-stepping + PBL reflection), dry deposition, and wet deposition
 //! into one compute pass.
 //!
-//! This is the **default production path**. The separated multi-dispatch path
-//! is used only when `FLEXPART_GPU_VALIDATION=1` is set for scientific
-//! debugging.
+//! Status: abandoned because of register pressure and not used by any driver. The
+//! production path uses `langevin_fused` with separate advection and deposition
+//! kernels. #132 owns the removal.
 //!
 //! **Binding count constraint**: the mega-kernel requires 9 storage buffers per
 //! shader stage (1 read-write + 8 read-only), exceeding the WebGPU default

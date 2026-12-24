@@ -106,6 +106,25 @@ proof unless the owning issue explicitly defines CPU parity as normative.
 - Group bindings logically: group 0 = particles, group 1 = wind field, group 2 = parameters.
 - Comment the physical equation being implemented at the top of each kernel.
 - Use the floating-point precision and numerical policy defined by `docs/GPU_CONTRACT.md`.
+- Formulas that several kernels need may live in one WGSL file without an entry point that the
+  hosts prepend at compile time, for example `hanna_profiles.wgsl`.
+
+### Closeness to the Original
+
+Closeness to FLEXPART is a tool for understanding and upgrades, not a goal.
+
+- **Local reference semantics (default):** the file that owns a ported algorithm says which
+  11.2 routine it follows (module, routine, lines), what the original computes and in which
+  order, and where the candidate differs and who owns that difference. Examples:
+  `src/shaders/hanna_profiles.wgsl`, `src/shaders/settling_velocity.wgsl`.
+- **One owner:** dispatch code, copies and documents link to that file and do not repeat it.
+  Trivial helpers need no reference. Never paste original source text.
+- **Explicit divergence:** write a difference down when you find it. Do not fix it in passing;
+  changed results need their own issue and evidence.
+- **Structure:** align it with the original only where that makes the code simpler to follow.
+  Never split fused kernels or add dispatches, transfers, buffers or wrappers for similarity.
+- A comment changes the content hash of the file. Before you edit, check that the file is not
+  bound by a registration ([bindings](docs/agent/reference-semantics-inventory.md#source-bindings)).
 
 ---
 

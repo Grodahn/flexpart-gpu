@@ -103,6 +103,8 @@ flexpart-gpu/
 │   ├── shaders/                  # WGSL GPU compute kernels
 │   │   ├── langevin_fused.wgsl   # ★ FUSED Hanna+Langevin (production default)
 │   │   │                         #   Inline Hanna PBL + Langevin turbulence
+│   │   ├── hanna_profiles.wgsl   # Shared source: Hanna profiles (no entry point)
+│   │   ├── langevin_update.wgsl  # Shared source: Langevin update (no entry point)
 │   │   ├── particle_step.wgsl    # Mega-kernel (abandoned, kept for reference)
 │   │   ├── advection.wgsl        # Mean-wind advection (validation path)
 │   │   ├── advection_dual_wind.wgsl      # Dual-wind bracket advection

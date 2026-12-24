@@ -1,7 +1,7 @@
 //! CPU reference Langevin turbulence integration (H-03).
 //!
-//! Ported from FLEXPART `advance.f90` around lines 300-500 (stochastic
-//! turbulent velocity update for `up`, `vp`, `wp`, without CBL-specific branch).
+//! Diagnostic counterpart of `src/shaders/langevin_update.wgsl`, which owns the FLEXPART
+//! 11.2 origin and the differences. A change must be made in both files.
 //! This module updates per-particle turbulent velocity memory
 //! (`Particle::turb_u`, `Particle::turb_v`, `Particle::turb_w`) from:
 //! - Hanna turbulence parameters (`HannaParams`)

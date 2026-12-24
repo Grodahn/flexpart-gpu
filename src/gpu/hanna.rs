@@ -6,8 +6,8 @@
 //! - `d(sigma_w)/dz`, `d(sigma_w^2)/dz`
 //! - `TL_u`, `TL_v`, `TL_w`
 //!
-//! The branch logic and formulas mirror `src/physics/hanna.rs` (H-01), itself
-//! ported from FLEXPART `hanna.f90`.
+//! The formulas, their FLEXPART origin and the differences are in
+//! `src/shaders/hanna_profiles.wgsl`. `src/physics/hanna.rs` repeats them on the CPU.
 
 use std::mem::size_of;
 
@@ -22,7 +22,10 @@ use super::{
     GpuBufferError, GpuContext, ParticleBuffers, PblBuffers, WorkgroupKernel,
 };
 
-const SHADER_TEMPLATE: &str = include_str!("../shaders/hanna_params.wgsl");
+const SHADER_TEMPLATE: &str = concat!(
+    include_str!("../shaders/hanna_profiles.wgsl"),
+    include_str!("../shaders/hanna_params.wgsl"),
+);
 
 #[repr(C)]
 #[derive(Debug, Clone, Copy, Pod, Zeroable)]

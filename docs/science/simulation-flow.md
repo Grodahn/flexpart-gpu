@@ -177,7 +177,7 @@ In **production mode**, these two stages are fused into a single dispatch
 
 1. Looks up PBL fields (u\*, w\*, L, h) from the PBL grid buffers
 2. Computes σ\_u, σ\_v, σ\_w, T\_Lu, T\_Lv, T\_Lw, dσ\_w/dz inline
-   (Hanna 1982, identical logic to `hanna_params.wgsl`)
+   (Hanna 1982)
 3. Updates turb\_u, turb\_v (horizontal Langevin, full dt)
 4. Sub-steps turb\_w with PBL reflection (Thomson 1987)
 
@@ -196,8 +196,8 @@ In **validation mode**, these are two separate dispatches:
 - `gpu/langevin_fused.rs` (production)
 - `gpu/hanna.rs` + `gpu/langevin.rs` (validation)
 
-**Fortran equivalent:** `hanna.f90` + `advance.f90` (Langevin section) +
-`hanna_short.f90`.
+**Shared sources of both modes:** `shaders/hanna_profiles.wgsl` and
+`shaders/langevin_update.wgsl`. They name the FLEXPART 11.2 routines and the differences.
 
 ### 6. Dry Deposition — GPU
 

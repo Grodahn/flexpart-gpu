@@ -4,8 +4,8 @@
 //! velocity PDF and samples one turbulent vertical perturbation `w'` per
 //! particle slot.
 //!
-//! Ported from FLEXPART `cbl.f90` through the CPU reference in
-//! `src/physics/cbl.rs` (H-05) and designed to consume:
+//! Standalone counterpart of `src/physics/cbl.rs`, which owns the FLEXPART origin, the
+//! differences and the status. Designed to consume:
 //! - current particle storage buffer (`ParticleBuffers`)
 //! - per-particle Hanna parameter buffer (`HannaParams`, from H-02/H-01)
 //! - explicit deterministic sampling uniforms (`CblSamplingInput`)

@@ -1,11 +1,7 @@
 //! CPU reference for Hanna turbulence parameters.
 //!
-//! Ported from FLEXPART `hanna.f90` (routine `hanna`, lines 38-107):
-//! - Neutral regime: `sigma_u`, `sigma_v`, `sigma_w`, `tlu`, `tlv`, `tlw`
-//! - Unstable regime: same quantities with convective scaling
-//! - Stable regime: same quantities with stable scaling
-//!
-//! The implementation follows Hanna (1982) parameterizations used by FLEXPART.
+//! Diagnostic counterpart of `compute_hanna` in `src/shaders/hanna_profiles.wgsl`, which
+//! owns the FLEXPART 11.2 origin and the differences. A change must be made in both files.
 //! Mapping notes:
 //! - Fortran `sigu/sigv/sigw` -> [`HannaParams::sigu`], [`HannaParams::sigv`], [`HannaParams::sigw`]
 //! - Fortran `tlu/tlv/tlw` -> [`HannaParams::tlu`], [`HannaParams::tlv`], [`HannaParams::tlw`]
@@ -36,9 +32,6 @@ pub struct HannaInputs {
 }
 
 /// Compute Hanna turbulence parameters for one particle location.
-///
-/// This is the CPU reference implementation for task H-01 and mirrors
-/// `flexpart/src/hanna.f90`.
 ///
 /// Assumptions for robust/deterministic behavior:
 /// - `z` is clamped to `[0, h]` (the Fortran routine is designed for in-PBL usage).

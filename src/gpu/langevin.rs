@@ -1,7 +1,7 @@
 //! GPU Langevin turbulence update dispatch (H-04).
 //!
-//! Ported from FLEXPART `advance.f90:300-500` through the CPU reference in
-//! `src/physics/langevin.rs` (H-03).
+//! Second stage of the separated path (validation mode and backward runs). The update,
+//! its FLEXPART origin and the differences are in `src/shaders/langevin_update.wgsl`.
 //!
 //! This dispatch updates `Particle::turb_u`, `Particle::turb_v`, and
 //! `Particle::turb_w` in-place for active particles, using:
@@ -27,7 +27,11 @@ use super::{
     HannaParamsOutputBuffer, ParticleBuffers, WorkgroupKernel,
 };
 
-const SHADER_TEMPLATE: &str = include_str!("../shaders/langevin.wgsl");
+const SHADER_TEMPLATE: &str = concat!(
+    include_str!("../shaders/hanna_profiles.wgsl"),
+    include_str!("../shaders/langevin_update.wgsl"),
+    include_str!("../shaders/langevin.wgsl"),
+);
 
 /// Reusable Langevin dispatch kernel objects (bind group layout + compute pipeline).
 pub struct LangevinDispatchKernel {

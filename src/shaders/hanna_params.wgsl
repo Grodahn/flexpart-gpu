@@ -1,10 +1,8 @@
 // WGSL Hanna turbulence parameter kernel (H-02).
 //
-// Ported from FLEXPART `hanna.f90` via the Rust CPU reference in
-// `src/physics/hanna.rs` (H-01). For each active particle we compute:
-//   - sigma_u, sigma_v, sigma_w
-//   - d(sigma_w)/dz and d(sigma_w^2)/dz
-//   - TL_u, TL_v, TL_w
+// First stage of the separated turbulence path (validation mode and backward runs): looks up
+// the PBL cell of each active particle and stores its Hanna profile for `langevin.wgsl`.
+// The profile, its FLEXPART origin and the differences are in `hanna_profiles.wgsl`.
 //
 // Inputs:
 //   binding(0): particles storage buffer (Particle[particle_count])
@@ -20,14 +18,6 @@
 
 const FLAG_ACTIVE: u32 = 1u;
 
-const USTAR_MIN: f32 = 1.0e-4;
-const TLU_MIN: f32 = 10.0;
-const TLV_MIN: f32 = 10.0;
-const TLW_MIN: f32 = 30.0;
-const SIGMA_FLOOR: f32 = 1.0e-2;
-const H_MIN: f32 = 1.0;
-const NEUTRAL_OLI_THRESHOLD: f32 = 1.0e-5;
-const F32_MAX_FINITE: f32 = 3.4028235e38;
 
 struct Particle {
     pos_x: f32,
@@ -51,25 +41,6 @@ struct Particle {
     class_id: i32,
     cbt: i32,
     pad0: u32,
-};
-
-struct HannaParams {
-    ust: f32,
-    wst: f32,
-    ol: f32,
-    h: f32,
-    zeta: f32,
-    sigu: f32,
-    sigv: f32,
-    sigw: f32,
-    dsigwdz: f32,
-    dsigw2dz: f32,
-    tlu: f32,
-    tlv: f32,
-    tlw: f32,
-    pad0: f32,
-    pad1: f32,
-    pad2: f32,
 };
 
 struct HannaDispatchParams {
@@ -104,127 +75,12 @@ fn pbl_flat_index(i: u32, j: u32) -> u32 {
     return i * params.pbl_ny + j;
 }
 
-fn is_finite_scalar(value: f32) -> bool {
-    return (value == value) && (abs(value) <= F32_MAX_FINITE);
-}
-
-fn obukhov_length_from_inverse(oli: f32) -> f32 {
-    if (abs(oli) < NEUTRAL_OLI_THRESHOLD) {
-        // WGSL/Naga rejects `inf` as a compile-time constant on some toolchains.
-        // Materialize +inf from IEEE-754 bits at runtime.
-        return bitcast<f32>(0x7f800000u);
-    }
-    return 1.0 / oli;
-}
-
 fn zero_hanna_params() -> HannaParams {
     return HannaParams(
         0.0, 0.0, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.0,
         0.0, 0.0, 0.0, 0.0
-    );
-}
-
-fn compute_hanna(ust_in: f32, wst_in: f32, ol_in: f32, h_in: f32, z_in: f32) -> HannaParams {
-    var ust = max(ust_in, USTAR_MIN);
-    var wst = max(wst_in, 0.0);
-    var h = max(h_in, H_MIN);
-    var z = clamp(z_in, 0.0, h);
-    let ol = ol_in;
-    let zeta = clamp(z / h, 0.0, 1.0);
-
-    var sigu: f32;
-    var sigv: f32;
-    var sigw: f32;
-    var dsigwdz: f32;
-    var tlu: f32;
-    var tlv: f32;
-    var tlw: f32;
-
-    // Branch order matches the CPU reference and Fortran:
-    // 1) neutral if h/|L| < 1
-    // 2) unstable if L < 0
-    // 3) stable otherwise
-    if (!is_finite_scalar(ol) || ol == 0.0 || h / abs(ol) < 1.0) {
-        let corr = z / ust;
-        sigu = SIGMA_FLOOR + 2.0 * ust * exp(-3.0e-4 * corr);
-        sigw = 1.3 * ust * exp(-2.0e-4 * corr);
-        dsigwdz = -2.0e-4 * sigw;
-        sigw = sigw + SIGMA_FLOOR;
-        sigv = sigw;
-
-        tlu = 0.5 * z / sigw / (1.0 + 1.5e-3 * corr);
-        tlv = tlu;
-        tlw = tlu;
-    } else if (ol < 0.0) {
-        sigu = SIGMA_FLOOR + ust * pow(12.0 - 0.5 * h / ol, 1.0 / 3.0);
-        sigv = sigu;
-
-        let sigw_sq = 1.2 * wst * wst * (1.0 - 0.9 * zeta) * pow(zeta, 2.0 / 3.0)
-            + (1.8 - 1.4 * zeta) * ust * ust;
-        sigw = sqrt(sigw_sq) + SIGMA_FLOOR;
-
-        dsigwdz = 0.5 / sigw / h
-            * (-1.4 * ust * ust
-                + wst * wst * (0.8 * pow(max(zeta, 1.0e-3), -1.0 / 3.0) - 1.8 * pow(zeta, 2.0 / 3.0)));
-
-        tlu = 0.15 * h / sigu;
-        tlv = tlu;
-        if (z < abs(ol)) {
-            tlw = 0.1 * z / (sigw * (0.55 - 0.38 * abs(z / ol)));
-        } else if (zeta < 0.1) {
-            tlw = 0.59 * z / sigw;
-        } else {
-            tlw = 0.15 * h / sigw * (1.0 - exp(-5.0 * zeta));
-        }
-    } else {
-        sigu = SIGMA_FLOOR + 2.0 * ust * (1.0 - zeta);
-        sigv = SIGMA_FLOOR + 1.3 * ust * (1.0 - zeta);
-        sigw = sigv;
-        dsigwdz = -1.3 * ust / h;
-
-        tlu = 0.15 * h / sigu * sqrt(zeta);
-        tlv = 0.467 * tlu;
-        tlw = 0.1 * h / sigw * pow(zeta, 0.8);
-    }
-
-    tlu = max(tlu, TLU_MIN);
-    tlv = max(tlv, TLV_MIN);
-    tlw = max(tlw, TLW_MIN);
-
-    if (dsigwdz == 0.0) {
-        dsigwdz = 1.0e-10;
-    }
-
-    if (!is_finite_scalar(sigu) || sigu <= 0.0) {
-        sigu = SIGMA_FLOOR;
-    }
-    if (!is_finite_scalar(sigv) || sigv <= 0.0) {
-        sigv = SIGMA_FLOOR;
-    }
-    if (!is_finite_scalar(sigw) || sigw <= 0.0) {
-        sigw = SIGMA_FLOOR;
-    }
-    if (!is_finite_scalar(tlu)) {
-        tlu = TLU_MIN;
-    }
-    if (!is_finite_scalar(tlv)) {
-        tlv = TLV_MIN;
-    }
-    if (!is_finite_scalar(tlw)) {
-        tlw = TLW_MIN;
-    }
-    if (!is_finite_scalar(dsigwdz)) {
-        dsigwdz = 1.0e-10;
-    }
-
-    let dsigw2dz = 2.0 * sigw * dsigwdz;
-    return HannaParams(
-        ust, wst, ol, h,
-        zeta, sigu, sigv, sigw,
-        dsigwdz, dsigw2dz, tlu, tlv,
-        tlw, 0.0, 0.0, 0.0
     );
 }
 

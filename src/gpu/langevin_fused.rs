@@ -19,7 +19,12 @@ use super::{
     PblBuffers, WorkgroupKernel,
 };
 
-const SHADER_TEMPLATE: &str = include_str!("../shaders/langevin_fused.wgsl");
+/// Shared profile and update sources, prepended to the kernel. See there for the FLEXPART origin.
+const SHADER_TEMPLATE: &str = concat!(
+    include_str!("../shaders/hanna_profiles.wgsl"),
+    include_str!("../shaders/langevin_update.wgsl"),
+    include_str!("../shaders/langevin_fused.wgsl"),
+);
 
 /// Reusable fused Hanna+Langevin dispatch kernel objects.
 pub struct LangevinFusedDispatchKernel {

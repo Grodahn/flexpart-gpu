@@ -204,5 +204,9 @@ The sections above keep the state of the baseline. Result of the slices:
 - N3 now needs 1 file with 10,881 bytes (`pbl_diagnostics.wgsl`) instead of 5 files with 167,299.
   N4 needs 1 file with 24,784 bytes (`wet_scavenging.rs`) instead of 4 files with 71,099. For N4
   the first screen of the file is enough. The caveats of the pilot measurement apply.
+- Documents still cite 11.1 lines under the
+  [citation rule](../reference-environment.md#source-citations). For example,
+  [the interpolation contract](../interpolation-contract.md) describes `find_grid_indices` without
+  the clamping of 11.2; `meteorology/horizontal.rs` states it.
 - Architecture topics (category C) have owners already: accumulation #41, legacy removal #132,
   particle layout #162, runtime safety #487. No new issue was needed.

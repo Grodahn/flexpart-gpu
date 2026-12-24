@@ -1,0 +1,40 @@
+{
+ "window": "model_wall_seconds",
+ "series": {
+  "gpu/100000": {
+   "repetitions": 3,
+   "median_s": 2.4517373,
+   "min_s": 2.3310513,
+   "max_s": 2.6045112,
+   "stdev_s": 0.1370433581177992
+  },
+  "original-1/100000": {
+   "repetitions": 3,
+   "median_s": 1.0862854370000008,
+   "min_s": 0.9512003070000077,
+   "max_s": 1.4095597270000013,
+   "stdev_s": 0.23553047107357825
+  },
+  "original-6/100000": {
+   "repetitions": 3,
+   "median_s": 0.5347701199999975,
+   "min_s": 0.5170814039999954,
+   "max_s": 0.6013201300000048,
+   "stdev_s": 0.04441838482511959
+  }
+ },
+ "ratios": {
+  "original-1/100000": {
+   "final_state_equals_single_thread": true,
+   "original_over_gpu": 0.44306763085914663
+  },
+  "original-6/100000": {
+   "final_state_equals_single_thread": true,
+   "original_over_gpu": 0.21811884984577976
+  }
+ },
+ "statement": "Wall time of one synthetic advection-only workload on this machine. No scientific parity claim.",
+ "sizes_not_measured": [
+  1000000
+ ]
+}

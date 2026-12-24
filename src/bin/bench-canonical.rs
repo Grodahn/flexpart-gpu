@@ -7,8 +7,10 @@
 //! the existing #30 normalization. It never builds the legacy #173 bracket, never uses
 //! the legacy diagnostic timestep and never substitutes a CPU calculation.
 //!
-//! `early-11.1-v2` is the stable identity of this candidate scenario. Its paired
-//! original is `early-11.2-oracle-v1`; #199 owns the paired regeneration.
+//! `early-11.1-v2` is the stable identity of the separately timed candidate scenario.
+//! `early-11.2-paired-v1` (#199) is the successor that FLEXPART 11.2 also executes: same
+//! regional weather bytes, release, clock and final particle output. Its excluded warm-up
+//! is a complete run of a separate driver, so the measured driver starts at the release.
 #![warn(clippy::all, clippy::pedantic)]
 
 use anyhow::{ensure, Context, Result};
@@ -46,10 +48,14 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::{path::Path, sync::Arc, time::Instant};
 
-/// Only manifest schema and series this binary executes.
+/// Manifest schema and series of the separately timed candidate workload.
 const MANIFEST_SCHEMA: &str = "flexpart-gpu.early-benchmark.v2";
 const SERIES: &str = "early-11.1-v2";
 const REPORT_SCHEMA: &str = "flexpart-gpu.canonical-benchmark-run.v2";
+/// Manifest schema, series and report of the workload shared with FLEXPART 11.2.
+const PAIRED_MANIFEST_SCHEMA: &str = "flexpart-gpu.early-benchmark.v3";
+const PAIRED_SERIES: &str = "early-11.2-paired-v1";
+const PAIRED_REPORT_SCHEMA: &str = "flexpart-gpu.canonical-benchmark-run.v3";
 /// #184/#188 resident completion status; every other value is a failure.
 const PREPARED_STATUS_COMPLETE: u32 = 2;
 /// Original regional `eps = nxmax/3.e5` scaled by `100.` (`advance_mod.f90:879,893`).
@@ -64,15 +70,61 @@ const DETERMINISTIC_OPERATORS: [&str; 4] = [
     "ledger-publish",
 ];
 
+/// Registered workload; it selects the warm-up, synchronization and output scope.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
+enum Series {
+    #[default]
+    SeparateV2,
+    Paired,
+}
+
+impl Series {
+    fn of(document: &Value) -> Result<Self> {
+        [
+            (Self::SeparateV2, MANIFEST_SCHEMA),
+            (Self::Paired, PAIRED_MANIFEST_SCHEMA),
+        ]
+        .into_iter()
+        .find(|(series, schema)| document["schema"] == *schema && document["series"] == series.id())
+        .map(|(series, _)| series)
+        .context("manifest is not a registered series")
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::SeparateV2 => SERIES,
+            Self::Paired => PAIRED_SERIES,
+        }
+    }
+
+    fn release_name(self) -> &'static str {
+        match self {
+            Self::SeparateV2 => "BENCH-EARLY-11.1-V2",
+            Self::Paired => "BENCH-EARLY-11.2-PAIRED-V1",
+        }
+    }
+
+    /// Per-step profiling waits for the device and would change the paired execution.
+    fn profile_setting(self) -> &'static str {
+        match self {
+            Self::SeparateV2 => "1",
+            Self::Paired => "0",
+        }
+    }
+}
+
 #[derive(Deserialize, Clone)]
 #[serde(deny_unknown_fields)]
 struct Scenario {
+    #[serde(skip)]
+    series: Series,
     steps: usize,
     dt_seconds: i64,
     start_timestamp: String,
     end_timestamp: String,
     coverage_seconds: i64,
-    max_warmup_steps: usize,
+    /// Travel budget of the in-place warm-up; the paired series has none.
+    max_warmup_steps: Option<usize>,
     source_snapshot: String,
     source_snapshot_sha256: String,
     grid: GridInput,
@@ -127,14 +179,12 @@ struct ReleaseInput {
     species_pdensity_raw: String,
 }
 
-/// Accept only the exact v2 series and its admitted existing production selections.
+/// Accept only the registered series and their admitted existing production selections.
 fn parse_manifest(document: &Value) -> Result<Scenario> {
-    ensure!(
-        document["schema"] == MANIFEST_SCHEMA && document["series"] == SERIES,
-        "manifest is not the {SERIES} series"
-    );
-    let s: Scenario =
-        serde_json::from_value(document["candidate"].clone()).context("v2 candidate scenario")?;
+    let series = Series::of(document)?;
+    let mut s: Scenario =
+        serde_json::from_value(document["candidate"].clone()).context("candidate scenario")?;
+    s.series = series;
     ensure!(
         s.transport.mode == "deterministic_advection_only"
             && s.transport.x_displacement_scaling == "stage_local_latitude"
@@ -153,14 +203,24 @@ fn parse_manifest(document: &Value) -> Result<Scenario> {
         "nonzero native omega has no declared m/s to Pa/s rule"
     );
     ensure!(
-        s.steps > 0
-            && s.dt_seconds > 0
-            && s.grid.nx > 1
-            && s.grid.ny > 1
-            && s.max_warmup_steps >= 2
-            && s.coverage_seconds > 0,
+        s.steps > 0 && s.dt_seconds > 0 && s.grid.nx > 1 && s.grid.ny > 1 && s.coverage_seconds > 0,
         "invalid v2 matrix"
     );
+    match s.series {
+        Series::SeparateV2 => ensure!(
+            s.max_warmup_steps.is_some_and(|steps| steps >= 2),
+            "v2 requires its warm-up travel budget"
+        ),
+        Series::Paired => {
+            let window = ReleaseTime::parse_utc(&s.end_timestamp)?.unix_seconds()
+                - ReleaseTime::parse_utc(&s.start_timestamp)?.unix_seconds();
+            ensure!(
+                s.max_warmup_steps.is_none()
+                    && i64::try_from(s.steps)?.checked_mul(s.dt_seconds) == Some(window),
+                "the paired run covers exactly its registered steps, without in-place warm-up"
+            );
+        }
+    }
     ensure!(
         s.release.mass_kg_per_particle.to_bits() == 1.0_f64.to_bits(),
         "v2 requires one kg per particle"
@@ -313,7 +373,7 @@ fn native_motion(s: &Scenario, snapshot: &Snapshot) -> Result<NativeVerticalMoti
         vertical_staggering: VerticalStaggering::LevelInterface,
         values: vec![s.meteorology.native_omega_pa_s; s.grid.nx * s.grid.ny * interfaces],
         provenance: NativeVerticalMotionProvenance {
-            source_id: format!("{SERIES}:candidate.meteorology.native_omega_pa_s"),
+            source_id: format!("{}:candidate.meteorology.native_omega_pa_s", s.series.id()),
         },
     })
 }
@@ -402,7 +462,7 @@ fn validate_particles(
 
 fn release_source(s: &Scenario, count: usize) -> Result<String> {
     Ok(format!(
-        "NAME=BENCH-EARLY-11.1-V2,START={start},END={start},LON={},LAT={},Z1={},Z2={},VERTICAL_REF=agl,MASS_KG={},PARTICLES={},SPECIES={}",
+        "NAME={name},START={start},END={start},LON={},LAT={},Z1={},Z2={},VERTICAL_REF=agl,MASS_KG={},PARTICLES={},SPECIES={}",
         s.release.lon_deg,
         s.release.lat_deg,
         s.release.z_m,
@@ -410,11 +470,17 @@ fn release_source(s: &Scenario, count: usize) -> Result<String> {
         s.release.mass_kg_per_particle * f64::from(u32::try_from(count)?),
         count,
         s.release.species_name,
+        name = s.series.release_name(),
         start = s.start_timestamp,
     ))
 }
 
-async fn create_driver(s: &Scenario, count: usize) -> Result<ForwardTimeLoopDriver> {
+/// Construct the driver on its own context, or on `shared` for a fresh state on one device.
+async fn create_driver(
+    s: &Scenario,
+    count: usize,
+    shared: Option<Arc<GpuContext>>,
+) -> Result<ForwardTimeLoopDriver> {
     // The paired pinned run releases the inert gas tracer SPECIES_024 (AIRTRACER,
     // PDENSITY=-0.9E+9). #10 normalizes that sentinel to None and keeps the raw value.
     // Canonical production requires this explicit carrier; forward transport never stops.
@@ -424,8 +490,10 @@ async fn create_driver(s: &Scenario, count: usize) -> Result<ForwardTimeLoopDriv
     }))
     .context("benchmark gas tracer carrier")?;
     let species = [tracer];
-    let declarations =
-        ReleaseConfig::parse_many(&release_source(s, count)?, Path::new("BENCH-EARLY-11.1-V2"))?;
+    let declarations = ReleaseConfig::parse_many(
+        &release_source(s, count)?,
+        Path::new(s.series.release_name()),
+    )?;
     let releases = ReleaseConfig::normalize_forward_mass(&declarations, &species)?;
     #[allow(clippy::cast_possible_truncation)] // declared 0.25 degree spacing
     let dy_deg = s.grid.dy_deg as f32;
@@ -443,28 +511,34 @@ async fn create_driver(s: &Scenario, count: usize) -> Result<ForwardTimeLoopDriv
             y_grid_per_meter: 1.0 / (dx_meters_at_latitude(0.0) * dy_deg),
             ..VelocityToGridScale::IDENTITY
         },
-        sync_particle_store_each_step: true,
+        // The paired series downloads its particles once, like the original's final dump.
+        sync_particle_store_each_step: s.series == Series::SeparateV2,
         collect_deposition_probabilities_each_step: false,
         philox_key: s.philox_key,
         initial_philox_counter: s.initial_philox_counter,
         ..ForwardTimeLoopConfig::default()
     };
-    Ok(ForwardTimeLoopDriver::new_with_mode(
-        config,
-        &releases,
-        &species,
-        GridDomain {
-            xlon0: s.grid.xlon0_deg,
-            ylat0: s.grid.ylat0_deg,
-            dx: s.grid.dx_deg,
-            dy: s.grid.dy_deg,
-            nx: s.grid.nx,
-            ny: s.grid.ny,
-        },
-        count,
-        ForwardTimeLoopMode::DeterministicAdvectionOnly,
-    )
-    .await?)
+    let grid = GridDomain {
+        xlon0: s.grid.xlon0_deg,
+        ylat0: s.grid.ylat0_deg,
+        dx: s.grid.dx_deg,
+        dy: s.grid.dy_deg,
+        nx: s.grid.nx,
+        ny: s.grid.ny,
+    };
+    let mode = ForwardTimeLoopMode::DeterministicAdvectionOnly;
+    Ok(match shared {
+        Some(ctx) => {
+            ForwardTimeLoopDriver::new_on_context(
+                ctx, config, &releases, &species, grid, count, mode,
+            )
+            .await?
+        }
+        None => {
+            ForwardTimeLoopDriver::new_with_mode(config, &releases, &species, grid, count, mode)
+                .await?
+        }
+    })
 }
 
 /// The complete #190 vector together with its explicitly read-back completion evidence.
@@ -578,11 +652,12 @@ async fn warmup_driver(
     warmup_seconds: f64,
 ) -> Result<(usize, Option<f64>, f64)> {
     let warm = Instant::now();
+    let max_warmup_steps = s.max_warmup_steps.context("warm-up travel budget")?;
     let mut warmup_steps = 0;
     let mut cold_step_seconds = None;
     while warm.elapsed().as_secs_f64() < warmup_seconds || warmup_steps < 2 {
         ensure!(
-            warmup_steps < s.max_warmup_steps,
+            warmup_steps < max_warmup_steps,
             "warm-up exceeds the declared travel budget"
         );
         let step = Instant::now();
@@ -686,7 +761,7 @@ async fn execute(s: &Scenario, run: &RunContext, output: &Path) -> Result<Value>
     let sources = load_sources(s, start)?;
     let source_seconds = prep.elapsed().as_secs_f64();
     let init = Instant::now();
-    let mut driver = create_driver(s, count).await?;
+    let mut driver = create_driver(s, count, None).await?;
     let init_seconds = init.elapsed().as_secs_f64();
     let ctx = driver.meteorology_context();
     let adapter = GpuAdapterEvidence::from_context(ctx);
@@ -782,6 +857,206 @@ async fn execute(s: &Scenario, run: &RunContext, output: &Path) -> Result<Value>
     Ok(report)
 }
 
+/// One complete workload, from its input files to the written final particle state.
+struct CompleteRun {
+    driver: ForwardTimeLoopDriver,
+    vector: PreparedVector,
+    record: Value,
+    particle_sha256: String,
+}
+
+/// Execute the whole paired workload on a new driver, starting at the release.
+///
+/// The timed window opens before the first input byte and closes after the last particle
+/// byte is written. Validation and hashing follow outside of it.
+async fn complete_run(
+    ctx: &Arc<GpuContext>,
+    s: &Scenario,
+    count: usize,
+    particle_path: &Path,
+) -> Result<CompleteRun> {
+    let start = ReleaseTime::parse_utc(&s.start_timestamp)?.unix_seconds();
+    let window = Instant::now();
+    let sources = load_sources(s, start)?;
+    let source_seconds = window.elapsed().as_secs_f64();
+    let phase = Instant::now();
+    let mut driver = create_driver(s, count, Some(Arc::clone(ctx))).await?;
+    let driver_seconds = phase.elapsed().as_secs_f64();
+    let phase = Instant::now();
+    let vector = prepare_vector(driver.meteorology_context(), s, &sources).await?;
+    let bracket = CanonicalMeteorologyBracket::from_shared_height_vector(
+        [&sources.snapshots[0], &sources.snapshots[1]],
+        [
+            sources.runtimes[0].runtime_view()?,
+            sources.runtimes[1].runtime_view()?,
+        ],
+        [Arc::clone(&vector.uv[0]), Arc::clone(&vector.uv[1])],
+        [Arc::clone(&vector.w[0]), Arc::clone(&vector.w[1])],
+    )?;
+    let mut slot = CanonicalMeteorologySlot::default();
+    let owners = Arc::clone(
+        driver
+            .prepare_canonical_meteorology(bracket, &mut slot)?
+            .resources(),
+    );
+    let meteorology_seconds = phase.elapsed().as_secs_f64();
+    ensure!(
+        driver.current_time_seconds() == start && driver.particle_store().active_count() == 0,
+        "the run does not start from a fresh state"
+    );
+    let forcing = ForwardStepForcing::default();
+    let integration = Instant::now();
+    let mut step_seconds = Vec::with_capacity(s.steps + 1);
+    let mut released = Vec::with_capacity(s.steps + 1);
+    while driver.has_remaining_steps() {
+        let step = Instant::now();
+        let report = driver.run_timestep(owners.as_ref(), &forcing).await?;
+        ensure!(
+            report.next_philox_counter == s.initial_philox_counter,
+            "deterministic mode consumed stochastic counters"
+        );
+        released.push(report.released_count);
+        step_seconds.push(step.elapsed().as_secs_f64());
+    }
+    driver.finalize().await?;
+    let integration_seconds = integration.elapsed().as_secs_f64();
+    let phase = Instant::now();
+    driver.sync_particle_store().await?;
+    let readback_seconds = phase.elapsed().as_secs_f64();
+    let phase = Instant::now();
+    let bytes: &[u8] = bytemuck::cast_slice(driver.particle_store().as_slice());
+    std::fs::write(particle_path, bytes)?;
+    let write_seconds = phase.elapsed().as_secs_f64();
+    let model_wall_seconds = window.elapsed().as_secs_f64();
+
+    // The terminal call samples the ledger at the end time and moves nothing.
+    ensure!(
+        step_seconds.len() == s.steps + 1
+            && released.first() == Some(&count)
+            && released[1..].iter().all(|&later| later == 0),
+        "unexpected step or release inventory"
+    );
+    let particle_sha256 = sha256_hex(bytes);
+    let record = json!({"model_wall_seconds":model_wall_seconds,
+        "meteorology_source_seconds":source_seconds,"driver_seconds":driver_seconds,
+        "shared_height_and_adoption_seconds":meteorology_seconds,
+        "integration_seconds":integration_seconds,"step_call_seconds":step_seconds,
+        "final_readback_seconds":readback_seconds,"particle_write_seconds":write_seconds,
+        "start_epoch_seconds":start,"end_epoch_seconds":start + i64::try_from(s.steps)? * s.dt_seconds,
+        "released_at_start":released[0],"particle_output_sha256":particle_sha256,
+        "particle_output_bytes":bytes.len(),
+        "source_snapshot_sha256":owners.bracket().identity().source_snapshot_sha256,
+        "native_omega_values_f32le_sha256":sources.motion_values_sha256});
+    drop(owners);
+    Ok(CompleteRun {
+        driver,
+        vector,
+        record,
+        particle_sha256,
+    })
+}
+
+/// Write every prepared U, V and W value of both members in m/s and return their ranges.
+///
+/// The file holds little-endian binary32 values, x fastest, then y, level, component and member.
+async fn write_prepared_winds(
+    ctx: &GpuContext,
+    s: &Scenario,
+    vector: &PreparedVector,
+    path: &Path,
+) -> Result<Value> {
+    let levels = usize::try_from(vector.target.identity().initial_source.levels)?;
+    let nodes = s.grid.nx * s.grid.ny * levels;
+    let mut ranges = Vec::new();
+    let mut bytes = Vec::new();
+    for (uv, w) in vector.uv.iter().zip(&vector.w) {
+        let mut member = serde_json::Map::new();
+        for (name, buffer) in [("u", uv.u()), ("v", uv.v()), ("w", w.w())] {
+            let values: Vec<f32> =
+                download_buffer_typed(ctx, buffer, nodes, "prepared wind").await?;
+            ensure!(
+                values.iter().all(|v| v.is_finite()),
+                "nonfinite prepared wind"
+            );
+            bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));
+            let low = values.iter().copied().fold(f32::INFINITY, f32::min);
+            let high = values.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+            member.insert(name.into(), json!([low, high]));
+        }
+        ranges.push(Value::Object(member));
+    }
+    std::fs::write(path, bytes)?;
+    Ok(Value::Array(ranges))
+}
+
+/// Warm up with one complete excluded run, then measure the same workload from its release.
+async fn execute_paired(s: &Scenario, run: &RunContext, output: &Path) -> Result<Value> {
+    let device = Instant::now();
+    let ctx = Arc::new(GpuContext::new().await?);
+    let device_init_seconds = device.elapsed().as_secs_f64();
+    let adapter = GpuAdapterEvidence::from_context(&ctx);
+    adapter.validate()?;
+    ensure!(
+        adapter.adapter_class == GpuAdapterClass::HardwareGpu,
+        "performance requires hardware GPU: {adapter:?}"
+    );
+    paired_report(&ctx, s, run, output, device_init_seconds).await
+}
+
+async fn paired_report(
+    ctx: &Arc<GpuContext>,
+    s: &Scenario,
+    run: &RunContext,
+    output: &Path,
+    device_init_seconds: f64,
+) -> Result<Value> {
+    let count = run.count;
+    // The warm-up driver and all its buffers are released before the measured run.
+    let warmup = {
+        let excluded = complete_run(
+            ctx,
+            s,
+            count,
+            &output.with_extension("warmup.particles.bin"),
+        )
+        .await?;
+        (excluded.record, excluded.particle_sha256)
+    };
+    let measured = complete_run(ctx, s, count, &output.with_extension("particles.bin")).await?;
+    ensure!(
+        measured.particle_sha256 == warmup.1,
+        "warm-up and measured run of one initial state differ"
+    );
+    let shared_height = audit_vector(ctx, s, &measured.vector).await?;
+    #[allow(clippy::cast_possible_truncation)] // read back from f32 device heights
+    let top = shared_height["transport_top_m_agl"]
+        .as_f64()
+        .context("transport top")? as f32;
+    let invariants =
+        validate_particles(measured.driver.particle_store().as_slice(), count, top, s)?;
+    let winds = write_prepared_winds(
+        ctx,
+        s,
+        &measured.vector,
+        &output.with_extension("winds.bin"),
+    )
+    .await?;
+    Ok(json!({"schema":PAIRED_REPORT_SCHEMA,"series":s.series.id(),
+        "regime":"canonical-production","calculation_path":"wgsl_device",
+        "adapter":GpuAdapterEvidence::from_context(ctx),
+        "transport_path":transport_path(),"physics_operators":physics_operators(),
+        "particles":count,"integration_steps":s.steps,"dt_seconds":s.dt_seconds,
+        "device_init_seconds":device_init_seconds,
+        "warmup":warmup.0,"measured":measured.record,
+        "shared_height":shared_height,"prepared_wind_ranges_m_s":winds,
+        "invariants":invariants,
+        "configuration":run_configuration(s),"manifest_sha256":run.manifest_sha256,
+        "sync_mode":"no per-step wait or particle readback beyond the driver's own; one final ledger verdict and particle download",
+        "particle_buffer_bytes_lower_bound":3 * count * Particle::GPU_SIZE,
+        "vram_peak_bytes":null,"gpu_timestamp_seconds":null,
+        "scientific_verdict":"NOT_ASSESSED","speedup":null}))
+}
+
 fn transport_path() -> Value {
     json!({"driver":"ForwardTimeLoopDriver::run_timestep",
         "bracket_constructor":"CanonicalMeteorologyBracket::from_shared_height_vector",
@@ -819,29 +1094,33 @@ async fn run(manifest: &Path, count: usize, output: &Path) -> Result<()> {
     let manifest_bytes = std::fs::read(manifest)?;
     let document: Value = serde_json::from_slice(&manifest_bytes)?;
     let s = parse_manifest(&document)?;
-    let warmup_seconds = document["warmup_seconds"]
-        .as_f64()
-        .context("warmup_seconds")?;
+    require_environment(s.series)?;
     ensure!(count > 0, "particle count");
-    ensure!(warmup_seconds.is_finite() && warmup_seconds >= 2.0);
+    let warmup_seconds = if s.series == Series::SeparateV2 {
+        let seconds = document["warmup_seconds"]
+            .as_f64()
+            .context("warmup_seconds")?;
+        ensure!(seconds.is_finite() && seconds >= 2.0);
+        seconds
+    } else {
+        0.0
+    };
     let context = RunContext {
         manifest_sha256: sha256_hex(&manifest_bytes),
         warmup_seconds,
         count,
     };
-    let report = execute(&s, &context, output).await?;
+    let report = match s.series {
+        Series::SeparateV2 => execute(&s, &context, output).await?,
+        Series::Paired => execute_paired(&s, &context, output).await?,
+    };
     std::fs::write(output, serde_json::to_vec_pretty(&report)?)?;
     Ok(())
 }
 
-fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    ensure!(
-        args.len() == 4,
-        "usage: bench-canonical MANIFEST PARTICLES OUTPUT.json"
-    );
+fn require_environment(series: Series) -> Result<()> {
     for (key, value) in [
-        ("FLEXPART_GPU_PROFILE", "1"),
+        ("FLEXPART_GPU_PROFILE", series.profile_setting()),
         ("FLEXPART_GPU_PBL_CPU", "0"),
         ("FLEXPART_GPU_VALIDATION", "0"),
         ("FLEXPART_GPU_COMPACTION", "0"),
@@ -852,6 +1131,15 @@ fn main() -> Result<()> {
             "{key} must be explicitly {value}"
         );
     }
+    Ok(())
+}
+
+fn main() -> Result<()> {
+    let args: Vec<_> = std::env::args().collect();
+    ensure!(
+        args.len() == 4,
+        "usage: bench-canonical MANIFEST PARTICLES OUTPUT.json"
+    );
     pollster::block_on(run(
         Path::new(&args[1]),
         args[2].parse()?,
@@ -878,6 +1166,87 @@ mod tests {
 
     fn scenario() -> Scenario {
         parse_manifest(&manifest()).expect("valid v2 scenario")
+    }
+
+    const PAIRED: &str = include_str!("../../fixtures/benchmarks/early-11.2-paired-v1.json");
+
+    fn paired_manifest() -> Value {
+        serde_json::from_str(PAIRED).expect("versioned paired manifest")
+    }
+
+    #[test]
+    fn test_bench_canonical_paired_manifest_fixes_window_warmup_and_series() {
+        let s = parse_manifest(&paired_manifest()).expect("valid paired scenario");
+        assert_eq!(s.series, Series::Paired);
+        assert_eq!(s.series.profile_setting(), "0");
+        assert_eq!(scenario().series.profile_setting(), "1");
+        let sources = load_sources(&s, start_seconds(&s)).expect("paired sources");
+        assert_eq!(
+            sources.snapshots[0].vertical_coordinate.level_values.len(),
+            12
+        );
+        for (pointer, value) in [
+            ("/series", json!(SERIES)),
+            ("/schema", json!(MANIFEST_SCHEMA)),
+            ("/candidate/steps", json!(11)),
+            ("/candidate/end_timestamp", json!("20240101020000")),
+        ] {
+            let mut changed = paired_manifest();
+            *changed.pointer_mut(pointer).expect("manifest pointer") = value;
+            assert!(parse_manifest(&changed).is_err(), "{pointer}");
+        }
+        let mut in_place = paired_manifest();
+        in_place["candidate"]["max_warmup_steps"] = json!(270);
+        assert!(parse_manifest(&in_place).is_err());
+        let mut without_budget = manifest();
+        without_budget["candidate"]
+            .as_object_mut()
+            .expect("candidate object")
+            .remove("max_warmup_steps");
+        assert!(parse_manifest(&without_budget).is_err());
+    }
+
+    /// Requires a WGSL adapter (hardware or explicit software); it is not performance evidence.
+    #[test]
+    fn test_bench_canonical_paired_warmup_leaves_the_measured_state_fresh() {
+        pollster::block_on(async {
+            let s = parse_manifest(&paired_manifest()).expect("valid paired scenario");
+            let ctx = Arc::new(GpuContext::new().await.expect("required WGSL adapter"));
+            let directory =
+                std::env::temp_dir().join(format!("bench-paired-{}", std::process::id()));
+            std::fs::create_dir_all(&directory).expect("output directory");
+            let run = RunContext {
+                manifest_sha256: String::new(),
+                warmup_seconds: 0.0,
+                count: 4,
+            };
+            let report = paired_report(&ctx, &s, &run, &directory.join("run.json"), 0.0)
+                .await
+                .expect("paired run");
+            std::fs::remove_dir_all(&directory).expect("cleanup");
+            let start = start_seconds(&s);
+            for run in ["warmup", "measured"] {
+                assert_eq!(report[run]["start_epoch_seconds"], start);
+                assert_eq!(report[run]["end_epoch_seconds"], start + 3600);
+                assert_eq!(report[run]["released_at_start"], 4);
+            }
+            assert_eq!(
+                report["warmup"]["particle_output_sha256"],
+                report["measured"]["particle_output_sha256"]
+            );
+            for member in report["prepared_wind_ranges_m_s"]
+                .as_array()
+                .expect("members")
+            {
+                // Issue #80 velocity policy: WGSL does not guarantee a correctly rounded division.
+                for bound in member["u"].as_array().expect("range") {
+                    let u = bound.as_f64().expect("wind");
+                    assert!((u - 10.0).abs() <= 1e-6 + 1e-5 * u.abs().max(10.0), "{u}");
+                }
+                assert_eq!(member["v"], json!([0.0_f32, 0.0_f32]));
+            }
+            assert_eq!(report["invariants"]["active_particles"], 4);
+        });
     }
 
     fn start_seconds(s: &Scenario) -> i64 {
@@ -1027,7 +1396,9 @@ mod tests {
             ];
             let snapshots = [&sources.snapshots[0], &sources.snapshots[1]];
             assert!(CanonicalMeteorologyBracket::new(snapshots, views).is_err());
-            let mut driver = create_driver(&s, 4).await.expect("required WGSL adapter");
+            let mut driver = create_driver(&s, 4, None)
+                .await
+                .expect("required WGSL adapter");
             let wind = WindField3D::zeros(s.grid.nx, s.grid.ny, 3);
             let surface = SurfaceFields::zeros(s.grid.nx, s.grid.ny);
             let legacy = MetTimeBracket {

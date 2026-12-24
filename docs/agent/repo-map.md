@@ -16,7 +16,7 @@ path moves. Markdown links are the machine-readable path surface, audited by
 ## Early performance baseline
 
 - Owner: [canonical production binary](../../src/bin/bench-canonical.rs), [registered workload](../../fixtures/benchmarks/early-11.1-v2.json) (the file name is a frozen scenario identity), [11.2 original workload](../../fixtures/benchmarks/early-11.2-oracle-v1.json) and [receipts](../../fixtures/benchmarks/early-11.2-oracle-v1-receipts/), [methodology](../benchmarks.md).
-- Verification: [focused entry](test-map.md#early-performance-baseline). The [11.2 diagnostic series](../benchmarks/early-11.2-diagnostics-v1.md) times the two workloads separately. #199 owns the blocked paired baseline.
+- Verification: [focused entry](test-map.md#early-performance-baseline). The [11.2 diagnostic series](../benchmarks/early-11.2-diagnostics-v1.md) times the two workloads separately. The [paired successor](../benchmarks/early-11.2-paired-v1.md) with its [runner](../../scripts/benchmarks/early_paired.py) is measured at 100,000 particles and blocked at 1,000,000; #199 owns it.
 - M1-SCALE on real ERA5 (#466): [report](../benchmarks/m1-scale-466-v1.md), [workload](../../fixtures/scale/m1-scale-b-v1.json), [receipts](../../fixtures/scale/m1-scale-b-466-v1/), [candidate binary](../../src/bin/m1-scale-run.rs), [paired runner](../../scripts/scale/m1_scale.py), [timing](../../scripts/scale/m1_scale_performance.py) and [capacity probe](../../scripts/scale/m1_scale_capacity.py). Exploratory; 1M particles and stage C are BLOCKED on memory (#471).
 - Handoff: [simulation](#simulation), [GPU contract](../GPU_CONTRACT.md), [reference environment](../reference-environment.md). Legacy timings remain separately identified.
 

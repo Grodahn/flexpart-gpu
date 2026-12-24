@@ -37,6 +37,27 @@ def committed_as(document):
     return unittest.mock.patch.object(registration, "load", side_effect=lambda p: document if Path(p) == path else original(p))
 
 
+# Bound sources that changed after the accepted execution (#446), with their reviewed file state. The accepted
+# evidence belongs to the executed commit and stays valid. The current code may not run a registered case: that
+# needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
+CHANGED_AFTER_EXECUTION = {
+    "src/gpu/meteorology/shared_uv.rs": (
+        "4bbc4e82916f6153eda5d6c4cc54782dee582f591ac74c0939f597499c8dc3f7",
+        "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again."),
+    "src/gpu/meteorology/shared_w.rs": (
+        "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
+        "#473: The three components of a vector share one identity for each snapshot."),
+    "src/simulation/timeloop/meteorology.rs": (
+        "a1d8e71585f5ddafc91c864f06292e953532e90ae7387f76000ee0091e854eae",
+        "#473: The bracket keeps each snapshot reference together with its identity."),
+}
+
+
+def registered_sources():
+    """A checkout that still holds every bound source, to test the later conditions of an execution."""
+    return unittest.mock.patch.object(registration, "source_hash", side_effect=lambda path: DOCUMENT["bound_sources"][path])
+
+
 class RegistrationTest(unittest.TestCase):
     def rejected(self, change, reason):
         document = copy.deepcopy(DOCUMENT)
@@ -49,7 +70,7 @@ class RegistrationTest(unittest.TestCase):
         registration.validate(DOCUMENT)
 
     def test_execution_needs_maintainer_acceptance(self):
-        with committed_as(DOCUMENT), self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance"):
+        with registered_sources(), committed_as(DOCUMENT), self.assertRaisesRegex(ValueError, "BLOCKED: no maintainer acceptance"):
             registration.verify(for_execution=True, identity=DOCUMENT["execution_identity"])
         changed = accepted()
         changed["cases"] = copy.deepcopy(changed["cases"])
@@ -104,7 +125,7 @@ class RegistrationTest(unittest.TestCase):
         with unittest.mock.patch.object(registration, "source_hash", return_value="0" * 64):
             with self.assertRaisesRegex(ValueError, "changed bound sources"):
                 registration.verify(for_execution=True)
-        current = registration.source_hash
+        current = DOCUMENT["bound_sources"].__getitem__
         for paths in binding.SOURCES.values():
             with unittest.mock.patch.object(registration, "source_hash",
                                             side_effect=lambda p, one=paths[0]: "0" * 64 if p == one else current(p)):
@@ -120,6 +141,16 @@ class RegistrationTest(unittest.TestCase):
         bound["sources"].popitem()
         with self.assertRaisesRegex(ValueError, "incomplete source binding"):
             registration.derive(files | {"binding.json": registration.encode(bound)})
+
+    def test_changed_bound_sources_are_recorded_and_block_a_new_execution(self):
+        current = {path: registration.source_hash(path) for path in binding.BOUND_SOURCES}
+        changed = {path: sha for path, sha in current.items() if sha != DOCUMENT["bound_sources"][path]}
+        self.assertEqual(changed, {path: sha for path, (sha, _) in CHANGED_AFTER_EXECUTION.items()})
+        self.assertFalse(set(changed) & set(binding.PROBE_SOURCES))
+        registration.verify()
+        if changed:
+            with self.assertRaisesRegex(ValueError, re.escape(f"changed bound sources: {list(changed)}")):
+                registration.verify(for_execution=True, identity=copy.deepcopy(DOCUMENT["execution_identity"]))
 
     def test_only_reviewed_source_changes_are_admitted(self):
         reviewed = binding.REVIEWED_CHANGES
@@ -151,7 +182,7 @@ class RegistrationTest(unittest.TestCase):
 
     def test_execution_identity(self):
         expected = DOCUMENT["execution_identity"]
-        with committed_as(accepted()), unittest.mock.patch.object(registration, "check_reviewed_revision"):
+        with registered_sources(), committed_as(accepted()), unittest.mock.patch.object(registration, "check_reviewed_revision"):
             registration.verify(for_execution=True, identity=copy.deepcopy(expected))
             with self.assertRaisesRegex(ValueError, "BLOCKED: no observed execution identity"):
                 registration.verify(for_execution=True)

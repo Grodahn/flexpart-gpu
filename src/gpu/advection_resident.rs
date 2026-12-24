@@ -2,12 +2,12 @@
 //! No field interpolation, submission, wait or host query materialization occurs here.
 
 use super::meteorology::resident::{QueryPass, ResidentSampleMetadata, ResidentStatus};
-use super::meteorology::shared_wind::{SharedWindKernels, SharedWindStep};
+use super::meteorology::shared_wind::{SharedWindKernels, SharedWindQualification, SharedWindStep};
 use super::meteorology::{
     CanonicalGpuField, MeteorologyCompositionError, MeteorologyTimeSelection,
     SharedHeightTransportBoundary,
 };
-use super::{GpuContext, ParticleBuffers};
+use super::{shared_height::PreparedBuffer, GpuContext, ParticleBuffers};
 use crate::meteorology::HorizontalGrid;
 use crate::physics::VelocityToGridScale;
 use crate::simulation::ForwardXDisplacementScaling;
@@ -283,10 +283,8 @@ impl ResidentAdvectionKernels {
         ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
         ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
         ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let sampling = SharedWindKernels::supported(ctx)
-            .then(|| SharedWindKernels::new(ctx))
-            .transpose();
-        let kernels = sampling.map(|sampling| Self {
+        let sampling = SharedWindKernels::supported(ctx).then(|| SharedWindKernels::new(ctx));
+        let kernels = Self {
             sampling,
             predictor: QueryPass::new(
                 ctx,
@@ -312,7 +310,7 @@ impl ResidentAdvectionKernels {
                 include_str!("../shaders/advection_step_commit.wgsl"),
                 &[true, true, false],
             ),
-        });
+        };
         let errors: Vec<_> = (0..3)
             .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
             .collect();
@@ -321,7 +319,7 @@ impl ResidentAdvectionKernels {
                 "{errors:?}"
             )));
         }
-        kernels
+        Ok(kernels)
     }
 }
 
@@ -474,6 +472,7 @@ impl ResidentAdvectionStep {
         staged: &ParticleBuffers,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
+        qualification: &SharedWindQualification,
         grid: &HorizontalGrid,
         times: [MeteorologyTimeSelection; 2],
         signed_dt: f32,
@@ -519,6 +518,8 @@ impl ResidentAdvectionStep {
                     usage: wgpu::BufferUsages::COPY_SRC,
                 })
         });
+        let target = result.boundary.target.clone();
+        let [heights, target_status] = target.resident().map(PreparedBuffer::read_only);
         let sampling =
             SharedWindStep::new(ctx, [capacity, active], &result.status, &result.values)?;
         // Transaction state is an explicit D2D snapshot. Scientific particles remain unchanged until commit.
@@ -531,7 +532,7 @@ impl ResidentAdvectionStep {
         );
         encoder.clear_buffer(&result.status, 0, None);
         encoder.clear_buffer(&result.stop_words, 0, None);
-        sampler.encode_preparation_check(ctx, fields, &sampling, encoder);
+        sampler.encode_qualification(ctx, qualification, encoder);
         for (stage, time) in (0_u32..).zip(times) {
             if stage == 0 {
                 sampler.encode_particle_queries(ctx, original, &sampling, encoder);
@@ -543,8 +544,8 @@ impl ResidentAdvectionStep {
                         &result.values,
                         &result.status,
                         &sampling.queries,
-                        result.boundary.target.heights(),
-                        result.boundary.target.status(),
+                        heights,
+                        target_status,
                         &result.predictor_state,
                         &result.stop_words,
                         &result.params,
@@ -565,7 +566,15 @@ impl ResidentAdvectionStep {
                 u64::from(stage) * sampling.queries.size(),
                 sampling.queries.size(),
             );
-            let metadata = sampler.encode_sample(ctx, fields, time, stage, &sampling, encoder)?;
+            let metadata = sampler.encode_sample(
+                ctx,
+                fields,
+                qualification,
+                time,
+                stage,
+                &sampling,
+                encoder,
+            )?;
             result.metadata.extend(metadata);
             #[cfg(all(test, feature = "era5-petterssen-replay"))]
             if let Some(winds) = &fixed_winds {
@@ -592,8 +601,8 @@ impl ResidentAdvectionStep {
                 &result.values,
                 &result.status,
                 &staged.particle_buffer,
-                result.boundary.target.heights(),
-                result.boundary.target.status(),
+                heights,
+                target_status,
                 &result.predictor_state,
                 &result.stop_words,
                 &result.params,

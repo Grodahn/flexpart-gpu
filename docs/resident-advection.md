@@ -13,7 +13,7 @@ grid. Current and signed advanced times must both satisfy #89 coverage.
 
 Both actual driver encoders use `gpu::advection_resident`:
 
-`prepared-source check -> scientific particles -> current #171 queries -> one U/V/W sample pass ->
+`qualification of the prepared sources, once per bracket -> scientific particles -> current #171 queries -> one U/V/W sample pass ->
 private boundary-adjusted predictor queries -> advanced-time U/V/W sample pass -> private corrected
 particles -> status eligibility -> existing downstream physics/compaction ->
 guarded scientific-state publication`.
@@ -36,8 +36,19 @@ not depend on the number of levels. See the [analysis and measurements](benchmar
 
 The kernel writes values and status of each component into its own region of one timestep
 buffer, which is cleared once per step; no later stage can erase an earlier field/stage
-failure. Before the first sample, one check per step covers every column and level of both
-analyses. A failure outside every stencil therefore still rejects the step. A lane reports
+failure. The first step of an adopted bracket scans every column and level of both analyses
+once ([kernel](../src/shaders/shared_height_wind_qualification.wgsl), #476). The scan counts the
+proven columns in a device buffer that belongs to this bracket, and every step compares that
+count with the complete number. A verdict that was never written, an incomplete one and a failed
+column all give a smaller count, so the step is rejected, also for a failure outside every
+stencil. The host only decides whether a scan is encoded again, never whether a source is valid.
+A preparation that is submitted after the first step of its bracket leaves the bracket rejected.
+See the [measurements](benchmarks/wind-qualification-476-v1.md).
+
+The verdict lasts because only the preparation writes these buffers. The public accessors `u()`,
+`v()`, `w()`, `status()` and `heights()` lend raw handles that a caller could bind for writing.
+After such a loan the bracket is scanned in every step again. Use `read_winds`, `read_wind`,
+`read_status` and `read_heights` to inspect prepared values without this cost. A lane reports
 a nonfinite corner (reason 8) only for the two levels that it reads. A D2D particle snapshot is private
 transaction state. After all samples and corrected arithmetic finish across all
 workgroups, a separate eligibility pass makes private lanes inactive on any

@@ -10,11 +10,17 @@
 //! this kernel. Preparation, identities, time brackets and status reasons keep their owners.
 
 use super::resident::{storage, uniform, QueryPass, ResidentSampleMetadata};
-use super::shared_uv::PreparationStatusKernel;
 use super::{
     CanonicalGpuField, FieldId, GpuContext, MeteorologyCompositionError, MeteorologyTimeSelection,
 };
-use crate::gpu::{temporal::temporal_blend_weights, ParticleBuffers};
+use crate::gpu::{
+    shared_height::PreparedBuffer, shared_height_w::PreparedSharedHeightW,
+    temporal::temporal_blend_weights, ParticleBuffers,
+};
+use std::sync::{
+    atomic::{AtomicBool, Ordering},
+    Arc,
+};
 
 /// Storage bindings of `shared_height_wind_sample.wgsl`.
 const SAMPLE_STORAGE_BUFFERS: u32 = 11;
@@ -25,16 +31,83 @@ const COMPONENTS: [FieldId; 3] = [FieldId::WindU, FieldId::WindV, FieldId::Verti
 /// Pipelines of the transport sampler, built once per driver.
 pub(crate) struct SharedWindKernels {
     producer: QueryPass,
-    preparation: PreparationStatusKernel,
+    qualification: QueryPass,
     sample: QueryPass,
+}
+
+/// Device verdict on the two prepared analyses of one adopted bracket (#476).
+///
+/// The prepared vectors are scanned once, in the first step that uses them, and every step reads
+/// the verdict on the device. Each adopted bracket owns a new verdict, so none can be passed on.
+/// The host decides only whether a scan is encoded again. It never decides that a source is valid:
+/// a scan that did not reach the device leaves the verdict incomplete, and all steps are rejected.
+pub(crate) struct SharedWindQualification {
+    sources: [Arc<PreparedSharedHeightW>; 2],
+    /// One word: the number of columns that the device proved, over both analyses.
+    qualified_columns: wgpu::Buffer,
+    /// Columns of one analysis; the verdict is complete at twice this number.
+    columns: u32,
+    /// Whether an encoder with the scan was submitted.
+    submitted: AtomicBool,
+    #[cfg(test)]
+    pub(crate) scans: std::sync::atomic::AtomicU32,
+}
+
+impl SharedWindQualification {
+    /// Bind a new, incomplete verdict to the exact owners of one prepared vector.
+    /// # Errors
+    /// Rejects a vector without two complete analyses and sizes beyond the device limits.
+    pub(crate) fn new(
+        ctx: &GpuContext,
+        fields: &[CanonicalGpuField<'_>; 3],
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let invalid = || MeteorologyCompositionError::Incompatible("transport wind vector");
+        let sources: [_; 2] = fields[0]
+            .prepared_advection_sources()
+            .try_into()
+            .map_err(|_| invalid())?;
+        let grid = &sources[0].source().uv().source_identity().grid;
+        let columns = u32::try_from(grid.nx * grid.ny).map_err(|_| invalid())?;
+        columns.checked_mul(2).ok_or_else(invalid)?;
+        Ok(Self {
+            sources,
+            // The device zeroes new buffers, and zero columns are never a complete verdict.
+            qualified_columns: storage(ctx, 1, "transport wind qualification")?,
+            columns,
+            submitted: AtomicBool::new(false),
+            #[cfg(test)]
+            scans: std::sync::atomic::AtomicU32::new(0),
+        })
+    }
+
+    /// Record that the encoder of a step was submitted, so later steps need no new scan.
+    pub(crate) fn mark_submitted(&self) {
+        self.submitted.store(true, Ordering::Release);
+    }
+
+    /// A buffer that other code can write has no lasting verdict and is scanned in every step.
+    fn needs_scan(&self) -> bool {
+        !self.submitted.load(Ordering::Acquire)
+            || !self.sources.iter().all(|w| w.vector_is_immutable())
+    }
+
+    fn belongs_to(&self, fields: &[CanonicalGpuField<'_>; 3]) -> bool {
+        fields.iter().all(|field| {
+            field.members.len() == 2
+                && field.members.iter().zip(&self.sources).all(|(member, w)| {
+                    member
+                        .prepared_w
+                        .as_ref()
+                        .is_some_and(|m| Arc::ptr_eq(m, w))
+                })
+        })
+    }
 }
 
 /// Sampling resources of one timestep. Both Petterssen stages use them in turn.
 pub(crate) struct SharedWindStep<'a> {
     /// #171 query lanes; the producer of each stage overwrites all of them.
     pub(crate) queries: wgpu::Buffer,
-    /// One word, nonzero if [`SharedWindKernels::encode_preparation_check`] found a failed source.
-    preparation_failed: wgpu::Buffer,
     /// Six regions of `capacity + 1` words, `stage * 3 + component`.
     status: &'a wgpu::Buffer,
     /// Six regions of `capacity` words, `stage * 3 + component`.
@@ -44,7 +117,7 @@ pub(crate) struct SharedWindStep<'a> {
 }
 
 impl<'a> SharedWindStep<'a> {
-    /// Allocate the only sampling scratch: one query lane per particle and one word.
+    /// Allocate the only sampling scratch: one query lane per particle.
     /// # Errors
     /// Rejects an empty batch and sizes beyond the device limits.
     pub(crate) fn new(
@@ -59,7 +132,6 @@ impl<'a> SharedWindStep<'a> {
                 u64::from(capacity) * QUERY_LANE_WORDS,
                 "transport query lanes",
             )?,
-            preparation_failed: storage(ctx, 1, "transport preparation check")?,
             status,
             winds,
             capacity,
@@ -70,7 +142,7 @@ impl<'a> SharedWindStep<'a> {
     /// Bytes that sampling allocates in addition to the winds and status of the step.
     #[cfg(test)]
     pub(crate) fn scratch_bytes(&self) -> u64 {
-        self.queries.size() + self.preparation_failed.size()
+        self.queries.size()
     }
 }
 
@@ -81,17 +153,20 @@ impl SharedWindKernels {
     }
 
     /// Build the pipelines. The caller owns the device error scopes.
-    /// # Errors
-    /// Surfaces device errors.
-    pub(crate) fn new(ctx: &GpuContext) -> Result<Self, MeteorologyCompositionError> {
-        Ok(Self {
+    pub(crate) fn new(ctx: &GpuContext) -> Self {
+        Self {
             producer: QueryPass::new(
                 ctx,
                 "particle query producer",
                 include_str!("../../shaders/particle_query.wgsl"),
                 &[true, false],
             ),
-            preparation: PreparationStatusKernel::new(ctx)?,
+            qualification: QueryPass::new(
+                ctx,
+                "shared-height wind qualification",
+                include_str!("../../shaders/shared_height_wind_qualification.wgsl"),
+                &[true, true, true, true, true, true, false],
+            ),
             sample: QueryPass::new(
                 ctx,
                 "shared-height wind sample",
@@ -100,25 +175,57 @@ impl SharedWindKernels {
                     true, true, true, true, true, true, true, true, true, false, false,
                 ],
             ),
-        })
+        }
     }
 
-    /// Check every column of both prepared analyses once, before any sample of the step.
+    /// Scan every column of both prepared analyses, unless the bracket already has its verdict.
     ///
-    /// The prepared fields are immutable during the step, so both stages and all three
-    /// components share the result. A failed column outside every stencil still rejects.
-    pub(crate) fn encode_preparation_check(
+    /// Both stages, all three components and all later steps of the bracket share the verdict.
+    /// A failed column outside every stencil still rejects.
+    pub(crate) fn encode_qualification(
         &self,
         ctx: &GpuContext,
-        fields: &[CanonicalGpuField<'_>; 3],
-        step: &SharedWindStep<'_>,
+        qualification: &SharedWindQualification,
         encoder: &mut wgpu::CommandEncoder,
     ) {
-        encoder.clear_buffer(&step.preparation_failed, 0, None);
-        for member in &fields[0].members {
-            self.preparation
-                .encode(ctx, member, &step.preparation_failed, encoder);
+        if !qualification.needs_scan() {
+            return;
         }
+        encoder.clear_buffer(&qualification.qualified_columns, 0, None);
+        for w in &qualification.sources {
+            self.encode_analysis_scan(ctx, qualification, w, encoder);
+        }
+    }
+
+    fn encode_analysis_scan(
+        &self,
+        ctx: &GpuContext,
+        qualification: &SharedWindQualification,
+        w: &PreparedSharedHeightW,
+        encoder: &mut wgpu::CommandEncoder,
+    ) {
+        let uv = w.source().uv();
+        let [_, target_status] = uv.target().resident().map(PreparedBuffer::read_only);
+        let [u, v, uv_status] = uv.resident().map(PreparedBuffer::read_only);
+        let [w, w_status] = w.resident().map(PreparedBuffer::read_only);
+        let columns = qualification.columns;
+        self.qualification.encode(
+            ctx,
+            &[
+                target_status,
+                uv_status,
+                w_status,
+                u,
+                v,
+                w,
+                &qualification.qualified_columns,
+                &uniform(ctx, &[columns, uv.source_identity().levels, 0, 0]),
+            ],
+            columns,
+            encoder,
+        );
+        #[cfg(test)]
+        qualification.scans.fetch_add(1, Ordering::Relaxed);
     }
 
     /// Copy the split particle positions into the query lanes of the first stage.
@@ -146,18 +253,21 @@ impl SharedWindKernels {
     /// `fields` is a vector that `SharedHeightTransportBoundary::new` accepted: one target,
     /// one grid and the same two analyses for every component.
     /// # Errors
-    /// Rejects an unprepared vector and a time outside the bracket before encoding.
+    /// Rejects an unprepared vector, the verdict of another vector and a time outside the bracket
+    /// before encoding.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode_sample(
         &self,
         ctx: &GpuContext,
         fields: &[CanonicalGpuField<'_>; 3],
+        qualification: &SharedWindQualification,
         time: MeteorologyTimeSelection,
         stage: u32,
         step: &SharedWindStep<'_>,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<[ResidentSampleMetadata; 3], MeteorologyCompositionError> {
         let invalid = || MeteorologyCompositionError::Incompatible("transport wind vector");
-        if fields.iter().map(|f| f.field_id).ne(COMPONENTS) {
+        if fields.iter().map(|f| f.field_id).ne(COMPONENTS) || !qualification.belongs_to(fields) {
             return Err(invalid());
         }
         let (indices, bracket, _, _) = fields[0].select_sources(time)?;
@@ -181,12 +291,12 @@ impl SharedWindKernels {
                 dt1.to_bits(),
                 dt2.to_bits(),
                 dtt.to_bits(),
-                0,
+                2 * qualification.columns,
                 0,
                 0,
             ],
         );
-        let mut buffers = vec![&step.queries, prepared.target().heights()];
+        let mut buffers = vec![&step.queries, prepared.target().resident()[0].read_only()];
         for index in &indices {
             for field in fields {
                 buffers.push(
@@ -196,7 +306,12 @@ impl SharedWindKernels {
                 );
             }
         }
-        buffers.extend([&step.preparation_failed, step.status, step.winds, &params]);
+        buffers.extend([
+            &qualification.qualified_columns,
+            step.status,
+            step.winds,
+            &params,
+        ]);
         self.sample.encode(ctx, &buffers, step.capacity, encoder);
 
         let metadata = |field: &CanonicalGpuField<'_>| {

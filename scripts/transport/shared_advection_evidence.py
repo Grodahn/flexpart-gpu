@@ -27,7 +27,7 @@ from check_shared_height_w_gpu import equivalent
 
 
 SOURCE_FILES = {'src/gpu/meteorology/transport_boundary.rs', 'src/simulation/timeloop/forcing.rs', 'src/simulation/timeloop/forward.rs', 'src/simulation/timeloop/meteorology.rs', 'src/gpu/meteorology/shared_w.rs', 'src/gpu/meteorology/resident.rs', 'src/gpu/shared_height.rs', 'src/simulation/timeloop/backward.rs', 'src/gpu/shared_height_w.rs', 'src/gpu/meteorology.rs', 'tests/support/interior_w.rs', 'src/simulation/timeloop/forward/timestep.rs', 'src/gpu/meteorology/shared_uv.rs', 'src/gpu/advection_resident.rs', 'src/simulation/timeloop/forward/operators.rs', 'src/gpu/meteorology/advection_production_tests.rs'}
-SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_query_status', 'particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}
+SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}
 
 
 def digest(data):

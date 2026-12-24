@@ -502,7 +502,7 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
         "advection_step_guard",
         "advection_step_commit",
         "particle_query",
-        "shared_height_query_status",
+        "shared_height_wind_qualification",
         "shared_height_wind_sample",
     ];
     let hashes: BTreeMap<_, _> = shaders
@@ -1080,7 +1080,7 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         "shared_height_uv",
         "shared_height_w_remap",
         "interior_w_slope",
-        "shared_height_query_status",
+        "shared_height_wind_qualification",
         "advection_predictor_query",
         "advection_corrector",
         "advection_step_guard",
@@ -1827,6 +1827,9 @@ fn test_forward_mass_ledger_production() {
 
 #[path = "bracket_identity_tests.rs"]
 mod bracket_identity_tests;
+
+#[path = "wind_qualification_tests.rs"]
+mod wind_qualification_tests;
 
 #[path = "step_time_tests.rs"]
 mod step_time_tests;

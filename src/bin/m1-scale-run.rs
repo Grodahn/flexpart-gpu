@@ -18,7 +18,6 @@ use flexpart_gpu::{
     config::{ReleaseConfig, SpeciesConfig},
     coords::GridDomain,
     gpu::{
-        download_buffer_typed,
         shared_height::{
             PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
             SharedHeightSource, SharedHeightTarget,
@@ -372,10 +371,10 @@ impl<'a> Loader<'a> {
         let upload_ms = milliseconds(upload);
         // This small readback also waits for the preparation on the device.
         let wait = Instant::now();
-        let columns = self.preparation.grid.nx * self.preparation.grid.ny;
-        for status in [uv.status(), w.status()] {
-            let words: Vec<u32> =
-                download_buffer_typed(self.ctx, status, columns, "prepared status").await?;
+        for words in [
+            uv.read_status(self.ctx).await?,
+            w.read_status(self.ctx).await?,
+        ] {
             ensure!(
                 words.iter().all(|word| *word == PREPARED_STATUS_COMPLETE),
                 "incomplete U/V/W preparation of {stamp}"
@@ -398,12 +397,9 @@ impl<'a> Loader<'a> {
 
     /// Prepared U, V and W of a member as the device samples them.
     async fn prepared_winds(&self, member: &Member) -> Result<Vec<u8>> {
-        let grid = &self.preparation.grid;
-        let count = grid.nx * grid.ny * (self.preparation.model_levels + 1);
+        let [u, v] = member.uv.read_winds(self.ctx).await?;
         let mut bytes = Vec::new();
-        for buffer in [member.uv.u(), member.uv.v(), member.w.w()] {
-            let values: Vec<f32> =
-                download_buffer_typed(self.ctx, buffer, count, "prepared wind").await?;
+        for values in [u, v, member.w.read_wind(self.ctx).await?] {
             bytes.extend_from_slice(bytemuck::cast_slice(&values));
         }
         Ok(bytes)
@@ -411,8 +407,7 @@ impl<'a> Loader<'a> {
 
     async fn heights(&self) -> Result<Vec<f32>> {
         let target = self.target.as_ref().context("height target")?;
-        let levels = self.preparation.model_levels + 1;
-        Ok(download_buffer_typed(self.ctx, target.heights(), levels, "heights").await?)
+        Ok(target.read_heights(self.ctx).await?)
     }
 }
 

@@ -536,7 +536,7 @@ fn test_transport_top_pinned_production_driver_matrix() {
         "advection_step_guard",
         "advection_step_commit",
         "particle_query",
-        "shared_height_query_status",
+        "shared_height_wind_qualification",
         "shared_height_wind_sample",
         "shared_height_uv",
         "shared_height_w_remap",

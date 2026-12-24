@@ -1,0 +1,647 @@
+{
+ "schema": "flexpart-gpu.m1-step-cost.v1",
+ "issue": 472,
+ "revision": "b58d900b5334ada46668ed7c4078cc371cfcbd4d",
+ "stage_sha256": "013bbf43683c1abde29c23e0fda97db411dd01810c24017ac2e92962eb770737",
+ "executable_sha256": {
+  "plain": "f926d0b4ad98642e94ea8ee672e902c83873886000547d23736d26cbc7a3ab0b",
+  "probe": "1cf34b0281129e3f7351656609112b070a068a437b872840c129cc3139ff029a"
+ },
+ "statistic": "median over the warm steps of one process, then median, minimum and maximum over the processes",
+ "final_particles": {
+  "plain": {
+   "epoch_s": 782946000,
+   "file": "particles.bin",
+   "sha256": "132323c338901792bb795ab21340d94e3a90159b30cf608529c131764e4b5d60"
+  },
+  "gpu": {
+   "epoch_s": 782946000,
+   "file": "particles.bin",
+   "sha256": "132323c338901792bb795ab21340d94e3a90159b30cf608529c131764e4b5d60"
+  }
+ },
+ "bracket_adoption_ms": {
+  "median": 3131.1577,
+  "min": 3083.7425,
+  "max": 3263.0135999999998
+ },
+ "startup_ms": {
+  "context_ms": {
+   "median": 378.1697,
+   "min": 361.4822,
+   "max": 1072.369
+  },
+  "driver_ms": {
+   "median": 20.387,
+   "min": 18.7717,
+   "max": 29.8771
+  },
+  "preparer_ms": {
+   "median": 2.2639,
+   "min": 2.1838,
+   "max": 2.9657
+  }
+ },
+ "analysis_ms": {
+  "device_wait_and_status_ms": {
+   "median": 14.801,
+   "min": 13.4708,
+   "max": 16.399
+  },
+  "geometry_ms": {
+   "median": 588.0053,
+   "min": 566.082,
+   "max": 636.7829
+  },
+  "read_and_hash_ms": {
+   "median": 122.56935,
+   "min": 117.02,
+   "max": 130.5524
+  },
+  "upload_encode_submit_ms": {
+   "median": 919.5009,
+   "min": 876.0069000000001,
+   "max": 958.4987
+  }
+ },
+ "machine_cpu_busy": {
+  "median": 0.1361041740991794,
+  "min": 0.12122864412940748,
+  "max": 0.1770241477272727
+ },
+ "gpu_clock_mhz_median": {
+  "median": 746.0,
+  "min": 746.0,
+  "max": 759.0
+ },
+ "particles": {
+  "1": {
+   "plain": {
+    "processes": 3,
+    "warm_step_ms": {
+     "median": 15.4441,
+     "min": 15.4439,
+     "max": 15.687899999999999
+    },
+    "first_step_ms": {
+     "median": 30.4025,
+     "min": 30.0469,
+     "max": 30.535600000000002
+    }
+   },
+   "host": {
+    "processes": 3,
+    "warm_step_ms": {
+     "median": 12.3232,
+     "min": 12.116299999999999,
+     "max": 12.331999999999999
+    },
+    "first_step_ms": {
+     "median": 27.545900000000003,
+     "min": 27.154899999999998,
+     "max": 30.173099999999998
+    },
+    "host_ms": {
+     "bind_groups": {
+      "median": 0.09010000000000001,
+      "min": 0.08850000000000001,
+      "max": 0.09660000000000002
+     },
+     "buffer_allocation": {
+      "median": 0.8578999999999999,
+      "min": 0.8168999999999997,
+      "max": 0.9058000000000002
+     },
+     "command_encoding": {
+      "median": 0.31189999999999996,
+      "min": 0.31079999999999985,
+      "max": 0.3544
+     },
+     "device_wait": {
+      "median": 1.3823,
+      "min": 1.0423,
+      "max": 1.5592000000000001
+     },
+     "long_host_gaps": {
+      "median": 9.1653,
+      "min": 9.0013,
+      "max": 9.6189
+     },
+     "other_host_code": {
+      "median": 0.09970000000000034,
+      "min": 0.09750000000000014,
+      "max": 0.10269999999999868
+     },
+     "step": {
+      "median": 12.213899999999999,
+      "min": 12.0374,
+      "max": 12.2485
+     },
+     "submit": {
+      "median": 0.1676,
+      "min": 0.15410000000000001,
+      "max": 0.17149999999999999
+     }
+    },
+    "host_counts": {
+     "bind_group": 14,
+     "buffer": 18,
+     "buffer_bytes": 756,
+     "buffer_unmap": 12,
+     "clear": 3,
+     "command_encoder": 2,
+     "copy": 3,
+     "copy bytes 272": 1,
+     "copy bytes 96": 2,
+     "drop_bind_group": 14,
+     "drop_buffer": 18,
+     "finish": 2,
+     "long_host_gaps": 3,
+     "pass_begin": 14,
+     "pass_command": 42,
+     "pass_end": 14,
+     "pass_end: Petterssen downstream eligibility": 1,
+     "pass_end: Petterssen predictor query": 1,
+     "pass_end: Petterssen private corrector": 1,
+     "pass_end: forward mass audit": 1,
+     "pass_end: forward particle publication": 1,
+     "pass_end: particle query producer": 1,
+     "pass_end: shared-height query preparation status": 6,
+     "pass_end: shared-height wind sample": 2,
+     "poll": 2,
+     "submit": 2
+    },
+    "host_detail_ms": {
+     "bind_group": {
+      "median": 0.0874,
+      "min": 0.086,
+      "max": 0.094
+     },
+     "buffer": {
+      "median": 0.4297,
+      "min": 0.4264,
+      "max": 0.5367000000000001
+     },
+     "buffer_unmap": {
+      "median": 0.020700000000000003,
+      "min": 0.0205,
+      "max": 0.022099999999999998
+     },
+     "clear": {
+      "median": 0.0073,
+      "min": 0.006699999999999999,
+      "max": 0.0087
+     },
+     "command_encoder": {
+      "median": 0.0034999999999999996,
+      "min": 0.0034000000000000002,
+      "max": 0.0037
+     },
+     "copy": {
+      "median": 0.0277,
+      "min": 0.0254,
+      "max": 0.0287
+     },
+     "drop_bind_group": {
+      "median": 0.0027,
+      "min": 0.0025000000000000005,
+      "max": 0.0027
+     },
+     "drop_buffer": {
+      "median": 0.36999999999999983,
+      "min": 0.3408999999999998,
+      "max": 0.3753999999999997
+     },
+     "finish": {
+      "median": 0.002,
+      "min": 0.0019,
+      "max": 0.0022
+     },
+     "pass_begin": {
+      "median": 0.004,
+      "min": 0.0039000000000000007,
+      "max": 0.0044
+     },
+     "pass_command": {
+      "median": 0.007200000000000002,
+      "min": 0.007100000000000003,
+      "max": 0.007600000000000002
+     },
+     "pass_end": {
+      "median": 0.2622,
+      "min": 0.2615,
+      "max": 0.2984
+     },
+     "pass_end: Petterssen downstream eligibility": {
+      "median": 0.0119,
+      "min": 0.0116,
+      "max": 0.0121
+     },
+     "pass_end: Petterssen predictor query": {
+      "median": 0.0159,
+      "min": 0.0136,
+      "max": 0.0167
+     },
+     "pass_end: Petterssen private corrector": {
+      "median": 0.0142,
+      "min": 0.0137,
+      "max": 0.0167
+     },
+     "pass_end: forward mass audit": {
+      "median": 0.0126,
+      "min": 0.0121,
+      "max": 0.0148
+     },
+     "pass_end: forward particle publication": {
+      "median": 0.0121,
+      "min": 0.0112,
+      "max": 0.0126
+     },
+     "pass_end: particle query producer": {
+      "median": 0.0138,
+      "min": 0.0121,
+      "max": 0.014
+     },
+     "pass_end: shared-height query preparation status": {
+      "median": 0.10490000000000001,
+      "min": 0.1042,
+      "max": 0.1073
+     },
+     "pass_end: shared-height wind sample": {
+      "median": 0.0383,
+      "min": 0.0361,
+      "max": 0.050199999999999995
+     },
+     "poll": {
+      "median": 1.3823,
+      "min": 1.0423,
+      "max": 1.5592000000000001
+     },
+     "submit": {
+      "median": 0.1676,
+      "min": 0.15410000000000001,
+      "max": 0.17149999999999999
+     }
+    },
+    "terminal_step_host_ms": {
+     "bind_groups": {
+      "median": 0.0208,
+      "min": 0.0118,
+      "max": 0.020999999999999998
+     },
+     "buffer_allocation": {
+      "median": 0.6238,
+      "min": 0.5466,
+      "max": 0.894
+     },
+     "command_encoding": {
+      "median": 0.0809,
+      "min": 0.0594,
+      "max": 0.09400000000000001
+     },
+     "device_wait": {
+      "median": 0.3387,
+      "min": 0.3344,
+      "max": 0.34590000000000004
+     },
+     "other_host_code": {
+      "median": 0.048699999999999966,
+      "min": 0.022600000000000176,
+      "max": 0.07289999999999996
+     },
+     "step": {
+      "median": 1.2081,
+      "min": 1.0433000000000001,
+      "max": 1.5827
+     },
+     "submit": {
+      "median": 0.0952,
+      "min": 0.0685,
+      "max": 0.15489999999999998
+     }
+    }
+   },
+   "gpu": {
+    "processes": 3,
+    "warm_step_ms": {
+     "median": 12.0442,
+     "min": 11.9607,
+     "max": 12.7406
+    },
+    "first_step_ms": {
+     "median": 27.802099999999996,
+     "min": 27.4421,
+     "max": 27.823900000000002
+    },
+    "host_ms": {
+     "bind_groups": {
+      "median": 0.09150000000000001,
+      "min": 0.08850000000000002,
+      "max": 0.09940000000000003
+     },
+     "buffer_allocation": {
+      "median": 0.0617,
+      "min": 0.0615,
+      "max": 0.06580000000000004
+     },
+     "command_encoding": {
+      "median": 0.28719999999999984,
+      "min": 0.24229999999999993,
+      "max": 0.2924000000000001
+     },
+     "device_wait": {
+      "median": 1.877,
+      "min": 1.7493999999999998,
+      "max": 2.0929
+     },
+     "long_host_gaps": {
+      "median": 9.567,
+      "min": 9.008,
+      "max": 10.1868
+     },
+     "other_host_code": {
+      "median": 0.1191999999999993,
+      "min": 0.10989999999999966,
+      "max": 0.12139999999999951
+     },
+     "step": {
+      "median": 11.9287,
+      "min": 11.8514,
+      "max": 12.6557
+     },
+     "submit": {
+      "median": 0.17320000000000002,
+      "min": 0.1713,
+      "max": 0.1822
+     }
+    },
+    "host_counts": {
+     "bind_group": 14,
+     "buffer": 18,
+     "buffer_bytes": 756,
+     "buffer_unmap": 12,
+     "clear": 3,
+     "command_encoder": 2,
+     "copy": 3,
+     "copy bytes 272": 1,
+     "copy bytes 96": 2,
+     "drop_bind_group": 14,
+     "drop_buffer": 18,
+     "finish": 2,
+     "long_host_gaps": 3,
+     "pass_begin": 14,
+     "pass_command": 42,
+     "pass_end": 14,
+     "pass_end: Petterssen downstream eligibility": 1,
+     "pass_end: Petterssen predictor query": 1,
+     "pass_end: Petterssen private corrector": 1,
+     "pass_end: forward mass audit": 1,
+     "pass_end: forward particle publication": 1,
+     "pass_end: particle query producer": 1,
+     "pass_end: shared-height query preparation status": 6,
+     "pass_end: shared-height wind sample": 2,
+     "poll": 2,
+     "submit": 2
+    },
+    "host_detail_ms": {
+     "bind_group": {
+      "median": 0.08929999999999999,
+      "min": 0.0861,
+      "max": 0.09719999999999998
+     },
+     "buffer": {
+      "median": 0.035699999999999996,
+      "min": 0.0355,
+      "max": 0.0389
+     },
+     "buffer_unmap": {
+      "median": 0.0204,
+      "min": 0.019500000000000003,
+      "max": 0.021400000000000002
+     },
+     "clear": {
+      "median": 0.0073,
+      "min": 0.0073,
+      "max": 0.008
+     },
+     "command_encoder": {
+      "median": 0.0033,
+      "min": 0.0031,
+      "max": 0.0033
+     },
+     "copy": {
+      "median": 0.0137,
+      "min": 0.0135,
+      "max": 0.0144
+     },
+     "drop_bind_group": {
+      "median": 0.0024000000000000002,
+      "min": 0.0023000000000000004,
+      "max": 0.0025
+     },
+     "drop_buffer": {
+      "median": 0.0055,
+      "min": 0.004700000000000001,
+      "max": 0.005700000000000001
+     },
+     "finish": {
+      "median": 0.0021999999999999997,
+      "min": 0.002,
+      "max": 0.0021999999999999997
+     },
+     "pass_begin": {
+      "median": 0.0061,
+      "min": 0.005999999999999999,
+      "max": 0.0062000000000000015
+     },
+     "pass_command": {
+      "median": 0.007500000000000001,
+      "min": 0.007300000000000001,
+      "max": 0.007600000000000002
+     },
+     "pass_end": {
+      "median": 0.2327,
+      "min": 0.2046,
+      "max": 0.2339
+     },
+     "pass_end: Petterssen downstream eligibility": {
+      "median": 0.0116,
+      "min": 0.0114,
+      "max": 0.0117
+     },
+     "pass_end: Petterssen predictor query": {
+      "median": 0.0148,
+      "min": 0.0133,
+      "max": 0.0149
+     },
+     "pass_end: Petterssen private corrector": {
+      "median": 0.0134,
+      "min": 0.0131,
+      "max": 0.014
+     },
+     "pass_end: forward mass audit": {
+      "median": 0.0123,
+      "min": 0.0123,
+      "max": 0.0124
+     },
+     "pass_end: forward particle publication": {
+      "median": 0.0114,
+      "min": 0.0108,
+      "max": 0.0114
+     },
+     "pass_end: particle query producer": {
+      "median": 0.0118,
+      "min": 0.0117,
+      "max": 0.0122
+     },
+     "pass_end: shared-height query preparation status": {
+      "median": 0.0993,
+      "min": 0.0938,
+      "max": 0.1047
+     },
+     "pass_end: shared-height wind sample": {
+      "median": 0.046,
+      "min": 0.0341,
+      "max": 0.056499999999999995
+     },
+     "poll": {
+      "median": 1.877,
+      "min": 1.7493999999999998,
+      "max": 2.0929
+     },
+     "submit": {
+      "median": 0.17320000000000002,
+      "min": 0.1713,
+      "max": 0.1822
+     }
+    },
+    "terminal_step_host_ms": {
+     "bind_groups": {
+      "median": 0.015899999999999997,
+      "min": 0.0128,
+      "max": 0.0189
+     },
+     "buffer_allocation": {
+      "median": 0.0407,
+      "min": 0.0149,
+      "max": 0.0478
+     },
+     "command_encoding": {
+      "median": 0.05840000000000001,
+      "min": 0.05130000000000001,
+      "max": 0.066
+     },
+     "device_wait": {
+      "median": 0.2768,
+      "min": 0.23170000000000002,
+      "max": 0.5913999999999999
+     },
+     "other_host_code": {
+      "median": 0.030899999999999983,
+      "min": 0.0267,
+      "max": 0.035700000000000176
+     },
+     "step": {
+      "median": 0.47109999999999996,
+      "min": 0.43270000000000003,
+      "max": 0.8803000000000001
+     },
+     "submit": {
+      "median": 0.0742,
+      "min": 0.0695,
+      "max": 0.1205
+     }
+    },
+    "gpu_ms": {
+     "command_buffer": {
+      "median": 1.496064,
+      "min": 1.427456,
+      "max": 1.574912
+     },
+     "other_copies_and_barriers": {
+      "median": 0.18835200000000002,
+      "min": 0.15494400000000003,
+      "max": 0.29667199999999994
+     },
+     "preparation_scan": {
+      "median": 1.1237439999999999,
+      "min": 1.119904,
+      "max": 1.134816
+     },
+     "release_and_ledger_passes": {
+      "median": 0.046496,
+      "min": 0.045728000000000005,
+      "max": 0.047584
+     },
+     "sampling_other_passes": {
+      "median": 0.008672,
+      "min": 0.008416,
+      "max": 0.008704
+     },
+     "sampling_wind_passes": {
+      "median": 0.049504,
+      "min": 0.048512,
+      "max": 0.050143999999999994
+     },
+     "transport_passes": {
+      "median": 0.04736,
+      "min": 0.047072,
+      "max": 0.048288
+     }
+    },
+    "gpu_interval_counts": {
+     "other_copies_and_barriers": 15,
+     "preparation_scan": 6,
+     "release_and_ledger_passes": 2,
+     "sampling_other_passes": 1,
+     "sampling_wind_passes": 2,
+     "transport_passes": 3
+    },
+    "attribution_ms": {
+     "pipeline_construction": {
+      "median": 0.0,
+      "min": 0.0,
+      "max": 0.0
+     },
+     "preparation_scan": {
+      "median": 1.2256239999999998,
+      "min": 1.219976,
+      "max": 1.234116
+     },
+     "rest": {
+      "median": 10.684996,
+      "min": 10.632496000000002,
+      "max": 11.447484
+     },
+     "step": {
+      "median": 11.9287,
+      "min": 11.8514,
+      "max": 12.6557
+     },
+     "wait_beyond_command_buffer": {
+      "median": 0.3553360000000001,
+      "min": 0.30932000000000004,
+      "max": 0.5091800000000002
+     }
+    },
+    "bracket_scans": {
+     "dispatches_bracket": {
+      "median": 72,
+      "min": 72,
+      "max": 72
+     },
+     "dispatches_first_step": {
+      "median": 6,
+      "min": 6,
+      "max": 6
+     },
+     "gpu_ms_first_step": {
+      "median": 1.1328,
+      "min": 1.132704,
+      "max": 1.149088
+     }
+    }
+   }
+  }
+ }
+}

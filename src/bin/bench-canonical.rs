@@ -18,7 +18,6 @@ use flexpart_gpu::{
     config::ReleaseConfig,
     coords::{dx_meters_at_latitude, GridDomain},
     gpu::{
-        download_buffer_typed,
         shared_height::{
             PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
             SharedHeightSource, SharedHeightTarget,
@@ -603,22 +602,16 @@ fn all_complete(statuses: &[u32]) -> bool {
 /// Read back target, U/V and W completion once, outside measurement, for the run record.
 async fn audit_vector(ctx: &GpuContext, s: &Scenario, vector: &PreparedVector) -> Result<Value> {
     let start = Instant::now();
-    let columns = s.grid.nx * s.grid.ny;
-    let levels = usize::try_from(vector.target.identity().initial_source.levels)?;
-    let target_status: Vec<u32> =
-        download_buffer_typed(ctx, vector.target.status(), 2, "target status").await?;
-    let heights: Vec<f32> =
-        download_buffer_typed(ctx, vector.target.heights(), levels, "target heights").await?;
+    let target_status = vector.target.read_status(ctx).await?;
+    let heights = vector.target.read_heights(ctx).await?;
     ensure!(
         target_status[0] == PREPARED_STATUS_COMPLETE,
         "shared-height target status {target_status:?}"
     );
     let mut members = Vec::new();
     for (uv, w) in vector.uv.iter().zip(&vector.w) {
-        let uv_status: Vec<u32> =
-            download_buffer_typed(ctx, uv.status(), columns, "U/V status").await?;
-        let w_status: Vec<u32> =
-            download_buffer_typed(ctx, w.status(), columns, "W status").await?;
+        let uv_status = uv.read_status(ctx).await?;
+        let w_status = w.read_status(ctx).await?;
         ensure!(
             all_complete(&uv_status) && all_complete(&w_status),
             "prepared U/V/W status incomplete"
@@ -971,11 +964,10 @@ async fn write_prepared_winds(
     let mut bytes = Vec::new();
     for (uv, w) in vector.uv.iter().zip(&vector.w) {
         let mut member = serde_json::Map::new();
-        for (name, buffer) in [("u", uv.u()), ("v", uv.v()), ("w", w.w())] {
-            let values: Vec<f32> =
-                download_buffer_typed(ctx, buffer, nodes, "prepared wind").await?;
+        let [u, v] = uv.read_winds(ctx).await?;
+        for (name, values) in [("u", u), ("v", v), ("w", w.read_wind(ctx).await?)] {
             ensure!(
-                values.iter().all(|v| v.is_finite()),
+                values.len() == nodes && values.iter().all(|v| v.is_finite()),
                 "nonfinite prepared wind"
             );
             bytes.extend(values.iter().flat_map(|value| value.to_le_bytes()));

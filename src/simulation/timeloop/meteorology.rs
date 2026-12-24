@@ -1,5 +1,6 @@
 //! Explicit legacy and validated canonical meteorology preparation handoffs.
 
+use crate::gpu::meteorology::shared_wind::SharedWindQualification;
 use crate::gpu::meteorology::{
     validate_runtime_binding, CanonicalGpuField, MeteorologyCompositionError,
     MeteorologyTimeSelection,
@@ -127,7 +128,8 @@ fn validated_series(
 impl<'source> CanonicalMeteorologyBracket<'source> {
     /// Lend the complete #190 vector to both real production drivers.
     /// The caller encodes #184/#188 preparation before the timestep in queue order;
-    /// Every query revalidates all preparation statuses on device. Owners retain
+    /// The first timestep checks all preparation statuses and values on device, and every
+    /// timestep of the bracket reads that verdict (#476). Owners retain
     /// the original run target and native uploads through their final consumer.
     /// An [`IdentifiedSnapshot`](crate::meteorology::IdentifiedSnapshot) lends the identity
     /// that it carries. A plain snapshot is hashed here once, and not again at adoption.
@@ -331,6 +333,8 @@ pub struct CanonicalMeteorologyStepTimes {
 pub struct CanonicalMeteorologyResources<'source> {
     bracket: CanonicalMeteorologyBracket<'source>,
     fields: [CanonicalGpuField<'source>; 3],
+    /// Device verdict of the prepared vector; the native diagnostic pair has none (#476).
+    qualification: Option<SharedWindQualification>,
 }
 
 impl<'source> CanonicalMeteorologyResources<'source> {
@@ -351,6 +355,24 @@ impl<'source> CanonicalMeteorologyResources<'source> {
         )?;
         Ok(())
     }
+    /// Verdict of this bracket on its prepared vector, which every transport step must read.
+    pub(crate) fn wind_qualification(
+        &self,
+    ) -> Result<&SharedWindQualification, MeteorologyCompositionError> {
+        self.qualification
+            .as_ref()
+            .ok_or(MeteorologyCompositionError::Missing(
+                "qualification of the prepared wind vector",
+            ))
+    }
+
+    /// Tell the bracket that a transport step was submitted, with the scan if one was due.
+    pub(crate) fn transport_submitted(&self) {
+        if let Some(qualification) = &self.qualification {
+            qualification.mark_submitted();
+        }
+    }
+
     /// Borrow all field owners in the exact U/V/W order declared by the identity.
     #[must_use]
     pub fn fields(&self) -> &[CanonicalGpuField<'source>; 3] {
@@ -499,7 +521,16 @@ impl<'source> CanonicalMeteorologySlot<'source> {
                 CanonicalGpuField::upload(context, FieldId::VerticalVelocity, snapshots, runtimes)?,
             ]
         };
-        let resources = Arc::new(CanonicalMeteorologyResources { bracket, fields });
+        let qualification = bracket
+            .prepared_vector
+            .is_some()
+            .then(|| SharedWindQualification::new(context, &fields))
+            .transpose()?;
+        let resources = Arc::new(CanonicalMeteorologyResources {
+            bracket,
+            fields,
+            qualification,
+        });
         for field in &resources.fields {
             field.validate_resident_source()?;
         }

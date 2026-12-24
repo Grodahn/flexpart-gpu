@@ -143,6 +143,7 @@ impl ForwardTimeLoopDriver {
                         .as_ref()
                         .expect("production route preflight"),
                     canonical.fields(),
+                    canonical.wind_qualification()?,
                     canonical.bracket().horizontal_grid(),
                     [
                         times.expect("canonical times resolved").current,
@@ -320,6 +321,10 @@ impl ForwardTimeLoopDriver {
             (next_philox_counter, advection)
         };
         self.gpu_context.queue.submit(Some(encoder.finish()));
+        // A step that ends before transport carries no scan and must not count as one.
+        if let (Some(canonical), Some(_)) = (canonical, &advection) {
+            canonical.transport_submitted();
+        }
         #[cfg(test)]
         self.last_operator_trace.replace(trace);
         let gpu_encode_dur = t.map_or(Duration::ZERO, |t| t.elapsed());

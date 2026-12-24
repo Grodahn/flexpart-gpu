@@ -680,6 +680,7 @@ impl BackwardTimeLoopDriver {
                         .as_ref()
                         .expect("production route preflight"),
                     canonical.fields(),
+                    canonical.wind_qualification()?,
                     canonical.bracket().horizontal_grid(),
                     [
                         times.expect("canonical times resolved").current,
@@ -793,6 +794,9 @@ impl BackwardTimeLoopDriver {
                 );
             }
             self.gpu_context.queue.submit(Some(encoder.finish()));
+            if let (Some(canonical), Some(_)) = (met.canonical, &advection) {
+                canonical.transport_submitted();
+            }
             (next_pc, advection)
         };
 

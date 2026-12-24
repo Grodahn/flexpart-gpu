@@ -1235,6 +1235,16 @@
    "sha256": "d26aea5f4bbbd42b2cdd86f1efa966f51e8e9b84c7391dce989ad44234dcf24f"
   },
   {
+   "id": "M1-WIND-QUALIFICATION-476",
+   "title": "Receipts of the wind check once per bracket: device scans, step time and bitwise repetition of #466 and #446 (#476)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/wind-qualification-476-v1/"
+   ],
+   "sha256": "a40eeadd087851dfed8dc4728737db88095d57da7a2f2590bd7dedebf336f2b6"
+  },
+  {
    "id": "M1-STEP-TIME-475",
    "title": "Receipt of the step time resolution without field reads: cost and bitwise repetition of #466 and #446 (#475)",
    "kind": "benchmark",

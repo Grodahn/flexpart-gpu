@@ -14,8 +14,8 @@
 // #89 (temporal_interpolation.wgsl) term by term; a device test requires equal bits. Only the
 // two needed levels are read, and every intermediate value is a local of the invocation.
 //
-// Heights are strictly increasing: target status 2 proves it, and any other status arrives
-// here as a failed preparation. The bisection therefore returns the level of the linear search.
+// Heights are strictly increasing: target status 2 proves it, and any other status leaves the
+// #476 verdict incomplete. The bisection therefore returns the level of the linear search.
 struct Query {
     cell_x: i32, cell_y: i32, fraction_x: f32, fraction_y: f32,
     height_agl_m: f32, is_active: u32, pad0: u32, pad1: u32,
@@ -23,7 +23,7 @@ struct Query {
 struct Params {
     capacity: u32, active_count: u32, nx: u32, ny: u32,
     levels: u32, stage: u32, dt1: f32, dt2: f32,
-    dtt: f32, pad0: u32, pad1: u32, pad2: u32,
+    dtt: f32, expected_columns: u32, pad0: u32, pad1: u32,
 };
 @group(0) @binding(0) var<storage, read> queries: array<Query>;
 @group(0) @binding(1) var<storage, read> heights: array<f32>;
@@ -34,7 +34,7 @@ struct Params {
 @group(0) @binding(5) var<storage, read> upper_u: array<f32>;
 @group(0) @binding(6) var<storage, read> upper_v: array<f32>;
 @group(0) @binding(7) var<storage, read> upper_w: array<f32>;
-@group(0) @binding(8) var<storage, read> preparation_failed: array<u32>;
+@group(0) @binding(8) var<storage, read> qualified_columns: array<u32>;
 // Six regions of capacity + 1 words: shared fatal word, then one #171 reason per lane.
 @group(0) @binding(9) var<storage, read_write> status: array<atomic<u32>>;
 // Six regions of capacity words, stage * 3 + component.
@@ -198,8 +198,8 @@ fn sample_component(lane: u32, component: u32, lower: Sample, upper: Sample) {
 fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>) {
     let lane = gid.y * (nwg.x * 64u) + gid.x;
     if (lane >= params.capacity) { return; }
-    if (lane == 0u && preparation_failed[0] != 0u) {
-        // #190: a failed source rejects every component, also without an active lane.
+    if (lane == 0u && qualified_columns[0] != params.expected_columns) {
+        // #190: a source without a complete verdict rejects every component, also without an active lane.
         for (var component = 0u; component < COMPONENTS; component += 1u) {
             atomicOr(&status[(params.stage * COMPONENTS + component) * (params.capacity + 1u)], 1u);
         }

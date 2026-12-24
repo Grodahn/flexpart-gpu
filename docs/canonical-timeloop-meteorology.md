@@ -20,9 +20,12 @@ Use `driver.meteorology_context()` for explicit source uploads and caller-owned
 #184/#188 preparation encoders. Initialize the existing `SharedHeightTarget`
 once at initial mother-member preparation, retain it for the run and prepare new
 members against that owner. Submit preparation before the timestep in queue
-order. Adoption does not submit, wait or read status. Each of the six production
-queries checks the actual target and every U/V/W column status on device, so an
-unsubmitted, incomplete or failed preparation cannot publish scientific state.
+order. Adoption does not submit, wait or read status. The first timestep of an
+adopted bracket checks the target, every U/V/W column status and all prepared
+values on device, and every timestep reads that [verdict](resident-advection.md)
+(#476). An unsubmitted, incomplete or failed preparation therefore cannot publish
+scientific state. It rejects all timesteps of that bracket, also if the preparation
+is submitted later.
 
 Each driver retains its first successfully adopted target independently of every
 caller slot; even replacing the slot cannot reinitialize the target. The target

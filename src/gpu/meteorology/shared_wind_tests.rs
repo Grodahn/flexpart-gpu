@@ -299,7 +299,32 @@ fn vector_route(
     time: MeteorologyTimeSelection,
     stage: u32,
 ) -> (Vec<Component>, Vec<ResidentSampleMetadata>) {
-    let kernels = SharedWindKernels::new(ctx).unwrap();
+    let kernels = SharedWindKernels::new(ctx);
+    let qualification = SharedWindQualification::new(ctx, fields).unwrap();
+    vector_step(
+        ctx,
+        &kernels,
+        fields,
+        &qualification,
+        lanes,
+        active,
+        time,
+        stage,
+    )
+}
+
+/// One submitted step in the order of the drivers: scan if due, sample, submit, mark.
+#[allow(clippy::too_many_arguments)]
+fn vector_step(
+    ctx: &GpuContext,
+    kernels: &SharedWindKernels,
+    fields: &[CanonicalGpuField<'_>; 3],
+    qualification: &SharedWindQualification,
+    lanes: &[ResidentQueryLane],
+    active: u32,
+    time: MeteorologyTimeSelection,
+    stage: u32,
+) -> (Vec<Component>, Vec<ResidentSampleMetadata>) {
     let capacity = u32::try_from(lanes.len()).unwrap();
     let region = u64::from(capacity) + 1;
     let status = storage(ctx, 6 * region, "test status").unwrap();
@@ -308,11 +333,12 @@ fn vector_route(
     ctx.queue
         .write_buffer(&step.queries, 0, bytemuck::cast_slice(lanes));
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
-    kernels.encode_preparation_check(ctx, fields, &step, &mut encoder);
+    kernels.encode_qualification(ctx, qualification, &mut encoder);
     let metadata = kernels
-        .encode_sample(ctx, fields, time, stage, &step, &mut encoder)
+        .encode_sample(ctx, fields, qualification, time, stage, &step, &mut encoder)
         .unwrap();
     ctx.queue.submit(Some(encoder.finish()));
+    qualification.mark_submitted();
     let (status, winds) = (read(ctx, &status), read(ctx, &winds));
     let first = stage as usize * 3;
     let regions = |words: &[u32], size: usize| -> Vec<Vec<u32>> {
@@ -466,16 +492,234 @@ fn test_shared_wind_scratch_is_independent_of_level_count() {
             let winds = storage(&ctx, 6 * u64::from(capacity), "test winds").unwrap();
             let step = SharedWindStep::new(&ctx, [capacity, capacity], &status, &winds).unwrap();
             // The same resources must carry a complete stage at this level count.
-            let kernels = SharedWindKernels::new(&ctx).unwrap();
+            let kernels = SharedWindKernels::new(&ctx);
             let mut encoder = ctx.device.create_command_encoder(&Default::default());
-            kernels.encode_preparation_check(&ctx, fields, &step, &mut encoder);
+            let qualification = SharedWindQualification::new(&ctx, fields).unwrap();
+            kernels.encode_qualification(&ctx, &qualification, &mut encoder);
             kernels
-                .encode_sample(&ctx, fields, instant(600), 0, &step, &mut encoder)
+                .encode_sample(
+                    &ctx,
+                    fields,
+                    &qualification,
+                    instant(600),
+                    0,
+                    &step,
+                    &mut encoder,
+                )
                 .unwrap();
             ctx.queue.submit(Some(encoder.finish()));
             scratch.push(step.scratch_bytes());
         });
     }
-    let expected = u64::from(capacity) * std::mem::size_of::<ResidentQueryLane>() as u64 + 4;
+    let expected = u64::from(capacity) * std::mem::size_of::<ResidentQueryLane>() as u64;
     assert_eq!(scratch, [expected, expected]);
+}
+
+const PROBE: [f32; 2] = [0.25, 0.5];
+
+/// Fatal word of every component after one step of two valid particles.
+fn fatal(
+    ctx: &GpuContext,
+    kernels: &SharedWindKernels,
+    fields: &[CanonicalGpuField<'_>; 3],
+    qualification: &SharedWindQualification,
+) -> [u32; 3] {
+    let lanes = [lane([2, 1], PROBE, 50.0, 1), lane([4, 2], PROBE, 90.0, 1)];
+    let (components, _) = vector_step(
+        ctx,
+        kernels,
+        fields,
+        qualification,
+        &lanes,
+        2,
+        instant(1_200),
+        0,
+    );
+    [0, 1, 2].map(|c| {
+        // The verdict is not a property of a lane: both particles stay valid.
+        assert_eq!(components[c].0[1..], [VALID, VALID]);
+        components[c].0[0]
+    })
+}
+
+fn scans(qualification: &SharedWindQualification) -> u32 {
+    qualification.scans.load(Ordering::Relaxed)
+}
+
+/// Buffer and invalid word of each resource that a complete verdict needs, in the second analysis.
+fn faults<'a>(
+    fields: &'a [CanonicalGpuField<'_>; 3],
+) -> Vec<(&'static str, &'a wgpu::Buffer, u32)> {
+    let w = fields[2].members[1].prepared_w.as_ref().unwrap();
+    let uv = w.source().uv();
+    let [u, v, uv_status] = uv.resident().map(PreparedBuffer::read_only);
+    let [w, w_status] = w.resident().map(PreparedBuffer::read_only);
+    let target_status = uv.target().resident()[1].read_only();
+    let nan = f32::NAN.to_bits();
+    vec![
+        ("nonfinite U", u, nan),
+        ("nonfinite V", v, nan),
+        ("infinite W", w, f32::INFINITY.to_bits()),
+        ("U/V not prepared", uv_status, 0),
+        ("U/V failed", uv_status, 3),
+        ("W remapped only", w_status, 1),
+        ("W failed", w_status, 4),
+        ("target not prepared", target_status, 0),
+        ("target failed", target_status, 3),
+    ]
+}
+
+/// #476: one scan for each analysis and bracket, and every step reads the verdict.
+#[test]
+fn test_wind_qualification_scans_once_and_rejects_every_step_of_an_invalid_bracket() {
+    let ctx = pollster::block_on(GpuContext::new()).expect("#476 requires WGSL execution");
+    let kernels = SharedWindKernels::new(&ctx);
+    with_vector(&ctx, 4, 3_600, |fields, _| {
+        let valid = SharedWindQualification::new(&ctx, fields).unwrap();
+        for _ in 0..4 {
+            assert_eq!(fatal(&ctx, &kernels, fields, &valid), [0; 3]);
+        }
+        assert_eq!(scans(&valid), 2, "one scan for each analysis");
+        assert_eq!(
+            read(&ctx, &valid.qualified_columns),
+            [2 * u32::try_from(NX * NY).unwrap()]
+        );
+
+        for (name, buffer, word) in faults(fields) {
+            // Column 27, and there the third level: the particles sample neither.
+            let index = if name.contains("target") {
+                0
+            } else if name.contains("finite") {
+                u32::try_from(2 * NX * NY + 27).unwrap()
+            } else {
+                27
+            };
+            let healthy = read(&ctx, buffer)[index as usize];
+            overwrite(&ctx, buffer, index, &[f32::from_bits(word)]);
+            let invalid = SharedWindQualification::new(&ctx, fields).unwrap();
+            assert_eq!(fatal(&ctx, &kernels, fields, &invalid), [1; 3], "{name}");
+            // Only the verdict can reject from here on, because the source is healthy again.
+            overwrite(&ctx, buffer, index, &[f32::from_bits(healthy)]);
+            for _ in 0..3 {
+                assert_eq!(fatal(&ctx, &kernels, fields, &invalid), [1; 3], "{name}");
+            }
+            assert_eq!(scans(&invalid), 2, "{name}: no later step scans again");
+            // The next bracket over the same buffers takes over no failure.
+            let next = SharedWindQualification::new(&ctx, fields).unwrap();
+            assert_eq!(fatal(&ctx, &kernels, fields, &next), [0; 3], "{name}");
+            // Nor does it change the verdict of the earlier one.
+            assert_eq!(fatal(&ctx, &kernels, fields, &invalid), [1; 3], "{name}");
+        }
+        assert_eq!(fatal(&ctx, &kernels, fields, &valid), [0; 3]);
+
+        // Each step reads the verdict on the device, not a host copy of it.
+        overwrite(&ctx, &valid.qualified_columns, 0, &[f32::from_bits(63)]);
+        assert_eq!(fatal(&ctx, &kernels, fields, &valid), [1; 3]);
+        assert_eq!(scans(&valid), 2);
+    });
+}
+
+/// #476: a verdict that was never written or is incomplete rejects, also if the host claims a scan.
+#[test]
+fn test_wind_qualification_without_complete_verdict_is_rejected() {
+    let ctx = pollster::block_on(GpuContext::new()).expect("#476 requires WGSL execution");
+    let kernels = SharedWindKernels::new(&ctx);
+    with_vector(&ctx, 4, 3_600, |fields, _| {
+        let unwritten = SharedWindQualification::new(&ctx, fields).unwrap();
+        unwritten.mark_submitted();
+        for _ in 0..2 {
+            assert_eq!(fatal(&ctx, &kernels, fields, &unwritten), [1; 3]);
+        }
+        assert_eq!(scans(&unwritten), 0);
+
+        for analysis in [0, 1] {
+            let partial = SharedWindQualification::new(&ctx, fields).unwrap();
+            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            kernels.encode_analysis_scan(&ctx, &partial, &partial.sources[analysis], &mut encoder);
+            ctx.queue.submit(Some(encoder.finish()));
+            partial.mark_submitted();
+            assert_eq!(fatal(&ctx, &kernels, fields, &partial), [1; 3]);
+        }
+
+        // An encoder that is dropped after an error has scanned nothing; the next step does.
+        let dropped = SharedWindQualification::new(&ctx, fields).unwrap();
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        kernels.encode_qualification(&ctx, &dropped, &mut encoder);
+        drop(encoder);
+        assert_eq!(fatal(&ctx, &kernels, fields, &dropped), [0; 3]);
+        assert_eq!(scans(&dropped), 4);
+
+        // The verdict of one vector cannot be used with another one.
+        with_vector(&ctx, 4, 3_600, |other, _| {
+            let status = storage(&ctx, 6 * 3, "test status").unwrap();
+            let winds = storage(&ctx, 6 * 2, "test winds").unwrap();
+            let step = SharedWindStep::new(&ctx, [2, 2], &status, &winds).unwrap();
+            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            assert!(kernels
+                .encode_sample(
+                    &ctx,
+                    other,
+                    &dropped,
+                    instant(1_200),
+                    0,
+                    &step,
+                    &mut encoder
+                )
+                .is_err());
+        });
+    });
+}
+
+/// Any public accessor of a prepared resource.
+type Lend = fn(&PreparedSharedHeightW) -> wgpu::Buffer;
+
+/// #476 stop rule: a prepared buffer that other code can write has no lasting verdict.
+#[test]
+fn test_wind_qualification_scans_every_step_once_a_raw_buffer_was_lent() {
+    let ctx = pollster::block_on(GpuContext::new()).expect("#476 requires WGSL execution");
+    let kernels = SharedWindKernels::new(&ctx);
+    let lends: [(&str, Lend, u32); 7] = [
+        ("U", |w| w.source().uv().u().clone(), f32::NAN.to_bits()),
+        ("V", |w| w.source().uv().v().clone(), f32::NAN.to_bits()),
+        ("U/V status", |w| w.source().uv().status().clone(), 3),
+        ("W", |w| w.w().clone(), f32::NAN.to_bits()),
+        ("W status", |w| w.status().clone(), 3),
+        (
+            "target status",
+            |w| w.source().uv().target().status().clone(),
+            3,
+        ),
+        (
+            "target heights",
+            |w| w.source().uv().target().heights().clone(),
+            0,
+        ),
+    ];
+    for (name, lend, word) in lends {
+        with_vector(&ctx, 4, 3_600, |fields, _| {
+            let qualification = SharedWindQualification::new(&ctx, fields).unwrap();
+            for _ in 0..2 {
+                assert_eq!(fatal(&ctx, &kernels, fields, &qualification), [0; 3]);
+            }
+            assert_eq!(scans(&qualification), 2);
+            let w = fields[2].members[0].prepared_w.as_ref().unwrap();
+            // Queue writes fail validation, with or without the raw handle.
+            let buffer = lend(w);
+            ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+            ctx.queue.write_buffer(&buffer, 0, &[0; 4]);
+            assert!(
+                pollster::block_on(ctx.device.pop_error_scope()).is_some(),
+                "{name}"
+            );
+            assert_eq!(fatal(&ctx, &kernels, fields, &qualification), [0; 3]);
+            assert_eq!(scans(&qualification), 4, "{name}");
+            if name != "target heights" {
+                // A kernel can write through the handle, and the very next step finds it.
+                overwrite(&ctx, &buffer, 0, &[f32::from_bits(word)]);
+                let rejected = fatal(&ctx, &kernels, fields, &qualification);
+                assert_eq!(rejected, [1; 3], "{name}");
+                assert_eq!(scans(&qualification), 6, "{name}");
+            }
+        });
+    }
 }

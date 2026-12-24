@@ -5,8 +5,9 @@
 //! encoding method submits, polls, maps or downloads.
 
 use super::{
+    buffers::GpuBufferError,
     meteorology::{snapshot_hash, validate_runtime_binding, MeteorologyCompositionError},
-    shared_height::{validate_shared_height_limits, PreparedSharedHeightUv},
+    shared_height::{validate_shared_height_limits, PreparedBuffer, PreparedSharedHeightUv},
     vertical::{sha256_hex, vertical_geometry_identity},
     GpuContext,
 };
@@ -86,8 +87,8 @@ pub struct PreparedSharedHeightWMetadata<'a> {
     pub prepared_uv: super::shared_height::PreparedSharedHeightMetadata<'a>,
 }
 struct WFields {
-    w: wgpu::Buffer,
-    status: wgpu::Buffer,
+    w: PreparedBuffer,
+    status: PreparedBuffer,
 }
 
 /// Diagnostic outputs cannot be passed as a production prepared-W owner.
@@ -473,11 +474,14 @@ impl SharedHeightWPreparer {
             })
         };
         let fields = WFields {
-            w: allocate(
+            w: PreparedBuffer::new(allocate(
                 u64::from(columns) * u64::from(identity.levels) * 4,
                 "prepared shared W m/s",
-            ),
-            status: allocate(u64::from(columns) * 4, "corrected W column status"),
+            )),
+            status: PreparedBuffer::new(allocate(
+                u64::from(columns) * 4,
+                "corrected W column status",
+            )),
         };
         let factors = control.factors();
         #[allow(clippy::cast_possible_truncation)]
@@ -501,14 +505,16 @@ impl SharedHeightWPreparer {
                 contents: bytemuck::bytes_of(&parameters),
                 usage: wgpu::BufferUsages::UNIFORM,
             });
+        let [u, v, uv_status] = uv.resident().map(PreparedBuffer::read_only);
+        let [heights, target_status] = uv.target().resident().map(PreparedBuffer::read_only);
         self.remap.encode(
             ctx,
             &[
                 &source.0.interfaces,
-                uv.target().heights(),
-                uv.target().status(),
-                &fields.w,
-                &fields.status,
+                heights,
+                target_status,
+                fields.w.read_only(),
+                fields.status.read_only(),
             ],
             &uniform,
             columns,
@@ -518,13 +524,13 @@ impl SharedHeightWPreparer {
             ctx,
             &[
                 uv.native(),
-                uv.u(),
-                uv.v(),
-                uv.target().heights(),
-                uv.target().status(),
-                uv.status(),
-                &fields.w,
-                &fields.status,
+                u,
+                v,
+                heights,
+                target_status,
+                uv_status,
+                fields.w.read_only(),
+                fields.status.read_only(),
             ],
             &uniform,
             columns,
@@ -553,12 +559,35 @@ impl PreparedSharedHeightW {
     /// Bind only as read-only m/s, after checking every dependency and W status.
     #[must_use]
     pub fn w(&self) -> &wgpu::Buffer {
-        &self.fields.w
+        self.fields.w.lend()
     }
     /// Resident completion status; only 2 means full correction completed successfully.
     #[must_use]
     pub fn status(&self) -> &wgpu::Buffer {
-        &self.fields.status
+        self.fields.status.lend()
+    }
+    /// W and its column status for library kernels that bind them read-only.
+    pub(crate) fn resident(&self) -> [&PreparedBuffer; 2] {
+        [&self.fields.w, &self.fields.status]
+    }
+    /// Whether nothing but the preparation can have written the complete vector and its target.
+    pub(crate) fn vector_is_immutable(&self) -> bool {
+        let uv = self.source.uv();
+        self.resident().iter().all(|b| b.is_immutable())
+            && uv.resident().iter().all(|b| b.is_immutable())
+            && uv.target().resident().iter().all(|b| b.is_immutable())
+    }
+    /// Explicit readback of W \[m/s\]. It keeps the member immutable.
+    /// # Errors
+    /// Surfaces device and mapping errors.
+    pub async fn read_wind(&self, ctx: &GpuContext) -> Result<Vec<f32>, GpuBufferError> {
+        self.fields.w.read(ctx, "prepared W").await
+    }
+    /// Explicit readback of the status of every column. It keeps the member immutable.
+    /// # Errors
+    /// Surfaces device and mapping errors.
+    pub async fn read_status(&self, ctx: &GpuContext) -> Result<Vec<u32>, GpuBufferError> {
+        self.fields.status.read(ctx, "W status").await
     }
     /// Source retains interface upload, prepared U/V and the exact shared target.
     #[must_use]
@@ -587,12 +616,12 @@ impl DiagnosticSharedHeightW {
     /// Read-only validation output, never a production owner.
     #[must_use]
     pub fn w(&self) -> &wgpu::Buffer {
-        &self.fields.w
+        self.fields.w.lend()
     }
     /// Validation completion status; all dependencies must also be accepted.
     #[must_use]
     pub fn status(&self) -> &wgpu::Buffer {
-        &self.fields.status
+        self.fields.status.lend()
     }
     /// Retain diagnostic dependencies through submitted readback.
     #[must_use]

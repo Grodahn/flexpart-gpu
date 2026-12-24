@@ -5,30 +5,11 @@ surface and **wet deposition** (scavenging) by precipitation.
 
 ## 1. Dry Deposition
 
-### Resistance Model
-
-For gaseous species the deposition velocity is:
-
-```
-v_d = 1 / (r_a + r_b + r_c)
-```
-
-| Resistance | Formula | Meaning |
-|------------|---------|---------|
-| r\_a (aerodynamic) | `(ln(z_ref/z₀) − ψ(z_ref) + ψ(z₀)) / (κ · u*)` | Transport through the surface layer (Monin–Obukhov) |
-| r\_b (quasi-laminar) | `2/(κ · u*) · Sc^(2/3)` | Molecular diffusion across the laminar sublayer; Sc = ν/D |
-| r\_c (surface) | user-provided | Uptake by vegetation, soil, water |
-
-For particulate species, gravitational settling is added:
-
-```
-v_dep = v_set + 1 / (r_a + r_dp + r_a · r_dp · v_set)
-```
-
-where:
-- `v_set` is the Stokes settling velocity,
-- `St = (v_set / g) · u*² / ν` is the Stokes number,
-- `r_dp = 1 / ((Sc^(2/3) + 10^(−3/St)) · u*)`.
+The dry kernel takes the deposition velocity as input. The resistance formulas, their
+FLEXPART 11.2 origin and the differences are in the module documentation of
+[`physics/deposition.rs`](../../src/physics/deposition.rs), which is diagnostic. For gases the
+velocity is `1 / (r_a + r_b + r_c)`: transport through the surface layer, molecular diffusion
+across the laminar sublayer, and uptake by vegetation, soil or water. Particles also settle.
 
 ### Deposition Layer
 
@@ -43,50 +24,10 @@ P_dry    = 1 − survival
 
 ## 2. Wet Deposition
 
-### Below-Cloud Scavenging
-
-**Gases:**
-
-```
-λ = A · prec^B
-```
-
-where A and B are species-specific coefficients (`weta_gas`, `wetb_gas`).
-
-**Aerosols (rain, T ≥ 273 K):**
-
-Based on Laakso et al. (2003):
-
-```
-log₁₀(λ) = poly₀ + poly₁·(log d)⁻⁴ + … + poly₅·√prec
-```
-
-with a polynomial fit in particle diameter d and precipitation rate.
-
-**Aerosols (snow, T < 273 K):**
-
-Same polynomial form with different coefficients (Kyrö et al., 2009).
-
-### In-Cloud Scavenging
-
-**Aerosols:**
-
-```
-S_i = frac_act / cl
-λ   = incloud_ratio · S_i · prec / 3.6×10⁶
-```
-
-- `frac_act = liquid_frac · ccn + ice_frac · ice_act`
-- Cloud water content from input or fallback: `cl = 10⁶ · 2×10⁻⁷ · prec^0.36`
-
-**Gases:**
-
-```
-cle = (1 − cl) / (H · (R_air/3500) · T) + cl
-S_i = 1 / cle
-```
-
-where H is the Henry's law coefficient.
+The wet kernel takes the scavenging coefficient λ as input. The diagnostic formulas in
+[`physics/wet_scavenging.rs`](../../src/physics/wet_scavenging.rs) are the **FLEXPART 10.x**
+scheme, not the scheme of the active reference 11.2. The module documentation describes the 11.2
+scheme and lists the differences; #33 owns the replacement.
 
 ### Mass Update
 

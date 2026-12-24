@@ -1,19 +1,21 @@
 // WGSL per-species wet deposition probability kernel (D-04).
 //
-// Ported from FLEXPART `wetdepo.f90` mass-loss update form, applied per
-// species slot `s`:
+// REFERENCE: FLEXPART 11.2 `wetdepo_mod.f90`, `wetdepo` (17-202). Applied per species slot `s`:
 //   p_s = grfraction * (1 - exp(-wetscav_s * |dt|))
 //
 // Here:
 // - wetscav_s is provided as per-particle per-species scavenging coefficient [1/s]
 // - grfraction is provided as per-particle precipitating fraction [-] (shared
-//   across species: the precipitating sub-grid area is geometric, see
-//   `get_wetscav.f90` `grfraction` logic)
+//   across species: the precipitating sub-grid area is geometric, see `get_gridfract`)
 // - dt is a dispatch-wide timestep [s]
 //
-// MVP assumption:
-// - wet scavenging coefficients/pathway branching are precomputed upstream
-//   (D-03 CPU formulas), and this kernel only applies the wetdepo step.
+// Candidate differences (owner #34):
+// - The original runs this before release and transport; the candidate runs it after transport
+//   and dry deposition. The order is in src/simulation/timeloop.rs.
+// - The original sets a remaining mass below the smallest normal number to zero.
+// - The deposited mass is not accumulated here.
+// - The coefficient is an input. Its formulas, which are NOT the 11.2 scheme, are in
+//   src/physics/wet_scavenging.rs.
 //
 // Side effect:
 //   particle.mass[s] *= (1 - p_s) for each species slot.

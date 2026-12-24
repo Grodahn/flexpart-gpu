@@ -1,12 +1,28 @@
 //! CPU reference wet scavenging (below-cloud + in-cloud).
 //!
-//! Ported from FLEXPART:
-//! - `wetdepo.f90` (mass-loss update over one deposition step)
-//! - `get_wetscav.f90` (scavenging coefficients and pathway branching)
+//! REFERENCE: this is the FLEXPART **10.x** scheme (`get_wetscav.f90` of that version). It is not
+//! the active reference. Diagnostic only: production receives the coefficient as input.
 //!
-//! MVP assumptions in this module:
+//! FLEXPART 11.2 `wetdepo_mod.f90`, `get_wetscav` (204-433) and helpers (435-767):
+//! - No rain below 0.01 mm/h; above it, 0.01 mm/h is subtracted from the total.
+//! - Regime from the particle height and the cloud bottom and top; if no cloud is found but it
+//!   rains, `1e-5 prec^0.8` (`par_mod.f90:86`).
+//! - Below cloud, gas: `A prec^B`. Aerosol: `10^(logAd + B log10(prec))` after Wang et al.
+//!   (2014), with separate fits for rain (T >= 273 K) and snow.
+//! - In cloud: `ratio S_i prec/3.6e6` with ratio 0.005 (`par_mod.f90:85`).
+//! - The precipitating fraction is 1, because `lgridfraction` is false (`par_mod.f90:311`).
+//!
+//! Candidate differences from 11.2 (owner #33):
+//! - Below-cloud aerosol uses Laakso et al. (2003) and Kyrö et al. (2009).
+//! - The in-cloud ratio is 6.2, and the sub-grid fraction table is always applied.
+//! - The 0.01 mm/h are not subtracted, and precipitation without a cloud gives no scavenging.
+//! - Mixed phase: ice grows quadratically from 273 K to 253 K. The original lets liquid grow
+//!   quadratically from 250.16 K to 273.16 K.
+//! - Given cloud water is not divided by the density of water.
+//!
+//! Assumptions in this module:
 //! - negative/invalid species coefficients are treated as disabled (`0`);
-//! - the cloud-water fallback uses FLEXPART's precipitation-only parameterization
+//! - the cloud-water fallback uses the precipitation-only parameterization, also in 11.2
 //!   (`1e6 * 2e-7 * prec^0.36`) when no explicit cloud-water input is available;
 //! - per-step wet loss is represented as an effective probability
 //!   `p = precipitating_fraction * (1 - exp(-lambda * |dt|))`.
@@ -174,7 +190,7 @@ pub struct WetScavengingStep {
 
 /// Compute precipitating area fraction and sub-grid precipitation from meteo inputs.
 ///
-/// Ported from `get_wetscav.f90` (`lfr/cfr` table and `grfraction` logic).
+/// Table and formula as in `get_gridfract`, which 11.2 disables by default.
 #[must_use]
 pub fn wet_precipitation_state(inputs: WetPrecipitationInputs) -> WetPrecipitationState {
     let lsp = sanitize_non_negative(inputs.large_scale_precip_mm_h);
@@ -208,7 +224,7 @@ pub fn wet_precipitation_state(inputs: WetPrecipitationInputs) -> WetPrecipitati
 
 /// Below-cloud gas scavenging coefficient [1/s].
 ///
-/// Ported from `get_wetscav.f90`: `wetscav = weta_gas * prec^wetb_gas`.
+/// `wetscav = weta_gas * prec^wetb_gas`, same form in 11.2 (`get_wetscav_belowcld_gas`).
 #[must_use]
 pub fn below_cloud_scavenging_coefficient_gas(
     inputs: BelowCloudInputs,
@@ -226,7 +242,7 @@ pub fn below_cloud_scavenging_coefficient_gas(
 
 /// Below-cloud aerosol scavenging coefficient [1/s].
 ///
-/// Ported from `get_wetscav.f90`:
+/// 10.x scheme, replaced in 11.2:
 /// - rain branch (Laakso et al. 2003 polynomial),
 /// - snow branch (Kyrö et al. 2009 polynomial).
 #[must_use]
@@ -267,7 +283,7 @@ pub fn below_cloud_scavenging_coefficient_aerosol(
 
 /// In-cloud aerosol scavenging coefficient [1/s].
 ///
-/// Ported from `get_wetscav.f90`:
+/// Same form as 11.2 `get_wetscav_incld_aerosol`; ratio, phase and cloud water differ:
 /// `S_i = frac_act / cl`, then
 /// `wetscav = incloud_ratio * S_i * (prec / 3.6e6)`.
 #[must_use]
@@ -304,7 +320,7 @@ pub fn in_cloud_scavenging_coefficient_aerosol(
 
 /// In-cloud gas scavenging coefficient [1/s].
 ///
-/// Ported from `get_wetscav.f90`:
+/// Same form as 11.2 `get_wetscav_incld_gas`; ratio and cloud water differ:
 /// `cle = (1-cl)/(henry*(R_air/3500)*T) + cl`, `S_i = 1/cle`,
 /// then `wetscav = incloud_ratio * S_i * (prec / 3.6e6)`.
 #[must_use]
@@ -369,7 +385,7 @@ pub fn wet_scavenging_coefficient(
 
 /// Effective wet-scavenging probability for one integration step.
 ///
-/// Matches `wetdepo.f90` mass-loss form:
+/// Same mass-loss form as `wetdepo` (`wetdepo_mod.f90:17-202`):
 /// `p = grfraction * (1 - exp(-wetscav * |dt|))`.
 #[must_use]
 pub fn wet_scavenging_probability_step(step: WetScavengingStep) -> f32 {

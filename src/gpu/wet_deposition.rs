@@ -1,18 +1,13 @@
 //! GPU per-species wet deposition probability dispatch (D-04).
 //!
-//! Ported from FLEXPART wet-deposition mass-loss update in `wetdepo.f90`:
-//! `p = grfraction * (1 - exp(-wetscav * |dt|))`, applied per species slot.
+//! `p = grfraction * (1 - exp(-wetscav * |dt|))`, applied per species slot. The FLEXPART 11.2
+//! origin and the differences are in `src/shaders/wet_deposition.wgsl`.
 //!
 //! This kernel computes per-particle per-species wet-deposition probability
 //! and applies the corresponding survival factor to each species mass slot:
 //! `mass_new[s] = mass_old[s] * (1 - p_s)`.
 //!
-//! MVP assumption:
-//! - D-03 CPU logic supplies per-particle per-species `wetscav` and shared
-//!   per-particle `grfraction` inputs.
-//! - This GPU stage applies only the shared wetdepo mass-loss contract, which
-//!   keeps parity for probability/mass attenuation while deferring full
-//!   below-cloud/in-cloud coefficient branching to upstream CPU code.
+//! The caller supplies `wetscav` per particle and species and `grfraction` per particle.
 //!
 //! Buffer contract:
 //! - binding 0: `array<Particle>` read-write storage buffer.

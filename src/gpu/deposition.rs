@@ -1,8 +1,6 @@
 //! GPU per-species dry deposition probability dispatch (D-02).
 //!
-//! Ported from FLEXPART deposition probability update:
-//! - `advance.f90`: `p = 1 - exp(-vdep * |dt| / (2*href))`
-//! - `get_vdep_prob.f90`: near-surface deposition-layer logic
+//! The FLEXPART 11.2 origin and the differences are in `src/shaders/dry_deposition.wgsl`.
 //!
 //! This kernel computes per-particle per-species dry-deposition probability
 //! and applies the corresponding survival factor to each species mass slot:

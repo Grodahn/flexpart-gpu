@@ -181,3 +181,32 @@ from status labels that are wrong today.
 
 Each slice stops when a comment cannot be made true without changing a formula, a tolerance,
 an operator order, a buffer layout or a bound file. The finding then goes to the owner issue.
+
+## Final state (#492)
+
+The sections above keep the state of the baseline. Result of the slices:
+
+| Matrix rows | Disposition | Owner of the rest |
+| --- | --- | --- |
+| Turbulence, CBL | Done in #491 (A+B) | Substep #500; #62, #63, #64 |
+| PBL | Done in #495 (A) | #63, #113 |
+| Dry and wet deposition | Done in #496 (A) | #33, #34, #36, #37 |
+| Control order, convection, sampling | Done in #497 (A) | #23 to #25, #34, #37, #39, #41 |
+| Unbound interpolation, vertical, precipitation, release, species, settling | Done in #498 (A, anchors) | None |
+| Advection, bound interpolation and vertical kernels, `release/mod.rs`, particle state | Deferred, bound | #499; layout #162 |
+| Output contract, RNG, decay | Retained, already good | None |
+| Legacy advection, interpolation, provider input, `particle_step.wgsl` | Deferred, legacy | #117, #132 |
+
+- Citations in unbound sources that name a missing 10.x file: 75 before, 18 now. 17 are in the
+  legacy files above; one names the 10.x origin of `physics/wet_scavenging.rs` on purpose.
+- Every line anchor in unbound sources resolves to 11.2. Exception:
+  `src/gpu/meteorology/m1_paired_production.rs`, whose bytes are recorded evidence.
+- N3 now needs 1 file with 10,881 bytes (`pbl_diagnostics.wgsl`) instead of 5 files with 167,299.
+  N4 needs 1 file with 24,784 bytes (`wet_scavenging.rs`) instead of 4 files with 71,099. For N4
+  the first screen of the file is enough. The caveats of the pilot measurement apply.
+- Documents still cite 11.1 lines under the
+  [citation rule](../reference-environment.md#source-citations). For example,
+  [the interpolation contract](../interpolation-contract.md) describes `find_grid_indices` without
+  the clamping of 11.2; `meteorology/horizontal.rs` states it.
+- Architecture topics (category C) have owners already: accumulation #41, legacy removal #132,
+  particle layout #162, runtime safety #487. No new issue was needed.

@@ -118,27 +118,58 @@ or change all version strings mechanically.
 
 ## 6. Local source references and structural alignment
 
-The refactoring track [#489](https://github.com/Grodahn/flexpart-gpu/issues/489)
-will establish the final local annotation convention and mapping workflow;
-[#492](https://github.com/Grodahn/flexpart-gpu/issues/492) owns the final handoff.
-Apply this upgrade checklist already where source annotations exist:
+The convention is in [AGENTS.md](../AGENTS.md#closeness-to-the-original): the file that owns an
+algorithm names the original routine, its core and order, and the differences of the
+candidate. There is no separate registry. The comments, the
+[routine matrix](agent/reference-semantics-inventory.md#matrix) and the
+[repository map](agent/repo-map.md) are the mapping.
 
-- [ ] Find active reference comments and source anchors in Rust/WGSL and current
-  contracts, including historical unversioned pointers. Check actual upstream
-  routine identity and changed branch/order/units, not only file/line movement.
-- [ ] Refresh the concise local algorithmic core and deliberate candidate
-  differences against the new pin. If science changed, route implementation and
-  qualification through the owning issue; do not merely update comments.
-- [ ] Prefer recognizable original responsibilities and names only when useful
-  and without architecture-induced performance losses. Preserve GPU residency,
-  fusion, memory layout and Rust ownership as appropriate; no 1:1 structural
-  requirement or gratuitous moves.
-- [ ] Track comment-only changes to hash-bound source files too. Do not bypass
-  byte-based source bindings or overwrite accepted evidence. Follow the
-  applicable successor qualification/approval process.
-- [ ] Update navigation and the source-citation convention for verified active
-  scope. Preserve historical citations in historical records. Local summaries
-  are convenience context; the pristine pinned source remains normative.
+**Find the references**
+
+- [ ] List them: `git grep -nE '[A-Za-z0-9_]+\.f90' -- src`. The matrix gives the way back from
+  an original routine to the candidate files. Which release an unversioned line means is
+  defined under [source citations](reference-environment.md#source-citations).
+- [ ] Separate the files bound by a registration first
+  ([bindings](agent/reference-semantics-inventory.md#source-bindings)). A comment changes their
+  hash too.
+
+**Compare the originals, not the line numbers**
+
+- [ ] For each cited block, compare the old and the new pristine text. Follow its callers and
+  callees when the call order or an argument changed. Identical line numbers prove nothing.
+- [ ] Sort each block into one of three groups:
+
+| Original block | Action |
+| --- | --- |
+| Same text, other line, file or name | Update the anchor |
+| Text changed, same result (for example `stop` to `error stop`) | Update the anchor and the description if it is affected |
+| Formula, order, unit, limit or branch changed | Owning issue decides. Until then the comment states the new original and the open difference |
+
+**Update the local description**
+
+- [ ] Check the described core, order and units against the new text. Check every listed
+  difference: it can disappear, change or be new. Never change a comment to hide a difference.
+- [ ] Put a change of formulas or execution in its own issue with original evidence. A comment
+  update is not a qualification.
+- [ ] For a comment-only change, show that the source is identical without comments, or that the
+  compiled shader modules are equal. Then run the tests of the domain from the
+  [test map](agent/test-map.md).
+
+**Handle the consequences**
+
+- [ ] Bound files: collect anchor updates for the next owner-approved successor binding. Do not
+  bypass a hash check and do not register again for comments alone.
+- [ ] Fixtures, receipts and historical records keep the identity they were made with. New
+  reference values need sections 4 and 5.
+- [ ] When the last mention of a retired name leaves a file, remove its entry in
+  [reference-inventory.json](reference-inventory.json); the check rejects stale entries.
+- [ ] When all unbound files are done, update the source-citation rule and the matrix.
+- [ ] Align structure only where it makes the code simpler. Fused kernels, memory layouts and
+  device residency are no reason for a change.
+
+Lessons from the 11.2 pass (#489): names of files that no pinned tree contains were a larger
+problem than moved lines. A comment in the original can be outdated, so read the code. In
+the unbound sources three cited blocks changed between 11.1 and 11.2, two of them in behaviour.
 
 ## 7. Explicit cutover and validation
 

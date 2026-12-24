@@ -1,0 +1,325 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FLEXPART-GPU produced scientific output v1",
+  "description": "Produced concentration and deposition dataset (#40): physical quantities, units, species identity, cell bounds, AGL vertical reference, averaging and sampling bounds, wet/dry separation, #38 ledger reconciliation and complete provenance. The Rust contract in src/output/schema.rs is authoritative for the cross-field rules this document cannot express.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "dataset"],
+  "properties": {
+    "schema": { "const": "flexpart-gpu.scientific-output" },
+    "schema_version": { "const": 1 },
+    "dataset": { "$ref": "#/$defs/dataset" }
+  },
+  "$defs": {
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "identity": { "type": "string", "pattern": "\\S" },
+    "nonnegative": { "type": "number", "minimum": 0 },
+    "dataset": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "representation",
+        "provenance",
+        "requested_output",
+        "grid",
+        "species",
+        "windows",
+        "variables",
+        "mass_balance"
+      ],
+      "properties": {
+        "mode": { "enum": ["forward_concentration_deposition_v1"] },
+        "representation": { "enum": ["physical_binary64_v1"] },
+        "provenance": { "$ref": "#/$defs/provenance" },
+        "requested_output": { "$ref": "#/$defs/requested_output" },
+        "grid": { "$ref": "#/$defs/grid" },
+        "species": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": { "$ref": "#/$defs/species" }
+        },
+        "windows": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/window" }
+        },
+        "variables": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/variable" }
+        },
+        "mass_balance": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/mass_balance" }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "case_manifest_sha256",
+        "run_id",
+        "execution_id",
+        "candidate_revision",
+        "candidate_input_sha256",
+        "shader_sha256",
+        "meteorology",
+        "stochastic",
+        "adapter",
+        "calculation_path",
+        "release_allocation_sha256",
+        "mass_ledger_sha256"
+      ],
+      "properties": {
+        "case_id": { "$ref": "#/$defs/identity" },
+        "case_manifest_sha256": { "$ref": "#/$defs/sha256" },
+        "run_id": { "$ref": "#/$defs/sha256" },
+        "execution_id": { "$ref": "#/$defs/sha256" },
+        "candidate_revision": { "$ref": "#/$defs/identity" },
+        "candidate_input_sha256": { "$ref": "#/$defs/sha256" },
+        "shader_sha256": { "$ref": "#/$defs/sha256" },
+        "meteorology": { "$ref": "#/$defs/meteorology" },
+        "stochastic": { "$ref": "#/$defs/stochastic" },
+        "adapter": { "$ref": "#/$defs/adapter" },
+        "calculation_path": { "enum": ["wgsl_device"] },
+        "release_allocation_sha256": { "$ref": "#/$defs/sha256" },
+        "mass_ledger_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "meteorology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_id", "product", "retrieval_sha256"],
+      "properties": {
+        "source_id": { "$ref": "#/$defs/identity" },
+        "product": { "$ref": "#/$defs/identity" },
+        "retrieval_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "stochastic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["candidate_identity", "candidate_seed"],
+      "properties": {
+        "candidate_identity": { "$ref": "#/$defs/identity" },
+        "candidate_seed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "adapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "backend",
+        "device_type",
+        "vendor_id",
+        "device_id",
+        "driver",
+        "driver_info",
+        "adapter_class",
+        "software_fallback_requested"
+      ],
+      "properties": {
+        "name": { "$ref": "#/$defs/identity" },
+        "backend": { "$ref": "#/$defs/identity" },
+        "device_type": { "type": "string" },
+        "vendor_id": { "type": "integer", "minimum": 0 },
+        "device_id": { "type": "integer", "minimum": 0 },
+        "driver": { "type": "string" },
+        "driver_info": { "type": "string" },
+        "adapter_class": { "enum": ["hardware_gpu", "software_wgsl"] },
+        "software_fallback_requested": { "type": "boolean" }
+      }
+    },
+    "requested_output": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "output_grid_sha256",
+        "interval_s",
+        "averaging_window_s",
+        "sampling_interval_s",
+        "requested_quantity"
+      ],
+      "properties": {
+        "case_id": { "$ref": "#/$defs/identity" },
+        "output_grid_sha256": { "$ref": "#/$defs/sha256" },
+        "interval_s": { "type": "integer", "minimum": 1 },
+        "averaging_window_s": { "type": "integer", "minimum": 1 },
+        "sampling_interval_s": { "type": "integer", "minimum": 1 },
+        "requested_quantity": { "enum": ["time_averaged_mass_concentration_kg_m3"] }
+      }
+    },
+    "grid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nx",
+        "ny",
+        "nz",
+        "lon0_deg",
+        "lat0_deg",
+        "dlon_deg",
+        "dlat_deg",
+        "longitude_convention",
+        "horizontal_reference",
+        "earth_radius_m",
+        "level_upper_bounds_m",
+        "vertical_reference",
+        "cell_area_m2",
+        "cell_volume_m3"
+      ],
+      "properties": {
+        "nx": { "type": "integer", "minimum": 1 },
+        "ny": { "type": "integer", "minimum": 1 },
+        "nz": { "type": "integer", "minimum": 1 },
+        "lon0_deg": { "type": "number", "minimum": -180, "exclusiveMaximum": 360 },
+        "lat0_deg": { "type": "number", "minimum": -90, "exclusiveMaximum": 90 },
+        "dlon_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "dlat_deg": { "type": "number", "exclusiveMinimum": 0 },
+        "longitude_convention": {
+          "enum": ["minus_one_eighty_to_one_eighty", "zero_to_three_sixty"]
+        },
+        "horizontal_reference": { "enum": ["spherical_regular_lat_lon"] },
+        "earth_radius_m": { "type": "number", "exclusiveMinimum": 0 },
+        "level_upper_bounds_m": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "vertical_reference": { "enum": ["agl"] },
+        "cell_area_m2": {
+          "type": ["array", "null"],
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        },
+        "cell_volume_m3": {
+          "type": ["array", "null"],
+          "items": { "type": "number", "exclusiveMinimum": 0 }
+        }
+      }
+    },
+    "species": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "species_id",
+        "mass_slot",
+        "decay_constant_per_s",
+        "deposited_field_time_reference"
+      ],
+      "properties": {
+        "species_id": { "$ref": "#/$defs/identity" },
+        "mass_slot": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "decay_constant_per_s": { "const": 0 },
+        "deposited_field_time_reference": {
+          "enum": ["undecayed_v1", "window_center_projected_v1"]
+        }
+      }
+    },
+    "window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "center_s",
+        "start_s",
+        "end_s",
+        "sample_weight_total",
+        "deposition_accumulation_start_s"
+      ],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "center_s": { "type": "integer" },
+        "start_s": { "type": "integer" },
+        "end_s": { "type": "integer" },
+        "sample_weight_total": { "type": "number", "exclusiveMinimum": 0 },
+        "deposition_accumulation_start_s": { "type": "integer" }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "quantity",
+        "unit",
+        "species_id",
+        "window_index",
+        "dimensions",
+        "values"
+      ],
+      "properties": {
+        "name": { "$ref": "#/$defs/identity" },
+        "quantity": {
+          "enum": [
+            "airborne_mass_residence_time",
+            "airborne_mass_concentration",
+            "airborne_mass_instant",
+            "wet_deposition_mass",
+            "wet_deposition_area_density",
+            "dry_deposition_mass",
+            "dry_deposition_area_density"
+          ]
+        },
+        "unit": {
+          "enum": [
+            "kilogram",
+            "kilogram_second",
+            "kilogram_per_cubic_meter",
+            "kilogram_per_square_meter"
+          ]
+        },
+        "species_id": { "$ref": "#/$defs/identity" },
+        "window_index": { "type": "integer", "minimum": 0 },
+        "dimensions": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/dimension" }
+        },
+        "values": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/nonnegative" }
+        }
+      }
+    },
+    "dimension": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["axis", "length"],
+      "properties": {
+        "axis": { "enum": ["longitude", "latitude", "height"] },
+        "length": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "mass_balance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "window_index",
+        "species_id",
+        "domain_coverage",
+        "ledger_airborne_window_mean_kg",
+        "ledger_wet_deposited_kg",
+        "ledger_dry_deposited_kg",
+        "relative_tolerance"
+      ],
+      "properties": {
+        "window_index": { "type": "integer", "minimum": 0 },
+        "species_id": { "$ref": "#/$defs/identity" },
+        "domain_coverage": { "enum": ["complete", "partial"] },
+        "ledger_airborne_window_mean_kg": { "$ref": "#/$defs/nonnegative" },
+        "ledger_wet_deposited_kg": { "$ref": "#/$defs/nonnegative" },
+        "ledger_dry_deposited_kg": { "$ref": "#/$defs/nonnegative" },
+        "relative_tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.0001 }
+      }
+    }
+  }
+}

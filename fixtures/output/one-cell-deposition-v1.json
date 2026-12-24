@@ -1,0 +1,428 @@
+{
+  "schema": "flexpart-gpu.scientific-output",
+  "schema_version": 1,
+  "dataset": {
+    "mode": "forward_concentration_deposition_v1",
+    "representation": "physical_binary64_v1",
+    "provenance": {
+      "case_id": "OUT-ANA-002",
+      "case_manifest_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "run_id": "2222222222222222222222222222222222222222222222222222222222222222",
+      "execution_id": "3333333333333333333333333333333333333333333333333333333333333333",
+      "candidate_revision": "0000000000000000000000000000000000000000",
+      "candidate_input_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+      "shader_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+      "meteorology": {
+        "source_id": "ERA5",
+        "product": "analytic-uniform",
+        "retrieval_sha256": "6666666666666666666666666666666666666666666666666666666666666666"
+      },
+      "stochastic": {
+        "candidate_identity": "philox-candidate-v1",
+        "candidate_seed": 1
+      },
+      "adapter": {
+        "name": "analytic",
+        "backend": "vulkan",
+        "device_type": "discrete_gpu",
+        "vendor_id": 0,
+        "device_id": 0,
+        "driver": "analytic",
+        "driver_info": "analytic",
+        "adapter_class": "hardware_gpu",
+        "software_fallback_requested": false
+      },
+      "calculation_path": "wgsl_device",
+      "release_allocation_sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+      "mass_ledger_sha256": "8888888888888888888888888888888888888888888888888888888888888888"
+    },
+    "requested_output": {
+      "case_id": "OUT-ANA-002",
+      "output_grid_sha256": "9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a9a",
+      "interval_s": 3600,
+      "averaging_window_s": 3600,
+      "sampling_interval_s": 900,
+      "requested_quantity": "time_averaged_mass_concentration_kg_m3"
+    },
+    "grid": {
+      "nx": 1,
+      "ny": 1,
+      "nz": 2,
+      "lon0_deg": 10.0,
+      "lat0_deg": 50.0,
+      "dlon_deg": 0.5,
+      "dlat_deg": 0.5,
+      "longitude_convention": "minus_one_eighty_to_one_eighty",
+      "horizontal_reference": "spherical_regular_lat_lon",
+      "earth_radius_m": 6371000.0,
+      "level_upper_bounds_m": [
+        100.0,
+        500.0
+      ],
+      "vertical_reference": "agl",
+      "cell_area_m2": [
+        1976549513.4433498
+      ],
+      "cell_volume_m3": [
+        197654951344.335,
+        790619805377.34
+      ]
+    },
+    "species": [
+      {
+        "species_id": "tracer-a",
+        "mass_slot": 0,
+        "decay_constant_per_s": 0.0,
+        "deposited_field_time_reference": "undecayed_v1"
+      },
+      {
+        "species_id": "tracer-b",
+        "mass_slot": 1,
+        "decay_constant_per_s": 0.0,
+        "deposited_field_time_reference": "undecayed_v1"
+      }
+    ],
+    "windows": [
+      {
+        "index": 0,
+        "center_s": 1800,
+        "start_s": 0,
+        "end_s": 3600,
+        "sample_weight_total": 4.0,
+        "deposition_accumulation_start_s": 0
+      }
+    ],
+    "variables": [
+      {
+        "name": "tracer-a_airborne_mass_residence_time",
+        "quantity": "airborne_mass_residence_time",
+        "unit": "kilogram_second",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          },
+          {
+            "axis": "height",
+            "length": 2
+          }
+        ],
+        "values": [
+          1170.0,
+          1575.0
+        ]
+      },
+      {
+        "name": "tracer-a_airborne_mass_concentration",
+        "quantity": "airborne_mass_concentration",
+        "unit": "kilogram_per_cubic_meter",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          },
+          {
+            "axis": "height",
+            "length": 2
+          }
+        ],
+        "values": [
+          1.6442795780704578e-12,
+          5.533633195429425e-13
+        ]
+      },
+      {
+        "name": "tracer-a_airborne_mass_instant",
+        "quantity": "airborne_mass_instant",
+        "unit": "kilogram",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          },
+          {
+            "axis": "height",
+            "length": 2
+          }
+        ],
+        "values": [
+          0.0,
+          0.7
+        ]
+      },
+      {
+        "name": "tracer-a_wet_deposition_mass",
+        "quantity": "wet_deposition_mass",
+        "unit": "kilogram",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          0.2
+        ]
+      },
+      {
+        "name": "tracer-a_wet_deposition_area_density",
+        "quantity": "wet_deposition_area_density",
+        "unit": "kilogram_per_square_meter",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          1.0118643557356664e-10
+        ]
+      },
+      {
+        "name": "tracer-a_dry_deposition_mass",
+        "quantity": "dry_deposition_mass",
+        "unit": "kilogram",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          0.1
+        ]
+      },
+      {
+        "name": "tracer-a_dry_deposition_area_density",
+        "quantity": "dry_deposition_area_density",
+        "unit": "kilogram_per_square_meter",
+        "species_id": "tracer-a",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          5.059321778678332e-11
+        ]
+      },
+      {
+        "name": "tracer-b_airborne_mass_residence_time",
+        "quantity": "airborne_mass_residence_time",
+        "unit": "kilogram_second",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          },
+          {
+            "axis": "height",
+            "length": 2
+          }
+        ],
+        "values": [
+          2925.0,
+          3937.5
+        ]
+      },
+      {
+        "name": "tracer-b_airborne_mass_concentration",
+        "quantity": "airborne_mass_concentration",
+        "unit": "kilogram_per_cubic_meter",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          },
+          {
+            "axis": "height",
+            "length": 2
+          }
+        ],
+        "values": [
+          4.110698945176144e-12,
+          1.3834082988573563e-12
+        ]
+      },
+      {
+        "name": "tracer-b_airborne_mass_instant",
+        "quantity": "airborne_mass_instant",
+        "unit": "kilogram",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          },
+          {
+            "axis": "height",
+            "length": 2
+          }
+        ],
+        "values": [
+          0.0,
+          1.75
+        ]
+      },
+      {
+        "name": "tracer-b_wet_deposition_mass",
+        "quantity": "wet_deposition_mass",
+        "unit": "kilogram",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          0.5
+        ]
+      },
+      {
+        "name": "tracer-b_wet_deposition_area_density",
+        "quantity": "wet_deposition_area_density",
+        "unit": "kilogram_per_square_meter",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          2.529660889339166e-10
+        ]
+      },
+      {
+        "name": "tracer-b_dry_deposition_mass",
+        "quantity": "dry_deposition_mass",
+        "unit": "kilogram",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          0.25
+        ]
+      },
+      {
+        "name": "tracer-b_dry_deposition_area_density",
+        "quantity": "dry_deposition_area_density",
+        "unit": "kilogram_per_square_meter",
+        "species_id": "tracer-b",
+        "window_index": 0,
+        "dimensions": [
+          {
+            "axis": "longitude",
+            "length": 1
+          },
+          {
+            "axis": "latitude",
+            "length": 1
+          }
+        ],
+        "values": [
+          1.264830444669583e-10
+        ]
+      }
+    ],
+    "mass_balance": [
+      {
+        "window_index": 0,
+        "species_id": "tracer-a",
+        "domain_coverage": "complete",
+        "ledger_airborne_window_mean_kg": 0.7625,
+        "ledger_wet_deposited_kg": 0.2,
+        "ledger_dry_deposited_kg": 0.1,
+        "relative_tolerance": 0.0001
+      },
+      {
+        "window_index": 0,
+        "species_id": "tracer-b",
+        "domain_coverage": "complete",
+        "ledger_airborne_window_mean_kg": 1.90625,
+        "ledger_wet_deposited_kg": 0.5,
+        "ledger_dry_deposited_kg": 0.25,
+        "relative_tolerance": 0.0001
+      }
+    ]
+  }
+}

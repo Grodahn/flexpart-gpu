@@ -1,0 +1,45 @@
+{
+ "schema": "flexpart-gpu.step-architecture-487-memory.v1",
+ "issue": 487,
+ "tool": "scripts/benchmarks/process_memory.py",
+ "particles": 1000000,
+ "note": "One process per architecture, each measuring only its own variant, so the transactional process allocates the two snapshot populations and the terminal one does not. The working set and commit peaks come from the operating system. The GPU counters are sampled and the terminal process ends before the sampler produces a line, so the resident device bytes of each variant are taken from the campaign instead, where they are the exact allocation sizes.",
+ "runs": {
+  "A_transaction": {
+   "command": [
+    "step-architecture-probe.exe",
+    "D:/Dev/FLEXPART-GPU/Target/step-architecture-487-1/memory-A_transaction-report.json",
+    "--particles",
+    "1000000",
+    "--variants",
+    "A_transaction"
+   ],
+   "completed": true,
+   "samples": 6,
+   "sampled_peak_mib": {
+    "gpu_dedicated": 352.0,
+    "gpu_shared": 388.0,
+    "working_set": 772.0
+   },
+   "peak_working_set_bytes": 890671104,
+   "peak_commit_bytes": 1255510016,
+   "free_host_min_mib": 18292.16015625
+  },
+  "C_constructive": {
+   "command": [
+    "step-architecture-probe.exe",
+    "D:/Dev/FLEXPART-GPU/Target/step-architecture-487-1/memory-C_constructive-report.json",
+    "--particles",
+    "1000000",
+    "--variants",
+    "C_constructive"
+   ],
+   "completed": true,
+   "samples": 0,
+   "sampled_peak_mib": null,
+   "peak_working_set_bytes": 602198016,
+   "peak_commit_bytes": 775258112,
+   "free_host_min_mib": 18558.1953125
+  }
+ }
+}

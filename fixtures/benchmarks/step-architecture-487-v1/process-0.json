@@ -1,0 +1,1268 @@
+{
+  "adapter": {
+    "backend": "Vulkan",
+    "device": 7312,
+    "device_type": "DiscreteGpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "vendor": 4318
+  },
+  "exit_permille": 100,
+  "issue": 487,
+  "ledger_relative_tolerance": 0.00009999999747378752,
+  "measured_variants": [
+    "A_transaction",
+    "A_coalesced_publish",
+    "D_parallel_audit",
+    "B_terminal",
+    "C_constructive"
+  ],
+  "particle_mass_kg": 0.10000000149011612,
+  "particles": {
+    "100000": {
+      "carried_stock": {
+        "error_kg": 0.021484375,
+        "exact_kg": 10000.0,
+        "production_reduction_kg": 10000.021484375,
+        "relative_error": 2.1484375e-6,
+        "seeded_from_host": {
+          "accepted": true,
+          "clause": 0,
+          "credited_exit_kg": 0.0,
+          "exit_allowed_kg": 0.0,
+          "exit_residual_kg": 0.0,
+          "exit_share": 0.0,
+          "release_kg": 0.0,
+          "release_residual_kg": 0.0,
+          "sample_kg": 10000.021484375,
+          "stock_after_kg": 10000.021484375,
+          "stock_before_kg": 10000.021484375
+        },
+        "seeded_from_reduction": {
+          "accepted": true,
+          "clause": 0,
+          "credited_exit_kg": 0.0,
+          "exit_allowed_kg": 0.0,
+          "exit_residual_kg": 0.0,
+          "exit_share": 0.0,
+          "release_kg": 0.0,
+          "release_residual_kg": 0.0,
+          "sample_kg": 10000.021484375,
+          "stock_after_kg": 10000.021484375,
+          "stock_before_kg": 10000.021484375
+        }
+      },
+      "closure_residual": {
+        "accepted": true,
+        "allowed_kg": 0.10000001578433393,
+        "credited_exit_kg": 1000.0001831054688,
+        "exit_share": 0.1,
+        "residual_kg": -0.00213623046875,
+        "residual_over_allowed": 0.021362301315603027,
+        "stock_after_kg": 8999.99609375,
+        "stock_before_kg": 9999.994140625
+      },
+      "closure_resolution": [
+        {
+          "A_transaction": true,
+          "C_constructive": true,
+          "exit_share": 0.1,
+          "exit_stride": 10
+        },
+        {
+          "A_transaction": true,
+          "C_constructive": true,
+          "exit_share": 0.01,
+          "exit_stride": 100
+        },
+        {
+          "A_transaction": true,
+          "C_constructive": true,
+          "exit_share": 0.001,
+          "exit_stride": 1000
+        },
+        {
+          "A_transaction": true,
+          "C_constructive": true,
+          "exit_share": 0.0001,
+          "exit_stride": 10000
+        },
+        {
+          "A_transaction": false,
+          "C_constructive": false,
+          "exit_share": 0.000010000000149011612,
+          "exit_stride": 100000
+        }
+      ],
+      "equivalence": {
+        "airborne_kg": {
+          "A_transaction": 8999.9677734375,
+          "C_constructive": 8999.99609375,
+          "identical_bits": false
+        },
+        "expected_airborne_kg": 9000.0,
+        "particles": [
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "A_transaction"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "A_coalesced_publish"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "D_parallel_audit"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "B_terminal"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "C_constructive"
+          }
+        ]
+      },
+      "exit_share_choice": {
+        "candidates": [
+          {
+            "accepted": true,
+            "clause": 0,
+            "credited_exit_kg": 1000.002685546875,
+            "exit_allowed_kg": 0.10000026602846823,
+            "exit_residual_kg": 0.051025390625,
+            "exit_share": 0.1,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 10000.021484375,
+            "stock_after_kg": 8999.9677734375,
+            "stock_before_kg": 10000.021484375
+          },
+          {
+            "accepted": true,
+            "clause": 0,
+            "credited_exit_kg": 99.99993896484375,
+            "exit_allowed_kg": 0.00999999364386328,
+            "exit_residual_kg": 0.00592041015625,
+            "exit_share": 0.01,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 10000.021484375,
+            "stock_after_kg": 9900.015625,
+            "stock_before_kg": 10000.021484375
+          },
+          {
+            "accepted": true,
+            "clause": 0,
+            "credited_exit_kg": 10.000001907348633,
+            "exit_allowed_kg": 0.0010000001654727336,
+            "exit_residual_kg": -1.9073486328125e-6,
+            "exit_share": 0.001,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 10000.021484375,
+            "stock_after_kg": 9990.021484375,
+            "stock_before_kg": 10000.021484375
+          },
+          {
+            "accepted": true,
+            "clause": 0,
+            "credited_exit_kg": 1.0,
+            "exit_allowed_kg": 0.00009999999747378752,
+            "exit_residual_kg": 0.0,
+            "exit_share": 0.0001,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 10000.021484375,
+            "stock_after_kg": 9999.021484375,
+            "stock_before_kg": 10000.021484375
+          },
+          {
+            "accepted": false,
+            "clause": 35,
+            "credited_exit_kg": 0.10000000149011612,
+            "exit_allowed_kg": 9.99999989639036e-6,
+            "exit_residual_kg": -0.0003906264901161194,
+            "exit_share": 0.000010000000149011612,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 10000.021484375,
+            "stock_after_kg": 9999.921875,
+            "stock_before_kg": 10000.021484375
+          }
+        ],
+        "chosen_exit_stride": 10,
+        "exit_share": 0.1,
+        "production_audit_accepts_any_share": true
+      },
+      "faults": [
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "C_constructive"
+        }
+      ],
+      "probe_device_bytes": 31607180,
+      "production_balance": {
+        "accepted": true,
+        "clause": 0,
+        "credited_exit_kg": 1000.002685546875,
+        "exit_allowed_kg": 0.10000026602846823,
+        "exit_residual_kg": 0.051025390625,
+        "exit_share": 0.1,
+        "release_kg": 0.0,
+        "release_residual_kg": 0.0,
+        "sample_kg": 10000.021484375,
+        "stock_after_kg": 8999.9677734375,
+        "stock_before_kg": 10000.021484375
+      },
+      "reduction_tiles": 25,
+      "snapshot_populations_allocated": true,
+      "variants": [
+        {
+          "command_buffer_ms": 9.925631999999998,
+          "device_bytes": 31601028,
+          "full_population_copies_per_step": 2,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.068608,
+            "copy_release_snapshot": 0.4608,
+            "copy_transport_snapshot": 0.4608,
+            "mass_audit": 1.683456,
+            "publish": 3.869696,
+            "transport": 3.382272
+          },
+          "record_writes_per_particle": 4.0,
+          "resident_populations": 3,
+          "variant": "A_transaction",
+          "words_cleared_per_step": 700007
+        },
+        {
+          "command_buffer_ms": 6.763552,
+          "device_bytes": 31601028,
+          "full_population_copies_per_step": 2,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.068608,
+            "copy_release_snapshot": 0.47312,
+            "copy_transport_snapshot": 0.474112,
+            "mass_audit": 1.686528,
+            "publish": 0.520192,
+            "transport": 3.540992
+          },
+          "record_writes_per_particle": 4.0,
+          "resident_populations": 3,
+          "variant": "A_coalesced_publish",
+          "words_cleared_per_step": 700007
+        },
+        {
+          "command_buffer_ms": 8.692736,
+          "device_bytes": 31601028,
+          "full_population_copies_per_step": 2,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.068608,
+            "copy_release_snapshot": 0.4608,
+            "copy_transport_snapshot": 0.4608,
+            "publish": 3.856384,
+            "stock_after_tiles": 0.171008,
+            "stock_after_verdict": 0.016384,
+            "stock_before_tiles": 0.16384,
+            "stock_before_verdict": 0.013312,
+            "transport": 3.4816
+          },
+          "record_writes_per_particle": 4.0,
+          "resident_populations": 3,
+          "variant": "D_parallel_audit",
+          "words_cleared_per_step": 700007
+        },
+        {
+          "command_buffer_ms": 2.556928,
+          "device_bytes": 12401028,
+          "full_population_copies_per_step": 0,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.069632,
+            "stock_after_tiles": 0.171008,
+            "stock_after_verdict": 0.019456,
+            "stock_before_tiles": 0.164864,
+            "stock_before_verdict": 0.013312,
+            "transport": 2.118656
+          },
+          "record_writes_per_particle": 1.0,
+          "resident_populations": 1,
+          "variant": "B_terminal",
+          "words_cleared_per_step": 700007
+        },
+        {
+          "command_buffer_ms": 0.659456,
+          "device_bytes": 12401028,
+          "full_population_copies_per_step": 0,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_stops": 0.008192,
+            "stock_after_tiles": 0.182272,
+            "stock_after_verdict": 0.018432,
+            "transport_with_fused_credit": 0.45056
+          },
+          "record_writes_per_particle": 0.2916666567325592,
+          "resident_populations": 1,
+          "variant": "C_constructive",
+          "words_cleared_per_step": 100000
+        }
+      ]
+    },
+    "1000000": {
+      "carried_stock": {
+        "error_kg": -15.0,
+        "exact_kg": 100000.0,
+        "production_reduction_kg": 99985.0,
+        "relative_error": -0.00015,
+        "seeded_from_host": {
+          "accepted": false,
+          "clause": 31,
+          "credited_exit_kg": 0.0,
+          "exit_allowed_kg": 0.0,
+          "exit_residual_kg": 0.0,
+          "exit_share": 0.0,
+          "release_kg": 0.0,
+          "release_residual_kg": 0.0,
+          "sample_kg": 99985.0,
+          "stock_after_kg": 99985.0,
+          "stock_before_kg": 99985.0
+        },
+        "seeded_from_reduction": {
+          "accepted": true,
+          "clause": 0,
+          "credited_exit_kg": 0.0,
+          "exit_allowed_kg": 0.0,
+          "exit_residual_kg": 0.0,
+          "exit_share": 0.0,
+          "release_kg": 0.0,
+          "release_residual_kg": 0.0,
+          "sample_kg": 99985.0,
+          "stock_after_kg": 99985.0,
+          "stock_before_kg": 99985.0
+        }
+      },
+      "closure_residual": {
+        "accepted": true,
+        "allowed_kg": 0.0009999999747378752,
+        "credited_exit_kg": 10.0,
+        "exit_share": 0.0001,
+        "residual_kg": 0.0,
+        "residual_over_allowed": 0.0,
+        "stock_after_kg": 99989.9375,
+        "stock_before_kg": 99999.9375
+      },
+      "closure_resolution": [
+        {
+          "A_transaction": false,
+          "C_constructive": true,
+          "exit_share": 0.1,
+          "exit_stride": 10
+        },
+        {
+          "A_transaction": false,
+          "C_constructive": true,
+          "exit_share": 0.01,
+          "exit_stride": 100
+        },
+        {
+          "A_transaction": false,
+          "C_constructive": true,
+          "exit_share": 0.001,
+          "exit_stride": 1000
+        },
+        {
+          "A_transaction": true,
+          "C_constructive": true,
+          "exit_share": 0.0001,
+          "exit_stride": 10000
+        },
+        {
+          "A_transaction": true,
+          "C_constructive": true,
+          "exit_share": 0.00001,
+          "exit_stride": 100000
+        }
+      ],
+      "equivalence": {
+        "airborne_kg": {
+          "A_transaction": 99975.0,
+          "C_constructive": 99989.9375,
+          "identical_bits": false
+        },
+        "expected_airborne_kg": 99990.0,
+        "particles": [
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "A_transaction"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "A_coalesced_publish"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "D_parallel_audit"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "B_terminal"
+          },
+          {
+            "differing_words": 0,
+            "identical_to_A_transaction": true,
+            "step_accepted": true,
+            "variant": "C_constructive"
+          }
+        ]
+      },
+      "exit_share_choice": {
+        "candidates": [
+          {
+            "accepted": false,
+            "clause": 35,
+            "credited_exit_kg": 10000.3154296875,
+            "exit_allowed_kg": 1.0000315177058283,
+            "exit_residual_kg": -2.7529296875,
+            "exit_share": 0.1,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 99985.0,
+            "stock_after_kg": 89987.4375,
+            "stock_before_kg": 99985.0
+          },
+          {
+            "accepted": false,
+            "clause": 35,
+            "credited_exit_kg": 999.993896484375,
+            "exit_allowed_kg": 0.09999938712224044,
+            "exit_residual_kg": -0.236083984375,
+            "exit_share": 0.01,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 99985.0,
+            "stock_after_kg": 98985.2421875,
+            "stock_before_kg": 99985.0
+          },
+          {
+            "accepted": false,
+            "clause": 35,
+            "credited_exit_kg": 100.00009155273438,
+            "exit_allowed_kg": 0.010000008902651958,
+            "exit_residual_kg": -0.023529052734375,
+            "exit_share": 0.001,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 99985.0,
+            "stock_after_kg": 99885.0234375,
+            "stock_before_kg": 99985.0
+          },
+          {
+            "accepted": true,
+            "clause": 0,
+            "credited_exit_kg": 9.999999046325684,
+            "exit_allowed_kg": 0.000999999879370446,
+            "exit_residual_kg": 9.5367431640625e-7,
+            "exit_share": 0.0001,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 99985.0,
+            "stock_after_kg": 99975.0,
+            "stock_before_kg": 99985.0
+          },
+          {
+            "accepted": true,
+            "clause": 0,
+            "credited_exit_kg": 1.0,
+            "exit_allowed_kg": 0.00009999999747378752,
+            "exit_residual_kg": 0.0,
+            "exit_share": 0.00001,
+            "release_kg": 0.0,
+            "release_residual_kg": 0.0,
+            "sample_kg": 99985.0,
+            "stock_after_kg": 99984.0,
+            "stock_before_kg": 99985.0
+          }
+        ],
+        "chosen_exit_stride": 10000,
+        "exit_share": 0.0001,
+        "production_audit_accepts_any_share": true
+      },
+      "faults": [
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "transport_status",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "negative_mass",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "missing_exit_credit",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "double_credit",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "non_finite_mass",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "lost_particle",
+          "step_accepted": false,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": true,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "out_of_range_store",
+          "step_accepted": true,
+          "variant": "C_constructive"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "A_transaction"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "A_coalesced_publish"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "D_parallel_audit"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "B_terminal"
+        },
+        {
+          "accepted_particles_changed": false,
+          "baseline_accepted": true,
+          "device_errors": [],
+          "fault": "skipped_transport",
+          "step_accepted": true,
+          "variant": "C_constructive"
+        }
+      ],
+      "probe_device_bytes": 316071348,
+      "production_balance": {
+        "accepted": true,
+        "clause": 0,
+        "credited_exit_kg": 9.999999046325684,
+        "exit_allowed_kg": 0.000999999879370446,
+        "exit_residual_kg": 9.5367431640625e-7,
+        "exit_share": 0.0001,
+        "release_kg": 0.0,
+        "release_residual_kg": 0.0,
+        "sample_kg": 99985.0,
+        "stock_after_kg": 99975.0,
+        "stock_before_kg": 99985.0
+      },
+      "reduction_tiles": 245,
+      "snapshot_populations_allocated": true,
+      "variants": [
+        {
+          "command_buffer_ms": 68.180992,
+          "device_bytes": 316009828,
+          "full_population_copies_per_step": 2,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.65536,
+            "copy_release_snapshot": 4.566016,
+            "copy_transport_snapshot": 4.5568,
+            "mass_audit": 16.854016,
+            "publish": 23.077888,
+            "transport": 18.470912
+          },
+          "record_writes_per_particle": 4.0,
+          "resident_populations": 3,
+          "variant": "A_transaction",
+          "words_cleared_per_step": 7000007
+        },
+        {
+          "command_buffer_ms": 50.035712,
+          "device_bytes": 316009828,
+          "full_population_copies_per_step": 2,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.642048,
+            "copy_release_snapshot": 4.552704,
+            "copy_transport_snapshot": 4.554752,
+            "mass_audit": 16.666624,
+            "publish": 5.13024,
+            "transport": 18.489344
+          },
+          "record_writes_per_particle": 4.0,
+          "resident_populations": 3,
+          "variant": "A_coalesced_publish",
+          "words_cleared_per_step": 7000007
+        },
+        {
+          "command_buffer_ms": 53.084160000000004,
+          "device_bytes": 316009828,
+          "full_population_copies_per_step": 2,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.642048,
+            "copy_release_snapshot": 4.563968,
+            "copy_transport_snapshot": 4.5568,
+            "publish": 21.496832,
+            "stock_after_tiles": 1.652736,
+            "stock_after_verdict": 0.034816,
+            "stock_before_tiles": 1.614848,
+            "stock_before_verdict": 0.045056,
+            "transport": 18.477056
+          },
+          "record_writes_per_particle": 4.0,
+          "resident_populations": 3,
+          "variant": "D_parallel_audit",
+          "words_cleared_per_step": 7000007
+        },
+        {
+          "command_buffer_ms": 18.628608000000003,
+          "device_bytes": 124009828,
+          "full_population_copies_per_step": 0,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_status_and_stops": 0.658432,
+            "stock_after_tiles": 1.667072,
+            "stock_after_verdict": 0.036864,
+            "stock_before_tiles": 1.616896,
+            "stock_before_verdict": 0.045056,
+            "transport": 14.604288
+          },
+          "record_writes_per_particle": 1.0,
+          "resident_populations": 1,
+          "variant": "B_terminal",
+          "words_cleared_per_step": 7000007
+        },
+        {
+          "command_buffer_ms": 5.654527999999999,
+          "device_bytes": 124009828,
+          "full_population_copies_per_step": 0,
+          "iterations": 11,
+          "pass_ms": {
+            "clear_stops": 0.093184,
+            "stock_after_tiles": 1.664,
+            "stock_after_verdict": 0.036864,
+            "transport_with_fused_credit": 3.86048
+          },
+          "record_writes_per_particle": 0.2916666567325592,
+          "resident_populations": 1,
+          "variant": "C_constructive",
+          "words_cleared_per_step": 1000000
+        }
+      ]
+    }
+  },
+  "revision": "564aedf2dd7f51fa249394203608de3a40214aa2",
+  "schema": "flexpart-gpu.step-architecture-487.v1",
+  "species": 1,
+  "statistic": "median over the warm steps of one process",
+  "timed_step_retires_particles": false,
+  "timestamp_period_ns": 1.0
+}

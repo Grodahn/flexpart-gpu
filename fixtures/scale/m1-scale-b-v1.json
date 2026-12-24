@@ -1,0 +1,188 @@
+{
+ "schema": "flexpart-gpu.m1-scale-workload.v1",
+ "id": "M1-SCALE-B-466-v1",
+ "domain": "b",
+ "evidence_class": "EXPLORATORY",
+ "grid": {
+  "nx": 121,
+  "ny": 81,
+  "xlon0_deg": -10.0,
+  "ylat0_deg": 40.0,
+  "dx_deg": 0.25,
+  "dy_deg": 0.25
+ },
+ "start": "19941023180000",
+ "end": "19941024180000",
+ "dt_seconds": 900,
+ "mass_kg_per_particle": 1.0,
+ "species_file": "fixtures/corpus/fortran/ADV-ANA-001/SPECIES/SPECIES_024",
+ "species_sha256": "bca206e6b79baefbad0478d0e95ae21ef50a5958ee0463df159d3d0a63386020",
+ "disabled_physics": [
+  "turbulence",
+  "subgrid_terrain",
+  "convection",
+  "cbl",
+  "dry_deposition",
+  "wet_deposition",
+  "decay",
+  "settling",
+  "splitting"
+ ],
+ "selection": "Six sites times four heights, fixed before any run: ETEX source, Atlantic inflow, Alps, North Sea, Pyrenees foreland and a site near the east edge. All heights are above ground.",
+ "science": [
+  {
+   "id": "ETEX-100",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "ETEX-1000",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "ETEX-3000",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "ETEX-8000",
+   "lon_deg": -2.0083,
+   "lat_deg": 48.058,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "IRELAND-100",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "IRELAND-1000",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "IRELAND-3000",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "IRELAND-8000",
+   "lon_deg": -8.3,
+   "lat_deg": 53.4,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "ALPS-100",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "ALPS-1000",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "ALPS-3000",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "ALPS-8000",
+   "lon_deg": 8.1,
+   "lat_deg": 46.6,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "NORTHSEA-100",
+   "lon_deg": 3.1,
+   "lat_deg": 55.7,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "NORTHSEA-1000",
+   "lon_deg": 3.1,
+   "lat_deg": 55.7,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "NORTHSEA-3000",
+   "lon_deg": 3.1,
+   "lat_deg": 55.7,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "NORTHSEA-8000",
+   "lon_deg": 3.1,
+   "lat_deg": 55.7,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "IBERIA-100",
+   "lon_deg": -4.6,
+   "lat_deg": 42.7,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "IBERIA-1000",
+   "lon_deg": -4.6,
+   "lat_deg": 42.7,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "IBERIA-3000",
+   "lon_deg": -4.6,
+   "lat_deg": 42.7,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "IBERIA-8000",
+   "lon_deg": -4.6,
+   "lat_deg": 42.7,
+   "z_m_agl": 8000.0
+  },
+  {
+   "id": "POLAND-100",
+   "lon_deg": 17.9,
+   "lat_deg": 49.4,
+   "z_m_agl": 100.0
+  },
+  {
+   "id": "POLAND-1000",
+   "lon_deg": 17.9,
+   "lat_deg": 49.4,
+   "z_m_agl": 1000.0
+  },
+  {
+   "id": "POLAND-3000",
+   "lon_deg": 17.9,
+   "lat_deg": 49.4,
+   "z_m_agl": 3000.0
+  },
+  {
+   "id": "POLAND-8000",
+   "lon_deg": 17.9,
+   "lat_deg": 49.4,
+   "z_m_agl": 8000.0
+  }
+ ],
+ "performance": {
+  "id": "ETEX-COLOCATED",
+  "lon_deg": -2.0083,
+  "lat_deg": 48.058,
+  "z_m_agl": 100.0
+ },
+ "performance_particles": [
+  100000,
+  1000000
+ ]
+}

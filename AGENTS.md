@@ -154,6 +154,12 @@ separate, coordinate a single writer per dataset, and keep staged downloads
 unavailable to consumers. Never overwrite another worktree's dataset or perform
 recursive operations on the root. Scientific admission follows the owning issue.
 
+## Reference Upgrades
+
+For an explicitly authorized upstream reference upgrade or reference-environment
+migration, follow [the upgrade playbook](docs/reference-upgrade.md). Ordinary
+implementation and review tasks do not need to load it.
+
 ## Required Agent Workflows
 
 Workflow-specific instructions live under `.agents/skills/` and are mandatory when applicable:

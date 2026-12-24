@@ -6,7 +6,14 @@ This is an implementation change, not a new scientific result. It claims no pari
 
 ## Verdicts
 
-@@VERDICTS@@
+| Claim | Verdict |
+| --- | --- |
+| Results of the 24 science cases of #466 | **Bit-identical** |
+| Results of the five M1 cases | **Bit-identical** to the accepted run. This is a regression check and not a registered result |
+| Sampling scratch per particle | **32 bytes**, the same at 13 and at 138 levels. Before, 73,248 bytes at 138 levels |
+| 24 h with 100,000 particles | **Completed**, 6 of 6 runs. Transport takes 3.0 s instead of 944 s |
+| 24 h with 1,000,000 particles | **Completed**, 6 of 6 runs. Before, memory blocked this size |
+| New registered M1 execution | **BLOCKED** until a maintainer accepts a new binding, see [below](#m1-evidence) |
 
 ## What FLEXPART 11.2 does
 
@@ -57,19 +64,66 @@ The kernel binds 11 storage buffers. An adapter with fewer rejects canonical tra
 
 ## Equality with the previous path
 
-@@EQUALITY@@
+No tolerance is used anywhere. Every comparison is on bits. All runs used the committed source of `3df1db3`.
+
+| Evidence | Level | Result |
+| --- | --- | --- |
+| New sampler against the scalar route, 4, 13 and 138 levels, on the MX150 and on the software adapter WARP | kernel | 66,645 winds equal, also at endpoint times, at the ground and at the top |
+| 24 science cases of #466 on real ERA5, 2,304 particle-steps, two passes | production path | positions, fates, winds and mass ledgers [equal](../../fixtures/scale/m1-scale-b-471-v1/repeat.json) |
+| Five registered M1 cases against the accepted run of #446 | production path, not registered | 81,848 values [equal](../../fixtures/scale/m1-scale-b-471-v1/m1-regression.json): winds, predictor and corrector positions, fates, ledgers |
+| Replays of #270, #281, #286 and #288 against their results on 11.2 | production path | winds and positions equal; only hashes, process identities and run times differ |
+| Forward and backward driver tests, also with validation and with compaction | production path | pass, including rejected steps and conserved mass |
+
+The M1 comparison leaves out the fields that already differ between the accepted run and its own repetition, such as process identities and times.
 
 ## Memory and time
 
-@@PERFORMANCE@@
+Same machine, data and workload as #466: NVIDIA MX150 (2 GiB, Vulkan, driver 582.42), 121 x 81 nodes, 138 levels, steps of 900 s. Every run is a new process.
+
+### First simulated hour
+
+Three runs per size and revision. The time is the median of the warm steps with the ledger readback, in brackets the range. Memory values are the sampled peaks in MiB over the three runs.
+
+| Particles | Step before | Step now | GPU memory before, dedicated / shared | GPU memory now | Host memory before | Host memory now |
+| ---: | ---: | ---: | --- | --- | ---: | ---: |
+| 1,000 | 267 ms (220 to 399) | 16 ms (15 to 16) | 278-337 / 158-206 | 206 / 141-150 | 630-959 | 448-512 |
+| 10,000 | 433 ms (421 to 448) | 19 ms (16 to 22) | 1367-1381 / 214-236 | 206-270 / 141-142 | 797-1070 | 475-538 |
+| 30,000 | 2,729 ms (2,294 to 3,273) | 24 ms (21 to 27) | 1938 / 844 | 222-286 / 142 | 1690-1753 | 477-515 |
+| 100,000 | 11.0 s (#466) | 36 ms (29 to 37) | 1965 / 7370 (#466) | 270-335 / 142-150 | 8.2 GiB (#466, 24 h) | 483-523 |
+| 1,000,000 | stopped by the memory guard (#466) | 107 ms (98 to 110) | stopped | 611 / 397 | stopped | 865-949 |
+
+The sizes of 100,000 and more were not repeated with the old code, because they can reset the driver of this card. Their values come from #466 on the same machine.
+
+### Complete 24 h
+
+Median of three runs, 96 steps:
+
+| Particles | Output | Transport before | Transport now | Particle-steps per second now | Model time before | Model time now |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: |
+| 100,000 | ledger only | 944 s | 3.0 s (3.0 to 3.2) | 3.2 million, before 10,200 | 988 s | 43.5 s |
+| 100,000 | every 30 min | 945 s (1 run only) | 4.8 s (4.7 to 5.0) | 2.0 million | 988 s | 46.0 s |
+| 1,000,000 | ledger only | blocked | 10.2 s (10.2 to 10.2) | 9.4 million | blocked | 50.8 s |
+| 1,000,000 | every 30 min | blocked | 25.6 s (25.2 to 25.8) | 3.7 million | blocked | 72.8 s |
+
+No run lost the device. With the old code, two of the seven runs with 100,000 particles did.
+
+For orientation, #466 measured the original on the same workload. Its time loop without field reading and output took 8.2 s with one thread and 2.6 s with six for 100,000 particles, and 47.7 s and 16.2 s for 1,000,000. Those runs were not repeated here, and its timer covers more than transport. This is not a paired result; #199 owns that.
+
+Receipts: [before](../../fixtures/scale/m1-scale-b-471-v1/capacity-before.json), [after](../../fixtures/scale/m1-scale-b-471-v1/capacity-after.json), [24 h](../../fixtures/scale/m1-scale-b-471-v1/performance.json), [stage](../../fixtures/scale/m1-scale-b-471-v1/stage.json).
 
 ## What limits the path now
 
-@@LIMITS@@
+1. **Meteorology on the host** is now 40 s of the 43.5 s at 100,000 particles: 25.4 s for adopting the brackets (#473), 8.1 s for upload and preparation, 5.4 s for the geometry and 1.1 s for reading. It does not depend on the particle count. For the complete run it keeps the GPU path slower than the original at 100,000 particles.
+2. **Fixed cost of a step**, about 13 ms on the host for any size. #472 found that 6.4 ms of the old step resolve times by reading all wind values again. #475 owns these calls, which this change leaves in place.
+3. **Device work** at 1,000,000 particles is about 83 ms per step. The complete field checks are part of it, 6 per step instead of 36. #476 owns a check once per bracket.
+4. **Particle output.** With checkpoints the runner reads all particles back after every step, although it writes only every second one. That is most of the difference between the two scopes at 1,000,000 particles. It is a setting of `m1-scale-run` and not of the sampling.
+5. **Memory** no longer limits these sizes. The rest that grows with the particles is the 96-byte particle, its copies and 100 bytes of step state. Cohorts are #163.
+
+Not attempted: stage C of #466 (48 h, larger domain). Its data were not retrieved.
 
 ## M1 evidence
 
-The accepted registration, reports and results are unchanged. The registration of #292 binds 55 source files. This change edits six of them, so a new *registered* run stays blocked until the registration is bound again and a maintainer accepts it. The offline checks of the archived evidence do not depend on these files and still pass.
+The accepted registration, reports and results are unchanged. The registration of #292 binds 55 source files. This change edits six of them, so a new *registered* run stays blocked until the registration is bound again and a maintainer accepts it. The offline checks of the archived evidence do not depend on these files and still pass. [`test_m1_registration.py`](../../scripts/corpus/test_m1_registration.py) records each changed file with its reason and requires that a registered run stays blocked.
 
 The five M1 cases were run on the changed code with [`m1_regression.py`](../../scripts/corpus/m1_regression.py). It uses a separate test that needs no permit. Its report has another schema, which the registered score rejects. It proves only that the device repeats the accepted observation.
 

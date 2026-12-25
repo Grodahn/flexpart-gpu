@@ -674,6 +674,17 @@
    "comparison": "Analytical tolerances in the consuming tests."
   },
   {
+   "id": "MET-CONTENT-IDENTITY-553",
+   "title": "Test vectors of the versioned content identities of canonical meteorology",
+   "kind": "generated_fixture",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/content-identity-v1.json"
+   ],
+   "sha256": "053d3231c3de0964bb0243c0d3dde4083f044d1447d5eec392f5f0c857a3ffb0",
+   "comparison": "Exact digests from the Rust encoder and from the independent encoder scripts/meteorology_identity.py."
+  },
+  {
    "id": "PHYS-SETTLING-035",
    "title": "Spherical settling velocity routine oracle on FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -1300,6 +1311,16 @@
     "fixtures/scale/snapshot-identity-547-v1/"
    ],
    "sha256": "863e0208f4d9ba4515fa34e087739591ffff95c7467c9aef00ebc8e31e9c7941"
+  },
+  {
+   "id": "METEOROLOGY-IDENTITY-553",
+   "title": "Receipt of the binary identity of canonical meteorology: host time and memory, stage B of #466 before and after with bit-identical particles, repetition of #446 (#553)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-identity-553-v1/"
+   ],
+   "sha256": "1ac72d6560a7f3ecdd87ec3bc2dcc86bfbbeca0dc291a9bb00f1cc699aa6ff23"
   },
   {
    "id": "BRACKET-RESOURCES-541",

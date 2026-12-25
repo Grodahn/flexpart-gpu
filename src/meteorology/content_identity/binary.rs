@@ -1,7 +1,11 @@
-//! Research candidate C of #547: a versioned binary identity. No production code uses it.
+//! Encoder of [`CanonicalBinaryV1`](super::ContentIdentityScheme::CanonicalBinaryV1).
 //!
-//! It walks the same serde data model as the recorded compact JSON identity. Every field that the
-//! JSON covers is therefore covered here too, by its name, and a new field cannot be forgotten.
+//! It walks the serde data model, as the recorded JSON identity does. Every field that the JSON
+//! covers is therefore covered here too, by its name, and a new field cannot be forgotten.
+//!
+//! The format is frozen. `docs/meteorology-content-identity.md` is its normative description,
+//! and `scripts/meteorology_identity.py` an encoder that follows only that description. Another
+//! encoding needs another scheme with another [`DOMAIN`] or [`FORMAT_VERSION`].
 //!
 //! Encoding, all integers little-endian:
 //! * prefix: [`DOMAIN`], then [`FORMAT_VERSION`] as `u32`;
@@ -12,7 +16,8 @@
 //!   elements of different types is an error, because its single tag would be ambiguous;
 //! * structs: number of present fields as `u64`, then name and value of each in declaration order.
 //!
-//! Types that the canonical data do not use are errors, not guesses.
+//! Types that the canonical data do not use are errors, not guesses. The encoder keeps NaN and
+//! infinite bits; the admission of a snapshot or motion rejects such values.
 
 use serde::ser::{self, Impossible, Serialize};
 use sha2::{Digest, Sha256};
@@ -73,24 +78,21 @@ fn unsupported<T>(name: &str) -> Encoded<T> {
 pub(super) struct Encoder {
     block: Vec<u8>,
     digest: Sha256,
-    encoded_bytes: u64,
     position: Position,
 }
 
-/// Identity and number of encoded bytes of one value.
-pub(super) fn identity<T: Serialize>(value: &T) -> Encoded<(String, u64)> {
+/// SHA-256 of the prefix and the encoded value. An error leaves no digest.
+pub(super) fn sha256<T: Serialize>(value: &T) -> Encoded<String> {
     let mut encoder = Encoder {
         block: Vec::with_capacity(BLOCK_BYTES),
         digest: Sha256::new(),
-        encoded_bytes: 0,
         position: Position::Single,
     };
     encoder.put(DOMAIN);
     encoder.put(&FORMAT_VERSION.to_le_bytes());
     value.serialize(&mut encoder)?;
     encoder.digest.update(&encoder.block);
-    let bytes = encoder.encoded_bytes + encoder.block.len() as u64;
-    Ok((format!("{:x}", encoder.digest.finalize()), bytes))
+    Ok(format!("{:x}", encoder.digest.finalize()))
 }
 
 impl Encoder {
@@ -98,7 +100,6 @@ impl Encoder {
     fn put(&mut self, bytes: &[u8]) {
         if self.block.len() + bytes.len() > BLOCK_BYTES {
             self.digest.update(&self.block);
-            self.encoded_bytes += self.block.len() as u64;
             self.block.clear();
         }
         self.block.extend_from_slice(bytes);

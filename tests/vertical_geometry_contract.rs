@@ -2,7 +2,7 @@
 
 use flexpart_gpu::meteorology::{
     vertical::{reconstruct_vertical_geometry_with_motion, NativeVerticalMotion},
-    Snapshot, VerticalOrdering,
+    ContentIdentityScheme, Snapshot, VerticalOrdering,
 };
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -78,6 +78,39 @@ fn fixture(ordering: VerticalOrdering, multi_column: bool) -> (Snapshot, NativeV
     (snapshot, motion)
 }
 
+/// Restate a serialized geometry as it was before #553, when the identities were JSON digests
+/// without a scheme. The recorded hashes of that time then still prove every other byte.
+fn before_versioned_identity(
+    text: &str,
+    snapshot: &Snapshot,
+    motion: &NativeVerticalMotion,
+) -> String {
+    const JSON: ContentIdentityScheme = ContentIdentityScheme::CanonicalJsonV1;
+    const CURRENT: ContentIdentityScheme = ContentIdentityScheme::CURRENT;
+    let mut text = text.to_string();
+    for (current, historical) in [
+        (
+            CURRENT.sha256(snapshot).unwrap(),
+            JSON.sha256(snapshot).unwrap(),
+        ),
+        (
+            CURRENT.sha256(motion).unwrap(),
+            JSON.sha256(motion).unwrap(),
+        ),
+    ] {
+        assert_eq!(text.matches(&current).count(), 1);
+        text = text.replace(&current, &historical);
+    }
+    let compact = format!("\"source_identity_scheme\":\"{}\",", CURRENT.as_str());
+    let pretty = format!("\"source_identity_scheme\": \"{}\",", CURRENT.as_str());
+    let fields = text.matches(&compact).count() + text.matches(&pretty).count();
+    assert_eq!(fields, 2, "the geometry and its motion name their scheme");
+    text.replace(&compact, "")
+        .split_inclusive('\n')
+        .filter(|line| line.trim() != pretty)
+        .collect()
+}
+
 fn serialization_hashes() -> Value {
     let mut cases = Vec::new();
     let mut pressure_algorithm_id = None;
@@ -87,6 +120,10 @@ fn serialization_hashes() -> Value {
             let geometry = reconstruct_vertical_geometry_with_motion(&snapshot, &motion)
                 .expect("canonical geometry and motion");
             let runtime = geometry.runtime_view().expect("validated runtime facade");
+            let historical_sha256 = |text: String| {
+                let text = before_versioned_identity(&text, &snapshot, &motion);
+                format!("{:x}", Sha256::digest(text))
+            };
             let algorithm = &runtime.provenance().pressure_algorithm_id;
             assert_eq!(
                 pressure_algorithm_id.get_or_insert_with(|| algorithm.clone()),
@@ -118,8 +155,8 @@ fn serialization_hashes() -> Value {
             cases.push(json!({
                 "multi_column": multi_column,
                 "ordering": ordering,
-                "compact_sha256": format!("{:x}", Sha256::digest(serde_json::to_vec(&geometry).expect("compact geometry"))),
-                "pretty_sha256": format!("{:x}", Sha256::digest(serde_json::to_vec_pretty(&geometry).expect("pretty geometry"))),
+                "compact_sha256": historical_sha256(serde_json::to_string(&geometry).expect("compact geometry")),
+                "pretty_sha256": historical_sha256(serde_json::to_string_pretty(&geometry).expect("pretty geometry")),
                 "runtime_points_sha256": format!("{:x}", Sha256::digest(serde_json::to_vec(&points).expect("runtime points"))),
             }));
         }

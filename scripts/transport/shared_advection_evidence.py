@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts/interpolation'))
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_original_fixtures import IMPLEMENTATION, verified_report
+import meteorology_identity
 import oracle_routine_probe as probe
 from oracle_reference import resolve_reference
 from check_shared_height_gpu import require
@@ -77,7 +78,8 @@ def device(path, software=False, hardware=False):
         require(len(row['preparations']) == 2, 'prepared sources')
         for i, p in enumerate(row['preparations']):
             uv = p['prepared_uv']
-            require(uv['target'] == target and uv['source']['snapshot_sha256'] == digest(inputs['snapshot_json'][i].encode()), 'prepared source/target')
+            require(uv['target'] == target and uv['source']['snapshot_sha256'] == meteorology_identity.snapshot_sha256(inputs['snapshot_json'][i])
+                    == meteorology_identity.recorded(uv['source']['geometry_provenance']), 'prepared source/target')
             require(p['source']['normalization'] == inputs['runtimes'][i]['vertical_velocity']['provenance'], 'normalization lineage')
         for stage in (0, 1):
             epoch = row['start_epoch'] + (-1 if row['backward'] else 1) * (row['step'] + stage)

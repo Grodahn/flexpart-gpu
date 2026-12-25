@@ -7,6 +7,7 @@
 //! and snapshot validation. Public domain modules retain their established
 //! sampling, accumulated-interval and derived-runtime-geometry contracts.
 
+mod content_identity;
 mod coordinate;
 mod field;
 mod grid;
@@ -23,6 +24,7 @@ pub mod temporal;
 pub mod vertical;
 pub mod vertical_sampling;
 
+pub use content_identity::{CanonicalContent, ContentIdentityError, ContentIdentityScheme};
 pub use coordinate::{
     VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering, VerticalReference,
     VerticalStaggering,
@@ -32,8 +34,9 @@ pub use field::{
     SignConvention, StorageOrder, TemporalPolicy, Unit, FIELD_SPECS, FLEXPART_LAND_USE_CLASS_COUNT,
 };
 pub use grid::{HorizontalGrid, LongitudeDomain};
+pub(crate) use identity::snapshot_sha256;
 #[cfg(test)]
-pub(crate) use identity::tests::{count_hash, hashes_during};
+pub(crate) use identity::tests::hashes_during;
 pub use identity::{IdentifiedSnapshot, SnapshotRef, SnapshotSource};
 pub use quantization::{
     GribPackingProvenance, SourceQuantization, CANONICAL_KG_PER_SQUARE_METER_PER_METRE,

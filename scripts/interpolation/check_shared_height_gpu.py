@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
+import meteorology_identity  # noqa: E402
 
 
 def require(condition, message):
@@ -165,9 +166,9 @@ def check(path, software=False, hardware=False):
     require(len(record['serialized_sources']) == len(inputs) == 2, 'source input count')
     for memory, (source, serialized, snapshot) in enumerate(zip(record['sources'], record['serialized_sources'], inputs), 1):
         check_oracle_inputs(snapshot, oracle, memory)
-        source_hash = hashlib.sha256(serialized.encode()).hexdigest()
+        source_hash = meteorology_identity.snapshot_sha256(serialized)
         require(source_hash == source['snapshot_sha256'] and json.loads(serialized) == snapshot, 'source hash')
-        require(source['geometry_provenance']['source_snapshot_sha256'] == source_hash, '#30 source binding')
+        require(meteorology_identity.recorded(source['geometry_provenance']) == source_hash, '#30 source binding')
         provenance = source['geometry_provenance']
         require(provenance['source_schema_id'] == snapshot['schema']['id'] and
                 provenance['source_schema_version'] == snapshot['schema']['version'] and
@@ -180,7 +181,8 @@ def check(path, software=False, hardware=False):
         geometry_identity = (f'snapshot={source_hash}:ordering=Increasing:levels=3:nx=2:ny=2:'
                              f'pressure={provenance["pressure_algorithm_id"]}:'
                              f'height={provenance["height_algorithm_id"]}:'
-                             f'wheight={provenance["w_height_algorithm_id"]}')
+                             f'wheight={provenance["w_height_algorithm_id"]}:'
+                             f'identity={meteorology_identity.CURRENT}')
         require(source['geometry_identity'] == geometry_identity, '#30 geometry identity')
         require(all(re.fullmatch('[0-9a-f]{64}', source[key]) for key in
                     ('device_context_identity', 'input_sha256')), 'incomplete source identity')

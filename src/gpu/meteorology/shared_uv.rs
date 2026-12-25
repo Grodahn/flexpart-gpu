@@ -1,8 +1,12 @@
 //! Typed #184 resource adoption; all numerical sampling stays with #87/#88/#89.
+//!
+//! An adopted member keeps the prepared owners, the grid, the field descriptor, the times and the
+//! identities of its source. It has no copy of the snapshot or of field values and no buffer of
+//! its own (#541). The caller keeps the snapshots, and the checks here read them in place.
 
 use super::{
-    resident, validate_runtime_binding, vertical_geometry_identity, CanonicalGpuField, FieldId,
-    GpuContext, HorizontalFieldBuffers, HorizontalStaggering, MeteorologyCompositionError,
+    resident, validate_runtime_binding, vertical_geometry_identity, CanonicalGpuField, Field,
+    FieldId, GpuContext, HorizontalFieldBuffers, HorizontalStaggering, MeteorologyCompositionError,
     MeteorologyHeight, PreparedMeteorologySample, Requirements, RuntimeColumns, Snapshot,
     SourceMember, TemporalKind, ValidatedTemporalSeries, VerticalGridBuffers, VerticalQueryBuffers,
     VerticalReference, VerticalRuntimeView, VerticalSampleOutput, VerticalStaggering, VALUE_BYTES,
@@ -32,6 +36,23 @@ pub struct SharedHeightQueryIdentity {
     /// Exact corrected-interface lineage for a complete prepared vector, in source order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub corrected_w: Vec<super::shared_w::SharedHeightWQueryIdentity>,
+}
+
+/// Everything that a query reads of a prepared field: its metadata, without the source values.
+pub(super) fn descriptor(source: &Field) -> Field {
+    Field {
+        id: source.id,
+        shape: source.shape.clone(),
+        axis_order: source.axis_order.clone(),
+        storage_order: source.storage_order,
+        unit: source.unit,
+        sign: source.sign,
+        horizontal_staggering: source.horizontal_staggering,
+        vertical_staggering: source.vertical_staggering,
+        time: source.time.clone(),
+        values: Vec::new(),
+        source_quantization: source.source_quantization.clone(),
+    }
 }
 
 impl CanonicalGpuField<'_> {
@@ -104,28 +125,15 @@ impl CanonicalGpuField<'_> {
             {
                 return Err(invalid());
             }
-            let plane_values =
-                vec![vec![0.0; identity.grid.nx * identity.grid.ny]; identity.levels as usize];
-            let planes = plane_values
-                .iter()
-                .map(|values| {
-                    HorizontalFieldBuffers::from_grid_and_values(
-                        ctx,
-                        &identity.grid,
-                        values,
-                        field.horizontal_staggering,
-                    )
-                })
-                .collect::<Result<Vec<_>, _>>()?;
             members.push(SourceMember {
                 prepared_w: None,
                 prepared_uv: Some(Arc::clone(resource)),
                 resident_values: None,
-                snapshot: snapshot.clone(),
+                grid: identity.grid.clone(),
                 snapshot_sha256: hash.to_string(),
-                field: field.clone(),
-                planes,
-                plane_values,
+                field: descriptor(field),
+                planes: Vec::new(),
+                plane_values: Vec::new(),
                 runtime: Some(RuntimeColumns {
                     resident_heights: None,
                     view: *runtime,
@@ -207,12 +215,50 @@ impl SourceMember<'_> {
         })
     }
 
-    pub(super) fn encode_prepared_planes(&self, encoder: &mut wgpu::CommandEncoder) -> usize {
+    /// Planes that a scalar query plan of prepared winds fills by device copies, one per level.
+    ///
+    /// The plan owns them, because only its horizontal stage reads them. The transport sampler
+    /// binds the prepared buffers directly. Empty for uploaded fields, which own their planes.
+    pub(super) fn create_prepared_planes(
+        &self,
+        ctx: &GpuContext,
+    ) -> Result<Vec<HorizontalFieldBuffers>, MeteorologyCompositionError> {
+        let Some(prepared) = &self.prepared_uv else {
+            return Ok(Vec::new());
+        };
+        let zeros = vec![0.0; self.grid.nx * self.grid.ny];
+        (0..prepared.source_identity().levels)
+            .map(|_| {
+                Ok(HorizontalFieldBuffers::from_grid_and_values(
+                    ctx,
+                    &self.grid,
+                    &zeros,
+                    self.field.horizontal_staggering,
+                )?)
+            })
+            .collect()
+    }
+
+    /// Planes that the horizontal stage samples, given those that the plan owns.
+    pub(super) fn sampled_planes<'a>(
+        &'a self,
+        prepared_planes: &'a [HorizontalFieldBuffers],
+    ) -> &'a [HorizontalFieldBuffers] {
+        if self.prepared_uv.is_some() {
+            prepared_planes
+        } else {
+            &self.planes
+        }
+    }
+
+    pub(super) fn encode_prepared_planes(
+        &self,
+        planes: &[HorizontalFieldBuffers],
+        encoder: &mut wgpu::CommandEncoder,
+    ) -> usize {
         if let Some(values) = self.prepared_values() {
-            let bytes = (self.snapshot.horizontal_grid.nx * self.snapshot.horizontal_grid.ny)
-                as u64
-                * VALUE_BYTES;
-            for (level, plane) in self.planes.iter().enumerate() {
+            let bytes = (self.grid.nx * self.grid.ny) as u64 * VALUE_BYTES;
+            for (level, plane) in planes.iter().enumerate() {
                 encoder.copy_buffer_to_buffer(
                     values,
                     level as u64 * bytes,
@@ -221,7 +267,7 @@ impl SourceMember<'_> {
                     bytes,
                 );
             }
-            return self.planes.len();
+            return planes.len();
         }
         0
     }

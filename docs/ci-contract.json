@@ -192,6 +192,7 @@
    "cargo test --lib precipitation_temporal -- --test-threads=1",
    "cargo test --lib simulation::timeloop::settling::tests -- --test-threads=1",
    "cargo test --test accumulation_gpu -- --nocapture",
+   "cargo test --test bracket_adoption_memory -- --nocapture",
    "cargo test --test canonical_timeloop_meteorology -- --nocapture --test-threads=1",
    "cargo test --test deposition_meteorology_inventory",
    "cargo test --test horizontal_gpu -- --nocapture",
@@ -382,6 +383,10 @@
       [
        "Prove complete shared-height U/V/W canonical queries (#190)",
        "bcfb2fe721a74f769b31678e64521f38897f138222da1bf08b7aefa8a000b765"
+      ],
+      [
+       "Prove that bracket adoption copies no analysis (#541)",
+       "d7d1c11898324c3fff87919db497fbb182e5db86395237d76356edfeacd27d8c"
       ],
       [
        "Prove approved instantaneous surface-flux time sampling (#120)",

@@ -46,13 +46,15 @@ CHANGED_AFTER_EXECUTION = {
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
-        "34ed20058586b76c0de219fa320a5398dbd6c64c55c1ad9ebf2155955a8fd639",
+        "560640655df229c1d44047820418037178aa1c8f68b69f88765474e7f5f2cfe0",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
         "#475: It keeps the validated times of the series. "
-        "#476: Library reads of the prepared buffers use the read-only access."),
+        "#476: Library reads of the prepared buffers use the read-only access. "
+        "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples."),
     "src/gpu/meteorology/shared_w.rs": (
-        "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
-        "#473: The three components of a vector share one identity for each snapshot."),
+        "ca18bf1e461aad857ab3723e74cd505c4f38eb010eca476f1c14ee138808c1f2",
+        "#473: The three components of a vector share one identity for each snapshot. "
+        "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
         "cf69163a23cce89c1850ff163a095ecefae0896b5f0968d0e12517f351d69c8e",
         "#473: The bracket keeps each snapshot reference together with its identity. "
@@ -74,15 +76,17 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "7380bb4520a0b0f2058ec1f1f742721efede2477c0c2ee923a73c5ea91018e0a",
+        "f672256346818be285b57ec5d50626a60fd209bfa1a9197f0119cea324dbc5dd",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
-        "#486: Test builds count the complete snapshot hashes."),
+        "#486: Test builds count the complete snapshot hashes. "
+        "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes."),
     "src/gpu/meteorology/resident.rs": (
-        "530ca1a43d05617f1a96e7c0b23ac1c9529b9c751c64b44361e11ae82984d55a",
+        "60f1ab00f47cb144a0e2e2761d500b2c11fb5fbae5fec8feb89d84cf0ec00742",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
-        "#476: The same read-only access. No dispatch changed."),
+        "#476: The same read-only access. No dispatch changed. "
+        "#541: The copy targets belong to one sample. Copies and dispatches are the same."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "

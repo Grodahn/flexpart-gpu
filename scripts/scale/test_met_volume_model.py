@@ -36,10 +36,10 @@ class MetVolumeModelTest(unittest.TestCase):
         measured = receipt["adoption"]["after"]["one_snapshot"]["value_bytes"]["median"]
         self.assertEqual(model.per_analysis(STAGE_B)["snapshot"], measured)
 
-    def test_adoption_explains_retained_heap_within_one_percent(self):
+    def test_former_adoption_explains_retained_heap_within_one_percent(self):
         receipt = load("bracket-adoption-473-v1/receipt.json")
         measured = receipt["host_allocations_first_of_3_adoptions"]["after"]["retained_bytes"]
-        calculated = model.per_bracket(STAGE_B)["host_adoption"]
+        calculated = model.removed_by_541(STAGE_B)["host"]
         self.assertLessEqual(calculated, measured)
         self.assertLess((measured - calculated) / measured, 0.01)
 

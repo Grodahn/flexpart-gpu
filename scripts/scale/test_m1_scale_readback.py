@@ -101,6 +101,14 @@ class ReceiptTest(unittest.TestCase):
             self.assertIn(f"| {probe['device_ms'] / 1000:.2f} |", report)
         self.assertIn(self.receipt["status"], report)
 
+    def test_the_clock_check_repeats_the_counts_of_the_campaign(self):
+        clock = json.loads((RECEIPTS / "device-clock.json").read_text(encoding="utf-8"))
+        self.assertEqual((clock["revision"], clock["executable_sha256"]), (self.receipt["revision"], self.receipt["executable_sha256"]["probe"]))
+        for probes in clock["probes"].values():
+            for arm, row in self.receipt["arms"].items():
+                self.assertEqual([probes[arm][key] for key in ("readbacks", "readback_bytes", "host_waits")],
+                                 [row["probe"][key] for key in ("readbacks", "readback_bytes", "host_waits")])
+
     def test_no_failed_program_reported_a_result_or_confirmed_a_file(self):
         # The device refused a step through the fault of #538, so that case exists before its repair only.
         for name, failures in (("failed-program.json", ("invalid-analysis",)), ("failed-program-before-538.json", ("invalid-analysis", "refused-step"))):

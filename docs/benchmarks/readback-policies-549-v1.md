@@ -5,10 +5,8 @@ particles after each of the 96 steps, but it writes only every second time. Thre
 readbacks. **The device work and all results are the same, so nothing here makes the GPU arithmetic
 faster.** No concentration output was measured, and there is no comparison with the original.
 
-**State: PRELIMINARY.** These numbers are from commit `9544722`. The final comparison is to be measured on `main` with
-#538, #541, #542, #546 and #548. On that revision (`c0207f4`) all files, the final balance and the numbers of
-readbacks and waits are the same as here. Its times are still missing: the first attempt ran on battery, where
-the host parts took twice as long, and was discarded.
+**State: FINAL.** All numbers are from revision `c0207f4`, which contains #530, #538, #541, #542, #546, #548 and
+#553.
 
 ## The outputs
 
@@ -50,27 +48,31 @@ alternating order. The device time is one process with the probe and is containe
 
 | Output | Model time without weather | Steps and readbacks | Converting, hashing and writing files | Device time | Complete model time |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `ledger` | 3.7 (3.7 to 3.8) | 3.6 | 0.0 | 2.20 | 17.6 (14.1 to 18.3) |
-| `checkpoints` | 28.0 (26.5 to 28.4) | 20.6 | 7.0 | 2.29 | 39.6 (37.6 to 40.5) |
-| `checkpoints-when-due` | 18.4 (18.3 to 18.7) | 11.3 | 6.9 | 2.20 | 29.5 (29.3 to 29.6) |
-| `resident-checkpoints` | 18.4 (17.9 to 18.4) | 11.2 | 6.9 | 2.19 | 29.1 (28.9 to 29.5) |
-| `resident-final` | 3.6 (3.6 to 3.7) | 3.4 | 0.1 | 2.21 | 14.6 (14.6 to 14.8) |
+| `ledger` | 2.5 (2.5 to 2.5) | 2.4 | 0.0 | 2.19 | 8.1 (8.0 to 8.1) |
+| `checkpoints` | 24.7 (24.3 to 25.0) | 18.2 | 6.5 | 3.71 | 30.4 (29.9 to 30.7) |
+| `checkpoints-when-due` | 17.5 (17.1 to 19.0) | 10.6 | 6.8 | 2.37 | 23.2 (23.0 to 25.5) |
+| `resident-checkpoints` | 17.0 (17.0 to 18.8) | 10.3 | 6.7 | 2.23 | 23.1 (22.9 to 25.1) |
+| `resident-final` | 2.6 (2.6 to 2.6) | 2.4 | 0.1 | 2.19 | 8.7 (8.3 to 10.1) |
 
 **Effect of the readback policy** (runner and output work only):
 
-- **Reading the particles only for a file saves 9.5 s** of the 28.0 s without weather. The run reads 4.6
-  instead of 9.3 GB.
-- **Leaving the ledger on the device saves nothing that this measurement can show.** With files the two
-  outputs need the same 18.4 s. Without files they differ by 0.1 s, about the range of the runs, although
-  `resident-final` also writes the final particles. The 3.1 s that the ledger readback of `ledger` takes are the wait
-  for the step. Without it, the next step waits instead.
+- **Reading the particles only for a file saves 7.2 s** of the 24.7 s without weather. The closest pair of
+  runs still differs by 5.3 s. The run reads 4.6 instead of 9.3 GB.
+- **Leaving the ledger on the device saves nothing that this measurement can show.** With files, 17.0 s and
+  17.5 s are within the range of the runs. Without files, the steps of `resident-final` are 0.2 s shorter, but
+  reading and writing the final particles takes 0.4 s. Most of the 2.3 s that the ledger readback of `ledger`
+  takes are the wait for the step. Without it, the next step waits instead.
 
-**Effect on the GPU arithmetic: none.** The device time is 2.2 to 2.3 s for every output, and the median step 22.4 ms.
+**Effect on the GPU arithmetic: none.** Four outputs have a device time of 2.2 to 2.4 s. The 3.71 s of
+`checkpoints` come mostly from a lower clock: the adapter left its highest performance state in that process and
+ran at about 770 MHz instead of 1,690 MHz. A repetition of the probe stayed in the highest state and gave 2.59 s, with a median
+step of 23.1 ms against 22.3 to 22.8 ms in the other outputs. This output leaves the adapter idle for a long
+time between steps, but the reason for the change was not examined. Such phases also occurred in two of
+the three timed `checkpoints` runs, which were at most 0.7 s slower than the third.
 
 **Do not compare the complete model times of `ledger` and `resident-final`.** The preparation of the weather
-took 10.4 to 14.5 s in the `ledger` runs and 11.0 to 11.1 s in the
-`resident-final` runs. No policy touches it. The
-cause was not examined.
+took 5.6 to 5.7 s in the `ledger` runs and 5.7 to 7.5 s in the
+`resident-final` runs. No policy touches it. The cause was not examined.
 
 ## What a resident run proves
 
@@ -109,13 +111,13 @@ not depend on it.
 - One laptop, one adapter (NVIDIA MX150, Vulkan), one workload: stage B of #466, 24 h, 1,000,000 particles.
 - No particle leaves the domain in this workload.
 - The probe of #472 counts readbacks and waits in one process of each output. The counts are exact. Its
-  device times are single samples.
+  device times are single samples and depend on the clock of the adapter.
 - Production-path integration evidence. No production source was changed.
 
 ## Receipts and reproduction
 
 [`fixtures/benchmarks/readback-policies-549-v1/`](../../fixtures/benchmarks/readback-policies-549-v1/) holds
-the comparison and the failed programs. The probe build is described in
+the comparison, the clock of the adapter in the probe processes and the failed programs. The probe build is described in
 [#472](m1-step-cost-472-v1.md#reproduction).
 
 ```text
@@ -125,7 +127,7 @@ python scripts/scale/test_m1_scale_readback.py
 python scripts/scale/m1_scale.py stage fixtures/scale/m1-scale-b-v1.json <prepared> <m1-scale-run> <stage>
 python scripts/scale/m1_scale_readback.py failure <stage> <new directory> <new file>
 python scripts/scale/m1_scale_readback.py run <stage> <probe build of #472> <campaign>
-python scripts/scale/m1_scale_readback.py report <campaign> <new file> --status PRELIMINARY
+python scripts/scale/m1_scale_readback.py report <campaign> <new file> --status FINAL
 ```
 
 A timed `run` needs mains power. `run --repetitions 0` skips the timed processes. The counts do not depend on the load of the machine.

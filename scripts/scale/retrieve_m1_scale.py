@@ -38,7 +38,11 @@ DOMAINS = {
 
 def requests(domain):
     """File name and exact MARS request of every raw file of a domain."""
-    spec = DOMAINS[domain]
+    return requests_of(DOMAINS[domain])
+
+
+def requests_of(spec):
+    """The same for any area, analyses and forecast steps in the form of ``DOMAINS`` (#578)."""
     regional = {"area": spec["area"], "grid": GRID}
     plan = {}
     for date, times in spec["analyses"].items():
@@ -71,7 +75,19 @@ def verify(output, request):
     return record
 
 
-def retrieve(target, name, request):
+def redact(error, *secrets):
+    """Text of an error without the credentials that clients and transports can put into it."""
+    text = str(error)
+    for secret in filter(None, secrets):
+        # Old CDS keys are "user:key"; the parts can appear alone.
+        for part in {secret, *secret.split(":")}:
+            if len(part) >= 8 or part == secret:
+                text = text.replace(part, "[redacted]")
+    return text[:300]
+
+
+def retrieve(target, name, request, check=None):
+    """Publish one file with its receipt. ``check`` sees the complete staged file first."""
     import cdsapi
 
     output, staging = target / name, target / ".staging"
@@ -79,18 +95,21 @@ def retrieve(target, name, request):
         return verify(output, request)
     pending = staging / name
     pending.touch(exist_ok=False)  # One writer. A leftover file needs its owner first.
-    key = os.environ.get("CDS_API") or None
+    key, client = os.environ.get("CDS_API") or None, None
     try:
         client = cdsapi.Client(url=CDS_URL, key=key, timeout=60, retry_max=20, sleep_max=60, quiet=True, progress=False)
         print(f"{datetime.now(timezone.utc):%H:%M:%S} submit {name}", flush=True)
         client.retrieve(DATASET, request, str(pending))
     except Exception as error:
-        # Texts of clients and transports can include the credential.
         pending.unlink()
-        text = str(error).replace(key, "[redacted]") if key else str(error)
-        raise RuntimeError(f"{name}: {type(error).__name__}: {text[:300]}") from None
+        # Without CDS_API the client takes its key from another variable or from its file.
+        stored = getattr(client, "key", None)
+        text = redact(error, key, os.environ.get("CDSAPI_KEY"), stored if isinstance(stored, str) else None)
+        raise RuntimeError(f"{name}: {type(error).__name__}: {text}") from None
     if pending.stat().st_size == 0:
         raise ValueError(f"empty response: {name}")
+    if check:
+        check(pending)
     record = {"dataset": DATASET, "provider": CDS_URL, "request": request, "bytes": pending.stat().st_size,
               "sha256": digest(pending), "retrieved_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
               "licence": "Contains modified Copernicus Climate Change Service information; doi:10.24381/cds.143582cf"}

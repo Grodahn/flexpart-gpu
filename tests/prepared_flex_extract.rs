@@ -624,3 +624,91 @@ fn test_prepared_flex_extract_real_model_levels_match_retained_digests() {
         assert_eq!(expected[name], f32_sha256(values(&decoded, id)), "{name}");
     }
 }
+
+const DATASET_MANIFEST: &str = "fixtures/meteorology/era5-dataset-v1/m1-scale-b.dataset.json";
+
+/// The part of a `flexpart-gpu.prepared-dataset.v1` manifest that declares its analyses (#578).
+#[derive(Deserialize)]
+struct Dataset {
+    grid: HorizontalGrid,
+    hybrid_a_interface_pa: Vec<f64>,
+    hybrid_b_interface: Vec<f64>,
+    preprocessor: Preprocessor,
+    analyses: Vec<DatasetAnalysis>,
+}
+
+#[derive(Deserialize)]
+struct DatasetAnalysis {
+    valid_time_epoch_seconds: i64,
+    file: PathBuf,
+    sha256: String,
+}
+
+impl Dataset {
+    fn read(path: &Path) -> Self {
+        serde_json::from_slice(&std::fs::read(path).expect("manifest")).expect("manifest fields")
+    }
+
+    fn declaration(&self, analysis: &DatasetAnalysis) -> PreparedAnalysis {
+        PreparedAnalysis {
+            sha256: analysis.sha256.clone(),
+            preprocessor: self.preprocessor.clone(),
+            valid_time_epoch_seconds: analysis.valid_time_epoch_seconds,
+            grid: self.grid.clone(),
+            hybrid_a_interface_pa: self.hybrid_a_interface_pa.clone(),
+            hybrid_b_interface: self.hybrid_b_interface.clone(),
+        }
+    }
+}
+
+/// The manifest of the accepted stage B carries every field that the decoder needs. Its
+/// preprocessor and its hybrid coefficients decode the genuine analysis of the smaller grid.
+#[test]
+fn test_prepared_dataset_manifest_declares_a_genuine_analysis() {
+    let dataset = Dataset::read(Path::new(DATASET_MANIFEST));
+    assert_eq!(dataset.analyses.len(), 11);
+    let (path, expected) = fixture("1994102321");
+    let analysis = &dataset.analyses[2];
+    assert_eq!(
+        analysis.valid_time_epoch_seconds,
+        expected.valid_time_epoch_seconds
+    );
+    let declaration = PreparedAnalysis {
+        sha256: expected.file_sha256.clone(),
+        grid: expected.grid.clone(),
+        ..dataset.declaration(analysis)
+    };
+    assert_eq!(declaration, expected.declaration());
+    decode_prepared_analysis(&path, &declaration).expect("genuine analysis");
+}
+
+/// A dataset that `test_prepare_era5_dataset.py` made with the original routines from invented
+/// values. Its `calc_etadot` is no qualified build, so the decoder must reject its manifest.
+/// With the qualified identity in place, every file must decode to its `member.f32`.
+#[test]
+#[ignore = "needs ERA5_DATASET_OUTPUT of test_prepare_era5_dataset.py"]
+fn test_prepared_dataset_of_the_configurable_preparation_decodes() {
+    let folder = PathBuf::from(std::env::var_os("ERA5_DATASET_OUTPUT").expect("dataset folder"));
+    let mut dataset = Dataset::read(&folder.join("dataset.json"));
+    let files: Vec<_> = dataset
+        .analyses
+        .iter()
+        .map(|a| folder.join(&a.file))
+        .collect();
+    assert_eq!(files.len(), 5);
+    let unqualified =
+        decode_prepared_analysis(&files[0], &dataset.declaration(&dataset.analyses[0]));
+    assert!(matches!(unqualified, Err(Error::Declaration(_))));
+    dataset.preprocessor = qualified_preprocessor();
+    for (path, analysis) in files.iter().zip(&dataset.analyses) {
+        let decoded = decode_prepared_analysis(path, &dataset.declaration(analysis))
+            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        let mut member = Vec::new();
+        for field in &decoded.snapshot.fields {
+            member.extend_from_slice(&field.values);
+        }
+        member.extend_from_slice(&decoded.interface_motion.values);
+        let bundle = std::fs::read(path.with_file_name("member.f32")).expect("member.f32");
+        assert_eq!(bytemuck::cast_slice::<f32, u8>(&member), bundle);
+    }
+}

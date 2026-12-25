@@ -299,6 +299,14 @@
       [
        "Compare the genuine prepared analysis with an independent decode (#540)",
        "cf0f818202c97bb585bd011cb7c7305ff452fbfa1568bc703ec042181f1c0823"
+      ],
+      [
+       "Build calc_etadot from the pinned flex_extract source (#578)",
+       "1a5673b4b93ba25fea6bea899ffee49cb3b710a77dc16baa2583b50addd2207d"
+      ],
+      [
+       "Prepare a synthetic dataset with the original routines and decode it (#578)",
+       "8f2f236cbdd433661948a2f38cb0e22ba9c159b2128430a925ea980e878924e4"
       ]
      ]
     }

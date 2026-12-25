@@ -1,13 +1,16 @@
 //! Immutable GPU W preparation for #188; pinned verttransform_mod.f90:489-655.
 //! Consumes #30 normalized interfaces and #184 target/U/V. Status 2 is the only
 //! accepted completed state; 0=pending, 1=remapped, 3=invalid, 4=nonfinite result.
-//! Owners retain all dependencies through the last submitted consumer. No
-//! encoding method submits, polls, maps or downloads.
+//! Owners retain all dependencies through the last submitted consumer, except the native
+//! uploads, which `release_native_uploads` gives up after completion (#542). No encoding
+//! method submits, polls, maps or downloads.
 
 use super::{
     buffers::GpuBufferError,
     meteorology::{validate_runtime_binding, MeteorologyCompositionError},
-    shared_height::{validate_shared_height_limits, PreparedBuffer, PreparedSharedHeightUv},
+    shared_height::{
+        validate_shared_height_limits, NativeUpload, PreparedBuffer, PreparedSharedHeightUv,
+    },
     vertical::{sha256_hex, vertical_geometry_identity},
     GpuContext,
 };
@@ -24,6 +27,9 @@ use std::sync::Arc;
 use wgpu::util::DeviceExt;
 
 type Error = MeteorologyCompositionError;
+/// Column status of a completed preparation. The W pass writes it only if the target and the U/V
+/// status of the column are also complete.
+const STATUS_COMPLETE: u32 = 2;
 /// Exact interface-remap WGSL retained for scientific hashes.
 pub const W_REMAP_SHADER: &str = include_str!("../shaders/shared_height_w_remap.wgsl");
 /// Exact slope WGSL retained for scientific hashes.
@@ -55,7 +61,7 @@ pub struct SharedHeightWSource(Arc<WSource>);
 struct WSource {
     uv: Arc<PreparedSharedHeightUv>,
     identity: SharedHeightWIdentity,
-    interfaces: wgpu::Buffer,
+    interfaces: NativeUpload,
 }
 
 /// Immutable corrected W, m/s positive upward, x-fastest [target-level,y,x].
@@ -299,13 +305,7 @@ impl SharedHeightWSource {
         Ok(Self(Arc::new(WSource {
             uv,
             identity,
-            interfaces: ctx
-                .device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("explicit normalized W interface upload"),
-                    contents: bytes,
-                    usage: wgpu::BufferUsages::STORAGE,
-                }),
+            interfaces: NativeUpload::new(ctx, "explicit normalized W interface upload", bytes),
         })))
     }
     /// Borrow immutable motion/geometry/correction identities.
@@ -423,7 +423,7 @@ impl SharedHeightWPreparer {
     }
     /// Encode full physical correction only, after normalized-interface remapping.
     /// # Errors
-    /// Wrong context or dependency ownership fails before encoding.
+    /// Wrong context, wrong dependency ownership or a released source fails before encoding.
     pub fn prepare(
         &self,
         ctx: &GpuContext,
@@ -464,6 +464,7 @@ impl SharedHeightWPreparer {
         }
         let uv = source.uv();
         uv.require_reuse(ctx, uv.source(), uv.target())?;
+        let (interfaces, native) = (source.0.interfaces.lend()?, uv.native().lend()?);
         let identity = uv.source_identity();
         let nx = u32::try_from(identity.grid.nx).map_err(|_| invalid("W nx overflow"))?;
         let ny = u32::try_from(identity.grid.ny).map_err(|_| invalid("W ny overflow"))?;
@@ -514,7 +515,7 @@ impl SharedHeightWPreparer {
         self.remap.encode(
             ctx,
             &[
-                &source.0.interfaces,
+                &interfaces,
                 heights,
                 target_status,
                 fields.w.read_only(),
@@ -527,7 +528,7 @@ impl SharedHeightWPreparer {
         self.slope.encode(
             ctx,
             &[
-                uv.native(),
+                &native,
                 u,
                 v,
                 heights,
@@ -593,7 +594,30 @@ impl PreparedSharedHeightW {
     pub async fn read_status(&self, ctx: &GpuContext) -> Result<Vec<u32>, GpuBufferError> {
         self.fields.status.read(ctx, "W status").await
     }
-    /// Source retains interface upload, prepared U/V and the exact shared target.
+    /// Wait for this preparation, require its success and release the native uploads of U/V and W.
+    ///
+    /// Only the preparation reads them: 24 bytes per column and level, twice the size of the
+    /// prepared winds. Call this once after the submission, before a time step uses the winds. It
+    /// reads both column statuses back and therefore does not belong into a time step. The prepared
+    /// winds, every identity and the reuse checks stay as they are.
+    /// # Errors
+    /// Without the complete status of every column nothing is released: the preparation was not
+    /// submitted, it failed, or the device or the readback failed.
+    pub async fn release_native_uploads(&self, ctx: &GpuContext) -> Result<(), Error> {
+        let uv = self.source.uv();
+        for (name, status) in [
+            ("U/V", uv.read_status(ctx).await?),
+            ("W", self.read_status(ctx).await?),
+        ] {
+            if !status.iter().all(|word| *word == STATUS_COMPLETE) {
+                return Err(Error::IncompletePreparation(name));
+            }
+        }
+        uv.native().release();
+        self.source.0.interfaces.release();
+        Ok(())
+    }
+    /// Source retains the interface identity, prepared U/V and the exact shared target.
     #[must_use]
     pub fn source(&self) -> &SharedHeightWSource {
         &self.source

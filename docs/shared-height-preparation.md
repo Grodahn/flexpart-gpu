@@ -31,6 +31,8 @@ immutable f32 scalar field resources in x-fastest `[target-level,y,x]` order.
 The returned owner retains both source and target through `Arc`; clones share
 resources rather than overwrite them. Retain the prepared owner through the
 final submitted consumer. The target additionally retains its initial source.
+The native upload itself is needed only until U, V and W are prepared. See the
+[release after completion](shared-height-w-preparation.md#release-of-the-native-uploads).
 Separate prepared owners hold both meteorological bracket members; an adjacent
 bracket may reuse a member only after `require_reuse` confirms its exact source,
 geometry, fields, time, target owner and device. Changed sources require a new

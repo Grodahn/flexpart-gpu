@@ -104,7 +104,7 @@ from ensemble_statistics import aggregate_ensembles, validate_summary
 ```
 
 `validate_summary` checks the [schema](../schemas/ensemble-summary-v1.schema.json) and the
-content identity `summary_id`. For a rule with another level, `metrics.welch_difference` takes
+content identity `summary_id`. The [verdict engine](scientific-verdicts.md) is the consumer. For a rule with another level, `metrics.welch_difference` takes
 the two `statistics` objects of a scalar. Read `ensembles.candidate.execution` (`qualification`,
 `evidence`) before any statement on the production model.
 

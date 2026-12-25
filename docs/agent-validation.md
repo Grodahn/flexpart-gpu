@@ -39,7 +39,7 @@ The reference is FLEXPART 11.2. The comparison maps the case to its registered d
 
 All artifacts stay in the run directory. `ELIGIBLE` means that both sides are
 bound and their inputs are equivalent; it is not parity. The comparison remains
-diagnostic until #59 defines acceptance gates. It rejects `--clean`, stochastic
+diagnostic until its owner registers [acceptance rules](scientific-verdicts.md). It rejects `--clean`, stochastic
 successors and cases without a retained deterministic original.
 
 Use an oracle-only check when candidate execution is irrelevant. It builds and

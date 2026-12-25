@@ -39,6 +39,14 @@ enum Tag {
     Struct,
 }
 
+/// Position of the next value. Only a sequence shares one tag between its elements.
+#[derive(Clone, Copy)]
+enum Position {
+    Single,
+    FirstElement,
+    LaterElement(Tag),
+}
+
 #[derive(Debug)]
 pub(super) struct EncodingError(String);
 
@@ -66,8 +74,7 @@ pub(super) struct Encoder {
     block: Vec<u8>,
     digest: Sha256,
     encoded_bytes: u64,
-    /// Type of the enclosing sequence, once its first element has written it.
-    sequence: Option<Option<Tag>>,
+    position: Position,
 }
 
 /// Identity and number of encoded bytes of one value.
@@ -76,7 +83,7 @@ pub(super) fn identity<T: Serialize>(value: &T) -> Encoded<(String, u64)> {
         block: Vec::with_capacity(BLOCK_BYTES),
         digest: Sha256::new(),
         encoded_bytes: 0,
-        sequence: None,
+        position: Position::Single,
     };
     encoder.put(DOMAIN);
     encoder.put(&FORMAT_VERSION.to_le_bytes());
@@ -100,11 +107,11 @@ impl Encoder {
     /// Write the type, except for later elements of a sequence, which must repeat it.
     #[inline]
     fn tag(&mut self, tag: Tag) -> Encoded {
-        match self.sequence {
-            Some(Some(first)) if first == tag => return Ok(()),
-            Some(Some(_)) => return unsupported("a sequence of different types"),
-            Some(None) => self.sequence = Some(Some(tag)),
-            None => {}
+        match self.position {
+            Position::LaterElement(first) if first == tag => return Ok(()),
+            Position::LaterElement(_) => return unsupported("a sequence of different types"),
+            Position::FirstElement => self.position = Position::LaterElement(tag),
+            Position::Single => {}
         }
         self.put(&[tag as u8]);
         Ok(())
@@ -122,15 +129,10 @@ impl Encoder {
         self.put(text.as_bytes());
     }
 
-    fn compound(
-        &mut self,
-        tag: Tag,
-        count: usize,
-        elements: Option<Option<Tag>>,
-    ) -> Encoded<Compound<'_>> {
+    fn compound(&mut self, tag: Tag, count: usize, elements: Position) -> Encoded<Compound<'_>> {
         self.tag(tag)?;
         self.put(&(count as u64).to_le_bytes());
-        let outer = std::mem::replace(&mut self.sequence, elements);
+        let outer = std::mem::replace(&mut self.position, elements);
         Ok(Compound {
             encoder: self,
             outer,
@@ -142,7 +144,7 @@ impl Encoder {
 /// Open sequence or struct. It restores the state of the enclosing value at its end.
 pub(super) struct Compound<'a> {
     encoder: &'a mut Encoder,
-    outer: Option<Option<Tag>>,
+    outer: Position,
     missing: usize,
 }
 
@@ -157,7 +159,7 @@ impl Compound<'_> {
     }
 
     fn close(self) -> Encoded {
-        self.encoder.sequence = self.outer;
+        self.encoder.position = self.outer;
         if self.missing == 0 {
             Ok(())
         } else {
@@ -252,9 +254,9 @@ impl<'a> ser::Serializer for &'a mut Encoder {
     }
     fn serialize_some<T: Serialize + ?Sized>(self, value: &T) -> Encoded {
         self.tag(Tag::Some)?;
-        let outer = self.sequence.take();
+        let outer = std::mem::replace(&mut self.position, Position::Single);
         value.serialize(&mut *self)?;
-        self.sequence = outer;
+        self.position = outer;
         Ok(())
     }
     fn serialize_newtype_struct<T: Serialize + ?Sized>(
@@ -268,13 +270,13 @@ impl<'a> ser::Serializer for &'a mut Encoder {
         let Some(count) = count else {
             return unsupported("a sequence of unknown length");
         };
-        self.compound(Tag::Sequence, count, Some(None))
+        self.compound(Tag::Sequence, count, Position::FirstElement)
     }
     fn serialize_tuple(self, count: usize) -> Encoded<Compound<'a>> {
-        self.compound(Tag::Sequence, count, Some(None))
+        self.compound(Tag::Sequence, count, Position::FirstElement)
     }
     fn serialize_struct(self, _: &'static str, count: usize) -> Encoded<Compound<'a>> {
-        self.compound(Tag::Struct, count, None)
+        self.compound(Tag::Struct, count, Position::Single)
     }
 
     fn serialize_char(self, _: char) -> Encoded {

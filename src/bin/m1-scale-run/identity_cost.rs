@@ -358,7 +358,7 @@ fn test_binary_identity_keeps_float_bits_and_structure() {
         &|s| {
             s.fields[0].time.accumulation = Some(Accumulation {
                 reset_epoch_seconds: 0,
-            })
+            });
         },
     ];
     let mut seen = BTreeSet::from([expected]);

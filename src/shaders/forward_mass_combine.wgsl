@@ -5,7 +5,7 @@ struct Params { first_input: u32, input_count: u32, first_output: u32, capacity:
 @group(0) @binding(1) var<storage, read_write> status: array<atomic<u32>>;
 @group(0) @binding(2) var<uniform> params: Params;
 // Not zeroed by the pipeline (ledger.rs): every element is written before the barrier.
-var<workgroup> digits: array<u32, 208>;
+var<workgroup> digits: array<u32, 156>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3<u32>) {

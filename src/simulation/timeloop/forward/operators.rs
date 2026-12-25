@@ -1,7 +1,7 @@
 //! Ordered forward GPU operators and the unchanged single-submit boundary.
 
 use super::forcing::PreparedForcing;
-use super::ledger::ForwardMassLedger;
+use super::ledger::{ForwardMassLedger, Population};
 use super::meteorology::PreparedMeteorology;
 use super::ForwardTimeLoopDriver;
 use crate::gpu::advection_resident::ResidentAdvectionStep;
@@ -23,8 +23,20 @@ use crate::simulation::timeloop::meteorology::{
 };
 use std::time::{Duration, Instant};
 
+/// What the host keeps of a submitted step.
+pub(super) struct SubmittedStep {
+    pub(super) next_philox_counter: PhiloxCounter,
+    pub(super) gpu_encode_dur: Duration,
+    pub(super) advection: Option<ResidentAdvectionStep>,
+    /// The released particles as they entered the population, for an explicit download.
+    pub(super) release_payload: Option<wgpu::Buffer>,
+}
+
 impl ForwardTimeLoopDriver {
     /// Submit the dependent GPU operators in their preserved order with one encoder.
+    ///
+    /// All operators change the one particle population in place. Nothing restores it after a
+    /// failure: the device refuses the rest of the run, and the host releases no result (#511).
     ///
     /// Prepared inputs refer to the current PBL write slot. This boundary does
     /// not poll or read back; the coordinator commits pending state and counters
@@ -39,7 +51,7 @@ impl ForwardTimeLoopDriver {
         forcing: &ForwardStepForcing,
         profiling: bool,
         release: &[Particle],
-    ) -> Result<(PhiloxCounter, Duration, Option<ResidentAdvectionStep>), TimeLoopError> {
+    ) -> Result<SubmittedStep, TimeLoopError> {
         let PreparedMeteorology { use_gpu_pbl, .. } = *met;
         let PreparedForcing {
             step_dt_seconds,
@@ -78,49 +90,49 @@ impl ForwardTimeLoopDriver {
             };
         }
         let standard = self.mode == ForwardTimeLoopMode::Standard;
-        let (next_philox_counter, advection) = 'operators: {
-            // ── PBL diagnostics (both paths) ────────────────────────
+        let (next_philox_counter, advection, release) = 'operators: {
+            if self.use_compaction && canonical.is_some() {
+                // The compaction of the previous step moved the live particles to the front.
+                self.retirement_records.encode_clear(&mut encoder);
+            }
+            let population = Population {
+                particles: &self.particle_buffers,
+                records: &self.retirement_records,
+                status: &self.transport_status,
+            };
             let release_slots =
                 self.next_production_slot..self.next_production_slot + release.len();
-            let payload = canonical.and_then(|_| {
+            let booked = if canonical.is_some() {
                 ForwardMassLedger::encode_release(
                     &self.gpu_context,
-                    &self.particle_buffers,
-                    &self.released_particles,
+                    &self.release_producer,
+                    population,
                     release_slots.start,
                     release,
                     &mut encoder,
-                )
-            });
-            if payload.is_some() {
+                )?
+            } else {
+                None
+            };
+            if booked.is_some() {
                 record!("release");
             }
             if canonical.is_some() && times.is_none() {
                 record!("ledger-audit");
-                let params = self.mass_ledger.encode_audit(
+                self.mass_ledger.encode_audit(
                     &self.gpu_context,
-                    &self.particle_buffers,
-                    &self.released_particles,
-                    &self.released_particles,
-                    payload.as_ref(),
-                    None,
-                    &self.transport_status,
+                    population,
+                    booked.as_ref(),
+                    false,
                     release_slots,
                     self.ledger_species_count(),
                     self.step_index,
                     &mut encoder,
                 )?;
-                record!("ledger-publish");
-                self.mass_ledger.encode_publish(
-                    &self.gpu_context,
-                    &self.released_particles,
-                    &self.particle_buffers,
-                    &params,
-                    &mut encoder,
-                )?;
-                break 'operators (self.philox_counter, None);
+                break 'operators (self.philox_counter, None, booked);
             }
 
+            // ── PBL diagnostics (both paths) ────────────────────────
             if standard && use_gpu_pbl {
                 record!("pbl-diagnostics");
                 encode_pbl_diagnostics_gpu_with_kernel(
@@ -138,9 +150,10 @@ impl ForwardTimeLoopDriver {
                 record!("resident-petterssen");
                 let step = ResidentAdvectionStep::encode(
                     &self.gpu_context,
-                    &self.released_particles,
-                    &self.staged_particles,
+                    &self.particle_buffers,
                     &self.transport_status,
+                    &self.retirement_records,
+                    self.step_index,
                     self.transport_settling
                         .as_ref()
                         .expect("production route preflight"),
@@ -176,12 +189,6 @@ impl ForwardTimeLoopDriver {
                 )?;
                 None
             };
-            let physics_particles = if advection.is_some() {
-                &self.staged_particles
-            } else {
-                &self.particle_buffers
-            };
-
             // ── Hanna + Langevin turbulence ──────────────────────────
             let pbl_buffers = &self.pbl_buffers[self.pbl_write_index];
             let langevin_step = LangevinStep {
@@ -198,7 +205,7 @@ impl ForwardTimeLoopDriver {
                 record!("fused-hanna-langevin");
                 encode_langevin_fused_gpu(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     pbl_buffers,
                     langevin_step,
                     self.config.philox_key,
@@ -217,7 +224,7 @@ impl ForwardTimeLoopDriver {
                 record!("hanna");
                 encode_hanna_params_gpu_with_kernel(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     pbl_buffers,
                     hanna_output,
                     self.hanna_dispatch_kernel
@@ -228,7 +235,7 @@ impl ForwardTimeLoopDriver {
                 record!("langevin");
                 encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     hanna_output,
                     langevin_step,
                     self.config.philox_key,
@@ -245,7 +252,7 @@ impl ForwardTimeLoopDriver {
                 record!("dry-deposition");
                 encode_dry_deposition_probability_gpu_with_kernel(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     &self.dry_deposition_io,
                     dry_params,
                     &self.dry_deposition_dispatch_kernel,
@@ -256,7 +263,7 @@ impl ForwardTimeLoopDriver {
                 record!("wet-deposition");
                 encode_wet_deposition_probability_gpu_with_kernel(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     &self.wet_deposition_io,
                     wet_params,
                     &self.wet_deposition_dispatch_kernel,
@@ -267,31 +274,26 @@ impl ForwardTimeLoopDriver {
                 record!("decay");
                 encode_decay_gpu_with_kernel(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     decay_params,
                     &self.decay_dispatch_kernel,
                     &mut encoder,
                 )?;
             }
 
-            let ledger_params = if let Some(step) = &advection {
+            if advection.is_some() {
                 record!("ledger-audit");
-                Some(self.mass_ledger.encode_audit(
+                self.mass_ledger.encode_audit(
                     &self.gpu_context,
-                    &self.particle_buffers,
-                    &self.released_particles,
-                    &self.staged_particles,
-                    payload.as_ref(),
-                    Some(step),
-                    &self.transport_status,
+                    population,
+                    booked.as_ref(),
+                    true,
                     release_slots,
                     self.ledger_species_count(),
                     self.step_index,
                     &mut encoder,
-                )?)
-            } else {
-                None
-            };
+                )?;
+            }
 
             // O-07: Encode compaction + gather/reorder after all physics
             // passes. Compaction reads particle flags set by deposition and
@@ -300,7 +302,7 @@ impl ForwardTimeLoopDriver {
                 record!("compaction");
                 encode_compaction_with_reorder(
                     &self.gpu_context,
-                    physics_particles,
+                    &self.particle_buffers,
                     self.compaction_buffers
                         .as_ref()
                         .expect("compaction buffers allocated when compaction is enabled"),
@@ -311,17 +313,7 @@ impl ForwardTimeLoopDriver {
                 )?;
             }
 
-            if let Some(params) = ledger_params {
-                record!("ledger-publish");
-                self.mass_ledger.encode_publish(
-                    &self.gpu_context,
-                    &self.staged_particles,
-                    &self.particle_buffers,
-                    &params,
-                    &mut encoder,
-                )?;
-            }
-            (next_philox_counter, advection)
+            (next_philox_counter, advection, booked)
         };
         self.gpu_context.queue.submit(Some(encoder.finish()));
         // A step that ends before transport carries no scan and must not count as one.
@@ -332,6 +324,11 @@ impl ForwardTimeLoopDriver {
         self.last_operator_trace.replace(trace);
         let gpu_encode_dur = t.map_or(Duration::ZERO, |t| t.elapsed());
 
-        Ok((next_philox_counter, gpu_encode_dur, advection))
+        Ok(SubmittedStep {
+            next_philox_counter,
+            gpu_encode_dur,
+            advection,
+            release_payload: release.map(|release| release.payload),
+        })
     }
 }

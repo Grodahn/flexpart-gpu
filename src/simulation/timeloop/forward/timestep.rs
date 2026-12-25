@@ -2,6 +2,7 @@
 
 use super::forcing::PreparedForcing;
 use super::meteorology::PreparedMeteorology;
+use super::operators::SubmittedStep;
 use super::ForwardTimeLoopDriver;
 use crate::release::ReleaseStepReport;
 use crate::simulation::timeloop::config::ForwardTimeLoopMode;
@@ -32,9 +33,10 @@ impl ForwardTimeLoopDriver {
     /// PBL buffers use a ping-pong double buffer so that CPU uploads for
     /// step N+1 never race with GPU reads from step N.
     ///
-    /// Production releases are private until the device accepts the complete
-    /// boundary. Reports without observation can describe queued work.
-    /// Finalization and output require the sticky device verdict.
+    /// A production step changes the particles in place, so a failed step ends the run:
+    /// nothing restores the state before it, and no later step or output is accepted (#511).
+    /// Without a readback the device may refuse a step that the host has already reported.
+    /// Reports therefore describe queued work until [`finalize`](Self::finalize) succeeds.
     pub async fn run_timestep<'a>(
         &mut self,
         met: impl Into<ForwardStepMeteorology<'a>>,
@@ -60,8 +62,16 @@ impl ForwardTimeLoopDriver {
         legacy_diagnostic: bool,
     ) -> Result<ForwardStepReport, TimeLoopError> {
         self.timed_out_wait.check()?;
+        let submitted = self.latest_submitted_ledger_step;
         let result = self.run_step_phases(met, forcing, legacy_diagnostic).await;
-        self.timed_out_wait.record(result)
+        let result = self.timed_out_wait.record(result);
+        // An error before the submission of this step leaves the accepted state unchanged. A
+        // failed confirmation of the step before, or an error after the submission, does not.
+        let changed = self.latest_submitted_ledger_step != submitted;
+        if result.is_err() && (changed || self.timed_out_wait.check().is_err()) {
+            self.fail_run();
+        }
+        result
     }
 
     async fn run_step_phases(
@@ -78,11 +88,9 @@ impl ForwardTimeLoopDriver {
                 .into(),
             );
         }
-        if self.production_ledger_rejected {
-            return self
-                .require_forward_ledger_success()
-                .await
-                .and(Err(TimeLoopError::MassLedgerUnavailable));
+        if self.run_failed {
+            // Repeat the device verdict, which names the cause, if there is one.
+            self.require_forward_ledger_success().await?;
         }
         if (legacy_diagnostic && self.latest_submitted_ledger_step.is_some())
             || (!legacy_diagnostic
@@ -261,7 +269,7 @@ impl ForwardTimeLoopDriver {
                 self.config.philox_key,
             )?
         };
-        self.released_particles.prepare_sampling(
+        self.release_producer.prepare_sampling(
             batch
                 .as_mut()
                 .map_or_else(Vec::new, |(_, batch)| std::mem::take(&mut batch.samples)),
@@ -351,12 +359,18 @@ impl ForwardTimeLoopDriver {
         } else {
             self.particle_buffers.particle_count()
         };
-        self.released_particles.set_dispatch_count(dispatch);
-        self.staged_particles.set_dispatch_count(dispatch);
+        if !legacy_diagnostic {
+            self.particle_buffers.set_dispatch_count(dispatch);
+        }
 
         // ── Phase 3: Encode + submit (non-blocking) ───────────────────
 
-        let (next_philox_counter, gpu_encode_dur, advection) = self.submit_operators(
+        let SubmittedStep {
+            next_philox_counter,
+            gpu_encode_dur,
+            advection,
+            release_payload,
+        } = self.submit_operators(
             &prepared_met,
             canonical,
             times,
@@ -376,8 +390,7 @@ impl ForwardTimeLoopDriver {
         drop(advection);
         if !legacy_diagnostic {
             self.latest_submitted_ledger_step = Some(step_number);
-            self.latest_release_slots =
-                Some(self.next_production_slot..self.next_production_slot + release.len());
+            self.latest_release = Some((release.len(), release_payload));
             self.next_production_slot += release.len();
             if let Some((schedule, _)) = batch {
                 self.release_manager = schedule;
@@ -406,10 +419,7 @@ impl ForwardTimeLoopDriver {
             || self.config.sync_particle_store_each_step
             || self.config.collect_deposition_probabilities_each_step
         {
-            if let Err(error) = self.require_forward_ledger_success().await {
-                self.production_ledger_rejected = true;
-                return Err(error);
-            }
+            self.require_forward_ledger_success().await?;
         }
         self.philox_counter = next_philox_counter;
         let dry_probability =

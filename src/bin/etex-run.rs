@@ -627,6 +627,8 @@ fn main() {
         met_wait_prefetch_ms + met_wait_sync_ms
     );
 
+    // Only a confirmed run may leave an output file.
+    pollster::block_on(driver.finalize()).expect("the device refused the run");
     let output = EtexOutput {
         grid: GridMeta {
             nx: manifest.output.nx,

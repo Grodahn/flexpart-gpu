@@ -57,7 +57,7 @@ flowchart TD
         DRY[Dry deposition]
         WET[Wet deposition]
         DECAY[Decay when enabled]
-        COMMIT[Guarded whole-step publication]
+        COMMIT[Guard, mass audit and sticky run status]
         GRID[Concentration gridding]
     end
 
@@ -80,7 +80,7 @@ Important existing architectural facts:
 
 - `GpuContext` owns the common `wgpu::Device` and `wgpu::Queue`.
 - Persistent canonical wind, particle and PBL resources already exist.
-- Resident advection keeps current/predicted queries and values on-device; all downstream particle operators use private timestep state until guarded publication. See [the exact migration inventory](resident-advection.md).
+- Resident advection keeps current/predicted queries and values on-device; the forward operators change the one particle population in place, and a failed step ends the run ([contract](GPU_CONTRACT.md#a-failed-forward-step-ends-the-run)). The backward driver works on a private copy until its guarded commit. See [the exact migration inventory](resident-advection.md).
 - Production GPU work is composed with `encode_*` functions into caller-owned command encoders where available.
 - Wind brackets are uploaded when the meteorological bracket changes rather than materializing a fresh host-side wind field for every particle step.
 - The production path already avoids mandatory particle readback every timestep when host synchronization is disabled.

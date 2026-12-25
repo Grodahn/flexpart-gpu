@@ -1,8 +1,10 @@
 //! Device-owned stable forward inventory and its explicit observation boundary.
 
 use super::ForwardTimeLoopDriver;
-use crate::gpu::advection_resident::{CountedPass, ResidentAdvectionStep, ResidentTransportStatus};
+use crate::gpu::advection_resident::{CountedPass, ResidentTransportStatus};
 use crate::gpu::meteorology::resident::QueryPass;
+use crate::gpu::release::ReleaseProducer;
+use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{download_buffer_typed, workgroups_1d, GpuContext, ParticleBuffers};
 use crate::particles::{Particle, MAX_SPECIES};
 use crate::simulation::timeloop::error::TimeLoopError;
@@ -23,9 +25,10 @@ const MASS_UNIT_EXPONENT: i32 = -149;
 /// Slots per first-pass workgroup and partial sums per combining workgroup. More terms could
 /// overflow a digit (`MAX_TERMS` in `exact_mass_sum.wgsl`).
 const REDUCTION_FAN_IN: u32 = 256;
+/// Quantities that the reduction sums per species: arrived release, exits and airborne stock.
+const OBSERVED_QUANTITIES: usize = 3;
 /// Words of one partial result on the device: the fault and all digits.
-const PARTIAL_SUM_WORDS: u64 =
-    1 + (std::mem::size_of::<ObservedMass>() / std::mem::size_of::<u32>()) as u64;
+const PARTIAL_SUM_WORDS: u64 = 1 + (OBSERVED_QUANTITIES * MAX_SPECIES * MASS_DIGITS) as u64;
 /// Invocations per audit workgroup.
 const AUDIT_WORKGROUP: u32 = 64;
 
@@ -108,6 +111,7 @@ impl LedgerStatus {
     }
 }
 
+/// Observed stocks and exits of the last accepted step, for the reports only.
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct ObservedMass {
@@ -133,10 +137,18 @@ struct DeviceInventory {
     last: ObservedMass,
 }
 
-/// A staged release: the device payload and the mass that its producer booked for it.
-pub(super) struct StagedRelease {
-    payload: wgpu::Buffer,
+/// A release of one step: the device payload and the mass that its producer booked for it.
+pub(super) struct BookedRelease {
+    pub(super) payload: wgpu::Buffer,
     booked: SpeciesStock,
+}
+
+/// The particle state of a run that the device changes in place, and the records of its slots.
+#[derive(Clone, Copy)]
+pub(super) struct Population<'a> {
+    pub(super) particles: &'a ParticleBuffers,
+    pub(super) records: &'a RetirementRecords,
+    pub(super) status: &'a ResidentTransportStatus,
 }
 
 /// Uniform words of one audit, as `Params` in the audit shaders.
@@ -227,7 +239,6 @@ pub(super) struct ForwardMassLedger {
     partial: QueryPass,
     combine: QueryPass,
     audit: QueryPass,
-    publish: QueryPass,
 }
 
 impl ForwardMassLedger {
@@ -276,7 +287,7 @@ impl ForwardMassLedger {
                     include_str!("../../../shaders/pass_completion.wgsl"),
                     include_str!("../../../shaders/forward_mass_partial.wgsl")
                 ),
-                &[true, true, true, true, true, false, false],
+                &[true, true, true, false, false],
             ),
             combine: reduction(
                 "forward mass combined sums",
@@ -295,13 +306,7 @@ impl ForwardMassLedger {
                     include_str!("../../../shaders/pass_completion.wgsl"),
                     include_str!("../../../shaders/forward_mass_ledger.wgsl")
                 ),
-                &[true, true, false],
-            ),
-            publish: QueryPass::new(
-                ctx,
-                "forward particle publication",
-                include_str!("../../../shaders/forward_mass_commit.wgsl"),
-                &[true, true, false],
+                &[true, false, false],
             ),
         });
         let errors: Vec<_> = (0..3)
@@ -318,56 +323,55 @@ impl ForwardMassLedger {
         result
     }
 
-    /// Stage release payloads in a private particle snapshot. The original
-    /// allocation remains the source for the independent pre-release observation.
+    /// Put an admitted batch into the population and book its mass, without submitting.
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn encode_release(
         ctx: &GpuContext,
-        original: &ParticleBuffers,
-        released: &crate::gpu::release::ReleaseStaging,
-        start_slot: usize,
+        producer: &ReleaseProducer,
+        population: Population<'_>,
+        first_slot: usize,
         batch: &[Particle],
         encoder: &mut wgpu::CommandEncoder,
-    ) -> Option<StagedRelease> {
-        encoder.copy_buffer_to_buffer(
-            &original.particle_buffer,
-            0,
-            &released.particle_buffer,
-            0,
-            original.particle_buffer.size(),
-        );
-        let payload = released.encode_payload(ctx, batch, encoder)?;
-        encoder.copy_buffer_to_buffer(
-            &payload,
-            0,
-            &released.particle_buffer,
-            (start_slot * std::mem::size_of::<Particle>()) as u64,
-            payload.size(),
-        );
-        Some(StagedRelease {
-            payload,
-            booked: book_release(batch),
-        })
+    ) -> Result<Option<BookedRelease>, TimeLoopError> {
+        let word = |n| u32::try_from(n).map_err(|_| TimeLoopError::MassLedgerRange);
+        let slots = [word(first_slot)?, word(batch.len())?];
+        Ok(producer.encode_payload(ctx, batch, encoder).map(|payload| {
+            producer.encode_placement(
+                ctx,
+                &payload,
+                slots,
+                population.particles,
+                population.status,
+                population.records,
+                encoder,
+            );
+            BookedRelease {
+                payload,
+                booked: book_release(batch),
+            }
+        }))
     }
 
+    /// Encode the audit of one step over the population that the step has already changed.
+    ///
+    /// The audit cannot undo the step. It accepts the step, or it refuses the rest of the run.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn encode_audit(
         &self,
         ctx: &GpuContext,
-        original: &ParticleBuffers,
-        released: &ParticleBuffers,
-        staged: &ParticleBuffers,
-        release: Option<&StagedRelease>,
-        transport: Option<&ResidentAdvectionStep>,
-        status: &ResidentTransportStatus,
+        population: Population<'_>,
+        release: Option<&BookedRelease>,
+        outgoing: bool,
         release_slots: std::ops::Range<usize>,
         species: usize,
         step: usize,
         encoder: &mut wgpu::CommandEncoder,
-    ) -> Result<wgpu::Buffer, TimeLoopError> {
+    ) -> Result<(), TimeLoopError> {
+        let status = population.status.buffer();
         let word = |n| u32::try_from(n).map_err(|_| TimeLoopError::MassLedgerRange);
         // Counted from the capacity here, not where the passes are encoded: a pass that the
         // code forgets must leave a gap (#530).
-        let capacity = word(original.capacity())?;
+        let capacity = word(population.particles.capacity())?;
         let groups = |invocations| workgroups_1d(invocations, AUDIT_WORKGROUP).iter().product();
         let level_groups = |level: &CombineLevel| -> u32 { groups(level.groups * AUDIT_WORKGROUP) };
         let words = [
@@ -376,7 +380,7 @@ impl ForwardMassLedger {
             word(release_slots.len())?,
             word(species)?,
             word(step)?,
-            u32::from(transport.is_some()),
+            u32::from(outgoing),
             self.tree.root,
             capacity,
             groups(capacity),
@@ -403,18 +407,16 @@ impl ForwardMassLedger {
         let reduced = omitting.as_ref().unwrap_or(reduced);
         #[cfg(test)]
         if let Some(fault) = fault {
-            fault.encode_transition(ctx, staged, transport, encoder);
+            fault.encode_transition(ctx, population, step, encoder);
         }
         self.partial.encode(
             ctx,
             &[
-                &original.particle_buffer,
-                &released.particle_buffer,
+                &population.particles.particle_buffer,
                 release.map_or(&self.empty, |release| &release.payload),
-                &staged.particle_buffer,
-                transport.map_or(&self.empty, |step| &step.stop_words),
+                population.records.buffer(),
                 &self.tree.partials,
-                status.buffer(),
+                status,
                 reduced,
             ],
             CountedPass::PartialSums.invocations(self.tree.leaves * AUDIT_WORKGROUP),
@@ -423,7 +425,7 @@ impl ForwardMassLedger {
         for level in &self.tree.levels {
             self.combine.encode(
                 ctx,
-                &[&self.tree.partials, status.buffer(), &level.params],
+                &[&self.tree.partials, status, &level.params],
                 CountedPass::CombinedSums.invocations(level.groups * AUDIT_WORKGROUP),
                 encoder,
             );
@@ -434,32 +436,8 @@ impl ForwardMassLedger {
         }
         self.audit.encode(
             ctx,
-            &[&self.tree.partials, status.buffer(), &self.state, &params],
+            &[&self.tree.partials, status, &self.state, &params],
             1,
-            encoder,
-        );
-        Ok(params)
-    }
-
-    pub(super) fn encode_publish(
-        &self,
-        ctx: &GpuContext,
-        staged: &ParticleBuffers,
-        original: &ParticleBuffers,
-        params: &wgpu::Buffer,
-        encoder: &mut wgpu::CommandEncoder,
-    ) -> Result<(), TimeLoopError> {
-        let count =
-            u32::try_from(original.capacity()).map_err(|_| TimeLoopError::MassLedgerRange)?;
-        self.publish.encode(
-            ctx,
-            &[
-                &self.state,
-                &staged.particle_buffer,
-                &original.particle_buffer,
-                params,
-            ],
-            count,
             encoder,
         );
         Ok(())
@@ -529,6 +507,7 @@ impl ForwardTimeLoopDriver {
     /// # Errors
     /// Returns an error for a rejected run, failed readback, or missing boundary.
     pub async fn download_mass_ledger_step(&self) -> Result<LedgerStep, TimeLoopError> {
+        self.require_valid_run()?;
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
@@ -577,6 +556,7 @@ impl ForwardTimeLoopDriver {
     /// # Errors
     /// Returns an error for a rejected run, failed readback, or missing boundary.
     pub async fn download_mass_ledger_balance(&self) -> Result<LedgerBalance, TimeLoopError> {
+        self.require_valid_run()?;
         let step = self
             .latest_submitted_ledger_step
             .ok_or(TimeLoopError::MassLedgerUnavailable)?;
@@ -618,13 +598,22 @@ impl ForwardTimeLoopDriver {
         Ok(duration > self.ledger_duration_seconds)
     }
 
+    /// Fail after a step whose submission, confirmation or verdict failed.
+    pub(super) fn require_valid_run(&self) -> Result<(), TimeLoopError> {
+        if self.run_failed {
+            return Err(TimeLoopError::RunFailed);
+        }
+        Ok(())
+    }
+
+    /// Read the verdict of the device about all steps up to the latest one.
     pub(super) async fn require_forward_ledger_success(&self) -> Result<(), TimeLoopError> {
         if let Some(step) = self.latest_submitted_ledger_step {
             self.mass_ledger
                 .require_success(&self.gpu_context, step)
                 .await?;
         }
-        Ok(())
+        self.require_valid_run()
     }
 }
 

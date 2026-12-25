@@ -18,7 +18,8 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
     dt: f32, x_scale: f32, y_scale: f32, target_levels: u32,
     top_margin_m: f32, stop_route: u32, forward_exits: u32, periodic_x: u32,
     x_mode: u32, dxconst: f32, dy_deg: f32, ylat0_deg: f32,
-    pi180: f32, pad0: u32, pad1: u32, pad2: u32 };
+    // (step + 1) << 4: the step part of a retirement record (retirement_records.rs).
+    pi180: f32, record_tag: u32, pad1: u32, pad2: u32 };
 @group(0) @binding(0) var<storage, read> particles: array<Particle>;
 @group(0) @binding(1) var<storage, read> velocities: array<f32>;
 @group(0) @binding(2) var<storage, read_write> status: array<atomic<u32>>;
@@ -101,6 +102,8 @@ fn predict(lane: u32) {
     if (lane >= params.active_count) { return; }
     let p = particles[lane];
     if ((p.flags & 1u) == 0u) { return; }
+    // A live particle has an empty record. Keep the contradiction for the mass audit.
+    if (stops[lane] != 0u) { return; }
     // Preserve an initial failure in its own status owner; later resets cannot erase it.
     for (var stage = 0u; stage < 3u; stage++) {
         if (atomicLoad(&status[stage * (params.capacity + 1u)]) != 0u) { return; }
@@ -131,7 +134,7 @@ fn predict(lane: u32) {
         return;
     }
     let horizontal = horizontal_stop(p, dx, dy);
-    if (horizontal != 0u) { stops[lane] |= horizontal; return; }
+    if (horizontal != 0u) { stops[lane] = params.record_tag | horizontal; return; }
     let x = moved_x(p, dx);
     let y = moved(p.cell_y, p.pos_y, dy, params.ny);
     store(0u, lane, bitcast<u32>(predicted_z));
@@ -142,7 +145,7 @@ fn predict(lane: u32) {
     store(5u, lane, lane);
     // advance_mod.f90:889-895: stop retains z and does not suppress correction.
     let stopped = params.stop_route != 0u && predicted_z >= top;
-    if (stopped) { stops[lane] |= 1u; }
+    if (stopped) { stops[lane] = params.record_tag | 1u; }
     queries[lane] = Query(p.cell_x + i32(x.x), p.cell_y + i32(y.x), x.y, y.y,
         max(select(predicted_z, placed_z, predicted_z >= top && !stopped), 0.0), 1u, 0u, 0u);
 }

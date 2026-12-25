@@ -302,7 +302,6 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
             if compaction {
                 expected.push("compaction");
             }
-            expected.push("ledger-publish");
             assert_eq!(trace, expected);
             let (particles, status, metadata, values, queries) =
                 driver.test_advection_state().await;
@@ -314,10 +313,7 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
                     Err(TimeLoopError::MassLedgerRejected { .. })
                 ));
                 assert_ne!(status[5 * (CAPACITY + 1)], 0);
-                assert_eq!(
-                    bytemuck::cast_slice::<_, u8>(&particles),
-                    bytemuck::cast_slice::<_, u8>(&initial)
-                );
+                assert!(particles.iter().all(|p| !p.is_active()));
                 assert!(driver.download_mass_ledger_balance().await.is_err());
                 runs.push(json!({"variant":variant,"trace":trace,"status":status,"adapter":adapter,"error":finalized.unwrap_err().to_string()}));
                 continue;
@@ -378,10 +374,7 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
                 .await
                 .unwrap();
             assert_eq!(final_report.released_count, 0);
-            assert_eq!(
-                driver.test_operator_trace(),
-                ["ledger-audit", "ledger-publish"]
-            );
+            assert_eq!(driver.test_operator_trace(), ["ledger-audit"]);
             driver.finalize().await.unwrap();
             let balance = driver.download_mass_ledger_balance().await.unwrap();
             assert_eq!(balance.species, [balance.total]);
@@ -434,7 +427,8 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
             "shared_height_uv.wgsl",
             "shared_height_w_remap.wgsl",
             "interior_w_slope.wgsl",
-            "particle_query.wgsl",
+            "pass_completion.wgsl",
+            "transport_particle_query.wgsl",
             "shared_height_wind_qualification.wgsl",
             "shared_height_wind_sample.wgsl",
             "advection_predictor_query.wgsl",
@@ -444,7 +438,7 @@ fn test_deterministic_forward_device_dispatch_and_repeatability() {
             "forward_mass_partial.wgsl",
             "forward_mass_combine.wgsl",
             "forward_mass_ledger.wgsl",
-            "forward_mass_commit.wgsl",
+            "forward_release.wgsl",
         ];
         let shader_sha256 = shader_sources.map(|file| {
             let bytes = std::fs::read(std::path::Path::new("src/shaders").join(file)).unwrap();

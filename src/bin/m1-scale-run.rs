@@ -43,7 +43,7 @@ use flexpart_gpu::{
     simulation::{
         CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardStepForcing,
         ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
-        ForwardXDisplacementScaling, TransportSettlingConfig,
+        ForwardXDisplacementScaling, ProvisionalOutput, TransportSettlingConfig,
     },
     validation::mass_ledger::{LedgerStep, MassLedger, MassLedgerSchema, SpeciesRequest},
 };
@@ -540,7 +540,9 @@ enum Output {
 }
 
 /// Write x, y (binary64 grid units), z [m AGL] and mass [kg] of every slot.
-fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<String> {
+///
+/// The run goes on, so the file is provisional until the last step is confirmed.
+fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<(ProvisionalOutput, String)> {
     let mut bytes = Vec::with_capacity(particles.len() * 24);
     for p in particles {
         let live = p.is_active();
@@ -554,8 +556,8 @@ fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<String> {
         bytes.extend_from_slice(&if live { p.pos_z } else { f32::NAN }.to_le_bytes());
         bytes.extend_from_slice(&if live { p.mass[0] } else { 0.0 }.to_le_bytes());
     }
-    fs::write(path, &bytes)?;
-    Ok(sha256_hex(&bytes))
+    let file = ProvisionalOutput::write(path, &bytes)?;
+    Ok((file, sha256_hex(&bytes)))
 }
 
 /// The bracket of two prepared analyses, as every mode hands it to the driver.
@@ -674,6 +676,7 @@ async fn integrate(
     let mut steps = Vec::new();
     let mut prepared = Vec::new();
     let mut last_checkpoint = Value::Null;
+    let mut provisional = None;
     let mut first = loader.load(&stamps[0].0).await?;
     if output == Output::Report {
         prepared.push(save_winds(loader, &first, folder).await?);
@@ -719,7 +722,9 @@ async fn integrate(
                         if (time + w.dt_seconds - start) % w.checkpoint_interval_seconds == 0 =>
                     {
                         // One file is rewritten, so that a long run needs no terabyte.
-                        let hash = write_checkpoint(particles, &folder.join("particles.bin"))?;
+                        let (file, hash) =
+                            write_checkpoint(particles, &folder.join("particles.bin"))?;
+                        provisional = Some(file);
                         last_checkpoint = json!({"file": "particles.bin", "sha256": hash,
                             "epoch_s": time + w.dt_seconds});
                     }
@@ -748,6 +753,12 @@ async fn integrate(
     for run in runs.iter_mut() {
         let id = run.id.clone();
         ledgers.insert(id, session.close(run, end - start).await?);
+    }
+    if let Some(file) = provisional {
+        let [run] = runs else {
+            bail!("a checkpoint file belongs to one run");
+        };
+        file.confirm(&mut run.driver).await?;
     }
     Ok(
         json!({"integration_wall_ms": integration_ms, "steps": steps, "last_checkpoint": last_checkpoint,

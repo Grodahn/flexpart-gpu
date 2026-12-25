@@ -3,9 +3,11 @@
 use bytemuck::{Pod, Zeroable};
 use wgpu::util::DeviceExt;
 
+use super::advection_resident::ResidentTransportStatus;
+use super::meteorology::resident::{uniform, QueryPass};
+use super::retirement_records::RetirementRecords;
 use super::{GpuContext, ParticleBuffers};
 use crate::{particles::Particle, physics::PhiloxCounter};
-use std::ops::{Deref, DerefMut};
 
 /// Geometry and sample coordinates paired with an admitted particle template.
 #[repr(C)]
@@ -140,35 +142,35 @@ impl ReleaseInitKernel {
     }
 }
 
-/// Run-owned pre-transport particle snapshot and its release sampling resources.
-/// The snapshot preserves the existing operator/ledger composition entry point.
-pub(crate) struct ReleaseStaging {
-    particles: ParticleBuffers,
+/// Run-owned release producer: it samples an admitted batch and puts it into free slots.
+pub(crate) struct ReleaseProducer {
     kernel: ReleaseInitKernel,
+    placement: QueryPass,
     base_counter: PhiloxCounter,
     sampling: Vec<ReleaseSampling>,
 }
 
-impl ReleaseStaging {
-    pub(crate) fn new(
-        ctx: &GpuContext,
-        particles: ParticleBuffers,
-        base_counter: PhiloxCounter,
-    ) -> Self {
+impl ReleaseProducer {
+    pub(crate) fn new(ctx: &GpuContext, base_counter: PhiloxCounter) -> Self {
         Self {
-            particles,
             kernel: ReleaseInitKernel::new(ctx),
+            placement: QueryPass::new(
+                ctx,
+                "forward release placement",
+                include_str!("../shaders/forward_release.wgsl"),
+                &[true, true, false, false],
+            ),
             base_counter,
             sampling: Vec::new(),
         }
     }
 
-    /// Transfer the current admitted geometry descriptors to the release snapshot owner.
+    /// Take over the admitted geometry descriptors of the next batch.
     pub(crate) fn prepare_sampling(&mut self, sampling: Vec<ReleaseSampling>) {
         self.sampling = sampling;
     }
 
-    /// Encode the payload on the existing forward command encoder without submitting.
+    /// Encode the sampling of a batch and return its device payload, without submitting.
     pub(crate) fn encode_payload(
         &self,
         ctx: &GpuContext,
@@ -180,17 +182,34 @@ impl ReleaseStaging {
                 .encode(ctx, batch, &self.sampling, self.base_counter, encoder)
         })
     }
-}
 
-impl Deref for ReleaseStaging {
-    type Target = ParticleBuffers;
-    fn deref(&self) -> &Self::Target {
-        &self.particles
-    }
-}
-
-impl DerefMut for ReleaseStaging {
-    fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self.particles
+    /// Encode the transfer of a payload into the slots from `first_slot` on.
+    ///
+    /// The kernel refuses a slot that is in use and marks its retirement record.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn encode_placement(
+        &self,
+        ctx: &GpuContext,
+        payload: &wgpu::Buffer,
+        [first_slot, count]: [u32; 2],
+        particles: &ParticleBuffers,
+        status: &ResidentTransportStatus,
+        records: &RetirementRecords,
+        encoder: &mut wgpu::CommandEncoder,
+    ) {
+        let capacity = u32::try_from(particles.capacity()).expect("admitted capacity fits u32");
+        let params = uniform(ctx, &[capacity, first_slot, count, 0]);
+        self.placement.encode(
+            ctx,
+            &[
+                payload,
+                status.buffer(),
+                &particles.particle_buffer,
+                records.buffer(),
+                &params,
+            ],
+            count,
+            encoder,
+        );
     }
 }

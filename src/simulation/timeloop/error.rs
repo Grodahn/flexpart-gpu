@@ -63,6 +63,18 @@ pub enum TimeLoopError {
     /// The first failing device boundary and its particle/species lane.
     #[error("forward mass ledger rejected step {step}, code {code}, lane {lane}")]
     MassLedgerRejected { code: u32, step: u32, lane: u32 },
+    /// An error after the submission of a production step, or its refusal by the device.
+    ///
+    /// Steps change the particles in place and cannot be undone, so every later step and output of
+    /// the run is refused.
+    #[error("the forward run has failed: an earlier step was refused or not confirmed")]
+    RunFailed,
+    /// An output of the complete run was requested before its last step.
+    #[error("the forward run is not complete: time steps remain")]
+    RunIncomplete,
+    /// A run output file could not be written or renamed.
+    #[error("run output file: {0}")]
+    OutputFile(#[from] std::io::Error),
     /// No committed production observation exists.
     #[error("no committed forward mass ledger observation")]
     MassLedgerUnavailable,

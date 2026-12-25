@@ -163,7 +163,8 @@ fn run(fault: Option<usize>) -> (Vec<Step>, [u32; 2], bool) {
                     .chunks_exact(CAPACITY + 1)
                     .any(|region| region[0] != 0),
                 published: bytemuck::cast_slice::<_, u8>(&before)
-                    != bytemuck::cast_slice::<_, u8>(&after),
+                    != bytemuck::cast_slice::<_, u8>(&after)
+                    && after.iter().any(crate::particles::Particle::is_active),
             });
             scans[bracket] = owners
                 .wind_qualification()

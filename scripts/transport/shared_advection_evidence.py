@@ -27,7 +27,7 @@ from check_shared_height_w_gpu import equivalent
 
 
 SOURCE_FILES = {'src/gpu/meteorology/transport_boundary.rs', 'src/simulation/timeloop/forcing.rs', 'src/simulation/timeloop/forward.rs', 'src/simulation/timeloop/meteorology.rs', 'src/gpu/meteorology/shared_w.rs', 'src/gpu/meteorology/resident.rs', 'src/gpu/shared_height.rs', 'src/simulation/timeloop/backward.rs', 'src/gpu/shared_height_w.rs', 'src/gpu/meteorology.rs', 'tests/support/interior_w.rs', 'src/simulation/timeloop/forward/timestep.rs', 'src/gpu/meteorology/shared_uv.rs', 'src/gpu/advection_resident.rs', 'src/simulation/timeloop/forward/operators.rs', 'src/gpu/meteorology/advection_production_tests.rs'}
-SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}
+SHADERS = {'shared_height_uv', 'shared_height_w_remap', 'interior_w_slope', 'shared_height_wind_qualification', 'pass_completion', 'transport_particle_query', 'shared_height_wind_sample', 'advection_predictor_query', 'advection_corrector', 'advection_step_guard', 'advection_step_commit'}
 
 
 def digest(data):
@@ -99,9 +99,11 @@ def device(path, software=False, hardware=False):
     variants = {'target-unexecuted','target-failed','target-top-nonfinite','target-margin-unrepresentable','uv-pending','uv-invalid-status','w-unexecuted','w-remapped-only','w-failed','w-invalid-status','nonfinite-vector'}
     require(len(negatives['rows']) == 22 and {(r['backward'],r['variant']) for r in negatives['rows']} == {(b,v) for b in (False,True) for v in variants}, 'complete negative driver coverage')
     for row in negatives['rows']:
-        require(row['initial_bytes'] == row['final_bytes'] and len(row['final_bytes']) == 288, 'fatal scientific-state atomicity')
-        # Forward source slots are private until their ledger transaction succeeds.
-        # The backward diagnostic starts with two published receptor particles.
+        require(len(row['initial_bytes']) == len(row['final_bytes']) == 288, 'negative particle shape')
+        # A failed forward run keeps no live particle (#511). Nothing restores the released records.
+        # The backward driver starts with two receptor particles and restores them.
+        require(row['initial_bytes'] == row['final_bytes'] if row['backward']
+                else not any(row['final_bytes'][i] & 1 for i in (20, 116, 212)), 'particle state after a fatal step')
         active = int(row['backward'])
         require([row['initial_bytes'][i] & 1 for i in (20, 116, 212)] == [active, active, 0], 'negative active/inactive particle state')
         require(len(row['status']) == 25 and all(row['status'][i] == 0 for i in range(3,24,4)), 'negative inactive status/tail')

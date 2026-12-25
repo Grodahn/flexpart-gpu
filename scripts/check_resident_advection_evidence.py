@@ -31,7 +31,7 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
     assert report["candidate_revision"] == revision
     assert report["scientific_verdict"] == "NO_FULL_FLEXPART_PARITY_CLAIM"
     shaders = {"advection_predictor_query", "advection_corrector", "advection_step_guard", "advection_step_commit",
-               "particle_query", "shared_height_wind_qualification", "shared_height_wind_sample"}
+               "pass_completion", "transport_particle_query", "shared_height_wind_qualification", "shared_height_wind_sample"}
     assert set(report["shader_sha256"]) == shaders
     for shader, digest in report["shader_sha256"].items():
         assert hashlib.sha256(Path(f"src/shaders/{shader}.wgsl").read_bytes()).hexdigest() == digest
@@ -69,7 +69,10 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
         else:
             component, stage = failure
             region = (stage * 3 + component) * 131
-            assert row["status"][region] == 1 and row["atomic_preservation"] is True
+            assert row["status"][region] == 1
+            # A failed backward step changes nothing. A failed forward run keeps no live particle (#511).
+            assert row["atomic_preservation"] is row["backward"]
+            assert row["live_particles_after_failure"] == (row["active_count"] if row["backward"] else 0)
             assert row["status"][region + 1] >= 3
             assert row["mixed_lane_failure"] == (row["active_count"] > 1)
             if row["active_count"] > 1:
@@ -95,7 +98,7 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
                and len(m["shared_height"]["corrected_w"]) == 2 for m in failed["metadata"])
     audit_status(failed["status"], 3, 1, False, preparation_failure=True)
     assert variants["deferred-fatal"]["status"][0] != 0
-    assert variants["deferred-fatal"]["atomic_preservation"] is True
+    assert variants["deferred-fatal"]["live_particles_after_failure"] == 0
     assert variants["changing-top"]["rejected"] is False
     audit_status(variants["changing-top"]["status"], 3, 1, True)
     print("RESIDENT-ADVECTION-112 evidence audit passed: 48 required real-driver cases")

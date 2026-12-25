@@ -18,7 +18,7 @@ The existing canonical forward scheduler materializes due members from
 `ReleaseAllocation::logical_particle`. A member is eligible at its nominal
 integer UTC instant and is injected at the first synchronization boundary at
 or after that instant. An off-tick release end is valid if it fits within the
-configured run. The terminal boundary may publish the last members. This
+configured run. The terminal boundary may release the last members. This
 consumes #169's represented per-species binary32 mass bits, logical index and
 release ordinal directly. The runtime population bound is #168's 2^31 members;
 resident capacity must hold the full population until #163 supplies its cohort

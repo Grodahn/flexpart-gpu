@@ -28,6 +28,7 @@ pub mod precipitation_resident;
 pub mod precipitation_temporal;
 pub mod preflight;
 pub(crate) mod release;
+pub(crate) mod retirement_records;
 pub mod rng;
 pub mod settling;
 pub mod shared_height;

@@ -438,7 +438,7 @@ async fn run_case(
         observed["submit_wall_ms"] = json!(submit_wall_ms);
         observed["observed_wall_ms"] = json!(timer.elapsed().as_secs_f64() * 1000.0);
         let operators = driver.test_operator_trace();
-        let expected = ["resident-petterssen", "ledger-audit", "ledger-publish"];
+        let expected = ["resident-petterssen", "ledger-audit"];
         assert_eq!(
             operators,
             if step == 0 {
@@ -458,10 +458,7 @@ async fn run_case(
     assert_eq!(driver.current_time_seconds(), case.start_epoch + duration);
     let terminal = driver.run_timestep(owners.as_ref(), &forcing).await?;
     assert_eq!(terminal.released_count, 0);
-    assert_eq!(
-        driver.test_operator_trace(),
-        ["ledger-audit", "ledger-publish"]
-    );
+    assert_eq!(driver.test_operator_trace(), ["ledger-audit"]);
     records.push(driver.download_mass_ledger_step().await?);
     out["terminal_device_ledger"] = json!(driver.download_mass_ledger_balance().await?);
     driver.finalize().await?;

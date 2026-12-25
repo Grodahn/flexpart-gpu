@@ -16,18 +16,18 @@ const DIGIT_BITS: u32 = 24u;
 const DIGIT_MASK: u32 = 0xffffffu;
 const MAX_TERMS: u32 = 256u;
 const SPECIES: u32 = 4u;
-// Order of the observed quantities, as in `ObservedMass` (ledger.rs). The released mass is not
-// one of them: the release producer books it (forward_mass_ledger.wgsl).
-const BEFORE: u32 = 0u;
-const SAMPLE: u32 = 1u;
-const HORIZONTAL_EXIT: u32 = 2u;
-const AIRBORNE: u32 = 3u;
-const SUMS: u32 = 16u;
-const SUM_DIGITS: u32 = 208u;
+// Order of the quantities that the reduction observes in the particle population after a step.
+// ARRIVED is the mass that the release of the step left in its slots. The booked release is not
+// observed: the release producer supplies it (forward_mass_ledger.wgsl).
+const ARRIVED: u32 = 0u;
+const HORIZONTAL_EXIT: u32 = 1u;
+const AIRBORNE: u32 = 2u;
+const SUMS: u32 = 12u;
+const SUM_DIGITS: u32 = 156u;
 const NO_FAULT: u32 = 0xffffffffu;
 
 // Sums of one part of the population, and its lowest fault as slot * 4 + species.
-struct PartialSums { fault: u32, digits: array<u32, 208> };
+struct PartialSums { fault: u32, digits: array<u32, 156> };
 
 fn first_digit(quantity: u32, species: u32) -> u32 {
     return (quantity * SPECIES + species) * DIGITS;

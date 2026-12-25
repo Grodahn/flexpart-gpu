@@ -178,12 +178,7 @@ async fn replay_step(
     assert_eq!(result.unwrap().released_count, 1);
     assert_eq!(
         driver.test_operator_trace(),
-        [
-            "release",
-            "resident-petterssen",
-            "ledger-audit",
-            "ledger-publish"
-        ]
+        ["release", "resident-petterssen", "ledger-audit"]
     );
     driver.finalize().await.unwrap();
     let (particles, status, _, values, queries) = driver.test_advection_state().await;

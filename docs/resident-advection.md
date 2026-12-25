@@ -14,9 +14,12 @@ grid. Current and signed advanced times must both satisfy #89 coverage.
 Both actual driver encoders use `gpu::advection_resident`:
 
 `qualification of the prepared sources, once per bracket -> scientific particles -> current #171 queries -> one U/V/W sample pass ->
-private boundary-adjusted predictor queries -> advanced-time U/V/W sample pass -> private corrected
-particles -> status eligibility -> existing downstream physics/compaction ->
-guarded scientific-state publication`.
+private boundary-adjusted predictor queries -> advanced-time U/V/W sample pass -> corrected
+particles -> status eligibility -> existing downstream physics -> mass audit (forward) -> compaction`.
+
+The forward driver corrects its one particle population in place, and a failed step ends the run (#511,
+[contract](GPU_CONTRACT.md#a-failed-forward-step-ends-the-run)). The backward driver copies the particles
+first, works on the copy and publishes it with a guarded commit.
 
 All queries, values, coordinates and Petterssen arithmetic remain on-device.
 Predictors read scientific particles without mutating them. Signed cells and
@@ -50,14 +53,13 @@ The verdict lasts because only the preparation writes these buffers. The public 
 `v()`, `w()`, `status()` and `heights()` lend raw handles that a caller could bind for writing.
 After such a loan the bracket is scanned in every step again. Use `read_winds`, `read_wind`,
 `read_status` and `read_heights` to inspect prepared values without this cost. A lane reports
-a nonfinite corner (reason 8) only for the two levels that it reads. A D2D particle snapshot is private
-transaction state. After all samples and corrected arithmetic finish across all
-workgroups, a separate eligibility pass makes private lanes inactive on any
+a nonfinite corner (reason 8) only for the two levels that it reads. After all samples and corrected
+arithmetic finish across all workgroups, a separate eligibility pass makes every lane inactive on any
 fatal status. Downstream particle physics therefore receives no eligible state
-from a failed step. The final guarded raw-word publication leaves *every* original
-particle byte untouched on failure, including inactive tails and padding.
-Compaction may operate on private state; failed compacted state is never published
-or accepted by its host count consumer. The failure also refuses every later step of the run,
+from a failed step. In the backward driver the final guarded raw-word publication then leaves *every*
+original particle byte untouched, including inactive tails and padding. The forward driver restores
+nothing: its population has no live particle, and no interface returns it.
+A failed compacted state is never accepted by the host count consumer. The failure also refuses every later step of the run,
 without a host readback. A retry needs a new driver.
 
 Forward status is observed at the previous-step synchronization before another
@@ -119,18 +121,18 @@ cannot be replaced by a center-W diagnostic or a default.
 | Source staging | Canonical schedule and deterministic stratified release; legacy diagnostics have their own upload path | Same canonical schedule, represented kg, species and source identity; exactly one source |
 | Surface/PBL diagnostics | Surface preparation plus GPU PBL dispatch; explicit CPU PBL diagnostic override exists | Surface interpolation, PBL preparation/upload and PBL dispatch are disabled |
 | Petterssen | Current U/V/W → boundary-adjusted predictor queries → advanced U/V/W → corrected GPU update | Same two sample passes and the same GPU operators |
-| Transport boundaries | Regional horizontal exit, lower AGL bound and the shared-height upper action at predictor and corrector; atomic sample guard | Same transport and status actions. The terminal boundary only stages any due release, audits and publishes |
+| Transport boundaries | Regional horizontal exit, lower AGL bound and the shared-height upper action at predictor and corrector; atomic sample guard | Same transport and status actions. The terminal boundary only places a due release and audits |
 | Hanna/Langevin/other stochastic movement | Fused Hanna/Langevin, or separate Hanna then Langevin in validation mode. The same Langevin path owns PBL reflection and random draws | All such dispatches disabled in both configurations. Fresh canonical releases have zero turbulent velocity, which stays zero, and the Philox counter does not advance |
 | Standalone CBL, convection, separate RNG operators | Standalone GPU APIs, with no call or process selector in this forward driver | Unavailable. The mode cannot represent a request for those operators |
 | Dry deposition → wet deposition → radioactive decay | Conditional encoders are reachable in the legacy diagnostic path. Production rejects active loss forcing or species under the stable ledger contract | Process encoders are disabled by mode. Active forcing, an incompatible carrier/species, and deposition output requests are rejected |
 | Sedimentation and sticky particle stop | The carrier route preserves the original derived flag for supported zero-velocity gas. Positive-density settling velocity is unsupported. Sticky backward settling-top stop is outside forward; regional horizontal exits are still scientific terminations | Same stable gas and horizontal exit contract; explicit settling override and aerosol carrier rejected |
-| Ledger, compaction, publication | Production audits represented releases, live mass and explicit exits on device, optionally compacts, then publishes guarded state | Same. Inactive lanes and prefix are preserved by the same device contract. Unsupported loss or retirement cannot publish |
+| Ledger, compaction | Production audits represented releases, live mass and explicit exits on device, then optionally compacts | Same. An unsupported loss or retirement ends the run |
 | Output | Configured particle sync, diagnostic deposition probabilities and explicit concentration gridding | Existing optional particle sync and explicit gridding. Deposition probabilities are unavailable. Optional compaction retains its existing count readback |
 
-On a transport step, private release staging precedes resident Petterssen.
-The mode then audits mass and exits, optionally compacts and publishes once
-through the existing step encoder and queue submission. Particle state is
-committed only after the device verdict. A deferred failure is surfaced at the
+On a transport step, the release into its reserved slots precedes resident Petterssen.
+The mode then audits mass and exits and optionally compacts
+through the existing step encoder and queue submission. A refused step ends the run.
+A deferred failure is surfaced at the
 existing observation or finalization boundary. No intermediate wind, query or
 particle readback is needed to continue the scientific operators. Driver
 construction still allocates the existing GPU resources.
@@ -146,7 +148,7 @@ resident predictor handoff and the failure contract; the
 The issue-owned test exercises the actual forward entry with time-varying
 synthetic U, nonzero V and normalized upward W. It observes an adjusted
 predictor, the corrected trajectory, horizontal exit, a nontrivial inactive
-tail, terminal publication, and a fatal predicted-W query. The test records the
+tail, the terminal boundary, and a fatal predicted-W query. The test records the
 executed encoder call sites, six sample statuses and current/predicted results.
 Two fresh runs must match in scientific output and ledger values. The test also
 asserts preflight rejection of incompatible forcing, species, sources and
@@ -176,7 +178,7 @@ mother-grid `nxfield`. At `z >= top`, ordinary particles receive the original f3
 `top - 100*(nxmax/3.e5)` placement. Correction adds half the wind difference to the
 already adjusted predictor; a second upper action follows. Native tops can differ
 across columns and times after complete #190 preparation. A nonfinite endpoint or
-an f32 margin unable to place strictly below it fails atomically.
+an f32 margin unable to place strictly below it fails the whole step.
 
 The finite proof and reproduction commands are in [transport-top adoption](transport-top.md).
 The real-driver test records the private **advection-stage** result before the
@@ -197,9 +199,11 @@ and evidence. A step-private GPU word carries OR-only predictor bit 0 and
 corrector bit 1. The backward inclusive predicate retains height and permits
 correction, including inward correction after a predictor stop. Forward never
 acquires this stop rule. The guard clears `FLAG_ACTIVE` before downstream physics;
-commit publishes corrected state and unchanged mass on success only. Persistence
-across timesteps is in the inactive particle, while every new step clears its
-private stop words. Source collections exclude stopped particles. A fatal query
+the backward commit publishes corrected state and unchanged mass on success only. Persistence
+across timesteps is in the inactive particle, while every new backward step clears its
+private stop words. A forward run keeps them as
+[retirement records](mass-ledger.md#retired-slots-on-one-population). Source collections exclude stopped
+particles. A fatal backward query
 blocks publication of the complete batch, including stopped peers and tail bytes.
 No particle ABI, resident query or raw-word commit layout changes.
 
@@ -215,7 +219,7 @@ oracle definitions change, and no full FLEXPART parity is claimed.
 requires actual WGSL execution through both real production drivers. It covers
 constant/spatially varying U, distinct positions/times, signed backward motion,
 active prefixes 1/3/130, predictor-only V/W and initial-U query-lane corruption,
-cross-workgroup atomic preservation with one failing lane among otherwise valid
+cross-workgroup rejection of the whole step with one failing lane among otherwise valid
 lanes, nontrivial inactive tails, interior-time
 forward sampling, deferred failure rejection before a subsequent release/output,
 and admission of differing native member heights. Deliberately

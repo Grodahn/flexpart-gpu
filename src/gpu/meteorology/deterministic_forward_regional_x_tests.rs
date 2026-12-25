@@ -130,7 +130,6 @@ fn check_stage_scales(state: &StageOperands<'_>, geometry: RegionalXGeometry, ac
 }
 
 struct RegionalRun {
-    initial: Vec<crate::particles::Particle>,
     particles: Vec<crate::particles::Particle>,
     status: Vec<u32>,
     values: Vec<f32>,
@@ -153,7 +152,6 @@ async fn run_regional(
         .await
         .expect("required #286 WGSL adapter");
     driver.test_set_active_prefix(ACTIVE);
-    let initial = driver.test_raw_particles().await;
     let ctx = driver.meteorology_context();
     let source = bracket(ctx, snapshots.each_ref(), runtimes);
     let mut slot = CanonicalMeteorologySlot::default();
@@ -178,7 +176,6 @@ async fn run_regional(
     let finalized = driver.finalize().await;
     let balance_available = driver.download_mass_ledger_balance().await.is_ok();
     RegionalRun {
-        initial,
         particles,
         status,
         values,
@@ -190,7 +187,7 @@ async fn run_regional(
     }
 }
 
-fn assert_fatal_unpublished(run: &RegionalRun, label: &str) {
+fn assert_run_ended(run: &RegionalRun, label: &str) {
     let compaction = std::env::var("FLEXPART_GPU_COMPACTION").as_deref() == Ok("1");
     assert_eq!(run.result_is_err, compaction, "{label}: step result");
     assert_ne!(
@@ -203,10 +200,9 @@ fn assert_fatal_unpublished(run: &RegionalRun, label: &str) {
         "{label}: ledger accepted a fatal transport step"
     );
     assert!(!run.balance_available, "{label}: ledger balance published");
-    assert_eq!(
-        bytemuck::cast_slice::<_, u8>(&run.particles),
-        bytemuck::cast_slice::<_, u8>(&run.initial),
-        "{label}: scientific particles changed"
+    assert!(
+        run.particles.iter().all(|particle| !particle.is_active()),
+        "{label}: live particles after a fatal step"
     );
 }
 
@@ -367,7 +363,7 @@ fn test_deterministic_forward_regional_x_stage_latitudes_per_lane() {
                 &species,
             )
             .await;
-            assert_fatal_unpublished(&run, &format!("{fault:?}"));
+            assert_run_ended(&run, &format!("{fault:?}"));
         }
 
         // The default fixed run scale writes no stage-local operands.

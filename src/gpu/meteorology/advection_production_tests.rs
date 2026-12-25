@@ -81,6 +81,62 @@ fn snapshot(seconds: i64, offset: f32) -> Snapshot {
     snapshot
 }
 
+/// A failed production run gives no result through any interface of the driver (#511).
+pub(super) fn assert_run_has_no_result<'a, M>(
+    driver: &mut ForwardTimeLoopDriver,
+    met: M,
+    label: &str,
+) where
+    M: Into<crate::simulation::ForwardStepMeteorology<'a>>,
+{
+    use crate::simulation::TimeLoopError;
+    use pollster::block_on;
+    assert!(block_on(driver.finalize()).is_err(), "{label}: finalize");
+    let shape = crate::gpu::ConcentrationGridShape {
+        nx: 8,
+        ny: 4,
+        nz: 1,
+    };
+    let params = crate::gpu::ConcentrationGriddingParams {
+        species_index: 0,
+        mass_scale: 1.0,
+        outheights: [1.0e5; 16],
+    };
+    let results: [(&str, Result<(), TimeLoopError>); 7] = [
+        (
+            "step",
+            block_on(driver.run_timestep(met, &ForwardStepForcing::default())).map(drop),
+        ),
+        ("particles", block_on(driver.sync_particle_store())),
+        (
+            "release",
+            block_on(driver.download_last_release()).map(drop),
+        ),
+        (
+            "concentration",
+            block_on(driver.accumulate_concentration_grid(shape, params)).map(drop),
+        ),
+        (
+            "ledger step",
+            block_on(driver.download_mass_ledger_step()).map(drop),
+        ),
+        (
+            "ledger balance",
+            block_on(driver.download_mass_ledger_balance()).map(drop),
+        ),
+        ("second finalize", block_on(driver.finalize())),
+    ];
+    for (interface, result) in results {
+        assert!(result.is_err(), "{label}: {interface} of a failed run");
+    }
+    let host = driver.particle_store().as_slice();
+    assert!(
+        host.iter()
+            .all(|p| p.flags == 0 && p.mass.iter().all(|mass| mass.to_bits() == 0)),
+        "{label}: host particles of a failed run"
+    );
+}
+
 fn native_motion(snapshot: &Snapshot, source_id: &str) -> NativeVerticalMotion {
     let values = vec![0.0; snapshot.horizontal_grid.nx * snapshot.horizontal_grid.ny * 4];
     NativeVerticalMotion {
@@ -434,11 +490,16 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
                         "direction={backward}, failure={failure:?}, statuses={status:?}"
                     );
                     if failure.is_some() {
-                        assert_eq!(
-                            bytemuck::cast_slice::<_, u8>(&particles),
-                            bytemuck::cast_slice::<_, u8>(&initial),
-                            "fatal timestep must preserve all particle bytes"
-                        );
+                        if backward {
+                            assert_eq!(
+                                bytemuck::cast_slice::<_, u8>(&particles),
+                                bytemuck::cast_slice::<_, u8>(&initial),
+                                "a fatal backward timestep must preserve all particle bytes"
+                            );
+                        } else {
+                            // The forward run ends without a live particle (#511).
+                            assert!(particles.iter().all(|p| !p.is_active()));
+                        }
                         let (component, stage) = failure.unwrap();
                         let region = (stage * 3 + component) * 131;
                         assert_ne!(status[region], 0, "required failing sample status");
@@ -489,7 +550,8 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
                         }
                     }
                     rows.push(json!({"backward":backward,"varying":varying,"active_count":count,"capacity":130,
-                "failure":failure,"mixed_lane_failure":failure.is_some() && count > 1,"status":status,"metadata":metadata,"sampled_values":values,"queries":queries,"adapter":adapter,"atomic_preservation":failure.is_some(),
+                "failure":failure,"mixed_lane_failure":failure.is_some() && count > 1,"status":status,"metadata":metadata,"sampled_values":values,"queries":queries,"adapter":adapter,"atomic_preservation":failure.is_some() && backward,
+                "live_particles_after_failure":failure.map(|_| particles.iter().filter(|p| p.is_active()).count()),
                 "source_snapshot_sha256":[snapshot_hash(&s0).unwrap(),snapshot_hash(&s1).unwrap()],
                 "query_roundtrip":false,"owning_submissions":1,"input_file":input_file,"input_sha256":input_hash}));
                 }
@@ -501,7 +563,8 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
         "advection_corrector",
         "advection_step_guard",
         "advection_step_commit",
-        "particle_query",
+        "pass_completion",
+        "transport_particle_query",
         "shared_height_wind_qualification",
         "shared_height_wind_sample",
     ];
@@ -701,7 +764,6 @@ fn test_forward_interior_time_deferred_failure_and_top_boundary() {
             time_t1_seconds: START_SECONDS + 4,
         };
         let forcing = ForwardStepForcing::default();
-        let initial = pollster::block_on(driver.test_raw_particles());
         let result = pollster::block_on(driver.run_timestep(&met, &forcing));
         if variant == "interior" {
             let trace = driver.test_operator_trace();
@@ -751,14 +813,8 @@ fn test_forward_interior_time_deferred_failure_and_top_boundary() {
                 "no release may be published after fatal status"
             );
             let (after, _, _, _, _) = pollster::block_on(driver.test_advection_state());
-            assert_eq!(
-                bytemuck::cast_slice::<_, u8>(&after),
-                bytemuck::cast_slice::<_, u8>(&initial)
-            );
-            assert_eq!(
-                bytemuck::cast_slice::<_, u8>(&particles),
-                bytemuck::cast_slice::<_, u8>(&initial)
-            );
+            assert!(particles.iter().chain(&after).all(|p| !p.is_active()));
+            assert_run_has_no_result(&mut driver, &met, variant);
         } else {
             result.unwrap();
             pollster::block_on(driver.finalize()).unwrap();
@@ -783,7 +839,7 @@ fn test_forward_interior_time_deferred_failure_and_top_boundary() {
             assert!(status.iter().step_by(4).take(6).all(|v| *v == 0));
         }
         evidence.push(json!({"variant":variant,"adapter":adapter,"status":status,"metadata":metadata,
-            "sampled_values":values,"queries":queries,"atomic_preservation":variant=="deferred-fatal","rejected":false,"input_file":input_file,"input_sha256":input_sha256}));
+            "sampled_values":values,"queries":queries,"live_particles_after_failure":(variant=="deferred-fatal").then(|| particles.iter().filter(|p| p.is_active()).count()),"rejected":false,"input_file":input_file,"input_sha256":input_sha256}));
     }
     let revision = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
@@ -1085,7 +1141,8 @@ fn test_shared_vector_real_drivers_oracle_replay_and_reuse() {
         "advection_corrector",
         "advection_step_guard",
         "advection_step_commit",
-        "particle_query",
+        "pass_completion",
+        "transport_particle_query",
         "shared_height_wind_sample",
     ];
     let shader_hashes: BTreeMap<_, _> = shader_names
@@ -1454,11 +1511,18 @@ fn test_shared_vector_driver_preparation_failures() {
                 let (p, s, _, _, _) = pollster::block_on(d.test_advection_state());
                 (initial, p, s)
             };
-            assert_eq!(
-                bytemuck::cast_slice::<_, u8>(&initial),
-                bytemuck::cast_slice::<_, u8>(&particles),
-                "{backward}/{variant}: atomic failure"
-            );
+            if backward {
+                assert_eq!(
+                    bytemuck::cast_slice::<_, u8>(&initial),
+                    bytemuck::cast_slice::<_, u8>(&particles),
+                    "{variant}: atomic failure"
+                );
+            } else {
+                assert!(
+                    particles.iter().all(|p| !p.is_active()),
+                    "{variant}: live particles after a fatal step"
+                );
+            }
             evidence.push(json!({"backward":backward,"variant":variant,"adapter":adapter,"status":status,"initial_bytes":bytemuck::cast_slice::<_,u8>(&initial),"final_bytes":bytemuck::cast_slice::<_,u8>(&particles)}));
         }
     }
@@ -1694,7 +1758,7 @@ fn test_forward_mass_ledger_production() {
         let mut steps = Vec::new();
         for index in 0..=last {
             let fault = match (variant, index) {
-                ("missing_exit", 0) => Some(LedgerFault::ClearStops),
+                ("missing_exit", 0) => Some(LedgerFault::ClearRecords),
                 ("negative", 0) => Some(NEGATIVE_MASS),
                 ("double_debit", 0) => Some(LedgerFault::CreditLiveExit),
                 ("tolerated_bias", 0) => Some(BELOW_ALLOWANCE),
@@ -1706,7 +1770,6 @@ fn test_forward_mass_ledger_production() {
             if variant == "tolerated_bias" {
                 TEST_LEDGER_FAULT.with(|injection| injection.set(fault));
             } else if fault.is_some() || duplicate {
-                let before = pollster::block_on(driver.test_raw_particles());
                 if duplicate {
                     driver.test_reset_release_slot();
                 } else {
@@ -1723,13 +1786,7 @@ fn test_forward_mass_ledger_production() {
                     if code == expected_code),
                     "{variant}: {status}"
                 );
-                assert!(pollster::block_on(driver.download_mass_ledger_step()).is_err());
-                assert!(pollster::block_on(driver.download_mass_ledger_balance()).is_err());
-                let after = pollster::block_on(driver.test_raw_particles());
-                assert_eq!(
-                    bytemuck::cast_slice::<_, u8>(&before),
-                    bytemuck::cast_slice::<_, u8>(&after)
-                );
+                assert_run_has_no_result(&mut driver, &met, variant);
                 observations
                     .push(json!({"case":variant, "inputs":inputs, "input_sha256":input_sha256, "adapter":adapter, "verdict":status.to_string()}));
                 break;
@@ -1839,8 +1896,8 @@ fn test_forward_mass_ledger_production() {
             include_bytes!("../../shaders/forward_mass_ledger.wgsl").as_slice(),
         ),
         (
-            "forward_mass_commit",
-            include_bytes!("../../shaders/forward_mass_commit.wgsl").as_slice(),
+            "forward_release",
+            include_bytes!("../../shaders/forward_release.wgsl").as_slice(),
         ),
     ]
     .into_iter()
@@ -1889,6 +1946,9 @@ mod transport_status_tests;
 
 #[path = "pass_completion_tests.rs"]
 mod pass_completion_tests;
+
+#[path = "terminal_failure_tests.rs"]
+mod terminal_failure_tests;
 
 #[path = "step_time_tests.rs"]
 mod step_time_tests;

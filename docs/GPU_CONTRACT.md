@@ -194,11 +194,14 @@ fatal words: one for each of the six sampling regions and one for the corrector.
   change of meteorology or step resource replaces it. A new run needs a new driver and gets a new
   buffer. If a run is split into cohorts (#163), each cohort is a run in this sense.
 - *Fatal words are only raised.* Nothing clears them. The buffer has no `COPY_DST` usage, so the
-  device rejects a clear, a copy and a host write. After a failure the guard, the corrector, the
-  backward commit and the ledger refuse this step and all later steps. No host readback is needed.
+  device rejects a clear, a copy and a host write. After a failure the forward release, the
+  corrector, the guard, the backward commit and the ledger refuse this step and all later steps. No
+  host readback is needed. The forward ledger raises the last word when it refuses a step.
 - *Lane reasons are not evidence.* A sampling pass overwrites them in every step. If it does not
   run, the reasons of an earlier step remain, also the value "valid".
-- *Stop words are different.* They classify the exits of one step and are cleared in every step.
+- *Stop words are different.* In a forward run they are the retirement records of the slots and
+  belong to the run ([invariant](mass-ledger.md#retired-slots-on-one-population)). The backward driver
+  clears them in every step.
 
 **A clean status does not show that a pass ran.** An unwritten word and the word of a successful
 pass are both zero. #487 left out a transport pass: all status words stayed zero, and every mass
@@ -210,18 +213,44 @@ These mechanisms secure the execution of a production step:
 | Mechanism | What it shows | What it does not show |
 | --- | --- | --- |
 | One encoder and one submission per step. `wgpu` validates the command buffer as a whole. A rejected submission or a lost device panics in `wgpu`, because the repository installs no handler for uncaptured device errors. | No part of a recorded step is left out silently. | That every pass was recorded |
-| `ResidentAdvectionStep::encode` records all transport passes without a condition. `dispatch_1d` derives the workgroups from the particle capacity. | By construction, every pass is recorded for every slot. | It is a property of the code and is not observed at run time. |
-| The ledger audit writes the step number and its decision. The host accepts a result only for the expected step with a commit, after a confirmed device wait. | The audit of this step ran on the device. | That the transport passes before it ran for every slot |
-| The predictor state is new in each step. In the stage-local X mode the corrector checks the owner of each lane. | That mode detects a missing predictor for every lane except lane 0. | The other passes, and the fixed X scale |
+| Each transport pass and each pass of the mass sums counts its finished workgroups ([`pass_completion.wgsl`](../src/shaders/pass_completion.wgsl), #530). The ledger compares the eight counters with the dispatches of the whole run and refuses a difference with code 5. | Every counted pass ran in this step, with all its workgroups. | That a workgroup computed the right values |
+| The ledger audit writes the step number and its decision. The host accepts a result only for the expected step with a commit, after a confirmed device wait. | The audit of this step ran on the device. | |
+| The predictor state is new in each step. In the stage-local X mode the corrector checks the owner of each lane. | That mode detects a missing predictor for every lane except lane 0. | The fixed X scale |
 | Tests compare the particles with analytic or FLEXPART results on a recorded adapter. | The passes compute the expected motion. | A production run |
 
-So production relies on construction and on tests for the completeness of the transport passes. It
-has no device evidence of it. Timestamps and pass labels of a benchmark prove the execution of that
-benchmark only. #530 owns a completion record that the device writes and the audit checks. It is
-required before #511 removes the per-step transaction.
+Not counted are the turbulence passes, compaction, and the sampling of the backward driver. For them,
+production relies on their unconditional encoding and on tests.
 
 A new GPU stage must state both: where its failures are reported, and what shows that it ran. It
 must not use "no failure reported" as the answer to the second question.
+
+### A failed forward step ends the run
+
+The production forward driver keeps one particle population and changes it in place (#511). FLEXPART
+11.2 also has no rollback of a step: it stops the process on an inconsistency
+(`particle_mod.f90:232,333`, `interpol_mod.f90:144-149`).
+
+- **A failed step invalidates the whole simulation run.** This holds for a fatal transport status, a
+  refused mass balance, an incomplete pass, and any error after the step was submitted.
+- **The last accepted particle state cannot be restored.** The device buffer then holds an unusable
+  mixture. No interface returns it, and the host copy is emptied. To repeat the calculation, start a new
+  run. Restart files are not part of this contract.
+- **Later steps cannot produce a usable state.** They may already be submitted. `return` in a shader
+  ends one invocation, not the dispatch, so every pass that writes a particle position or releases a
+  particle reads the persistent status itself. The next transport removes the live flag of every slot.
+  If the ledger refuses the last boundary, no transport follows. The flags then stay set, but the driver
+  returns no particle.
+- **The release of results is the transaction boundary.** The driver returns particles, releases,
+  concentrations and ledger values only after a confirmed device wait and an accepted ledger for the
+  last submitted step. A later failure can still invalidate a result that was read before. A program
+  that writes files during a run therefore uses `ProvisionalOutput`: the file has the suffix
+  `.unconfirmed` until the complete run is accepted.
+- **No step waits for the host.** The host reads the verdict where it already synchronizes.
+- **An error before the submission changes nothing.** The caller may correct the input and continue.
+- **A lost device never completes a run.** `wgpu` reports it as an error or as a panic.
+
+The backward driver still works on a private copy and commits it. A failed backward step leaves its
+accepted particles unchanged, but the run also refuses all later steps.
 
 ## Numerical policy
 

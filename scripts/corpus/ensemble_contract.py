@@ -30,6 +30,10 @@ class EnsembleError(ValueError):
     """The request, a member or the index does not describe a complete, attributable ensemble."""
 
 
+class IncompleteEnsembleError(EnsembleError):
+    """The index is valid, but a requested member failed, is missing or contradicts the others."""
+
+
 def require(condition, message):
     """Stop instead of accepting an incomplete or contradictory ensemble."""
     if not condition:
@@ -127,7 +131,8 @@ def check_index_document(project, index, schema_path, resolve):
     require(index["counts"] == count_members(index["members"])
             and index["state"] == index_state(index["members"], index["problems"]),
             "the index state contradicts its members")
-    require(index["state"] == "COMPLETE",
+    if index["state"] != "COMPLETE":
+        raise IncompleteEnsembleError(
             f"the ensemble is incomplete: {index['counts']}, problems: {index['problems']}")
 
 

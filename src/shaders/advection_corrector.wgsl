@@ -63,12 +63,19 @@ fn regional_x_scale(cell_y: i32, fraction_y: f32) -> vec3<f32> {
 fn placed(cell: i32, fraction: f32, n: u32) -> bool {
     return cell >= 0 && cell <= i32(n - 1u) && finite(fraction) && fraction >= 0.0 && fraction <= 1.0;
 }
+// Cell shift and remaining fraction of a local position. A step back over a west or south cell edge
+// by at most 2^-25 of a cell leaves 1 - 2^-25, which binary32 rounds to 1.0. The nearest place is
+// the edge itself: fraction 0 of the cell that starts there (#538).
+fn split_local(local: f32) -> vec2<f32> {
+    let shift = floor(local);
+    let fraction = local - shift;
+    if (fraction >= 1.0) { return vec2<f32>(shift + 1.0, 0.0); }
+    return vec2<f32>(shift, fraction);
+}
 // Split-cell arithmetic never reconstructs a signed cell as a floating-point position.
 fn moved(cell: i32, fraction: f32, delta: f32, n: u32) -> vec2<f32> {
     let local = fraction + delta;
-    let bounded = clamp(local, -f32(cell), f32(i32(n - 1u) - cell));
-    let shift = floor(bounded);
-    return vec2<f32>(shift, bounded - shift);
+    return split_local(clamp(local, -f32(cell), f32(i32(n - 1u) - cell)));
 }
 // advance_mod.f90:857-867 uses an exclusive east and inclusive north edge.
 fn horizontal_stop(p: Particle, dx: f32, dy: f32) -> u32 {
@@ -86,10 +93,9 @@ fn horizontal_stop(p: Particle, dx: f32, dy: f32) -> u32 {
 fn moved_x(p: Particle, dx: f32) -> vec2<f32> {
     if (params.forward_exits != 0u && params.periodic_x != 0u) {
         let period = f32(params.nx);
-        let local = (p.pos_x + dx) % period;
-        let shift = floor(local);
-        let cell = ((p.cell_x + i32(shift)) % i32(params.nx) + i32(params.nx)) % i32(params.nx);
-        return vec2<f32>(f32(cell - p.cell_x), local - shift);
+        let split = split_local((p.pos_x + dx) % period);
+        let cell = ((p.cell_x + i32(split.x)) % i32(params.nx) + i32(params.nx)) % i32(params.nx);
+        return vec2<f32>(f32(cell - p.cell_x), split.y);
     }
     return moved(p.cell_x, p.pos_x, dx, params.nx);
 }

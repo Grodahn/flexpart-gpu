@@ -18,6 +18,28 @@ FLEXPART has no such buffers. The backward driver still allocates new ones.
 ([tests](../src/gpu/meteorology/transport_scratch_tests.rs), [report](benchmarks/transport-scratch-548-v1.md)).
 Production-path integration evidence, no parity claim.
 
+## A cell fraction that rounds to one belongs to the next cell (#538)
+
+**Impact**: runs that ended with `code 1` now finish. Every position that was valid before keeps its bits.
+**Files**: `src/shaders/advection_predictor_query.wgsl`, `advection_corrector.wgsl`
+
+A particle that crossed a west or south cell edge by at most 2^-25 of a cell got the fraction 1.0, because
+binary32 has no closer value. The next wind sample refused it, and the whole run ended. The kernels now store
+the edge itself: fraction 0 of the cell that starts there. The place moves by at most 2^-25 of a cell, which is
+one rounding of the fraction. Decisions about exits, the admission of the sampler and the checks of invalid
+values are unchanged. FLEXPART 11.2 keeps one binary64 position and has no such split value
+([report](benchmarks/cell-fraction-538-v1.md)). Production-path integration evidence, no parity claim.
+
+## Bracket adoption without copies and empty planes (#541)
+
+**Impact**: none, all particles, ledgers and prepared winds are bit-identical.
+**Files**: `src/gpu/meteorology.rs`, `src/gpu/meteorology/shared_uv.rs`, `shared_w.rs`, `resident.rs`
+
+An adopted bracket of prepared winds keeps metadata only. It no longer copies the snapshots and fields and
+creates no level planes. The scalar query routes create the planes for each sample. Checks, shaders and
+dispatches of the transport are unchanged ([report](benchmarks/bracket-resources-541-v1.md)). Production-path
+integration evidence, no parity claim.
+
 ## Deposition resources only for enabled operators (#546)
 
 **Impact**: none, all particles and probabilities are bit-identical.

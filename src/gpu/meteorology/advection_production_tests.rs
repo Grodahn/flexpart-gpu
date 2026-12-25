@@ -1944,6 +1944,9 @@ mod wind_qualification_tests;
 #[path = "transport_status_tests.rs"]
 mod transport_status_tests;
 
+#[path = "cell_fraction_tests.rs"]
+mod cell_fraction_tests;
+
 #[path = "pass_completion_tests.rs"]
 mod pass_completion_tests;
 

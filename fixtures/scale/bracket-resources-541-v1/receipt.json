@@ -1,0 +1,671 @@
+{
+ "schema": "flexpart-gpu.bracket-memory.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "particles": 1000000,
+ "simulated_hours": 24,
+ "revisions": {
+  "before": "4c20892ca5cb57b8a883e39545b377bf50877562",
+  "after": "d21c8f235da2ecf4a1857c5820a275ab9f7bf671"
+ },
+ "executables_sha256": {
+  "before": "85435e1f852720bdad0c4545e00dd1d8e2e5e2ab91493fd5e52f85befd075ccc",
+  "after": "03ace373b80b621b542ae929914109ec5bf0d3279ceb86f0fc8653caaa15d026"
+ },
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "timing": {
+  "before": {
+   "model_wall_s": {
+    "n": 3,
+    "median": 14.8001,
+    "min": 14.6994,
+    "max": 15.0795,
+    "by_run": [
+     15.0795,
+     14.6994,
+     14.8001
+    ]
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 11.0245,
+    "min": 10.9254,
+    "max": 11.327,
+    "by_run": [
+     11.327,
+     10.9254,
+     11.0245
+    ]
+   },
+   "bracket_adoption_s": {
+    "n": 3,
+    "median": 2.0171,
+    "min": 1.9522,
+    "max": 2.0789,
+    "by_run": [
+     1.9522,
+     2.0789,
+     2.0171
+    ]
+   },
+   "device_wait_and_status_s": {
+    "n": 3,
+    "median": 0.1085,
+    "min": 0.1066,
+    "max": 0.1094,
+    "by_run": [
+     0.1066,
+     0.1094,
+     0.1085
+    ]
+   },
+   "upload_encode_submit_s": {
+    "n": 3,
+    "median": 1.7607,
+    "min": 1.7269,
+    "max": 1.845,
+    "by_run": [
+     1.7269,
+     1.7607,
+     1.845
+    ]
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 3.607,
+    "min": 3.5812,
+    "max": 3.6109,
+    "by_run": [
+     3.5812,
+     3.6109,
+     3.607
+    ]
+   }
+  },
+  "after": {
+   "model_wall_s": {
+    "n": 3,
+    "median": 12.2689,
+    "min": 12.1964,
+    "max": 12.5004,
+    "by_run": [
+     12.5004,
+     12.1964,
+     12.2689
+    ]
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 8.6996,
+    "min": 8.5967,
+    "max": 8.8723,
+    "by_run": [
+     8.8723,
+     8.5967,
+     8.6996
+    ]
+   },
+   "bracket_adoption_s": {
+    "n": 3,
+    "median": 0.3566,
+    "min": 0.3524,
+    "max": 0.3644,
+    "by_run": [
+     0.3644,
+     0.3566,
+     0.3524
+    ]
+   },
+   "device_wait_and_status_s": {
+    "n": 3,
+    "median": 0.1094,
+    "min": 0.1069,
+    "max": 0.1105,
+    "by_run": [
+     0.1069,
+     0.1105,
+     0.1094
+    ]
+   },
+   "upload_encode_submit_s": {
+    "n": 3,
+    "median": 1.5995,
+    "min": 1.592,
+    "max": 1.6159,
+    "by_run": [
+     1.5995,
+     1.592,
+     1.6159
+    ]
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 3.5501,
+    "min": 3.5244,
+    "max": 3.5808,
+    "by_run": [
+     3.5808,
+     3.5501,
+     3.5244
+    ]
+   }
+  }
+ },
+ "process_memory": {
+  "before": {
+   "peak_working_set_bytes": {
+    "n": 3,
+    "median": 1060556800,
+    "min": 1060339712,
+    "max": 1060655104,
+    "by_run": [
+     1060655104,
+     1060339712,
+     1060556800
+    ]
+   },
+   "peak_commit_bytes": {
+    "n": 3,
+    "median": 1656426496,
+    "min": 1655816192,
+    "max": 1656430592,
+    "by_run": [
+     1656430592,
+     1655816192,
+     1656426496
+    ]
+   },
+   "sampled_gpu_dedicated_mib": {
+    "n": 3,
+    "median": 607.0,
+    "min": 607.0,
+    "max": 681.0,
+    "by_run": [
+     607.0,
+     607.0,
+     681.0
+    ]
+   },
+   "sampled_gpu_shared_mib": {
+    "n": 3,
+    "median": 278.0,
+    "min": 278.0,
+    "max": 278.0,
+    "by_run": [
+     278.0,
+     278.0,
+     278.0
+    ]
+   },
+   "sampled_working_set_mib": {
+    "n": 3,
+    "median": 913.0,
+    "min": 868.0,
+    "max": 1011.0,
+    "by_run": [
+     868.0,
+     1011.0,
+     913.0
+    ]
+   },
+   "samples": [
+    15,
+    16,
+    18
+   ]
+  },
+  "after": {
+   "peak_working_set_bytes": {
+    "n": 3,
+    "median": 863334400,
+    "min": 863256576,
+    "max": 863498240,
+    "by_run": [
+     863334400,
+     863256576,
+     863498240
+    ]
+   },
+   "peak_commit_bytes": {
+    "n": 3,
+    "median": 1392062464,
+    "min": 1391689728,
+    "max": 1392128000,
+    "by_run": [
+     1392128000,
+     1391689728,
+     1392062464
+    ]
+   },
+   "sampled_gpu_dedicated_mib": {
+    "n": 3,
+    "median": 541.0,
+    "min": 541.0,
+    "max": 541.0,
+    "by_run": [
+     541.0,
+     541.0,
+     541.0
+    ]
+   },
+   "sampled_gpu_shared_mib": {
+    "n": 3,
+    "median": 278.0,
+    "min": 278.0,
+    "max": 278.0,
+    "by_run": [
+     278.0,
+     278.0,
+     278.0
+    ]
+   },
+   "sampled_working_set_mib": {
+    "n": 3,
+    "median": 708.0,
+    "min": 693.0,
+    "max": 708.0,
+    "by_run": [
+     708.0,
+     693.0,
+     708.0
+    ]
+   },
+   "samples": [
+    12,
+    14,
+    14
+   ]
+  }
+ },
+ "requested_gpu_buffers_from_64_kib": {
+  "before": {
+   "revision": "dce13da083602a488a3c2c66d6decdf6a879ba1f",
+   "requested_bytes": 469640916,
+   "bytes_every_warm_step": 104002016,
+   "once_or_per_bracket": [
+    {
+     "name": "admitted release particle templates",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 48000000,
+     "count": 1
+    },
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "horizontal_field_values",
+     "bytes": 39204,
+     "count": 828
+    },
+    {
+     "name": "Petterssen run status",
+     "bytes": 24000060,
+     "count": 1
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "dry_dep_probability",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_velocity",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_probability",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_scavenging_coefficient_s_inv",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "retirement records of the run",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_precipitating_fraction",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "forward mass partial sums",
+     "bytes": 2464272,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ]
+  },
+  "after": {
+   "revision": "d21c8f235da2ecf4a1857c5820a275ab9f7bf671",
+   "requested_bytes": 437180004,
+   "bytes_every_warm_step": 104002016,
+   "once_or_per_bracket": [
+    {
+     "name": "admitted release particle templates",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 48000000,
+     "count": 1
+    },
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "Petterssen run status",
+     "bytes": 24000060,
+     "count": 1
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "dry_dep_probability",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_velocity",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_probability",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_scavenging_coefficient_s_inv",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "retirement records of the run",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_precipitating_fraction",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "forward mass partial sums",
+     "bytes": 2464272,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ]
+  }
+ },
+ "final_particles": {
+  "after": {
+   "epoch_s": 783021600,
+   "file": "particles.bin",
+   "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+  },
+  "before": {
+   "epoch_s": 783021600,
+   "file": "particles.bin",
+   "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+  }
+ },
+ "repeat_466": {
+  "cases": 24,
+  "particle_steps": 2304,
+  "reference_revision": "418ebc2ce9dc0279d174d32b02508bab271c2f4e",
+  "reference_report_sha256": "5f3d60cfa0f72d5f22e37cd7930dae63903f68608aec8c2f57efbc5d66e3a3e2",
+  "bit_identical": true
+ },
+ "m1_regression": {
+  "compared_values": 81796,
+  "differing_values": 0,
+  "revision": "384c318ac212b5dfdfcccfb187010bffb0ed5245"
+ },
+ "host_load_percent_every_5_s": [
+  18.2,
+  17.9,
+  24.8,
+  16.4,
+  14.6,
+  13.6,
+  12.2,
+  17.4,
+  18.2,
+  16.6,
+  12.2,
+  12.5,
+  14.9,
+  11.4,
+  8.5,
+  8.6,
+  11.0,
+  9.0,
+  12.5,
+  15.2,
+  10.5,
+  18.2,
+  22.6,
+  12.1,
+  12.7,
+  21.1,
+  11.0,
+  13.5,
+  16.7,
+  26.8,
+  31.6,
+  31.7,
+  19.0,
+  25.1,
+  19.3,
+  28.2,
+  31.3,
+  32.7,
+  17.7,
+  23.3,
+  20.8,
+  16.6,
+  18.8,
+  18.5,
+  18.9,
+  14.0,
+  14.5,
+  11.4,
+  8.9,
+  9.4,
+  10.7,
+  11.2,
+  9.3,
+  11.3,
+  9.5,
+  11.6,
+  9.8,
+  10.3,
+  13.2,
+  10.3,
+  9.7,
+  11.7,
+  12.5,
+  10.2,
+  11.6
+ ]
+}

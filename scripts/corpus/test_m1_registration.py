@@ -46,13 +46,15 @@ CHANGED_AFTER_EXECUTION = {
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
-        "34ed20058586b76c0de219fa320a5398dbd6c64c55c1ad9ebf2155955a8fd639",
+        "560640655df229c1d44047820418037178aa1c8f68b69f88765474e7f5f2cfe0",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
         "#475: It keeps the validated times of the series. "
-        "#476: Library reads of the prepared buffers use the read-only access."),
+        "#476: Library reads of the prepared buffers use the read-only access. "
+        "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples."),
     "src/gpu/meteorology/shared_w.rs": (
-        "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
-        "#473: The three components of a vector share one identity for each snapshot."),
+        "ca18bf1e461aad857ab3723e74cd505c4f38eb010eca476f1c14ee138808c1f2",
+        "#473: The three components of a vector share one identity for each snapshot. "
+        "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
         "cf69163a23cce89c1850ff163a095ecefae0896b5f0968d0e12517f351d69c8e",
         "#473: The bracket keeps each snapshot reference together with its identity. "
@@ -74,15 +76,17 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "7380bb4520a0b0f2058ec1f1f742721efede2477c0c2ee923a73c5ea91018e0a",
+        "f672256346818be285b57ec5d50626a60fd209bfa1a9197f0119cea324dbc5dd",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
-        "#486: Test builds count the complete snapshot hashes."),
+        "#486: Test builds count the complete snapshot hashes. "
+        "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes."),
     "src/gpu/meteorology/resident.rs": (
-        "530ca1a43d05617f1a96e7c0b23ac1c9529b9c751c64b44361e11ae82984d55a",
+        "60f1ab00f47cb144a0e2e2761d500b2c11fb5fbae5fec8feb89d84cf0ec00742",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
-        "#476: The same read-only access. No dispatch changed."),
+        "#476: The same read-only access. No dispatch changed. "
+        "#541: The copy targets belong to one sample. Copies and dispatches are the same."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
@@ -91,23 +95,26 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "bad630bff0be457d97f0664b0e1a28c47be552eaee15c5b1ec7fe74e7cbb893d",
+        "daeaa2d006909dc6ac935b2d3d02c07301542ddab04ccdeb15ff5b0b0785eee2",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
         "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed. "
         "#530: The passes have one completion counter each. "
         "#511: The corrector writes into the one population. The order of the passes is the same. "
+        "#538: Test builds can run the two position passes alone. "
         "#548: The large intermediate buffers belong to the run. Passes and their order are the same."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "41eade252da212932f360f7f428fc4dab11b321e308751ce1904a740003ba1f7",
+        "6054cf6232fa74c0cdc1997a0a1f92e6743c11e4ef1ee2d7ac09c15728079884",
         "#530: It counts its finished workgroups. "
         "#511: It writes an empty retirement record or the record of this step. "
+        "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits. "
         "#548: The owner word also names the step. No arithmetic changed."),
     "src/shaders/advection_corrector.wgsl": (
-        "b16c62f1e8ab1355987f7dad54d2f4e274eaf3a5127dc9542138a7a5358a868c",
+        "9f3af131abc08f5859e3220dcec5dd19e2c9dc5a85d1f4b4e84762a31e736137",
         "#530: The same counter. "
         "#511: It updates the particle in place and writes nothing after a failure. "
+        "#538: The same carry. "
         "#548: It checks that owner word. No arithmetic changed."),
     "src/shaders/advection_step_guard.wgsl": (
         "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",

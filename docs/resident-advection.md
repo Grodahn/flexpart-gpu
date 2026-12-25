@@ -23,7 +23,9 @@ first, works on the copy and publishes it with a guarded commit.
 
 All queries, values, coordinates and Petterssen arithmetic remain on-device.
 Predictors read scientific particles without mutating them. Signed cells and
-fractions are displaced separately; height remains metres AGL. Horizontal
+fractions are displaced separately; height remains metres AGL. Every stored
+fraction is in `[0, 1)`: one that rounds to 1.0 is the start of the next cell
+(#538, `split_local` in both kernels). Horizontal
 velocity includes the existing turbulent U/V in both stages; W remains the
 mean vertical wind, with the existing Langevin vertical transport downstream.
 Backward advection uses negative dt; backward turbulence/deposition/decay retain

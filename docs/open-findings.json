@@ -24,8 +24,7 @@
   "36": "Port the dry-deposition resistance and tables with the corrected 11.2 values.",
   "37": "Integrate settling and dry deposition; establish DRY-007 input equivalence.",
   "44": "Establish ETEX input equivalence, then compare with observations.",
-  "58": "Define and compute ensemble statistics.",
-  "59": "Version an acceptance gate for the paired deterministic case.",
+  "59": "Apply versioned acceptance rules to paired deterministic and ensemble evidence.",
   "60": "Provide the paired stochastic path for registered successors.",
   "64": "Prove PBL vertical transport on the production path.",
   "151": "Establish input equivalence for the PBL cases.",
@@ -392,10 +391,10 @@
    ]
   },
   {
-   "owner": 58,
+   "owner": 59,
    "verdict": "BLOCKED",
    "class": "UNQUALIFIED_SCOPE",
-   "basis": "No ensemble statistic or margin is defined, so agreement was not evaluated.",
+   "basis": "#58 defines the ensemble statistics (docs/ensemble-statistics.md), but no margin exists and no real pair of ensembles is eligible, so agreement was not evaluated.",
    "checks": [
     {
      "family": "CORPUS-WIND-002-003",

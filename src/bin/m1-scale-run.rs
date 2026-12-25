@@ -1020,6 +1020,14 @@ fn main() -> Result<()> {
     pollster::block_on(execute(&arguments))
 }
 
+// Identity research of #547. Test builds only.
+#[cfg(test)]
+#[path = "m1-scale-run/canonical_binary.rs"]
+mod canonical_binary;
+#[cfg(test)]
+#[path = "m1-scale-run/identity_cost.rs"]
+mod identity_cost;
+
 #[cfg(test)]
 mod tests {
     use super::*;

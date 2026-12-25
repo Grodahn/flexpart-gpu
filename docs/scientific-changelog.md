@@ -13,6 +13,18 @@ reported every column of U, V and W as complete. An incomplete preparation relea
 source cannot be prepared again. No time step waits for this, and shaders and dispatches are unchanged
 ([report](benchmarks/native-uploads-542-v1.md)). Production-path integration evidence, no parity claim.
 
+## Snapshot identity without a complete text buffer (#547)
+
+**Impact**: none on results. All recorded identities and particles are the same.
+**Files**: `src/meteorology/vertical/provenance.rs`
+
+The compact JSON text of a snapshot or of the native vertical motion goes to SHA-256 in blocks instead of
+one buffer of up to 64 MiB. Bytes, hash and error are the same.
+
+**Validation**: recorded fixture hashes, special values, block borders and a late encoding error; nine real
+analyses with equal hashes; stage B of #466 with 1,000,000 bit-identical particles
+([report](benchmarks/snapshot-identity-547-v1.md)). No parity claim.
+
 ## Bracket adoption without copies and empty planes (#541)
 
 **Impact**: none, all particles, ledgers and prepared winds are bit-identical.

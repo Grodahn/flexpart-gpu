@@ -1,10 +1,10 @@
 {
  "schema": "flexpart-gpu.failed-program.v1",
  "issue": 549,
- "revision": "95447226783597017326d66804dc36bf5d9f99a2",
- "executable_sha256": "03923bbcb63a8f5459782c04a4205b87e9ef3e26540ba705fa9a7727bc409ad1",
+ "revision": "c0207f4a02d20be6c520ce8e50330e56e94540b8",
+ "executable_sha256": "6c76a4546d36b7c5593c7e7467110b3939247872e6127a96f55efb39d14febb6",
  "particles": 1000,
- "damage": "winds of the analysis 1994102400, or of all analyses, so that a run fails after its first files",
+ "damage": "every wind_u of the analysis 1994102400 is not a number, so a run fails after its first files",
  "runs": [
   {
    "failure": "invalid-analysis",
@@ -45,47 +45,6 @@
    "arm": "resident-final",
    "exit_code": 1,
    "error": "Error: non-finite value in WindU",
-   "result_files": []
-  },
-  {
-   "failure": "refused-step",
-   "arm": "ledger",
-   "exit_code": 1,
-   "error": "Error: forward mass ledger rejected step 13, code 1, lane 4294967295",
-   "result_files": []
-  },
-  {
-   "failure": "refused-step",
-   "arm": "checkpoints",
-   "exit_code": 1,
-   "error": "Error: forward mass ledger rejected step 13, code 1, lane 4294967295",
-   "result_files": [
-    "particles.bin.unconfirmed"
-   ]
-  },
-  {
-   "failure": "refused-step",
-   "arm": "checkpoints-when-due",
-   "exit_code": 1,
-   "error": "Error: forward mass ledger rejected step 13, code 1, lane 4294967295",
-   "result_files": [
-    "particles.bin.unconfirmed"
-   ]
-  },
-  {
-   "failure": "refused-step",
-   "arm": "resident-checkpoints",
-   "exit_code": 1,
-   "error": "Error: forward mass ledger rejected step 13, code 1, lane 4294967295",
-   "result_files": [
-    "particles.bin.unconfirmed"
-   ]
-  },
-  {
-   "failure": "refused-step",
-   "arm": "resident-final",
-   "exit_code": 1,
-   "error": "Error: forward mass ledger rejected step 13, code 1, lane 4294967295",
    "result_files": []
   }
  ]

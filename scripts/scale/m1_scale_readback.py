@@ -23,6 +23,7 @@ work of the runner. It is no faster arithmetic on the device.
              No arm may then report a result or confirm a file
 """
 import argparse
+import ctypes
 import json
 import os
 from collections import Counter
@@ -44,7 +45,15 @@ TIMES = ("model_wall_s", "confirmed_wall_s", "meteorology_s", "without_meteorolo
 DAMAGED = "1994102400"  # The end of the third bracket. Files of the first two are written by then.
 
 
+def on_mains():
+    """Whether the machine has external power. On battery the host parts take about twice as long."""
+    status = (ctypes.c_ubyte * 12)()  # SYSTEM_POWER_STATUS; its first byte is the state of the power line.
+    require(ctypes.windll.kernel32.GetSystemPowerStatus(status), "no power status")
+    return status[0] == 1
+
+
 def run(args):
+    require(not args.repetitions or on_mains(), "no timing on battery")
     args.output.mkdir(parents=True)
     records = []
     plan = [(0, "ledger", WARMUP_PARTICLES)] if args.repetitions else []
@@ -57,6 +66,7 @@ def run(args):
         records.append(row)
         print(json.dumps({key: row.get(key) for key in ("arm", "exit_code", "model_wall_s", "step_s", "particle_readback_s", "output_s")}), flush=True)
         require(row["exit_code"] == 0, f"{folder} failed: {row.get('error')}")
+        require(on_mains(), "the machine lost its external power during the timing")
     for arm in ARMS:
         folder = args.output / f"probe-{arm}"
         folder.mkdir()

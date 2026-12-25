@@ -5,8 +5,10 @@ particles after each of the 96 steps, but it writes only every second time. Thre
 readbacks. **The device work and all results are the same, so nothing here makes the GPU arithmetic
 faster.** No concentration output was measured, and there is no comparison with the original.
 
-**State: PRELIMINARY.** These numbers are from commit `9544722`. The final comparison needs one revision with #538 and the resource changes
-(#541, #542, #546, #548). None of them is merged yet.
+**State: PRELIMINARY.** These numbers are from commit `9544722`. The final comparison is to be measured on `main` with
+#538, #541, #542, #546 and #548. On that revision (`c0207f4`) all files, the final balance and the numbers of
+readbacks and waits are the same as here. Its times are still missing: the first attempt ran on battery, where
+the host parts took twice as long, and was discarded.
 
 ## The outputs
 
@@ -96,10 +98,11 @@ An omitted readback delays the news of a failure. It does not hide it:
 | --- | --- | --- |
 | Wrong mass or a missing pass after an accepted output, in the step of the next output, or a wrong mass at the end | driver test, with and without the ledger of every step | the first failed step is named, no file is confirmed, no result is returned |
 | An analysis with invalid winds after 12 steps | complete program, all five outputs | exit code 1, no report, files keep the suffix `.unconfirmed` |
-| The device refuses step 13 (the fault of #538) | complete program, all five outputs | the same |
+| The device refuses step 13 (the fault of #538), at commit `9544722` | complete program, all five outputs | the same |
 
 In the last case `resident-final` submitted 83 more steps before it read the verdict. It still reported
-step 13. This case uses a fault that #538 will repair. The driver tests do not depend on it.
+step 13. #538 has repaired this fault, so the case cannot be repeated on the current `main`. The driver tests do
+not depend on it.
 
 ## Limits
 
@@ -125,4 +128,4 @@ python scripts/scale/m1_scale_readback.py run <stage> <probe build of #472> <cam
 python scripts/scale/m1_scale_readback.py report <campaign> <new file> --status PRELIMINARY
 ```
 
-`run --repetitions 0` skips the timed processes. The counts do not depend on the load of the machine.
+A timed `run` needs mains power. `run --repetitions 0` skips the timed processes. The counts do not depend on the load of the machine.

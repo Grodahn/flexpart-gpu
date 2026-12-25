@@ -102,12 +102,13 @@ class ReceiptTest(unittest.TestCase):
         self.assertIn(self.receipt["status"], report)
 
     def test_no_failed_program_reported_a_result_or_confirmed_a_file(self):
-        runs = json.loads((RECEIPTS / "failed-program.json").read_text(encoding="utf-8"))["runs"]
-        self.assertEqual(sorted((row["failure"], row["arm"]) for row in runs),
-                         sorted((name, arm) for name in ("invalid-analysis", "refused-step") for arm in readback.ARMS))
-        for row in runs:
-            self.assertEqual(row["exit_code"], 1)
-            self.assertEqual(row["result_files"], ["particles.bin.unconfirmed"] if row["arm"] in readback.WITH_FILES else [])
+        # The device refused a step through the fault of #538, so that case exists before its repair only.
+        for name, failures in (("failed-program.json", ("invalid-analysis",)), ("failed-program-before-538.json", ("invalid-analysis", "refused-step"))):
+            runs = json.loads((RECEIPTS / name).read_text(encoding="utf-8"))["runs"]
+            self.assertEqual(sorted((row["failure"], row["arm"]) for row in runs), sorted((failure, arm) for failure in failures for arm in readback.ARMS))
+            for row in runs:
+                self.assertEqual(row["exit_code"], 1)
+                self.assertEqual(row["result_files"], ["particles.bin.unconfirmed"] if row["arm"] in readback.WITH_FILES else [])
 
 
 if __name__ == "__main__":

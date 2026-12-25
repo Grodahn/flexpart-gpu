@@ -111,11 +111,12 @@ CHANGED_AFTER_EXECUTION = {
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "72bd9f0c75c814dc2625d90d3748090942d69c918ce94cfed3935b42d1221826",
+        "bd77d1442121e02790f34afb75c853c545eec77c0b71e0d414d05945c8344661",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
-        "#511: Every operator works on the one population."),
+        "#511: Every operator works on the one population. "
+        "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none."),
     "src/gpu/shared_height.rs": (
         "5192d2f51f0355926e1a3f6f1408976a05a84fb3e7c0aa927906bee902f7167c",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

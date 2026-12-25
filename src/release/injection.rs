@@ -113,15 +113,13 @@ impl SourceGeometry {
             return Err(invalid());
         }
         let relative = lower.to_relative();
-        if relative.frac_x >= 1.0 || relative.frac_y >= 1.0 {
-            return Err(invalid());
-        }
         let span = [
             (upper.x - lower.x) as f32,
             (upper.y - lower.y) as f32,
             (z_max - z_min) as f32,
         ];
-        // Bound the represented endpoint as well as the authoritative f64 geometry.
+        // Bound the represented endpoint as well as the authoritative f64 geometry. This also refuses
+        // a corner whose only binary32 place is the exclusive east or north edge (#565).
         if i64::from(relative.cell_x) + (relative.frac_x + span[0]).floor() as i64
             >= (grid.nx - 1) as i64
             || i64::from(relative.cell_y) + (relative.frac_y + span[1]).floor() as i64
@@ -381,3 +379,7 @@ impl ForwardReleaseSchedule {
             }))
     }
 }
+
+#[cfg(test)]
+#[path = "fraction_tests.rs"]
+mod fraction_tests;

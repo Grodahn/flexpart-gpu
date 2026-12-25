@@ -3,6 +3,15 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## A release fraction that rounds to one belongs to the next cell (#565)
+
+**Impact**: release corners just below a cell edge are admitted. Every position that was valid before keeps its bits.
+**Files**: `src/coords/mod.rs`, `src/release/injection.rs`, `src/bin/corpus-run.rs`
+
+The host split of a release coordinate now carries like the transport kernels (#538). The physical domain is
+unchanged ([contract and remaining conflict](release-injection.md#production-release-boundary)). FLEXPART 11.2
+has no such split value. Production-path integration evidence, no parity claim.
+
 ## Reused intermediate buffers of the forward transport (#548)
 
 **Impact**: none, the particles and the ledger are bit-identical.

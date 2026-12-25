@@ -30,7 +30,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use flexpart_gpu::config::SpeciesConfig;
-use flexpart_gpu::coords::GridDomain;
+use flexpart_gpu::coords::{geo_to_grid, GeoCoord, GridDomain};
 use flexpart_gpu::gpu::{
     advect_particles_gpu_with_sampling, GpuContext, ParticleBuffers, WindBuffers,
     WindSamplingOptions,
@@ -849,15 +849,21 @@ fn run_advective_case(
     field.u_ms.fill(u);
     let wind_buffers =
         WindBuffers::from_field(&context, &field).map_err(|e| format!("wind upload: {e}"))?;
-    let start_gx = (start_lon - xlon0) / dx;
-    let start_gy = (start_lat - ylat0) / dy;
+    let start = geo_to_grid(
+        GeoCoord {
+            lat: start_lat,
+            lon: start_lon,
+        },
+        &grid_domain,
+    )
+    .to_relative();
     let particles: Vec<Particle> = (0..count)
         .map(|_| {
             Particle::new(&ParticleInit {
-                cell_x: start_gx.floor() as i32,
-                cell_y: start_gy.floor() as i32,
-                pos_x: (start_gx - start_gx.floor()) as f32,
-                pos_y: (start_gy - start_gy.floor()) as f32,
+                cell_x: start.cell_x,
+                cell_y: start.cell_y,
+                pos_x: start.frac_x,
+                pos_y: start.frac_y,
                 pos_z: start_z,
                 mass: [1.0, 0.0, 0.0, 0.0],
                 release_point: 0,
@@ -932,7 +938,6 @@ fn run_advective_case(
     fs::write(&path, serde_json::to_string_pretty(&output).unwrap())
         .map_err(|e| format!("write: {e}"))?;
     eprintln!("{case_id}: wrote {} (adapter: {adapter})", path.display());
-    let _ = grid_domain;
     Ok(())
 }
 

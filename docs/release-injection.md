@@ -39,6 +39,13 @@ unchanged. Terrain-dependent conversion and paired FLEXPART distribution
 validation belong to #28. Unsupported geometry, range, activity and species
 bindings fail admission.
 
+A lower corner at most 2^-25 of a cell below a cell edge has a fraction that binary32 rounds to
+1.0. It is stored as fraction 0 of the next cell, which is the edge itself (#565). The domain check
+uses the f64 coordinate before that. **One conflict remains:** a corner that close to the east or
+north end of the grid is inside the half-open domain, but its only binary32 place is the excluded
+edge. Canonical admission refuses it, as before. The historical host scheduler stores that edge.
+Changing either needs a separate decision.
+
 The explicitly named historical diagnostic path accepts fresh unseeded sources
 whose release ends are synchronization ticks. The existing diagnostic source
 scheduler and particle ABI files remain byte-identical to their M1-bound

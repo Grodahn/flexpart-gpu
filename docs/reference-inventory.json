@@ -1302,6 +1302,16 @@
    "sha256": "863e0208f4d9ba4515fa34e087739591ffff95c7467c9aef00ebc8e31e9c7941"
   },
   {
+   "id": "METEOROLOGY-IDENTITY-553",
+   "title": "Receipt of the binary identity of canonical meteorology: host time and memory, stage B of #466 before and after with bit-identical particles, repetition of #446 (#553)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-identity-553-v1/"
+   ],
+   "sha256": "1ac72d6560a7f3ecdd87ec3bc2dcc86bfbbeca0dc291a9bb00f1cc699aa6ff23"
+  },
+  {
    "id": "BRACKET-RESOURCES-541",
    "title": "Receipt of the bracket adoption without copies and empty planes: time, memory, requested buffers and bitwise repetition of #466 and #446 (#541)",
    "kind": "benchmark",

@@ -40,7 +40,7 @@ fn prepared_w_descriptor(
     source: &crate::meteorology::Field,
     target_levels: usize,
 ) -> Result<crate::meteorology::Field, MeteorologyCompositionError> {
-    let mut field = source.clone();
+    let mut field = super::shared_uv::descriptor(source);
     field.id = FieldId::VerticalVelocity;
     field.sign = crate::meteorology::SignConvention::PositiveUpward;
     // Canonical shape is [x,y,z], independently of x-fastest buffer indexing.
@@ -50,7 +50,6 @@ fn prepared_w_descriptor(
         .ok_or(MeteorologyCompositionError::Incompatible(
             "shared-height W requires a three-dimensional descriptor",
         ))? = target_levels;
-    field.values.clear();
     Ok(field)
 }
 
@@ -122,7 +121,9 @@ impl CanonicalGpuField<'_> {
         for member in &mut vertical.members {
             // The descriptor represents the prepared metric grid. Native interface
             // staggering and normalization remain explicit in corrected_w metadata.
-            member.field = prepared_w_descriptor(&member.field, member.planes.len())?;
+            let uv = member.prepared_uv.as_ref().ok_or_else(invalid)?;
+            let target_levels = uv.source_identity().levels as usize;
+            member.field = prepared_w_descriptor(&member.field, target_levels)?;
             member.runtime.as_mut().ok_or_else(invalid)?.motion = member
                 .prepared_w
                 .as_ref()

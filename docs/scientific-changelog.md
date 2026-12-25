@@ -3,6 +3,16 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Bracket adoption without copies and empty planes (#541)
+
+**Impact**: none, all particles, ledgers and prepared winds are bit-identical.
+**Files**: `src/gpu/meteorology.rs`, `src/gpu/meteorology/shared_uv.rs`, `shared_w.rs`, `resident.rs`
+
+An adopted bracket of prepared winds keeps metadata only. It no longer copies the snapshots and fields and
+creates no level planes. The scalar query routes create the planes for each sample. Checks, shaders and
+dispatches of the transport are unchanged ([report](benchmarks/bracket-resources-541-v1.md)). Production-path
+integration evidence, no parity claim.
+
 ## Deposition resources only for enabled operators (#546)
 
 **Impact**: none, all particles and probabilities are bit-identical.

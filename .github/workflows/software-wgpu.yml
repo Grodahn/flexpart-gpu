@@ -115,6 +115,9 @@ jobs:
           cargo test --test shared_height_vector -- --nocapture --test-threads=1 > target/ci-gate/shared-height-vector.log 2>&1
           python3 scripts/interpolation/check_shared_height_vector.py target/ci-gate/shared-height-vector/report.json --software
           python3 scripts/interpolation/test_check_shared_height_vector.py
+      - name: Prove that bracket adoption copies no analysis (#541)
+        id: bracket-adoption-memory-541
+        run: cargo test --test bracket_adoption_memory -- --nocapture
       - name: Prove approved instantaneous surface-flux time sampling (#120)
         id: surface-flux-temporal-120
         run: |

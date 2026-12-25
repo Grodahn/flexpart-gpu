@@ -1322,6 +1322,17 @@
    ],
    "sha256": "d8a18424dbf804c743ef4998a5503741292c7f0b3b4cbea022cf29937e95c67b",
    "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "MASS-LEDGER-509",
+   "title": "Verdicts of the forward mass ledger on injected faults before and after its booked expected stock, with a long run and the bit-identical particles of #199 and #466",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/mass-ledger-509-v1/"
+   ],
+   "sha256": "1ba0433d3aa9e5c4a4328e832fbeb0299de272de7bcaafa9b7a503b511ce5a8f",
+   "comparison": "The reference is exact integer arithmetic over the stored candidate masses and bit identity with the previous candidate revision, not an original FLEXPART run. It proves the accounting, not parity."
   }
  ],
  "retired_reference_names": {

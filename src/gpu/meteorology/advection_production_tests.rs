@@ -1485,8 +1485,13 @@ mod transport_top_tests;
 
 #[test]
 fn test_forward_mass_ledger_production() {
-    use crate::simulation::timeloop::{LedgerFault, TEST_LEDGER_FAULT};
+    use crate::simulation::timeloop::{LedgerFault, MASS_WORD, TEST_LEDGER_FAULT};
     use crate::validation::mass_ledger::{MassLedger, MassLedgerSchema, SpeciesRequest};
+    const NEGATIVE_MASS: LedgerFault = LedgerFault::ParticleWord {
+        slots: [0, 0],
+        word: MASS_WORD,
+        bits: 0xbf80_0000, // -1 kg
+    };
     const STAMPS: [&str; 4] = [
         "20240101000000",
         "20240101000100",
@@ -1690,7 +1695,7 @@ fn test_forward_mass_ledger_production() {
         for index in 0..=last {
             let fault = match (variant, index) {
                 ("missing_exit", 0) => Some(LedgerFault::ClearStops),
-                ("negative", 0) => Some(LedgerFault::NegativeMass),
+                ("negative", 0) => Some(NEGATIVE_MASS),
                 ("double_debit", 0) => Some(LedgerFault::CreditLiveExit),
                 ("tolerated_bias", 0) => Some(BELOW_ALLOWANCE),
                 ("excessive_bias", 0) => Some(ABOVE_ALLOWANCE),
@@ -1869,6 +1874,9 @@ fn test_forward_mass_ledger_production() {
 
 #[path = "mass_ledger_scale_tests.rs"]
 mod mass_ledger_scale_tests;
+
+#[path = "mass_ledger_booking_tests.rs"]
+mod mass_ledger_booking_tests;
 
 #[path = "bracket_identity_tests.rs"]
 mod bracket_identity_tests;

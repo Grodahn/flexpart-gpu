@@ -37,7 +37,9 @@ use crate::simulation::timeloop::reports::ForwardStepReport;
 mod forcing;
 mod ledger;
 #[cfg(test)]
-pub(crate) use ledger::{LedgerFault, TEST_LEDGER_FAULT};
+pub(crate) use ledger::{
+    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT,
+};
 mod meteorology;
 mod operators;
 mod output;

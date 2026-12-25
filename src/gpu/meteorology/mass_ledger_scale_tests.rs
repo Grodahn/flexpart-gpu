@@ -15,14 +15,13 @@ use crate::validation::mass_ledger::{
     MASS_LEDGER_RELATIVE_TOLERANCE,
 };
 
-const STAMPS: [&str; 3] = ["20240101000000", "20240101000100", "20240101000200"];
 /// The step that retires particles. The bulk release belongs to step 0.
-const EXIT_STEP: usize = 1;
-const TERMINAL_STEP: usize = 2;
+pub(super) const EXIT_STEP: usize = 1;
+pub(super) const TERMINAL_STEP: usize = 2;
 /// Two steps of 0.3 cells keep this column inside the grid.
-const STAYING_LON: f64 = 6.25;
+pub(super) const STAYING_LON: f64 = 6.25;
 /// Inside the grid after step 0 and beyond its exclusive east edge after step 1.
-const LEAVING_LON: f64 = 7.65;
+pub(super) const LEAVING_LON: f64 = 7.65;
 /// Largest admitted error of an observed stock or transfer, as a share of what the closure
 /// test allows for the transfer of the same step.
 const OBSERVATION_SHARE: f64 = 1e-2;
@@ -30,21 +29,21 @@ const OBSERVATION_SHARE: f64 = 1e-2;
 const REFERENCE_UNIT_EXPONENT: i32 = -80;
 
 /// Particle masses [kg] of one population, by release and species slot.
-struct Profile {
-    name: &'static str,
-    species: usize,
-    staying: &'static [[f64; 2]],
+pub(super) struct Profile {
+    pub(super) name: &'static str,
+    pub(super) species: usize,
+    pub(super) staying: &'static [[f64; 2]],
     leaving: [f64; 2],
 }
 
 /// The population of #487. No power of two, so binary32 sums of it round.
-const EQUAL: Profile = Profile {
+pub(super) const EQUAL: Profile = Profile {
     name: "equal",
     species: 1,
     staying: &[[0.1, 0.0]],
     leaving: [0.1, 0.0],
 };
-const VARIED: Profile = Profile {
+pub(super) const VARIED: Profile = Profile {
     name: "varied",
     species: 2,
     staying: &[
@@ -58,7 +57,7 @@ const VARIED: Profile = Profile {
 };
 
 /// Exact stock per species in units of 2^-80 kg.
-type ExactStock = [i128; 2];
+pub(super) type ExactStock = [i128; 2];
 
 fn exact_units(mass: f32) -> i128 {
     assert!(mass.is_finite() && mass >= 0.0);
@@ -82,24 +81,28 @@ fn exact_stock<'a>(particles: impl Iterator<Item = &'a Particle>) -> ExactStock 
     })
 }
 
-fn kilograms(units: i128) -> f64 {
+pub(super) fn kilograms(units: i128) -> f64 {
     units as f64 * 2.0_f64.powi(REFERENCE_UNIT_EXPONENT)
 }
 
-fn alive(particle: &Particle) -> bool {
+pub(super) fn alive(particle: &Particle) -> bool {
     particle.flags & crate::particles::FLAG_ACTIVE != 0
 }
 
 /// Exact transfers and stocks of one accepted step, from the stored populations around it.
-struct ExactStep {
-    before: ExactStock,
-    released: ExactStock,
-    exit: ExactStock,
-    airborne: ExactStock,
+pub(super) struct ExactStep {
+    pub(super) before: ExactStock,
+    pub(super) released: ExactStock,
+    pub(super) exit: ExactStock,
+    pub(super) airborne: ExactStock,
 }
 
 impl ExactStep {
-    fn new(before: &[Particle], after: &[Particle], release: std::ops::Range<usize>) -> Self {
+    pub(super) fn new(
+        before: &[Particle],
+        after: &[Particle],
+        release: std::ops::Range<usize>,
+    ) -> Self {
         let retired =
             |slot: usize| (alive(&before[slot]) || release.contains(&slot)) && !alive(&after[slot]);
         Self {
@@ -128,27 +131,37 @@ impl ExactStep {
     }
 }
 
-struct Case {
-    particles: usize,
-    exits: usize,
+pub(super) struct Case {
+    pub(super) particles: usize,
+    pub(super) exits: usize,
     /// One light particle enters while the bulk is airborne.
-    late_release: bool,
+    pub(super) late_release: bool,
 }
 
-fn release_lines(profile: &Profile, case: &Case) -> (String, usize) {
+/// Start time of a one-minute step of the test run.
+fn stamp(step: usize) -> String {
+    format!("20240101{:02}{:02}00", step / 60, step % 60)
+}
+
+/// One release of `count` particles at the start of `step`, with `mass` [kg] per particle.
+pub(super) fn release_line(id: usize, step: usize, lon: f64, count: usize, mass: &[f64]) -> String {
+    let masses: Vec<_> = mass
+        .iter()
+        .map(|m| (m * count as f64).to_string())
+        .collect();
+    format!(
+        "ID=r{id},START={time},END={time},LON={lon},LAT=50.25,Z1=100,Z2=100,VERTICAL_REF=agl,PARTICLES={count},MASS_SPECIES='{}'",
+        masses.join(","),
+        time = stamp(step),
+    )
+}
+
+pub(super) fn release_lines(profile: &Profile, case: &Case) -> (String, usize) {
     let mut lines = Vec::new();
-    let mut push = |stamp: usize, lon: f64, count: usize, mass: [f64; 2]| {
+    let mut push = |step: usize, lon: f64, count: usize, mass: [f64; 2]| {
         if count > 0 {
-            let masses: Vec<_> = mass[..profile.species]
-                .iter()
-                .map(|m| (m * count as f64).to_string())
-                .collect();
-            lines.push(format!(
-                "ID=r{},START={time},END={time},LON={lon},LAT=50.25,Z1=100,Z2=100,VERTICAL_REF=agl,PARTICLES={count},MASS_SPECIES='{}'",
-                lines.len(),
-                masses.join(","),
-                time = STAMPS[stamp],
-            ));
+            let mass = &mass[..profile.species];
+            lines.push(release_line(lines.len(), step, lon, count, mass));
         }
     };
     let staying = case.particles - case.exits;
@@ -172,25 +185,36 @@ fn observation(row: &[LedgerObservation], wanted: LedgerPhase) -> (f64, f64) {
 }
 
 /// What a check needs besides the driver and its meteorology.
-struct Setup {
-    adapter: GpuAdapterEvidence,
+pub(super) struct Setup {
+    pub(super) adapter: GpuAdapterEvidence,
     lines: String,
     capacity: usize,
     requested_kg: Vec<f64>,
 }
 
 /// Build the production driver of one case and hand it to `check`.
-fn with_driver<R>(
+pub(super) fn with_driver<R>(
     profile: &Profile,
     case: &Case,
     check: impl FnOnce(&mut ForwardTimeLoopDriver, &MetTimeBracket<'_>, &Setup) -> R,
 ) -> R {
-    let mut transport = gas_settling(profile.species);
+    let releases = release_lines(profile, case);
+    with_releases(profile.species, releases, TERMINAL_STEP, check)
+}
+
+/// Build the production driver for release lines and their particle capacity. The run ends with
+/// the boundary of `terminal_step`.
+pub(super) fn with_releases<R>(
+    species: usize,
+    (lines, capacity): (String, usize),
+    terminal_step: usize,
+    check: impl FnOnce(&mut ForwardTimeLoopDriver, &MetTimeBracket<'_>, &Setup) -> R,
+) -> R {
+    let mut transport = gas_settling(species);
     for carrier in &mut transport.species {
         carrier.particle_density_kg_m3 = None;
     }
     let species_table = transport.species.clone();
-    let (lines, capacity) = release_lines(profile, case);
     let declarations = crate::config::ReleaseConfig::parse_many(
         &lines,
         std::path::Path::new("mass-ledger-scale/RELEASES"),
@@ -199,14 +223,14 @@ fn with_driver<R>(
     let releases =
         crate::config::ReleaseConfig::normalize_forward_mass(&declarations, &species_table)
             .unwrap();
-    let [s0, s1] = &[0, 60 * TERMINAL_STEP as i64]
+    let [s0, s1] = &[0, 60 * terminal_step as i64]
         .map(|offset| analytic_snapshot(START_SECONDS + offset, false));
     let r0 = runtime(s0, "#505 ledger scale geometry");
     let r1 = runtime(s1, "#505 ledger scale geometry");
     let config = ForwardTimeLoopConfig {
         transport_settling: Some(transport),
-        start_timestamp: STAMPS[0].into(),
-        end_timestamp: STAMPS[TERMINAL_STEP].into(),
+        start_timestamp: stamp(0),
+        end_timestamp: stamp(terminal_step),
         timestep_seconds: 60,
         velocity_to_grid_scale: crate::physics::VelocityToGridScale {
             x_grid_per_meter: 0.01,
@@ -273,7 +297,7 @@ fn with_driver<R>(
         surface_t0: &surface,
         surface_t1: &surface,
         time_t0_seconds: START_SECONDS,
-        time_t1_seconds: START_SECONDS + 60 * TERMINAL_STEP as i64,
+        time_t1_seconds: START_SECONDS + 60 * terminal_step as i64,
     };
     let requested = |slot: usize| {
         let inventories = releases.iter().flat_map(|release| &release.inventories);
@@ -289,7 +313,7 @@ fn with_driver<R>(
         adapter,
         lines,
         capacity,
-        requested_kg: (0..profile.species).map(requested).collect(),
+        requested_kg: (0..species).map(requested).collect(),
     };
     check(&mut driver, &met, &setup)
 }
@@ -310,9 +334,9 @@ fn observe_case(
 ) -> serde_json::Value {
     let Setup {
         adapter,
-        lines,
         capacity,
         requested_kg,
+        ..
     } = setup;
     // Compaction moves records after the audit, so only stocks keep an exact reference there.
     let compacted = std::env::var("FLEXPART_GPU_COMPACTION").is_ok_and(|value| value == "1");
@@ -456,6 +480,18 @@ fn observe_case(
     record["largest_share_of_allowance"] = json!(largest_share);
     record["rows"] = json!(rows);
     record["operators"] = json!(dispatches);
+    record["evidence"] = json!(device_evidence(
+        format!(
+            "505-{}-{}-exits-{}-late-{}",
+            profile.name, case.particles, case.exits, case.late_release
+        ),
+        setup
+    ));
+    record
+}
+
+/// Proof of the device execution of one case.
+pub(super) fn device_evidence(case_id: String, setup: &Setup) -> GpuCalculationEvidence {
     let shader = concat!(
         include_str!("../../shaders/exact_mass_sum.wgsl"),
         include_str!("../../shaders/forward_mass_partial.wgsl"),
@@ -464,20 +500,17 @@ fn observe_case(
     );
     let evidence = GpuCalculationEvidence {
         schema: GpuEvidenceSchema::default(),
-        case_id: format!(
-            "505-{}-{}-exits-{}-late-{}",
-            profile.name, case.particles, case.exits, case.late_release
-        ),
+        case_id,
         candidate: GpuCandidateEvidence {
             implementation_id: "forward-mass-ledger".into(),
             revision: crate_revision(),
             shader_sha256: format!("{:x}", Sha256::digest(shader)),
-            input_sha256: format!("{:x}", Sha256::digest(lines.as_bytes())),
+            input_sha256: format!("{:x}", Sha256::digest(setup.lines.as_bytes())),
         },
         execution: GpuExecutionEvidence {
             status: GpuExecutionStatus::Passed,
             calculation_path: GpuCalculationPath::WgslDevice,
-            adapter: Some(adapter.clone()),
+            adapter: Some(setup.adapter.clone()),
             failure: None,
             skip_reason: None,
         },
@@ -486,11 +519,10 @@ fn observe_case(
         comparison: ComparisonEvidence::not_evaluated(),
     };
     evidence.validate().unwrap();
-    record["evidence"] = json!(evidence);
-    record
+    evidence
 }
 
-fn crate_revision() -> String {
+pub(super) fn crate_revision() -> String {
     let output = std::process::Command::new("git")
         .args(["rev-parse", "HEAD"])
         .output()
@@ -559,7 +591,7 @@ fn check_population(profile: &Profile, particles: usize) {
 
 /// Particles of the accuracy cases. The software adapters of the CI take 100,000;
 /// `FLEXPART_GPU_LEDGER_PARTICLES=1000000` selects the large population on hardware.
-fn population() -> usize {
+pub(super) fn population() -> usize {
     std::env::var("FLEXPART_GPU_LEDGER_PARTICLES").map_or(100_000, |count| {
         count.parse().expect("a particle count in decimal digits")
     })
@@ -579,7 +611,7 @@ fn test_forward_mass_ledger_production_resolves_varied_masses() {
 /// that finishes. Slot 70,001 belongs to another inner sum than slot 300.
 #[test]
 fn test_forward_mass_ledger_production_reports_the_lowest_fault_of_all_partial_sums() {
-    use crate::simulation::timeloop::{LedgerFault, TEST_LEDGER_FAULT};
+    use crate::simulation::timeloop::{LedgerFault, MASS_WORD, TEST_LEDGER_FAULT};
     let case = Case {
         particles: 100_000,
         exits: 1,
@@ -593,7 +625,12 @@ fn test_forward_mass_ledger_production_reports_the_lowest_fault_of_all_partial_s
         with_driver(&EQUAL, &case, |driver, met, _| {
             let forcing = ForwardStepForcing::default();
             let before = pollster::block_on(driver.test_raw_particles());
-            TEST_LEDGER_FAULT.with(|fault| fault.set(Some(LedgerFault::NegativeMasses(slots))));
+            let negative = LedgerFault::ParticleWord {
+                slots,
+                word: MASS_WORD,
+                bits: (-1.0_f32).to_bits(),
+            };
+            TEST_LEDGER_FAULT.with(|fault| fault.set(Some(negative)));
             let error = pollster::block_on(async {
                 driver.run_timestep(met, &forcing).await?;
                 driver.finalize().await

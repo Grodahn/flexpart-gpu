@@ -15,7 +15,7 @@ struct Params { capacity: u32, first_release: u32, release_count: u32, species: 
 @group(0) @binding(5) var<storage, read_write> partials: array<PartialSums>;
 @group(0) @binding(6) var<uniform> params: Params;
 // Not zeroed by the pipeline (ledger.rs): the first phase writes all of it.
-var<workgroup> digits: array<atomic<u32>, 260>;
+var<workgroup> digits: array<atomic<u32>, 208>;
 var<workgroup> first_fault: atomic<u32>;
 
 fn alive(p: ParticleWords) -> bool { return (p.words[5] & 1u) != 0u; }
@@ -99,7 +99,6 @@ fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group
             if (bad[species]) { atomicMin(&first_fault, slot * 4u + species); }
         }
         add_masses(BEFORE, before);
-        add_masses(RELEASED, credit);
         add_masses(SAMPLE, sample);
         add_masses(HORIZONTAL_EXIT, exit);
         add_masses(AIRBORNE, airborne);

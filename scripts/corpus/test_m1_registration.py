@@ -60,9 +60,11 @@ CHANGED_AFTER_EXECUTION = {
         "#476: The list also names the qualification kernel. "
         "#505: The list also names the shaders of the exact mass sums."),
     "src/shaders/forward_mass_ledger.wgsl": (
-        "43f53d135e9e0ccc41bdeabdfda19ab9380a177bd72f818fa45eb17b3d918d81",
+        "dc9e02da8e83efd1586305cd278749b8b3449eb05ab83ac4703c067ccf0e4e39",
         "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
-        "instead of rounded f32 sums. No particle value passes through this shader."),
+        "instead of rounded f32 sums. No particle value passes through this shader. "
+        "#509: The expected stock follows from booked transfers instead of the previous observation. "
+        "Clauses and tolerance are the same."),
     "src/gpu/meteorology.rs": (
         "7380bb4520a0b0f2058ec1f1f742721efede2477c0c2ee923a73c5ea91018e0a",
         "#471: One module declaration for the sampler. "

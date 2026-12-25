@@ -1,0 +1,442 @@
+{
+ "schema": "flexpart-gpu.paired-before-after.v1",
+ "workload": "early-11.2-paired-v1",
+ "particles": 100000,
+ "manifest_sha256": "3017ed5dc7a7905af2b1961e8655d9648a6e129f5f5719bfa4f8c4c538c55a68",
+ "order": "alternating, reversed with every repetition",
+ "programs": {
+  "before": {
+   "revision": "0493f697d9fbd2751537a8d88a3eec16743a100e",
+   "executable_sha256": "956b9aa8b0d7c5fcedfbed619a05f8aa97c9a2a2b056a23c930cddb0a8a3b0e2"
+  },
+  "after": {
+   "revision": "073a6b8265f36408e0f6a3c1a4c7ebd9aafcdb28",
+   "executable_sha256": "976a56d9e26525f67b58c4bfaed6961847eb88782ffef80c599c60473a0ef127"
+  }
+ },
+ "summary": {
+  "before": {
+   "model_wall_seconds": {
+    "n": 3,
+    "median": 0.286166,
+    "min": 0.281906,
+    "max": 0.2870721
+   },
+   "integration_seconds": {
+    "n": 3,
+    "median": 0.1790481,
+    "min": 0.1735738,
+    "max": 0.1804601
+   },
+   "shared_height_and_adoption_seconds": {
+    "n": 3,
+    "median": 0.0465783,
+    "min": 0.045924,
+    "max": 0.0471924
+   },
+   "driver_seconds": {
+    "n": 3,
+    "median": 0.0208158,
+    "min": 0.0206671,
+    "max": 0.0209903
+   },
+   "meteorology_source_seconds": {
+    "n": 3,
+    "median": 0.0188124,
+    "min": 0.0186039,
+    "max": 0.0189137
+   },
+   "final_readback_seconds": {
+    "n": 3,
+    "median": 0.018867,
+    "min": 0.0176638,
+    "max": 0.0189872
+   },
+   "particle_write_seconds": {
+    "n": 3,
+    "median": 0.0026733,
+    "min": 0.0026372,
+    "max": 0.0027316
+   }
+  },
+  "after": {
+   "model_wall_seconds": {
+    "n": 3,
+    "median": 0.291926,
+    "min": 0.2741602,
+    "max": 0.3042422
+   },
+   "integration_seconds": {
+    "n": 3,
+    "median": 0.1788283,
+    "min": 0.1638519,
+    "max": 0.1922644
+   },
+   "shared_height_and_adoption_seconds": {
+    "n": 3,
+    "median": 0.0470379,
+    "min": 0.0470318,
+    "max": 0.0480801
+   },
+   "driver_seconds": {
+    "n": 3,
+    "median": 0.0224258,
+    "min": 0.0221931,
+    "max": 0.023927
+   },
+   "meteorology_source_seconds": {
+    "n": 3,
+    "median": 0.0186052,
+    "min": 0.01847,
+    "max": 0.018631
+   },
+   "final_readback_seconds": {
+    "n": 3,
+    "median": 0.0188469,
+    "min": 0.018738,
+    "max": 0.0192668
+   },
+   "particle_write_seconds": {
+    "n": 3,
+    "median": 0.0033393,
+    "min": 0.0026264,
+    "max": 0.0061609
+   }
+  },
+  "final_particles_identical": true,
+  "before_over_after": {
+   "model_wall_seconds": 0.9802689722737953,
+   "integration_seconds": 1.0012291119470464
+  }
+ },
+ "runs": [
+  {
+   "arm": "before",
+   "repetition": 0,
+   "warmup": true,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.0077989,
+    0.0170325,
+    0.012719,
+    0.0130952,
+    0.0128125,
+    0.0131151,
+    0.0169726,
+    0.0136585,
+    0.0134894,
+    0.0133029,
+    0.0127921,
+    0.012992,
+    0.0125924
+   ],
+   "phases": {
+    "model_wall_seconds": 0.288002,
+    "integration_seconds": 0.1815415,
+    "shared_height_and_adoption_seconds": 0.0461447,
+    "driver_seconds": 0.0208999,
+    "meteorology_source_seconds": 0.0181714,
+    "final_readback_seconds": 0.0185797,
+    "particle_write_seconds": 0.0026635
+   }
+  },
+  {
+   "arm": "after",
+   "repetition": 0,
+   "warmup": true,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.0089623,
+    0.0170487,
+    0.0129297,
+    0.0128864,
+    0.0126731,
+    0.0169293,
+    0.0129622,
+    0.0149551,
+    0.011997,
+    0.0130211,
+    0.0128896,
+    0.0125424,
+    0.0117334
+   ],
+   "phases": {
+    "model_wall_seconds": 0.290646,
+    "integration_seconds": 0.1806794,
+    "shared_height_and_adoption_seconds": 0.0464129,
+    "driver_seconds": 0.0219886,
+    "meteorology_source_seconds": 0.0184429,
+    "final_readback_seconds": 0.020063,
+    "particle_write_seconds": 0.0030579
+   }
+  },
+  {
+   "arm": "after",
+   "repetition": 1,
+   "warmup": false,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.009098,
+    0.0160114,
+    0.0117576,
+    0.0119467,
+    0.0116126,
+    0.0114463,
+    0.0120103,
+    0.0124984,
+    0.013303,
+    0.0105663,
+    0.0120146,
+    0.0116416,
+    0.0116036
+   ],
+   "phases": {
+    "model_wall_seconds": 0.2741602,
+    "integration_seconds": 0.1638519,
+    "shared_height_and_adoption_seconds": 0.0470379,
+    "driver_seconds": 0.0221931,
+    "meteorology_source_seconds": 0.01847,
+    "final_readback_seconds": 0.0192668,
+    "particle_write_seconds": 0.0033393
+   }
+  },
+  {
+   "arm": "before",
+   "repetition": 1,
+   "warmup": false,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.0075369,
+    0.0173169,
+    0.0128932,
+    0.0130917,
+    0.0133235,
+    0.0161089,
+    0.0132419,
+    0.0129889,
+    0.0132137,
+    0.0129982,
+    0.0130033,
+    0.0129733,
+    0.0126306
+   ],
+   "phases": {
+    "model_wall_seconds": 0.286166,
+    "integration_seconds": 0.1804601,
+    "shared_height_and_adoption_seconds": 0.045924,
+    "driver_seconds": 0.0206671,
+    "meteorology_source_seconds": 0.0188124,
+    "final_readback_seconds": 0.0176638,
+    "particle_write_seconds": 0.0026372
+   }
+  },
+  {
+   "arm": "before",
+   "repetition": 2,
+   "warmup": false,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.0077561,
+    0.0166577,
+    0.0128303,
+    0.0126112,
+    0.0136876,
+    0.0125444,
+    0.0125749,
+    0.0127469,
+    0.0130478,
+    0.01293,
+    0.0142419,
+    0.0164393,
+    0.0120426
+   ],
+   "phases": {
+    "model_wall_seconds": 0.2870721,
+    "integration_seconds": 0.1790481,
+    "shared_height_and_adoption_seconds": 0.0465783,
+    "driver_seconds": 0.0209903,
+    "meteorology_source_seconds": 0.0189137,
+    "final_readback_seconds": 0.018867,
+    "particle_write_seconds": 0.0026733
+   }
+  },
+  {
+   "arm": "after",
+   "repetition": 2,
+   "warmup": false,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.0086755,
+    0.0167348,
+    0.0135595,
+    0.0138527,
+    0.0137845,
+    0.0188477,
+    0.0140082,
+    0.0135021,
+    0.0140955,
+    0.0141782,
+    0.013865,
+    0.0136271,
+    0.0129697
+   ],
+   "phases": {
+    "model_wall_seconds": 0.3042422,
+    "integration_seconds": 0.1922644,
+    "shared_height_and_adoption_seconds": 0.0480801,
+    "driver_seconds": 0.023927,
+    "meteorology_source_seconds": 0.0186052,
+    "final_readback_seconds": 0.018738,
+    "particle_write_seconds": 0.0026264
+   }
+  },
+  {
+   "arm": "after",
+   "repetition": 3,
+   "warmup": false,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.008802,
+    0.0165163,
+    0.0123859,
+    0.0131354,
+    0.0130756,
+    0.0160657,
+    0.0129458,
+    0.0125756,
+    0.0128777,
+    0.0133057,
+    0.0128142,
+    0.0129289,
+    0.012091
+   ],
+   "phases": {
+    "model_wall_seconds": 0.291926,
+    "integration_seconds": 0.1788283,
+    "shared_height_and_adoption_seconds": 0.0470318,
+    "driver_seconds": 0.0224258,
+    "meteorology_source_seconds": 0.018631,
+    "final_readback_seconds": 0.0188469,
+    "particle_write_seconds": 0.0061609
+   }
+  },
+  {
+   "arm": "before",
+   "repetition": 3,
+   "warmup": false,
+   "final_state_sha256": "a18d2aef31931e763f486e0bc41474e530966bc8fc77dcf217849c050e7c1e19",
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "step_call_seconds": [
+    0.0078532,
+    0.0170084,
+    0.0126077,
+    0.0127399,
+    0.013039,
+    0.0127011,
+    0.0126616,
+    0.0128718,
+    0.0127717,
+    0.0146871,
+    0.0116611,
+    0.0125606,
+    0.0122098
+   ],
+   "phases": {
+    "model_wall_seconds": 0.281906,
+    "integration_seconds": 0.1735738,
+    "shared_height_and_adoption_seconds": 0.0471924,
+    "driver_seconds": 0.0208158,
+    "meteorology_source_seconds": 0.0186039,
+    "final_readback_seconds": 0.0189872,
+    "particle_write_seconds": 0.0027316
+   }
+  }
+ ]
+}

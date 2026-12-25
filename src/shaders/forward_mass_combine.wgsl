@@ -4,7 +4,7 @@ struct Params { first_input: u32, input_count: u32, first_output: u32, pad: u32 
 @group(0) @binding(0) var<storage, read_write> partials: array<PartialSums>;
 @group(0) @binding(1) var<uniform> params: Params;
 // Not zeroed by the pipeline (ledger.rs): every element is written before the barrier.
-var<workgroup> digits: array<u32, 260>;
+var<workgroup> digits: array<u32, 208>;
 
 @compute @workgroup_size(64)
 fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group: vec3<u32>) {

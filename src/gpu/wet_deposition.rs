@@ -22,12 +22,12 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::particles::{Particle, ParticleStore, MAX_SPECIES};
+use crate::particles::{Particle, MAX_SPECIES};
 
 use super::buffers::wait_for_submitted_work;
 use super::{
     download_buffer_typed, render_shader_with_workgroup_size, runtime_workgroup_size,
-    GpuBufferError, GpuContext, GpuError, ParticleBuffers, WorkgroupKernel,
+    GpuBufferError, GpuContext, ParticleBuffers, WorkgroupKernel,
 };
 
 const SHADER_TEMPLATE: &str = include_str!("../shaders/wet_deposition.wgsl");
@@ -329,17 +329,6 @@ pub enum GpuWetDepositionError {
     Buffer(#[from] GpuBufferError),
 }
 
-/// Errors for the higher-level wet-deposition particle workflow helper.
-#[derive(Debug, Error)]
-pub enum GpuWetDepositionWorkflowError {
-    #[error("gpu initialization failed: {0}")]
-    Gpu(#[from] GpuError),
-    #[error("wet deposition dispatch failed: {0}")]
-    Deposition(#[from] GpuWetDepositionError),
-    #[error("particle buffer readback failed: {0}")]
-    Buffer(#[from] GpuBufferError),
-}
-
 fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuWetDepositionError> {
     u32::try_from(value).map_err(|_| GpuWetDepositionError::ValueTooLarge { field, value })
 }
@@ -561,40 +550,6 @@ pub async fn apply_wet_deposition_step_gpu(
     )?;
     dispatch_wet_deposition_probability_gpu(ctx, particles, &io, params)?;
     io.download_probabilities(ctx).await
-}
-
-/// Workflow helper that updates a CPU particle store through the required GPU path.
-///
-/// A missing adapter is returned as an explicit error; it is never represented
-/// as a successful skipped calculation.
-///
-/// # Errors
-///
-/// Returns [`GpuWetDepositionWorkflowError`] when GPU initialization,
-/// dispatch, or readback fails.
-pub async fn apply_wet_deposition_step_workflow(
-    particles: &mut ParticleStore,
-    scavenging_coefficient_s_inv: &[[f32; MAX_SPECIES]],
-    precipitating_fraction: &[f32],
-    params: WetDepositionStepParams,
-) -> Result<Vec<[f32; MAX_SPECIES]>, GpuWetDepositionWorkflowError> {
-    let ctx = GpuContext::new().await?;
-
-    let gpu_particles = ParticleBuffers::from_store(&ctx, particles);
-    let probabilities = apply_wet_deposition_step_gpu(
-        &ctx,
-        &gpu_particles,
-        scavenging_coefficient_s_inv,
-        precipitating_fraction,
-        params,
-    )
-    .await?;
-
-    let updated_particles = gpu_particles.download_particles(&ctx).await?;
-    particles.as_mut_slice().copy_from_slice(&updated_particles);
-    particles.recount_active();
-
-    Ok(probabilities)
 }
 
 #[cfg(test)]
@@ -920,33 +875,5 @@ mod tests {
         // No command buffer is submitted on any invalid path.
         drop(encoder);
         eprintln!("WET-BOUNDS-138: undersized IO/all four storage buffers and nonfinite timesteps rejected before submission; adapter={:?}", ctx.adapter_info());
-    }
-
-    #[test]
-    fn test_wet_deposition_workflow_runs_or_fails_explicitly() {
-        let mut store = ParticleStore::with_capacity(2);
-        let p0 = particle_at(0.5, 0.5, 1.0, 1.0);
-        let p1 = particle_at(1.5, 1.5, 2.0, 1.0);
-        store.add(p0).expect("slot 0 available");
-        store.add(p1).expect("slot 1 available");
-
-        let initial_mass: Vec<f32> = store.as_slice().iter().map(|p| p.mass[0]).collect();
-        let scavenging = vec![[0.01; MAX_SPECIES], [0.02; MAX_SPECIES]];
-        let precipitating_fraction = vec![0.3, 0.7];
-        let result = pollster::block_on(apply_wet_deposition_step_workflow(
-            &mut store,
-            &scavenging,
-            &precipitating_fraction,
-            WetDepositionStepParams { dt_seconds: 30.0 },
-        ));
-        match result {
-            Ok(probabilities) => assert_eq!(probabilities.len(), 2),
-            Err(GpuWetDepositionWorkflowError::Gpu(GpuError::NoAdapter)) => {
-                let mass_after_skip: Vec<f32> =
-                    store.as_slice().iter().map(|p| p.mass[0]).collect();
-                assert_eq!(mass_after_skip, initial_mass);
-            }
-            Err(error) => panic!("unexpected workflow error: {error}"),
-        }
     }
 }

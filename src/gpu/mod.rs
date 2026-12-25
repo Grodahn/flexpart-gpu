@@ -63,29 +63,22 @@ pub use buffers::{
     download_buffer_bytes, download_buffer_typed, DualWindBuffers, GpuBufferError,
     GpuBufferManager, ParticleBuffers, PblBuffers, PblHostData, WindBuffers, WindHostData,
 };
-pub use cbl::{
-    sample_cbl_vertical_velocity_gpu, sample_cbl_vertical_velocity_workflow, CblSamplingInput,
-    CblSamplingOutput, GpuCblError, GpuCblWorkflowError,
-};
+pub use cbl::{sample_cbl_vertical_velocity_gpu, CblSamplingInput, CblSamplingOutput, GpuCblError};
 pub use compaction::{
     compact_active_particles, encode_compaction, encode_compaction_with_reorder, CompactionBuffers,
     CompactionPipelines, CompactionResult, GpuCompactionError,
 };
-pub use convection::{
-    apply_convective_mixing_step_workflow, dispatch_convective_mixing_gpu, GpuConvectionError,
-    GpuConvectionWorkflowError,
-};
+pub use convection::{dispatch_convective_mixing_gpu, GpuConvectionError};
 pub use decay::{
-    apply_decay_step_gpu, apply_decay_step_workflow, decay_dispatch_needed, dispatch_decay_gpu,
+    apply_decay_step_gpu, decay_dispatch_needed, dispatch_decay_gpu,
     dispatch_decay_gpu_with_kernel, encode_decay_gpu_with_kernel, DecayDispatchKernel,
-    DecayStepParams, GpuDecayError, GpuDecayWorkflowError,
+    DecayStepParams, GpuDecayError,
 };
 pub use deposition::{
-    apply_dry_deposition_step_gpu, apply_dry_deposition_step_workflow,
-    dispatch_dry_deposition_probability_gpu, dispatch_dry_deposition_probability_gpu_with_kernel,
+    apply_dry_deposition_step_gpu, dispatch_dry_deposition_probability_gpu,
+    dispatch_dry_deposition_probability_gpu_with_kernel,
     encode_dry_deposition_probability_gpu_with_kernel, DryDepositionDispatchKernel,
     DryDepositionIoBuffers, DryDepositionStepParams, GpuDryDepositionError,
-    GpuDryDepositionWorkflowError,
 };
 pub use evidence::{
     compare_finite_values, ComparisonEvidence, ComparisonFailure, ComparisonFailureKind,
@@ -193,11 +186,10 @@ pub use vertical::{
     VERTICAL_W_ORACLE_OUTPUT_SHA256,
 };
 pub use wet_deposition::{
-    apply_wet_deposition_step_gpu, apply_wet_deposition_step_workflow,
-    dispatch_wet_deposition_probability_gpu, dispatch_wet_deposition_probability_gpu_with_kernel,
+    apply_wet_deposition_step_gpu, dispatch_wet_deposition_probability_gpu,
+    dispatch_wet_deposition_probability_gpu_with_kernel,
     encode_wet_deposition_probability_gpu_with_kernel, GpuWetDepositionError,
-    GpuWetDepositionWorkflowError, WetDepositionDispatchKernel, WetDepositionIoBuffers,
-    WetDepositionStepParams,
+    WetDepositionDispatchKernel, WetDepositionIoBuffers, WetDepositionStepParams,
 };
 pub use workgroup::{
     auto_tune_key_kernels, default_autotune_cache_path, render_shader_with_workgroup_size,

@@ -21,10 +21,9 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::particles::ParticleStore;
 use crate::pbl::HannaParams;
 
-use super::{download_buffer_typed, GpuBufferError, GpuContext, GpuError, ParticleBuffers};
+use super::{download_buffer_typed, GpuBufferError, GpuContext, ParticleBuffers};
 
 const WORKGROUP_SIZE_X: u32 = 64;
 const SHADER_SOURCE: &str = include_str!("../shaders/cbl.wgsl");
@@ -168,15 +167,6 @@ pub enum GpuCblError {
     SizeOverflow { field: &'static str },
     #[error("buffer operation failed: {0}")]
     Buffer(#[from] GpuBufferError),
-}
-
-/// Errors returned by the workflow helper that creates a GPU context internally.
-#[derive(Debug, Error)]
-pub enum GpuCblWorkflowError {
-    #[error("gpu initialization failed: {0}")]
-    Gpu(#[from] GpuError),
-    #[error("cbl dispatch failed: {0}")]
-    Cbl(#[from] GpuCblError),
 }
 
 fn usize_to_u32(value: usize, field: &'static str) -> Result<u32, GpuCblError> {
@@ -332,36 +322,13 @@ pub async fn sample_cbl_vertical_velocity_gpu(
     io.download_outputs(ctx).await
 }
 
-/// Workflow helper that runs CBL sampling through the required GPU path.
-///
-/// A missing adapter is returned as an explicit error; it is never represented
-/// as a successful skipped calculation.
-///
-/// # Errors
-///
-/// Returns [`GpuCblWorkflowError`] when GPU initialization, dispatch, or
-/// readback fails.
-pub async fn sample_cbl_vertical_velocity_workflow(
-    particles: &ParticleStore,
-    hanna_params: &[HannaParams],
-    sampling_inputs: &[CblSamplingInput],
-) -> Result<Vec<CblSamplingOutput>, GpuCblWorkflowError> {
-    let ctx = GpuContext::new().await?;
-
-    let gpu_particles = ParticleBuffers::from_store(&ctx, particles);
-    let outputs =
-        sample_cbl_vertical_velocity_gpu(&ctx, &gpu_particles, hanna_params, sampling_inputs)
-            .await?;
-    Ok(outputs)
-}
-
 #[cfg(test)]
 mod tests {
     use approx::assert_relative_eq;
 
     use super::*;
     use crate::gpu::GpuError;
-    use crate::particles::{Particle, ParticleInit, ParticleStore, MAX_SPECIES};
+    use crate::particles::{Particle, ParticleInit, MAX_SPECIES};
     use crate::physics::{
         compute_cbl_bigaussian_pdf, compute_hanna_params, sample_cbl_vertical_velocity,
         CblPdfInputs, HannaInputs,
@@ -568,49 +535,6 @@ mod tests {
         assert_eq!(actual.len(), expected.len());
         for (gpu, cpu) in actual.iter().zip(expected.iter()) {
             assert_output_close(gpu, cpu);
-        }
-    }
-
-    #[test]
-    fn test_cbl_workflow_runs_or_fails_explicitly() {
-        let mut store = ParticleStore::with_capacity(2);
-        store
-            .add(make_particle(0.5, 0.5, 100.0))
-            .expect("slot 0 available");
-        store
-            .add(make_particle(1.5, 0.5, 80.0))
-            .expect("slot 1 available");
-
-        let hanna_params = vec![
-            compute_hanna_params(HannaInputs {
-                ust: 0.35,
-                wst: 1.5,
-                ol: -80.0,
-                h: 1000.0,
-                z: 100.0,
-            }),
-            compute_hanna_params(HannaInputs {
-                ust: 0.25,
-                wst: 0.0,
-                ol: 150.0,
-                h: 900.0,
-                z: 80.0,
-            }),
-        ];
-        let sampling_inputs = vec![
-            CblSamplingInput::new(0.3, 0.2, 0.9),
-            CblSamplingInput::new(0.7, 0.5, 0.4),
-        ];
-
-        let result = pollster::block_on(sample_cbl_vertical_velocity_workflow(
-            &store,
-            &hanna_params,
-            &sampling_inputs,
-        ));
-        match result {
-            Ok(outputs) => assert_eq!(outputs.len(), store.as_slice().len()),
-            Err(GpuCblWorkflowError::Gpu(GpuError::NoAdapter)) => {}
-            Err(error) => panic!("unexpected workflow error: {error}"),
         }
     }
 }

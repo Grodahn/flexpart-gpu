@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
 """Offline checks of the readback comparison (#549) with synthetic reports and probe events."""
 import copy
+import json
+from pathlib import Path
 import unittest
 
 import m1_scale_readback as readback
 from m1_step_cost import READBACK_ENCODER, STEP_ENCODER
 
+ROOT = Path(__file__).resolve().parents[2]
+RECEIPTS = ROOT / "fixtures/benchmarks/readback-policies-549-v1"
 FILES = [{"epoch_s": 1800, "sha256": "a"}, {"epoch_s": 3600, "sha256": "b"}]
 
 
@@ -68,6 +72,42 @@ class ReadbackTest(unittest.TestCase):
                          (1, 16, 2, 4.0, 2.0, 1))
         with self.assertRaises(ValueError):
             readback.transfers([*events, ("finish", 0, 0, 0.0, STEP_ENCODER)])
+
+
+class ReceiptTest(unittest.TestCase):
+    def setUp(self):
+        self.receipt = json.loads((RECEIPTS / "readback.json").read_text(encoding="utf-8"))
+
+    def test_the_final_particles_are_those_of_the_second_transport_benchmark(self):
+        v2 = json.loads((ROOT / "fixtures/benchmarks/integrated-transport-v2/scale/performance-checkpoints.json").read_text(encoding="utf-8"))
+        final = {row["last_checkpoint"]["sha256"] for row in v2["records"] if row["engine"] == "candidate" and row["particles"] == self.receipt["particles"]}
+        self.assertEqual(final, {self.receipt["identity"]["final_particles_sha256"]})
+        self.assertEqual(self.receipt["identity"]["files_of_a_run"], 48)
+
+    def test_each_policy_reads_the_particles_and_the_ledger_as_often_as_it_says(self):
+        sizes = {arm: row["probe"]["readbacks_by_bytes"] for arm, row in self.receipt["arms"].items()}
+        particles, ledger = str(96 * self.receipt["particles"]), "1568"
+        # 96 steps and the end boundary. A resident run reads the last step and the balance.
+        self.assertEqual({arm: (row.get(particles, 0), row[ledger]) for arm, row in sizes.items()}, {
+            "ledger": (0, 97), "checkpoints": (97, 97), "checkpoints-when-due": (48, 97), "resident-checkpoints": (48, 2), "resident-final": (1, 2)})
+
+    def test_the_report_shows_the_counts_of_the_receipt(self):
+        report = (ROOT / "docs/benchmarks/readback-policies-549-v1.md").read_text(encoding="utf-8")
+        for arm, row in self.receipt["arms"].items():
+            probe = row["probe"]
+            self.assertIn(f"| `{arm}` | {probe['readbacks']} | {probe['readback_bytes'] / 1e6:,.1f} | {probe['host_waits']} |", report)
+            time = row["timed"]["without_meteorology_s"]
+            self.assertIn(f"| `{arm}` | {time['median']:.1f} ({time['min']:.1f} to {time['max']:.1f}) |", report)
+            self.assertIn(f"| {probe['device_ms'] / 1000:.2f} |", report)
+        self.assertIn(self.receipt["status"], report)
+
+    def test_no_failed_program_reported_a_result_or_confirmed_a_file(self):
+        runs = json.loads((RECEIPTS / "failed-program.json").read_text(encoding="utf-8"))["runs"]
+        self.assertEqual(sorted((row["failure"], row["arm"]) for row in runs),
+                         sorted((name, arm) for name in ("invalid-analysis", "refused-step") for arm in readback.ARMS))
+        for row in runs:
+            self.assertEqual(row["exit_code"], 1)
+            self.assertEqual(row["result_files"], ["particles.bin.unconfirmed"] if row["arm"] in readback.WITH_FILES else [])
 
 
 if __name__ == "__main__":

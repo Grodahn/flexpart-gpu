@@ -40,7 +40,7 @@ from m1_step_cost import READBACK_ENCODER, STEP_ENCODER, measure, read_events
 ARMS = ("ledger", "checkpoints", "checkpoints-when-due", "resident-checkpoints", "resident-final")
 STRICT = ("ledger", "checkpoints", "checkpoints-when-due")  # They keep the ledger of every step.
 WITH_FILES = ("checkpoints", "checkpoints-when-due", "resident-checkpoints")
-TIMES = ("model_wall_s", "confirmed_wall_s", "meteorology_s", "step_s", "ledger_readback_s", "particle_readback_s", "output_s", "wall_s")
+TIMES = ("model_wall_s", "confirmed_wall_s", "meteorology_s", "without_meteorology_s", "step_s", "ledger_readback_s", "particle_readback_s", "output_s", "wall_s")
 DAMAGED = "1994102400"  # The end of the third bracket. Files of the first two are written by then.
 CREEP_M_S = -1e-8
 
@@ -117,7 +117,8 @@ def compare(reports):
 def report(args):
     campaign = load(args.campaign / "campaign.json")
     require(args.status != "FINAL" or campaign["repetitions"] >= 3, "a final comparison needs three timed processes of every arm")
-    timed = [row for row in campaign["records"] if not row["warmup"]]
+    # The policies do not touch the preparation of the weather, but its time varies by more than some of their effects.
+    timed = [row | {"without_meteorology_s": row["model_wall_s"] - row["meteorology_s"]} for row in campaign["records"] if not row["warmup"]]
     results = [(row["arm"], load(args.campaign / row["folder"] / "result/report.json")) for row in timed]
     results += [(arm, load(args.campaign / f"probe-{arm}/result/report.json")) for arm in ARMS]
     identity = compare(results)

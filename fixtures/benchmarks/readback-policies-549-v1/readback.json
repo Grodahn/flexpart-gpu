@@ -1,0 +1,519 @@
+{
+ "schema": "flexpart-gpu.m1-scale-readback.v1",
+ "issue": 549,
+ "status": "PRELIMINARY",
+ "identity": {
+  "processes": 20,
+  "files_of_a_run": 48,
+  "final_particles_sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb",
+  "files_sha256": [
+   "b85fa842df54771632f24b08389a8b0d26b52f241e3e42700a66975f41385005",
+   "45ceb7982810c7adf9e3a51f46dba6e5daa4359328eb5135fc21a68ae49bf909",
+   "ca856b1c015d3137a7f26bd8ef58cb65401c724df455b7890e4290edb4bf56bd",
+   "f218126afd015515f0f310c38033517325f709eb2bc61fc943ea36956ed80f50",
+   "8fe06f28c9f327b24a63175c0721524c89a7741a31f69bb2ea2fa08d7c85af07",
+   "384cd9a2b48489ea72403a466fe82000a539252aef8948248d2f4a4c1d47eab4",
+   "64d5a5eb56a1c3313253d8aca4660834858e9d484ec14c31c9b5f09a746c4b78",
+   "4f5a36e48036e7790a15cd611416ae9f299da62ec946db3a3a2fb6dfd5250088",
+   "0c0baa097459ab7d0b35a17e7c9db749e0ef6014324da2c1e48cd22007ef31ec",
+   "a0c8c58039a836fbd4e434cbd9a52a5e9034f415de23af77a711a28c287c69a6",
+   "5e5b50dc571283737be64035e4e85f7a7a7570806187d13c50a5d458b1eb3a5c",
+   "0eecd6c21f57ccba2dcc0d6efe8860ad41a58781f8bad6e820c14b0eb3473a4f",
+   "d123be29c46ad5ce36010a2917cd0375613694635ece6ecd11ab718b862c7445",
+   "c136bb7f7faae9ca78e4e22010be3100b73d77bb7e200d76795a84a225a35c29",
+   "53cefd385f42908a2d8d538711fca57b171a1148d2f8d3d5fabba8fdb19fb875",
+   "0b8343ea6e7d21793696cee5165b3f2a9d63330d8424c182bcf1a568c0c45ad0",
+   "5fa46562e35aac9e30392e97d1f06428801d14977db8f5b2a9875de5f6dcd910",
+   "c63652523b6e367d581c7dd996d8d046ea329cf097a57b3659667ce8bd2f52ec",
+   "273b5b4d40e8add5bbca44d042c362318106294f3fef759dcbd6485d12cfee6a",
+   "7cd4c940f88097b030759c09014ee171b335be4845dd3535ea26bb6fa55687f3",
+   "f5b871132d8f86115dc3c254f5ff851b3554b5ef80681d943b91b725065ec97b",
+   "1e7e6345b4d7bf27c752fcf2ce770f65c11888e149472d971c864fc390c0ba8b",
+   "66c38b1eb73f2c28a4e5fb00533d8334fade1c11fece0e7146e7dfea59d3c178",
+   "3384b8737506120566d9f39516bf68f4feb8f4154401e7f36907c12979cfffc4",
+   "2bc682dedb8fe6599a8774121917a2111b65d55c8a6dc0147a64e66f3090ac1d",
+   "a4ecf0aa5ed318be8d593d3296d5212d2065a42083961453168b5f1d80ee719c",
+   "fb3242b2049833f32fe38528db5fcaa6358b4c7f6ca1cdfc3084adc8d08112b8",
+   "3e7297be332f858c691924f9ab5bbeb9721b838a7c78c450e0f2b13f91e3ed9e",
+   "2a5a45bca714f3b0c262e3a7d29a019aa7e502c613c77a9e9a8d5b7ea2b4b2b3",
+   "5eb7effa2c8bf1b1f2acc9cab3e4a107fa53f93bf1d4fbbd6b1503acabb2ccdc",
+   "75799df578393356635cea009a8e19c89409c3481ce319deb7e8dd72d33c0ae2",
+   "867da82b4025daffe82d531c6aa9c7993dece4756841bbcb8c6b877361620c5b",
+   "170a46b4751209a2262f8cec827519f92a93cc8931204ea76b9efa226eb09afd",
+   "eed3178b3c5fb9797a4c59f0dc743c48ebf3636eafaa3a45aec879dcf7a02e5d",
+   "aad2226707f26fc5cd06ac41f38663b899d11ea7cf5bfe6a9b9decda117ad28c",
+   "041a8e400760ae079e042e96e21a266a17c7f01439d04b9477f6c093787ebe65",
+   "30af89479574726a07537325934504502c6f0c0994fe31664418d62c3cc5fe7b",
+   "364e1aab849ecda5fd841ecb43448d4b44fe331a980779261e23d56ba1b6b023",
+   "27d89f50efc19229908c9e5674b42b5e8be5c3dcccc801492cabd1b609668130",
+   "65ff6b074f422cb0311d00ff067c3be953021e684da2edfe91874a6159da092a",
+   "a9c15b750c5699178d2108d4e6f1780c4447fe9855f2c6bdafd8e289e2e77019",
+   "2aae7dfa9c224543038ac9c39ad7ff986d702b955326376aae82964ddf8c23ef",
+   "98b2a84e0deb402683b86aeb8e9275780c9af8cb07375c52854949f9bc96ef4e",
+   "71aac47e5339d3755054fade97e6866d78a1802820f64c746ae427b1d839ba03",
+   "21a2e2e1516eec9fb84848f53a1f9bd52542c7f2546805fa10f6f61265a28dff",
+   "96fc5042d52c466906983637e6db2e21d17c9c60474d16e9074c85151daa0637",
+   "cc0386e303f308c1066b1991171e3fb5dc831c743e9380f600114ac67df76611",
+   "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+  ],
+  "terminal": {
+   "species": [
+    {
+     "airborne_kg": 1000000.0,
+     "decayed_kg": 0.0,
+     "dry_kg": 0.0,
+     "horizontal_exit_kg": 0.0,
+     "injected_kg": 1000000.0,
+     "maximum_age_exit_kg": 0.0,
+     "minimum_mass_and_maximum_age_exit_kg": 0.0,
+     "minimum_mass_exit_kg": 0.0,
+     "wet_kg": 0.0
+    }
+   ],
+   "total": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   }
+  }
+ },
+ "revision": "95447226783597017326d66804dc36bf5d9f99a2",
+ "particles": 1000000,
+ "repetitions": 3,
+ "stage_sha256": "a45438dd19c71f2799883d85b69b4f9f8ad90b29a6f493bf784766c8fc1c0cd2",
+ "executable_sha256": {
+  "plain": "03923bbcb63a8f5459782c04a4205b87e9ef3e26540ba705fa9a7727bc409ad1",
+  "probe": "cd7a7fd43b0f7be8c09595b58d5ff8255459522a2a763eadbd4c51b34665a465"
+ },
+ "statistic": "timed: seconds of the plain program, median and range of the processes. probe: one process of each arm",
+ "gpu_clock_mhz_median": {
+  "01-ledger-1000000": 1695.0,
+  "02-checkpoints-1000000": 1695.0,
+  "03-checkpoints-when-due-1000000": 1683.0,
+  "04-resident-checkpoints-1000000": 1683.0,
+  "05-resident-final-1000000": 1683.0,
+  "06-resident-final-1000000": 1683.0,
+  "07-resident-checkpoints-1000000": 1683.0,
+  "08-checkpoints-when-due-1000000": 1683.0,
+  "09-checkpoints-1000000": 898.0,
+  "10-ledger-1000000": 1683.0,
+  "11-ledger-1000000": 1683.0,
+  "12-checkpoints-1000000": 885.0,
+  "13-checkpoints-when-due-1000000": 1683.0,
+  "14-resident-checkpoints-1000000": 1683.0,
+  "15-resident-final-1000000": 1683.0
+ },
+ "arms": {
+  "ledger": {
+   "timed": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 17.5679704,
+     "min": 14.0967235,
+     "max": 18.3051363,
+     "stdev": 2.247357963627745
+    },
+    "confirmed_wall_s": {
+     "n": 3,
+     "median": 17.5698887,
+     "min": 14.0984603,
+     "max": 18.30669,
+     "stdev": 2.2473276166731284
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 13.8313048,
+     "min": 10.4124637,
+     "max": 14.5299341,
+     "stdev": 2.2034109868090073
+    },
+    "without_meteorology_s": {
+     "n": 3,
+     "median": 3.7366656000000003,
+     "min": 3.6842597999999995,
+     "max": 3.7752022000000007,
+     "stdev": 0.045647120265065885
+    },
+    "step_s": {
+     "n": 3,
+     "median": 0.4943008,
+     "min": 0.44124399999999997,
+     "max": 0.5009992,
+     "stdev": 0.03273778783974263
+    },
+    "ledger_readback_s": {
+     "n": 3,
+     "median": 3.088017,
+     "min": 3.0645934,
+     "max": 3.0880786,
+     "stdev": 0.013541439181022375
+    },
+    "output_s": {
+     "n": 3,
+     "median": 1.4799999999999999e-05,
+     "min": 1.21e-05,
+     "max": 1.4799999999999999e-05,
+     "stdev": 1.5588457268119894e-06
+    },
+    "wall_s": {
+     "n": 3,
+     "median": 18.370794600006775,
+     "min": 14.89976139999635,
+     "max": 19.31123249999655,
+     "stdev": 2.323559488710111
+    }
+   },
+   "probe": {
+    "steps": 97,
+    "readbacks": 117,
+    "readback_bytes": 858336,
+    "readbacks_by_bytes": {
+     "16": 1,
+     "552": 1,
+     "1568": 97,
+     "39204": 18
+    },
+    "host_waits": 214,
+    "host_wait_ms": 3203.6328,
+    "device_ms": 2200.454112,
+    "device_step_median_ms": 22.377472
+   },
+   "ledger_of_every_step": true
+  },
+  "checkpoints": {
+   "timed": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 39.6040636,
+     "min": 37.58123200000001,
+     "max": 40.4890778,
+     "stdev": 1.4905628138803675
+    },
+    "confirmed_wall_s": {
+     "n": 3,
+     "median": 39.6066884,
+     "min": 37.5845929,
+     "max": 40.4919138,
+     "stdev": 1.490246569950884
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 11.6472456,
+     "min": 11.1149111,
+     "max": 12.051109,
+     "stdev": 0.4695657876723664
+    },
+    "without_meteorology_s": {
+     "n": 3,
+     "median": 27.956818000000005,
+     "min": 26.466320900000007,
+     "max": 28.437968799999997,
+     "stdev": 1.027982096068426
+    },
+    "step_s": {
+     "n": 3,
+     "median": 20.446162700000002,
+     "min": 19.109876800000002,
+     "max": 20.6280059,
+     "stdev": 0.8289996904092565
+    },
+    "ledger_readback_s": {
+     "n": 3,
+     "median": 0.1649151,
+     "min": 0.16228469999999998,
+     "max": 0.170126,
+     "stdev": 0.003990790829313584
+    },
+    "output_s": {
+     "n": 3,
+     "median": 7.0141871,
+     "min": 6.8278834999999996,
+     "max": 7.3330688,
+     "stdev": 0.25547562091908144
+    },
+    "wall_s": {
+     "n": 3,
+     "median": 40.51925090000441,
+     "min": 38.461621900001774,
+     "max": 41.29974599998968,
+     "stdev": 1.466171778799301
+    }
+   },
+   "probe": {
+    "steps": 97,
+    "readbacks": 312,
+    "readback_bytes": 9312859904,
+    "readbacks_by_bytes": {
+     "16": 99,
+     "552": 1,
+     "1568": 97,
+     "39204": 18,
+     "96000000": 97
+    },
+    "host_waits": 409,
+    "host_wait_ms": 4547.2341,
+    "device_ms": 2285.324288,
+    "device_step_median_ms": 22.393856
+   },
+   "ledger_of_every_step": true
+  },
+  "checkpoints-when-due": {
+   "timed": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 29.4962257,
+     "min": 29.2784512,
+     "max": 29.5901938,
+     "stdev": 0.1599162204211016
+    },
+    "confirmed_wall_s": {
+     "n": 3,
+     "median": 29.5000673,
+     "min": 29.2830628,
+     "max": 29.5936706,
+     "stdev": 0.159337030751371
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 11.0206392,
+     "min": 10.9201399,
+     "max": 11.0679564,
+     "stdev": 0.07548591964574106
+    },
+    "without_meteorology_s": {
+     "n": 3,
+     "median": 18.4282693,
+     "min": 18.257812,
+     "max": 18.6700539,
+     "stdev": 0.20714683521440272
+    },
+    "step_s": {
+     "n": 3,
+     "median": 0.4591044,
+     "min": 0.4390616,
+     "max": 0.4730373,
+     "stdev": 0.017079167254972747
+    },
+    "ledger_readback_s": {
+     "n": 3,
+     "median": 3.2183295,
+     "min": 3.2084447,
+     "max": 3.2620635,
+     "stdev": 0.028534621487122255
+    },
+    "particle_readback_s": {
+     "n": 3,
+     "median": 7.643008,
+     "min": 7.591003300000001,
+     "max": 7.8569724999999995,
+     "stdev": 0.14096389102117554
+    },
+    "output_s": {
+     "n": 3,
+     "median": 6.8887093,
+     "min": 6.8552420000000005,
+     "max": 6.9655431,
+     "stdev": 0.056553552280028785
+    },
+    "wall_s": {
+     "n": 3,
+     "median": 30.28797580000537,
+     "min": 30.215815699993982,
+     "max": 30.333639300006325,
+     "stdev": 0.05940627910956249
+    }
+   },
+   "probe": {
+    "steps": 97,
+    "readbacks": 214,
+    "readback_bytes": 4608859120,
+    "readbacks_by_bytes": {
+     "16": 50,
+     "552": 1,
+     "1568": 97,
+     "39204": 18,
+     "96000000": 48
+    },
+    "host_waits": 311,
+    "host_wait_ms": 3870.6681,
+    "device_ms": 2203.049984,
+    "device_step_median_ms": 22.424576
+   },
+   "ledger_of_every_step": true
+  },
+  "resident-checkpoints": {
+   "timed": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 29.1275248,
+     "min": 28.9298807,
+     "max": 29.5264197,
+     "stdev": 0.3038747302293678
+    },
+    "confirmed_wall_s": {
+     "n": 3,
+     "median": 29.1403547,
+     "min": 28.9451446,
+     "max": 29.540159,
+     "stdev": 0.3033129840192196
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 11.0196787,
+     "min": 10.707162300000002,
+     "max": 11.1731959,
+     "stdev": 0.23749433231614756
+    },
+    "without_meteorology_s": {
+     "n": 3,
+     "median": 18.353223800000002,
+     "min": 17.910201999999998,
+     "max": 18.420362499999996,
+     "stdev": 0.2772001852071232
+    },
+    "step_s": {
+     "n": 3,
+     "median": 2.1027304,
+     "min": 2.0932190999999998,
+     "max": 2.1124175,
+     "stdev": 0.009599334149304344
+    },
+    "ledger_readback_s": {
+     "n": 3,
+     "median": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "stdev": 0.0
+    },
+    "particle_readback_s": {
+     "n": 3,
+     "median": 9.1128151,
+     "min": 9.0405915,
+     "max": 9.1737737,
+     "stdev": 0.06667045536037698
+    },
+    "output_s": {
+     "n": 3,
+     "median": 6.9102105,
+     "min": 6.5893668,
+     "max": 7.049175600000001,
+     "stdev": 0.23582341960498798
+    },
+    "wall_s": {
+     "n": 3,
+     "median": 29.923723899992183,
+     "min": 29.771486400000867,
+     "max": 30.347598599997582,
+     "stdev": 0.2985384633770907
+    }
+   },
+   "probe": {
+    "steps": 97,
+    "readbacks": 119,
+    "readback_bytes": 4608710160,
+    "readbacks_by_bytes": {
+     "16": 50,
+     "552": 1,
+     "1568": 2,
+     "39204": 18,
+     "96000000": 48
+    },
+    "host_waits": 216,
+    "host_wait_ms": 3875.287,
+    "device_ms": 2189.513696,
+    "device_step_median_ms": 22.373376
+   },
+   "ledger_of_every_step": false
+  },
+  "resident-final": {
+   "timed": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 14.6287217,
+     "min": 14.6272721,
+     "max": 14.7543851,
+     "stdev": 0.07297386085524052
+    },
+    "confirmed_wall_s": {
+     "n": 3,
+     "median": 14.642313099999999,
+     "min": 14.6420203,
+     "max": 14.7706009,
+     "stdev": 0.07415166446439354
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 11.0069136,
+     "min": 10.994995600000001,
+     "max": 11.079360600000001,
+     "stdev": 0.045658259125084276
+    },
+    "without_meteorology_s": {
+     "n": 3,
+     "median": 3.6322764999999997,
+     "min": 3.621808099999999,
+     "max": 3.6750244999999993,
+     "stdev": 0.028192682654428827
+    },
+    "step_s": {
+     "n": 3,
+     "median": 3.1746866,
+     "min": 3.159411,
+     "max": 3.1937286,
+     "stdev": 0.017193212755425746
+    },
+    "ledger_readback_s": {
+     "n": 3,
+     "median": 0.0,
+     "min": 0.0,
+     "max": 0.0,
+     "stdev": 0.0
+    },
+    "particle_readback_s": {
+     "n": 3,
+     "median": 0.1881769,
+     "min": 0.177466,
+     "max": 0.1911794,
+     "stdev": 0.007208741506208503
+    },
+    "output_s": {
+     "n": 3,
+     "median": 0.1333721,
+     "min": 0.1292584,
+     "max": 0.1379377,
+     "stdev": 0.004341610291508594
+    },
+    "wall_s": {
+     "n": 3,
+     "median": 15.46233329999086,
+     "min": 15.419905399990967,
+     "max": 15.603130699993926,
+     "stdev": 0.09591275993248494
+    }
+   },
+   "probe": {
+    "steps": 97,
+    "readbacks": 25,
+    "readback_bytes": 96709408,
+    "readbacks_by_bytes": {
+     "16": 3,
+     "552": 1,
+     "1568": 2,
+     "39204": 18,
+     "96000000": 1
+    },
+    "host_waits": 122,
+    "host_wait_ms": 2971.0481,
+    "device_ms": 2210.93376,
+    "device_step_median_ms": 22.417408
+   },
+   "ledger_of_every_step": false
+  }
+ }
+}

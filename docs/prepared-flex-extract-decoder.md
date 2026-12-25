@@ -65,7 +65,17 @@ Then compare all stage B analyses. The report is written only if every analysis 
 FLEXPART_GPU_540_PREPARED="$PREPARED_STAGE_B" FLEXPART_GPU_540_OUTPUT="$PWD/fixtures/meteorology/prepared-flex-extract-v1/stage-b.json" cargo test --release --locked --features eccodes --bin m1-scale-run -- --ignored --exact --nocapture prepared_decoder::test_prepared_decoder_equals_all_stage_b_bundles
 ```
 
-Commit `1994102321.grib`, `1994102321.json` and `stage-b.json`, and update the status table. If a value differs,
+Add the new files to the index and renew the family hash of the reference inventory, otherwise the offline suites fail:
+
+```bash
+git add fixtures/meteorology/prepared-flex-extract-v1
+```
+
+```bash
+python3 scripts/reference_inventory.py --write
+```
+
+Commit `1994102321.grib`, `1994102321.json`, `stage-b.json` and `docs/reference-inventory.json`, and update the status table. If a value differs,
 stop and report the field; do not add a tolerance.
 
 ## Handoff

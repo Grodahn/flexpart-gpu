@@ -547,6 +547,17 @@
    "comparison": "Packing-derived bound; no FLEXPART tolerance."
   },
   {
+   "id": "MET-PREPARED-540",
+   "title": "Prepared flex_extract analysis decoder fixtures",
+   "kind": "generated_fixture",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/prepared-flex-extract-v1/"
+   ],
+   "sha256": "768a20d26fedcf93d5afcbbacfe2ce172a35791d2a26d8f66cd8f07770915bdd",
+   "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
+  },
+  {
    "id": "ICON-AUDIT-230",
    "title": "ICON-EU provider feasibility audit",
    "kind": "independent_provider",

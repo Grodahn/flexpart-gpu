@@ -6,11 +6,15 @@
 
 use super::*;
 use eccodes::{CodesFile, FallibleIterator, KeyWrite, ProductKind};
-use flexpart_gpu::io::prepared_flex_extract::{
-    decode_prepared_analysis, CALC_ETADOT_SHA256, FLEX_EXTRACT_COMMIT,
+use flexpart_gpu::{
+    io::prepared_flex_extract::{
+        decode_prepared_analysis, CALC_ETADOT_SHA256, FLEX_EXTRACT_COMMIT,
+    },
+    simulation::weather::dataset_sha256,
 };
 
 const GENUINE: &str = "fixtures/meteorology/prepared-flex-extract-v1/1994102321";
+const MANIFEST: &str = "fixtures/meteorology/era5-dataset-v1/m1-scale-b.dataset.json";
 const STAMPS: [&str; 3] = ["1994102321", "1994102400", "1994102403"];
 const START_TEXT: &str = "19941023210000";
 const END_TEXT: &str = "19941024030000";
@@ -33,7 +37,7 @@ fn relabelled(source: &[u8], stamp: &str) -> Vec<u8> {
     fs::read(path).expect("relabelled file")
 }
 
-/// Prepared folder with both file classes, and its receipt.
+/// Prepared folder with both file classes and its manifest. Returns the receipt.
 fn stage(folder: &Path) -> Vec<u8> {
     let genuine = fs::read(format!("{GENUINE}.grib")).expect("genuine analysis");
     let digests = fs::read(format!("{GENUINE}.json")).expect("digests");
@@ -76,7 +80,25 @@ fn stage(folder: &Path) -> Vec<u8> {
         hashes["member.f32"] = json!(sha256_hex(&bundle));
         hashes["fort.15"] = json!(decoded.provenance.fort15_sha256);
     }
+    let accepted = fs::read(MANIFEST).expect("manifest");
+    let mut manifest: Value = serde_json::from_slice(&accepted).expect("manifest");
+    for table in ["hybrid_a_interface_pa", "hybrid_b_interface"] {
+        manifest[table] = digests[table].clone();
+    }
+    manifest["grid"] = digests["grid"].clone();
+    let entry = |stamp: &&str| {
+        let member = &receipt["members"][*stamp];
+        json!({"valid_time_epoch_seconds": member["epoch_s"], "sha256": member["sha256"]["complete.grib"],
+            "file": format!("members/{stamp}/complete.grib")})
+    };
+    manifest["analyses"] = STAMPS.iter().map(entry).collect();
+    write_manifest(folder, &mut manifest);
     serde_json::to_vec(&receipt).expect("receipt")
+}
+
+fn write_manifest(folder: &Path, manifest: &mut Value) {
+    manifest["dataset_sha256"] = json!(dataset_sha256(manifest));
+    fs::write(folder.join("dataset.json"), manifest.to_string()).expect("manifest");
 }
 
 fn workload() -> Workload {
@@ -184,6 +206,23 @@ fn test_native_weather_equals_bundles_on_the_production_path() {
             assert!(tracks.iter().all(|track| track[0] != track[1]), "no motion");
         }
     }
+}
+
+/// A manifest with valid identity that names other weather than the receipt is no input.
+#[test]
+fn test_native_weather_rejects_manifest_of_another_stage() {
+    let prepared = tempfile::tempdir().expect("stage");
+    let receipt = stage(prepared.path());
+    let path = prepared.path().join("dataset.json");
+    let mut manifest: Value =
+        serde_json::from_slice(&fs::read(path).expect("manifest")).expect("manifest");
+    manifest["analyses"][1]["sha256"] = json!("0".repeat(64));
+    write_manifest(prepared.path(), &mut manifest);
+    let preparation: Preparation = serde_json::from_slice(&receipt).expect("receipt");
+    let error = native_source(&receipt, &preparation, prepared.path())
+        .err()
+        .expect("other weather");
+    assert!(format!("{error:#}").contains("other analyses"), "{error:#}");
 }
 
 /// The last file is damaged after the start of the run. No confirmed particle file remains.

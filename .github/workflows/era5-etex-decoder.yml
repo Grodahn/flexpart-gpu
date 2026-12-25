@@ -42,7 +42,9 @@ jobs:
           /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py check 1994102321
           cargo test --locked --features eccodes --test prepared_flex_extract genuine_analysis
       - name: Test the declarations of a native prepared dataset (#579)
-        run: cargo test --locked --features eccodes --test prepared_weather_dataset
+        run: |
+          cargo test --locked --features eccodes --lib simulation::weather::dataset_manifest
+          cargo test --locked --features eccodes --test prepared_weather_dataset
       - name: Compare both weather readers on the production path (#579)
         env:
           FLEXPART_GPU_SOFTWARE: "1"
@@ -56,3 +58,17 @@ jobs:
           export VK_ICD_FILENAMES="$icd"
           cargo test --locked --features eccodes --test weather_stream
           cargo test --release --locked --features eccodes --bin m1-scale-run native_weather
+      - name: Build calc_etadot from the pinned flex_extract source (#578)
+        run: |
+          sudo apt-get install -y --no-install-recommends gfortran libemos-dev python3-genshi
+          pinned=$(python3 -c 'import json; print(json.load(open("reference/flex-extract.json"))["pinned_commit"])')
+          git clone https://gitlab.phaidra.org/flexpart/flex_extract.git ../flex_extract
+          git -C ../flex_extract checkout "$pinned"
+          cp -r ../flex_extract ../flex_extract_build
+          make -C ../flex_extract_build/Source/Fortran -f makefile_fast "LIB=-leccodes_f90 -leccodes -lemosR64 -lm"
+      - name: Prepare a synthetic dataset with the original routines and decode it (#578)
+        run: |
+          export ERA5_DATASET_OUTPUT="$RUNNER_TEMP/era5-dataset" FLEX_EXTRACT="$PWD/../flex_extract"
+          export CALC_ETADOT="$PWD/../flex_extract_build/Source/Fortran/calc_etadot_fast.out"
+          /usr/bin/python3 -I -m unittest discover -s scripts/scale -p test_prepare_era5_dataset.py
+          cargo test --locked --features eccodes --test prepared_flex_extract -- --ignored --exact test_prepared_dataset_of_the_configurable_preparation_decodes

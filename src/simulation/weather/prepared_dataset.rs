@@ -1,19 +1,24 @@
 //! Native prepared `flex_extract` files as a weather source (#579).
 //!
-//! The caller declares every file. This module defines no manifest format: #578 owns it, and its
-//! reader fills [`DeclaredAnalysis`]. Nothing is inferred from a file name, a directory or a GRIB
+//! The manifest of #578 ([`PreparedDatasetSource::open`]) or the caller declares every file. Nothing is inferred from a file name, a directory or a GRIB
 //! header. In particular, parameter 77 is a pressure velocity only because the declaration names
 //! the qualified preprocessor and the hash of the file
 //! ([decoder](crate::io::prepared_flex_extract)).
 //!
 //! Only the deterministic transport is supported. Rain is verified, but not decoded.
 
-use super::{WeatherError, WeatherInput, WeatherReadError, WeatherSource, WeatherTimeline};
+use super::{
+    dataset_manifest::{self, DatasetIdentity},
+    WeatherError, WeatherInput, WeatherReadError, WeatherSource, WeatherTimeline,
+};
 use crate::io::prepared_flex_extract::{
     decode_prepared_analysis, PreparedAnalysis, PreparedAnalysisError, PreparedAnalysisProvenance,
 };
 use crate::meteorology::HorizontalGrid;
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{
+    collections::BTreeMap,
+    path::{Path, PathBuf},
+};
 use thiserror::Error;
 
 /// One `complete.grib` and everything that its producer declared about it.
@@ -26,6 +31,8 @@ pub struct DeclaredAnalysis {
 /// Unusable declarations. They are found before the first file is decoded.
 #[derive(Debug, Error)]
 pub enum PreparedDatasetError {
+    #[error("dataset manifest {}: {reason}", path.display())]
+    Manifest { path: PathBuf, reason: String },
     #[error("the dataset declares no analysis")]
     Empty,
     #[error(transparent)]
@@ -45,10 +52,23 @@ pub enum PreparedDatasetError {
 pub struct PreparedDatasetSource {
     timeline: WeatherTimeline,
     analyses: Vec<DeclaredAnalysis>,
+    identity: Option<DatasetIdentity>,
     provenance: BTreeMap<i64, PreparedAnalysisProvenance>,
 }
 
 impl PreparedDatasetSource {
+    /// Take all declarations from a `flexpart-gpu.prepared-dataset.v1` manifest (#578).
+    ///
+    /// # Errors
+    /// Rejects another schema, content that does not fit `dataset_sha256`, files outside the folder
+    /// of the manifest, and everything that [`new`](Self::new) rejects.
+    pub fn open(manifest: &Path) -> Result<Self, PreparedDatasetError> {
+        let dataset = dataset_manifest::read(manifest)?;
+        let mut source = Self::new(dataset.analyses, dataset.cadence_seconds)?;
+        source.identity = Some(dataset.identity);
+        Ok(source)
+    }
+
     /// Check all declarations against each other and against the rules of the decoder.
     ///
     /// The content of each file is verified when it is read, before any of its values is used.
@@ -100,8 +120,21 @@ impl PreparedDatasetSource {
         Ok(Self {
             timeline,
             analyses,
+            identity: None,
             provenance: BTreeMap::new(),
         })
+    }
+
+    /// The dataset of the manifest, or `None` if the caller declared the files.
+    #[must_use]
+    pub fn identity(&self) -> Option<&DatasetIdentity> {
+        self.identity.as_ref()
+    }
+
+    /// All declared analyses, in the order of their times.
+    #[must_use]
+    pub fn analyses(&self) -> &[DeclaredAnalysis] {
+        &self.analyses
     }
 
     /// Grid of all analyses. It is also the domain of the run.

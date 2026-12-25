@@ -418,13 +418,13 @@ fn native_source(_: &[u8], _: &Preparation, _: &Path) -> Result<StageSource<'sta
 
 /// Identity of every loaded analysis, and the lineage of the native files.
 fn native_weather_report(weather: &Weather<'_>) -> Value {
-    let provenance = match weather.source() {
-        StageSource::Bundle(_) => Value::Null,
+    let (dataset, provenance) = match weather.source() {
+        StageSource::Bundle(_) => (Value::Null, Value::Null),
         #[cfg(feature = "eccodes")]
-        StageSource::Native(source) => json!(source.provenance()),
+        StageSource::Native(source) => (json!(source.identity()), json!(source.provenance())),
     };
     json!({"file_class": "complete.grib", "loaded_and_prepared": weather.records().len(),
-        "records": weather.records(), "provenance": provenance})
+        "records": weather.records(), "dataset": dataset, "provenance": provenance})
 }
 
 fn stamp_of(preparation: &Preparation, epoch: i64) -> Result<&str> {

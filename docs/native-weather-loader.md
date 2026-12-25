@@ -16,7 +16,7 @@ U/V/W preparation come from their [existing owners](canonical-timeloop-meteorolo
 | All 11 stage B analyses equal their bundles | [Receipt of #540](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json) |
 | Stage B, 24 h, 1,000,000 particles, `member.f32` through the stream | On an MX150 with Vulkan the final particles (`77cd286b…`), all 97 ledger boundaries, the final balance and the heights equal the runs of [benchmark V3](benchmarks/integrated-transport-v3.md). 9 analyses, 8 brackets. |
 | The same run with the native files on hardware | **Open**, see [local acceptance](#local-acceptance) |
-| Dataset manifest of #578 | **Open**, the manifest does not exist yet |
+| Dataset manifest of [#578](era5-datasets.md#manifest) | Identity equals the one that Python wrote for stage B; changed content, other schema, gaps and files outside the folder are rejected (`prepared_weather_dataset`) |
 
 No parity with FLEXPART is claimed and no provider is admitted.
 
@@ -28,7 +28,8 @@ No parity with FLEXPART is claimed and no provider is admitted.
 
 | Interface in `simulation::weather` | Purpose |
 | --- | --- |
-| `PreparedDatasetSource::new(analyses, cadence_seconds)` | Checks all declarations (`DeclaredAnalysis`: path and `PreparedAnalysis`) before the run |
+| `PreparedDatasetSource::open(manifest)` | Takes all declarations from `dataset.json` and checks `schema` and `dataset_sha256` |
+| `PreparedDatasetSource::new(analyses, cadence_seconds)` | The same checks for declarations (`DeclaredAnalysis`) of the caller |
 | `WeatherStream::new(context, source, start, end)` | Checks the coverage and selects the analyses. Reads nothing. |
 | `next_bracket()` | The next `WeatherBracket`, or `None` after the one that contains the end |
 | `WeatherBracket::canonical()` | The bracket that a driver adopts |
@@ -81,13 +82,20 @@ The decoder holds the file and its fields in addition while it reads one analysi
 `m1-scale-run --native-grib MODE ...` reads the `complete.grib` files of a prepared stage. It needs the feature
 `eccodes`. Without the option every mode reads `member.f32`, as its registered records did. Both use the stream, so the
 reader is the only difference. The native report has the additional entry `native_weather`. The declarations come from
-the frozen `preparation.json` of #466; this adapter serves that receipt only and is no second manifest.
+the `dataset.json` of the stage. [`adopt`](era5-datasets.md#stage-b-without-a-new-preparation) writes it next to the
+frozen `preparation.json` of #466. The runner requires that both declare the same analyses.
 
 ## Local acceptance
 
 This run is open. It needs ecCodes on a machine with a hardware Vulkan adapter, and the prepared stage B folder with
 the hashes of the [receipt](../fixtures/scale/m1-scale-b-466-v1/preparation.json). No download of weather data.
 Take `gpu-measurement.lock` in `$FLEXPART_DATA_ROOT/Target` first, so that no timing campaign is disturbed.
+
+If the folder has no `dataset.json` yet, write it:
+
+```bash
+python scripts/scale/era5_dataset.py adopt fixtures/meteorology/era5-dataset-v1/m1-scale-b.json "$PREPARED_STAGE_B"
+```
 
 ```bash
 export FLEXPART_GPU_PROFILE=0 FLEXPART_GPU_PBL_CPU=0 FLEXPART_GPU_VALIDATION=0 FLEXPART_GPU_COMPACTION=0 FLEXPART_GPU_SOFTWARE=0 WGPU_BACKEND=vulkan
@@ -114,8 +122,9 @@ adapter, and nine loaded analyses in both runs.
 
 ## Handoff
 
-- **#578 (manifest):** a reader must fill, for each analysis, path, SHA-256, time, grid, hybrid A and B, `flex_extract`
-  commit and `calc_etadot` hash, and for the dataset the interval between analyses. The stream needs no other field.
+- **#578 (manifest):** the [reader](../src/simulation/weather/dataset_manifest.rs) uses `id`, `dataset_sha256`, the
+  analysis interval, `grid`, both hybrid lists, `preprocessor` and the entries of `analyses`. It does not derive the
+  declaration again; `era5_dataset.py verify` does. A dataset that lacks analyses is rejected if the run needs them.
 - **#577 (cohorts):** all cohorts of a resident batch adopt one bracket: clone `canonical()` and use one
   `CanonicalMeteorologySlot`, as `m1-scale-run science` does for its drivers. All drivers need the device context of the
   stream. Drop the slot and the resources before `next_bracket`. For the next batch, create new drivers and call

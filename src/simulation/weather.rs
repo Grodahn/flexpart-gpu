@@ -16,7 +16,11 @@
 //! Every failure ends the stream. A caller must then discard the run.
 
 #[cfg(feature = "eccodes")]
+mod dataset_manifest;
+#[cfg(feature = "eccodes")]
 mod prepared_dataset;
+#[cfg(feature = "eccodes")]
+pub use dataset_manifest::{dataset_sha256, DatasetIdentity};
 #[cfg(feature = "eccodes")]
 pub use prepared_dataset::{DeclaredAnalysis, PreparedDatasetError, PreparedDatasetSource};
 

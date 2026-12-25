@@ -302,11 +302,19 @@
       ],
       [
        "Test the declarations of a native prepared dataset (#579)",
-       "eb99f9d988003746979545f5b4dedb3b249e0dd8ee9287282d41cd0e428bc1b3"
+       "b28c3fa4c7f67a23e020d3c58ee25182467f99648c3c6260b25ae275117da44f"
       ],
       [
        "Compare both weather readers on the production path (#579)",
        "9dc096376a595816dd152aa835874e89bba276b5988e43c04a318e4e13787248"
+      ],
+      [
+       "Build calc_etadot from the pinned flex_extract source (#578)",
+       "1a5673b4b93ba25fea6bea899ffee49cb3b710a77dc16baa2583b50addd2207d"
+      ],
+      [
+       "Prepare a synthetic dataset with the original routines and decode it (#578)",
+       "8f2f236cbdd433661948a2f38cb0e22ba9c159b2128430a925ea980e878924e4"
       ]
      ]
     }

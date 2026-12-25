@@ -107,11 +107,27 @@ The buffers are allocated once, so memory does not grow with the steps. The peak
 the buffers were alive during a step before. The value of 681 MiB is one sample. The old program also reached a
 similar one (678 MiB) in one of its other runs, so it is not attributed to this change.
 
+## Results after the merge
+
+The branch was compared again after the merge with these changes, at revision `@@REV`:
+
+| Check | Result |
+| --- | --- |
+| Final 1,000,000 particles of stage B | bit-identical, SHA-256 `77cd286b…35fb` |
+| 24 science cases of #466 | bit-identical, all values except wall times |
+| Seeds 1, 3 and 10 of the spread release of #538 | bit-identical with the revision of #538 in each of the 96 steps |
+| M1 device observation, five cases of #446 | @@M1 |
+
+In the M1 comparison the owner word is translated: the accepted run wrote the lane, now it is the lane and the
+step. The tool accepts only this value. All other values are compared unchanged.
+
 ## Limits
 
 - One laptop, one adapter, one workload and one particle count.
-- "Before" and "now" do not contain #546, which was merged later and removes 68 bytes for each particle from
-  such a run. The measurement was not repeated with it.
+- **All particles start in one point.** The device step of a spread population is about six times as long
+  ([#538](cell-fraction-538-v1.md#cost)), so the same saving is a much smaller share there. It was not measured.
+- "Before" and "now" do not contain #538, #541, #542, #546 and #547, which were merged later. The times were not
+  measured again with them. The particles were: see [Results after the merge](#results-after-the-merge).
 - The first campaign was discarded: its program "now" was by mistake the same file as "before". It only
   gives the spread of two equal programs. The runner now refuses equal programs.
 - The user paused the step campaign for 35 minutes after 14 of its 18 runs. No run was disturbed by another program.

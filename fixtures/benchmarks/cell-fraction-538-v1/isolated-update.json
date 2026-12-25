@@ -1,0 +1,111 @@
+{
+ "adapter": {
+  "backend": "Vulkan",
+  "driver": "582.42",
+  "name": "NVIDIA GeForce MX150"
+ },
+ "inputs": {
+  "all_lanes_carry": {
+   "conditional": {
+    "median_ms": 0.945664,
+    "min_ms": 0.942848,
+    "p5_ms": 0.944352,
+    "p95_ms": 0.946976,
+    "samples": 200
+   },
+   "former": {
+    "median_ms": 0.944064,
+    "min_ms": 0.942272,
+    "p5_ms": 0.942816,
+    "p95_ms": 0.945184,
+    "samples": 200
+   },
+   "lanes_with_a_carry": 1000000,
+   "select": {
+    "median_ms": 0.94448,
+    "min_ms": 0.941216,
+    "p5_ms": 0.943328,
+    "p95_ms": 0.945728,
+    "samples": 200
+   }
+  },
+  "half_of_the_lanes_carry": {
+   "conditional": {
+    "median_ms": 0.945664,
+    "min_ms": 0.942912,
+    "p5_ms": 0.944416,
+    "p95_ms": 0.946848,
+    "samples": 200
+   },
+   "former": {
+    "median_ms": 0.944,
+    "min_ms": 0.941856,
+    "p5_ms": 0.942592,
+    "p95_ms": 0.94512,
+    "samples": 200
+   },
+   "lanes_with_a_carry": 499001,
+   "select": {
+    "median_ms": 0.944384,
+    "min_ms": 0.942176,
+    "p5_ms": 0.942976,
+    "p95_ms": 0.945536,
+    "samples": 200
+   }
+  },
+  "no_crossing": {
+   "conditional": {
+    "median_ms": 0.94736,
+    "min_ms": 0.943008,
+    "p5_ms": 0.946048,
+    "p95_ms": 0.94896,
+    "samples": 200
+   },
+   "former": {
+    "median_ms": 0.945984,
+    "min_ms": 0.943808,
+    "p5_ms": 0.944704,
+    "p95_ms": 0.947648,
+    "samples": 200
+   },
+   "lanes_with_a_carry": 0,
+   "select": {
+    "median_ms": 0.946336,
+    "min_ms": 0.942976,
+    "p5_ms": 0.944832,
+    "p95_ms": 0.94768,
+    "samples": 200
+   }
+  },
+  "ordinary": {
+   "conditional": {
+    "median_ms": 0.945632,
+    "min_ms": 0.943264,
+    "p5_ms": 0.944064,
+    "p95_ms": 0.946752,
+    "samples": 200
+   },
+   "former": {
+    "median_ms": 0.943904,
+    "min_ms": 0.941408,
+    "p5_ms": 0.9424,
+    "p95_ms": 0.945376,
+    "samples": 200
+   },
+   "lanes_with_a_carry": 0,
+   "select": {
+    "median_ms": 0.944224,
+    "min_ms": 0.941952,
+    "p5_ms": 0.942912,
+    "p95_ms": 0.945472,
+    "samples": 200
+   }
+  }
+ },
+ "issue": 538,
+ "lanes": 1000000,
+ "order": "rotated in every round",
+ "outputs": "both carries are bit-identical, and equal to the former output of every lane without a carry",
+ "schema": "flexpart-gpu.cell-fraction-probe.v1",
+ "warm_up_rounds": 20
+}

@@ -28,7 +28,7 @@ added. Normalization and correction each occur once.
 
 W is immutable f32, m/s positive upward, x-fastest `[target-level,y,x]`. The W
 owner retains its interface upload, exact prepared U/V owner, native center
-upload, run target and context token. Retain it through the final submitted
+upload, run target and context token. The two uploads can be given up earlier, see below. Retain it through the final submitted
 consumer. Metadata records normalized-motion lineage, interface-input hash,
 horizontal hash, U/V metadata hash, correction identity, source/geometry/time,
 target and device identity. Adjacent brackets can reuse W with identical
@@ -42,6 +42,25 @@ Only 2 is accepted. The fixture consumer rejects the entire source when any
 column/dependency fails. There is no internal submit, poll, wait or readback.
 The pipeline uses at most eight storage buffers per stage, with checked sizes,
 index/dispatch limits and uniform capacity.
+
+## Release of the native uploads
+
+Only the preparation reads the native uploads: 16 bytes for U/V and 8 bytes for W per column
+and level, against 12 bytes of prepared U, V and W. `PreparedSharedHeightW::release_native_uploads`
+ends their life (#542):
+
+- It reads the U/V and the W column status back and releases both buffers only if every word is 2.
+  The W pass writes 2 only if the target status and the U/V status are 2 as well.
+- A preparation that was not submitted or that failed gives `IncompletePreparation`. Nothing is
+  released, and the device check of the transport still rejects such a bracket.
+- After the release every preparation from that source gives `NativeUploadReleased`. Nothing is
+  uploaded again without a call of `upload`.
+- Identities, metadata, reuse checks and the prepared buffers do not change.
+
+The readback waits for the preparation, so the call belongs to the loading of an analysis, never to
+a time step. `m1-scale-run` already waited there for the same two statuses. A caller that does not
+release keeps the uploads as long as the prepared owner. The effect is measured in the
+[report](benchmarks/native-uploads-542-v1.md).
 
 ## Numerical verification
 

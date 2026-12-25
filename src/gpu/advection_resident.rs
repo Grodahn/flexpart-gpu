@@ -364,6 +364,14 @@ impl ResidentAdvectionKernels {
     }
 }
 
+#[cfg(test)]
+impl ResidentAdvectionKernels {
+    /// The two passes that store positions, to run them on declared displacements (#538).
+    pub(crate) fn test_position_passes(&self) -> [&QueryPass; 2] {
+        [&self.predictor, &self.corrector]
+    }
+}
+
 /// Create device objects and return every device error of their creation.
 fn with_device_errors<T>(
     ctx: &GpuContext,

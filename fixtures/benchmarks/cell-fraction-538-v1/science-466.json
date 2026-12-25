@@ -1,0 +1,25 @@
+{
+ "schema": "flexpart-gpu.cell-fraction-science.v1",
+ "issue": 538,
+ "cases": 24,
+ "reference": "before",
+ "final_revision": "27b10a10b25d4037c0eeaf927220e12b6ad10082",
+ "excluded": "wall times and the executable hash",
+ "arms": {
+  "conditional": {
+   "compared_values": 10808,
+   "differing_values": 0,
+   "prepared_wind_files_equal": "9/9"
+  },
+  "select": {
+   "compared_values": 10808,
+   "differing_values": 0,
+   "prepared_wind_files_equal": "9/9"
+  },
+  "final": {
+   "compared_values": 10808,
+   "differing_values": 0,
+   "prepared_wind_files_equal": "9/9"
+  }
+ }
+}

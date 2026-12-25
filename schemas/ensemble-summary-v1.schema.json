@@ -1,0 +1,1164 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Grodahn/flexpart-gpu/schemas/ensemble-summary-v1.schema.json",
+  "title": "Candidate/oracle ensemble summary v1 (#58)",
+  "description": "Descriptive statistics and uncertainty of one candidate and one oracle ensemble. Holds no margin and no scientific verdict (#59).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "summary_id",
+    "state",
+    "state_reasons",
+    "scientific_verdict",
+    "case",
+    "contracts",
+    "ensembles",
+    "input_equivalence",
+    "deterministic_invariants",
+    "statistics",
+    "comparison"
+  ],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "const": "flexpart-gpu.ensemble-summary"
+        },
+        "version": {
+          "const": 1
+        }
+      }
+    },
+    "summary_id": {
+      "$ref": "#/$defs/sha256",
+      "description": "SHA-256 of the canonical JSON of this document without summary_id."
+    },
+    "state": {
+      "enum": [
+        "ELIGIBLE",
+        "BLOCKED",
+        "FAIL",
+        "INTEGRITY_ERROR"
+      ],
+      "description": "Whether the evidence may be scored. ELIGIBLE is no parity statement."
+    },
+    "state_reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "state",
+          "code",
+          "detail"
+        ],
+        "properties": {
+          "state": {
+            "enum": [
+              "BLOCKED",
+              "FAIL",
+              "INTEGRITY_ERROR"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "scientific_verdict": {
+      "const": "NO_SCIENTIFIC_VERDICT"
+    },
+    "case": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "case_id",
+            "case_manifest_sha256",
+            "case_schema_version",
+            "manifest_path",
+            "stochastic"
+          ],
+          "properties": {
+            "case_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "case_manifest_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "case_schema_version": {
+              "const": 2
+            },
+            "manifest_path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stochastic": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statistics",
+        "metrics",
+        "invariants"
+      ],
+      "properties": {
+        "statistics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "version",
+            "sha256",
+            "confidence_level",
+            "minimum_realizations",
+            "minimum_realizations_policy_sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "confidence_level": {
+              "type": "number"
+            },
+            "minimum_realizations": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "minimum_realizations_policy_sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "metrics": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "version",
+            "sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        },
+        "invariants": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "version",
+            "sha256"
+          ],
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "sha256": {
+              "$ref": "#/$defs/sha256"
+            }
+          }
+        }
+      }
+    },
+    "ensembles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "oracle"
+      ],
+      "properties": {
+        "candidate": {
+          "$ref": "#/$defs/ensemble"
+        },
+        "oracle": {
+          "$ref": "#/$defs/ensemble"
+        }
+      }
+    },
+    "input_equivalence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "reason",
+        "reports",
+        "uncovered"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "INPUT_EQUIVALENT",
+            "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+            "INPUT_MISMATCH",
+            "INTEGRITY_ERROR"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "reports": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "report_sha256",
+              "verdict",
+              "executions"
+            ],
+            "properties": {
+              "report_sha256": {
+                "$ref": "#/$defs/sha256"
+              },
+              "verdict": {
+                "type": "string",
+                "minLength": 1
+              },
+              "executions": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "candidate",
+                  "oracle"
+                ],
+                "properties": {
+                  "candidate": {
+                    "$ref": "#/$defs/sha256"
+                  },
+                  "oracle": {
+                    "$ref": "#/$defs/sha256"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "uncovered": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "deterministic_invariants": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "counts",
+        "members"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "PASS",
+            "FAIL",
+            "INTEGRITY_ERROR",
+            "NOT_APPLICABLE",
+            "BLOCKED"
+          ]
+        },
+        "counts": {
+          "type": "object"
+        },
+        "members": {
+          "type": "object",
+          "description": "ROLE:MEMBER to verdict and every violation of this member."
+        }
+      }
+    },
+    "statistics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidate",
+        "oracle"
+      ],
+      "properties": {
+        "candidate": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "computed_over",
+            "scalars",
+            "unavailable",
+            "pair_metrics_not_aggregated"
+          ],
+          "properties": {
+            "computed_over": {
+              "const": "independent realizations"
+            },
+            "scalars": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/statistic"
+              }
+            },
+            "unavailable": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unavailable"
+              }
+            },
+            "pair_metrics_not_aggregated": {
+              "type": "object"
+            }
+          }
+        },
+        "oracle": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "computed_over",
+            "scalars",
+            "unavailable",
+            "pair_metrics_not_aggregated"
+          ],
+          "properties": {
+            "computed_over": {
+              "const": "independent realizations"
+            },
+            "scalars": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/statistic"
+              }
+            },
+            "unavailable": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/unavailable"
+              }
+            },
+            "pair_metrics_not_aggregated": {
+              "type": "object"
+            }
+          }
+        }
+      }
+    },
+    "comparison": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "design",
+        "design_reason",
+        "status",
+        "scalars"
+      ],
+      "properties": {
+        "design": {
+          "const": "UNPAIRED"
+        },
+        "design_reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "COMPUTED",
+            "BLOCKED"
+          ]
+        },
+        "scalars": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/difference"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "statistic_status": {
+      "enum": [
+        "COMPUTED",
+        "DETERMINISTIC",
+        "INCONCLUSIVE",
+        "BLOCKED",
+        "UNSUPPORTED",
+        "INTEGRITY_ERROR"
+      ]
+    },
+    "ensemble": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "evidence_state",
+        "reason",
+        "index_sha256",
+        "rng_namespace",
+        "ensemble_id",
+        "request",
+        "execution",
+        "counts",
+        "members",
+        "realizations",
+        "problems"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "candidate",
+            "oracle"
+          ]
+        },
+        "evidence_state": {
+          "enum": [
+            "VERIFIED",
+            "MISSING",
+            "INCOMPLETE",
+            "NOT_THE_DECLARED_ENSEMBLE",
+            "INTEGRITY_ERROR"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        },
+        "index_sha256": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "rng_namespace": {
+          "enum": [
+            "candidate_philox",
+            "flexpart_oracle_internal"
+          ]
+        },
+        "ensemble_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "request": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "The request of the #56/#57 index without its member list."
+        },
+        "execution": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "description": "Candidate execution or oracle build of the index, with qualification and evidence class."
+        },
+        "counts": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "requested",
+                "completed",
+                "failed",
+                "missing"
+              ],
+              "properties": {
+                "requested": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "completed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "failed": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "missing": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          ]
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "member_id",
+              "identity",
+              "state",
+              "execution_id",
+              "run_id",
+              "failure"
+            ],
+            "properties": {
+              "member_id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "identity": {
+                "type": "object"
+              },
+              "state": {
+                "enum": [
+                  "COMPLETED",
+                  "FAILED",
+                  "MISSING"
+                ]
+              },
+              "execution_id": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/sha256"
+                  }
+                ]
+              },
+              "run_id": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/$defs/sha256"
+                  }
+                ]
+              },
+              "failure": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          }
+        },
+        "realizations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "identity",
+              "members"
+            ],
+            "properties": {
+              "identity": {
+                "type": "object"
+              },
+              "members": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "minItems": 1
+              }
+            }
+          },
+          "description": "Independent realizations. Repetitions of one RNG identity are one realization."
+        },
+        "problems": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "sample": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n",
+        "mean",
+        "sample_std",
+        "standard_error",
+        "min",
+        "max",
+        "median",
+        "quantiles",
+        "confidence_interval"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mean": {
+          "type": "number"
+        },
+        "sample_std": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "standard_error": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "median": {
+          "type": "number"
+        },
+        "quantiles": {
+          "type": "object"
+        },
+        "confidence_interval": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "level",
+                "lower",
+                "upper"
+              ],
+              "properties": {
+                "level": {
+                  "type": "number"
+                },
+                "lower": {
+                  "type": "number"
+                },
+                "upper": {
+                  "type": "number"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "statistic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_id",
+        "definition_version",
+        "classification",
+        "representation",
+        "weighting",
+        "normalization",
+        "quantity",
+        "species",
+        "vertical_reference",
+        "parameters",
+        "time_window",
+        "aggregation_domain",
+        "output",
+        "component",
+        "unit",
+        "status",
+        "reason_code",
+        "statistics",
+        "values"
+      ],
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "classification": {
+          "const": "diagnostic"
+        },
+        "representation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weighting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "species": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "time_window": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "aggregation_domain": {
+          "type": "object"
+        },
+        "output": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "component": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/statistic_status"
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "statistics": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sample"
+            }
+          ]
+        },
+        "values": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "description": "One value per entry of ensembles.ROLE.realizations, in that order."
+            }
+          ]
+        }
+      }
+    },
+    "unavailable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_id",
+        "definition_version",
+        "classification",
+        "representation",
+        "weighting",
+        "normalization",
+        "quantity",
+        "species",
+        "vertical_reference",
+        "parameters",
+        "time_window",
+        "aggregation_domain",
+        "output",
+        "component",
+        "unit",
+        "status",
+        "reason_code",
+        "statistics",
+        "values",
+        "member_reasons"
+      ],
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "classification": {
+          "const": "diagnostic"
+        },
+        "representation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weighting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "species": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "time_window": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "aggregation_domain": {
+          "type": "object"
+        },
+        "output": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "component": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/statistic_status"
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "statistics": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sample"
+            }
+          ]
+        },
+        "values": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "description": "One value per entry of ensembles.ROLE.realizations, in that order."
+            }
+          ]
+        },
+        "member_reasons": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "difference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_id",
+        "definition_version",
+        "classification",
+        "representation",
+        "weighting",
+        "normalization",
+        "quantity",
+        "species",
+        "vertical_reference",
+        "parameters",
+        "time_window",
+        "aggregation_domain",
+        "output",
+        "component",
+        "unit",
+        "status",
+        "reason_code",
+        "difference"
+      ],
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "classification": {
+          "const": "diagnostic"
+        },
+        "representation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "weighting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "species": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "time_window": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "aggregation_domain": {
+          "type": "object"
+        },
+        "output": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "component": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "$ref": "#/$defs/statistic_status"
+        },
+        "reason_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "difference": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "mean_difference",
+                "standard_error",
+                "degrees_of_freedom",
+                "confidence_interval"
+              ],
+              "properties": {
+                "mean_difference": {
+                  "type": "number"
+                },
+                "standard_error": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "degrees_of_freedom": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "confidence_interval": {
+                  "oneOf": [
+                    {
+                      "type": "null"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "level",
+                        "lower",
+                        "upper"
+                      ],
+                      "properties": {
+                        "level": {
+                          "type": "number"
+                        },
+                        "lower": {
+                          "type": "number"
+                        },
+                        "upper": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}

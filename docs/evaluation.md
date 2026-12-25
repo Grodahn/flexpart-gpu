@@ -507,6 +507,9 @@ unchanged and aggregates no metric value. #59 references metrics by
 `metric_id`, `definition_version` and output name; thresholds stay with the
 physics issues.
 
+[Ensemble statistics](ensemble-statistics.md) (#58) is the consumer of this handoff.
+[Scientific verdicts](scientific-verdicts.md) (#59) apply registered rules to its summary.
+
 ### Real-artifact demonstration
 
 `corpus-seeds` on the local ADV-ANA-001 artifacts (one candidate seed,

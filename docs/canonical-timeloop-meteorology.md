@@ -42,7 +42,8 @@ A different target owner rejects even for equal height bytes, and a prepared run
 cannot revert to native meteorology. Failed adoption leaves the previous slot
 intact. Adjacent source members can be cloned into the next pair against the same
 run target. The timestep also retains the prepared W owners (and thus U/V,
-native uploads, context and target) through deferred submission checkpoints.
+native uploads that were not [released](shared-height-w-preparation.md#release-of-the-native-uploads),
+context and target) through deferred submission checkpoints.
 
 Both current and signed advanced times resolve through #89 before production
 work. Forward adds dt; backward subtracts it. Both times must be covered, even

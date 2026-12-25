@@ -135,7 +135,9 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32
             usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.copy_buffer_to_buffer(&original.particle_buffer, 0, &history, 0, size);
         let mut last = None;
         for step in 0..STEPS {
@@ -214,7 +216,9 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
         let staged = ParticleBuffers::from_particles(ctx, &particles());
         let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
         let encode = |status: &ResidentTransportStatus| {
-            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            let mut encoder = ctx
+                .device
+                .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
             encode_step(
                 ctx,
                 owners,
@@ -235,10 +239,11 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
         }
 
         let step = encode(&ResidentTransportStatus::new(ctx, CAPACITY).unwrap())
-            .ok()
             .expect("status of this run");
         ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        let mut encoder = ctx
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         encoder.clear_buffer(&step.status, 0, None);
         drop(encoder.finish());
         assert!(pollster::block_on(ctx.device.pop_error_scope()).is_some());
@@ -275,7 +280,7 @@ fn test_forward_driver_publishes_nothing_after_a_failed_step() {
     // Six transport steps and the terminal boundary, which has no transport of its own.
     let (all, _, verdict) = run(7, false);
     verdict.unwrap();
-    assert!(all != accepted);
+    assert_ne!(all, accepted);
     let (failed, words, verdict) = run(7, true);
     assert!(failed == accepted, "a step after the failure was published");
     assert_ne!(words[3], 0);
@@ -356,7 +361,7 @@ fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
             let result =
                 pollster::block_on(driver.run_timestep(&met, &ForwardStepForcing::default()));
             if fault {
-                let error = result.err().expect("the run has failed").to_string();
+                let error = result.expect_err("the run has failed").to_string();
                 assert!(
                     error.contains("resident query batch failed"),
                     "{attempt}: {error}"

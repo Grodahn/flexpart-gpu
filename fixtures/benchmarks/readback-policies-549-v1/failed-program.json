@@ -1,0 +1,51 @@
+{
+ "schema": "flexpart-gpu.failed-program.v1",
+ "issue": 549,
+ "revision": "c0207f4a02d20be6c520ce8e50330e56e94540b8",
+ "executable_sha256": "6c76a4546d36b7c5593c7e7467110b3939247872e6127a96f55efb39d14febb6",
+ "particles": 1000,
+ "damage": "every wind_u of the analysis 1994102400 is not a number, so a run fails after its first files",
+ "runs": [
+  {
+   "failure": "invalid-analysis",
+   "arm": "ledger",
+   "exit_code": 1,
+   "error": "Error: non-finite value in WindU",
+   "result_files": []
+  },
+  {
+   "failure": "invalid-analysis",
+   "arm": "checkpoints",
+   "exit_code": 1,
+   "error": "Error: non-finite value in WindU",
+   "result_files": [
+    "particles.bin.unconfirmed"
+   ]
+  },
+  {
+   "failure": "invalid-analysis",
+   "arm": "checkpoints-when-due",
+   "exit_code": 1,
+   "error": "Error: non-finite value in WindU",
+   "result_files": [
+    "particles.bin.unconfirmed"
+   ]
+  },
+  {
+   "failure": "invalid-analysis",
+   "arm": "resident-checkpoints",
+   "exit_code": 1,
+   "error": "Error: non-finite value in WindU",
+   "result_files": [
+    "particles.bin.unconfirmed"
+   ]
+  },
+  {
+   "failure": "invalid-analysis",
+   "arm": "resident-final",
+   "exit_code": 1,
+   "error": "Error: non-finite value in WindU",
+   "result_files": []
+  }
+ ]
+}

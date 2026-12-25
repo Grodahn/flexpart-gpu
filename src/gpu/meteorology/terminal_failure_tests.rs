@@ -5,6 +5,7 @@
 //! to stay correct. Required adapter.
 use super::mass_ledger_scale_tests::*;
 use super::*;
+use crate::gpu::advection_resident::{CountedPass, MissingWork, TEST_MISSING_WORK};
 use crate::particles::Particle;
 use crate::simulation::timeloop::{
     LedgerFault, ProvisionalOutput, TimeLoopError, MASS_WORD, TEST_LEDGER_FAULT,
@@ -153,6 +154,119 @@ fn test_provisional_output_of_a_failed_run_never_gets_its_final_name() {
         assert!(matches!(error, TimeLoopError::RunIncomplete), "{error}");
         assert!(!path.exists(), "an incomplete run confirms nothing");
     });
+}
+
+/// Terminal step of the runs that omit readbacks. Their output is due after every second step.
+const LONG_RUN: usize = 4;
+
+/// One run as `m1-scale-run` performs it (#549): particles leave the device when an output is due,
+/// and `every_ledger` tells whether each step also reads its ledger.
+///
+/// Returns the first error, the accepted outputs and the last one of them, still unconfirmed.
+fn run_with_due_outputs(
+    driver: &mut ForwardTimeLoopDriver,
+    met: &MetTimeBracket<'_>,
+    path: &std::path::Path,
+    every_ledger: bool,
+    fault: Option<(usize, &dyn Fn())>,
+) -> (
+    Result<(), TimeLoopError>,
+    Vec<Vec<u8>>,
+    Option<ProvisionalOutput>,
+) {
+    let (mut outputs, mut provisional) = (Vec::new(), None);
+    let mut run = || {
+        for index in 0..=LONG_RUN {
+            if let Some((_, inject)) = fault.filter(|(at, _)| *at == index) {
+                inject();
+            }
+            step(driver, met)?;
+            if every_ledger {
+                pollster::block_on(driver.download_mass_ledger_step())?;
+            }
+            if index < LONG_RUN && index % 2 == 1 {
+                pollster::block_on(driver.sync_particle_store())?;
+                let bytes = bytemuck::cast_slice(driver.particle_store().as_slice()).to_vec();
+                provisional = Some(ProvisionalOutput::write(path, &bytes)?);
+                outputs.push(bytes);
+            }
+        }
+        pollster::block_on(driver.finalize())
+    };
+    let verdict = run();
+    (verdict, outputs, provisional)
+}
+
+fn long_run<R>(check: impl FnOnce(&mut ForwardTimeLoopDriver, &MetTimeBracket<'_>) -> R) -> R {
+    let releases = release_lines(&EQUAL, &small(0, false));
+    with_releases(EQUAL.species, releases, LONG_RUN, |driver, met, _| {
+        check(driver, met)
+    })
+}
+
+/// #549: a step that nobody reads can still fail. The run then confirms no output, also none that
+/// it wrote from accepted steps before.
+#[test]
+fn test_failure_after_an_output_is_refused_without_step_readbacks() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("particles.bin");
+    let negative_mass = || TEST_LEDGER_FAULT.set(Some(NEGATIVE_MASS));
+    let missing_pass = || TEST_MISSING_WORK.set(Some((CountedPass::Corrector, MissingWork::Pass)));
+    // After the first output, in the step of the second output, and at the end after both.
+    for (name, code, at, accepted, inject) in [
+        ("mass", 2, 2, 1, &negative_mass as &dyn Fn()),
+        ("mass", 2, 3, 1, &negative_mass),
+        ("mass", 2, LONG_RUN, 2, &negative_mass),
+        ("pass", 5, 2, 1, &missing_pass),
+        ("pass", 5, 3, 1, &missing_pass),
+    ] {
+        for every_ledger in [true, false] {
+            let label = format!("{name} in step {at}, every ledger: {every_ledger}");
+            long_run(|driver, met| {
+                let (verdict, outputs, provisional) =
+                    run_with_due_outputs(driver, met, &path, every_ledger, Some((at, inject)));
+                let error = verdict.expect_err(&label);
+                assert!(
+                    matches!(error, TimeLoopError::MassLedgerRejected { code: found, step, .. }
+                        if (found, step as usize) == (code, at)),
+                    "{label}: {error}"
+                );
+                assert_eq!(
+                    outputs.len(),
+                    accepted,
+                    "{label}: outputs before the failure"
+                );
+                let output = provisional.expect("an accepted output");
+                let file = output.provisional_path();
+                assert!(pollster::block_on(output.confirm(driver)).is_err());
+                assert!(!path.exists(), "{label}: confirmed output of a failed run");
+                assert_eq!(std::fs::read(file).unwrap(), outputs[accepted - 1]);
+                assert_run_has_no_result(driver, met, &label);
+            });
+        }
+    }
+}
+
+/// #549: which readbacks a run omits changes no output, no final particle and no final balance.
+#[test]
+fn test_omitted_readbacks_change_no_output_and_no_final_balance() {
+    let folder = tempfile::tempdir().unwrap();
+    let path = folder.path().join("particles.bin");
+    let [strict, resident] = [true, false].map(|every_ledger| {
+        long_run(|driver, met| {
+            let (verdict, outputs, provisional) =
+                run_with_due_outputs(driver, met, &path, every_ledger, None);
+            verdict.unwrap();
+            pollster::block_on(provisional.unwrap().confirm(driver)).unwrap();
+            assert_eq!(std::fs::read(&path).unwrap(), outputs[1]);
+            let balance = pollster::block_on(driver.download_mass_ledger_balance()).unwrap();
+            let particles = pollster::block_on(driver.test_raw_particles());
+            let particles = bytemuck::cast_slice::<Particle, u8>(&particles).to_vec();
+            (outputs, particles, serde_json::to_string(&balance).unwrap())
+        })
+    });
+    assert_ne!(strict.0[0], strict.0[1], "the particles move");
+    assert!(strict == resident, "omitted readbacks changed a result");
 }
 
 /// A lost device answers nothing, or reports the loss. Neither may look like a complete step.

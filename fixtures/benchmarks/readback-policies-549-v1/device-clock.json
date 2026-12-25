@@ -1,0 +1,125 @@
+{
+ "schema": "flexpart-gpu.readback-device-clock.v1",
+ "issue": 549,
+ "revision": "c0207f4a02d20be6c520ce8e50330e56e94540b8",
+ "particles": 1000000,
+ "executable_sha256": "80b6a08f578db7e74bbc094f723d778f4faa34d83043f56708f5329a63462f08",
+ "statistic": "one probe process of each arm in the campaign of readback.json and one in a repetition. Sensor samples once per second while the adapter was in use",
+ "probes": {
+  "campaign": {
+   "ledger": {
+    "readbacks": 117,
+    "readback_bytes": 858336,
+    "host_waits": 214,
+    "device_ms": 2194.11664,
+    "device_step_median_ms": 22.39488,
+    "busy_samples_by_performance_state": {
+     "P0": 6
+    },
+    "busy_gpu_clock_mhz_median": 1683.0
+   },
+   "checkpoints": {
+    "readbacks": 312,
+    "readback_bytes": 9312859904,
+    "host_waits": 409,
+    "device_ms": 3713.592288,
+    "device_step_median_ms": 39.671808,
+    "busy_samples_by_performance_state": {
+     "P0": 6,
+     "P3": 17
+    },
+    "busy_gpu_clock_mhz_median": 772
+   },
+   "checkpoints-when-due": {
+    "readbacks": 214,
+    "readback_bytes": 4608859120,
+    "host_waits": 311,
+    "device_ms": 2371.65568,
+    "device_step_median_ms": 24.250368,
+    "busy_samples_by_performance_state": {
+     "P0": 15
+    },
+    "busy_gpu_clock_mhz_median": 1455
+   },
+   "resident-checkpoints": {
+    "readbacks": 119,
+    "readback_bytes": 4608710160,
+    "host_waits": 216,
+    "device_ms": 2234.368,
+    "device_step_median_ms": 22.746112,
+    "busy_samples_by_performance_state": {
+     "P0": 13
+    },
+    "busy_gpu_clock_mhz_median": 1632
+   },
+   "resident-final": {
+    "readbacks": 25,
+    "readback_bytes": 96709408,
+    "host_waits": 122,
+    "device_ms": 2191.166464,
+    "device_step_median_ms": 22.388736,
+    "busy_samples_by_performance_state": {
+     "P0": 9
+    },
+    "busy_gpu_clock_mhz_median": 1683
+   }
+  },
+  "repetition": {
+   "ledger": {
+    "readbacks": 117,
+    "readback_bytes": 858336,
+    "host_waits": 214,
+    "device_ms": 2195.852288,
+    "device_step_median_ms": 22.337536,
+    "busy_samples_by_performance_state": {
+     "P0": 7
+    },
+    "busy_gpu_clock_mhz_median": 1695
+   },
+   "checkpoints": {
+    "readbacks": 312,
+    "readback_bytes": 9312859904,
+    "host_waits": 409,
+    "device_ms": 2590.80992,
+    "device_step_median_ms": 23.097344,
+    "busy_samples_by_performance_state": {
+     "P0": 31
+    },
+    "busy_gpu_clock_mhz_median": 1695
+   },
+   "checkpoints-when-due": {
+    "readbacks": 214,
+    "readback_bytes": 4608859120,
+    "host_waits": 311,
+    "device_ms": 2222.27456,
+    "device_step_median_ms": 22.449152,
+    "busy_samples_by_performance_state": {
+     "P0": 18
+    },
+    "busy_gpu_clock_mhz_median": 1695.0
+   },
+   "resident-checkpoints": {
+    "readbacks": 119,
+    "readback_bytes": 4608710160,
+    "host_waits": 216,
+    "device_ms": 2265.001984,
+    "device_step_median_ms": 22.823936,
+    "busy_samples_by_performance_state": {
+     "P0": 22
+    },
+    "busy_gpu_clock_mhz_median": 1632.0
+   },
+   "resident-final": {
+    "readbacks": 25,
+    "readback_bytes": 96709408,
+    "host_waits": 122,
+    "device_ms": 2245.3923839999998,
+    "device_step_median_ms": 22.820864,
+    "busy_samples_by_performance_state": {
+     "P0": 11
+    },
+    "busy_gpu_clock_mhz_median": 1683
+   }
+  }
+ }
+}

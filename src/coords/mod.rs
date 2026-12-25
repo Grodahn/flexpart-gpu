@@ -163,18 +163,37 @@ pub fn dx_meters_at_latitude(lat_deg: f32) -> f32 {
 
 impl GridCoord {
     /// Split into a GPU-friendly [`RelativePosition`]: integer cell index +
-    /// f32 fractional offset.
+    /// f32 fractional offset in \[0, 1).
+    ///
+    /// This is no domain check. A place just outside a domain can round to its edge, so callers
+    /// test [`GridDomain::contains`] on the f64 coordinate first.
     #[must_use]
-    #[allow(clippy::cast_possible_truncation)] // intentional f64→i32/f32 narrowing
     pub fn to_relative(&self) -> RelativePosition {
-        let fx = self.x.floor();
-        let fy = self.y.floor();
+        let (cell_x, frac_x) = split_cell(self.x);
+        let (cell_y, frac_y) = split_cell(self.y);
         RelativePosition {
-            cell_x: fx as i32,
-            cell_y: fy as i32,
-            frac_x: (self.x - fx) as f32,
-            frac_y: (self.y - fy) as f32,
+            cell_x,
+            cell_y,
+            frac_x,
+            frac_y,
         }
+    }
+}
+
+/// Cell and fraction of one coordinate.
+///
+/// A coordinate at most 2^-25 below a cell edge has a remainder that binary32 rounds to 1.0. The
+/// nearest place is the edge itself: fraction 0 of the cell that starts there (#565). The transport
+/// kernels do the same (#538).
+#[allow(clippy::cast_possible_truncation)] // intentional f64→i32/f32 narrowing
+fn split_cell(coordinate: f64) -> (i32, f32) {
+    let floor = coordinate.floor();
+    let fraction = (coordinate - floor) as f32;
+    if fraction >= 1.0 {
+        // Only reached up to 2^28, where f64 still resolves such a remainder, so i32 holds the cell.
+        ((floor + 1.0) as i32, 0.0)
+    } else {
+        (floor as i32, fraction)
     }
 }
 
@@ -473,6 +492,105 @@ mod tests {
         assert_eq!(recovered.cell_y, 99);
         assert_eq!(recovered.frac_x, 0.75);
         assert_eq!(recovered.frac_y, 0.25);
+    }
+
+    // -- canonical fraction (#565) ------------------------------------------
+
+    /// The largest distance below a cell edge whose fraction rounds to 1.0. It is an exact tie.
+    const TIE: f64 = 1.0 / (1_u32 << 25) as f64;
+
+    /// The split before #565, which could store a fraction of 1.0.
+    fn former_split(coordinate: f64) -> (i32, f32) {
+        let floor = coordinate.floor();
+        (floor as i32, (coordinate - floor) as f32)
+    }
+
+    /// Split `coordinate` on each axis, while the other axis holds an ordinary value.
+    fn split_on_both_axes(coordinate: f64) -> [(i32, f32); 2] {
+        let x = GridCoord {
+            x: coordinate,
+            y: 2.25,
+        }
+        .to_relative();
+        let y = GridCoord {
+            x: 2.25,
+            y: coordinate,
+        }
+        .to_relative();
+        assert_eq!((x.cell_y, x.frac_y), (2, 0.25));
+        assert_eq!((y.cell_x, y.frac_x), (2, 0.25));
+        [(x.cell_x, x.frac_x), (y.cell_y, y.frac_y)]
+    }
+
+    #[test]
+    fn test_to_relative_fraction_rounding_to_one_starts_the_next_cell() {
+        for edge in [-3_i32, -1, 0, 1, 7, 1440] {
+            let at = f64::from(edge);
+            let tie = at - TIE;
+            for coordinate in [tie, tie.next_up(), at - TIE / 2.0, at.next_down()] {
+                assert_eq!(former_split(coordinate), (edge - 1, 1.0));
+                for (cell, fraction) in split_on_both_axes(coordinate) {
+                    assert_eq!((cell, fraction.to_bits()), (edge, 0), "{coordinate:e}");
+                }
+            }
+            // The neighbour of the tie on the other side keeps the largest fraction below 1.0.
+            // At edge 0 it is the neighbour of the remainder, which f64 resolves less finely.
+            for split in split_on_both_axes(tie.next_down().min(tie - f64::EPSILON)) {
+                assert_eq!(split, (edge - 1, 1.0_f32.next_down()));
+            }
+        }
+        // Both axes at once.
+        let corner = GridCoord {
+            x: 3.0 - TIE,
+            y: 2.0_f64.next_down(),
+        }
+        .to_relative();
+        assert_eq!((corner.cell_x, corner.cell_y), (3, 2));
+        assert_eq!((corner.frac_x.to_bits(), corner.frac_y.to_bits()), (0, 0));
+    }
+
+    #[test]
+    fn test_to_relative_canonical_positions_keep_their_bits() {
+        let offsets = [
+            0.0,
+            f64::from(f32::MIN_POSITIVE),
+            TIE,
+            0.1,
+            0.25,
+            0.5,
+            0.75,
+            0.999_999,
+            1.0 - 2.0 * TIE,
+            1.0 - 1.5 * TIE,
+        ];
+        for cell in [-200, -1, 0, 1, 99, 1439] {
+            for offset in offsets {
+                let coordinate = f64::from(cell) + offset;
+                let former = former_split(coordinate);
+                assert!(former.1 < 1.0, "{coordinate} is no ordinary position");
+                for (cell, fraction) in split_on_both_axes(coordinate) {
+                    assert_eq!((cell, fraction.to_bits()), (former.0, former.1.to_bits()));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_to_relative_carry_cannot_overflow_the_cell() {
+        // Above 2^28 the spacing of f64 is at least 2^-24, so no remainder rounds to 1.0.
+        let last_carry = f64::from(1 << 28);
+        for split in split_on_both_axes(last_carry.next_down()) {
+            assert_eq!(split, (1 << 28, 0.0));
+        }
+        for edge in [f64::from(1 << 29), f64::from(i32::MAX), 2_147_483_648.0] {
+            let (cell, fraction) = former_split(edge.next_down());
+            assert!(fraction < 1.0);
+            assert_eq!(split_on_both_axes(edge.next_down()), [(cell, fraction); 2]);
+        }
+        // Outside i32 the cell saturates as before. Domain admission refuses such values.
+        for (coordinate, cell) in [(1.0e12, i32::MAX), (-1.0e12, i32::MIN)] {
+            assert_eq!(split_on_both_axes(coordinate), [(cell, 0.0); 2]);
+        }
     }
 
     // -- GridDomain::contains -----------------------------------------------

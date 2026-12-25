@@ -1947,6 +1947,9 @@ mod transport_status_tests;
 #[path = "cell_fraction_tests.rs"]
 mod cell_fraction_tests;
 
+#[path = "release_fraction_tests.rs"]
+mod release_fraction_tests;
+
 #[path = "pass_completion_tests.rs"]
 mod pass_completion_tests;
 

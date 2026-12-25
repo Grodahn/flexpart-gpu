@@ -41,6 +41,10 @@ def committed_as(document):
 # evidence belongs to the executed commit and stays valid. The current code may not run a registered case: that
 # needs a new binding, its acceptance by the maintainer and new evidence. This record grants none of them.
 CHANGED_AFTER_EXECUTION = {
+    "src/coords/mod.rs": (
+        "95e75d12f63e486e2485d1bf4081a16b14388f5901ec5731c2dfe10c90a502d2",
+        "#565: A release fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps "
+        "its bits."),
     "scripts/corpus/input_equivalence.py": (
         "1d983e399cdfdc571d5c854615bd72265a3b23ee20e0835abae4b90f4c9c4411",
         "#457: The compact retained comparison verifies its producer inputs and validator context. "

@@ -54,6 +54,9 @@ pub enum TimeLoopError {
     /// The selected inputs request work outside deterministic forward transport.
     #[error("deterministic forward advection: {0}")]
     DeterministicAdvection(&'static str),
+    /// A species or a step needs a deposition operator that the run configuration disables.
+    #[error("{0} deposition is disabled in the configuration of this forward run")]
+    DepositionOperatorDisabled(&'static str),
     /// The stable ledger cannot represent a configured boundary or particle range.
     #[error("forward mass ledger index or clock out of range")]
     MassLedgerRange,

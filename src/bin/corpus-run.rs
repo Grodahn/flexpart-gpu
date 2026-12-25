@@ -1040,6 +1040,7 @@ fn run_driver_case(
             flexpart_gpu::simulation::ForwardXDisplacementScaling::FixedRunScale,
         pbl_options: profile.pbl_options(),
         dry_reference_height_m: candidate_dry_reference_height_m(manifest, profile)?,
+        deposition: flexpart_gpu::simulation::ForwardDepositionOperators::default(),
         langevin_vertical_substeps: profile.langevin.vertical_substeps_per_timestep,
         langevin_min_height_m: profile.langevin.min_height_m,
         philox_key: key,

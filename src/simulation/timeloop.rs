@@ -55,8 +55,8 @@ pub use settling::TransportSettlingConfig;
 pub use backward::BackwardTimeLoopDriver;
 pub use config::{
     BackwardReceptorConfig, BackwardSourceCollection, BackwardSourceRegionConfig,
-    BackwardTimeLoopConfig, ForwardSpatialSortConfig, ForwardTimeLoopConfig, ForwardTimeLoopMode,
-    ForwardXDisplacementScaling, TimeDirection,
+    BackwardTimeLoopConfig, ForwardDepositionOperators, ForwardSpatialSortConfig,
+    ForwardTimeLoopConfig, ForwardTimeLoopMode, ForwardXDisplacementScaling, TimeDirection,
 };
 pub use error::TimeLoopError;
 pub use forcing::{ForwardStepForcing, ParticleForcingField};

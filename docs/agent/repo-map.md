@@ -125,7 +125,7 @@ Markdown links are the machine-readable path surface, audited by
 - Canonical input preparation (#173 / #197): shared [typed bracket and source slot](../../src/simulation/timeloop/meteorology.rs), actual forward/backward `prepare_canonical_meteorology` entries in the preparation owners below, and [lifetime/#112 handoff](../canonical-timeloop-meteorology.md). This prepares existing #76/#171 owners consumed by the [canonical production advection operators](../resident-advection.md).
 - Forward M1 selection (#273): [run-mode and operator inventory](../resident-advection.md#deterministic-forward-mode-v1-273), [run configuration](../../src/simulation/timeloop/config.rs), and [canonical-only timestep input](../../src/simulation/timeloop/meteorology.rs).
 - Stable production entry: [simulation-driver facade](../../src/simulation/timeloop.rs); [forward state/lifecycle](../../src/simulation/timeloop/forward.rs), [timestep phases/advance](../../src/simulation/timeloop/forward/timestep.rs), [ordered GPU operators/submission](../../src/simulation/timeloop/forward/operators.rs), [backward attribution](../../src/simulation/timeloop/backward.rs).
-- Preparation: [bracket handoff](../../src/simulation/timeloop/meteorology.rs), [prefetch/bracket/PBL inputs](../../src/simulation/timeloop/forward/meteorology.rs), [forcing shapes/cache](../../src/simulation/timeloop/forcing.rs), [forcing validation/uploads](../../src/simulation/timeloop/forward/forcing.rs).
+- Preparation: [bracket handoff](../../src/simulation/timeloop/meteorology.rs), [prefetch/bracket/PBL inputs](../../src/simulation/timeloop/forward/meteorology.rs), [forcing shapes/cache](../../src/simulation/timeloop/forcing.rs), [forcing validation/uploads](../../src/simulation/timeloop/forward/forcing.rs), [resources of the enabled deposition operators](../../src/simulation/timeloop/forward/deposition.rs) (#546).
 - Host boundaries: [particle sync/sort](../../src/simulation/timeloop/forward/particles.rs), [explicit gridding](../../src/simulation/timeloop/forward/output.rs), [reports](../../src/simulation/timeloop/reports.rs), [errors](../../src/simulation/timeloop/error.rs); [configuration/validation](../../src/simulation/timeloop/config.rs), [time/bracket bounds](../../src/simulation/timeloop/time.rs), [runtime options](../../src/simulation/timeloop/options.rs).
 - Inputs: [release scheduling](../../src/release/mod.rs), [stable config facade](../../src/config/mod.rs) / [configuration domains](#configuration), [particle state](../../src/particles/mod.rs).
 - GPU: separated Hanna -> Langevin uses the crate-visible `gpu::encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel` [facade](../../src/gpu/mod.rs), owned by [Langevin](../../src/gpu/langevin.rs); stage encoders in the rows below; [compaction](../../src/gpu/compaction.rs) / [kernel](../../src/shaders/compaction.wgsl).
@@ -172,7 +172,7 @@ Markdown links are the machine-readable path surface, audited by
 
 ## Wet-deposition
 
-- Production: [forcing uploads](../../src/simulation/timeloop/forward/forcing.rs) and [composed step](../../src/simulation/timeloop/forward/operators.rs), [species inputs](../../src/physics/species.rs).
+- Production: [operator resources and uploads](../../src/simulation/timeloop/forward/deposition.rs) and [composed step](../../src/simulation/timeloop/forward/operators.rs), [species inputs](../../src/physics/species.rs).
 - GPU: [wet deposition](../../src/gpu/wet_deposition.rs) / [kernel](../../src/shaders/wet_deposition.wgsl).
 - Authority: [deposition science](../science/deposition.md), [interval precipitation](../accumulation-contract.md), [GPU contract](../GPU_CONTRACT.md).
 - Fixtures: [WET-008](../../fixtures/corpus/cases/WET-008.json), [Fortran inputs](../../fixtures/corpus/fortran/WET-008/), [wet species identity](../../reference/species-physics/species-040-wet-aerosol-v1.json).
@@ -181,7 +181,7 @@ Markdown links are the machine-readable path surface, audited by
 
 ## Dry-deposition-settling
 
-- Production: [dry forcing uploads](../../src/simulation/timeloop/forward/forcing.rs) and [operator step](../../src/simulation/timeloop/forward/operators.rs); [species mapping](../../src/physics/species.rs).
+- Production: [operator resources and uploads](../../src/simulation/timeloop/forward/deposition.rs) and [operator step](../../src/simulation/timeloop/forward/operators.rs); [species mapping](../../src/physics/species.rs).
 - GPU: [dry probability/mass update](../../src/gpu/deposition.rs) / [kernel](../../src/shaders/dry_deposition.wgsl); [standalone settling velocity](../../src/gpu/settling.rs) / [kernel](../../src/shaders/settling_velocity.wgsl).
 - Authority: [deposition science](../science/deposition.md), [settling science and domain](../science/settling.md), [limitations](../science/known-limitations.md), [GPU contract](../GPU_CONTRACT.md).
 - Fixtures: [DRY-007](../../fixtures/corpus/cases/DRY-007.json), [Fortran inputs](../../fixtures/corpus/fortran/DRY-007/), [constant dry identity](../../reference/species-physics/species-040-dry-constant-v1.json); settling [canonical vectors](../../fixtures/settling/canonical-vectors-v2.json), [pinned oracle](../../fixtures/settling/oracle-v2.json), [raw output](../../fixtures/settling/oracle-output-v2.txt) and [auditor](../../scripts/settling_oracle.py).

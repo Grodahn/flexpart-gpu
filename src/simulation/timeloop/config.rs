@@ -18,6 +18,37 @@ pub enum ForwardTimeLoopMode {
     DeterministicAdvectionOnly,
 }
 
+/// Deposition operators of a forward run, fixed at construction.
+///
+/// A disabled operator has no resources, and a step that asks for it is refused. An enabled
+/// operator keeps its resources for the whole run. Its forcing may be zero in any step.
+/// [`ForwardTimeLoopMode::DeterministicAdvectionOnly`] never has either operator.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ForwardDepositionOperators {
+    /// Dry deposition from the per-step deposition velocity.
+    pub dry: bool,
+    /// Wet deposition from the per-step scavenging coefficient and precipitating fraction.
+    pub wet: bool,
+}
+
+impl ForwardDepositionOperators {
+    /// No deposition in the whole run.
+    pub const NONE: Self = Self {
+        dry: false,
+        wet: false,
+    };
+}
+
+impl Default for ForwardDepositionOperators {
+    /// Both enabled: the caller may supply nonzero forcing in any step.
+    fn default() -> Self {
+        Self {
+            dry: true,
+            wet: true,
+        }
+    }
+}
+
 /// Run-owned conversion from an eastward Petterssen displacement in metres to grid X intervals.
 ///
 /// FLEXPART 11.2 regional grids (`advance_mod.f90:776-794`, `update_xy`) scale X by
@@ -58,6 +89,8 @@ pub struct ForwardTimeLoopConfig {
     pub pbl_options: PblComputationOptions,
     /// Dry-deposition reference height [m].
     pub dry_reference_height_m: f32,
+    /// Deposition operators that this run may use in [`ForwardTimeLoopMode::Standard`].
+    pub deposition: ForwardDepositionOperators,
     /// Vertical Langevin turbulence substeps per simulation timestep.
     pub langevin_vertical_substeps: u32,
     /// Minimum reflected particle height [m] used by Langevin PBL reflection.
@@ -99,6 +132,7 @@ impl Default for ForwardTimeLoopConfig {
             x_displacement_scaling: ForwardXDisplacementScaling::FixedRunScale,
             pbl_options: PblComputationOptions::default(),
             dry_reference_height_m: 15.0,
+            deposition: ForwardDepositionOperators::default(),
             langevin_vertical_substeps: 4,
             langevin_min_height_m: 0.01,
             philox_key: [0xDECA_FBAD, 0x1234_5678],

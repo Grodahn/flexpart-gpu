@@ -4,7 +4,7 @@ use super::forcing::PreparedForcing;
 use super::ledger::{ForwardMassLedger, Population};
 use super::meteorology::PreparedMeteorology;
 use super::ForwardTimeLoopDriver;
-use crate::gpu::advection_resident::ResidentAdvectionStep;
+use crate::gpu::advection_resident::{ResidentAdvectionStep, ResidentTransportScratch};
 use crate::gpu::{
     encode_compaction_with_reorder, encode_decay_gpu_with_kernel,
     encode_dry_deposition_probability_gpu_with_kernel, encode_hanna_params_gpu_with_kernel,
@@ -43,7 +43,7 @@ impl ForwardTimeLoopDriver {
     /// only after successful submission.
     #[allow(clippy::too_many_arguments)]
     pub(super) fn submit_operators(
-        &self,
+        &mut self,
         met: &PreparedMeteorology,
         canonical: Option<&CanonicalMeteorologyResources<'_>>,
         times: Option<CanonicalMeteorologyStepTimes>,
@@ -90,6 +90,13 @@ impl ForwardTimeLoopDriver {
             };
         }
         let standard = self.mode == ForwardTimeLoopMode::Standard;
+        // Only canonical transport needs the scratch, so the first such step allocates it.
+        if self.transport_scratch.is_none() && canonical.is_some() && times.is_some() {
+            self.transport_scratch = Some(ResidentTransportScratch::new(
+                &self.gpu_context,
+                self.particle_buffers.capacity(),
+            )?);
+        }
         let (next_philox_counter, advection, release) = 'operators: {
             if self.use_compaction && canonical.is_some() {
                 // The compaction of the previous step moved the live particles to the front.
@@ -153,6 +160,9 @@ impl ForwardTimeLoopDriver {
                     &self.particle_buffers,
                     &self.transport_status,
                     &self.retirement_records,
+                    self.transport_scratch
+                        .as_ref()
+                        .expect("scratch allocated for canonical transport"),
                     self.step_index,
                     self.transport_settling
                         .as_ref()
@@ -248,25 +258,33 @@ impl ForwardTimeLoopDriver {
             };
 
             // ── Deposition (both paths) ──────────────────────────────
-            if standard && !skip_dry_deposition {
+            if let Some(dry) = self
+                .dry_deposition
+                .as_ref()
+                .filter(|_| !skip_dry_deposition)
+            {
                 record!("dry-deposition");
                 encode_dry_deposition_probability_gpu_with_kernel(
                     &self.gpu_context,
                     &self.particle_buffers,
-                    &self.dry_deposition_io,
+                    &dry.io,
                     dry_params,
-                    &self.dry_deposition_dispatch_kernel,
+                    &dry.kernel,
                     &mut encoder,
                 )?;
             }
-            if standard && !skip_wet_deposition {
+            if let Some(wet) = self
+                .wet_deposition
+                .as_ref()
+                .filter(|_| !skip_wet_deposition)
+            {
                 record!("wet-deposition");
                 encode_wet_deposition_probability_gpu_with_kernel(
                     &self.gpu_context,
                     &self.particle_buffers,
-                    &self.wet_deposition_io,
+                    &wet.io,
                     wet_params,
-                    &self.wet_deposition_dispatch_kernel,
+                    &wet.kernel,
                     &mut encoder,
                 )?;
             }

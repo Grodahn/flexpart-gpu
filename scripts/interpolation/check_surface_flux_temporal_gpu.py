@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
+import meteorology_identity  # noqa: E402
 FIELDS = ['sensible_heat_flux', 'surface_solar_radiation',
           'surface_stress_eastward', 'surface_stress_northward']
 ABSOLUTE, RELATIVE = 1.0e-6, 1.0e-5
@@ -115,7 +116,7 @@ def check_field(field, oracle, record, software):
     require(field['verdict'] == 'PASS' and record['verdicts'][name] == {
         'instantaneous': 'PASS', 'interval_mean_through_instantaneous_path': 'UNSUPPORTED',
         'accumulated': 'UNSUPPORTED'}, f'{name}: verdicts')
-    source_hashes = [sha256(s.encode()) for s in record['serialized_sources']]
+    source_hashes = [meteorology_identity.snapshot_sha256(s) for s in record['serialized_sources']]
     require(len(field['handoffs']) == 5, f'{name}: handoff count')
     for handoff in field['handoffs']:
         metadata = handoff['metadata']
@@ -131,7 +132,8 @@ def check_field(field, oracle, record, software):
                 metadata['sign'] == spec['canonical_sign'] and metadata['value_count'] == 1,
                 f'{name}: handoff identity')
         require(bracket['sampling_basis'] == 'point_in_time_surface_flux', f'{name}: sampling basis')
-        require(metadata['source_snapshot_sha256'] == [source_hashes[lower], source_hashes[upper]],
+        require(metadata['source_identity_scheme'] == meteorology_identity.CURRENT and
+                metadata['source_snapshot_sha256'] == [source_hashes[lower], source_hashes[upper]],
                 f'{name}: source snapshot identity')
         require([t['valid_time_epoch_seconds'] for t in metadata['source_times']] ==
                 [oracle['snapshot_times_s'][lower], oracle['snapshot_times_s'][upper]] and

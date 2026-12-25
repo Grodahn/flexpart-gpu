@@ -23,7 +23,7 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
 @group(0) @binding(2) var<storage, read_write> status: array<atomic<u32>>;
 @group(0) @binding(3) var<storage, read> target_heights: array<f32>;
 @group(0) @binding(4) var<storage, read> target_status: array<u32>;
-// Resident predictor state written by advection_predictor_query.wgsl for this step only.
+// Resident predictor state written by advection_predictor_query.wgsl. Later steps reuse the buffer.
 @group(0) @binding(5) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(6) var<storage, read_write> stops: array<u32>;
 @group(0) @binding(7) var<uniform> params: Params;
@@ -63,12 +63,19 @@ fn regional_x_scale(cell_y: i32, fraction_y: f32) -> vec3<f32> {
 fn placed(cell: i32, fraction: f32, n: u32) -> bool {
     return cell >= 0 && cell <= i32(n - 1u) && finite(fraction) && fraction >= 0.0 && fraction <= 1.0;
 }
+// Cell shift and remaining fraction of a local position. A step back over a west or south cell edge
+// by at most 2^-25 of a cell leaves 1 - 2^-25, which binary32 rounds to 1.0. The nearest place is
+// the edge itself: fraction 0 of the cell that starts there (#538).
+fn split_local(local: f32) -> vec2<f32> {
+    let shift = floor(local);
+    let fraction = local - shift;
+    let carry = select(0.0, 1.0, fraction >= 1.0);
+    return vec2<f32>(shift + carry, fraction - carry);
+}
 // Split-cell arithmetic never reconstructs a signed cell as a floating-point position.
 fn moved(cell: i32, fraction: f32, delta: f32, n: u32) -> vec2<f32> {
     let local = fraction + delta;
-    let bounded = clamp(local, -f32(cell), f32(i32(n - 1u) - cell));
-    let shift = floor(bounded);
-    return vec2<f32>(shift, bounded - shift);
+    return split_local(clamp(local, -f32(cell), f32(i32(n - 1u) - cell)));
 }
 // advance_mod.f90:857-867 uses an exclusive east and inclusive north edge.
 fn horizontal_stop(p: Particle, dx: f32, dy: f32) -> u32 {
@@ -86,10 +93,9 @@ fn horizontal_stop(p: Particle, dx: f32, dy: f32) -> u32 {
 fn moved_x(p: Particle, dx: f32) -> vec2<f32> {
     if (params.forward_exits != 0u && params.periodic_x != 0u) {
         let period = f32(params.nx);
-        let local = (p.pos_x + dx) % period;
-        let shift = floor(local);
-        let cell = ((p.cell_x + i32(shift)) % i32(params.nx) + i32(params.nx)) % i32(params.nx);
-        return vec2<f32>(f32(cell - p.cell_x), local - shift);
+        let split = split_local((p.pos_x + dx) % period);
+        let cell = ((p.cell_x + i32(split.x)) % i32(params.nx) + i32(params.nx)) % i32(params.nx);
+        return vec2<f32>(f32(cell - p.cell_x), split.y);
     }
     return moved(p.cell_x, p.pos_x, dx, params.nx);
 }
@@ -143,7 +149,7 @@ fn correct(lane: u32) {
         let raw_u0 = velocities[lane];
         let raw_u1 = velocities[3u * params.capacity + lane];
         x_change = (((raw_u1 - raw_u0) * 0.5) * params.dt) * scale.z;
-        regional_valid = state(5u, lane) == lane
+        regional_valid = state(5u, lane) == (lane ^ params.record_tag)
             && placed(x_base.cell_x, x_base.pos_x, params.nx)
             && placed(predictor_cell_y, predictor_fraction_y, params.ny)
             && finite(scale.z) && scale.z > 0.0 && finite(x_change);

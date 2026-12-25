@@ -1,0 +1,341 @@
+{
+ "schema": "flexpart-gpu.m1-scale-performance.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "stage_sha256": "2c3fb6360bf106d5ab13ad0378fc3e0890c34a1f6f68360530f69149d2a226ef",
+ "candidate_revision": "986c18222ee356e5b241d562214c7ab440035337",
+ "candidate_executable_sha256": "446adc38efe80ed7acb76501bea291e31e171b8a07bc1f9516d288088c8c72aa",
+ "before_revision": "4c20892ca5cb57b8a883e39545b377bf50877562",
+ "before_executable_sha256": "a864d989717d6f84154891ed4b6cb202353057ce3f89255b85b45da570fcce64",
+ "planned_runs": 2,
+ "complete": true,
+ "summary": {
+  "checkpoints/1000000/before": {
+   "runs": 1,
+   "failed": 0,
+   "wall_s": {
+    "n": 1,
+    "median": 38.281822500008275,
+    "min": 38.281822500008275,
+    "max": 38.281822500008275,
+    "stdev": null
+   },
+   "model_wall_s": {
+    "n": 1,
+    "median": 37.4804139,
+    "min": 37.4804139,
+    "max": 37.4804139,
+    "stdev": null
+   },
+   "transport_s": {
+    "n": 1,
+    "median": 19.7577138,
+    "min": 19.7577138,
+    "max": 19.7577138,
+    "stdev": null
+   },
+   "meteorology_s": {
+    "n": 1,
+    "median": 10.7562143,
+    "min": 10.7562143,
+    "max": 10.7562143,
+    "stdev": null
+   },
+   "output_s": {
+    "n": 1,
+    "median": 6.6567061999999995,
+    "min": 6.6567061999999995,
+    "max": 6.6567061999999995,
+    "stdev": null
+   },
+   "first_step_s": {
+    "n": 1,
+    "median": 0.3142758,
+    "min": 0.3142758,
+    "max": 0.3142758,
+    "stdev": null
+   },
+   "warm_step_median_s": {
+    "n": 1,
+    "median": 0.20059130000000003,
+    "min": 0.20059130000000003,
+    "max": 0.20059130000000003,
+    "stdev": null
+   },
+   "peak_working_set_bytes": {
+    "n": 1,
+    "median": 1348894720,
+    "min": 1348894720,
+    "max": 1348894720,
+    "stdev": null
+   },
+   "peak_commit_bytes": {
+    "n": 1,
+    "median": 1946025984,
+    "min": 1946025984,
+    "max": 1946025984,
+    "stdev": null
+   },
+   "particle_steps_per_transport_s": {
+    "n": 1,
+    "median": 4858861.75757845,
+    "min": 4858861.75757845,
+    "max": 4858861.75757845,
+    "stdev": null
+   },
+   "particle_steps_per_model_s": {
+    "n": 1,
+    "median": 2561337.776475302,
+    "min": 2561337.776475302,
+    "max": 2561337.776475302,
+    "stdev": null
+   },
+   "simulated_s_per_model_s": {
+    "n": 1,
+    "median": 2305.2039988277716,
+    "min": 2305.2039988277716,
+    "max": 2305.2039988277716,
+    "stdev": null
+   }
+  },
+  "checkpoints/1000000/candidate": {
+   "runs": 1,
+   "failed": 0,
+   "wall_s": {
+    "n": 1,
+    "median": 36.80783550000342,
+    "min": 36.80783550000342,
+    "max": 36.80783550000342,
+    "stdev": null
+   },
+   "model_wall_s": {
+    "n": 1,
+    "median": 36.070972,
+    "min": 36.070972,
+    "max": 36.070972,
+    "stdev": null
+   },
+   "transport_s": {
+    "n": 1,
+    "median": 18.838559699999998,
+    "min": 18.838559699999998,
+    "max": 18.838559699999998,
+    "stdev": null
+   },
+   "meteorology_s": {
+    "n": 1,
+    "median": 10.2870016,
+    "min": 10.2870016,
+    "max": 10.2870016,
+    "stdev": null
+   },
+   "output_s": {
+    "n": 1,
+    "median": 6.6340914,
+    "min": 6.6340914,
+    "max": 6.6340914,
+    "stdev": null
+   },
+   "first_step_s": {
+    "n": 1,
+    "median": 0.3431122,
+    "min": 0.3431122,
+    "max": 0.3431122,
+    "stdev": null
+   },
+   "warm_step_median_s": {
+    "n": 1,
+    "median": 0.1896882,
+    "min": 0.1896882,
+    "max": 0.1896882,
+    "stdev": null
+   },
+   "peak_working_set_bytes": {
+    "n": 1,
+    "median": 1348894720,
+    "min": 1348894720,
+    "max": 1348894720,
+    "stdev": null
+   },
+   "peak_commit_bytes": {
+    "n": 1,
+    "median": 1997025280,
+    "min": 1997025280,
+    "max": 1997025280,
+    "stdev": null
+   },
+   "particle_steps_per_transport_s": {
+    "n": 1,
+    "median": 5095930.980328608,
+    "min": 5095930.980328608,
+    "max": 5095930.980328608,
+    "stdev": null
+   },
+   "particle_steps_per_model_s": {
+    "n": 1,
+    "median": 2661419.8253376707,
+    "min": 2661419.8253376707,
+    "max": 2661419.8253376707,
+    "stdev": null
+   },
+   "simulated_s_per_model_s": {
+    "n": 1,
+    "median": 2395.2778428039037,
+    "min": 2395.2778428039037,
+    "max": 2395.2778428039037,
+    "stdev": null
+   }
+  }
+ },
+ "records": [
+  {
+   "index": 0,
+   "warmup": false,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000000,
+   "engine": "candidate",
+   "exit_code": 0,
+   "wall_s": 36.80783550000342,
+   "adapter": {
+    "samples": 37,
+    "memory.used": {
+     "median": 431.0,
+     "max": 541.0,
+     "min": 1.0
+    },
+    "utilization.gpu": {
+     "median": 10.0,
+     "max": 62.0,
+     "min": 0.0
+    },
+    "clocks.gr": {
+     "median": 1632.0,
+     "max": 1683.0,
+     "min": 1480.0
+    },
+    "clocks.mem": {
+     "median": 3003.0,
+     "max": 3003.0,
+     "min": 3003.0
+    },
+    "temperature.gpu": {
+     "median": 73.0,
+     "max": 73.0,
+     "min": 72.0
+    }
+   },
+   "peak_working_set_bytes": 1348894720,
+   "peak_commit_bytes": 1997025280,
+   "model_wall_s": 36.070972,
+   "startup_s": 0.49415119999999996,
+   "step_s": 18.665792399999997,
+   "ledger_readback_s": 0.1727673,
+   "output_s": 6.6340914,
+   "meteorology_s": 10.2870016,
+   "meteorology_parts_s": {
+    "read_and_hash_ms": 4.734499,
+    "geometry_ms": 2.0704744,
+    "upload_encode_submit_ms": 1.62198,
+    "device_wait_and_status_ms": 0.1039876,
+    "bracket_adoption": 1.7560606
+   },
+   "snapshot_identity_s": 3.5130269,
+   "first_step_s": 0.3431122,
+   "warm_step_median_s": 0.1896882,
+   "particle_steps": 96000000.0,
+   "transport_s": 18.838559699999998,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   },
+   "last_checkpoint": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+   },
+   "simulated_s": 86400
+  },
+  {
+   "index": 1,
+   "warmup": false,
+   "repetition": 0,
+   "scope": "checkpoints",
+   "particles": 1000000,
+   "engine": "before",
+   "exit_code": 0,
+   "wall_s": 38.281822500008275,
+   "adapter": {
+    "samples": 38,
+    "memory.used": {
+     "median": 495.0,
+     "max": 632.0,
+     "min": 1.0
+    },
+    "utilization.gpu": {
+     "median": 6.5,
+     "max": 57.0,
+     "min": 0.0
+    },
+    "clocks.gr": {
+     "median": 898.0,
+     "max": 1683.0,
+     "min": 847.0
+    },
+    "clocks.mem": {
+     "median": 3003.0,
+     "max": 3003.0,
+     "min": 3003.0
+    },
+    "temperature.gpu": {
+     "median": 71.0,
+     "max": 73.0,
+     "min": 70.0
+    }
+   },
+   "peak_working_set_bytes": 1348894720,
+   "peak_commit_bytes": 1946025984,
+   "model_wall_s": 37.4804139,
+   "startup_s": 0.5559915999999999,
+   "step_s": 19.5810816,
+   "ledger_readback_s": 0.17663220000000002,
+   "output_s": 6.6567061999999995,
+   "meteorology_s": 10.7562143,
+   "meteorology_parts_s": {
+    "read_and_hash_ms": 4.8276349,
+    "geometry_ms": 2.2812424,
+    "upload_encode_submit_ms": 1.7351846,
+    "device_wait_and_status_ms": 0.10944889999999999,
+    "bracket_adoption": 1.8027035
+   },
+   "snapshot_identity_s": 3.6694399,
+   "first_step_s": 0.3142758,
+   "warm_step_median_s": 0.20059130000000003,
+   "particle_steps": 96000000.0,
+   "transport_s": 19.7577138,
+   "ledger": {
+    "airborne_kg": 1000000.0,
+    "decayed_kg": 0.0,
+    "dry_kg": 0.0,
+    "horizontal_exit_kg": 0.0,
+    "injected_kg": 1000000.0,
+    "maximum_age_exit_kg": 0.0,
+    "minimum_mass_and_maximum_age_exit_kg": 0.0,
+    "minimum_mass_exit_kg": 0.0,
+    "wet_kg": 0.0
+   },
+   "last_checkpoint": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+   },
+   "simulated_s": 86400
+  }
+ ]
+}

@@ -42,7 +42,8 @@ A different target owner rejects even for equal height bytes, and a prepared run
 cannot revert to native meteorology. Failed adoption leaves the previous slot
 intact. Adjacent source members can be cloned into the next pair against the same
 run target. The timestep also retains the prepared W owners (and thus U/V,
-native uploads, context and target) through deferred submission checkpoints.
+native uploads that were not [released](shared-height-w-preparation.md#release-of-the-native-uploads),
+context and target) through deferred submission checkpoints.
 
 Both current and signed advanced times resolve through #89 before production
 work. Forward adds dt; backward subtracts it. Both times must be covered, even
@@ -51,10 +52,11 @@ checks the exact driver context, coordinate grid and retained shared-target
 transport boundary before releases. See [resident advection](resident-advection.md).
 
 The construction of a bracket checks every U and V value and all time metadata of
-both snapshots once and keeps the validated times. The adopted GPU fields do the same
-for their own copies. A step resolves its two times from these and reads no wind value
-again (#475). The bracket borrows its snapshots immutably and the fields own theirs,
-so the values cannot change under a finished check. New data need a new bracket and
+both snapshots once and keeps the validated times. The adoption checks the same borrowed
+snapshots again. A step resolves its two times from these and reads no wind value
+again (#475). The bracket borrows its snapshots immutably and lives as long as the
+adopted fields, so the values cannot change under a finished check. The fields hold no
+copy of a snapshot or of field values and create no device buffer (#541). New data need a new bracket and
 therefore a new check. `resolve_temporal_bracket` serves callers without such an owner
 and still checks everything on every call.
 

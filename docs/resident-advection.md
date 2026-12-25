@@ -23,7 +23,9 @@ first, works on the copy and publishes it with a guarded commit.
 
 All queries, values, coordinates and Petterssen arithmetic remain on-device.
 Predictors read scientific particles without mutating them. Signed cells and
-fractions are displaced separately; height remains metres AGL. Horizontal
+fractions are displaced separately; height remains metres AGL. Every stored
+fraction is in `[0, 1)`: one that rounds to 1.0 is the start of the next cell
+(#538, `split_local` in both kernels). Horizontal
 velocity includes the existing turbulent U/V in both stages; W remains the
 mean vertical wind, with the existing Langevin vertical transport downstream.
 Backward advection uses negative dt; backward turbulence/deposition/decay retain
@@ -37,7 +39,7 @@ expressions are those of #87/#88/#89, and a device test requires the bits of the
 #171 route. The only sampling scratch is the 32-byte query lane of each particle; it does
 not depend on the number of levels. See the [analysis and measurements](benchmarks/transport-sampling-471.md).
 
-The kernel writes the values of each component into its own region of a timestep buffer, and the
+The kernel writes the values of each component into its own region of a buffer that the steps of a forward run reuse (#548), and the
 status into its own region of a buffer that belongs to the run. The fatal words of the status are
 never cleared (#510): no later stage and no later step can erase a failure. A clean status does not
 show that a pass ran ([contract](GPU_CONTRACT.md#failure-status-and-proof-of-execution)). The first step of an adopted bracket scans every column and level of both analyses
@@ -124,7 +126,7 @@ cannot be replaced by a center-W diagnostic or a default.
 | Transport boundaries | Regional horizontal exit, lower AGL bound and the shared-height upper action at predictor and corrector; atomic sample guard | Same transport and status actions. The terminal boundary only places a due release and audits |
 | Hanna/Langevin/other stochastic movement | Fused Hanna/Langevin, or separate Hanna then Langevin in validation mode. The same Langevin path owns PBL reflection and random draws | All such dispatches disabled in both configurations. Fresh canonical releases have zero turbulent velocity, which stays zero, and the Philox counter does not advance |
 | Standalone CBL, convection, separate RNG operators | Standalone GPU APIs, with no call or process selector in this forward driver | Unavailable. The mode cannot represent a request for those operators |
-| Dry deposition → wet deposition → radioactive decay | Conditional encoders are reachable in the legacy diagnostic path. Production rejects active loss forcing or species under the stable ledger contract | Process encoders are disabled by mode. Active forcing, an incompatible carrier/species, and deposition output requests are rejected |
+| Dry deposition → wet deposition → radioactive decay | Conditional encoders are reachable in the legacy diagnostic path. Production rejects active loss forcing or species under the stable ledger contract | Process encoders are disabled by mode, and the driver owns no deposition buffers, pipelines or host scratch. Active forcing, an incompatible carrier/species, and deposition output requests are rejected |
 | Sedimentation and sticky particle stop | The carrier route preserves the original derived flag for supported zero-velocity gas. Positive-density settling velocity is unsupported. Sticky backward settling-top stop is outside forward; regional horizontal exits are still scientific terminations | Same stable gas and horizontal exit contract; explicit settling override and aerosol carrier rejected |
 | Ledger, compaction | Production audits represented releases, live mass and explicit exits on device, then optionally compacts | Same. An unsupported loss or retirement ends the run |
 | Output | Configured particle sync, diagnostic deposition probabilities and explicit concentration gridding | Existing optional particle sync and explicit gridding. Deposition probabilities are unavailable. Optional compaction retains its existing count readback |

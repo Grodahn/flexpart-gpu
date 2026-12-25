@@ -401,7 +401,7 @@ fn assert_handoff_identity(metadata: &MeteorologySampleMetadata, case: &Case<'_>
         metadata.source_snapshot_sha256,
         history
             .iter()
-            .map(|s| format!("{:x}", Sha256::digest(serde_json::to_vec(s).unwrap())))
+            .map(|s| metadata.source_identity_scheme.sha256(*s).unwrap())
             .collect::<Vec<_>>()
     );
     assert_eq!(

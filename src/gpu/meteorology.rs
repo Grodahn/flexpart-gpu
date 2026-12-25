@@ -66,13 +66,15 @@ use crate::meteorology::{
         PackingDecreaseAdmission,
     },
     horizontal::{horizontal_sample_geometry, HorizontalError, HorizontalSampleGeometry},
+    snapshot_sha256,
     temporal::{RequestedSampleTime, TemporalBracket, TemporalError, ValidatedTemporalSeries},
     vertical::{
         NormalizedVerticalMotionProvenance, VerticalRuntimeView, VerticalTransformError,
         VerticalTransformProvenance,
     },
-    ContractError, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements,
-    SignConvention, Snapshot, TemporalKind, VerticalReference, VerticalStaggering,
+    ContentIdentityScheme, ContractError, Field, FieldId, FieldTime, HorizontalGrid,
+    HorizontalStaggering, Requirements, SignConvention, Snapshot, TemporalKind, VerticalReference,
+    VerticalStaggering,
 };
 
 /// One error boundary for canonical validation, unsupported composition and GPU stages.
@@ -120,6 +122,12 @@ pub enum MeteorologyCompositionError {
     /// A required source, dimension, query or runtime is absent.
     #[error("missing canonical composition input: {0}")]
     Missing(&'static str),
+    /// The device has not finished this preparation, or it failed there.
+    #[error("the shared-height preparation is not complete: {0}")]
+    IncompletePreparation(&'static str),
+    /// The native upload was released after its preparation, so nothing can be prepared from it.
+    #[error("the native upload was released after its preparation: {0}")]
+    NativeUploadReleased(&'static str),
     /// Provenance cannot be serialized.
     #[error(transparent)]
     Provenance(#[from] serde_json::Error),
@@ -247,6 +255,8 @@ pub struct MeteorologySampleMetadata {
     pub source_times: Vec<FieldTime>,
     /// Hashes of complete canonical snapshots in the same order as `source_times`.
     pub source_snapshot_sha256: Vec<String>,
+    /// Scheme of `source_snapshot_sha256`. Records from before #553 have no such field.
+    pub source_identity_scheme: ContentIdentityScheme,
     /// #30 runtime geometry identities for selected sources, when applicable.
     pub geometry_identity: Vec<String>,
     /// Complete #30 geometry provenance; consumers need not reconstruct it.
@@ -353,10 +363,13 @@ struct SourceMember<'ctx> {
     prepared_w: Option<std::sync::Arc<super::shared_height_w::PreparedSharedHeightW>>,
     prepared_uv: Option<std::sync::Arc<super::shared_height::PreparedSharedHeightUv>>,
     resident_values: Option<wgpu::Buffer>,
-    snapshot: Snapshot,
+    grid: HorizontalGrid,
     snapshot_sha256: String,
+    /// Without values for prepared winds, whose only data are the prepared buffers (#541).
     field: Field,
+    /// Empty for prepared winds. A scalar query plan owns the planes that it fills.
     planes: Vec<HorizontalFieldBuffers>,
+    /// Host values of `planes`.
     plane_values: Vec<Vec<f32>>,
     runtime: Option<RuntimeColumns<'ctx>>,
     w_inputs: Option<VerticalWInterfaceInputs>,
@@ -382,19 +395,10 @@ pub struct CanonicalGpuField<'ctx> {
     owner_context: std::sync::Arc<()>,
     field_id: FieldId,
     members: Vec<SourceMember<'ctx>>,
-    /// Present exactly for instantaneous fields; checked against the snapshots of `members`,
-    /// which never change.
+    /// Present exactly for instantaneous fields; checked against the source snapshots of
+    /// `members`. It holds their times and no values, so it does not need the snapshots.
     time_series: Option<ValidatedTemporalSeries>,
     accumulation: Option<AccumulatedSource>,
-}
-
-pub(crate) fn snapshot_hash(snapshot: &Snapshot) -> Result<String, serde_json::Error> {
-    #[cfg(test)]
-    crate::meteorology::count_hash();
-    Ok(format!(
-        "{:x}",
-        Sha256::digest(serde_json::to_vec(snapshot)?)
-    ))
 }
 
 impl<'ctx> CanonicalGpuField<'ctx> {
@@ -617,7 +621,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
             field_id: self.field_id,
             unit,
             sign: first.field.sign,
-            horizontal_grid: first.snapshot.horizontal_grid.clone(),
+            horizontal_grid: first.grid.clone(),
             horizontal_staggering: first.field.horizontal_staggering,
             vertical_staggering: first.field.vertical_staggering,
             request,
@@ -625,6 +629,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
             value_count,
             source_times: history.iter().map(|s| s.field.time.clone()).collect(),
             // Interval deltas depend on the complete declared observation sequence.
+            source_identity_scheme: ContentIdentityScheme::CURRENT,
             source_snapshot_sha256: history.iter().map(|s| s.snapshot_sha256.clone()).collect(),
             geometry_identity: selected
                 .iter()
@@ -668,7 +673,7 @@ fn upload_member<'ctx>(
     field: &Field,
     runtime: Option<VerticalRuntimeView<'ctx>>,
 ) -> Result<SourceMember<'ctx>, MeteorologyCompositionError> {
-    let hash = snapshot_hash(snapshot)?;
+    let hash = snapshot_sha256(snapshot)?;
     let grid = &snapshot.horizontal_grid;
     let horizontal_count = grid.nx * grid.ny;
     let mut columns = None;
@@ -756,7 +761,7 @@ fn upload_member<'ctx>(
             &plane_values,
             "source physical field planes",
         )?,
-        snapshot: snapshot.clone(),
+        grid: grid.clone(),
         snapshot_sha256: hash,
         field: field.clone(),
         planes,
@@ -774,7 +779,7 @@ pub(crate) fn validate_runtime_binding(
     hash: &str,
 ) -> Result<(), MeteorologyCompositionError> {
     let grid = &snapshot.horizontal_grid;
-    if runtime.provenance().source_snapshot_sha256 != hash
+    if !runtime.provenance().is_derived_from(hash)
         || runtime.dimensions()
             != (
                 grid.nx,
@@ -820,7 +825,7 @@ fn upload_accumulation(
     members: &[SourceMember],
 ) -> Result<AccumulatedSource, MeteorologyCompositionError> {
     let cells = members[0].field.values.len();
-    let grid_id = horizontal_grid_identity(&members[0].snapshot.horizontal_grid)?;
+    let grid_id = horizontal_grid_identity(&members[0].grid)?;
     let sources: Vec<_> = members
         .iter()
         .map(|member| member.field.source_quantization.as_ref())
@@ -976,6 +981,8 @@ struct SpatialResources {
     horizontal: Vec<HorizontalResources>,
     // Accumulated products need a device-copy destination before #87 sampling.
     interval_field: Option<HorizontalFieldBuffers>,
+    // The same for every level of prepared winds; empty for uploaded fields.
+    prepared_planes: Vec<HorizontalFieldBuffers>,
     vertical_grid: Option<VerticalGridBuffers>,
     vertical_query: Option<VerticalQueryBuffers>,
     vertical_output: Option<VerticalSampleOutput>,
@@ -994,7 +1001,7 @@ fn prepare_spatial(
     request: MeteorologySampleRequest,
     quantity: Option<IntervalQuantity>,
 ) -> Result<SpatialResources, MeteorologyCompositionError> {
-    let grid = &member.snapshot.horizontal_grid;
+    let grid = &member.grid;
     let scratch = vec![0.0; grid.nx * grid.ny];
     let stencil = horizontal_sample_geometry(
         grid,
@@ -1016,10 +1023,13 @@ fn prepare_spatial(
     } else {
         None
     };
+    let prepared_planes = member.create_prepared_planes(ctx)?;
     let horizontal_planes: Vec<&[f32]> = if quantity.is_some() {
         vec![&scratch]
-    } else {
+    } else if prepared_planes.is_empty() {
         member.plane_values.iter().map(Vec::as_slice).collect()
+    } else {
+        vec![&scratch; prepared_planes.len()]
     };
     for values in horizontal_planes {
         horizontal.push(HorizontalResources {
@@ -1081,6 +1091,7 @@ fn prepare_spatial(
         query_agl_m,
         horizontal,
         interval_field,
+        prepared_planes,
         vertical_grid,
         vertical_query,
         vertical_output,
@@ -1286,7 +1297,7 @@ impl SpatialResources {
     ) -> Result<(Vec<MeteorologyStageRecord>, usize), MeteorologyCompositionError> {
         let mut stages = Vec::new();
         let mut device_copies = 0;
-        device_copies += member.encode_prepared_planes(encoder);
+        device_copies += member.encode_prepared_planes(&self.prepared_planes, encoder);
         if let (Some(prepared), Some(grid)) = (&member.prepared_uv, &self.vertical_grid) {
             let heights = prepared.target().resident()[0].read_only();
             encoder.copy_buffer_to_buffer(heights, 0, &grid.heights, 0, heights.size());
@@ -1312,7 +1323,7 @@ impl SpatialResources {
             let field = self
                 .interval_field
                 .as_ref()
-                .unwrap_or_else(|| &member.planes[plane_index]);
+                .unwrap_or_else(|| &member.sampled_planes(&self.prepared_planes)[plane_index]);
             encode_horizontal_samples(
                 ctx,
                 field,

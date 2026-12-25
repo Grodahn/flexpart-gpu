@@ -334,9 +334,10 @@ fn vector_step(
     )
     .unwrap();
     let winds = storage(ctx, 6 * u64::from(capacity), "test winds").unwrap();
-    let step = SharedWindStep::new(ctx, [capacity, active], &status, &winds).unwrap();
+    let queries = transport_query_lanes(ctx, capacity).unwrap();
+    let step = SharedWindStep::new([capacity, active], &queries, &status, &winds);
     ctx.queue
-        .write_buffer(&step.queries, 0, bytemuck::cast_slice(lanes));
+        .write_buffer(&queries, 0, bytemuck::cast_slice(lanes));
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
     kernels.encode_qualification(ctx, qualification, &mut encoder);
     let metadata = kernels
@@ -501,7 +502,8 @@ fn test_shared_wind_scratch_is_independent_of_level_count() {
             )
             .unwrap();
             let winds = storage(&ctx, 6 * u64::from(capacity), "test winds").unwrap();
-            let step = SharedWindStep::new(&ctx, [capacity, capacity], &status, &winds).unwrap();
+            let queries = transport_query_lanes(&ctx, capacity).unwrap();
+            let step = SharedWindStep::new([capacity, capacity], &queries, &status, &winds);
             // The same resources must carry a complete stage at this level count.
             let kernels = SharedWindKernels::new(&ctx);
             let mut encoder = ctx.device.create_command_encoder(&Default::default());
@@ -519,7 +521,7 @@ fn test_shared_wind_scratch_is_independent_of_level_count() {
                 )
                 .unwrap();
             ctx.queue.submit(Some(encoder.finish()));
-            scratch.push(step.scratch_bytes());
+            scratch.push(queries.size());
         });
     }
     let expected = u64::from(capacity) * std::mem::size_of::<ResidentQueryLane>() as u64;
@@ -664,7 +666,8 @@ fn test_wind_qualification_without_complete_verdict_is_rejected() {
         with_vector(&ctx, 4, 3_600, |other, _| {
             let status = storage(&ctx, ResidentTransportStatus::words(2), "test status").unwrap();
             let winds = storage(&ctx, 6 * 2, "test winds").unwrap();
-            let step = SharedWindStep::new(&ctx, [2, 2], &status, &winds).unwrap();
+            let queries = transport_query_lanes(&ctx, 2).unwrap();
+            let step = SharedWindStep::new([2, 2], &queries, &status, &winds);
             let mut encoder = ctx.device.create_command_encoder(&Default::default());
             assert!(kernels
                 .encode_sample(

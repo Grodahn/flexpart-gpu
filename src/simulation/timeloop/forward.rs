@@ -6,19 +6,19 @@ use crate::config::SpeciesConfig;
 use crate::coords::GridDomain;
 #[cfg(test)]
 use crate::gpu::advection_resident::ResidentAdvectionStep;
-use crate::gpu::advection_resident::{ResidentAdvectionKernels, ResidentTransportStatus};
+use crate::gpu::advection_resident::{
+    ResidentAdvectionKernels, ResidentTransportScratch, ResidentTransportStatus,
+};
 use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
     AdvectionDispatchKernel, AdvectionDualWindDispatchKernel, CompactionBuffers,
-    CompactionPipelines, DecayDispatchKernel, DryDepositionDispatchKernel, DryDepositionIoBuffers,
-    DualWindBuffers, GpuContext, HannaDispatchKernel, HannaParamsOutputBuffer,
-    LangevinDispatchKernel, LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers,
-    PblDiagnosticsDispatchKernel, SurfaceFieldBuffer, WetDepositionDispatchKernel,
-    WetDepositionIoBuffers, WindBuffers, WindSamplingPath,
+    CompactionPipelines, DecayDispatchKernel, DualWindBuffers, GpuContext, HannaDispatchKernel,
+    HannaParamsOutputBuffer, LangevinDispatchKernel, LangevinFusedDispatchKernel, ParticleBuffers,
+    PblBuffers, PblDiagnosticsDispatchKernel, SurfaceFieldBuffer, WindBuffers, WindSamplingPath,
 };
 use crate::io::GribPrefetchHandle;
-use crate::particles::{ParticleStore, MAX_SPECIES};
+use crate::particles::ParticleStore;
 use crate::physics::PhiloxCounter;
 use crate::release::ReleaseManager;
 use crate::release::{validate_release_bindings, LegacyReleaseConfig, ReleaseError, ReleaseSpec};
@@ -27,7 +27,8 @@ use crate::release_injection::{
     ReleaseInjectionError,
 };
 use crate::simulation::timeloop::config::{
-    validate_config, ForwardTimeLoopConfig, ForwardTimeLoopMode, ForwardXDisplacementScaling,
+    validate_config, ForwardDepositionOperators, ForwardTimeLoopConfig, ForwardTimeLoopMode,
+    ForwardXDisplacementScaling,
 };
 use crate::simulation::timeloop::error::{TimeLoopError, TimedOutWaitLatch};
 use crate::simulation::timeloop::forcing::ForwardStepForcing;
@@ -35,6 +36,7 @@ use crate::simulation::timeloop::meteorology::MetTimeBracket;
 use crate::simulation::timeloop::options::{is_compaction_enabled, is_validation_mode};
 use crate::simulation::timeloop::reports::ForwardStepReport;
 
+mod deposition;
 mod forcing;
 mod ledger;
 #[cfg(test)]
@@ -84,6 +86,8 @@ pub struct ForwardTimeLoopDriver {
     /// Never replaced or cleared, so a transport failure ends the run (#510).
     transport_status: ResidentTransportStatus,
     retirement_records: RetirementRecords,
+    /// Intermediate values of the transport, from the first canonical step to the end of the run.
+    transport_scratch: Option<ResidentTransportScratch>,
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
     latest_advection: Option<ResidentAdvectionStep>,
@@ -132,30 +136,12 @@ pub struct ForwardTimeLoopDriver {
     hanna_dispatch_kernel: Option<HannaDispatchKernel>,
     /// Separated Langevin kernel (validation path only).
     langevin_dispatch_kernel: Option<LangevinDispatchKernel>,
-    /// Dry deposition IO buffers (both production and validation paths).
-    dry_deposition_io: DryDepositionIoBuffers,
-    /// Dry deposition kernel (both production and validation paths).
-    dry_deposition_dispatch_kernel: DryDepositionDispatchKernel,
-    /// Wet deposition IO buffers (both production and validation paths).
-    wet_deposition_io: WetDepositionIoBuffers,
-    /// Wet deposition kernel (both production and validation paths).
-    wet_deposition_dispatch_kernel: WetDepositionDispatchKernel,
+    /// Dry deposition resources; `None` when the run disables the operator.
+    dry_deposition: Option<deposition::DryDeposition>,
+    /// Wet deposition resources; `None` when the run disables the operator.
+    wet_deposition: Option<deposition::WetDeposition>,
     /// Radioactive decay kernel (both production and validation paths).
     decay_dispatch_kernel: DecayDispatchKernel,
-    /// Reusable CPU-side scratch buffer for interleaved per-species dry
-    /// deposition forcing (`slot * MAX_SPECIES + lane` layout).
-    dry_forcing_scratch: Vec<f32>,
-    /// Reusable CPU-side scratch buffer for interleaved per-species wet
-    /// scavenging forcing.
-    wet_scavenging_scratch: Vec<f32>,
-    /// Reusable CPU-side scratch buffer for wet precipitating fraction forcing.
-    wet_fraction_scratch: Vec<f32>,
-    /// Last uploaded uniform dry deposition lanes, if all-species uniform.
-    dry_uniform_cached: Option<[f32; MAX_SPECIES]>,
-    /// Last uploaded uniform wet scavenging lanes, if all-species uniform.
-    wet_scavenging_uniform_cached: Option<[f32; MAX_SPECIES]>,
-    /// Last uploaded uniform wet precipitating fraction, if any.
-    wet_fraction_uniform_cached: Option<f32>,
     /// Active GRIB prefetch handle, if a background read is in flight.
     grib_prefetch: Option<GribPrefetchHandle>,
     /// Whether active-particle compaction is enabled (O-07).
@@ -336,6 +322,16 @@ impl ForwardTimeLoopDriver {
                     "host spatial sort and deposition probability output are unsupported",
                 ));
             }
+        }
+        if !config.deposition.dry && species.iter().any(SpeciesConfig::dry_deposition_active) {
+            return Err(TimeLoopError::DepositionOperatorDisabled("dry"));
+        }
+        if !config.deposition.wet
+            && species
+                .iter()
+                .any(|s| s.below_cloud_wet_active() || s.in_cloud_wet_active())
+        {
+            return Err(TimeLoopError::DepositionOperatorDisabled("wet"));
         }
         validate_release_bindings(releases, species).map_err(ReleaseError::from)?;
         if let Some(carriers) = &config.transport_settling {
@@ -599,14 +595,18 @@ impl ForwardTimeLoopDriver {
                 (None, None, None)
             };
 
-        let zeros = vec![0.0_f32; particle_capacity];
-        let zeros_species = vec![[0.0_f32; MAX_SPECIES]; particle_capacity];
-        let dry_deposition_io =
-            DryDepositionIoBuffers::from_species_velocities(&gpu_context, &zeros_species)?;
-        let dry_deposition_dispatch_kernel = DryDepositionDispatchKernel::new(&gpu_context);
-        let wet_deposition_io =
-            WetDepositionIoBuffers::from_inputs(&gpu_context, &zeros_species, &zeros)?;
-        let wet_deposition_dispatch_kernel = WetDepositionDispatchKernel::new(&gpu_context);
+        let operators = match mode {
+            ForwardTimeLoopMode::Standard => config.deposition,
+            ForwardTimeLoopMode::DeterministicAdvectionOnly => ForwardDepositionOperators::NONE,
+        };
+        let dry_deposition = operators
+            .dry
+            .then(|| deposition::DryDeposition::new(&gpu_context, particle_capacity))
+            .transpose()?;
+        let wet_deposition = operators
+            .wet
+            .then(|| deposition::WetDeposition::new(&gpu_context, particle_capacity))
+            .transpose()?;
 
         let use_compaction = is_compaction_enabled();
         let (compaction_pipelines, compaction_buffers) = if use_compaction {
@@ -644,6 +644,7 @@ impl ForwardTimeLoopDriver {
             resident_advection_kernels,
             transport_status,
             retirement_records,
+            transport_scratch: None,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
             latest_advection: None,
@@ -664,21 +665,24 @@ impl ForwardTimeLoopDriver {
             hanna_params_output,
             hanna_dispatch_kernel,
             langevin_dispatch_kernel,
-            dry_deposition_io,
-            dry_deposition_dispatch_kernel,
-            wet_deposition_io,
-            wet_deposition_dispatch_kernel,
-            dry_forcing_scratch: Vec::with_capacity(particle_capacity),
-            wet_scavenging_scratch: Vec::with_capacity(particle_capacity),
-            wet_fraction_scratch: Vec::with_capacity(particle_capacity),
-            dry_uniform_cached: None,
-            wet_scavenging_uniform_cached: None,
-            wet_fraction_uniform_cached: None,
+            dry_deposition,
+            wet_deposition,
             grib_prefetch: None,
             use_compaction,
             compaction_pipelines,
             compaction_buffers,
         })
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_transport_scratch(&self) -> Option<&ResidentTransportScratch> {
+        self.transport_scratch.as_ref()
+    }
+
+    /// Let the next step allocate new, zeroed scratch.
+    #[cfg(test)]
+    pub(crate) fn test_drop_transport_scratch(&mut self) {
+        self.transport_scratch = None;
     }
 
     #[cfg(test)]

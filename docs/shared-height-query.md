@@ -14,15 +14,18 @@ target owner across both time members. A separately initialized target is
 rejected even if its expected height bytes match. Missing resources, changed
 source identity, invalid chronology and other fields fail closed.
 
-The canonical owner retains each prepared source and its run target. The
+The canonical owner retains each prepared source and its run target. It keeps
+the grid, field descriptor, times and identities of a Snapshot, but no copy of
+the Snapshot or of field values and no device buffer of its own (#541). The
 Snapshot/#30 borrows and existing plan lifetimes remain in force; keep owners
 through the final submitted consumer. An adjacent bracket may retain the same
 prepared member using `Arc::clone` with the exact corresponding source/runtime
 and run target. No source is overwritten or target silently recreated.
 
 Both `prepare_sample` and `prepare_resident` reuse the existing horizontal,
-vertical and temporal GPU kernels. Device copies populate their existing plane
-resources from #184's immutable buffers. The host-query grid is overwritten
+vertical and temporal GPU kernels. Device copies from #184's immutable buffers
+populate one plane per level, which each query plan owns. The transport sampler
+binds the prepared buffers directly and needs no planes. The host-query grid is overwritten
 from the authoritative device target before sampling. The resident adapter
 copies that same common target into each lane's existing #88 height layout.
 Only this explicit representation bypasses comparison of incompatible native

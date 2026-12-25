@@ -46,13 +46,15 @@ CHANGED_AFTER_EXECUTION = {
         "#457: The compact retained comparison verifies its producer inputs and validator context. "
         "The existing M1 field audit and registered execution binding are preserved."),
     "src/gpu/meteorology/shared_uv.rs": (
-        "34ed20058586b76c0de219fa320a5398dbd6c64c55c1ad9ebf2155955a8fd639",
+        "560640655df229c1d44047820418037178aa1c8f68b69f88765474e7f5f2cfe0",
         "#473: The adoption of U and V takes the snapshot identity from its caller instead of hashing again. "
         "#475: It keeps the validated times of the series. "
-        "#476: Library reads of the prepared buffers use the read-only access."),
+        "#476: Library reads of the prepared buffers use the read-only access. "
+        "#541: Adoption keeps metadata only. The scalar route creates its level planes when it samples."),
     "src/gpu/meteorology/shared_w.rs": (
-        "2766c16520830c4e2557af6bd5f0a27853a2517caa6e7e1da1f4b248c8abb569",
-        "#473: The three components of a vector share one identity for each snapshot."),
+        "ca18bf1e461aad857ab3723e74cd505c4f38eb010eca476f1c14ee138808c1f2",
+        "#473: The three components of a vector share one identity for each snapshot. "
+        "#541: The metadata carry no values."),
     "src/simulation/timeloop/meteorology.rs": (
         "cf69163a23cce89c1850ff163a095ecefae0896b5f0968d0e12517f351d69c8e",
         "#473: The bracket keeps each snapshot reference together with its identity. "
@@ -74,15 +76,20 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "7380bb4520a0b0f2058ec1f1f742721efede2477c0c2ee923a73c5ea91018e0a",
+        "ac9a6da184d3a24f210f20f53734ff000fa7018d969811906f9a0ecccf940bac",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
-        "#486: Test builds count the complete snapshot hashes."),
+        "#486: Test builds count the complete snapshot hashes. "
+        "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes. "
+        "#542: Two error variants. "
+        "#553: New snapshot identities are binary, and the sample metadata name the scheme."),
     "src/gpu/meteorology/resident.rs": (
-        "530ca1a43d05617f1a96e7c0b23ac1c9529b9c751c64b44361e11ae82984d55a",
+        "15f2e97548353b57122275ecf24891e998501e1ee0f1ce47620a69fba128a995",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
-        "#476: The same read-only access. No dispatch changed."),
+        "#476: The same read-only access. No dispatch changed. "
+        "#541: The copy targets belong to one sample. Copies and dispatches are the same. "
+        "#553: The sample metadata name the identity scheme."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "
@@ -91,39 +98,49 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "5350f87e92298f9f2c6bf1dfaea781cb2c28c825662e2473a9009bfaf3e43910",
+        "daeaa2d006909dc6ac935b2d3d02c07301542ddab04ccdeb15ff5b0b0785eee2",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
         "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed. "
         "#530: The passes have one completion counter each. "
-        "#511: The corrector writes into the one population. The order of the passes is the same."),
+        "#511: The corrector writes into the one population. The order of the passes is the same. "
+        "#538: Test builds can run the two position passes alone. "
+        "#548: The large intermediate buffers belong to the run. Passes and their order are the same."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "72b318f9d967e8d5bebf19833b29d20683ef6c8f8ba23560465c6b67b9feffe2",
+        "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
         "#530: It counts its finished workgroups. "
-        "#511: It writes an empty retirement record or the record of this step."),
+        "#511: It writes an empty retirement record or the record of this step. "
+        "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits. "
+        "#548: The owner word also names the step. No arithmetic changed."),
     "src/shaders/advection_corrector.wgsl": (
-        "ad3f2d0c97c67efc59b0a5e1f6a4f543b9251aa607f3e13aed7cdebafffc20b9",
+        "ad00f6234f6138c7749440f5803153a3aff8d637e6f106460d155bf10a586657",
         "#530: The same counter. "
-        "#511: It updates the particle in place and writes nothing after a failure."),
+        "#511: It updates the particle in place and writes nothing after a failure. "
+        "#538: The same carry. "
+        "#548: It checks that owner word. No arithmetic changed."),
     "src/shaders/advection_step_guard.wgsl": (
         "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "72bd9f0c75c814dc2625d90d3748090942d69c918ce94cfed3935b42d1221826",
+        "b2c27fa66accae00494d7b24d0e2c5da3b8478185d441acfd896e8c4a78ffeb6",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
-        "#511: Every operator works on the one population."),
+        "#511: Every operator works on the one population. "
+        "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
+        "#548: The first transport step allocates the reused buffers."),
     "src/gpu/shared_height.rs": (
-        "5192d2f51f0355926e1a3f6f1408976a05a84fb3e7c0aa927906bee902f7167c",
+        "acca19887c873a355b7d4ddb41fe254538688a28a3cb0d3872245060089474f0",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
-        "#486: The upload takes the snapshot identity from its source instead of hashing again."),
+        "#486: The upload takes the snapshot identity from its source instead of hashing again. "
+        "#542: The native upload can be released after a proven completion. A preparation from it then fails."),
     "src/gpu/shared_height_w.rs": (
-        "e9ec2a3576849fce3d47d6c5d0e69d66d288c10fafe4445fb837cb98741e557c",
+        "970cdfd8a853c2d67fdc0b95deb51eba00b5b06e2a16bdc664165c18c24587f5",
         "#476: The same record for W. Kernels, inputs and values are the same. "
-        "#486: The same source of the snapshot identity as for U and V."),
+        "#486: The same source of the snapshot identity as for U and V. "
+        "#542: The release checks the U/V and W status of every column first. Passes and bindings are the same."),
     "src/gpu/meteorology/transport_boundary.rs": (
         "84b902bba59a76ad723a7a0abbf400e195ba246a393cf10083d0f8de7dbae14d",
         "#476: The size check reads the target heights through the read-only access."),

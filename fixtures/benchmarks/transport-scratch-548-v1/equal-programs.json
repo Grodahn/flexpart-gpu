@@ -1,0 +1,83 @@
+{
+ "note": "Discarded first campaign: both arms ran the program before. Only the spread of two equal programs.",
+ "runs": [
+  {
+   "run": "0-day-before-0",
+   "transport_ms": 3541.4636,
+   "nvidia_smi_used_max_mib": 605.0
+  },
+  {
+   "run": "0-day-after-0",
+   "transport_ms": 3540.122,
+   "nvidia_smi_used_max_mib": 605.0
+  },
+  {
+   "run": "0-memory-before-0",
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 1011.0
+   }
+  },
+  {
+   "run": "0-memory-after-0",
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 742.0
+   }
+  },
+  {
+   "run": "1-day-after-0",
+   "transport_ms": 3540.9947,
+   "nvidia_smi_used_max_mib": 605.0
+  },
+  {
+   "run": "1-day-before-0",
+   "transport_ms": 3542.1418,
+   "nvidia_smi_used_max_mib": 605.0
+  },
+  {
+   "run": "1-memory-after-0",
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 841.0
+   }
+  },
+  {
+   "run": "1-memory-before-0",
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 867.0
+   }
+  },
+  {
+   "run": "2-day-before-0",
+   "transport_ms": 3535.1783,
+   "nvidia_smi_used_max_mib": 605.0
+  },
+  {
+   "run": "2-day-after-0",
+   "transport_ms": 3562.3681,
+   "nvidia_smi_used_max_mib": 678.0
+  },
+  {
+   "run": "2-memory-before-0",
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 841.0
+   }
+  },
+  {
+   "run": "2-memory-after-0",
+   "sampled_peak_mib": {
+    "gpu_dedicated": 607.0,
+    "gpu_shared": 278.0,
+    "working_set": 742.0
+   }
+  }
+ ]
+}

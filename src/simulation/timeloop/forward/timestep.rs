@@ -242,6 +242,7 @@ impl ForwardTimeLoopDriver {
                 ));
             }
         }
+        self.require_enabled_deposition(forcing)?;
         let times = canonical
             .filter(|_| !terminal)
             .map(|canonical| {
@@ -422,28 +423,29 @@ impl ForwardTimeLoopDriver {
             self.require_forward_ledger_success().await?;
         }
         self.philox_counter = next_philox_counter;
-        let dry_probability =
-            if self.config.collect_deposition_probabilities_each_step && !skip_dry_deposition {
-                let result = self
-                    .dry_deposition_io
-                    .download_probabilities(&self.gpu_context)
-                    .await?;
-                self.gpu_submission_pending = false;
-                result
-            } else {
-                Vec::new()
-            };
-        let wet_probability =
-            if self.config.collect_deposition_probabilities_each_step && !skip_wet_deposition {
-                let result = self
-                    .wet_deposition_io
-                    .download_probabilities(&self.gpu_context)
-                    .await?;
-                self.gpu_submission_pending = false;
-                result
-            } else {
-                Vec::new()
-            };
+        let collect = self.config.collect_deposition_probabilities_each_step;
+        let collected_dry = self
+            .dry_deposition
+            .as_ref()
+            .filter(|_| collect && !skip_dry_deposition);
+        let dry_probability = if let Some(dry) = collected_dry {
+            let result = dry.io.download_probabilities(&self.gpu_context).await?;
+            self.gpu_submission_pending = false;
+            result
+        } else {
+            Vec::new()
+        };
+        let collected_wet = self
+            .wet_deposition
+            .as_ref()
+            .filter(|_| collect && !skip_wet_deposition);
+        let wet_probability = if let Some(wet) = collected_wet {
+            let result = wet.io.download_probabilities(&self.gpu_context).await?;
+            self.gpu_submission_pending = false;
+            result
+        } else {
+            Vec::new()
+        };
 
         let t_compact = profiling.then(Instant::now);
         if self.use_compaction && !terminal {

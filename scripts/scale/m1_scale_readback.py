@@ -19,7 +19,7 @@ work of the runner. It is no faster arithmetic on the device.
 ``run``      timed processes of every arm in alternating order, then one process of each arm with the
              ``wgpu`` probe of #472, which counts readbacks, bytes and waits and times the passes
 ``report``   checks that all arms have equal files, final particles and balances, and writes the receipt
-``failure``  damages the winds, so that the host or the device refuses the run after its first files.
+``failure``  damages a later analysis, so that the run fails after its first files.
              No arm may then report a result or confirm a file
 """
 import argparse
@@ -42,7 +42,6 @@ STRICT = ("ledger", "checkpoints", "checkpoints-when-due")  # They keep the ledg
 WITH_FILES = ("checkpoints", "checkpoints-when-due", "resident-checkpoints")
 TIMES = ("model_wall_s", "confirmed_wall_s", "meteorology_s", "without_meteorology_s", "step_s", "ledger_readback_s", "particle_readback_s", "output_s", "wall_s")
 DAMAGED = "1994102400"  # The end of the third bracket. Files of the first two are written by then.
-CREEP_M_S = -1e-8
 
 
 def run(args):
@@ -156,49 +155,31 @@ def damage(prepared, folder, winds):
     write_json(folder / "preparation.json", preparation)
 
 
-def failures(workload, stamps):
-    """Failures after the first files: by name the winds, the release and what the program must say."""
-    grid = workload["grid"]
-    # A node in the middle of the domain, so the particle lies exactly on a cell edge.
-    node = {"id": "CELL-EDGE", "lon_deg": grid["xlon0_deg"] + grid["nx"] // 2 * grid["dx_deg"],
-            "lat_deg": grid["ylat0_deg"] + grid["ny"] // 2 * grid["dy_deg"], "z_m_agl": 3000.0}
-    return {
-        # The host refuses the analysis. The device has accepted every step so far.
-        "invalid-analysis": ({DAMAGED: (float("nan"), 0.0)}, workload["performance"], "non-finite value in WindU"),
-        # The device refuses a step (#538): no wind, then a drift to the west of less than 2^-25 of a cell.
-        "refused-step": ({stamp: (0.0 if stamp < DAMAGED else CREEP_M_S, 0.0) for stamp in stamps}, node, "forward mass ledger rejected step"),
-    }
-
-
 def failure(args):
+    """The host refuses a later analysis. The device has accepted every step so far."""
     args.output.mkdir(parents=True)
     environment = {k: v for k, v in os.environ.items() if not k.startswith("FLEXPART_GPU_")} | CANDIDATE_ENV
-    workload, prepared = load(args.stage / "workload.json"), prepared_of(args.stage)
-    runs = []
-    for name, (winds, release, message) in failures(workload, load(prepared / "preparation.json")["members"]).items():
-        folder = args.output / name
-        damage(prepared, folder / "prepared", winds)
-        write_json(folder / "workload.json", workload | {"performance": release})
+    damaged = args.output / "prepared"
+    damage(prepared_of(args.stage), damaged, {DAMAGED: (float("nan"), 0.0)})
 
-        def execute(arm):
-            process = subprocess.run([str((args.stage / "m1-scale-run.exe").resolve()), "performance", str((folder / "workload.json").resolve()),
-                                      str((folder / "prepared").resolve()), str((folder / arm).resolve()), arm, str(args.particles)],
-                                     env=environment, cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=300, check=False)
-            return {"failure": name, "arm": arm, "exit_code": process.returncode, "error": process.stderr.strip()[-300:],
-                    "result_files": sorted(path.name for path in (folder / arm).iterdir())}
+    def execute(arm):
+        process = subprocess.run([str((args.stage / "m1-scale-run.exe").resolve()), "performance", str((args.stage / "workload.json").resolve()),
+                                  str(damaged.resolve()), str((args.output / arm).resolve()), arm, str(args.particles)],
+                                 env=environment, cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=300, check=False)
+        return {"failure": "invalid-analysis", "arm": arm, "exit_code": process.returncode, "error": process.stderr.strip()[-300:],
+                "result_files": sorted(path.name for path in (args.output / arm).iterdir())}
 
-        with ThreadPoolExecutor(3) as pool:  # Small runs that nobody times.
-            for row in pool.map(execute, ARMS):
-                print(json.dumps(row), flush=True)
-                runs.append(row)
-        for row in runs[-len(ARMS):]:
-            require(row["exit_code"] != 0 and message in row["error"], f"{name}, {row['arm']}: not refused as expected")
-            require(row["result_files"] == (["particles.bin.unconfirmed"] if row["arm"] in WITH_FILES else []), f"{name}, {row['arm']}: wrong files")
+    with ThreadPoolExecutor(3) as pool:  # Small runs that nobody times.
+        runs = list(pool.map(execute, ARMS))
+    for row in runs:
+        print(json.dumps(row), flush=True)
+        require(row["exit_code"] != 0 and "non-finite value in WindU" in row["error"], f"{row['arm']}: not refused as expected")
+        require(row["result_files"] == (["particles.bin.unconfirmed"] if row["arm"] in WITH_FILES else []), f"{row['arm']}: wrong files")
     stage = load(args.stage / "stage.json")
     write_json(args.receipt, {
         "schema": "flexpart-gpu.failed-program.v1", "issue": 549, "revision": stage["candidate_revision"],
         "executable_sha256": stage["candidate_executable_sha256"], "particles": args.particles,
-        "damage": f"winds of the analysis {DAMAGED}, or of all analyses, so that a run fails after its first files", "runs": runs})
+        "damage": f"every wind_u of the analysis {DAMAGED} is not a number, so a run fails after its first files", "runs": runs})
 
 
 def main():

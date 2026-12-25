@@ -22,7 +22,8 @@ use flexpart_gpu::{
             NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
             NativeVerticalMotionSign, NativeVerticalMotionUnit, VerticalTransformResult,
         },
-        ContractError, FieldId, SignConvention, Snapshot, TemporalKind, Unit, VerticalStaggering,
+        ContentIdentityScheme, ContractError, FieldId, SignConvention, Snapshot, TemporalKind,
+        Unit, VerticalStaggering,
     },
     particles::{Particle, ParticleInit},
     release::{ReleaseProfile, ReleaseQuantity, ReleaseSource, ReleaseSpec, ReleaseTime},
@@ -401,26 +402,30 @@ fn prove_resident(
     rows
 }
 
+const CURRENT: ContentIdentityScheme = ContentIdentityScheme::CURRENT;
+
 fn source_bracket_evidence(
     prepared: &PreparedCanonicalMeteorology<'_, '_>,
     snapshots: [&Snapshot; 2],
     runtimes: [&VerticalTransformResult; 2],
 ) -> Value {
-    // Preserve the exact encoding hashed by #30, including transitioned sources.
+    // The text lets another program verify the identities, including transitioned sources.
     let snapshot_json = snapshots.map(|snapshot| serde_json::to_string(snapshot).unwrap());
     let identity = prepared.resources().bracket().identity();
-    for (encoded, hash) in snapshot_json.iter().zip(&identity.source_snapshot_sha256) {
-        assert_eq!(format!("{:x}", Sha256::digest(encoded.as_bytes())), *hash);
+    for (index, hash) in identity.source_snapshot_sha256.iter().enumerate() {
+        let provenance = &identity.geometry_provenance[index];
+        assert_eq!(provenance.source_identity_scheme, CURRENT);
+        assert_eq!(provenance.source_snapshot_sha256, *hash);
+        CURRENT.verify(snapshots[index], hash).unwrap();
     }
     let native_motion_json = std::array::from_fn::<_, 2, _>(|index| {
         let motion = &identity.motion_provenance[index];
-        let encoded =
-            serde_json::to_string(&native_motion(snapshots[index], &motion.source_id)).unwrap();
-        assert_eq!(
-            format!("{:x}", Sha256::digest(encoded.as_bytes())),
-            motion.source_native_motion_sha256
-        );
-        encoded
+        let native = native_motion(snapshots[index], &motion.source_id);
+        assert_eq!(motion.source_identity_scheme, CURRENT);
+        CURRENT
+            .verify(&native, &motion.source_native_motion_sha256)
+            .unwrap();
+        serde_json::to_string(&native).unwrap()
     });
     json!({"snapshot_json":snapshot_json, "native_motion_json":native_motion_json,
         "runtimes":runtimes, "identity":identity})

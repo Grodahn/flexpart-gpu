@@ -1,0 +1,922 @@
+{
+ "schema": "flexpart-gpu.bracket-memory.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "particles": 1000000,
+ "simulated_hours": 24,
+ "revisions": {
+  "before": "9ef0a78f92d7fd735fe5132be428e68605d0feeb",
+  "after": "6eab2e4c1e7be23cc94716faedf147ece761f4cb"
+ },
+ "executables_sha256": {
+  "before": "fc69928ec938666461195e97725cd04cbfc43fbe023f457bec69483ebbcfa39d",
+  "after": "3efef5b35a9875f44c7da85c3f8075c03c2e956e999d0624fb7186fbd09b0162"
+ },
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "timing": {
+  "before": {
+   "model_wall_s": {
+    "n": 3,
+    "median": 11.805,
+    "min": 11.7891,
+    "max": 11.989,
+    "by_run": [
+     11.7891,
+     11.805,
+     11.989
+    ]
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 8.2104,
+    "min": 8.184,
+    "max": 8.3864,
+    "by_run": [
+     8.184,
+     8.2104,
+     8.3864
+    ]
+   },
+   "bracket_adoption_s": {
+    "n": 3,
+    "median": 0.3573,
+    "min": 0.3511,
+    "max": 0.36,
+    "by_run": [
+     0.3573,
+     0.3511,
+     0.36
+    ]
+   },
+   "device_wait_and_status_s": {
+    "n": 3,
+    "median": 0.1044,
+    "min": 0.1034,
+    "max": 0.1052,
+    "by_run": [
+     0.1052,
+     0.1034,
+     0.1044
+    ]
+   },
+   "upload_encode_submit_s": {
+    "n": 3,
+    "median": 1.522,
+    "min": 1.5152,
+    "max": 1.5238,
+    "by_run": [
+     1.5152,
+     1.5238,
+     1.522
+    ]
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 3.5562,
+    "min": 3.5484,
+    "max": 3.5607,
+    "by_run": [
+     3.5607,
+     3.5484,
+     3.5562
+    ]
+   }
+  },
+  "after": {
+   "model_wall_s": {
+    "n": 3,
+    "median": 11.3362,
+    "min": 11.2848,
+    "max": 11.4787,
+    "by_run": [
+     11.3362,
+     11.2848,
+     11.4787
+    ]
+   },
+   "meteorology_s": {
+    "n": 3,
+    "median": 8.2024,
+    "min": 8.1626,
+    "max": 8.3779,
+    "by_run": [
+     8.2024,
+     8.1626,
+     8.3779
+    ]
+   },
+   "bracket_adoption_s": {
+    "n": 3,
+    "median": 0.3925,
+    "min": 0.3903,
+    "max": 0.393,
+    "by_run": [
+     0.393,
+     0.3903,
+     0.3925
+    ]
+   },
+   "device_wait_and_status_s": {
+    "n": 3,
+    "median": 0.1103,
+    "min": 0.108,
+    "max": 0.1115,
+    "by_run": [
+     0.1103,
+     0.1115,
+     0.108
+    ]
+   },
+   "upload_encode_submit_s": {
+    "n": 3,
+    "median": 1.5142,
+    "min": 1.5011,
+    "max": 1.5144,
+    "by_run": [
+     1.5144,
+     1.5011,
+     1.5142
+    ]
+   },
+   "transport_s": {
+    "n": 3,
+    "median": 3.0733,
+    "min": 3.0562,
+    "max": 3.0811,
+    "by_run": [
+     3.0811,
+     3.0733,
+     3.0562
+    ]
+   }
+  }
+ },
+ "discarded_timing": {
+  "reason": "foreign CPU load during the runs",
+  "model_wall_s": {
+   "before": [
+    12.292,
+    14.0704,
+    19.1591
+   ],
+   "after": [
+    27.5164,
+    11.9532,
+    11.9182
+   ]
+  }
+ },
+ "process_memory": {
+  "before": {
+   "peak_working_set_bytes": {
+    "n": 3,
+    "median": 863338496,
+    "min": 863051776,
+    "max": 863465472,
+    "by_run": [
+     863338496,
+     863051776,
+     863465472
+    ]
+   },
+   "peak_commit_bytes": {
+    "n": 3,
+    "median": 1442115584,
+    "min": 1441923072,
+    "max": 1442906112,
+    "by_run": [
+     1441923072,
+     1442115584,
+     1442906112
+    ]
+   },
+   "sampled_gpu_dedicated_mib": {
+    "n": 3,
+    "median": 477.0,
+    "min": 412.0,
+    "max": 477.0,
+    "by_run": [
+     412.0,
+     477.0,
+     477.0
+    ]
+   },
+   "sampled_gpu_shared_mib": {
+    "n": 3,
+    "median": 278.0,
+    "min": 277.0,
+    "max": 278.0,
+    "by_run": [
+     277.0,
+     278.0,
+     278.0
+    ]
+   },
+   "sampled_working_set_mib": {
+    "n": 3,
+    "median": 680.0,
+    "min": 679.0,
+    "max": 689.0,
+    "by_run": [
+     679.0,
+     689.0,
+     680.0
+    ]
+   },
+   "samples": [
+    13,
+    12,
+    12
+   ]
+  },
+  "after": {
+   "peak_working_set_bytes": {
+    "n": 3,
+    "median": 863363072,
+    "min": 863272960,
+    "max": 863514624,
+    "by_run": [
+     863363072,
+     863272960,
+     863514624
+    ]
+   },
+   "peak_commit_bytes": {
+    "n": 3,
+    "median": 1374916608,
+    "min": 1374388224,
+    "max": 1413296128,
+    "by_run": [
+     1413296128,
+     1374388224,
+     1374916608
+    ]
+   },
+   "sampled_gpu_dedicated_mib": {
+    "n": 3,
+    "median": 348.0,
+    "min": 348.0,
+    "max": 348.0,
+    "by_run": [
+     348.0,
+     348.0,
+     348.0
+    ]
+   },
+   "sampled_gpu_shared_mib": {
+    "n": 3,
+    "median": 278.0,
+    "min": 278.0,
+    "max": 278.0,
+    "by_run": [
+     278.0,
+     278.0,
+     278.0
+    ]
+   },
+   "sampled_working_set_mib": {
+    "n": 3,
+    "median": 680.0,
+    "min": 679.0,
+    "max": 680.0,
+    "by_run": [
+     679.0,
+     680.0,
+     680.0
+    ]
+   },
+   "samples": [
+    12,
+    11,
+    11
+   ]
+  }
+ },
+ "requested_gpu_buffers_from_64_kib": {
+  "before": {
+   "revision": "9ef0a78f92d7fd735fe5132be428e68605d0feeb",
+   "requested_bytes": 369180004,
+   "bytes_every_warm_step": 104002016,
+   "once_or_per_bracket": [
+    {
+     "name": "admitted release particle templates",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 48000000,
+     "count": 1
+    },
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "Petterssen run status",
+     "bytes": 24000060,
+     "count": 1
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "retirement records of the run",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "forward mass partial sums",
+     "bytes": 2464272,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ]
+  },
+  "after": {
+   "revision": "0fbbc7bf80ac0d812cf76a6b34939ae9411647a5",
+   "requested_bytes": 369180004,
+   "bytes_every_warm_step": 104002016,
+   "once_or_per_bracket": [
+    {
+     "name": "admitted release particle templates",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 48000000,
+     "count": 1
+    },
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "Petterssen run status",
+     "bytes": 24000060,
+     "count": 1
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "retirement records of the run",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "forward mass partial sums",
+     "bytes": 2464272,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ]
+  }
+ },
+ "final_particles": {
+  "after": {
+   "epoch_s": 783021600,
+   "file": "particles.bin",
+   "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+  },
+  "before": {
+   "epoch_s": 783021600,
+   "file": "particles.bin",
+   "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+  }
+ },
+ "repeat_466": {
+  "cases": 24,
+  "particle_steps": 2304,
+  "reference_revision": "418ebc2ce9dc0279d174d32b02508bab271c2f4e",
+  "reference_report_sha256": "5f3d60cfa0f72d5f22e37cd7930dae63903f68608aec8c2f57efbc5d66e3a3e2",
+  "bit_identical": true
+ },
+ "m1_regression": {
+  "compared_values": 81796,
+  "differing_values": 0,
+  "revision": "ea853f3114b8dfcdc66d04367c8d93ee7994f52d"
+ },
+ "host_load_percent_every_5_s": {
+  "timing": [
+   [
+    "13:31:39",
+    14.9
+   ],
+   [
+    "13:31:44",
+    11.0
+   ],
+   [
+    "13:31:49",
+    15.9
+   ],
+   [
+    "13:31:54",
+    9.3
+   ],
+   [
+    "13:31:59",
+    11.2
+   ],
+   [
+    "13:32:04",
+    7.3
+   ],
+   [
+    "13:32:09",
+    5.6
+   ],
+   [
+    "13:32:14",
+    7.9
+   ],
+   [
+    "13:32:19",
+    8.8
+   ],
+   [
+    "13:32:24",
+    8.9
+   ],
+   [
+    "13:32:29",
+    8.3
+   ],
+   [
+    "13:32:34",
+    9.0
+   ],
+   [
+    "13:32:39",
+    7.8
+   ],
+   [
+    "13:32:44",
+    7.1
+   ],
+   [
+    "13:32:49",
+    15.9
+   ],
+   [
+    "13:32:54",
+    10.6
+   ],
+   [
+    "13:32:59",
+    10.4
+   ],
+   [
+    "13:33:04",
+    10.8
+   ],
+   [
+    "13:33:09",
+    13.9
+   ],
+   [
+    "13:33:14",
+    4.3
+   ]
+  ],
+  "discarded_timing_memory_checkpoints_buffers": [
+   [
+    "12:50:22",
+    42.2
+   ],
+   [
+    "12:50:27",
+    26.3
+   ],
+   [
+    "12:50:32",
+    42.3
+   ],
+   [
+    "12:50:37",
+    40.7
+   ],
+   [
+    "12:50:42",
+    77.1
+   ],
+   [
+    "12:50:48",
+    100.0
+   ],
+   [
+    "12:50:53",
+    100.0
+   ],
+   [
+    "12:50:58",
+    100.0
+   ],
+   [
+    "12:51:04",
+    100.0
+   ],
+   [
+    "12:51:09",
+    100.0
+   ],
+   [
+    "12:51:14",
+    80.3
+   ],
+   [
+    "12:51:19",
+    21.1
+   ],
+   [
+    "12:51:24",
+    8.6
+   ],
+   [
+    "12:51:29",
+    21.2
+   ],
+   [
+    "12:51:34",
+    44.9
+   ],
+   [
+    "12:51:39",
+    35.2
+   ],
+   [
+    "12:51:44",
+    38.7
+   ],
+   [
+    "12:51:49",
+    18.5
+   ],
+   [
+    "12:51:54",
+    20.0
+   ],
+   [
+    "12:51:59",
+    20.7
+   ],
+   [
+    "12:52:04",
+    19.9
+   ],
+   [
+    "12:52:09",
+    11.2
+   ],
+   [
+    "12:52:14",
+    27.8
+   ],
+   [
+    "12:52:19",
+    99.8
+   ],
+   [
+    "12:52:24",
+    97.6
+   ],
+   [
+    "12:52:29",
+    40.0
+   ],
+   [
+    "12:52:34",
+    41.2
+   ],
+   [
+    "12:52:39",
+    25.4
+   ],
+   [
+    "12:52:44",
+    29.4
+   ],
+   [
+    "12:52:49",
+    31.3
+   ],
+   [
+    "12:52:54",
+    26.2
+   ],
+   [
+    "12:52:59",
+    25.8
+   ],
+   [
+    "12:53:04",
+    28.3
+   ],
+   [
+    "12:53:09",
+    24.5
+   ],
+   [
+    "12:53:14",
+    21.1
+   ],
+   [
+    "12:53:19",
+    20.9
+   ],
+   [
+    "12:53:24",
+    16.9
+   ],
+   [
+    "12:53:29",
+    19.7
+   ],
+   [
+    "12:53:34",
+    24.8
+   ],
+   [
+    "12:53:39",
+    17.2
+   ],
+   [
+    "12:53:44",
+    20.1
+   ],
+   [
+    "12:53:49",
+    17.0
+   ],
+   [
+    "12:53:54",
+    17.0
+   ],
+   [
+    "12:53:59",
+    24.3
+   ],
+   [
+    "12:54:04",
+    20.3
+   ],
+   [
+    "12:54:09",
+    19.5
+   ],
+   [
+    "12:54:14",
+    17.4
+   ],
+   [
+    "12:54:19",
+    19.2
+   ],
+   [
+    "12:54:24",
+    17.3
+   ],
+   [
+    "12:54:29",
+    17.2
+   ],
+   [
+    "12:54:34",
+    17.7
+   ],
+   [
+    "12:54:39",
+    18.9
+   ],
+   [
+    "12:54:44",
+    18.3
+   ],
+   [
+    "12:54:49",
+    15.5
+   ],
+   [
+    "12:54:54",
+    21.8
+   ],
+   [
+    "12:54:59",
+    17.9
+   ],
+   [
+    "12:55:04",
+    15.3
+   ],
+   [
+    "12:55:09",
+    17.9
+   ],
+   [
+    "12:55:14",
+    14.5
+   ],
+   [
+    "12:55:19",
+    15.7
+   ],
+   [
+    "12:55:24",
+    20.8
+   ],
+   [
+    "12:55:29",
+    25.6
+   ],
+   [
+    "12:55:34",
+    20.1
+   ],
+   [
+    "12:55:39",
+    17.8
+   ],
+   [
+    "12:55:44",
+    15.9
+   ],
+   [
+    "12:55:49",
+    19.8
+   ],
+   [
+    "12:55:54",
+    21.0
+   ],
+   [
+    "12:55:59",
+    17.8
+   ]
+  ]
+ }
+}

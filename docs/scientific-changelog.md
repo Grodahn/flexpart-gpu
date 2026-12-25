@@ -3,6 +3,88 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Reused intermediate buffers of the forward transport (#548)
+
+**Impact**: none, the particles and the ledger are bit-identical.
+**Files**: `src/gpu/advection_resident.rs`, `src/gpu/meteorology/shared_wind.rs`, `src/simulation/timeloop/{forward,backward}.rs`,
+`src/simulation/timeloop/forward/operators.rs`, `src/shaders/{advection_predictor_query,advection_corrector}.wgsl`
+
+The query lanes, sampled winds and predictor state (104 bytes per particle) belong to the forward run and are no
+longer allocated in every step. Each step writes them completely before it reads them. The owner word of a
+predictor lane now also names the step, so the stage-local X mode does not accept the state of an earlier step.
+FLEXPART has no such buffers. The backward driver still allocates new ones.
+
+**Validation**: reused, poisoned and new buffers give equal bits
+([tests](../src/gpu/meteorology/transport_scratch_tests.rs), [report](benchmarks/transport-scratch-548-v1.md)).
+Production-path integration evidence, no parity claim.
+
+## Versioned binary identity of canonical meteorology (#553)
+
+**Impact**: none on results. New runs record other meteorology digests than before and name their scheme.
+**Files**: `src/meteorology/content_identity.rs`, `src/meteorology/identity.rs`, `src/meteorology/vertical/provenance.rs`,
+`motion.rs`, `src/gpu/meteorology.rs`, `src/gpu/meteorology/resident.rs`, `src/gpu/precipitation_members.rs`,
+`src/gpu/vertical/provenance.rs`
+
+Snapshots and native vertical motion get SHA-256 of a frozen binary encoding (`canonical-binary-v1`) instead of
+SHA-256 of their JSON text. The JSON identity stays for the verification of older evidence, which is not changed.
+Values, buffers, shaders and dispatches are the same ([format](meteorology-content-identity.md),
+[report](benchmarks/meteorology-identity-553-v1.md)). Production-path integration evidence, no parity claim.
+
+## A cell fraction that rounds to one belongs to the next cell (#538)
+
+**Impact**: runs that ended with `code 1` now finish. Every position that was valid before keeps its bits.
+**Files**: `src/shaders/advection_predictor_query.wgsl`, `advection_corrector.wgsl`
+
+A particle that crossed a west or south cell edge by at most 2^-25 of a cell got the fraction 1.0, because
+binary32 has no closer value. The next wind sample refused it, and the whole run ended. The kernels now store
+the edge itself: fraction 0 of the cell that starts there. The place moves by at most 2^-25 of a cell, which is
+one rounding of the fraction. Decisions about exits, the admission of the sampler and the checks of invalid
+values are unchanged. FLEXPART 11.2 keeps one binary64 position and has no such split value
+([report](benchmarks/cell-fraction-538-v1.md)). Production-path integration evidence, no parity claim.
+
+## Native uploads end with the preparation (#542)
+
+**Impact**: none, all particles, ledgers and prepared winds are bit-identical.
+**Files**: `src/gpu/shared_height.rs`, `src/gpu/shared_height_w.rs`, `src/bin/m1-scale-run.rs`
+
+`PreparedSharedHeightW::release_native_uploads` gives up the native U/V and W uploads after the device has
+reported every column of U, V and W as complete. An incomplete preparation releases nothing, and a released
+source cannot be prepared again. No time step waits for this, and shaders and dispatches are unchanged
+([report](benchmarks/native-uploads-542-v1.md)). Production-path integration evidence, no parity claim.
+
+## Snapshot identity without a complete text buffer (#547)
+
+**Impact**: none on results. All recorded identities and particles are the same.
+**Files**: `src/meteorology/vertical/provenance.rs`
+
+The compact JSON text of a snapshot or of the native vertical motion goes to SHA-256 in blocks instead of
+one buffer of up to 64 MiB. Bytes, hash and error are the same.
+
+**Validation**: recorded fixture hashes, special values, block borders and a late encoding error; nine real
+analyses with equal hashes; stage B of #466 with 1,000,000 bit-identical particles
+([report](benchmarks/snapshot-identity-547-v1.md)). No parity claim.
+
+## Bracket adoption without copies and empty planes (#541)
+
+**Impact**: none, all particles, ledgers and prepared winds are bit-identical.
+**Files**: `src/gpu/meteorology.rs`, `src/gpu/meteorology/shared_uv.rs`, `shared_w.rs`, `resident.rs`
+
+An adopted bracket of prepared winds keeps metadata only. It no longer copies the snapshots and fields and
+creates no level planes. The scalar query routes create the planes for each sample. Checks, shaders and
+dispatches of the transport are unchanged ([report](benchmarks/bracket-resources-541-v1.md)). Production-path
+integration evidence, no parity claim.
+
+## Deposition resources only for enabled operators (#546)
+
+**Impact**: none, all particles and probabilities are bit-identical.
+**Files**: `src/simulation/timeloop/config.rs`, `src/simulation/timeloop/forward.rs` and its modules
+
+`ForwardTimeLoopConfig::deposition` names the deposition operators of a run. A disabled operator has no
+device buffers, pipeline or host scratch, and a step that supplies forcing for it is refused. Deterministic
+runs never have one. The default of the standard mode keeps both, because its callers may supply nonzero
+forcing in any step; zero forcing still only skips the dispatch. Shaders and formulas are unchanged
+([report](benchmarks/deposition-resources-546-v1.md)). Production-path integration evidence, no parity claim.
+
 ## A failed forward step ends the run (#511)
 
 **Impact**: particles are bit-identical. A forward run no longer restores the particles after a failed step.

@@ -115,6 +115,9 @@ jobs:
           cargo test --test shared_height_vector -- --nocapture --test-threads=1 > target/ci-gate/shared-height-vector.log 2>&1
           python3 scripts/interpolation/check_shared_height_vector.py target/ci-gate/shared-height-vector/report.json --software
           python3 scripts/interpolation/test_check_shared_height_vector.py
+      - name: Prove that bracket adoption copies no analysis (#541)
+        id: bracket-adoption-memory-541
+        run: cargo test --test bracket_adoption_memory -- --nocapture
       - name: Prove approved instantaneous surface-flux time sampling (#120)
         id: surface-flux-temporal-120
         run: |
@@ -372,7 +375,11 @@ jobs:
           import json
           import math
           import subprocess
+          import sys
           from pathlib import Path
+
+          sys.path.insert(0, 'scripts')
+          import meteorology_identity
 
           directory = Path("target/ci-gate/meteorology-composition")
           report = json.loads((directory / "report.json").read_text())
@@ -465,7 +472,8 @@ jobs:
                   source = (directory / f"{case}-source-{index}.json").read_bytes()
                   assert json.loads(source) == snapshot
                   snapshots.append(snapshot)
-                  hashes.append(hashlib.sha256(source).hexdigest())
+                  hashes.append(meteorology_identity.snapshot_sha256(source.decode()))
+              assert metadata["source_identity_scheme"] == meteorology_identity.CURRENT
               assert metadata["source_snapshot_sha256"] == [hashes[i] for i in selected]
               fields = [next(f for f in snapshots[i]["fields"] if f["id"] == metadata["field_id"]) for i in selected]
               assert metadata["source_times"] == [f["time"] for f in fields]
@@ -510,7 +518,7 @@ jobs:
               assert metadata["resolved_heights_agl_m"] == [g["height_agl_m"] for g in expected_geometries]
               geometries = metadata["geometry_provenance"]
               assert len(geometries) == (2 if any(s["stage"] == "vertical" for s in stages) else 0)
-              assert [g["source_snapshot_sha256"] for g in geometries] == (metadata["source_snapshot_sha256"] if geometries else [])
+              assert [meteorology_identity.recorded(g) for g in geometries] == (metadata["source_snapshot_sha256"] if geometries else [])
               assert len(metadata["motion_provenance"]) == (2 if case in {"interface-w", "center-w"} else 0)
           for reference in report["stage_evidence_references"]:
               path = Path(reference)
@@ -528,7 +536,11 @@ jobs:
           import json
           import math
           import subprocess
+          import sys
           from pathlib import Path
+
+          sys.path.insert(0, 'scripts')
+          import meteorology_identity
 
           r = json.loads(Path('target/ci-gate/canonical-timeloop-meteorology/report.json').read_text())
           assert r['schema'] == {'id': 'flexpart-gpu.canonical-timeloop-meteorology', 'version': 1}
@@ -552,12 +564,12 @@ jobs:
               assert identity['field_ids'] == ['wind_u', 'wind_v', 'vertical_velocity']
               assert len(bracket['snapshot_json']) == len(bracket['native_motion_json']) == len(bracket['runtimes']) == 2
               for index, (source, native, runtime) in enumerate(zip(bracket['snapshot_json'], bracket['native_motion_json'], bracket['runtimes'])):
-                  assert hashlib.sha256(source.encode()).hexdigest() == identity['source_snapshot_sha256'][index]
+                  assert meteorology_identity.snapshot_sha256(source) == identity['source_snapshot_sha256'][index]
                   assert runtime['provenance'] == identity['geometry_provenance'][index]
-                  assert runtime['provenance']['source_snapshot_sha256'] == identity['source_snapshot_sha256'][index]
+                  assert meteorology_identity.recorded(runtime['provenance']) == identity['source_snapshot_sha256'][index]
                   motion = runtime['vertical_velocity']
                   assert motion['provenance'] == identity['motion_provenance'][index]
-                  assert hashlib.sha256(native.encode()).hexdigest() == motion['provenance']['source_native_motion_sha256']
+                  assert meteorology_identity.motion_sha256(native) == meteorology_identity.recorded(motion['provenance'])
                   assert json.loads(native)['provenance']['source_id'] == motion['provenance']['source_id']
                   w = next(f for f in json.loads(source)['fields'] if f['id'] == 'vertical_velocity')
                   assert motion['values_ms'] == w['values'] == json.loads(native)['values']

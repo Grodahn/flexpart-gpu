@@ -2,7 +2,9 @@
 //! No field interpolation, submission, wait or host query materialization occurs here.
 
 use super::meteorology::resident::{QueryPass, ResidentSampleMetadata, ResidentStatus};
-use super::meteorology::shared_wind::{SharedWindKernels, SharedWindQualification, SharedWindStep};
+use super::meteorology::shared_wind::{
+    transport_query_lanes, SharedWindKernels, SharedWindQualification, SharedWindStep,
+};
 use super::meteorology::{
     CanonicalGpuField, MeteorologyCompositionError, MeteorologyTimeSelection,
     SharedHeightTransportBoundary,
@@ -75,7 +77,7 @@ pub(crate) enum MissingWork {
 /// Lane-major regions of the step-private predictor state, `capacity` words each.
 ///
 /// 0 raw predictor height, 1–4 placed predictor X/Y split cell and fraction,
-/// 5 owning lane, 6–8 predictor grid Y, latitude operand and X scale,
+/// 5 owning lane and step (`lane ^ record_tag`), 6–8 predictor grid Y, latitude operand and X scale,
 /// 9–11 corrector grid Y, latitude operand and X scale (#286 stage operands).
 pub(crate) const PREDICTOR_STATE_REGIONS: u64 = 12;
 /// Uniform word selecting the existing fixed run-owned X scale.
@@ -364,6 +366,14 @@ impl ResidentAdvectionKernels {
     }
 }
 
+#[cfg(test)]
+impl ResidentAdvectionKernels {
+    /// The two passes that store positions, to run them on declared displacements (#538).
+    pub(crate) fn test_position_passes(&self) -> [&QueryPass; 2] {
+        [&self.predictor, &self.corrector]
+    }
+}
+
 /// Create device objects and return every device error of their creation.
 fn with_device_errors<T>(
     ctx: &GpuContext,
@@ -461,6 +471,85 @@ impl ResidentTransportStatus {
     }
 }
 
+/// Large intermediate values of the transport, reused by every step of one owner (#548).
+///
+/// No value passes from one step to the next. Each buffer is written completely, for all
+/// `capacity` lanes, before a pass reads it, so it needs no clear between two steps:
+///
+/// | Buffer | Written by | Then read by |
+/// | --- | --- | --- |
+/// | `queries` | particle query producer, then predictor | wind sample of the same stage |
+/// | `values` | wind sample, three regions per stage | predictor, corrector |
+/// | `predictor_state` | predictor, all regions | corrector |
+///
+/// Steps may follow each other without a host wait: the queue runs them in order, and `wgpu`
+/// orders the passes on a shared buffer. If a pass does not run, the values of an earlier step
+/// remain. The completion counters of [`ResidentTransportStatus`] then refuse a forward run. The
+/// backward driver does not check them, so it must use new resources in every step.
+///
+/// The small control buffers stay new in each step. They are immutable, so no step can change the
+/// parameters of another one that is still queued or shares its encoder.
+pub(crate) struct ResidentTransportScratch {
+    queries: wgpu::Buffer,
+    values: wgpu::Buffer,
+    predictor_state: wgpu::Buffer,
+    capacity: usize,
+    owner_context: std::sync::Arc<()>,
+}
+impl ResidentTransportScratch {
+    /// Allocate the intermediate values for `capacity` particle slots.
+    /// # Errors
+    /// Rejects sizes beyond the device limits and returns every device error.
+    pub(crate) fn new(
+        ctx: &GpuContext,
+        capacity: usize,
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let slots = u32::try_from(capacity).map_err(|_| {
+            MeteorologyCompositionError::Incompatible("advection capacity overflow")
+        })?;
+        let [value_bytes, state_bytes] = [
+            storage_bytes(ctx, 6 * u64::from(slots))?,
+            storage_bytes(ctx, PREDICTOR_STATE_REGIONS * u64::from(slots))?,
+        ];
+        let (queries, values, predictor_state) = with_device_errors(ctx, || {
+            (
+                transport_query_lanes(ctx, slots),
+                transport_storage(ctx, value_bytes, "Petterssen six sampled components"),
+                transport_storage(ctx, state_bytes, "Petterssen resident predictor state"),
+            )
+        })?;
+        Ok(Self {
+            queries: queries?,
+            values,
+            predictor_state,
+            capacity,
+            owner_context: std::sync::Arc::clone(&ctx.identity),
+        })
+    }
+
+    fn belongs_to(&self, ctx: &GpuContext, particles: &ParticleBuffers) -> bool {
+        std::sync::Arc::ptr_eq(&self.owner_context, &ctx.identity)
+            && self.capacity == particles.capacity()
+    }
+
+    /// The buffers, to compare their identity or to fill them with invalid values.
+    #[cfg(test)]
+    pub(crate) fn test_buffers(&self) -> [&wgpu::Buffer; 3] {
+        [&self.queries, &self.values, &self.predictor_state]
+    }
+}
+
+fn transport_storage(ctx: &GpuContext, size: u64, label: &str) -> wgpu::Buffer {
+    ctx.device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size,
+        usage: wgpu::BufferUsages::STORAGE
+            | wgpu::BufferUsages::COPY_SRC
+            | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    })
+}
+
 /// Device-owned timestep values, retained through the deferred host checkpoint.
 #[derive(Clone)]
 pub(crate) struct ResidentAdvectionStep {
@@ -473,6 +562,8 @@ pub(crate) struct ResidentAdvectionStep {
     /// Step part of the records of this step.
     #[cfg(test)]
     record_tag: u32,
+    /// Values of the latest step that used the scratch, not necessarily of this one.
+    #[cfg(test)]
     pub(crate) values: wgpu::Buffer,
     #[cfg(test)]
     pub(crate) queries: wgpu::Buffer,
@@ -483,7 +574,8 @@ pub(crate) struct ResidentAdvectionStep {
     #[cfg(test)]
     pub(crate) settling_provenance_json: String,
     boundary: SharedHeightTransportBoundary,
-    /// Step-private predictor state; see [`PREDICTOR_STATE_REGIONS`] for its layout.
+    /// See [`PREDICTOR_STATE_REGIONS`] for the layout, and `values` for the lifetime.
+    #[cfg(test)]
     pub(crate) predictor_state: wgpu::Buffer,
     params: wgpu::Buffer,
     capacity: u32,
@@ -497,6 +589,7 @@ impl ResidentAdvectionStep {
         particles: &ParticleBuffers,
         status: &ResidentTransportStatus,
         records: &RetirementRecords,
+        scratch: &ResidentTransportScratch,
         step: usize,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
@@ -513,6 +606,9 @@ impl ResidentAdvectionStep {
         }
         if !status.belongs_to(ctx, particles) || !records.belongs_to(ctx, particles) {
             return Err(invalid("advection status of another run"));
+        }
+        if !scratch.belongs_to(ctx, particles) {
+            return Err(invalid("advection scratch of another capacity or device"));
         }
         let record_tag = RetirementRecords::tag(step)
             .ok_or_else(|| invalid("advection step beyond the retirement records"))?;
@@ -531,15 +627,9 @@ impl ResidentAdvectionStep {
         let active = u32::try_from(particles.particle_count())
             .map_err(|_| invalid("advection prefix overflow"))?;
         let boundary = SharedHeightTransportBoundary::new(ctx, fields, grid)?;
-        let allocation = |words: u64, label| -> Result<wgpu::Buffer, MeteorologyCompositionError> {
-            Ok(ctx.device.create_buffer(&wgpu::BufferDescriptor {
-                label: Some(label),
-                size: storage_bytes(ctx, words)?,
-                usage: wgpu::BufferUsages::STORAGE
-                    | wgpu::BufferUsages::COPY_SRC
-                    | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            }))
+        #[cfg(test)]
+        let evidence = |words: u64, label| -> Result<wgpu::Buffer, MeteorologyCompositionError> {
+            Ok(transport_storage(ctx, storage_bytes(ctx, words)?, label))
         };
         let words = [
             capacity,
@@ -562,10 +652,8 @@ impl ResidentAdvectionStep {
         ]
         .concat();
         let result = Self {
-            predictor_state: allocation(
-                PREDICTOR_STATE_REGIONS * u64::from(capacity),
-                "Petterssen resident predictor state",
-            )?,
+            #[cfg(test)]
+            predictor_state: scratch.predictor_state.clone(),
             #[cfg(test)]
             settling_provenance_sha256: settling.provenance_sha256.clone(),
             #[cfg(test)]
@@ -573,9 +661,9 @@ impl ResidentAdvectionStep {
             boundary,
             _prepared_sources: fields[0].prepared_advection_sources(),
             #[cfg(test)]
-            queries: allocation(16 * u64::from(capacity), "Petterssen final query evidence")?,
+            queries: evidence(16 * u64::from(capacity), "Petterssen final query evidence")?,
             #[cfg(test)]
-            corrected_particles: allocation(
+            corrected_particles: evidence(
                 24 * u64::from(capacity),
                 "Petterssen pre-physics evidence",
             )?,
@@ -583,7 +671,8 @@ impl ResidentAdvectionStep {
             #[cfg(test)]
             record_tag,
             status: status.words.clone(),
-            values: allocation(6 * u64::from(capacity), "Petterssen six sampled components")?,
+            #[cfg(test)]
+            values: scratch.values.clone(),
             params: ctx
                 .device
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -608,6 +697,7 @@ impl ResidentAdvectionStep {
         particles: &ParticleBuffers,
         status: &ResidentTransportStatus,
         records: &RetirementRecords,
+        scratch: &ResidentTransportScratch,
         step: usize,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
@@ -632,6 +722,7 @@ impl ResidentAdvectionStep {
             particles,
             status,
             records,
+            scratch,
             step,
             settling,
             fields,
@@ -661,8 +752,13 @@ impl ResidentAdvectionStep {
         });
         let target = result.boundary.target.clone();
         let [heights, target_status] = target.resident().map(PreparedBuffer::read_only);
-        let sampling =
-            SharedWindStep::new(ctx, [capacity, active], &result.status, &result.values)?;
+        let ResidentTransportScratch {
+            queries,
+            values,
+            predictor_state,
+            ..
+        } = scratch;
+        let sampling = SharedWindStep::new([capacity, active], queries, &result.status, values);
         sampler.encode_qualification(ctx, qualification, encoder);
         for (stage, time) in (0_u32..).zip(times) {
             if stage == 0 {
@@ -672,12 +768,12 @@ impl ResidentAdvectionStep {
                     ctx,
                     &[
                         &particles.particle_buffer,
-                        &result.values,
+                        values,
                         &result.status,
-                        &sampling.queries,
+                        queries,
                         heights,
                         target_status,
-                        &result.predictor_state,
+                        predictor_state,
                         &result.retirement_records,
                         &result.params,
                     ],
@@ -687,15 +783,15 @@ impl ResidentAdvectionStep {
             }
             #[cfg(test)]
             if let Some((value, _)) = query_fault.filter(|fault| fault.1 == stage as usize) {
-                encode_query_fault(ctx, &sampling.queries, value, encoder);
+                encode_query_fault(ctx, queries, value, encoder);
             }
             #[cfg(test)]
             encoder.copy_buffer_to_buffer(
-                &sampling.queries,
+                queries,
                 0,
                 &result.queries,
-                u64::from(stage) * sampling.queries.size(),
-                sampling.queries.size(),
+                u64::from(stage) * queries.size(),
+                queries.size(),
             );
             let metadata = sampler.encode_sample(
                 ctx,
@@ -710,30 +806,23 @@ impl ResidentAdvectionStep {
             #[cfg(all(test, feature = "era5-petterssen-replay"))]
             if let Some(winds) = &fixed_winds {
                 let offset = u64::from(stage) * 12;
-                encoder.copy_buffer_to_buffer(winds, offset, &result.values, offset, 12);
+                encoder.copy_buffer_to_buffer(winds, offset, values, offset, 12);
             }
         }
         #[cfg(test)]
         if let Some(fault) = predictor_state_fault {
-            fault.encode(
-                ctx,
-                particles,
-                &result.predictor_state,
-                capacity,
-                active,
-                encoder,
-            );
+            fault.encode(ctx, particles, predictor_state, capacity, active, encoder);
         }
         // The corrector consumes the same-lane placed predictor directly from device memory.
         kernels.corrector.encode(
             ctx,
             &[
                 &particles.particle_buffer,
-                &result.values,
+                values,
                 &result.status,
                 heights,
                 target_status,
-                &result.predictor_state,
+                predictor_state,
                 &result.retirement_records,
                 &result.params,
             ],

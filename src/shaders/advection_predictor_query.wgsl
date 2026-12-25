@@ -28,7 +28,7 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
 @group(0) @binding(5) var<storage, read> target_status: array<u32>;
 // Private predictor state (PREDICTOR_STATE_REGIONS lane-major regions). Region 0 is the raw
 // predictor height: the corrector consumes this exact value and boundary decision. Regions
-// 1-5 carry the placed split X/Y and owning lane; 6-8 retain this stage's X-scale operands.
+// 1-5 carry the placed split X/Y and the owner (lane ^ record_tag); 6-8 retain this stage's X-scale operands.
 @group(0) @binding(6) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(7) var<storage, read_write> stops: array<u32>;
 @group(0) @binding(8) var<uniform> params: Params;
@@ -63,12 +63,19 @@ fn regional_x_scale(cell_y: i32, fraction_y: f32) -> vec3<f32> {
     if (!finite(cosine) || cosine <= 0.0) { return vec3<f32>(grid_y, operand, 0.0); }
     return vec3<f32>(grid_y, operand, params.dxconst / cosine);
 }
+// Cell shift and remaining fraction of a local position. A step back over a west or south cell edge
+// by at most 2^-25 of a cell leaves 1 - 2^-25, which binary32 rounds to 1.0. The nearest place is
+// the edge itself: fraction 0 of the cell that starts there (#538).
+fn split_local(local: f32) -> vec2<f32> {
+    let shift = floor(local);
+    let fraction = local - shift;
+    let carry = select(0.0, 1.0, fraction >= 1.0);
+    return vec2<f32>(shift + carry, fraction - carry);
+}
 // Split-cell arithmetic never reconstructs a signed cell as a floating-point position.
 fn moved(cell: i32, fraction: f32, delta: f32, n: u32) -> vec2<f32> {
     let local = fraction + delta;
-    let bounded = clamp(local, -f32(cell), f32(i32(n - 1u) - cell));
-    let shift = floor(bounded);
-    return vec2<f32>(shift, bounded - shift);
+    return split_local(clamp(local, -f32(cell), f32(i32(n - 1u) - cell)));
 }
 // advance_mod.f90:857-867 uses an exclusive east and inclusive north edge.
 fn horizontal_stop(p: Particle, dx: f32, dy: f32) -> u32 {
@@ -86,10 +93,9 @@ fn horizontal_stop(p: Particle, dx: f32, dy: f32) -> u32 {
 fn moved_x(p: Particle, dx: f32) -> vec2<f32> {
     if (params.forward_exits != 0u && params.periodic_x != 0u) {
         let period = f32(params.nx);
-        let local = (p.pos_x + dx) % period;
-        let shift = floor(local);
-        let cell = ((p.cell_x + i32(shift)) % i32(params.nx) + i32(params.nx)) % i32(params.nx);
-        return vec2<f32>(f32(cell - p.cell_x), local - shift);
+        let split = split_local((p.pos_x + dx) % period);
+        let cell = ((p.cell_x + i32(split.x)) % i32(params.nx) + i32(params.nx)) % i32(params.nx);
+        return vec2<f32>(f32(cell - p.cell_x), split.y);
     }
     return moved(p.cell_x, p.pos_x, dx, params.nx);
 }
@@ -142,7 +148,8 @@ fn predict(lane: u32) {
     store(2u, lane, bitcast<u32>(x.y));
     store(3u, lane, bitcast<u32>(p.cell_y + i32(y.x)));
     store(4u, lane, bitcast<u32>(y.y));
-    store(5u, lane, lane);
+    // The buffer is reused, so the owner also names the step.
+    store(5u, lane, lane ^ params.record_tag);
     // advance_mod.f90:889-895: stop retains z and does not suppress correction.
     let stopped = params.stop_route != 0u && predicted_z >= top;
     if (stopped) { stops[lane] = params.record_tag | 1u; }

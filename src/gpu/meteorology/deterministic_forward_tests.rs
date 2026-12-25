@@ -4,7 +4,8 @@ use crate::{
     gpu::{advection_resident::TEST_QUERY_FAULT, GpuAdapterClass},
     release::ReleaseSpec,
     simulation::{
-        CanonicalMeteorologyResources, ForwardTimeLoopMode, ParticleForcingField, TimeLoopError,
+        CanonicalMeteorologyResources, ForwardDepositionOperators, ForwardTimeLoopMode,
+        ParticleForcingField, TimeLoopError,
     },
     validation::mass_ledger::MASS_LEDGER_RELATIVE_TOLERANCE,
 };
@@ -112,6 +113,87 @@ fn test_deterministic_forward_incompatible_run_configuration_rejected() {
             ));
         }
     });
+}
+
+/// Deterministic runs own no deposition resources, whatever the configuration names (#546).
+#[test]
+fn test_deterministic_forward_owns_no_deposition_resources() {
+    pollster::block_on(async {
+        let context = Arc::new(GpuContext::new().await.expect("required WGSL adapter"));
+        let config = config();
+        let species = config.transport_settling.as_ref().unwrap().species.clone();
+        let release = releases(&species, 100.0);
+        let count = |mode, deposition| {
+            let config = ForwardTimeLoopConfig {
+                deposition,
+                ..config.clone()
+            };
+            let (context, release, species) = (Arc::clone(&context), &release, &species);
+            async move {
+                let buffers = || {
+                    context.queue.submit([]);
+                    context.device.poll(wgpu::Maintain::Wait);
+                    context.device.get_internal_counters().hal.buffers.read()
+                };
+                let before = buffers();
+                let driver = ForwardTimeLoopDriver::new_on_context(
+                    Arc::clone(&context),
+                    config,
+                    release,
+                    species,
+                    grid(),
+                    CAPACITY,
+                    mode,
+                )
+                .await
+                .unwrap();
+                let owned = buffers() - before;
+                drop(driver);
+                owned
+            }
+        };
+        let both = ForwardDepositionOperators::default();
+        let none = ForwardDepositionOperators::NONE;
+        let deterministic = ForwardTimeLoopMode::DeterministicAdvectionOnly;
+        let without = count(ForwardTimeLoopMode::Standard, none).await;
+        assert!(without > 0, "the device counts its buffers");
+        assert_eq!(count(deterministic, both).await, without);
+        assert_eq!(count(deterministic, none).await, without);
+        assert_eq!(
+            count(ForwardTimeLoopMode::Standard, both).await,
+            without + 5
+        );
+    });
+}
+
+#[test]
+fn test_forward_species_with_disabled_deposition_is_rejected() {
+    let mut config = config();
+    config.deposition = ForwardDepositionOperators::NONE;
+    let release = releases(&config.transport_settling.as_ref().unwrap().species, 100.0);
+    for (operator, modify) in [
+        (
+            "dry",
+            (|s| s.dry_deposition_velocity = Some(0.01)) as fn(&mut SpeciesConfig),
+        ),
+        ("wet", |s| s.wet_a_gas = Some(0.01)),
+    ] {
+        let mut config = config.clone();
+        let species = &mut config.transport_settling.as_mut().unwrap().species;
+        modify(&mut species[0]);
+        let species = species.clone();
+        let result = pollster::block_on(ForwardTimeLoopDriver::new(
+            config,
+            &release,
+            &species,
+            grid(),
+            CAPACITY,
+        ));
+        assert!(matches!(
+            result.err(),
+            Some(TimeLoopError::DepositionOperatorDisabled(name)) if name == operator
+        ));
+    }
 }
 
 async fn check_preflight(

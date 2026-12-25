@@ -8,15 +8,17 @@ use super::{
     create_horizontal_output_buffer, create_horizontal_uniform_buffer,
     create_temporal_bracket_buffers, create_temporal_output_buffer, create_temporal_uniform_buffer,
     encode_horizontal_samples, encode_temporal_blend, CanonicalGpuField, FieldId, FieldTime,
-    GpuContext, HorizontalGrid, HorizontalQueryBuffers, HorizontalResources, HorizontalStaggering,
-    MeteorologyCompositionError, MeteorologyCompositionKernels, MeteorologyStage,
-    MeteorologyStageRecord, MeteorologyTimeSelection, SignConvention, TemporalBracket,
-    TemporalBracketMetadata, TemporalResources, VerticalStaggering, VerticalTransformProvenance,
+    GpuContext, HorizontalFieldBuffers, HorizontalGrid, HorizontalQueryBuffers,
+    HorizontalResources, HorizontalStaggering, MeteorologyCompositionError,
+    MeteorologyCompositionKernels, MeteorologyStage, MeteorologyStageRecord,
+    MeteorologyTimeSelection, SignConvention, TemporalBracket, TemporalBracketMetadata,
+    TemporalResources, VerticalStaggering, VerticalTransformProvenance,
 };
 use crate::gpu::{
     buffers::ParticleBuffers,
     vertical::{encode_vertical_batch, VerticalBatchBuffers},
 };
+use crate::meteorology::ContentIdentityScheme;
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
 use wgpu::util::DeviceExt;
@@ -568,6 +570,8 @@ pub struct ResidentSampleMetadata {
     pub temporal_bracket: Option<TemporalBracketMetadata>,
     /// Selected source identities, in execution order.
     pub source_snapshot_sha256: Vec<String>,
+    /// Scheme of `source_snapshot_sha256`. Records from before #553 have no such field.
+    pub source_identity_scheme: ContentIdentityScheme,
     /// Selected source field times, in execution order.
     pub source_times: Vec<FieldTime>,
     /// #30 geometry identities, in source order.
@@ -578,6 +582,8 @@ pub struct ResidentSampleMetadata {
 
 struct ResidentSpatial {
     horizontal: Vec<HorizontalResources>,
+    /// Device-copy destinations for prepared winds; empty for uploaded fields.
+    prepared_planes: Vec<HorizontalFieldBuffers>,
     vertical: VerticalBatchBuffers,
     params: wgpu::Buffer,
 }
@@ -634,7 +640,8 @@ impl ResidentSpatial {
         kernels
             .preparation_status
             .encode(ctx, member, &batch.status, encoder);
-        member.encode_prepared_planes(encoder);
+        member.encode_prepared_planes(&self.prepared_planes, encoder);
+        let planes = member.sampled_planes(&self.prepared_planes);
         let (values, heights) = member.resident_buffers()?;
         resident.adapter.encode(
             ctx,
@@ -651,7 +658,7 @@ impl ResidentSpatial {
             batch.capacity,
             encoder,
         );
-        for (level, (h, plane)) in self.horizontal.iter().zip(&member.planes).enumerate() {
+        for (level, (h, plane)) in self.horizontal.iter().zip(planes).enumerate() {
             if level != 0 {
                 encoder.copy_buffer_to_buffer(
                     &self.horizontal[0].queries.buffer,
@@ -703,16 +710,18 @@ impl ResidentSpatial {
     ) -> Result<Self, MeteorologyCompositionError> {
         member.resident_buffers()?;
         let count = batch.capacity as usize;
+        let prepared_planes = member.create_prepared_planes(ctx)?;
+        let planes = member.sampled_planes(&prepared_planes);
         let levels =
-            u32::try_from(member.planes.len()).map_err(|_| incompatible("resident level count"))?;
+            u32::try_from(planes.len()).map_err(|_| incompatible("resident level count"))?;
         if levels == 0
             || (member.runtime.is_some() && levels < 2)
             || (member.runtime.is_none() && levels != 1)
         {
             return Err(incompatible("resident unsupported scalar plane layout"));
         }
-        let horizontal = member
-            .planes
+        let is_periodic_x = planes[0].is_periodic_x();
+        let horizontal = planes
             .iter()
             .map(|plane| {
                 Ok(HorizontalResources {
@@ -724,6 +733,7 @@ impl ResidentSpatial {
             .collect::<Result<Vec<_>, MeteorologyCompositionError>>()?;
         Ok(Self {
             horizontal,
+            prepared_planes,
             vertical: VerticalBatchBuffers::new(ctx, levels.max(2), batch.capacity)?,
             params: uniform(
                 ctx,
@@ -732,7 +742,7 @@ impl ResidentSpatial {
                     batch.active_count,
                     u32::try_from(batch.grid.nx).map_err(|_| incompatible("nx"))?,
                     u32::try_from(batch.grid.ny).map_err(|_| incompatible("ny"))?,
-                    u32::from(member.planes[0].is_periodic_x()),
+                    u32::from(is_periodic_x),
                     levels,
                     if member.prepared_uv.is_some() {
                         2
@@ -778,7 +788,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
                 .ok_or_else(|| incompatible("unit encoding"))?
                 .to_owned(),
             sign: field.sign,
-            horizontal_grid: self.members[0].snapshot.horizontal_grid.clone(),
+            horizontal_grid: self.members[0].grid.clone(),
             horizontal_staggering: field.horizontal_staggering,
             vertical_staggering: field.vertical_staggering,
             time,
@@ -790,6 +800,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
                 application: b.application,
                 weights: b.weights,
             }),
+            source_identity_scheme: ContentIdentityScheme::CURRENT,
             source_snapshot_sha256: selected.iter().map(|s| s.snapshot_sha256.clone()).collect(),
             source_times: selected.iter().map(|s| s.field.time.clone()).collect(),
             geometry_identity: selected
@@ -815,7 +826,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
     ) -> Result<PreparedResidentSample<'a, 'ctx, 'query>, MeteorologyCompositionError> {
         if !self.belongs_to(ctx)
             || !std::ptr::eq(batch.context, ctx)
-            || batch.grid != self.members[0].snapshot.horizontal_grid
+            || batch.grid != self.members[0].grid
         {
             return Err(incompatible(
                 "resident source/query grid or context mismatch",

@@ -7,7 +7,7 @@ use super::super::{
     NativeVerticalMotionProvenance, NativeVerticalMotionSign, NativeVerticalMotionUnit,
 };
 use super::*;
-use crate::meteorology::{FieldId, VerticalStaggering};
+use crate::meteorology::{FieldId, Snapshot, VerticalStaggering};
 
 #[test]
 fn vertical_motion_provenance_records_source_and_output_staggering() {

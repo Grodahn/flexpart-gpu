@@ -22,7 +22,6 @@ pub mod langevin;
 pub mod langevin_fused;
 pub mod meteorology;
 pub mod pbl;
-pub mod pbl_reflection;
 pub mod precipitation_members;
 pub mod precipitation_resident;
 pub mod precipitation_temporal;
@@ -129,9 +128,6 @@ pub use pbl::{
     dispatch_pbl_diagnostics_gpu, dispatch_pbl_diagnostics_gpu_with_kernel,
     encode_pbl_diagnostics_gpu_with_kernel, GpuPblDiagnosticsError, PblDiagnosticsDispatchKernel,
     SurfaceFieldBuffer,
-};
-pub use pbl_reflection::{
-    encode_pbl_reflection_gpu_with_kernel, GpuPblReflectionError, PblReflectionDispatchKernel,
 };
 pub use preflight::{
     normalize_backend_selector, run_preflight, run_preflight_record, DeviceLimitsSummary,

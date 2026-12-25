@@ -190,7 +190,7 @@ concentration_gridding — each with GPU and CPU variants.
 | `FLEXPART_WG_AUTOTUNE_DISABLE_CACHE` | `0` | `1` = ignore saved autotune cache and use defaults/overrides only. |
 | `FLEXPART_WG_AUTOTUNE_CACHE` | `~/.cache/flexpart-gpu/…` | Override auto-tune cache path. |
 | `FLEXPART_WG_SIZE_DEFAULT` | — | Default workgroup size for all key kernels. |
-| `FLEXPART_WG_SIZE_<KERNEL>` | — | Per-kernel override (`ADVECTION`, `LANGEVIN`, `HANNA_PARAMS`, `DRY_DEPOSITION`, `WET_DEPOSITION`, `CONCENTRATION_GRIDDING`, `PBL_DIAGNOSTICS`, `PBL_REFLECTION`). |
+| `FLEXPART_WG_SIZE_<KERNEL>` | — | Per-kernel override (`ADVECTION`, `LANGEVIN`, `HANNA_PARAMS`, `DRY_DEPOSITION`, `WET_DEPOSITION`, `CONCENTRATION_GRIDDING`, `PBL_DIAGNOSTICS`). |
 | `FLEXPART_GPU_VALIDATION` | `0` | `1` = use separated Hanna → Langevin dispatches instead of fused production path. |
 
 If no GPU adapter is available, GPU groups emit a placeholder entry; CPU baselines still run.

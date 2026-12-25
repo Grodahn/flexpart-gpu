@@ -45,7 +45,7 @@ pub struct StepTimingReport {
     pub surf_interp_ms: f64,
     /// `compute_pbl_parameters_from_met` (CPU).
     pub pbl_ms: f64,
-    /// `ensure_wind_buffers` — upload wind field to GPU.
+    /// `upload_dual_wind_if_bracket_changed` — upload the bracket winds to GPU.
     pub wind_upload_ms: f64,
     /// `ensure_pbl_buffers` — upload PBL state to GPU.
     pub pbl_upload_ms: f64,

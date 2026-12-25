@@ -291,6 +291,14 @@
       [
        "Test verified snapshots and fail-closed controls",
        "5da8c23d5137c2735ad5fe262bbfd060a1876d88c0f57f90f3da7e905b22cff6"
+      ],
+      [
+       "Test the prepared flex_extract decoder and its rejections (#540)",
+       "3af98f9fa3cf7965b58d6dd67ff2082f3b2d13522adf3c7f720d5c3c2f183a6c"
+      ],
+      [
+       "Compare the genuine prepared analysis with an independent decode (#540)",
+       "cf0f818202c97bb585bd011cb7c7305ff452fbfa1568bc703ec042181f1c0823"
       ]
      ]
     }

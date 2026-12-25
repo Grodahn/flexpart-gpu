@@ -1036,6 +1036,10 @@ mod canonical_binary;
 #[path = "m1-scale-run/identity_cost.rs"]
 mod identity_cost;
 
+#[cfg(all(test, feature = "eccodes"))]
+#[path = "m1-scale-run/prepared_decoder.rs"]
+mod prepared_decoder;
+
 #[cfg(test)]
 mod tests {
     use super::*;

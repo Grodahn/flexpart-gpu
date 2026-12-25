@@ -60,7 +60,7 @@ pub use config::{
 };
 pub use error::TimeLoopError;
 pub use forcing::{ForwardStepForcing, ParticleForcingField};
-pub use forward::ForwardTimeLoopDriver;
+pub use forward::{ForwardTimeLoopDriver, ProvisionalOutput};
 pub use meteorology::{
     CanonicalMeteorologyBracket, CanonicalMeteorologyIdentity, CanonicalMeteorologyResources,
     CanonicalMeteorologySlot, CanonicalMeteorologyStepTimes, ForwardStepMeteorology,

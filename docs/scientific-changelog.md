@@ -3,6 +3,38 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## A failed forward step ends the run (#511)
+
+**Impact**: particles are bit-identical. A forward run no longer restores the particles after a failed step.
+**Files**: `src/shaders/{advection_predictor_query,advection_corrector,advection_step_guard,langevin,langevin_fused,forward_release,forward_mass_partial,forward_mass_ledger}.wgsl`,
+`src/gpu/{advection_resident,release,retirement_records}.rs`, `src/simulation/timeloop/forward.rs` and its modules
+
+The driver keeps one particle population and changes it in place. Two complete copies and the publication
+pass of each step are gone. A failure ends the run: no result is available then or later, and a new run is
+needed ([contract](GPU_CONTRACT.md#a-failed-forward-step-ends-the-run)). FLEXPART 11.2 also stops on an
+inconsistency (`particle_mod.f90:232,333`, `interpol_mod.f90:144-149`).
+
+The mass ledger cannot compare populations any more. Each slot has a retirement record, and the exits are
+compared with the booked stock ([contract](mass-ledger.md#retired-slots-on-one-population)). Tolerance and
+rejection codes are the same. The reference is stricter: an equal error of all sums of 6.1e-5, which was
+accepted, is now refused in the first step. The backward driver keeps its private copy and its commit.
+
+**Validation**: injected faults, bit-identical particles of #199 and #466
+([report](benchmarks/terminal-errors-511-v1.md)). Production-path integration evidence, no parity claim.
+
+## Proof that every pass of a forward step ran (#530)
+
+**Impact**: none for complete steps, their particles are bit-identical.
+**Files**: `src/shaders/{pass_completion,transport_particle_query,shared_height_wind_sample,advection_predictor_query,advection_corrector,advection_step_guard,forward_mass_partial,forward_mass_combine,forward_mass_ledger}.wgsl`,
+`src/gpu/advection_resident.rs`, `src/simulation/timeloop/forward/ledger.rs`
+
+The transport passes and the mass sums count their finished workgroups on the device. The ledger compares
+the counters with the dispatches of the whole run and refuses a difference with the new code 5. A pass that
+did not run left no trace before.
+
+**Validation**: each of the eight passes left out, and each with one workgroup less, after a complete first
+step ([tests](../src/gpu/meteorology/pass_completion_tests.rs)). No parity claim.
+
 ## Independent expected stock in the forward mass ledger (#509)
 
 **Impact**: particles are bit-identical. The ledger refuses systematic errors that it accepted before.

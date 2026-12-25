@@ -234,7 +234,9 @@ fn shaders() -> BTreeMap<&'static str, String> {
         "forward_mass_partial",
         "forward_mass_combine",
         "forward_mass_ledger",
-        "forward_mass_commit",
+        "forward_release",
+        "pass_completion",
+        "transport_particle_query",
     )
 }
 
@@ -483,14 +485,9 @@ async fn run(stages: &mut Value) -> Value {
         );
         let trace = driver.test_operator_trace();
         let expected = if step == 0 {
-            vec![
-                "release",
-                "resident-petterssen",
-                "ledger-audit",
-                "ledger-publish",
-            ]
+            vec!["release", "resident-petterssen", "ledger-audit"]
         } else {
-            vec!["resident-petterssen", "ledger-audit", "ledger-publish"]
+            vec!["resident-petterssen", "ledger-audit"]
         };
         assert_eq!(trace, expected);
         let (particles, status, metadata, values, queries) = driver.test_advection_state().await;
@@ -605,7 +602,7 @@ async fn run(stages: &mut Value) -> Value {
                 .unwrap();
             assert_eq!(terminal.released_count, 0);
             terminal_trace = driver.test_operator_trace();
-            assert_eq!(terminal_trace, ["ledger-audit", "ledger-publish"]);
+            assert_eq!(terminal_trace, ["ledger-audit"]);
         }
         report.push(
             json!({"time_epoch_seconds":current_time,"trace":trace,"status":status,

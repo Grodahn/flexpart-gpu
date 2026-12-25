@@ -2,10 +2,12 @@
 //!
 //! A fault is taken by the next audit. A persistent fault is set again before each step.
 
-use super::{AuditParams, ExactMass, ReductionTree, SpeciesStock, MASS_DIGITS, PARTIAL_SUM_WORDS};
-use crate::gpu::advection_resident::ResidentAdvectionStep;
+use super::{
+    AuditParams, ExactMass, Population, ReductionTree, SpeciesStock, MASS_DIGITS, PARTIAL_SUM_WORDS,
+};
 use crate::gpu::meteorology::resident::QueryPass;
-use crate::gpu::{GpuContext, ParticleBuffers};
+use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::GpuContext;
 use crate::particles::{Particle, MAX_SPECIES};
 use bytemuck::Zeroable;
 use wgpu::util::DeviceExt;
@@ -15,28 +17,34 @@ thread_local! {
 }
 
 /// Observed quantities in the order of `exact_mass_sum.wgsl`, as bits of a selection.
-pub(crate) const EXIT_SUM: u32 = 1 << 2;
-pub(crate) const ALL_SUMS: u32 = 0b1111;
-const AIRBORNE_SUM: usize = 3;
+pub(crate) const EXIT_SUM: u32 = 1 << 1;
+pub(crate) const ALL_SUMS: u32 = 0b111;
+const AIRBORNE_SUM: usize = 2;
 /// Word of the flags and of the first species mass in a particle record.
 pub(crate) const FLAGS_WORD: usize = 5;
 pub(crate) const MASS_WORD: usize = 6;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum LedgerFault {
-    ClearStops,
+    /// Empty all retirement records after the transport.
+    ClearRecords,
+    /// Record an exit of this step for the live particle in slot 0.
     CreditLiveExit,
-    /// Overwrite one word of two staged particles, given by slot, after the transport.
+    /// Record that the particle in the given slot retired for the given reason, `back` steps
+    /// before this one.
+    Record {
+        slot: usize,
+        reason: u32,
+        back: usize,
+    },
+    /// Overwrite one word of two particles, given by slot, after the transport.
     ParticleWord {
         slots: [usize; 2],
         word: usize,
         bits: u32,
     },
     /// Replace one digit of the summed closing stock of species slot 0 before the closure test.
-    AirborneDigit {
-        digit: usize,
-        value: u32,
-    },
+    AirborneDigit { digit: usize, value: u32 },
     /// Change the selected device sums of every species by the share `2^-shift`: a systematic
     /// error of the reduction. A shift of zero removes a sum or counts it twice.
     BiasedSums {
@@ -115,12 +123,12 @@ impl LedgerFault {
     pub(super) fn reduction_params(
         self,
         ctx: &GpuContext,
-        mut words: [u32; 8],
+        mut words: [u32; 12],
     ) -> Option<wgpu::Buffer> {
         let Self::OmittedSlots(slots) = self else {
             return None;
         };
-        words[0] -= slots;
+        words[7] -= slots;
         Some(
             ctx.device
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -138,22 +146,24 @@ impl LedgerFault {
     pub(super) fn encode_transition(
         self,
         ctx: &GpuContext,
-        staged: &ParticleBuffers,
-        transport: Option<&ResidentAdvectionStep>,
+        population: Population<'_>,
+        step: usize,
         encoder: &mut wgpu::CommandEncoder,
     ) {
-        let stops = || {
-            &transport
-                .expect("injected stop fault needs transport")
-                .stop_words
-        };
+        let records = population.records;
+        let tag = |step| RetirementRecords::tag(step).expect("recorded step");
         match self {
-            Self::ClearStops => encoder.clear_buffer(stops(), 0, None),
-            Self::CreditLiveExit => overwrite(ctx, encoder, stops(), 0, 4),
+            Self::ClearRecords => records.encode_clear(encoder),
+            Self::CreditLiveExit => overwrite(ctx, encoder, records.buffer(), 0, tag(step) | 4),
+            Self::Record { slot, reason, back } => {
+                let record = tag(step - back) | reason;
+                overwrite(ctx, encoder, records.buffer(), slot as u64, record);
+            }
             Self::ParticleWord { slots, word, bits } => {
                 for slot in slots {
                     let word = slot * std::mem::size_of::<Particle>() / 4 + word;
-                    overwrite(ctx, encoder, &staged.particle_buffer, word as u64, bits);
+                    let target = &population.particles.particle_buffer;
+                    overwrite(ctx, encoder, target, word as u64, bits);
                 }
             }
             _ => {}

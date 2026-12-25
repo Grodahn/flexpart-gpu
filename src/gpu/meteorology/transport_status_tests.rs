@@ -1,14 +1,16 @@
 //! A transport failure ends the run (#510). Required adapter.
 //!
 //! The steps of these tests are submitted without a readback in between, so only the device can
-//! refuse the steps after the failure. The change of the meteorology after a failure is tested in
-//! `wind_qualification_tests.rs`.
+//! refuse the steps after the failure. The forward transport changes the particles in place and does
+//! not restore them (#511): a failed step leaves no live particle. The change of the meteorology after
+//! a failure is tested in `wind_qualification_tests.rs`.
 use super::wind_qualification_tests::{compaction, driver, sources, CAPACITY};
 use super::*;
 use crate::gpu::advection_resident::{
     PredictorStateFault, ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
     TEST_PREDICTOR_STATE_FAULT, TEST_QUERY_FAULT,
 };
+use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::ParticleBuffers;
 use crate::particles::{Particle, ParticleInit};
 use crate::simulation::timeloop::settling::TransportSettlingRoute;
@@ -75,11 +77,13 @@ fn with_meteorology<R>(
     check(&mut driver, &owners)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn encode_step(
     ctx: &GpuContext,
     owners: &CanonicalMeteorologyResources<'_>,
-    [original, staged]: [&ParticleBuffers; 2],
+    particles: &ParticleBuffers,
     status: &ResidentTransportStatus,
+    records: &RetirementRecords,
     kernels: &ResidentAdvectionKernels,
     step: usize,
     encoder: &mut wgpu::CommandEncoder,
@@ -96,9 +100,10 @@ fn encode_step(
         .unwrap();
     ResidentAdvectionStep::encode(
         ctx,
-        original,
-        staged,
+        particles,
         status,
+        records,
+        step,
         &settling,
         owners.fields(),
         owners.wind_qualification()?,
@@ -115,22 +120,27 @@ fn encode_step(
 
 /// The seven words that a kernel raises on a failure.
 fn fatal_words(status: &[u32]) -> Vec<u32> {
-    status.iter().step_by(CAPACITY + 1).copied().collect()
+    let words = status.iter().step_by(CAPACITY + 1).take(7);
+    words.copied().collect()
 }
 
-/// Encode all steps into one submission. Returns the published particle bytes before the first
-/// and after every step, and the fatal words of the last step.
-fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32>) {
+/// Encode all steps into one submission. Returns the particles before the first and after every
+/// step, and the fatal words of the last step.
+///
+/// After a fault, live particles are written into the population again before each later step, as a
+/// release that ignores the failure would do.
+fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<Particle>>, Vec<u32>) {
     with_meteorology(|driver, owners| {
         let ctx = driver.meteorology_context();
-        let original = ParticleBuffers::from_particles(ctx, &particles());
-        let staged = ParticleBuffers::from_particles(ctx, &particles());
+        let population = ParticleBuffers::from_particles(ctx, &particles());
+        let revived = ParticleBuffers::from_particles(ctx, &particles());
+        let records = RetirementRecords::new(ctx, CAPACITY);
         let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
         let new_status = || ResidentTransportStatus::new(ctx, CAPACITY).unwrap();
         let mut status = new_status();
-        let size = original.particle_buffer.size();
+        let size = population.particle_buffer.size();
         let history = ctx.device.create_buffer(&wgpu::BufferDescriptor {
-            label: Some("published particles after each step"),
+            label: Some("particles after each step"),
             size: size * (STEPS as u64 + 1),
             usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
@@ -138,7 +148,7 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32
         let mut encoder = ctx
             .device
             .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.copy_buffer_to_buffer(&original.particle_buffer, 0, &history, 0, size);
+        encoder.copy_buffer_to_buffer(&population.particle_buffer, 0, &history, 0, size);
         let mut last = None;
         for step in 0..STEPS {
             if step == FAILED_STEP {
@@ -148,22 +158,26 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32
                         .then_some(PredictorStateFault::NonFiniteLatitude),
                 );
             }
+            if fault.is_some() && step > FAILED_STEP {
+                let live = &revived.particle_buffer;
+                encoder.copy_buffer_to_buffer(live, 0, &population.particle_buffer, 0, size);
+            }
             if lifetime == Lifetime::Step {
                 status = new_status();
             }
             let encoded = encode_step(
                 ctx,
                 owners,
-                [&original, &staged],
+                &population,
                 &status,
+                &records,
                 &kernels,
                 step,
                 &mut encoder,
             )
             .unwrap();
-            encoded.encode_commit(ctx, &staged, &original, &kernels, &mut encoder);
             let offset = size * (step as u64 + 1);
-            encoder.copy_buffer_to_buffer(&original.particle_buffer, 0, &history, offset, size);
+            encoder.copy_buffer_to_buffer(&population.particle_buffer, 0, &history, offset, size);
             last = Some(encoded);
         }
         ctx.queue.submit(Some(encoder.finish()));
@@ -173,7 +187,7 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32
         };
         let states = read(&history)
             .chunks_exact(usize::try_from(size).unwrap())
-            .map(<[u8]>::to_vec)
+            .map(|state| bytemuck::cast_slice(state).to_vec())
             .collect();
         let status = read(&last.unwrap().status);
         (states, fatal_words(bytemuck::cast_slice(&status)))
@@ -182,28 +196,34 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32
 
 #[test]
 fn test_transport_failure_refuses_every_later_step_without_a_readback() {
+    let live = |state: &Vec<Particle>| state.iter().filter(|p| p.is_active()).count();
+    let bytes = |state: &Vec<Particle>| bytemuck::cast_slice::<_, u8>(state).to_vec();
     let (clean, words) = transport(None, Lifetime::Run);
     assert_eq!(words, [0; 7]);
     assert!(
-        clean.windows(2).all(|pair| pair[0] != pair[1]),
-        "every step must publish"
+        clean
+            .windows(2)
+            .all(|pair| bytes(&pair[0]) != bytes(&pair[1])),
+        "every step must move the particles"
     );
+    assert!(clean.iter().all(|state| live(state) == CAPACITY));
     for (fault, word) in [(Fault::Sample, 3), (Fault::Corrector, 6)] {
         let (states, words) = transport(Some(fault), Lifetime::Run);
-        assert_eq!(states[..=FAILED_STEP], clean[..=FAILED_STEP], "{fault:?}");
-        for (step, state) in states.iter().enumerate().skip(FAILED_STEP + 1) {
-            assert!(
-                *state == clean[FAILED_STEP],
-                "{fault:?}: published by step {}",
-                step - 1
-            );
+        for step in 0..=FAILED_STEP {
+            assert_eq!(bytes(&states[step]), bytes(&clean[step]), "{fault:?}");
         }
+        let after = states[FAILED_STEP + 1..].iter().map(live);
+        assert_eq!(
+            after.collect::<Vec<_>>(),
+            [0; STEPS - FAILED_STEP],
+            "{fault:?}"
+        );
         assert_ne!(words[word], 0, "{fault:?}: {words:?}");
 
-        // Control: with a status per step, the same failure stops only its own step.
+        // Control: with a status per step, the same failure ends only its own step.
         let (states, words) = transport(Some(fault), Lifetime::Step);
-        assert!(states[FAILED_STEP + 1] == clean[FAILED_STEP], "{fault:?}");
-        assert!(states[FAILED_STEP + 2] != clean[FAILED_STEP], "{fault:?}");
+        assert_eq!(live(&states[FAILED_STEP + 1]), 0, "{fault:?}");
+        assert_eq!(live(&states[FAILED_STEP + 2]), CAPACITY, "{fault:?}");
         assert_eq!(words, [0; 7], "{fault:?}");
     }
 }
@@ -212,8 +232,8 @@ fn test_transport_failure_refuses_every_later_step_without_a_readback() {
 fn test_transport_status_cannot_be_cleared_or_exchanged() {
     with_meteorology(|driver, owners| {
         let ctx = driver.meteorology_context();
-        let original = ParticleBuffers::from_particles(ctx, &particles());
-        let staged = ParticleBuffers::from_particles(ctx, &particles());
+        let population = ParticleBuffers::from_particles(ctx, &particles());
+        let records = RetirementRecords::new(ctx, CAPACITY);
         let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
         let encode = |status: &ResidentTransportStatus| {
             let mut encoder = ctx
@@ -222,8 +242,9 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
             encode_step(
                 ctx,
                 owners,
-                [&original, &staged],
+                &population,
                 status,
+                &records,
                 &kernels,
                 0,
                 &mut encoder,
@@ -252,7 +273,7 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
 
 /// Forward driver: the host submits all steps and asks for the verdict only at the end.
 #[test]
-fn test_forward_driver_publishes_nothing_after_a_failed_step() {
+fn test_forward_driver_moves_nothing_after_a_failed_step() {
     let run = |steps: usize, fault: bool| {
         with_meteorology(|driver, owners| {
             for step in 0..steps {
@@ -270,8 +291,7 @@ fn test_forward_driver_publishes_nothing_after_a_failed_step() {
             }
             let verdict = pollster::block_on(driver.finalize());
             let (particles, status, ..) = pollster::block_on(driver.test_advection_state());
-            let bytes = bytemuck::cast_slice::<_, u8>(&particles).to_vec();
-            (bytes, fatal_words(&status), verdict)
+            (particles, fatal_words(&status), verdict)
         })
     };
     let (accepted, words, verdict) = run(FAILED_STEP, false);
@@ -280,9 +300,20 @@ fn test_forward_driver_publishes_nothing_after_a_failed_step() {
     // Six transport steps and the terminal boundary, which has no transport of its own.
     let (all, _, verdict) = run(7, false);
     verdict.unwrap();
-    assert_ne!(all, accepted);
+    let position = |particles: &[Particle]| {
+        particles
+            .iter()
+            .map(|p| p.pos_x.to_bits())
+            .collect::<Vec<_>>()
+    };
+    assert_ne!(position(&all), position(&accepted));
     let (failed, words, verdict) = run(7, true);
-    assert!(failed == accepted, "a step after the failure was published");
+    assert!(
+        failed.iter().all(|p| !p.is_active()),
+        "live particles after the failure"
+    );
+    // The fatal step samples before it moves a particle, so nothing has moved since.
+    assert_eq!(position(&failed), position(&accepted));
     assert_ne!(words[3], 0);
     assert!(matches!(
         verdict,

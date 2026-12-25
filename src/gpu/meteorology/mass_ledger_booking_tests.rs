@@ -1,7 +1,7 @@
 //! #509: the balance must compare booked transfers with a stock that is observed independently.
 //!
 //! Every case drives [`ForwardTimeLoopDriver`] on the device. A fault changes the observation,
-//! a booking or one particle of a correct step. A refused step must publish no particle.
+//! a booking or one particle of a correct step. A refused step must end the run without a result.
 use super::mass_ledger_scale_tests::*;
 use super::*;
 use crate::particles::Particle;
@@ -64,7 +64,6 @@ fn run_fault(profile: &Profile, particles: usize, case: &FaultCase) -> serde_jso
             {
                 TEST_LEDGER_FAULT.with(|fault| fault.set(Some(case.fault)));
             }
-            let before = pollster::block_on(driver.test_raw_particles());
             let verdict = pollster::block_on(async {
                 driver
                     .run_timestep(met, &ForwardStepForcing::default())
@@ -75,14 +74,7 @@ fn run_fault(profile: &Profile, particles: usize, case: &FaultCase) -> serde_jso
             let TimeLoopError::MassLedgerRejected { code, step, lane } = error else {
                 panic!("{}: {error}", case.name);
             };
-            let after = pollster::block_on(driver.test_raw_particles());
-            assert_eq!(
-                bytemuck::cast_slice::<_, u8>(&before),
-                bytemuck::cast_slice::<_, u8>(&after),
-                "{}: a refused step published particles",
-                case.name
-            );
-            assert!(pollster::block_on(driver.download_mass_ledger_balance()).is_err());
+            assert_run_has_no_result(driver, met, case.name);
             refusal = Some((step, code, lane));
             break;
         }
@@ -149,12 +141,25 @@ fn test_forward_mass_ledger_production_detects_a_common_bias_of_all_sums() {
             When::Only(EXIT_STEP),
             Some((1, 3)),
         ),
-        // 2^-14 is 6.1e-5: the tolerance has its old meaning.
+        // 2^-14 is 6.1e-5, below the allowance of a transfer. The stock may not differ from the
+        // bookings in a step without an exit, so not even the first step is accepted (#511).
         case(
-            "within-allowance",
+            "small-every-step",
             common_bias(14, false),
             When::Every,
-            None,
+            first,
+        ),
+        // The allowance itself has its old meaning. The error stays in the bookings, and the next
+        // step without an exit refuses it.
+        case(
+            "small-exit-credit",
+            LedgerFault::BiasedSums {
+                quantities: EXIT_SUM,
+                shift: 14,
+                add: false,
+            },
+            When::Only(EXIT_STEP),
+            Some((2, 3)),
         ),
     ];
     let particles = population();
@@ -197,7 +202,7 @@ fn test_forward_mass_ledger_production_rejects_missing_and_double_bookings() {
         "exit-class-missing",
         1,
         false,
-        LedgerFault::ClearStops,
+        LedgerFault::ClearRecords,
         1,
         2,
     );

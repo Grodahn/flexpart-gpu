@@ -31,8 +31,8 @@ deposition meteorology path to retire. The CPU modules
 diagnostic only and are not reachable from either production driver.
 
 The backward driver runs both kernels inside the canonical #76/#171
-production step. The resident advection transaction publishes particle
-changes when its shared status is valid. The forward #38 ledger rejects
+production step. Its transaction publishes particle
+changes when the shared transport status is valid. The forward #38 ledger rejects
 active wet or dry forcing before release until #34 and #37 supply mass
 credits at their required operator boundaries. The explicit forward
 diagnostic route still exercises the existing coefficient consumers.
@@ -104,8 +104,8 @@ an active prefix of 67 particles at 5 m AGL, per-slot `vdep`, uniform
 `wetscav=0.1 s-1` and `grfraction=0.5`. It checks the capacity validation,
 the existing kernel formulas at relative tolerance `1e-6`, inactive-tail
 preservation and atomic rejection on an independent query failure. The
-forward case checks both missing mass-credit handoffs, unchanged particle
-bytes and a successful stable retry. Both drivers reject missing canonical
+forward case checks that both missing mass-credit handoffs are rejected before
+the submission, with unchanged particle bytes and a successful stable retry. Both drivers reject missing canonical
 meteorology.
 
 Run it once per adapter (set `FLEXPART_GPU_SOFTWARE=1` for software WGSL).

@@ -299,5 +299,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
         }
     }
 
-    particles[particle_id] = particle;
+    // Only the changed fields. A mass word is never assigned here (docs/mass-ledger.md).
+    particles[particle_id].pos_z = particle.pos_z;
+    particles[particle_id].turb_u = particle.turb_u;
+    particles[particle_id].turb_v = particle.turb_v;
+    particles[particle_id].turb_w = particle.turb_w;
+    particles[particle_id].cbt = particle.cbt;
 }

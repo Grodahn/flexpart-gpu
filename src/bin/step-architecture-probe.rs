@@ -4,11 +4,13 @@
 //! isolates the data movement and audit structure of one canonical forward step and
 //! measures four architectures over the same particle records with the same arithmetic:
 //!
-//! * `A_transaction` repeats the current production structure: a release snapshot copy,
+//! * `A_transaction` repeats the production structure before #511: a release snapshot copy,
 //!   a transport staging copy, the audit over three particle states and the real
-//!   [`forward_mass_commit.wgsl`] publication. The audit is the shader that #487 measured,
-//!   kept in `step-architecture-probe/forward_mass_ledger_487.wgsl`. Production replaced
-//!   its reduction in #505, partly because of the defect that this probe demonstrates.
+//!   [`forward_mass_commit.wgsl`] publication, which only this probe still uses. The audit is
+//!   the shader that #487 measured, kept in
+//!   `step-architecture-probe/forward_mass_ledger_487.wgsl`. Production replaced the reduction of the audit in #505,
+//!   partly because of the defect that this probe demonstrates, and removed the copies and
+//!   the publication in #511.
 //! * `A_coalesced_publish` keeps that transaction but publishes one word per invocation.
 //! * `B_terminal` removes the rollback: release and transport mutate the accepted buffer
 //!   directly, and two parallel stock reductions observe the inventory before and after.

@@ -5,6 +5,7 @@ use crate::gpu::advection_resident::{
     ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
 };
 use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
     encode_hanna_params_gpu_with_kernel, encode_pbl_diagnostics_gpu_with_kernel,
@@ -73,7 +74,10 @@ pub struct BackwardTimeLoopDriver {
     /// Refuses further work once a device wait has timed out.
     timed_out_wait: TimedOutWaitLatch,
     particle_buffers: ParticleBuffers,
+    /// Private copy that a step works on until its commit.
     staged_particles: ParticleBuffers,
+    /// Emptied in each step, because a refused step must not leave a record.
+    retirement_records: RetirementRecords,
     resident_advection_kernels: ResidentAdvectionKernels,
     /// Never replaced or cleared, so a transport failure ends the run (#510).
     transport_status: ResidentTransportStatus,
@@ -224,14 +228,15 @@ impl BackwardTimeLoopDriver {
             .latest_advection
             .as_ref()
             .expect("production advection");
-        crate::gpu::download_buffer_typed(
+        let records = crate::gpu::download_buffer_typed(
             &self.gpu_context,
-            &step.stop_words,
+            &step.retirement_records,
             self.particle_buffers.capacity(),
             "test scientific stop evidence",
         )
         .await
-        .expect("stop readback")
+        .expect("stop readback");
+        step.stops_of_step(&records)
     }
 
     #[cfg(test)]
@@ -355,6 +360,7 @@ impl BackwardTimeLoopDriver {
         let logical_population = release_identity.population();
         let particle_buffers =
             ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
+        let retirement_records = RetirementRecords::new(&gpu_context, particle_capacity);
         let staged_particles =
             ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
@@ -402,6 +408,7 @@ impl BackwardTimeLoopDriver {
             timed_out_wait: TimedOutWaitLatch::default(),
             particle_buffers,
             staged_particles,
+            retirement_records,
             resident_advection_kernels,
             transport_status,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
@@ -678,11 +685,22 @@ impl BackwardTimeLoopDriver {
 
             // Advection: negative dt for backward time direction.
             let advection = if let Some(canonical) = met.canonical {
+                // This driver keeps its transaction: the step works on a copy, and the commit
+                // publishes it. The records then belong to this copy, not to the run.
+                encoder.copy_buffer_to_buffer(
+                    &self.particle_buffers.particle_buffer,
+                    0,
+                    &self.staged_particles.particle_buffer,
+                    0,
+                    self.particle_buffers.particle_buffer.size(),
+                );
+                self.retirement_records.encode_clear(&mut encoder);
                 let step = ResidentAdvectionStep::encode(
                     &self.gpu_context,
-                    &self.particle_buffers,
                     &self.staged_particles,
                     &self.transport_status,
+                    &self.retirement_records,
+                    0,
                     self.transport_settling
                         .as_ref()
                         .expect("production route preflight"),

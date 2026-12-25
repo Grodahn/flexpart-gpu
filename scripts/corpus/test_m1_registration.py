@@ -55,16 +55,20 @@ CHANGED_AFTER_EXECUTION = {
         "#475: Steps resolve from the times that the bracket validated once. "
         "#476: An adopted bracket owns the device verdict on its prepared vector."),
     "src/gpu/meteorology/era5_forward_tests.rs": (
-        "db0ec8ca35d34ac9cd4611fbb55a26bdc35b78e9157154b2f861e95ffda0f734",
+        "1ea7cfbf5f232f9d8754d6da857a48eac98d2077f2910895032f99ae233dd517",
         "#471: The recorded shader list names the new sampler. No input admission changed. "
         "#476: The list also names the qualification kernel. "
-        "#505: The list also names the shaders of the exact mass sums."),
+        "#505: The list also names the shaders of the exact mass sums. "
+        "#530, #511: It names the shaders of the completion counters and of the release. The expected trace has no "
+        "publication."),
     "src/shaders/forward_mass_ledger.wgsl": (
-        "dc9e02da8e83efd1586305cd278749b8b3449eb05ab83ac4703c067ccf0e4e39",
+        "f2f6e9da0f881456e30ba2ca521c28612ac55c3a5b23a8e758e0fe03aea58515",
         "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
         "instead of rounded f32 sums. No particle value passes through this shader. "
         "#509: The expected stock follows from booked transfers instead of the previous observation. "
-        "Clauses and tolerance are the same."),
+        "Clauses and tolerance are the same. "
+        "#530: It refuses a step whose passes did not all run. "
+        "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
         "7380bb4520a0b0f2058ec1f1f742721efede2477c0c2ee923a73c5ea91018e0a",
         "#471: One module declaration for the sampler. "
@@ -83,16 +87,31 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "60a55017259ba455bdc5439ee023f0e944a5b5e500a191f33b3e64d8c85bb20d",
+        "5350f87e92298f9f2c6bf1dfaea781cb2c28c825662e2473a9009bfaf3e43910",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
-        "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed."),
+        "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed. "
+        "#530: The passes have one completion counter each. "
+        "#511: The corrector writes into the one population. The order of the passes is the same."),
+    "src/shaders/advection_predictor_query.wgsl": (
+        "72b318f9d967e8d5bebf19833b29d20683ef6c8f8ba23560465c6b67b9feffe2",
+        "#530: It counts its finished workgroups. "
+        "#511: It writes an empty retirement record or the record of this step."),
+    "src/shaders/advection_corrector.wgsl": (
+        "ad3f2d0c97c67efc59b0a5e1f6a4f543b9251aa607f3e13aed7cdebafffc20b9",
+        "#530: The same counter. "
+        "#511: It updates the particle in place and writes nothing after a failure."),
+    "src/shaders/advection_step_guard.wgsl": (
+        "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",
+        "#530: The same counter. "
+        "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "bb6ba0e62b022610621fea9a8fc4407d3fbc461a6125d1a14b97c96bd2c62792",
+        "72bd9f0c75c814dc2625d90d3748090942d69c918ce94cfed3935b42d1221826",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
-        "#510: It also passes the status of the run."),
+        "#510: It also passes the status of the run. "
+        "#511: Every operator works on the one population."),
     "src/gpu/shared_height.rs": (
         "5192d2f51f0355926e1a3f6f1408976a05a84fb3e7c0aa927906bee902f7167c",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
@@ -106,12 +125,24 @@ CHANGED_AFTER_EXECUTION = {
         "#476: The size check reads the target heights through the read-only access."),
 }
 
+# Counted kernels in the list above. Their operation order enters the registered bounds. The position arithmetic
+# and its order are the same, and the five device observations of #446 are bit-identical (#511). This record admits
+# nothing: a new binding still needs a new ``collect`` of the evidence.
+COUNTED_KERNELS_CHANGED_AFTER_EXECUTION = {
+    "src/shaders/advection_predictor_query.wgsl", "src/shaders/advection_corrector.wgsl"}
+
 # Recorded shaders that the registration cannot bind, because they are younger. A registered run rejects their report.
 SHADERS_AFTER_EXECUTION = {"src/shaders/shared_height_wind_sample.wgsl",  # #471
                            "src/shaders/shared_height_wind_qualification.wgsl",  # #476
                            "src/shaders/exact_mass_sum.wgsl",  # #505
                            "src/shaders/forward_mass_partial.wgsl",  # #505
-                           "src/shaders/forward_mass_combine.wgsl"}  # #505
+                           "src/shaders/forward_mass_combine.wgsl",  # #505
+                           "src/shaders/pass_completion.wgsl",  # #530
+                           "src/shaders/transport_particle_query.wgsl",  # #530
+                           "src/shaders/forward_release.wgsl"}  # #511
+
+# Bound shaders that the #270 route no longer runs. The file stays, because the registration binds it.
+SHADERS_RETIRED_AFTER_EXECUTION = {"src/shaders/forward_mass_commit.wgsl"}  # #511
 
 
 def registered_sources():
@@ -207,7 +238,7 @@ class RegistrationTest(unittest.TestCase):
         current = {path: registration.source_hash(path) for path in binding.BOUND_SOURCES}
         changed = {path: sha for path, sha in current.items() if sha != DOCUMENT["bound_sources"][path]}
         self.assertEqual(changed, {path: sha for path, (sha, _) in CHANGED_AFTER_EXECUTION.items()})
-        self.assertFalse(set(changed) & set(binding.PROBE_SOURCES))
+        self.assertEqual(set(changed) & set(binding.PROBE_SOURCES), COUNTED_KERNELS_CHANGED_AFTER_EXECUTION)
         registration.verify()
         if changed:
             with self.assertRaisesRegex(ValueError, re.escape(f"changed bound sources: {list(changed)}")):
@@ -237,9 +268,9 @@ class RegistrationTest(unittest.TestCase):
     def test_every_recorded_shader_is_bound(self):
         text = (registration.ROOT / "src/gpu/meteorology/era5_forward_tests.rs").read_text(encoding="utf-8")
         names = re.findall(r'"(\w+)"', text.split("hash_shaders!(\n")[1].split(")")[0])
-        self.assertEqual(len(names), 17 + len(SHADERS_AFTER_EXECUTION))
+        self.assertEqual(len(names), 17 + len(SHADERS_AFTER_EXECUTION) - len(SHADERS_RETIRED_AFTER_EXECUTION))
         self.assertEqual({f"src/shaders/{name}.wgsl" for name in names} - SHADERS_AFTER_EXECUTION,
-                         {path for path in binding.BOUND_SOURCES if path.endswith(".wgsl")})
+                         {path for path in binding.BOUND_SOURCES if path.endswith(".wgsl")} - SHADERS_RETIRED_AFTER_EXECUTION)
 
     def test_execution_identity(self):
         expected = DOCUMENT["execution_identity"]

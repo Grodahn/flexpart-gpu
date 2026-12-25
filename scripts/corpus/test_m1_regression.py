@@ -12,7 +12,7 @@ from m1_execution_permit import Blocked  # noqa: E402
 
 
 def report(schema, **extra):
-    step = {"device_status": [0, 2], "lanes": [{"final_grid_xyz": [26.5, 18.5, 0.0], "active": True}]}
+    step = {"device_status": [0, 2], "operators": ["transport", "audit"], "lanes": [{"final_grid_xyz": [26.5, 18.5, 0.0], "active": True}]}
     cases = {name: {"state": "COMPLETE", "steps": [copy.deepcopy(step)]} for name in "ABCDE"}
     return {"schema": schema, "state": "COMPLETE", "permit_sha256": None, "adapter": {}, "input": {}, "target": {}, "units": {},
             "observed_identity": {}, "shader_sha256": {"a": "1"}, "cases": cases, **extra}
@@ -26,7 +26,7 @@ class Regression(unittest.TestCase):
     def test_equal_reports_are_bit_identical(self):
         result = regression.compare(self.accepted, self.observed)
         self.assertTrue(result["bit_identical"])
-        self.assertEqual({row["compared_values"] for row in result["cases"].values()}, {7})
+        self.assertEqual({row["compared_values"] for row in result["cases"].values()}, {9})
 
     def test_every_changed_value_is_named(self):
         def position(value):
@@ -40,6 +40,15 @@ class Regression(unittest.TestCase):
             result = regression.compare(self.accepted, observed)
             self.assertFalse(result["bit_identical"])
             self.assertEqual([n for n, row in result["cases"].items() if row["differing_values"]], ["C"])
+
+    def test_only_the_retired_operator_may_be_absent(self):
+        for case in self.accepted["cases"].values():
+            case["steps"][0]["operators"].append(regression.RETIRED_OPERATOR)
+        self.assertTrue(regression.compare(self.accepted, self.observed)["bit_identical"])
+        for operators in (["transport"], ["audit", "transport"], ["transport", "audit", regression.RETIRED_OPERATOR]):
+            observed = copy.deepcopy(self.observed)
+            observed["cases"]["C"]["steps"][0]["operators"] = operators
+            self.assertFalse(regression.compare(self.accepted, observed)["bit_identical"])
 
     def test_other_and_incomplete_reports_are_rejected(self):
         self.assertNotEqual(regression.SCHEMA, scoring.OBSERVATION_SCHEMA)

@@ -76,7 +76,7 @@ fn shader_hashes() -> BTreeMap<&'static str, String> {
         "forward_mass_partial",
         "forward_mass_combine",
         "forward_mass_ledger",
-        "forward_mass_commit",
+        "forward_release",
     ]
     .into_iter()
     .map(|name| {

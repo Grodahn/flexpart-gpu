@@ -624,7 +624,6 @@ fn test_forward_mass_ledger_production_reports_the_lowest_fault_of_all_partial_s
     ] {
         with_driver(&EQUAL, &case, |driver, met, _| {
             let forcing = ForwardStepForcing::default();
-            let before = pollster::block_on(driver.test_raw_particles());
             let negative = LedgerFault::ParticleWord {
                 slots,
                 word: MASS_WORD,
@@ -642,11 +641,7 @@ fn test_forward_mass_ledger_production_reports_the_lowest_fault_of_all_partial_s
                     code: 2, step: 0, lane: reported } if reported == lane),
                 "{slots:?}: {error}"
             );
-            let after = pollster::block_on(driver.test_raw_particles());
-            assert_eq!(
-                bytemuck::cast_slice::<_, u8>(&before),
-                bytemuck::cast_slice::<_, u8>(&after)
-            );
+            assert_run_has_no_result(driver, met, "negative mass");
         });
     }
 }

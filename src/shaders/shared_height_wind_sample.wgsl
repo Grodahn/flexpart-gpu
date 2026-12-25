@@ -35,7 +35,8 @@ struct Params {
 @group(0) @binding(6) var<storage, read> upper_v: array<f32>;
 @group(0) @binding(7) var<storage, read> upper_w: array<f32>;
 @group(0) @binding(8) var<storage, read> qualified_columns: array<u32>;
-// Six regions of capacity + 1 words: shared fatal word, then one #171 reason per lane.
+// Six regions of capacity + 1 words: shared fatal word, then one #171 reason per lane. The
+// completion counters of pass_completion.wgsl, which is prepended, follow after one more word.
 @group(0) @binding(9) var<storage, read_write> status: array<atomic<u32>>;
 // Six regions of capacity words, stage * 3 + component.
 @group(0) @binding(10) var<storage, read_write> winds: array<f32>;
@@ -194,9 +195,7 @@ fn sample_component(lane: u32, component: u32, lower: Sample, upper: Sample) {
     publish(lane, component, select(NONFINITE_RESULT, VALID, finite(wind)), wind);
 }
 
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>) {
-    let lane = gid.y * (nwg.x * 64u) + gid.x;
+fn sample_vector(lane: u32) {
     if (lane >= params.capacity) { return; }
     if (lane == 0u && qualified_columns[0] != params.expected_columns) {
         // #190: a source without a complete verdict rejects every component, also without an active lane.
@@ -212,4 +211,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     sample_component(lane, 0u, spatial(0u, s), spatial(3u, s));
     sample_component(lane, 1u, spatial(1u, s), spatial(4u, s));
     sample_component(lane, 2u, spatial(2u, s), spatial(5u, s));
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>,
+        @builtin(local_invocation_index) local: u32) {
+    sample_vector(gid.y * (nwg.x * 64u) + gid.x);
+    if (local == 0u) { atomicAdd(&status[completion_word(params.capacity, select(FIRST_SAMPLE, SECOND_SAMPLE, params.stage != 0u))], 1u); }
 }

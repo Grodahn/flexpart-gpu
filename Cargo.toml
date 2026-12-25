@@ -32,6 +32,8 @@ netcdf = { version = "0.12.0", optional = true }
 criterion = { version = "0.5", features = ["html_reports"] }
 approx = "0.5"
 tempfile = "3"
+# Test builds count the device bytes of all buffers (terminal_failure_tests.rs).
+wgpu = { version = "24", features = ["counters"] }
 
 # Used by tests/support/stalled_queue.rs to stall the native queue of wgpu. Both must
 # match the versions of wgpu-hal.

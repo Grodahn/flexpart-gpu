@@ -14,8 +14,8 @@ use super::{
     CanonicalGpuField, FieldId, GpuContext, MeteorologyCompositionError, MeteorologyTimeSelection,
 };
 use crate::gpu::{
-    shared_height::PreparedBuffer, shared_height_w::PreparedSharedHeightW,
-    temporal::temporal_blend_weights, ParticleBuffers,
+    advection_resident::CountedPass, shared_height::PreparedBuffer,
+    shared_height_w::PreparedSharedHeightW, temporal::temporal_blend_weights, ParticleBuffers,
 };
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -108,7 +108,8 @@ impl SharedWindQualification {
 pub(crate) struct SharedWindStep<'a> {
     /// #171 query lanes; the producer of each stage overwrites all of them.
     pub(crate) queries: wgpu::Buffer,
-    /// Six regions of `capacity + 1` words, `stage * 3 + component`.
+    /// Status words of the run: six regions of `capacity + 1` words, `stage * 3 + component`, then
+    /// the corrector word and the completion counters.
     status: &'a wgpu::Buffer,
     /// Six regions of `capacity` words, `stage * 3 + component`.
     winds: &'a wgpu::Buffer,
@@ -158,8 +159,11 @@ impl SharedWindKernels {
             producer: QueryPass::new(
                 ctx,
                 "particle query producer",
-                include_str!("../../shaders/particle_query.wgsl"),
-                &[true, false],
+                concat!(
+                    include_str!("../../shaders/pass_completion.wgsl"),
+                    include_str!("../../shaders/transport_particle_query.wgsl")
+                ),
+                &[true, false, false],
             ),
             qualification: QueryPass::new(
                 ctx,
@@ -170,7 +174,10 @@ impl SharedWindKernels {
             sample: QueryPass::new(
                 ctx,
                 "shared-height wind sample",
-                include_str!("../../shaders/shared_height_wind_sample.wgsl"),
+                concat!(
+                    include_str!("../../shaders/pass_completion.wgsl"),
+                    include_str!("../../shaders/shared_height_wind_sample.wgsl")
+                ),
                 &[
                     true, true, true, true, true, true, true, true, true, false, false,
                 ],
@@ -241,9 +248,10 @@ impl SharedWindKernels {
             &[
                 &particles.particle_buffer,
                 &step.queries,
+                step.status,
                 &uniform(ctx, &[step.capacity, step.active_count, 0, 0]),
             ],
-            step.capacity,
+            CountedPass::ParticleQuery.invocations(step.capacity),
             encoder,
         );
     }
@@ -312,7 +320,13 @@ impl SharedWindKernels {
             step.winds,
             &params,
         ]);
-        self.sample.encode(ctx, &buffers, step.capacity, encoder);
+        let counted = if stage == 0 {
+            CountedPass::FirstSample
+        } else {
+            CountedPass::SecondSample
+        };
+        self.sample
+            .encode(ctx, &buffers, counted.invocations(step.capacity), encoder);
 
         let metadata = |field: &CanonicalGpuField<'_>| {
             field.resident_metadata(

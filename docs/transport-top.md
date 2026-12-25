@@ -74,14 +74,15 @@ on inclusive corrected encounter. It never retests the predictor predicate on
 the stopped route. Forward and genuinely disabled routes retain ordinary placement.
 No velocity term, sampler change, target construction or tolerance is added.
 
-`ResidentAdvectionStep` owns one GPU stop word per particle lane. Encoding clears
-it, subsequent stage writes only OR bits, and the owner survives through guard,
-commit and the deferred checkpoint. This is scientific fate, separate from all
+Each particle lane has one GPU stop word. The backward driver clears it in each step.
+In a forward run it is the
+[retirement record](mass-ledger.md#retired-slots-on-one-population) of the slot. This is scientific fate, separate from all
 fatal status regions. On success the guard clears only `FLAG_ACTIVE` on stopped
-lanes before downstream physics. The raw-word commit publishes their corrected
-state and unchanged mass atomically. The next timestep sees inactive particles
-and zero new stop words. Backward source collections skip them. A fatal query
-still prevents every published byte, including otherwise valid stopped peers.
+lanes before downstream physics. The backward raw-word commit publishes their corrected
+state and unchanged mass atomically. The next timestep sees inactive particles.
+Backward source collections skip them. A fatal query
+still prevents every published byte, including otherwise valid stopped peers. In a forward run it
+[ends the run](GPU_CONTRACT.md#a-failed-forward-step-ends-the-run).
 There is no deposition reservoir, particle ABI or query/commit layout change.
 
 The production matrix consumes all 64 immutable #213 v2 rows, both directions,

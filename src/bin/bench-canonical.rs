@@ -62,12 +62,7 @@ const PREPARED_STATUS_COMPLETE: u32 = 2;
 const TOP_MARGIN_EPS_DIVISOR: f32 = 3.0e5;
 const TOP_MARGIN_SCALE_M: f32 = 100.0;
 /// Operators that #273's dispatch-trace test proves for this mode without compaction.
-const DETERMINISTIC_OPERATORS: [&str; 4] = [
-    "release",
-    "resident-petterssen",
-    "ledger-audit",
-    "ledger-publish",
-];
+const DETERMINISTIC_OPERATORS: [&str; 3] = ["release", "resident-petterssen", "ledger-audit"];
 
 /// Registered workload; it selects the warm-up, synchronization and output scope.
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug)]
@@ -837,7 +832,7 @@ async fn execute(s: &Scenario, run: &RunContext, output: &Path) -> Result<Value>
         "particle_output_sha256":particle_hash,
         "particle_output_bytes":bytes.len(),"output_write_and_hash_seconds":output_seconds,
         "host_transfers":"explicit snapshot/interface uploads and #184/#188 encodes; one prepared-status/height validation readback before timing; full particle D2H each step; resident status readbacks",
-        "particle_buffer_bytes_lower_bound":3 * count * Particle::GPU_SIZE,
+        "particle_buffer_bytes_lower_bound":count * Particle::GPU_SIZE,
         "vram_peak_bytes":null,"memory_peak_bytes":null,"gpu_timestamp_seconds":null,
         "sync_mode":"strict per-step host readback; submit_to_poll is host wall time, not GPU timestamps",
         "manifest_sha256":run.manifest_sha256,
@@ -1044,7 +1039,7 @@ async fn paired_report(
         "invariants":invariants,
         "configuration":run_configuration(s),"manifest_sha256":run.manifest_sha256,
         "sync_mode":"no per-step wait or particle readback beyond the driver's own; one final ledger verdict and particle download",
-        "particle_buffer_bytes_lower_bound":3 * count * Particle::GPU_SIZE,
+        "particle_buffer_bytes_lower_bound":count * Particle::GPU_SIZE,
         "vram_peak_bytes":null,"gpu_timestamp_seconds":null,
         "scientific_verdict":"NOT_ASSESSED","speedup":null}))
 }

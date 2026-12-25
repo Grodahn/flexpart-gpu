@@ -8,6 +8,7 @@ use crate::coords::GridDomain;
 use crate::gpu::advection_resident::ResidentAdvectionStep;
 use crate::gpu::advection_resident::{ResidentAdvectionKernels, ResidentTransportStatus};
 use crate::gpu::buffers::wait_for_submitted_work;
+use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
     AdvectionDispatchKernel, AdvectionDualWindDispatchKernel, CompactionBuffers,
     CompactionPipelines, DecayDispatchKernel, DryDepositionDispatchKernel, DryDepositionIoBuffers,
@@ -43,6 +44,7 @@ pub(crate) use ledger::{
 mod meteorology;
 mod operators;
 mod output;
+pub use output::ProvisionalOutput;
 mod particles;
 mod timestep;
 
@@ -68,17 +70,20 @@ pub struct ForwardTimeLoopDriver {
     /// Owned alone, or shared with the caller of [`Self::new_on_context`].
     gpu_context: Arc<GpuContext>,
     particle_buffers: ParticleBuffers,
-    staged_particles: ParticleBuffers,
-    released_particles: crate::gpu::release::ReleaseStaging,
+    release_producer: crate::gpu::release::ReleaseProducer,
     mass_ledger: ledger::ForwardMassLedger,
     ledger_duration_seconds: i64,
     latest_submitted_ledger_step: Option<u32>,
-    production_ledger_rejected: bool,
+    /// Set by the first error after a production step was submitted, and never cleared. The step
+    /// has already changed the particles, so the run has no valid result any more (#511).
+    run_failed: bool,
     next_production_slot: usize,
-    latest_release_slots: Option<std::ops::Range<usize>>,
+    /// Released particles of the latest submitted step: their number and their device payload.
+    latest_release: Option<(usize, Option<wgpu::Buffer>)>,
     resident_advection_kernels: ResidentAdvectionKernels,
     /// Never replaced or cleared, so a transport failure ends the run (#510).
     transport_status: ResidentTransportStatus,
+    retirement_records: RetirementRecords,
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
     latest_advection: Option<ResidentAdvectionStep>,
@@ -443,6 +448,11 @@ impl ForwardTimeLoopDriver {
                 end_time_seconds - start_time_seconds,
                 config.timestep_seconds,
             )?;
+            // The mass audit names the step of every exit.
+            let intervals = (end_time_seconds - start_time_seconds) / config.timestep_seconds;
+            if usize::try_from(intervals).map_or(true, |n| n >= RetirementRecords::MAX_STEPS) {
+                return Err(TimeLoopError::MassLedgerRange);
+            }
             if release_manager
                 .admitted_allocation()
                 .is_some_and(|admission| {
@@ -529,8 +539,6 @@ impl ForwardTimeLoopDriver {
             }
             None => Ok(ParticleBuffers::from_store(&gpu_context, &particle_store)),
         };
-        let staged_particles = particle_buffers()?;
-        let released_particles = particle_buffers()?;
         let particle_buffers = particle_buffers()?;
         let mass_ledger = ledger::ForwardMassLedger::new(&gpu_context, particle_capacity)?;
         let release_philox_base = if let Some(admitted) = release_manager.admitted_allocation() {
@@ -546,13 +554,11 @@ impl ForwardTimeLoopDriver {
         } else {
             initial_philox_counter
         };
-        let released_particles = crate::gpu::release::ReleaseStaging::new(
-            &gpu_context,
-            released_particles,
-            release_philox_base,
-        );
+        let release_producer =
+            crate::gpu::release::ReleaseProducer::new(&gpu_context, release_philox_base);
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
         let transport_status = ResidentTransportStatus::new(&gpu_context, particle_capacity)?;
+        let retirement_records = RetirementRecords::new(&gpu_context, particle_capacity);
 
         let validation_mode = is_validation_mode();
 
@@ -628,16 +634,16 @@ impl ForwardTimeLoopDriver {
             decay_dispatch_kernel: DecayDispatchKernel::new(&gpu_context),
             gpu_context,
             particle_buffers,
-            staged_particles,
-            released_particles,
+            release_producer,
             mass_ledger,
             ledger_duration_seconds: end_time_seconds - start_time_seconds,
             latest_submitted_ledger_step: None,
-            production_ledger_rejected: false,
+            run_failed: false,
             next_production_slot: 0,
-            latest_release_slots: None,
+            latest_release: None,
             resident_advection_kernels,
             transport_status,
+            retirement_records,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
             latest_advection: None,
@@ -766,14 +772,15 @@ impl ForwardTimeLoopDriver {
             .latest_advection
             .as_ref()
             .expect("production advection");
-        crate::gpu::download_buffer_typed(
+        let records = crate::gpu::download_buffer_typed(
             &self.gpu_context,
-            &step.stop_words,
+            &step.retirement_records,
             self.particle_buffers.capacity(),
             "test scientific stop evidence",
         )
         .await
-        .expect("stop readback")
+        .expect("stop readback");
+        step.stops_of_step(&records)
     }
 
     #[cfg(test)]
@@ -852,7 +859,8 @@ impl ForwardTimeLoopDriver {
     }
 
     /// Read back the most recently accepted release batch before transport or deposition.
-    /// This explicitly requested validation transfer observes the device-staged particles.
+    /// This explicitly requested validation transfer observes the particles that the device
+    /// sampled for the release and then put into the population.
     /// Call after each successful canonical step, including the terminal release boundary.
     ///
     /// # Errors
@@ -874,42 +882,20 @@ impl ForwardTimeLoopDriver {
                 ReleaseInjectionError::InjectionEvidence("canonical allocation required").into(),
             );
         }
-        let slots =
-            self.latest_release_slots
-                .clone()
+        let (count, payload) =
+            self.latest_release
+                .as_ref()
                 .ok_or(ReleaseInjectionError::InjectionEvidence(
                     "no submitted release boundary",
                 ))?;
         self.require_forward_ledger_success().await?;
-        if slots.is_empty() {
+        let Some(payload) = payload else {
             return Ok(Vec::new());
-        }
-        let size = (slots.len() * crate::particles::Particle::GPU_SIZE) as u64;
-        let copy = self
-            .gpu_context
-            .device
-            .create_buffer(&wgpu::BufferDescriptor {
-                label: Some("explicit release observation"),
-                size,
-                usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
-                mapped_at_creation: false,
-            });
-        let mut encoder = self
-            .gpu_context
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        encoder.copy_buffer_to_buffer(
-            &self.released_particles.particle_buffer,
-            (slots.start * crate::particles::Particle::GPU_SIZE) as u64,
-            &copy,
-            0,
-            size,
-        );
-        self.gpu_context.queue.submit(Some(encoder.finish()));
+        };
         Ok(crate::gpu::download_buffer_typed(
             &self.gpu_context,
-            &copy,
-            slots.len(),
+            payload,
+            *count,
             "release observation",
         )
         .await?)
@@ -959,19 +945,37 @@ impl ForwardTimeLoopDriver {
         Ok(reports)
     }
 
-    /// Drain the last pending GPU submission (if any).
+    /// Drain the last pending GPU submission (if any) and confirm the run up to that step.
     ///
     /// Must be called after the final [`run_timestep`](Self::run_timestep)
     /// when the caller drives the loop manually. [`run_to_end`](Self::run_to_end)
     /// calls this automatically. Safe to call multiple times.
     ///
+    /// Only a successful return makes earlier results of a production run usable. The verdict
+    /// covers all steps, so an output that was written before it is provisional.
+    ///
     /// # Errors
     /// Fails when a device wait timed out, now or in an earlier step, or when the
-    /// mass ledger rejects the run.
+    /// mass ledger rejects the run. The run then has no valid result, and every later call and
+    /// every output of this driver fails too.
     pub async fn finalize(&mut self) -> Result<(), TimeLoopError> {
         self.timed_out_wait.check()?;
         let result = self.finalize_impl().await;
-        self.timed_out_wait.record(result)
+        let result = self.timed_out_wait.record(result);
+        if result.is_err() && self.latest_submitted_ledger_step.is_some() {
+            self.fail_run();
+        }
+        result
+    }
+
+    /// End a production run without a result.
+    ///
+    /// The last submitted step has changed the particles in place, and nothing can restore them.
+    /// The host copy belongs to an earlier step of a failed run, so it is discarded as well.
+    pub(super) fn fail_run(&mut self) {
+        self.run_failed = true;
+        self.latest_release = None;
+        self.particle_store = ParticleStore::with_capacity(self.particle_store.capacity());
     }
 
     /// Wait for the in-flight submission, if there is one.
@@ -985,10 +989,6 @@ impl ForwardTimeLoopDriver {
 
     async fn finalize_impl(&mut self) -> Result<(), TimeLoopError> {
         self.wait_for_pending_submission()?;
-        if let Err(error) = self.require_forward_ledger_success().await {
-            self.production_ledger_rejected = true;
-            return Err(error);
-        }
-        Ok(())
+        self.require_forward_ledger_success().await
     }
 }

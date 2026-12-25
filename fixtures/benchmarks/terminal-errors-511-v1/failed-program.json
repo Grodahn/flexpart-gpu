@@ -1,0 +1,12 @@
+{
+ "schema": "flexpart-gpu.failed-program.v1",
+ "program": "m1-scale-run performance <workload> <damaged preparation> <result> checkpoints 1000",
+ "revision": "4d206c9bc966dfc061f80a1f03f7efc57f02a194",
+ "executable_sha256": "72dd1677a0eeb7151f32cff1dd56cf98be1c912e7527da5f4e222b39390c7679",
+ "workload": "M1-SCALE stage B, 1,000 particles",
+ "damage": "every value of wind_u of the analysis 1994102400, which is needed after the first complete bracket",
+ "runs": [
+  {"wind_u": "nan", "exit_code": 1, "error": "non-finite value in WindU", "result_files": ["particles.bin.unconfirmed"]},
+  {"wind_u": "3.4e38", "exit_code": 1, "error": "incomplete U/V/W preparation of 1994102400", "result_files": ["particles.bin.unconfirmed"]}
+ ]
+}

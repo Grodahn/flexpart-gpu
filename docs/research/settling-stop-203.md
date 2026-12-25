@@ -71,7 +71,7 @@ symbol still exists. In summary:
 | Predictor/corrector | `advection_predictor_query.wgsl`, `advection_corrector.wgsl` (#198, exact hand-off from #210) | No flag predicate and no retained-z path. → #214 |
 | Eligibility | `advection_step_guard.wgsl` | Must terminate stopped lanes on success. → #214 |
 | Compaction | `encode_compaction_with_reorder`, forward only; host count after the checkpoint | None in the envelope. Backward compaction stays unsupported. |
-| Publication | `advection_step_commit.wgsl` raw-word copy | None. Stopped lanes are published by the same copy. |
+| Publication | `advection_step_commit.wgsl` raw-word copy, backward driver only since #511 | None. Stopped lanes are published by the same copy. |
 | Attribution | `collect_source_collections` skips inactive lanes after `require_success` | None. |
 | Mass ledger | `Particle::mass` | A category for mass on terminated particles. → #38 |
 

@@ -26,6 +26,9 @@ ACCEPTED, ACCEPTED_REPEAT = "candidate/observation.json", "candidate-repeat/obse
 # identity of the device context of one process. The accepted run and its repeat prove the list.
 PROCESS_KEYS = {"observed_wall_ms", "submit_wall_ms", "device_context_identity", "identity_sha256",
                 "target_identity_sha256", "prepared_uv_sha256"}
+# The accepted code published a copy of the particles in each step. #511 removed that pass, and no value
+# belongs to it. All other operators and their order are still compared.
+RETIRED_OPERATOR = "ledger-publish"
 PARTS = ("adapter", "input", "target", "units", "observed_identity", "cases")
 SHOWN_DIFFERENCES = 20
 
@@ -66,6 +69,9 @@ def compare(accepted, observed):
     require(observed["state"] == "COMPLETE" and observed["permit_sha256"] is None, "incomplete regression report")
     require(len(accepted["cases"]) == 5 and all(case["state"] == "COMPLETE" for case in observed["cases"].values()),
             "incomplete cases")
+    accepted = accepted | {"cases": {name: case | {"steps": [
+        step | {"operators": [name for name in step["operators"] if name != RETIRED_OPERATOR]} for step in case["steps"]]}
+        for name, case in accepted["cases"].items()}}
     parts = {name: differences(accepted[name], observed[name], name) for name in PARTS}
     changed = [path for paths in parts.values() for path in paths]
     return {

@@ -1,5 +1,7 @@
 // advance_mod.f90:664-779: correct the boundary-adjusted predictor by half the wind difference.
-// Only private timestep state is written; publication follows all status checks and downstream physics.
+// The particle changes in place: only its position, cell and mean velocity are assigned, never a
+// mass word (docs/mass-ledger.md, "Retired slots on one population"). A step cannot be undone. A
+// failure leaves the population unusable, and the guard ends every trajectory of the run.
 // advance_mod.f90:879,893: params.top_margin_m is the original f32 100*(nxmax/3.e5), evaluated
 // once on the host because WGSL division is not correctly rounded and may be contracted.
 // #286 stage-local X (params.x_mode == 1): advance_mod.f90:751,768 -> update_xy:792-793,
@@ -15,22 +17,21 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
     dt: f32, x_scale: f32, y_scale: f32, target_levels: u32,
     top_margin_m: f32, stop_route: u32, forward_exits: u32, periodic_x: u32,
     x_mode: u32, dxconst: f32, dy_deg: f32, ylat0_deg: f32,
-    pi180: f32, pad0: u32, pad1: u32, pad2: u32 };
-@group(0) @binding(0) var<storage, read> original: array<Particle>;
+    pi180: f32, record_tag: u32, pad1: u32, pad2: u32 };
+@group(0) @binding(0) var<storage, read_write> particles: array<Particle>;
 @group(0) @binding(1) var<storage, read> velocities: array<f32>;
 @group(0) @binding(2) var<storage, read_write> status: array<atomic<u32>>;
-@group(0) @binding(3) var<storage, read_write> staged: array<Particle>;
-@group(0) @binding(4) var<storage, read> target_heights: array<f32>;
-@group(0) @binding(5) var<storage, read> target_status: array<u32>;
+@group(0) @binding(3) var<storage, read> target_heights: array<f32>;
+@group(0) @binding(4) var<storage, read> target_status: array<u32>;
 // Resident predictor state written by advection_predictor_query.wgsl for this step only.
-@group(0) @binding(6) var<storage, read_write> predictor_state: array<u32>;
-@group(0) @binding(7) var<storage, read_write> stops: array<u32>;
-@group(0) @binding(8) var<uniform> params: Params;
+@group(0) @binding(5) var<storage, read_write> predictor_state: array<u32>;
+@group(0) @binding(6) var<storage, read_write> stops: array<u32>;
+@group(0) @binding(7) var<uniform> params: Params;
 fn failed() -> bool {
     for (var stage = 0u; stage < 6u; stage++) {
         if (atomicLoad(&status[stage * (params.capacity + 1u)]) != 0u) { return true; }
     }
-    return false;
+    return atomicLoad(&status[6u * (params.capacity + 1u)]) != 0u;
 }
 fn finite(v: f32) -> bool { return (bitcast<u32>(v) & 0x7f800000u) != 0x7f800000u; }
 const MAX_LATITUDE_OPERAND_RAD: f32 = 1.5707963;
@@ -92,12 +93,13 @@ fn moved_x(p: Particle, dx: f32) -> vec2<f32> {
     }
     return moved(p.cell_x, p.pos_x, dx, params.nx);
 }
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>) {
-    let lane = gid.y * (nwg.x * 64u) + gid.x;
+fn correct(lane: u32) {
     if (lane >= params.active_count || failed()) { return; }
-    var p = original[lane];
-    if ((p.flags & 1u) == 0u || (stops[lane] & 12u) != 0u) { return; }
+    let p = particles[lane];
+    if ((p.flags & 1u) == 0u) { return; }
+    // Only a predictor stop of this step goes on: an exit ends here, an older record is a fault.
+    let record = stops[lane];
+    if (record != 0u && ((record & ~15u) != params.record_tag || (record & 12u) != 0u)) { return; }
     let u0 = velocities[lane] + p.turb_u;
     let v0 = velocities[params.capacity + lane] + p.turb_v;
     let w0 = velocities[2u * params.capacity + lane];
@@ -154,14 +156,24 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     }
     // update_xy:853-867 checks the position after this stage's own X and Y update.
     let horizontal = horizontal_stop(x_base, x_change, dy);
-    if (horizontal != 0u) { stops[lane] |= horizontal; return; }
+    if (horizontal != 0u) { stops[lane] |= params.record_tag | horizontal; return; }
     let x = moved_x(x_base, x_change);
     let y = moved(p.cell_y, p.pos_y, dy, params.ny);
-    p.cell_x = x_base.cell_x + i32(x.x); p.pos_x = x.y;
-    p.cell_y += i32(y.x); p.pos_y = y.y;
     let stopped = params.stop_route != 0u && corrected_z >= top;
-    if (stopped) { stops[lane] |= 2u; }
-    p.pos_z = max(select(corrected_z, placed_z, corrected_z >= top && !stopped), 0.0);
-    p.vel_u = u; p.vel_v = v; p.vel_w = w;
-    staged[lane] = p;
+    if (stopped) { stops[lane] |= params.record_tag | 2u; }
+    particles[lane].cell_x = x_base.cell_x + i32(x.x);
+    particles[lane].pos_x = x.y;
+    particles[lane].cell_y = p.cell_y + i32(y.x);
+    particles[lane].pos_y = y.y;
+    particles[lane].pos_z = max(select(corrected_z, placed_z, corrected_z >= top && !stopped), 0.0);
+    particles[lane].vel_u = u;
+    particles[lane].vel_v = v;
+    particles[lane].vel_w = w;
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>,
+        @builtin(local_invocation_index) local: u32) {
+    correct(gid.y * (nwg.x * 64u) + gid.x);
+    if (local == 0u) { atomicAdd(&status[completion_word(params.capacity, CORRECTOR)], 1u); }
 }

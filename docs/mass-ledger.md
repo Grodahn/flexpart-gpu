@@ -95,8 +95,8 @@ must never increase the physical ledger or debit airborne again.
   payload, including species, event time and location where applicable. Aliases
   such as probabilities or gridded deposits cannot supply a missing credit.
 - The production owner must keep the particle stock and pending ledger credits
-  on the same device through dependent passes and publish both under the same
-  eligibility decision. Per-particle **status**, distinct from mass, identifies
+  on the same device through dependent passes and release results of both only under
+  the same eligibility decision. Per-particle **status**, distinct from mass, identifies
   unknown retirements, nonfinite/negative lanes and accumulation failures.
   Reject failed runs at validation/output boundaries before exposing usable
   scientific artifacts. A canonical reducer must fix association or provide a
@@ -116,9 +116,9 @@ must never increase the physical ledger or debit airborne again.
 
 ### Stable production integration
 
-The [forward coordinator](../src/simulation/timeloop/forward/timestep.rs) stages
-release payloads privately, records post-release sample mass and advances the
-outgoing interval only before the terminal boundary. The regional Petterssen
+The [forward coordinator](../src/simulation/timeloop/forward/timestep.rs) places a release in its
+reserved slots, books its mass and advances the outgoing interval only before the
+terminal boundary. The regional Petterssen
 predictor and corrector produce an explicit horizontal stop before downstream
 physics. The pin terminates a predictor exit before the second wind lookup.
 The east edge is exclusive and the north edge is inclusive
@@ -128,15 +128,18 @@ longitude wraps using the canonical grid period. A polar crossing on that
 route fails closed pending a transport proof for the reference polar action.
 
 The [device ledger](../src/simulation/timeloop/forward/ledger.rs) validates the
-release payload, stop classification and independent live-stock observations
-per particle and species. It then checks phase and cumulative closure on
-[exact mass sums](#exact-mass-sums) against the [booked transfers](#independent-inventory). The first
-failure is sticky across queued timesteps. The same decision gates particle
-publication and the cumulative reservoir update. Compaction only receives
-private state. Rejected steps leave the last accepted particle and reservoir
-data intact and make later scientific output fail. Finalization and the
-explicit `download_mass_ledger_step` and `download_mass_ledger_balance` APIs
-observe the device verdict. Configured validation snapshots or the existing
+release payload and the [state of every slot](#retired-slots-on-one-population) per particle and
+species. It then checks phase and cumulative closure on
+[exact mass sums](#exact-mass-sums) against the [booked transfers](#independent-inventory).
+
+**A refused step ends the run (#511).** There is one particle population, and the step has already
+changed it. The first failure is sticky across queued timesteps. It also raises the
+[status of the run](GPU_CONTRACT.md#a-failed-forward-step-ends-the-run), so later steps release nothing
+and end every trajectory. The cumulative reservoirs keep the values of the last accepted step, but no
+interface returns them. The particle state of the last accepted step cannot be restored.
+
+Finalization and the explicit `download_mass_ledger_step` and `download_mass_ledger_balance` APIs
+observe the device verdict. Configured particle synchronization or the existing
 optional compaction count are host checkpoints. The ordinary resident path
 needs no ledger readback between timesteps and reserves new slots monotonically.
 
@@ -151,7 +154,7 @@ The balance has two sides, and neither may be derived from the other (#509).
 
 **No observation is carried into a later step as an expected value.** The device state holds only the
 booked transfers. The values of the last step that it also holds are for output, and no clause reads
-them. Until #509 the ledger stored the airborne sum of its own previous reduction and compared the next
+them. The reported stock before a step is the observed closing stock of the step before. Until #509 the ledger stored the airborne sum of its own previous reduction and compared the next
 reduction with it. An equal error of both cancelled.
 
 *Injection credit.* The release producer books it on the host, from the admitted payload and before the
@@ -159,20 +162,28 @@ upload ([`book_release`](../src/simulation/timeloop/forward/ledger.rs)). The def
 mass is unchanged. The booking shares no code, memory or summation order with the device sums. The
 device still checks that each released slot holds exactly the mass of its payload.
 
+*Expected stock before the transport.* With one population, this stock is not observed. It is the booked
+injection, including the release of this step, minus the exits credited in earlier steps.
+
 *Exit debit.* The transport classifies a stopped particle. The audit credits the mass of each
 classified slot once, in the same step. This sum comes from the same reduction as the stock, so on its
 own it is not independent. The booked injection makes the error visible, as shown below.
 
 | Clause per species | Allowed residual |
 | --- | --- |
-| Expected stock before the step = observed stock before the step | `1e-4` of the expected stock |
-| Booked release = observed change by the release | `1e-4` of the release |
-| Credited exits = observed change by the transport | `1e-4` of the exits |
+| Booked release = observed mass in the released slots | `1e-4` of the release |
+| Credited exits = expected stock before the transport - observed closing stock | `1e-4` of the exits |
+| Expected closing stock = observed closing stock | `1e-4` of the expected closing stock |
 | Booked injection = observed stock + credited exits, since the start | `1e-4` of the injection |
 
 The last clause also holds for the sum of all species. Clauses, tolerance, the exact rule for a zero
-reference and the rejection codes are those of #38. Only the origin of the expected stock and of the
-release credit changed.
+reference and the rejection codes are those of #38.
+
+**The exit clause is stricter since #511.** Its reference, the transfer, and its tolerance are the same.
+But it now compares with the booked stock instead of an observed one. So the complete difference between
+observation and bookings counts, not only its change in this step. In a step without an exit, the
+reference is zero and the stock must equal the bookings exactly. An error of all sums by 6.1e-5, which
+#509 accepted, is therefore refused in the first step.
 
 What this guarantees:
 
@@ -181,15 +192,15 @@ What this guarantees:
 - **A common error of the device sums does not cancel.** If every device sum is wrong by the same share
   *b*, the last clause has the residual *b* × injection, because stock and exits enter it with the same
   sign. More than `1e-4` is refused. The same holds if all sums lack the same particles. If only one step
-  is affected, its first or second clause refuses it.
+  is affected, its release or exit clause refuses it.
 - **Mass that is counted as an exit but stays airborne** leaves that sum unchanged. The slot check refuses
   it in the same step. Without the slot check, the expected stock would be too small in the next step.
 - **Nothing is corrected.** A residual never becomes a transfer or a new expected value.
 
 What it does not show:
 
-- An error within the tolerance is accepted, as before. It stays in the balance. An accepted error of an
-  exit credit is refused later if the remaining stock becomes so small that the error exceeds `1e-4` of it.
+- An error of an exit credit within the tolerance is accepted in that step. It stays in the balance, and
+  the next step without an exit, at the latest the last boundary, refuses it.
 - A wrong mass in the release payload is on both sides. The release producer owns that check.
 - A closed balance is no proof that the transport ran
   ([rule](GPU_CONTRACT.md#failure-status-and-proof-of-execution)).
@@ -198,14 +209,12 @@ What it does not show:
 
 ### Retired slots on one population
 
-This section is the handoff to #511. It names a required invariant that is **not implemented yet**.
+Until #511 the audit compared each slot in three populations: before the release, before the transport
+and after it. That found a lost particle without a tolerance. Now there is one population. The sums alone
+would see a lost particle only in a step without an exit, or if its mass exceeds the tolerance. So
+each slot must be valid on its own.
 
-Today the audit compares each slot in three populations: before the release, before the transport and
-after it. That finds a lost particle without a tolerance. #511 keeps one population. The sums then see a
-lost particle only if its mass exceeds `1e-4` of the injected mass. One of 100,000 equal particles has
-`1e-5`. The clearing of the stop words in every step also removes the reason why an older slot is dead.
-
-**Required invariant.** *N* is the number of slots that releases have reserved so far. Each slot has one
+**Invariant.** *N* is the number of slots that releases have reserved so far. Each slot has one
 retirement record. After every step:
 
 | Slot | Live flag | Retirement record |
@@ -215,8 +224,10 @@ retirement record. After every step:
 | from *N* on | clear | empty |
 
 1. The transport writes the record, only for a live slot with an empty record. Nothing changes it later.
+   Exception: a release into a used slot writes the reason 15, which no transport uses.
 2. The exit credit of a step is the mass of exactly those slots whose record names this step.
 3. A slot reserved by a release must be dead and have an empty record before the payload is written.
+   Otherwise the slot keeps its content, and the audit refuses the step.
 4. The stored mass of a retired slot stays unchanged. No later step reads it as stock or credit.
 
 | Fault | Violated |
@@ -228,34 +239,24 @@ retirement record. After every step:
 | A release overwrites a used slot | rule 3 |
 
 For every valid state before a step, this invariant accepts and refuses the same slot transitions as
-today's comparison of three populations. All combinations of the live flags, the record, the release and
-the stop were enumerated.
+the comparison of three populations. All combinations of the live flags, the record, the release and
+the stop were enumerated in #509. Tests inject each fault into the driver
+([slots](../src/gpu/meteorology/terminal_failure_tests.rs),
+[bookings](../src/gpu/meteorology/mass_ledger_booking_tests.rs)).
 
-**Recommended form.** Keep the stop word as the record and add the step: `(step + 1) << 4 | reason`,
-where zero means empty. The buffer then belongs to the run and is not cleared.
+**Form.** The [record](../src/gpu/retirement_records.rs) is `(step + 1) << 4 | reason`, and zero means
+empty. The buffer belongs to the run. 28 bits hold 268,435,455 steps, and the driver refuses a longer
+run. Compaction moves live particles to the front and frees the other slots. All records are therefore
+emptied after the audit and before the next release. *N* is then the number of live particles.
 
-- Predictor, corrector, guard and audit already bind the stop words. No further storage binding and no
-  change of the particle layout is needed.
-- These shaders now test for any stop word, or for the value 4. They must compare with the current step,
-  which they need as a parameter.
-- 28 bits hold 268,435,455 steps. The driver must refuse a longer run.
-- Compaction moves live particles to the front and frees the other slots. It must empty all records after
-  the audit and before the next release. *N* is then the number of live particles, as today.
+**A changed mass in a live slot.** The record cannot show it. Two things exclude it:
 
-The alternative of #487, setting the mass of a retired slot to zero after its credit, is not
-recommended. It would change the meaning of the stored mass, which exports and tests read.
+- No transport or turbulence kernel assigns a mass word. A test reads the compiled form of each of these
+  kernels and compares the written fields with a list.
+- A wrong mass changes the closing stock. In a step without an exit, any difference is refused.
 
-**What the invariant cannot show.** #511 has to settle these points:
-
-- *A changed mass in a live slot.* Today the audit compares the mass before and after the transport. With
-  one population only the sums see it, above the tolerance. So no transport or turbulence kernel may
-  assign a mass word. The corrector writes the complete particle record today; it can write the changed
-  fields one by one without a new layout.
-- *The stock before the transport.* The release and exit clauses use it, and with one population it is
-  not observed. The expected stock before the step is known exactly from the bookings. #511 must state
-  which value these two clauses use and must not weaken their reference, the transfer.
-- *A transport pass that did not run.* It leaves a live slot with an empty record, which is valid. #530
-  owns the evidence.
+**A transport pass that did not run** leaves a live slot with an empty record, which is valid. The
+[completion counters](GPU_CONTRACT.md#failure-status-and-proof-of-execution) show it (#530).
 
 ### Exact mass sums
 
@@ -326,8 +327,7 @@ The focused device check is
 It requires a WGSL adapter and writes
 `target/ci-gate/forward-mass-ledger/report.json`. It replays the injection and
 horizontal-exit fixtures through the production driver, exercises multiple
-resident two-species intervals and checks failed publication on corrupted
-device transitions. The same command runs the accuracy cases with 100,000 particles. They write
+resident two-species intervals and checks that corrupted device transitions end the run. The same command runs the accuracy cases with 100,000 particles. They write
 `scale-*.json` next to that report. The [booking tests](../src/gpu/meteorology/mass_ledger_booking_tests.rs)
 write `systematic-*.json`, `bookings-*.json`, `entries-*.json` and `long-run.json`. The cases with 1,000,000 particles need a hardware adapter:
 `FLEXPART_GPU_LEDGER_PARTICLES=1000000 cargo test --lib test_forward_mass_ledger_production -- --nocapture --test-threads=1`.

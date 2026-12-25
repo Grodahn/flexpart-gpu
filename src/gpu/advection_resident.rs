@@ -7,6 +7,7 @@ use super::meteorology::{
     CanonicalGpuField, MeteorologyCompositionError, MeteorologyTimeSelection,
     SharedHeightTransportBoundary,
 };
+use super::retirement_records::RetirementRecords;
 use super::{shared_height::PreparedBuffer, GpuContext, ParticleBuffers};
 use crate::meteorology::HorizontalGrid;
 use crate::physics::VelocityToGridScale;
@@ -27,6 +28,50 @@ const FLEXPART_EARTH_RADIUS_M_F32: f32 = 6.371e6;
 /// safely positive.
 pub(crate) const MAX_LATITUDE_OPERAND_RAD: f32 =
     f32::from_bits(std::f32::consts::FRAC_PI_2.to_bits() - 1);
+/// Passes of a forward step that count their finished workgroups on the device (#530).
+///
+/// The order is that of the counters in `pass_completion.wgsl`, which owns the counting rule.
+/// The mass audit refuses a step in which one of them did not run completely.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CountedPass {
+    ParticleQuery,
+    FirstSample,
+    Predictor,
+    SecondSample,
+    Corrector,
+    Guard,
+    PartialSums,
+    CombinedSums,
+}
+
+impl CountedPass {
+    /// Number of the counters on the device.
+    const COUNT: u64 = 8;
+
+    /// Invocations to dispatch for this pass: `count`, unless a test injects a missing part.
+    /// The number that the audit expects never comes from here.
+    #[cfg_attr(not(test), allow(clippy::unused_self))]
+    pub(crate) fn invocations(self, count: u32) -> u32 {
+        #[cfg(test)]
+        if let Some((_, missing)) = TEST_MISSING_WORK.get().filter(|fault| fault.0 == self) {
+            TEST_MISSING_WORK.set(None);
+            return match missing {
+                MissingWork::Pass => 0,
+                MissingWork::Workgroup => (count.div_ceil(64) - 1) * 64,
+            };
+        }
+        count
+    }
+}
+
+/// Part of a counted pass that a test leaves out.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MissingWork {
+    Pass,
+    Workgroup,
+}
+
 /// Lane-major regions of the step-private predictor state, `capacity` words each.
 ///
 /// 0 raw predictor height, 1–4 placed predictor X/Y split cell and fraction,
@@ -137,18 +182,15 @@ impl RegionalXGeometry {
         }
     }
 
-    /// Uniform words 12-19 shared by both Petterssen stages: mode, constants and padding.
-    fn control_words(selection: Option<Self>) -> [u32; 8] {
-        selection.map_or([X_MODE_FIXED, 0, 0, 0, 0, 0, 0, 0], |geometry| {
+    /// Uniform words 12-16 shared by both Petterssen stages: mode and constants.
+    fn control_words(selection: Option<Self>) -> [u32; 5] {
+        selection.map_or([X_MODE_FIXED, 0, 0, 0, 0], |geometry| {
             [
                 X_MODE_STAGE_LOCAL_LATITUDE,
                 geometry.dxconst.to_bits(),
                 geometry.dy_deg.to_bits(),
                 geometry.ylat0_deg.to_bits(),
                 geometry.pi180.to_bits(),
-                0,
-                0,
-                0,
             ]
         })
     }
@@ -171,6 +213,9 @@ thread_local! {
     // Validation-only producer corruption proves one failed lane blocks valid peers.
     // (query value, stage): 0 X fraction, 1 Y fraction, 2 height of the shared U/V/W query.
     pub(crate) static TEST_QUERY_FAULT: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) };
+
+    // The next dispatch of this pass does not run, or runs with one workgroup less.
+    pub(crate) static TEST_MISSING_WORK: std::cell::Cell<Option<(CountedPass, MissingWork)>> = const { std::cell::Cell::new(None) };
 
     // Validation-only corruption of the resident predictor handoff before the corrector.
     pub(crate) static TEST_PREDICTOR_STATE_FAULT: std::cell::Cell<Option<PredictorStateFault>> = const { std::cell::Cell::new(None) };
@@ -198,7 +243,7 @@ impl PredictorStateFault {
     fn encode(
         self,
         ctx: &GpuContext,
-        original: &ParticleBuffers,
+        particles: &ParticleBuffers,
         predictor_state: &wgpu::Buffer,
         capacity: u32,
         active: u32,
@@ -214,7 +259,7 @@ impl PredictorStateFault {
             super::meteorology::resident::uniform(ctx, &[self as u32, capacity, active, 0]);
         pass.encode(
             ctx,
-            &[&original.particle_buffer, predictor_state, &params],
+            &[&particles.particle_buffer, predictor_state, &params],
             1,
             encoder,
         );
@@ -285,20 +330,29 @@ impl ResidentAdvectionKernels {
             predictor: QueryPass::new(
                 ctx,
                 "Petterssen predictor query",
-                include_str!("../shaders/advection_predictor_query.wgsl"),
-                &[true, true, true, false, true, true, false, false],
+                concat!(
+                    include_str!("../shaders/pass_completion.wgsl"),
+                    include_str!("../shaders/advection_predictor_query.wgsl")
+                ),
+                &[true, true, false, false, true, true, false, false],
             ),
             corrector: QueryPass::new(
                 ctx,
-                "Petterssen private corrector",
-                include_str!("../shaders/advection_corrector.wgsl"),
-                &[true, true, false, false, true, true, false, false],
+                "Petterssen corrector",
+                concat!(
+                    include_str!("../shaders/pass_completion.wgsl"),
+                    include_str!("../shaders/advection_corrector.wgsl")
+                ),
+                &[false, true, false, true, true, false, false],
             ),
             guard: QueryPass::new(
                 ctx,
                 "Petterssen downstream eligibility",
-                include_str!("../shaders/advection_step_guard.wgsl"),
-                &[false, true, true],
+                concat!(
+                    include_str!("../shaders/pass_completion.wgsl"),
+                    include_str!("../shaders/advection_step_guard.wgsl")
+                ),
+                &[false, false, true],
             ),
             commit: QueryPass::new(
                 ctx,
@@ -350,16 +404,17 @@ fn storage_bytes(ctx: &GpuContext, words: u64) -> Result<u64, MeteorologyComposi
 /// Fatal transport status of one simulation run (#510).
 ///
 /// Six regions of `capacity + 1` words, `stage * 3 + component`: a shared fatal word, then the
-/// reason of each lane. The last word is the arithmetic failure of the corrector.
+/// reason of each lane. Then the arithmetic failure of the corrector and one completion counter
+/// for each [`CountedPass`].
 ///
 /// A driver creates it once, before the first step, and keeps it until the run ends. The device
 /// zeroes it once. The kernels only ever raise the seven fatal words, so a failed step refuses
 /// itself and every later step of the run, whatever meteorology or step resources those use.
 /// The buffer has no `COPY_DST` usage: the device rejects a clear, a copy and a host write.
 ///
-/// The words report failures only. A clean status does not show that a pass ran, and a lane
-/// reason can be left over from an earlier step. See "Failure status and proof of execution" in
-/// `docs/GPU_CONTRACT.md`.
+/// The fatal words report failures only. A clean word does not show that a pass ran, and a lane
+/// reason can be left over from an earlier step. The counters give that evidence. See "Failure
+/// status and proof of execution" in `docs/GPU_CONTRACT.md`.
 pub(crate) struct ResidentTransportStatus {
     words: wgpu::Buffer,
     /// The regions depend on it, so another capacity would read other words as fatal words.
@@ -374,7 +429,7 @@ impl ResidentTransportStatus {
         ctx: &GpuContext,
         capacity: usize,
     ) -> Result<Self, MeteorologyCompositionError> {
-        let size = storage_bytes(ctx, 6 * (capacity as u64 + 1) + 1)?;
+        let size = storage_bytes(ctx, Self::words(capacity as u64))?;
         let words = with_device_errors(ctx, || {
             ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("Petterssen run status"),
@@ -390,6 +445,16 @@ impl ResidentTransportStatus {
         })
     }
 
+    /// Words of the status of `capacity` particle slots.
+    pub(crate) const fn words(capacity: u64) -> u64 {
+        6 * (capacity + 1) + 1 + CountedPass::COUNT
+    }
+
+    /// The device words, for the audit that decides on the step.
+    pub(crate) fn buffer(&self) -> &wgpu::Buffer {
+        &self.words
+    }
+
     fn belongs_to(&self, ctx: &GpuContext, particles: &ParticleBuffers) -> bool {
         std::sync::Arc::ptr_eq(&self.owner_context, &ctx.identity)
             && self.capacity == particles.capacity()
@@ -403,7 +468,11 @@ pub(crate) struct ResidentAdvectionStep {
     _prepared_sources: Vec<std::sync::Arc<super::shared_height_w::PreparedSharedHeightW>>,
     /// The words of the [`ResidentTransportStatus`] of the run.
     pub(crate) status: wgpu::Buffer,
-    pub(crate) stop_words: wgpu::Buffer,
+    /// The words of the [`RetirementRecords`] of the run.
+    pub(crate) retirement_records: wgpu::Buffer,
+    /// Step part of the records of this step.
+    #[cfg(test)]
+    record_tag: u32,
     pub(crate) values: wgpu::Buffer,
     #[cfg(test)]
     pub(crate) queries: wgpu::Buffer,
@@ -425,9 +494,10 @@ impl ResidentAdvectionStep {
     #[allow(clippy::too_many_arguments)]
     fn prepare(
         ctx: &GpuContext,
-        original: &ParticleBuffers,
-        staged: &ParticleBuffers,
+        particles: &ParticleBuffers,
         status: &ResidentTransportStatus,
+        records: &RetirementRecords,
+        step: usize,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
         grid: &HorizontalGrid,
@@ -438,18 +508,14 @@ impl ResidentAdvectionStep {
     ) -> Result<Self, MeteorologyCompositionError> {
         let stop_route = settling.stop_route(ctx, signed_dt)?;
         let invalid = |reason| MeteorologyCompositionError::Incompatible(reason);
-        if !original.belongs_to(ctx)
-            || !staged.belongs_to(ctx)
-            || original.capacity() != staged.capacity()
-            || original.particle_count() != staged.particle_count()
-        {
-            return Err(invalid(
-                "advection particle owners/capacity/prefix mismatch",
-            ));
+        if !particles.belongs_to(ctx) {
+            return Err(invalid("advection particles of another device"));
         }
-        if !status.belongs_to(ctx, original) {
+        if !status.belongs_to(ctx, particles) || !records.belongs_to(ctx, particles) {
             return Err(invalid("advection status of another run"));
         }
+        let record_tag = RetirementRecords::tag(step)
+            .ok_or_else(|| invalid("advection step beyond the retirement records"))?;
         if !signed_dt.is_finite()
             || !scale.x_grid_per_meter.is_finite()
             || !scale.y_grid_per_meter.is_finite()
@@ -460,9 +526,9 @@ impl ResidentAdvectionStep {
             ));
         }
         let regional = RegionalXGeometry::select(x_scaling, grid, signed_dt, forward_exits)?;
-        let capacity = u32::try_from(original.capacity())
+        let capacity = u32::try_from(particles.capacity())
             .map_err(|_| invalid("advection capacity overflow"))?;
-        let active = u32::try_from(original.particle_count())
+        let active = u32::try_from(particles.particle_count())
             .map_err(|_| invalid("advection prefix overflow"))?;
         let boundary = SharedHeightTransportBoundary::new(ctx, fields, grid)?;
         let allocation = |words: u64, label| -> Result<wgpu::Buffer, MeteorologyCompositionError> {
@@ -489,7 +555,12 @@ impl ResidentAdvectionStep {
             u32::from(forward_exits),
             u32::from(grid.is_periodic_x()),
         ];
-        let words = [&words[..], &RegionalXGeometry::control_words(regional)].concat();
+        let words = [
+            &words[..],
+            &RegionalXGeometry::control_words(regional),
+            &[record_tag, 0, 0],
+        ]
+        .concat();
         let result = Self {
             predictor_state: allocation(
                 PREDICTOR_STATE_REGIONS * u64::from(capacity),
@@ -508,10 +579,9 @@ impl ResidentAdvectionStep {
                 24 * u64::from(capacity),
                 "Petterssen pre-physics evidence",
             )?,
-            stop_words: allocation(
-                u64::from(capacity),
-                "Petterssen step-private scientific stops",
-            )?,
+            retirement_records: records.buffer().clone(),
+            #[cfg(test)]
+            record_tag,
             status: status.words.clone(),
             values: allocation(6 * u64::from(capacity), "Petterssen six sampled components")?,
             params: ctx
@@ -527,13 +597,18 @@ impl ResidentAdvectionStep {
         Ok(result)
     }
 
-    /// Encode both canonical Petterssen stages into private state without submitting.
+    /// Encode both canonical Petterssen stages on the one particle population, without submitting.
+    ///
+    /// The particles change in place, so a failed step cannot be undone. The device then ends all
+    /// trajectories, and the run status refuses every later step of the run (#511). A caller that
+    /// needs the state before a failed step must keep its own copy, as the backward driver does.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn encode(
         ctx: &GpuContext,
-        original: &ParticleBuffers,
-        staged: &ParticleBuffers,
+        particles: &ParticleBuffers,
         status: &ResidentTransportStatus,
+        records: &RetirementRecords,
+        step: usize,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
         qualification: &SharedWindQualification,
@@ -554,9 +629,10 @@ impl ResidentAdvectionStep {
             ))?;
         let mut result = Self::prepare(
             ctx,
-            original,
-            staged,
+            particles,
             status,
+            records,
+            step,
             settling,
             fields,
             grid,
@@ -570,7 +646,7 @@ impl ResidentAdvectionStep {
         #[cfg(test)]
         let predictor_state_fault = TEST_PREDICTOR_STATE_FAULT.with(std::cell::Cell::take);
         let capacity = result.capacity;
-        let active = u32::try_from(original.particle_count())
+        let active = u32::try_from(particles.particle_count())
             .map_err(|_| MeteorologyCompositionError::Incompatible("advection prefix overflow"))?;
         #[cfg(all(test, feature = "era5-petterssen-replay"))]
         let fixed_winds = TEST_FIXED_WINDS.with(std::cell::Cell::take).map(|winds| {
@@ -587,35 +663,25 @@ impl ResidentAdvectionStep {
         let [heights, target_status] = target.resident().map(PreparedBuffer::read_only);
         let sampling =
             SharedWindStep::new(ctx, [capacity, active], &result.status, &result.values)?;
-        // Transaction state is an explicit D2D snapshot. Scientific particles remain unchanged until commit.
-        encoder.copy_buffer_to_buffer(
-            &original.particle_buffer,
-            0,
-            &staged.particle_buffer,
-            0,
-            original.particle_buffer.size(),
-        );
-        // The stop words classify the exits of this step only. The status is never cleared.
-        encoder.clear_buffer(&result.stop_words, 0, None);
         sampler.encode_qualification(ctx, qualification, encoder);
         for (stage, time) in (0_u32..).zip(times) {
             if stage == 0 {
-                sampler.encode_particle_queries(ctx, original, &sampling, encoder);
+                sampler.encode_particle_queries(ctx, particles, &sampling, encoder);
             } else {
                 kernels.predictor.encode(
                     ctx,
                     &[
-                        &original.particle_buffer,
+                        &particles.particle_buffer,
                         &result.values,
                         &result.status,
                         &sampling.queries,
                         heights,
                         target_status,
                         &result.predictor_state,
-                        &result.stop_words,
+                        &result.retirement_records,
                         &result.params,
                     ],
-                    capacity,
+                    CountedPass::Predictor.invocations(capacity),
                     encoder,
                 );
             }
@@ -651,7 +717,7 @@ impl ResidentAdvectionStep {
         if let Some(fault) = predictor_state_fault {
             fault.encode(
                 ctx,
-                original,
+                particles,
                 &result.predictor_state,
                 capacity,
                 active,
@@ -662,43 +728,58 @@ impl ResidentAdvectionStep {
         kernels.corrector.encode(
             ctx,
             &[
-                &original.particle_buffer,
+                &particles.particle_buffer,
                 &result.values,
                 &result.status,
-                &staged.particle_buffer,
                 heights,
                 target_status,
                 &result.predictor_state,
-                &result.stop_words,
+                &result.retirement_records,
                 &result.params,
             ],
-            capacity,
+            CountedPass::Corrector.invocations(capacity),
             encoder,
         );
         #[cfg(test)]
         encoder.copy_buffer_to_buffer(
-            &staged.particle_buffer,
+            &particles.particle_buffer,
             0,
             &result.corrected_particles,
             0,
-            staged.particle_buffer.size(),
+            particles.particle_buffer.size(),
         );
         // A separate dispatch observes failures from every workgroup before downstream physics.
         kernels.guard.encode(
             ctx,
             &[
-                &staged.particle_buffer,
+                &particles.particle_buffer,
                 &result.status,
-                &result.stop_words,
+                &result.retirement_records,
                 &result.params,
             ],
-            capacity,
+            CountedPass::Guard.invocations(capacity),
             encoder,
         );
         Ok(result)
     }
 
-    /// Publish private downstream results only after whole-step device eligibility.
+    /// The stop bits that this step wrote, from the downloaded retirement records.
+    #[cfg(test)]
+    pub(crate) fn stops_of_step(&self, records: &[u32]) -> Vec<u32> {
+        let reason = RetirementRecords::REASON;
+        records
+            .iter()
+            .map(|word| {
+                if word & !reason == self.record_tag {
+                    word & reason
+                } else {
+                    0
+                }
+            })
+            .collect()
+    }
+
+    /// Publish the private copy of a backward step only after whole-step device eligibility.
     pub(crate) fn encode_commit(
         &self,
         ctx: &GpuContext,

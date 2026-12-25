@@ -75,6 +75,16 @@ class ResidentAdvectionEvidenceTests(unittest.TestCase):
     def test_arithmetic_failure_in_success_report_rejected(self):
         self.reject(lambda r: self.successful(r)["status"].__setitem__(-1, 1))
 
+    def test_failed_forward_run_needs_the_refusal_of_the_ledger(self):
+        def failed(report, backward):
+            return next(r for r in report["rows"] if r["failure"] is not None and r["backward"] is backward)
+        self.reject(lambda r: failed(r, False)["status"].__setitem__(-1, 0))
+        self.reject(lambda r: failed(r, True)["status"].__setitem__(-1, 2))
+
+    def test_live_particle_of_a_failed_forward_run_rejected(self):
+        self.reject(lambda r: next(row for row in r["rows"] if row["failure"] is not None and not row["backward"])
+                    .__setitem__("live_particles_after_failure", 1))
+
     def test_all_failed_lanes_cannot_replace_mixed_failure_proof(self):
         def replace(report):
             row = next(r for r in report["rows"] if r["failure"] == [1, 1] and r["active_count"] == 3)

@@ -20,7 +20,7 @@ use super::{
 };
 
 /// Shared profile and update sources, prepended to the kernel. See there for the FLEXPART origin.
-const SHADER_TEMPLATE: &str = concat!(
+pub(super) const SHADER_TEMPLATE: &str = concat!(
     include_str!("../shaders/hanna_profiles.wgsl"),
     include_str!("../shaders/langevin_update.wgsl"),
     include_str!("../shaders/langevin_fused.wgsl"),

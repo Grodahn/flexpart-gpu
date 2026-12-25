@@ -52,12 +52,16 @@ GPU_GROUPS = {
     "horizontal_interpolation_pipeline": "sampling_horizontal_passes",
     "vertical_sample_pipeline": "sampling_vertical_passes",
     "shared-height wind sample": "sampling_wind_passes",  # Replaces the per-level passes since #471.
-    "Petterssen predictor query": "transport_passes", "Petterssen private corrector": "transport_passes",
+    "Petterssen predictor query": "transport_passes",
+    # The corrector changes the particles in place since #511.
+    "Petterssen private corrector": "transport_passes", "Petterssen corrector": "transport_passes",
     "Petterssen downstream eligibility": "transport_passes",
     "release initialization": "release_and_ledger_passes",
     # The summation passes of the audit have existed since #505.
     "forward mass partial sums": "release_and_ledger_passes", "forward mass combined sums": "release_and_ledger_passes",
-    "forward mass audit": "release_and_ledger_passes", "forward particle publication": "release_and_ledger_passes",
+    "forward mass audit": "release_and_ledger_passes",
+    # Until #511 each step published a copy. Since then a release step places its batch.
+    "forward particle publication": "release_and_ledger_passes", "forward release placement": "release_and_ledger_passes",
 }
 
 

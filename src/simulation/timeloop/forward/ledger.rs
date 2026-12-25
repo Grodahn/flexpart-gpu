@@ -170,6 +170,30 @@ pub(crate) use faults::{
     LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
 };
 
+/// Requested sizes of the run-owned ledger buffers [bytes], for the memory plan of a run (#575).
+pub(crate) struct LedgerBufferBytes {
+    /// Device inventory. An explicit observation needs a staging buffer of the same size.
+    pub(crate) state: u64,
+    /// Stand-in for the release payload of a step without a release.
+    pub(crate) absent_input: u64,
+    /// Partial sums of the reduction tree, the only ledger buffer that grows with the capacity.
+    pub(crate) partial_sums: u64,
+}
+
+impl LedgerBufferBytes {
+    /// Sizes for a run of `capacity` particle slots.
+    pub(crate) fn of(capacity: u32) -> Self {
+        let (_, root) = ReductionTree::plan(ReductionTree::leaves(capacity));
+        Self {
+            state: std::mem::size_of::<DeviceInventory>() as u64,
+            absent_input: std::mem::size_of::<Particle>() as u64,
+            partial_sums: (u64::from(root) + 1)
+                * PARTIAL_SUM_WORDS
+                * std::mem::size_of::<u32>() as u64,
+        }
+    }
+}
+
 /// One dispatch that adds neighbouring partial sums.
 struct CombineLevel {
     params: wgpu::Buffer,
@@ -185,6 +209,11 @@ struct ReductionTree {
 }
 
 impl ReductionTree {
+    /// Partial sums that read the particles.
+    fn leaves(capacity: u32) -> u32 {
+        capacity.div_ceil(REDUCTION_FAN_IN).max(1)
+    }
+
     /// `(first input, inputs, first output)` of every inner level, and the index of the root.
     fn plan(leaves: u32) -> (Vec<[u32; 3]>, u32) {
         let (mut first, mut count, mut levels) = (0, leaves, Vec::new());
@@ -198,7 +227,7 @@ impl ReductionTree {
 
     fn new(ctx: &GpuContext, capacity: usize) -> Result<Self, TimeLoopError> {
         let capacity = u32::try_from(capacity).map_err(|_| TimeLoopError::MassLedgerRange)?;
-        let leaves = capacity.div_ceil(REDUCTION_FAN_IN).max(1);
+        let leaves = Self::leaves(capacity);
         let (plan, root) = Self::plan(leaves);
         let levels = plan
             .into_iter()
@@ -221,7 +250,7 @@ impl ReductionTree {
         Ok(Self {
             partials: ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("forward mass partial sums"),
-                size: (u64::from(root) + 1) * PARTIAL_SUM_WORDS * std::mem::size_of::<u32>() as u64,
+                size: LedgerBufferBytes::of(capacity).partial_sums,
                 usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
                 mapped_at_creation: false,
             }),
@@ -270,15 +299,10 @@ impl ForwardMassLedger {
             )
         };
         let tree = ReductionTree::new(ctx, capacity);
+        let sizes = LedgerBufferBytes::of(0);
         let result = tree.map(|tree| Self {
-            state: buffer(
-                "forward mass ledger",
-                std::mem::size_of::<DeviceInventory>() as u64,
-            ),
-            empty: buffer(
-                "absent forward operator input",
-                std::mem::size_of::<Particle>() as u64,
-            ),
+            state: buffer("forward mass ledger", sizes.state),
+            empty: buffer("absent forward operator input", sizes.absent_input),
             tree,
             partial: reduction(
                 "forward mass partial sums",

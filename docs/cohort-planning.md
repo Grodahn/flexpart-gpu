@@ -1,0 +1,165 @@
+# Cohort and memory planning (#575)
+
+`simulation::cohort_plan::CohortPlan::new` splits a logical particle population into cohorts and
+resident batches before any population buffer exists. It is a pure calculation. It opens no device,
+does not schedule and changes no driver. Execution belongs to #577, the complete cohort contract to
+#163.
+
+The split into particle subsets that run independently follows Li et al. (2026),
+<https://doi.org/10.3390/atmos17060573>. No code, data or performance number is taken from it.
+
+**The result is an estimate from requested buffer sizes, not a measured peak.**
+
+## Selection
+
+1. `cohort_capacity` is the largest number of slots for which one cohort respects every limit.
+2. `resident_full_cohorts` is the largest number of such cohorts that fit into both budgets.
+3. Batches run one after the other. The smaller last cohort joins the last batch if it fits.
+
+All sizes grow with the capacity, so a binary search finds the maximum. All arithmetic is checked.
+A request that does not admit one particle is an error. The population is never reduced.
+
+`cohort(i)` and `batch(i)` return ranges. No list of particles or cohorts is built.
+
+## Limits
+
+| Limit | Applies to | Value |
+| --- | --- | --- |
+| Buffer allocation | each storage and staging buffer | min(2,000,000,000 bytes, `max_buffer_size`) - margin |
+| Storage binding | each storage buffer | min(2,000,000,000 bytes, `max_buffer_size`, `max_storage_buffer_binding_size`) - margin |
+| Device budget | sum of a resident batch | configured bytes - reserve |
+| Host budget, optional | sum of a resident batch and the declared bytes | configured bytes - reserve |
+| Dispatch | workgroups over all slots, with the spill into Y | `max_compute_workgroups_per_dimension` |
+| Bindings | transport wind sampler | 11 storage buffers per stage |
+| Logical population | complete population | 2^31 (#168) |
+| Steps | transport intervals | `RetirementRecords::MAX_STEPS` - 1 |
+
+2,000,000,000 bytes is a decimal policy ceiling, not 2 GiB and not a device guarantee. The
+per-buffer margin and the aggregate reserve are separate inputs. With 96-byte particles alone, the
+ceiling gives 20,833,333 slots, or 19,791,666 with the recommended margin of 5 %.
+
+Pass `ctx.device.limits()`, not the limits of the adapter: `GpuContext` raises only some of them.
+Free device memory cannot be read portably, so the device budget is an explicit input.
+
+`capacity_limit` and `residency_limit` name the first limit that the next larger choice breaks, with
+the required and the available amount.
+
+## Resources
+
+The [inventory](../src/simulation/timeloop/cohort_plan/inventory.rs) owns this list. C is the cohort
+capacity, N the number of columns, L the number of common heights including the ground.
+
+| Resource | Bytes | Lifetime |
+| --- | --- | --- |
+| **Each cohort, device** | | |
+| `particles` | 96 C | run |
+| `transport_status` | 24 C + 60 | run |
+| `retirement_records` | 4 C | run |
+| `mass_partial_sums` | 628 per node of a tree with fan-in 256, about 2.46 C | run |
+| `transport_queries`, `transport_winds`, `transport_predictor_state` | 32 C, 24 C, 48 C | run, from the first transport step |
+| `release_templates` | 96 C | run: the driver keeps the payload of the latest step |
+| `pbl_surface_input`, 14 `pbl_fields` | 48 N, 4 N each | run, also without a PBL operator |
+| `ledger_and_step_control` | constant allowance | run |
+| `release_sampling` | 48 C | release |
+| **Each cohort, staging** | | |
+| `particles_upload`, `release_templates_upload`, `release_sampling_upload`, 14 `pbl_fields_upload` | 96 C, 96 C, 48 C, 4 N each | release |
+| `particle_readback` | 96 C | explicit particle output |
+| **Weather, device** | | |
+| `prepared_winds` | 3 x 4 N L per analysis | run |
+| `wind_column_status` | 2 x 4 N per analysis | run |
+| `target_heights`, `preparation_control` | 4 L, constant allowance | run |
+| `native_uv_retained`, `native_w_retained` | 16 N L, 8 N L per analysis | run, only without `release_native_uploads` |
+| `loading_*`, `native_*_upload`, `native_*_staging`, `column_status_readback` | one more analysis, 24 N L uploads and equal staging | preparation |
+| **Host** | | |
+| `host_particle_store` | 104 C | run |
+| `host_release_batch` | 152 C | release |
+| `host_particle_readback` | 192 C | explicit particle output |
+| `host_native_*_lanes` | 24 N L | preparation |
+
+The peak of a cohort is `run + max(release, particle output)`. The two transients exclude each other,
+because a readback first waits for the submitted steps. The peak of a batch adds the transients of all
+its cohorts: `wgpu` frees them only after a submission and a poll. Loading the next analysis can
+coincide with everything.
+
+Staging counts against both budgets, because `wgpu` does not say which heap it uses. Canonical
+snapshots and vertical geometry depend on the provider. The caller passes their size as
+`HostMemory::declared_fixed_bytes`.
+
+### Shared or replicated weather
+
+`MeteorologyOwnership::SharedBracket` is valid only if all resident drivers are opened with
+`ForwardTimeLoopDriver::new_on_context` on one `GpuContext` and adopt each bracket through one
+`CanonicalMeteorologySlot`. `m1-scale-run` already does this for several drivers.
+`ForwardTimeLoopDriver::new` opens its own context and needs `ReplicatedPerCohort`. Nothing else is
+shared: every driver owns its scratch, ledger, records and PBL fields.
+
+### What the reserve must cover
+
+- Allocator blocks. `wgpu` 24 on Vulkan rounds a device buffer below 32 MiB up to a power of two and
+  takes memory from the driver in larger chunks. A small buffer can therefore need almost twice its
+  requested size.
+- Pipelines, descriptors, command buffers and the driver itself.
+- Memory of other processes on the same device.
+
+The planner has no default reserve. The value belongs to a measurement on the target device (#163).
+
+## Supported runs
+
+Only deterministic forward advection is covered (`CohortRunFeatures::DETERMINISTIC`). Standard
+physics, compaction, separated turbulence kernels, spatial sort, deposition probabilities and
+concentration output are refused by name. `CohortRunFeatures::of_run` derives the features from the
+configuration and the environment switches that the driver reads.
+
+## Example: stage B of #466
+
+121 x 81 columns, 137 model levels, one shared bracket. For 1,000,000 particles in one cohort:
+
+| Estimate | Bytes |
+| --- | ---: |
+| Shared weather, including one analysis that loads | 113,931,472 |
+| Cohort, resident | 327,495,060 |
+| Cohort, peak in the release step | 616,043,916 |
+| Batch peak, device | 729,975,388 |
+| Batch peak, host, without snapshots and geometry | 561,549,088 |
+
+Sizes of the single buffers equal the [recorded requests of #542](../fixtures/scale/native-uploads-542-v1/receipt.json)
+for all 13 compared labels. The scratch sizes equal the 48, 32 and 24 bytes per particle of
+[#548](benchmarks/transport-scratch-548-v1.md). The sampled peak in the receipt of #542 is 348 MiB
+dedicated and 278 MiB shared, 626 MiB together. The estimate is 696 MiB. The two numbers are not the
+same quantity: the sampler can miss a short maximum and sees allocator blocks, the estimate adds
+phases that need not coincide, and the receipt is older than #548.
+
+For 100,000,000 particles, a margin of 5 % per buffer, buffer limits of 2^31 - 1 bytes and an example
+reserve of 20 %:
+
+| Device budget | Capacity | Cohorts | Resident | Batches | Batch peak, bytes | Capacity limited by |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 2 GiB | 2,607,928 | 39 | 1 | 39 | 1,717,986,864 | device budget |
+| 8 GiB | 10,995,680 | 10 | 1 | 10 | 6,871,947,264 | device budget |
+| 24 GiB | 19,791,666 | 6 | 2 | 5 | 12,918,402,504 | binding of `particles` |
+
+These rows are calculations. No such run has been executed.
+
+## Check against the driver
+
+[`tests/cohort_plan_gpu.rs`](../tests/cohort_plan_gpu.rs) runs two production drivers on one context
+with one shared bracket and compares the plan with the buffer memory that the device counts: during
+the preparation, with and without native uploads, in the release step and when resident. The counted
+bytes must not exceed the plan plus the known power-of-two rounding, and must not stay more than 3 %
+below the plan. A new or larger driver buffer fails there until the inventory contains it.
+
+It does not cover the particle readback, the host estimate or the driver memory of a hardware device.
+
+## Handoff to #577
+
+The scheduler receives `CohortPlan`. For each `batch(i)` it creates one driver per `cohort(j)` with
+exactly the length of that range as capacity, runs the complete horizon, drops the drivers and polls
+the device before the next batch. If it cannot keep the sharing condition, it must plan with
+`ReplicatedPerCohort`.
+
+Not possible yet, and owned by #577: the driver refuses a release population above its own capacity,
+so it cannot run one cohort of a larger logical population. The Philox layout must keep the complete
+population ([logical identity](logical-particle-identity.md)).
+
+A cache with lookahead (#572) raises `resident_analyses` or `loading_analyses`. The planner contains no
+cache. It does not choose between more analyses and more cohorts.

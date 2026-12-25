@@ -5,6 +5,7 @@
 
 pub mod timeloop;
 
+pub use timeloop::cohort_plan;
 pub use timeloop::{
     BackwardReceptorConfig, BackwardSourceCollection, BackwardSourceRegionConfig,
     BackwardStepReport, BackwardTimeLoopConfig, BackwardTimeLoopDriver,

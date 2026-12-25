@@ -37,6 +37,7 @@
 //!   backward API docs below.
 
 mod backward;
+pub mod cohort_plan;
 mod config;
 mod error;
 mod forcing;

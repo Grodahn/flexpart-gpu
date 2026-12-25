@@ -69,7 +69,7 @@ unsafe impl GlobalAlloc for CountingAllocator {
 
 /// Allocation calls, requested bytes and highest additional live bytes of one action.
 /// A buffer that moves while it grows needs its old size on top for a moment.
-fn allocations(action: impl FnOnce()) -> Value {
+pub(super) fn allocations(action: impl FnOnce()) -> Value {
     let (calls, requested, live) = (
         CALLS.load(Relaxed),
         REQUESTED.load(Relaxed),
@@ -117,7 +117,7 @@ impl Write for Discard {
     }
 }
 
-fn timed<T>(action: impl FnOnce() -> T) -> (T, f64) {
+pub(super) fn timed<T>(action: impl FnOnce() -> T) -> (T, f64) {
     let timer = Instant::now();
     let result = black_box(action());
     (result, milliseconds(timer))

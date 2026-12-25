@@ -188,6 +188,35 @@ paired attribution. [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
 owns candidate input registration and compact runner adoption of the bound
 report. The existing unbound preflight report remains diagnostic.
 
+#### Admission of retained producer evidence (#536)
+
+The December 17 producer resolved its reference through the selection registry.
+Its `qualified_inputs` records the resulting release manifest and build receipt,
+the actual Fortran options and meteorology, and the repository inputs used to
+derive them. The current writer also records the environment manifest and image
+lock. Both writers use the registry to resolve a reference before execution.
+The current registry selects the active toolchain and has independent authority
+for today's validation. It cannot be used as evidence of what a past producer
+read.
+
+For retained deterministic evidence, `retained_validator_context` checks all
+archived hashes, the pristine source, the recorded executable and runtime
+through the existing retained receipt checks, and exact equality with the
+oracle execution selected from the consumed outputs. It audits the current
+qualification and checks the successor against the active release. The current
+qualification permits comparisons with a retained deterministic original. The
+#360/#361 evidence behind this policy compares the admitted output fields after
+the toolchain change. The archived build stays identified by its original
+image, compiler, libraries and executable.
+
+The returned context records the current selection, qualification, handoff and
+successor registry digests alongside the retained receipt and execution IDs.
+The #457 consumer must recompute it from independent inputs before accepting a
+bound report. Future historical receipts need a verified producer artifact root
+and explicit admission in the current handoff for their validation use. The #57
+ensemble continues to verify its own current-environment member receipts with
+the shared #53 contract.
+
 ## Oracle distinction
 
 `oracle.kind` is `pristine-oracle` or `seedable-validation-oracle`,

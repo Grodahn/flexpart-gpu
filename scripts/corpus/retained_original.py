@@ -30,8 +30,9 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from check_corpus_reference_11_2 import HANDOFF, audit_deterministic_reference  # noqa: E402
-from oracle_reference import release_pin  # noqa: E402
-from write_oracle_run_manifest import digest, provenance, tree_hashes  # noqa: E402
+from oracle_reference import REGISTRY, release_pin, resolve_reference  # noqa: E402
+from reference_inventory import audit_qualification, tracked_index  # noqa: E402
+from write_oracle_run_manifest import digest, provenance, require_successor_case, tree_hashes  # noqa: E402
 
 ARCHIVE_NAME = "ADV-ANA-001-FP112-producer-inputs.zip"
 ARCHIVED_RECEIPT_SHA256 = "31f47a19b35305d8463b329e9d1edcb1d243094fe6f83adc633dae577ea44636"
@@ -41,10 +42,11 @@ def retained_reference(root, case_id):
     """Return the verified retained original of ``case_id``, or fail closed."""
     selection = release_pin(root=root)
     handoff = json.loads((root / HANDOFF).read_bytes())
-    _entry, case, receipt, build, run = audit_deterministic_reference(root, selection, handoff)
+    entry, case, receipt, build, run = audit_deterministic_reference(root, selection, handoff)
     if case.stem != case_id:
         raise ValueError(f"no retained deterministic 11.2 original for {case_id}")
-    return {"selection": selection, "case": case, "receipt": receipt, "build": build, "run": run}
+    return {"selection": selection, "case": case, "receipt": receipt, "build": build, "run": run,
+            "predecessor": entry["predecessor"]}
 
 
 def require_staged(root, case_id, staged):
@@ -130,6 +132,42 @@ def materialize_archive(root, case_id, artifact_root):
         verify_archive(reference, staged)
         staged.rename(artifact_root)
     return verify_archive(reference, artifact_root)
+
+
+def retained_validator_context(root, case_id, artifact_root, oracle_execution):
+    """Recompute current admission for the exact archived original selected by #53.
+
+    The caller selects the execution from the actual output owner. The archived
+    execution carries its historical inputs and build; this context describes
+    the separate repository policy under which the validator can reuse it.
+    """
+    policy_paths = (REGISTRY, "docs/reference-qualification.json", HANDOFF,
+                    "fixtures/corpus/corpus.json")
+    policy_hashes = {path: digest(root / path) for path in policy_paths}
+    active = resolve_reference(root=root)
+    qualification = json.loads((root / "docs/reference-qualification.json").read_bytes())
+    audit_qualification(qualification, tracked_index(root), root)
+
+    reference = archive_reference(root, case_id)
+    archive = verify_archive(reference, artifact_root)
+    if oracle_execution != reference["run"]["executions"][0]:
+        raise ValueError("selected oracle execution differs from the admitted retained receipt")
+    historical = reference["selection"]
+    if (historical.version, historical.pinned_commit) != (active.version, active.pinned_commit):
+        raise ValueError("retained original belongs to another release")
+    require_successor_case(root, case_id, reference["predecessor"], active)
+    if (any(digest(root / path) != sha for path, sha in policy_hashes.items())
+            or resolve_reference(root=root) != active):
+        raise ValueError("reference admission changed during validation")
+    active_reference = active.as_dict()
+    active_reference["manifest_path"] = active.manifest_path.relative_to(root.resolve()).as_posix()
+    return {
+        "policy_sha256": policy_hashes,
+        "active_reference": active_reference,
+        "retained_receipt_sha256": archive["receipt_sha256"],
+        "retained_run_id": archive["run_id"],
+        "retained_execution_id": archive["execution_id"],
+    }
 
 
 def candidate_revision(root):

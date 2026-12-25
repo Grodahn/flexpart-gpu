@@ -139,6 +139,7 @@ impl ForwardTimeLoopDriver {
                     &self.gpu_context,
                     &self.released_particles,
                     &self.staged_particles,
+                    &self.transport_status,
                     self.transport_settling
                         .as_ref()
                         .expect("production route preflight"),

@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use crate::config::SpeciesConfig;
 use crate::coords::GridDomain;
-use crate::gpu::advection_resident::ResidentAdvectionKernels;
 #[cfg(test)]
 use crate::gpu::advection_resident::ResidentAdvectionStep;
+use crate::gpu::advection_resident::{ResidentAdvectionKernels, ResidentTransportStatus};
 use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::{
     AdvectionDispatchKernel, AdvectionDualWindDispatchKernel, CompactionBuffers,
@@ -75,6 +75,8 @@ pub struct ForwardTimeLoopDriver {
     next_production_slot: usize,
     latest_release_slots: Option<std::ops::Range<usize>>,
     resident_advection_kernels: ResidentAdvectionKernels,
+    /// Never replaced or cleared, so a transport failure ends the run (#510).
+    transport_status: ResidentTransportStatus,
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
     latest_advection: Option<ResidentAdvectionStep>,
@@ -548,6 +550,7 @@ impl ForwardTimeLoopDriver {
             release_philox_base,
         );
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
+        let transport_status = ResidentTransportStatus::new(&gpu_context, particle_capacity)?;
 
         let validation_mode = is_validation_mode();
 
@@ -632,6 +635,7 @@ impl ForwardTimeLoopDriver {
             next_production_slot: 0,
             latest_release_slots: None,
             resident_advection_kernels,
+            transport_status,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
             latest_advection: None,

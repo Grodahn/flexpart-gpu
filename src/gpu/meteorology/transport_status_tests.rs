@@ -1,0 +1,374 @@
+//! A transport failure ends the run (#510). Required adapter.
+//!
+//! The steps of these tests are submitted without a readback in between, so only the device can
+//! refuse the steps after the failure. The change of the meteorology after a failure is tested in
+//! `wind_qualification_tests.rs`.
+use super::wind_qualification_tests::{compaction, driver, sources, CAPACITY};
+use super::*;
+use crate::gpu::advection_resident::{
+    PredictorStateFault, ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
+    TEST_PREDICTOR_STATE_FAULT, TEST_QUERY_FAULT,
+};
+use crate::gpu::ParticleBuffers;
+use crate::particles::{Particle, ParticleInit};
+use crate::simulation::timeloop::settling::TransportSettlingRoute;
+use crate::simulation::{CanonicalMeteorologyResources, ForwardXDisplacementScaling};
+
+const STEPS: usize = 4;
+/// The failing step n. Steps n + 1 and n + 2 follow it.
+const FAILED_STEP: usize = 1;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Fault {
+    /// A sampling region of the second stage fails.
+    Sample,
+    /// The arithmetic of the corrector fails.
+    Corrector,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Lifetime {
+    /// The production lifetime.
+    Run,
+    /// What a clear or a new buffer in every step amounts to.
+    Step,
+}
+
+fn particles() -> Vec<Particle> {
+    (0..CAPACITY as i32)
+        .map(|lane| {
+            Particle::new(&ParticleInit {
+                cell_x: 2 + lane,
+                cell_y: 1,
+                pos_x: 0.25,
+                pos_y: 0.5,
+                pos_z: 100.0,
+                mass: [1.0, 0.0, 0.0, 0.0],
+                release_point: 0,
+                class: 0,
+                time: 0,
+            })
+        })
+        .collect()
+}
+
+/// Call `check` with one adopted bracket that covers all steps.
+fn with_meteorology<R>(
+    check: impl FnOnce(&mut ForwardTimeLoopDriver, &CanonicalMeteorologyResources<'_>) -> R,
+) -> R {
+    let snapshots = [0, 6].map(|offset| analytic_snapshot(START_SECONDS + offset, true));
+    let runtimes = snapshots
+        .each_ref()
+        .map(|s| runtime(s, "#510 declared synthetic geometry"));
+    let mut driver = driver();
+    let mut slot = CanonicalMeteorologySlot::default();
+    let source = bracket(
+        driver.meteorology_context(),
+        snapshots.each_ref(),
+        runtimes.each_ref(),
+    );
+    let prepared = driver
+        .prepare_canonical_meteorology(source, &mut slot)
+        .unwrap();
+    let owners = Arc::clone(prepared.resources());
+    drop(prepared);
+    check(&mut driver, &owners)
+}
+
+fn encode_step(
+    ctx: &GpuContext,
+    owners: &CanonicalMeteorologyResources<'_>,
+    [original, staged]: [&ParticleBuffers; 2],
+    status: &ResidentTransportStatus,
+    kernels: &ResidentAdvectionKernels,
+    step: usize,
+    encoder: &mut wgpu::CommandEncoder,
+) -> Result<ResidentAdvectionStep, MeteorologyCompositionError> {
+    let (config, releases) = sources();
+    let settling = TransportSettlingRoute::from_specs(
+        ctx,
+        config.transport_settling.as_ref().unwrap(),
+        &releases,
+    )?;
+    let times = owners
+        .bracket()
+        .resolve_step_times(START_SECONDS + step as i64, 1)
+        .unwrap();
+    ResidentAdvectionStep::encode(
+        ctx,
+        original,
+        staged,
+        status,
+        &settling,
+        owners.fields(),
+        owners.wind_qualification()?,
+        owners.bracket().horizontal_grid(),
+        [times.current, times.predicted],
+        1.0,
+        true,
+        config.velocity_to_grid_scale,
+        ForwardXDisplacementScaling::StageLocalLatitude,
+        kernels,
+        encoder,
+    )
+}
+
+/// The seven words that a kernel raises on a failure.
+fn fatal_words(status: &[u32]) -> Vec<u32> {
+    status.iter().step_by(CAPACITY + 1).copied().collect()
+}
+
+/// Encode all steps into one submission. Returns the published particle bytes before the first
+/// and after every step, and the fatal words of the last step.
+fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<u8>>, Vec<u32>) {
+    with_meteorology(|driver, owners| {
+        let ctx = driver.meteorology_context();
+        let original = ParticleBuffers::from_particles(ctx, &particles());
+        let staged = ParticleBuffers::from_particles(ctx, &particles());
+        let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
+        let new_status = || ResidentTransportStatus::new(ctx, CAPACITY).unwrap();
+        let mut status = new_status();
+        let size = original.particle_buffer.size();
+        let history = ctx.device.create_buffer(&wgpu::BufferDescriptor {
+            label: Some("published particles after each step"),
+            size: size * (STEPS as u64 + 1),
+            usage: wgpu::BufferUsages::COPY_SRC | wgpu::BufferUsages::COPY_DST,
+            mapped_at_creation: false,
+        });
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        encoder.copy_buffer_to_buffer(&original.particle_buffer, 0, &history, 0, size);
+        let mut last = None;
+        for step in 0..STEPS {
+            if step == FAILED_STEP {
+                TEST_QUERY_FAULT.set((fault == Some(Fault::Sample)).then_some((0, 1)));
+                TEST_PREDICTOR_STATE_FAULT.set(
+                    (fault == Some(Fault::Corrector))
+                        .then_some(PredictorStateFault::NonFiniteLatitude),
+                );
+            }
+            if lifetime == Lifetime::Step {
+                status = new_status();
+            }
+            let encoded = encode_step(
+                ctx,
+                owners,
+                [&original, &staged],
+                &status,
+                &kernels,
+                step,
+                &mut encoder,
+            )
+            .unwrap();
+            encoded.encode_commit(ctx, &staged, &original, &kernels, &mut encoder);
+            let offset = size * (step as u64 + 1);
+            encoder.copy_buffer_to_buffer(&original.particle_buffer, 0, &history, offset, size);
+            last = Some(encoded);
+        }
+        ctx.queue.submit(Some(encoder.finish()));
+        let read = |buffer: &wgpu::Buffer| {
+            let bytes = usize::try_from(buffer.size()).unwrap();
+            pollster::block_on(crate::gpu::download_buffer_bytes(ctx, buffer, bytes)).unwrap()
+        };
+        let states = read(&history)
+            .chunks_exact(usize::try_from(size).unwrap())
+            .map(<[u8]>::to_vec)
+            .collect();
+        let status = read(&last.unwrap().status);
+        (states, fatal_words(bytemuck::cast_slice(&status)))
+    })
+}
+
+#[test]
+fn test_transport_failure_refuses_every_later_step_without_a_readback() {
+    let (clean, words) = transport(None, Lifetime::Run);
+    assert_eq!(words, [0; 7]);
+    assert!(
+        clean.windows(2).all(|pair| pair[0] != pair[1]),
+        "every step must publish"
+    );
+    for (fault, word) in [(Fault::Sample, 3), (Fault::Corrector, 6)] {
+        let (states, words) = transport(Some(fault), Lifetime::Run);
+        assert_eq!(states[..=FAILED_STEP], clean[..=FAILED_STEP], "{fault:?}");
+        for (step, state) in states.iter().enumerate().skip(FAILED_STEP + 1) {
+            assert!(
+                *state == clean[FAILED_STEP],
+                "{fault:?}: published by step {}",
+                step - 1
+            );
+        }
+        assert_ne!(words[word], 0, "{fault:?}: {words:?}");
+
+        // Control: with a status per step, the same failure stops only its own step.
+        let (states, words) = transport(Some(fault), Lifetime::Step);
+        assert!(states[FAILED_STEP + 1] == clean[FAILED_STEP], "{fault:?}");
+        assert!(states[FAILED_STEP + 2] != clean[FAILED_STEP], "{fault:?}");
+        assert_eq!(words, [0; 7], "{fault:?}");
+    }
+}
+
+#[test]
+fn test_transport_status_cannot_be_cleared_or_exchanged() {
+    with_meteorology(|driver, owners| {
+        let ctx = driver.meteorology_context();
+        let original = ParticleBuffers::from_particles(ctx, &particles());
+        let staged = ParticleBuffers::from_particles(ctx, &particles());
+        let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
+        let encode = |status: &ResidentTransportStatus| {
+            let mut encoder = ctx.device.create_command_encoder(&Default::default());
+            encode_step(
+                ctx,
+                owners,
+                [&original, &staged],
+                status,
+                &kernels,
+                0,
+                &mut encoder,
+            )
+        };
+        let foreign = pollster::block_on(GpuContext::new()).unwrap();
+        for status in [
+            ResidentTransportStatus::new(ctx, CAPACITY + 1).unwrap(),
+            ResidentTransportStatus::new(&foreign, CAPACITY).unwrap(),
+        ] {
+            let error = encode(&status).err().expect("status of another run");
+            assert!(error.to_string().contains("status of another run"));
+        }
+
+        let step = encode(&ResidentTransportStatus::new(ctx, CAPACITY).unwrap())
+            .ok()
+            .expect("status of this run");
+        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        encoder.clear_buffer(&step.status, 0, None);
+        drop(encoder.finish());
+        assert!(pollster::block_on(ctx.device.pop_error_scope()).is_some());
+    });
+}
+
+/// Forward driver: the host submits all steps and asks for the verdict only at the end.
+#[test]
+fn test_forward_driver_publishes_nothing_after_a_failed_step() {
+    let run = |steps: usize, fault: bool| {
+        with_meteorology(|driver, owners| {
+            for step in 0..steps {
+                if fault && step == FAILED_STEP {
+                    TEST_QUERY_FAULT.set(Some((0, 1)));
+                }
+                let result =
+                    pollster::block_on(driver.run_timestep(owners, &ForwardStepForcing::default()));
+                // Compaction reads the verdict in each step, so the host stops there.
+                if fault && step == FAILED_STEP && compaction() {
+                    assert!(result.is_err());
+                    break;
+                }
+                result.unwrap();
+            }
+            let verdict = pollster::block_on(driver.finalize());
+            let (particles, status, ..) = pollster::block_on(driver.test_advection_state());
+            let bytes = bytemuck::cast_slice::<_, u8>(&particles).to_vec();
+            (bytes, fatal_words(&status), verdict)
+        })
+    };
+    let (accepted, words, verdict) = run(FAILED_STEP, false);
+    verdict.unwrap();
+    assert_eq!(words, [0; 7]);
+    // Six transport steps and the terminal boundary, which has no transport of its own.
+    let (all, _, verdict) = run(7, false);
+    verdict.unwrap();
+    assert!(all != accepted);
+    let (failed, words, verdict) = run(7, true);
+    assert!(failed == accepted, "a step after the failure was published");
+    assert_ne!(words[3], 0);
+    assert!(matches!(
+        verdict,
+        Err(crate::simulation::TimeLoopError::MassLedgerRejected { code: 1, step, .. })
+            if step as usize == FAILED_STEP
+    ));
+}
+
+/// Backward driver: the transport status is the only gate of its publication.
+#[test]
+fn test_backward_driver_refuses_a_retry_after_a_failed_step() {
+    let snapshots = [0, 3].map(|offset| analytic_snapshot(START_SECONDS + offset, true));
+    let runtimes = snapshots
+        .each_ref()
+        .map(|s| runtime(s, "#510 declared synthetic geometry"));
+    let grid = GridDomain {
+        xlon0: 6.0,
+        ylat0: 50.0,
+        dx: 0.25,
+        dy: 0.25,
+        nx: 8,
+        ny: 4,
+    };
+    let config = BackwardTimeLoopConfig {
+        transport_settling: Some(gas_settling(1)),
+        start_timestamp: "20240101000003".into(),
+        end_timestamp: "20240101000000".into(),
+        timestep_seconds: 1,
+        receptors: vec![BackwardReceptorConfig {
+            species_masses_kg: None,
+            name: "receptor".into(),
+            lon: 6.5625,
+            lat: 50.25,
+            z_m: 100.0,
+            particle_count: CAPACITY as u64,
+            mass_kg: 1.0,
+        }],
+        ..BackwardTimeLoopConfig::default()
+    };
+    let axis = ndarray::Array1::from_vec(vec![0.0, 1.0, 2.0]);
+    let wind_grid = WindFieldGrid::new(8, 4, 3, 3, 3, 0.25, 0.25, 6.0, 50.0, axis);
+    let wind = uniform_wind_field(&wind_grid, 0.0, 0.0, 0.0);
+    let mut surface = SurfaceFields::zeros(8, 4);
+    surface.surface_pressure_pa.fill(101_325.0);
+    surface.temperature_2m_k.fill(290.0);
+    surface.dewpoint_2m_k.fill(285.0);
+    surface.mixing_height_m.fill(1000.0);
+    for fault in [false, true] {
+        let mut driver =
+            pollster::block_on(BackwardTimeLoopDriver::new(config.clone(), grid.clone(), 3))
+                .expect("required backward WGSL adapter");
+        driver.test_set_active_prefix(CAPACITY);
+        let mut slot = CanonicalMeteorologySlot::default();
+        let source = bracket(
+            driver.meteorology_context(),
+            snapshots.each_ref(),
+            runtimes.each_ref(),
+        );
+        let prepared = driver
+            .prepare_canonical_meteorology(source, &mut slot)
+            .unwrap();
+        let owners = Arc::clone(prepared.resources());
+        drop(prepared);
+        let met = MetTimeBracket {
+            canonical: Some(&owners),
+            wind_t0: &wind,
+            wind_t1: &wind,
+            surface_t0: &surface,
+            surface_t1: &surface,
+            time_t0_seconds: START_SECONDS,
+            time_t1_seconds: START_SECONDS + 3,
+        };
+        TEST_QUERY_FAULT.set(fault.then_some((0, 1)));
+        let mut published = Vec::new();
+        for attempt in 0..3 {
+            let result =
+                pollster::block_on(driver.run_timestep(&met, &ForwardStepForcing::default()));
+            if fault {
+                let error = result.err().expect("the run has failed").to_string();
+                assert!(
+                    error.contains("resident query batch failed"),
+                    "{attempt}: {error}"
+                );
+            } else {
+                result.unwrap();
+            }
+            let particles = pollster::block_on(driver.test_raw_particles());
+            published.push(bytemuck::cast_slice::<_, u8>(&particles).to_vec());
+        }
+        assert!(published
+            .windows(2)
+            .all(|pair| (pair[0] == pair[1]) == fault));
+    }
+}

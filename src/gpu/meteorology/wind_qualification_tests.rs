@@ -26,13 +26,14 @@ use std::sync::{atomic::Ordering, Arc};
 
 /// Steps of 1 s in each of the two brackets.
 const STEPS: i64 = 3;
-const CAPACITY: usize = 3;
+pub(super) const CAPACITY: usize = 3;
 
-fn compaction() -> bool {
+pub(super) fn compaction() -> bool {
     std::env::var("FLEXPART_GPU_COMPACTION").as_deref() == Ok("1")
 }
 
-fn driver() -> ForwardTimeLoopDriver {
+/// Run settings and the release of two particles.
+pub(super) fn sources() -> (ForwardTimeLoopConfig, Vec<ReleaseSpec>) {
     let mut transport = gas_settling(1);
     transport.species[0].particle_density_kg_m3 = None;
     let species = transport.species.clone();
@@ -58,6 +59,12 @@ fn driver() -> ForwardTimeLoopDriver {
         ReleaseConfig::parse_many(input, std::path::Path::new("q476/RELEASES")).unwrap();
     let releases: Vec<ReleaseSpec> =
         ReleaseConfig::normalize_forward_mass(&declarations, &species).unwrap();
+    (config, releases)
+}
+
+pub(super) fn driver() -> ForwardTimeLoopDriver {
+    let (config, releases) = sources();
+    let species = config.transport_settling.as_ref().unwrap().species.clone();
     let grid = GridDomain {
         xlon0: 6.0,
         ylat0: 50.0,
@@ -80,7 +87,7 @@ fn driver() -> ForwardTimeLoopDriver {
 /// What one step left behind on the device.
 #[derive(Debug)]
 struct Step {
-    /// Any of the six sampling regions carries its fatal word.
+    /// Any of the six sampling regions carries its fatal word, from this or an earlier step.
     rejected: bool,
     /// The step changed the published particles.
     published: bool,
@@ -193,8 +200,9 @@ fn check(fault: Option<usize>, failed: [bool; 2]) {
     assert_eq!(steps.len(), executed);
     for (index, step) in steps.iter().enumerate() {
         let bracket = index / per_bracket;
-        assert_eq!(step.rejected, failed[bracket], "step {index}: {step:?}");
+        // The status belongs to the run (#510), so a valid later bracket does not lower it.
         let state_is_lost = first_failed.is_some_and(|first| first <= bracket);
+        assert_eq!(step.rejected, state_is_lost, "step {index}: {step:?}");
         assert_eq!(step.published, !state_is_lost, "step {index}: {step:?}");
     }
     let expected = [0, 1].map(|bracket| 2 * u32::from(bracket * per_bracket < executed));
@@ -210,7 +218,7 @@ fn test_forward_driver_qualifies_each_bracket_once_and_never_publishes_a_failed_
     check(None, [false, false]);
     // The valid verdict of the first bracket is not taken over by the second one.
     check(Some(2), [false, true]);
-    // The sampling of the second bracket is valid again, but the lost steps still fail the run.
+    // The second bracket is valid, but the run has already failed.
     check(Some(0), [true, false]);
     // The shared analysis fails: both brackets reject on their own scan.
     check(Some(1), [true, true]);

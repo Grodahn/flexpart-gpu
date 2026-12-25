@@ -1,7 +1,9 @@
 //! Backward receptor lifecycle, device steps and source attribution.
 
 use crate::coords::GridDomain;
-use crate::gpu::advection_resident::{ResidentAdvectionKernels, ResidentAdvectionStep};
+use crate::gpu::advection_resident::{
+    ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
+};
 use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::{
     encode_decay_gpu_with_kernel, encode_dry_deposition_probability_gpu_with_kernel,
@@ -73,6 +75,8 @@ pub struct BackwardTimeLoopDriver {
     particle_buffers: ParticleBuffers,
     staged_particles: ParticleBuffers,
     resident_advection_kernels: ResidentAdvectionKernels,
+    /// Never replaced or cleared, so a transport failure ends the run (#510).
+    transport_status: ResidentTransportStatus,
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
     latest_advection: Option<ResidentAdvectionStep>,
@@ -354,6 +358,7 @@ impl BackwardTimeLoopDriver {
         let staged_particles =
             ParticleBuffers::from_logical_store(&gpu_context, &particle_store, logical_population)?;
         let resident_advection_kernels = ResidentAdvectionKernels::new(&gpu_context)?;
+        let transport_status = ResidentTransportStatus::new(&gpu_context, particle_capacity)?;
 
         let dual_wind_sampling_path = if gpu_context.supports_wind_texture_sampling() {
             WindSamplingPath::SampledTexture3d
@@ -398,6 +403,7 @@ impl BackwardTimeLoopDriver {
             particle_buffers,
             staged_particles,
             resident_advection_kernels,
+            transport_status,
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
             latest_advection: None,
@@ -676,6 +682,7 @@ impl BackwardTimeLoopDriver {
                     &self.gpu_context,
                     &self.particle_buffers,
                     &self.staged_particles,
+                    &self.transport_status,
                     self.transport_settling
                         .as_ref()
                         .expect("production route preflight"),

@@ -299,7 +299,7 @@ mod tests {
             assert!((height.decode(low) - 8500.75).abs() < 1.0e-9);
             assert!(height.at_least(high, low) && height.at_least(low, low));
             assert!(!height.at_least(low, high));
-            assert_eq!(height.project(high), 8501.0);
+            assert_eq!(height.project(high).to_bits(), 8501.0_f32.to_bits());
             assert!((height.above(high, low) - 0.25).abs() < 1.0e-7);
         }
     }

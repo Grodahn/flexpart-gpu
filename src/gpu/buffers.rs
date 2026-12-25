@@ -864,10 +864,6 @@ impl WindBuffers {
             .await?,
         })
     }
-
-    pub async fn download_field(&self, ctx: &GpuContext) -> Result<WindField3D, GpuBufferError> {
-        self.download_host_data(ctx).await?.to_wind_field()
-    }
 }
 
 fn create_sampled_wind_texture_3d(
@@ -1254,28 +1250,6 @@ impl PblBuffers {
 
     pub async fn download_state(&self, ctx: &GpuContext) -> Result<PblState, GpuBufferError> {
         self.download_host_data(ctx).await?.to_pbl_state()
-    }
-}
-
-/// Unified manager bundling all baseline simulation buffers.
-pub struct GpuBufferManager {
-    pub particles: ParticleBuffers,
-    pub wind: WindBuffers,
-    pub pbl: PblBuffers,
-}
-
-impl GpuBufferManager {
-    pub fn new(
-        ctx: &GpuContext,
-        particles: &ParticleStore,
-        wind: &WindField3D,
-        pbl: &PblState,
-    ) -> Result<Self, GpuBufferError> {
-        Ok(Self {
-            particles: ParticleBuffers::from_store(ctx, particles),
-            wind: WindBuffers::from_field(ctx, wind)?,
-            pbl: PblBuffers::from_state(ctx, pbl)?,
-        })
     }
 }
 

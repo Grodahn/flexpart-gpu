@@ -37,7 +37,7 @@ pub mod vertical;
 pub mod wet_deposition;
 pub mod workgroup;
 pub use accumulation::{
-    build_accumulated_gpu_report, build_transform_inputs, dispatch_accumulated_intervals_gpu,
+    build_accumulated_gpu_report, build_transform_inputs,
     dispatch_accumulated_intervals_gpu_with_kernel, encode_accumulated_intervals_gpu_with_kernel,
     transform_accumulated_intervals_gpu, transform_classified_intervals_gpu,
     AccumulatedGpuIntervalEvidence, AccumulatedGpuReport, AccumulatedIntervalBuffers,
@@ -60,8 +60,8 @@ pub use advection::{
     WindSamplingOptions, WindSamplingPath,
 };
 pub use buffers::{
-    download_buffer_bytes, download_buffer_typed, DualWindBuffers, GpuBufferError,
-    GpuBufferManager, ParticleBuffers, PblBuffers, PblHostData, WindBuffers, WindHostData,
+    download_buffer_bytes, download_buffer_typed, DualWindBuffers, GpuBufferError, ParticleBuffers,
+    PblBuffers, PblHostData, WindBuffers, WindHostData,
 };
 pub use cbl::{sample_cbl_vertical_velocity_gpu, CblSamplingInput, CblSamplingOutput, GpuCblError};
 pub use compaction::{
@@ -170,12 +170,12 @@ pub use vertical::{
     encode_vertical_remap_w_with_kernel, encode_vertical_sample_with_kernel,
     encode_vertical_w_two_stage_with_kernels, physical_center_w_column_from_runtime,
     physical_model_column_from_runtime, physical_w_columns_from_runtime, resolve_query_heights_agl,
-    sample_vertical_grid_gpu, sample_vertical_w_gpu_two_stage, vertical_geometry_identity,
-    vertical_inputs_sha256, vertical_model_comparison_policy, vertical_remap_shader_sha256,
-    vertical_sample_shader_sha256, vertical_w_bundle_shader_sha256, vertical_w_comparison_policy,
-    vertical_w_inputs_sha256, GpuVerticalError, VerticalGpuReport, VerticalGpuRow,
-    VerticalGridBuffers, VerticalModelOracleCase, VerticalQueryBuffers, VerticalSampleKernel,
-    VerticalSampleOutput, VerticalWInterfaceInputs, VerticalWRemapKernel, VerticalWSourceLanes,
+    sample_vertical_grid_gpu, vertical_geometry_identity, vertical_inputs_sha256,
+    vertical_model_comparison_policy, vertical_remap_shader_sha256, vertical_sample_shader_sha256,
+    vertical_w_bundle_shader_sha256, vertical_w_comparison_policy, vertical_w_inputs_sha256,
+    GpuVerticalError, VerticalGpuReport, VerticalGpuRow, VerticalGridBuffers,
+    VerticalModelOracleCase, VerticalQueryBuffers, VerticalSampleKernel, VerticalSampleOutput,
+    VerticalWInterfaceInputs, VerticalWRemapKernel, VerticalWSourceLanes,
     VERTICAL_GPU_ABSOLUTE_TOLERANCE, VERTICAL_GPU_CANDIDATE_DESCRIPTION,
     VERTICAL_GPU_IMPLEMENTATION_ID, VERTICAL_GPU_RELATIVE_TOLERANCE_MODEL,
     VERTICAL_GPU_RELATIVE_TOLERANCE_W, VERTICAL_GPU_REPORT_SCHEMA_ID,

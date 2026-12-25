@@ -41,7 +41,7 @@ mod forcing;
 mod ledger;
 #[cfg(test)]
 pub(crate) use ledger::{
-    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT,
+    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
 };
 mod meteorology;
 mod operators;

@@ -3,6 +3,21 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Snapshot identity during preparation (#486)
+
+**Impact**: none on results. Preparing one analysis no longer hashes its snapshot three times.
+**Files**: `src/meteorology/identity.rs`, `src/meteorology/vertical/{provenance,model_levels,motion}.rs`,
+`src/gpu/shared_height.rs`, `src/gpu/shared_height_w.rs`
+
+Geometry reconstruction and the uploads of U, V and W use the identity that an `IdentifiedSnapshot`
+computed once from its immutable data. A plain `Snapshot` is still hashed in each step. The hash
+function, the recorded identities, the comparisons, the reconstruction and all prepared values are
+unchanged.
+
+**Validation**: counted hashes, rejected changes of one wind value, one level coordinate and the time
+stamps, and 24 bit-identical cases of #466 on Vulkan
+([report](benchmarks/snapshot-preparation-486-v1.md)). No parity claim.
+
 ## Transport status for the whole run (#510)
 
 **Impact**: none for runs without a failure, their particles are bit-identical.

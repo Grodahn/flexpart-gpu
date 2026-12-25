@@ -15,6 +15,9 @@ Adoption compares this identity with the #30 lineage and with the prepared U/V
 owner, as before. Nobody can state an identity: the type has no such constructor,
 no deserialization and no mutable access. Changed data need a new
 `IdentifiedSnapshot`. The hash function and all recorded values are unchanged.
+Geometry reconstruction and the uploads of U, V and W take the same two kinds of
+source (#486). Create the `IdentifiedSnapshot` first and use it for all of them, then
+an analysis is hashed once. Each of these steps hashes a plain `Snapshot` again.
 
 Use `driver.meteorology_context()` for explicit source uploads and caller-owned
 #184/#188 preparation encoders. Initialize the existing `SharedHeightTarget`

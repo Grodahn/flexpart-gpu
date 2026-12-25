@@ -1,6 +1,6 @@
 //! Pinned FLEXPART thermodynamics and model-level height reconstruction.
 
-use super::super::{FieldId, Requirements, Snapshot, VerticalOrdering};
+use super::super::{FieldId, Requirements, SnapshotSource, VerticalOrdering};
 use super::interfaces::reconstruct_flexpart_w_heights;
 use super::layout::{field_values, model_level_index_from_surface, surface_offset, volume_offset};
 use super::pinned_logf::pinned_logf;
@@ -38,9 +38,14 @@ fn vertical_transform_requirements() -> Requirements {
 /// Orography is canonical metres ASL. The hypsometric integral therefore
 /// produces AGL directly; ASL is obtained by adding local orography.
 /// Ported from `verttransform_mod.f90:2018-2043` at the pinned 11.2 revision.
-pub fn reconstruct_vertical_geometry(
-    snapshot: &Snapshot,
+///
+/// The lineage records the snapshot identity. A plain `&Snapshot` is hashed for it, and an
+/// [`IdentifiedSnapshot`](crate::meteorology::IdentifiedSnapshot) lends the one it carries.
+#[allow(clippy::needless_pass_by_value)] // every source is a reference
+pub fn reconstruct_vertical_geometry<'a>(
+    source: impl SnapshotSource<'a>,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
+    let snapshot = source.snapshot();
     snapshot.validate(&vertical_transform_requirements())?;
     let pressure = reconstruct_hybrid_pressure(snapshot)?;
 
@@ -188,7 +193,7 @@ pub fn reconstruct_vertical_geometry(
         height_asl_m,
         height_agl_m,
         vertical_velocity: None,
-        provenance: VerticalTransformProvenance::from_snapshot(snapshot)?,
+        provenance: VerticalTransformProvenance::from_snapshot(&source.bind()?),
     })
 }
 

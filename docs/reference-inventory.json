@@ -1250,6 +1250,16 @@
    "sha256": "d26aea5f4bbbd42b2cdd86f1efa966f51e8e9b84c7391dce989ad44234dcf24f"
   },
   {
+   "id": "M1-SNAPSHOT-PREPARATION-486",
+   "title": "Receipts of the preparation with a carried snapshot identity: time, counted hashes, host memory and bitwise repetition of #466 and #446 (#486)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/snapshot-preparation-486-v1/"
+   ],
+   "sha256": "bea3639e1caf4bfed0880dd2e8a1d16bc54377e346ffbb9ba686ea4f65474413"
+  },
+  {
    "id": "M1-WIND-QUALIFICATION-476",
    "title": "Receipts of the wind check once per bracket: device scans, step time and bitwise repetition of #466 and #446 (#476)",
    "kind": "benchmark",

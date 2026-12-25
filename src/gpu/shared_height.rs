@@ -10,13 +10,14 @@
 
 use super::{
     buffers::{download_buffer_typed, GpuBufferError},
-    meteorology::{snapshot_hash, validate_runtime_binding, MeteorologyCompositionError},
+    meteorology::{validate_runtime_binding, MeteorologyCompositionError},
     vertical::{physical_model_column_from_runtime, sha256_hex, vertical_geometry_identity},
     GpuContext,
 };
 use crate::meteorology::{
     vertical::{VerticalRuntimeView, VerticalTransformProvenance},
-    FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot, TemporalKind,
+    FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements, Snapshot,
+    SnapshotSource, TemporalKind,
 };
 use bytemuck::{Pod, Zeroable};
 use serde::Serialize;
@@ -275,13 +276,16 @@ fn validate_source_fields(snapshot: &Snapshot, time: &FieldTime) -> Result<(), E
 impl SharedHeightSource {
     /// Validate immutable canonical U/V, required U10/V10/pressure and matching #30 geometry,
     /// then explicitly upload native lanes. Adds only artificial zero, never derives heights.
+    /// The geometry must name the identity of these data. Plain data are hashed for this check.
     /// # Errors
     /// Rejects missing/nonfinite fields, staggering, time, geometry, pressure and size errors.
-    pub fn upload(
+    #[allow(clippy::needless_pass_by_value)] // every source is a reference
+    pub fn upload<'a>(
         ctx: &GpuContext,
-        snapshot: &Snapshot,
+        source: impl SnapshotSource<'a>,
         runtime: VerticalRuntimeView<'_>,
     ) -> Result<Self, Error> {
+        let snapshot = source.snapshot();
         snapshot.validate(&Requirements {
             required_fields: [
                 FieldId::WindU,
@@ -293,10 +297,10 @@ impl SharedHeightSource {
             .into_iter()
             .collect(),
         })?;
-        let hash = snapshot_hash(snapshot)?;
+        let bound = source.bind()?;
         let u = field(snapshot, FieldId::WindU)?;
         let v = field(snapshot, FieldId::WindV)?;
-        validate_runtime_binding(snapshot, u, runtime, &hash)?;
+        validate_runtime_binding(snapshot, u, runtime, bound.sha256())?;
         let grid = &snapshot.horizontal_grid;
         let (nx, ny, nz) = runtime.dimensions();
         let columns = u32::try_from(
@@ -352,7 +356,7 @@ impl SharedHeightSource {
             device_context_identity: sha256_hex(
                 format!("{:p}", Arc::as_ptr(&ctx.identity)).as_bytes(),
             ),
-            snapshot_sha256: hash,
+            snapshot_sha256: bound.sha256().to_string(),
             geometry_identity: vertical_geometry_identity(runtime),
             geometry_provenance: runtime.provenance().clone(),
             time: u.time.clone(),

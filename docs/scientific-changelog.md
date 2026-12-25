@@ -3,6 +3,26 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Exact sums in the forward mass ledger (#505)
+
+**Impact**: particles are bit-identical. The ledger accepts correct steps that it refused before.
+**Files**: `src/shaders/{exact_mass_sum,forward_mass_partial,forward_mass_combine,forward_mass_ledger}.wgsl`,
+`src/simulation/timeloop/forward/ledger.rs`, `src/simulation/timeloop/forward.rs`
+
+The ledger compares a transfer with the difference of two inventories. It rounded both to `f32` and
+could not see the exit or release of one particle in a large population. It now adds the stored
+masses as integers ([method](mass-ledger.md#exact-mass-sums)). The clauses, the tolerance of `1e-4`
+of the transfer, the zero rule and the rejection codes are the same.
+
+A release that `f32` could not resolve next to the inventory, such as 1 kg into 1e8 kg, is now
+accepted. The reported inventories are the exact sums, so they differ from the earlier values by the
+former rounding.
+
+**Validation**: exact reference sums from the stored masses at 100,000 and 1,000,000 particles,
+injected faults, and bit-identical particles against the previous revision
+([report](benchmarks/mass-ledger-accuracy-505-v1.md)). Production-path integration evidence, no
+parity claim.
+
 ## FLEXPART 11.2 line anchors in unbound sources (#498)
 
 **Impact**: none, comments only. **Files**: meteorology, precipitation, release, species

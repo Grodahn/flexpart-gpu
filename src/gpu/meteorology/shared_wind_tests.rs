@@ -7,6 +7,7 @@
 
 use super::*;
 use crate::gpu::{
+    advection_resident::ResidentTransportStatus,
     download_buffer_typed,
     meteorology::{
         advection_production_tests::{analytic_snapshot, START_SECONDS},
@@ -326,8 +327,12 @@ fn vector_step(
     stage: u32,
 ) -> (Vec<Component>, Vec<ResidentSampleMetadata>) {
     let capacity = u32::try_from(lanes.len()).unwrap();
-    let region = u64::from(capacity) + 1;
-    let status = storage(ctx, 6 * region, "test status").unwrap();
+    let status = storage(
+        ctx,
+        ResidentTransportStatus::words(u64::from(capacity)),
+        "test status",
+    )
+    .unwrap();
     let winds = storage(ctx, 6 * u64::from(capacity), "test winds").unwrap();
     let step = SharedWindStep::new(ctx, [capacity, active], &status, &winds).unwrap();
     ctx.queue
@@ -349,7 +354,8 @@ fn vector_step(
         }
         all[first..first + 3].to_vec()
     };
-    let components = regions(&status, lanes.len() + 1)
+    // The completion counters follow the sampling regions.
+    let components = regions(&status[..6 * (lanes.len() + 1)], lanes.len() + 1)
         .into_iter()
         .zip(regions(&winds, lanes.len()))
         .collect();
@@ -488,7 +494,12 @@ fn test_shared_wind_scratch_is_independent_of_level_count() {
     let mut scratch = Vec::new();
     for levels in [13, 138] {
         with_vector(&ctx, levels, 3_600, |fields, _| {
-            let status = storage(&ctx, 6 * (u64::from(capacity) + 1), "test status").unwrap();
+            let status = storage(
+                &ctx,
+                ResidentTransportStatus::words(u64::from(capacity)),
+                "test status",
+            )
+            .unwrap();
             let winds = storage(&ctx, 6 * u64::from(capacity), "test winds").unwrap();
             let step = SharedWindStep::new(&ctx, [capacity, capacity], &status, &winds).unwrap();
             // The same resources must carry a complete stage at this level count.
@@ -651,7 +662,7 @@ fn test_wind_qualification_without_complete_verdict_is_rejected() {
 
         // The verdict of one vector cannot be used with another one.
         with_vector(&ctx, 4, 3_600, |other, _| {
-            let status = storage(&ctx, 6 * 3, "test status").unwrap();
+            let status = storage(&ctx, ResidentTransportStatus::words(2), "test status").unwrap();
             let winds = storage(&ctx, 6 * 2, "test winds").unwrap();
             let step = SharedWindStep::new(&ctx, [2, 2], &status, &winds).unwrap();
             let mut encoder = ctx.device.create_command_encoder(&Default::default());

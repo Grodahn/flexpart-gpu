@@ -9,21 +9,26 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
     dt: f32, x_scale: f32, y_scale: f32, target_levels: u32,
     top_margin_m: f32, stop_route: u32, pad1: u32, pad2: u32 };
 @group(0) @binding(0) var<storage, read_write> staged: array<Particle>;
-@group(0) @binding(1) var<storage, read> status: array<u32>;
+@group(0) @binding(1) var<storage, read_write> status: array<atomic<u32>>;
 @group(0) @binding(2) var<storage, read> stops: array<u32>;
 @group(0) @binding(3) var<uniform> params: Params;
 fn failed() -> bool {
     for (var stage = 0u; stage < 6u; stage++) {
-        if (status[stage * (params.capacity + 1u)] != 0u) { return true; }
+        if (atomicLoad(&status[stage * (params.capacity + 1u)]) != 0u) { return true; }
     }
     return false;
 }
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>) {
-    let lane = gid.y * (nwg.x * 64u) + gid.x;
+fn guard(lane: u32) {
     if (lane >= params.capacity) { return; }
     // Inactive private lanes cannot feed downstream particle physics on fatal status.
-    if (failed() || status[6u * (params.capacity + 1u)] != 0u) { staged[lane].flags = 0u; return; }
+    if (failed() || atomicLoad(&status[6u * (params.capacity + 1u)]) != 0u) { staged[lane].flags = 0u; return; }
     // timemanager_mod.f90:534-541: scientific termination preserves mass and corrected state.
     if (lane < params.active_count && stops[lane] != 0u) { staged[lane].flags &= ~1u; }
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>,
+        @builtin(local_invocation_index) local: u32) {
+    guard(gid.y * (nwg.x * 64u) + gid.x);
+    if (local == 0u) { atomicAdd(&status[completion_word(params.capacity, GUARD)], 1u); }
 }

@@ -1,19 +1,21 @@
 // First pass of the forward mass audit (#38, #505): check every particle transition and sum
-// the masses of up to MAX_TERMS slots per workgroup. exact_mass_sum.wgsl is prepended.
+// the masses of up to MAX_TERMS slots per workgroup. exact_mass_sum.wgsl
+// and pass_completion.wgsl are prepended.
 //
 // Transport stop events carry unchanged airborne mass before the trajectory is terminated
 // (advance_mod.f90:857-867).
 // Particle mass begins at byte 24, which is not vec4-aligned.
 struct ParticleWords { words: array<u32, 24> };
 struct Params { capacity: u32, first_release: u32, release_count: u32, species: u32,
-    step: u32, outgoing: u32, root: u32, pad: u32 };
+    step: u32, outgoing: u32, root: u32, slots: u32 };
 @group(0) @binding(0) var<storage, read> original: array<ParticleWords>;
 @group(0) @binding(1) var<storage, read> released: array<ParticleWords>;
 @group(0) @binding(2) var<storage, read> batch: array<ParticleWords>;
 @group(0) @binding(3) var<storage, read> staged: array<ParticleWords>;
 @group(0) @binding(4) var<storage, read> stops: array<u32>;
 @group(0) @binding(5) var<storage, read_write> partials: array<PartialSums>;
-@group(0) @binding(6) var<uniform> params: Params;
+@group(0) @binding(6) var<storage, read_write> status: array<atomic<u32>>;
+@group(0) @binding(7) var<uniform> params: Params;
 // Not zeroed by the pipeline (ledger.rs): the first phase writes all of it.
 var<workgroup> digits: array<atomic<u32>, 208>;
 var<workgroup> first_fault: atomic<u32>;
@@ -58,7 +60,7 @@ fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group
     // (docs/warp-crash-348.md).
     let none = vec4<u32>(0u);
     let begin = part * MAX_TERMS;
-    let end = min(begin + MAX_TERMS, params.capacity);
+    let end = min(begin + MAX_TERMS, params.slots);
     for (var slot = begin + lane; slot < end; slot += 64u) {
         let old = original[slot];
         let pre = released[slot];
@@ -104,9 +106,9 @@ fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group
         add_masses(AIRBORNE, airborne);
     }
     workgroupBarrier();
-    if (begin >= params.capacity) { return; }
-    if (lane == 0u) { partials[part].fault = atomicLoad(&first_fault); }
-    if (lane < SUMS) {
+    let used = begin < params.slots;
+    if (used && lane == 0u) { partials[part].fault = atomicLoad(&first_fault); }
+    if (used && lane < SUMS) {
         var carry = 0u;
         for (var i = 0u; i < DIGITS; i++) {
             let value = atomicLoad(&digits[lane * DIGITS + i]) + carry;
@@ -114,4 +116,5 @@ fn main(@builtin(local_invocation_index) lane: u32, @builtin(workgroup_id) group
             carry = value >> DIGIT_BITS;
         }
     }
+    if (lane == 0u) { atomicAdd(&status[completion_word(params.capacity, PARTIAL_SUMS)], 1u); }
 }

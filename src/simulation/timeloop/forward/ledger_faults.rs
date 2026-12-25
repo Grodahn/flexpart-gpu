@@ -115,12 +115,12 @@ impl LedgerFault {
     pub(super) fn reduction_params(
         self,
         ctx: &GpuContext,
-        mut words: [u32; 8],
+        mut words: [u32; 12],
     ) -> Option<wgpu::Buffer> {
         let Self::OmittedSlots(slots) = self else {
             return None;
         };
-        words[0] -= slots;
+        words[7] -= slots;
         Some(
             ctx.device
                 .create_buffer_init(&wgpu::util::BufferInitDescriptor {

@@ -1,9 +1,9 @@
 //! Device-owned stable forward inventory and its explicit observation boundary.
 
 use super::ForwardTimeLoopDriver;
-use crate::gpu::advection_resident::ResidentAdvectionStep;
+use crate::gpu::advection_resident::{CountedPass, ResidentAdvectionStep, ResidentTransportStatus};
 use crate::gpu::meteorology::resident::QueryPass;
-use crate::gpu::{download_buffer_typed, GpuContext, ParticleBuffers};
+use crate::gpu::{download_buffer_typed, workgroups_1d, GpuContext, ParticleBuffers};
 use crate::particles::{Particle, MAX_SPECIES};
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::validation::mass_ledger::{
@@ -144,8 +144,9 @@ pub(super) struct StagedRelease {
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
 struct AuditParams {
     /// Capacity, first release slot, released slots, species, step, outgoing interval, root of
-    /// the reduction, padding.
-    words: [u32; 8],
+    /// the reduction, slots of the reduction, then the workgroups of one transport pass, of the
+    /// partial sums and of all combined sums, padding.
+    words: [u32; 12],
     booked: SpeciesStock,
 }
 
@@ -194,7 +195,12 @@ impl ReductionTree {
                     .device
                     .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                         label: Some("forward mass combine parameters"),
-                        contents: bytemuck::cast_slice(&[first_input, inputs, first_output, 0]),
+                        contents: bytemuck::cast_slice(&[
+                            first_input,
+                            inputs,
+                            first_output,
+                            capacity,
+                        ]),
                         usage: wgpu::BufferUsages::UNIFORM,
                     }),
                 groups: inputs.div_ceil(REDUCTION_FAN_IN),
@@ -267,23 +273,26 @@ impl ForwardMassLedger {
                 "forward mass partial sums",
                 concat!(
                     include_str!("../../../shaders/exact_mass_sum.wgsl"),
+                    include_str!("../../../shaders/pass_completion.wgsl"),
                     include_str!("../../../shaders/forward_mass_partial.wgsl")
                 ),
-                &[true, true, true, true, true, false],
+                &[true, true, true, true, true, false, false],
             ),
             combine: reduction(
                 "forward mass combined sums",
                 concat!(
                     include_str!("../../../shaders/exact_mass_sum.wgsl"),
+                    include_str!("../../../shaders/pass_completion.wgsl"),
                     include_str!("../../../shaders/forward_mass_combine.wgsl")
                 ),
-                &[false],
+                &[false, false],
             ),
             audit: QueryPass::new(
                 ctx,
                 "forward mass audit",
                 concat!(
                     include_str!("../../../shaders/exact_mass_sum.wgsl"),
+                    include_str!("../../../shaders/pass_completion.wgsl"),
                     include_str!("../../../shaders/forward_mass_ledger.wgsl")
                 ),
                 &[true, true, false],
@@ -349,20 +358,30 @@ impl ForwardMassLedger {
         staged: &ParticleBuffers,
         release: Option<&StagedRelease>,
         transport: Option<&ResidentAdvectionStep>,
+        status: &ResidentTransportStatus,
         release_slots: std::ops::Range<usize>,
         species: usize,
         step: usize,
         encoder: &mut wgpu::CommandEncoder,
     ) -> Result<wgpu::Buffer, TimeLoopError> {
         let word = |n| u32::try_from(n).map_err(|_| TimeLoopError::MassLedgerRange);
+        // Counted from the capacity here, not where the passes are encoded: a pass that the
+        // code forgets must leave a gap (#530).
+        let capacity = word(original.capacity())?;
+        let groups = |invocations| workgroups_1d(invocations, AUDIT_WORKGROUP).iter().product();
+        let level_groups = |level: &CombineLevel| -> u32 { groups(level.groups * AUDIT_WORKGROUP) };
         let words = [
-            word(original.capacity())?,
+            capacity,
             word(release_slots.start)?,
             word(release_slots.len())?,
             word(species)?,
             word(step)?,
             u32::from(transport.is_some()),
             self.tree.root,
+            capacity,
+            groups(capacity),
+            groups(self.tree.leaves * AUDIT_WORKGROUP),
+            self.tree.levels.iter().map(level_groups).sum(),
             0,
         ];
         #[cfg(test)]
@@ -395,16 +414,17 @@ impl ForwardMassLedger {
                 &staged.particle_buffer,
                 transport.map_or(&self.empty, |step| &step.stop_words),
                 &self.tree.partials,
+                status.buffer(),
                 reduced,
             ],
-            self.tree.leaves * AUDIT_WORKGROUP,
+            CountedPass::PartialSums.invocations(self.tree.leaves * AUDIT_WORKGROUP),
             encoder,
         );
         for level in &self.tree.levels {
             self.combine.encode(
                 ctx,
-                &[&self.tree.partials, &level.params],
-                level.groups * AUDIT_WORKGROUP,
+                &[&self.tree.partials, status.buffer(), &level.params],
+                CountedPass::CombinedSums.invocations(level.groups * AUDIT_WORKGROUP),
                 encoder,
             );
         }
@@ -414,12 +434,7 @@ impl ForwardMassLedger {
         }
         self.audit.encode(
             ctx,
-            &[
-                &self.tree.partials,
-                transport.map_or(&self.empty, |step| &step.status),
-                &self.state,
-                &params,
-            ],
+            &[&self.tree.partials, status.buffer(), &self.state, &params],
             1,
             encoder,
         );

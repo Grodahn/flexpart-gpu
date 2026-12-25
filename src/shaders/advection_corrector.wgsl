@@ -92,9 +92,7 @@ fn moved_x(p: Particle, dx: f32) -> vec2<f32> {
     }
     return moved(p.cell_x, p.pos_x, dx, params.nx);
 }
-@compute @workgroup_size(64)
-fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>) {
-    let lane = gid.y * (nwg.x * 64u) + gid.x;
+fn correct(lane: u32) {
     if (lane >= params.active_count || failed()) { return; }
     var p = original[lane];
     if ((p.flags & 1u) == 0u || (stops[lane] & 12u) != 0u) { return; }
@@ -164,4 +162,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) 
     p.pos_z = max(select(corrected_z, placed_z, corrected_z >= top && !stopped), 0.0);
     p.vel_u = u; p.vel_v = v; p.vel_w = w;
     staged[lane] = p;
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(global_invocation_id) gid: vec3<u32>, @builtin(num_workgroups) nwg: vec3<u32>,
+        @builtin(local_invocation_index) local: u32) {
+    correct(gid.y * (nwg.x * 64u) + gid.x);
+    if (local == 0u) { atomicAdd(&status[completion_word(params.capacity, CORRECTOR)], 1u); }
 }

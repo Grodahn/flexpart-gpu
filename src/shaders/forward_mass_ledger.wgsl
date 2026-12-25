@@ -1,5 +1,5 @@
 // Last pass of the #38 stable forward audit: test the closure of the summed step and commit
-// the reservoirs. exact_mass_sum.wgsl is prepended.
+// the reservoirs. exact_mass_sum.wgsl and pass_completion.wgsl are prepended.
 //
 // Every sum, difference and comparison of masses is exact (#505). Only a finished residual
 // and its allowance are rounded to binary32, so the accepted tolerance is the same.
@@ -21,7 +21,9 @@ struct State {
     released: array<u32, 52>, last: array<u32, 208>,
 }
 struct Params { capacity: u32, first_release: u32, release_count: u32, species: u32,
-    step: u32, outgoing: u32, root: u32, pad: u32,
+    step: u32, outgoing: u32, root: u32, slots: u32,
+    // Workgroups of each transport pass, of the partial sums and of all combined sums.
+    transport_groups: u32, partial_groups: u32, combined_groups: u32, pad: u32,
     // Released mass of this step as the release producer booked it, DIGITS words per species.
     booked: array<vec4<u32>, 13> };
 @group(0) @binding(0) var<storage, read> partials: array<PartialSums>;
@@ -45,8 +47,20 @@ const INJECTED: u32 = 11u; // One register per species from here,
 const EXITS: u32 = 15u;    // and from here.
 var<private> masses: array<u32, 247>;
 
+// The first counted pass whose workgroups did not all finish in this step or an earlier one,
+// or COUNTED_PASSES. The products wrap like the counters.
+fn first_incomplete_pass() -> u32 {
+    let transports = params.step + params.outgoing;
+    let reductions = params.step + 1u;
+    for (var counted = 0u; counted < COUNTED_PASSES; counted++) {
+        var expected = transports * params.transport_groups;
+        if (counted == PARTIAL_SUMS) { expected = reductions * params.partial_groups; }
+        if (counted == COMBINED_SUMS) { expected = reductions * params.combined_groups; }
+        if (advection[completion_word(params.capacity, counted)] != expected) { return counted; }
+    }
+    return COUNTED_PASSES;
+}
 fn transport_failed() -> bool {
-    if (params.outgoing == 0u) { return false; }
     for (var i = 0u; i < 6u; i++) {
         if (advection[i * (params.capacity + 1u)] != 0u) { return true; }
     }
@@ -164,6 +178,9 @@ fn species_closes(species: u32) -> bool {
 @compute @workgroup_size(1)
 fn main() {
     if (ledger.status.x != 0u) { return; }
+    // First, because the results of an incomplete pass decide nothing (#530).
+    let incomplete = first_incomplete_pass();
+    if (incomplete != COUNTED_PASSES) { reject(5u, incomplete); return; }
     if (transport_failed()) { reject(1u, NO_FAULT); return; }
     let fault = partials[params.root].fault;
     if (fault != NO_FAULT) { reject(2u, fault); return; }

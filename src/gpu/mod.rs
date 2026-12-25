@@ -234,12 +234,20 @@ pub const MAX_WORKGROUPS_PER_DIM: u32 = 65535;
 /// ```
 /// where `nwg` comes from `@builtin(num_workgroups)`.
 pub fn dispatch_1d(cpass: &mut wgpu::ComputePass<'_>, total_items: u32, workgroup_size: u32) {
+    let [x, y] = workgroups_1d(total_items, workgroup_size);
+    cpass.dispatch_workgroups(x, y, 1);
+}
+
+/// Workgroups in X and Y that [`dispatch_1d`] starts. The last row can start more than needed.
+pub(crate) fn workgroups_1d(total_items: u32, workgroup_size: u32) -> [u32; 2] {
     let groups = total_items.div_ceil(workgroup_size);
     if groups <= MAX_WORKGROUPS_PER_DIM {
-        cpass.dispatch_workgroups(groups, 1, 1);
+        [groups, 1]
     } else {
-        let groups_y = groups.div_ceil(MAX_WORKGROUPS_PER_DIM);
-        cpass.dispatch_workgroups(MAX_WORKGROUPS_PER_DIM, groups_y, 1);
+        [
+            MAX_WORKGROUPS_PER_DIM,
+            groups.div_ceil(MAX_WORKGROUPS_PER_DIM),
+        ]
     }
 }
 

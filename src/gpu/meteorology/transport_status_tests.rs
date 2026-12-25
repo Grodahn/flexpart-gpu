@@ -115,7 +115,8 @@ fn encode_step(
 
 /// The seven words that a kernel raises on a failure.
 fn fatal_words(status: &[u32]) -> Vec<u32> {
-    status.iter().step_by(CAPACITY + 1).copied().collect()
+    let words = status.iter().step_by(CAPACITY + 1).take(7);
+    words.copied().collect()
 }
 
 /// Encode all steps into one submission. Returns the published particle bytes before the first

@@ -27,6 +27,50 @@ const FLEXPART_EARTH_RADIUS_M_F32: f32 = 6.371e6;
 /// safely positive.
 pub(crate) const MAX_LATITUDE_OPERAND_RAD: f32 =
     f32::from_bits(std::f32::consts::FRAC_PI_2.to_bits() - 1);
+/// Passes of a forward step that count their finished workgroups on the device (#530).
+///
+/// The order is that of the counters in `pass_completion.wgsl`, which owns the counting rule.
+/// The mass audit refuses a step in which one of them did not run completely.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CountedPass {
+    ParticleQuery,
+    FirstSample,
+    Predictor,
+    SecondSample,
+    Corrector,
+    Guard,
+    PartialSums,
+    CombinedSums,
+}
+
+impl CountedPass {
+    /// Number of the counters on the device.
+    const COUNT: u64 = 8;
+
+    /// Invocations to dispatch for this pass: `count`, unless a test injects a missing part.
+    /// The number that the audit expects never comes from here.
+    #[cfg_attr(not(test), allow(clippy::unused_self))]
+    pub(crate) fn invocations(self, count: u32) -> u32 {
+        #[cfg(test)]
+        if let Some((_, missing)) = TEST_MISSING_WORK.get().filter(|fault| fault.0 == self) {
+            TEST_MISSING_WORK.set(None);
+            return match missing {
+                MissingWork::Pass => 0,
+                MissingWork::Workgroup => (count.div_ceil(64) - 1) * 64,
+            };
+        }
+        count
+    }
+}
+
+/// Part of a counted pass that a test leaves out.
+#[cfg(test)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum MissingWork {
+    Pass,
+    Workgroup,
+}
+
 /// Lane-major regions of the step-private predictor state, `capacity` words each.
 ///
 /// 0 raw predictor height, 1–4 placed predictor X/Y split cell and fraction,
@@ -172,6 +216,9 @@ thread_local! {
     // (query value, stage): 0 X fraction, 1 Y fraction, 2 height of the shared U/V/W query.
     pub(crate) static TEST_QUERY_FAULT: std::cell::Cell<Option<(usize, usize)>> = const { std::cell::Cell::new(None) };
 
+    // The next dispatch of this pass does not run, or runs with one workgroup less.
+    pub(crate) static TEST_MISSING_WORK: std::cell::Cell<Option<(CountedPass, MissingWork)>> = const { std::cell::Cell::new(None) };
+
     // Validation-only corruption of the resident predictor handoff before the corrector.
     pub(crate) static TEST_PREDICTOR_STATE_FAULT: std::cell::Cell<Option<PredictorStateFault>> = const { std::cell::Cell::new(None) };
 }
@@ -285,20 +332,29 @@ impl ResidentAdvectionKernels {
             predictor: QueryPass::new(
                 ctx,
                 "Petterssen predictor query",
-                include_str!("../shaders/advection_predictor_query.wgsl"),
-                &[true, true, true, false, true, true, false, false],
+                concat!(
+                    include_str!("../shaders/pass_completion.wgsl"),
+                    include_str!("../shaders/advection_predictor_query.wgsl")
+                ),
+                &[true, true, false, false, true, true, false, false],
             ),
             corrector: QueryPass::new(
                 ctx,
                 "Petterssen private corrector",
-                include_str!("../shaders/advection_corrector.wgsl"),
+                concat!(
+                    include_str!("../shaders/pass_completion.wgsl"),
+                    include_str!("../shaders/advection_corrector.wgsl")
+                ),
                 &[true, true, false, false, true, true, false, false],
             ),
             guard: QueryPass::new(
                 ctx,
                 "Petterssen downstream eligibility",
-                include_str!("../shaders/advection_step_guard.wgsl"),
-                &[false, true, true],
+                concat!(
+                    include_str!("../shaders/pass_completion.wgsl"),
+                    include_str!("../shaders/advection_step_guard.wgsl")
+                ),
+                &[false, false, true],
             ),
             commit: QueryPass::new(
                 ctx,
@@ -350,15 +406,16 @@ fn storage_bytes(ctx: &GpuContext, words: u64) -> Result<u64, MeteorologyComposi
 /// Fatal transport status of one simulation run (#510).
 ///
 /// Six regions of `capacity + 1` words, `stage * 3 + component`: a shared fatal word, then the
-/// reason of each lane. The last word is the arithmetic failure of the corrector.
+/// reason of each lane. Then the arithmetic failure of the corrector and one completion counter
+/// for each [`CountedPass`].
 ///
 /// A driver creates it once, before the first step, and keeps it until the run ends. The device
 /// zeroes it once. The kernels only ever raise the seven fatal words, so a failed step refuses
 /// itself and every later step of the run, whatever meteorology or step resources those use.
 /// The buffer has no `COPY_DST` usage: the device rejects a clear, a copy and a host write.
 ///
-/// The words report failures only. A clean status does not show that a pass ran, and a lane
-/// reason can be left over from an earlier step. See "Failure status and proof of execution" in
+/// The fatal words report failures only. A clean word does not show that a pass ran, and a lane
+/// reason can be left over from an earlier step. The counters give that evidence. See "Failure status and proof of execution" in
 /// `docs/GPU_CONTRACT.md`.
 pub(crate) struct ResidentTransportStatus {
     words: wgpu::Buffer,
@@ -374,7 +431,7 @@ impl ResidentTransportStatus {
         ctx: &GpuContext,
         capacity: usize,
     ) -> Result<Self, MeteorologyCompositionError> {
-        let size = storage_bytes(ctx, 6 * (capacity as u64 + 1) + 1)?;
+        let size = storage_bytes(ctx, Self::words(capacity as u64))?;
         let words = with_device_errors(ctx, || {
             ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("Petterssen run status"),
@@ -388,6 +445,16 @@ impl ResidentTransportStatus {
             capacity,
             owner_context: std::sync::Arc::clone(&ctx.identity),
         })
+    }
+
+    /// Words of the status of `capacity` particle slots.
+    pub(crate) const fn words(capacity: u64) -> u64 {
+        6 * (capacity + 1) + 1 + CountedPass::COUNT
+    }
+
+    /// The device words, for the audit that decides on the step.
+    pub(crate) fn buffer(&self) -> &wgpu::Buffer {
+        &self.words
     }
 
     fn belongs_to(&self, ctx: &GpuContext, particles: &ParticleBuffers) -> bool {
@@ -615,7 +682,7 @@ impl ResidentAdvectionStep {
                         &result.stop_words,
                         &result.params,
                     ],
-                    capacity,
+                    CountedPass::Predictor.invocations(capacity),
                     encoder,
                 );
             }
@@ -672,7 +739,7 @@ impl ResidentAdvectionStep {
                 &result.stop_words,
                 &result.params,
             ],
-            capacity,
+            CountedPass::Corrector.invocations(capacity),
             encoder,
         );
         #[cfg(test)]
@@ -692,7 +759,7 @@ impl ResidentAdvectionStep {
                 &result.stop_words,
                 &result.params,
             ],
-            capacity,
+            CountedPass::Guard.invocations(capacity),
             encoder,
         );
         Ok(result)

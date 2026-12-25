@@ -16,14 +16,16 @@ type SpeciesMass = [f32; MAX_SPECIES];
 /// Digits of one exact mass sum, as in `exact_mass_sum.wgsl`.
 const MASS_DIGITS: usize = 13;
 /// Bits of one digit.
-const MASS_DIGIT_BITS: i32 = 24;
+const MASS_DIGIT_BITS: u32 = 24;
+const MASS_DIGIT_MASK: u64 = (1 << MASS_DIGIT_BITS) - 1;
 /// Binary exponent of the lowest digit: the smallest binary32 value is 2^-149.
 const MASS_UNIT_EXPONENT: i32 = -149;
 /// Slots per first-pass workgroup and partial sums per combining workgroup. More terms could
 /// overflow a digit (`MAX_TERMS` in `exact_mass_sum.wgsl`).
 const REDUCTION_FAN_IN: u32 = 256;
 /// Words of one partial result on the device: the fault and all digits.
-const PARTIAL_SUM_WORDS: u64 = 1 + 5 * (MAX_SPECIES * MASS_DIGITS) as u64;
+const PARTIAL_SUM_WORDS: u64 =
+    1 + (std::mem::size_of::<ObservedMass>() / std::mem::size_of::<u32>()) as u64;
 /// Invocations per audit workgroup.
 const AUDIT_WORKGROUP: u32 = 64;
 
@@ -40,10 +42,43 @@ impl ExactMass {
         let mut weight = 2.0_f64.powi(MASS_UNIT_EXPONENT);
         self.0.iter().fold(0.0, |sum, &digit| {
             let next = sum + f64::from(digit) * weight;
-            weight *= 2.0_f64.powi(MASS_DIGIT_BITS);
+            weight *= f64::from(1_u32 << MASS_DIGIT_BITS);
             next
         })
     }
+
+    /// Digit sums before the carry. 2^40 masses fit, so one release batch always does.
+    fn from_digit_sums(sums: [u64; MASS_DIGITS]) -> Self {
+        let mut carry = 0;
+        Self(sums.map(|sum| {
+            let value = sum + carry;
+            carry = value >> MASS_DIGIT_BITS;
+            (value & MASS_DIGIT_MASK) as u32
+        }))
+    }
+}
+
+/// Book the injection of one release batch per species slot, as the release producer.
+///
+/// This is one side of the balance and must not depend on the other side (#509). It reads the
+/// admitted payload in host memory before the upload. The device audit reads the particles that
+/// arrived on the device. A mass that is negative or not finite has no meaning here: the audit
+/// refuses its slot whatever was booked.
+fn book_release(batch: &[Particle]) -> SpeciesStock {
+    let mut sums = [[0_u64; MASS_DIGITS]; MAX_SPECIES];
+    for particle in batch {
+        for (sum, mass) in sums.iter_mut().zip(particle.mass) {
+            let bits = mass.to_bits() & 0x7fff_ffff;
+            let exponent = bits >> 23;
+            let significand = u64::from(bits & 0x007f_ffff) | (u64::from(exponent != 0) << 23);
+            let position = exponent.max(1) - 1;
+            let digit = (position / MASS_DIGIT_BITS) as usize;
+            let shifted = significand << (position % MASS_DIGIT_BITS);
+            sum[digit] += shifted & MASS_DIGIT_MASK;
+            sum[digit + 1] += shifted >> MASS_DIGIT_BITS;
+        }
+    }
+    sums.map(ExactMass::from_digit_sums)
 }
 
 type SpeciesStock = [ExactMass; MAX_SPECIES];
@@ -75,9 +110,8 @@ impl LedgerStatus {
 
 #[repr(C)]
 #[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
-struct BoundaryMass {
+struct ObservedMass {
     before: SpeciesStock,
-    released: SpeciesStock,
     sample: SpeciesStock,
     horizontal_exit: SpeciesStock,
     airborne: SpeciesStock,
@@ -88,7 +122,6 @@ struct BoundaryMass {
 struct DeviceInventory {
     status: LedgerStatus,
     injected: SpeciesStock,
-    airborne: SpeciesStock,
     horizontal_exit: SpeciesStock,
     wet: SpeciesMass,
     dry: SpeciesMass,
@@ -96,28 +129,33 @@ struct DeviceInventory {
     age_exit: SpeciesMass,
     mass_exit: SpeciesMass,
     age_and_mass_exit: SpeciesMass,
-    last: BoundaryMass,
+    released: SpeciesStock,
+    last: ObservedMass,
+}
+
+/// A staged release: the device payload and the mass that its producer booked for it.
+pub(super) struct StagedRelease {
+    payload: wgpu::Buffer,
+    booked: SpeciesStock,
+}
+
+/// Uniform words of one audit, as `Params` in the audit shaders.
+#[repr(C)]
+#[derive(Clone, Copy, bytemuck::Pod, bytemuck::Zeroable)]
+struct AuditParams {
+    /// Capacity, first release slot, released slots, species, step, outgoing interval, root of
+    /// the reduction, padding.
+    words: [u32; 8],
+    booked: SpeciesStock,
 }
 
 #[cfg(test)]
-thread_local! {
-    pub(crate) static TEST_LEDGER_FAULT: std::cell::Cell<Option<LedgerFault>> = const { std::cell::Cell::new(None) };
-}
-
+#[path = "ledger_faults.rs"]
+mod faults;
 #[cfg(test)]
-#[derive(Clone, Copy)]
-pub(crate) enum LedgerFault {
-    ClearStops,
-    NegativeMass,
-    /// Negative mass of species slot 0 in two particles, given by slot.
-    NegativeMasses([usize; 2]),
-    CreditLiveExit,
-    /// Replace one digit of the summed closing stock of species slot 0 before the closure test.
-    AirborneDigit {
-        digit: usize,
-        value: u32,
-    },
-}
+pub(crate) use faults::{
+    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT,
+};
 
 /// One dispatch that adds neighbouring partial sums.
 struct CombineLevel {
@@ -280,7 +318,7 @@ impl ForwardMassLedger {
         start_slot: usize,
         batch: &[Particle],
         encoder: &mut wgpu::CommandEncoder,
-    ) -> Option<wgpu::Buffer> {
+    ) -> Option<StagedRelease> {
         encoder.copy_buffer_to_buffer(
             &original.particle_buffer,
             0,
@@ -296,7 +334,10 @@ impl ForwardMassLedger {
             (start_slot * std::mem::size_of::<Particle>()) as u64,
             payload.size(),
         );
-        Some(payload)
+        Some(StagedRelease {
+            payload,
+            booked: book_release(batch),
+        })
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -306,7 +347,7 @@ impl ForwardMassLedger {
         original: &ParticleBuffers,
         released: &ParticleBuffers,
         staged: &ParticleBuffers,
-        payload: Option<&wgpu::Buffer>,
+        release: Option<&StagedRelease>,
         transport: Option<&ResidentAdvectionStep>,
         release_slots: std::ops::Range<usize>,
         species: usize,
@@ -324,76 +365,37 @@ impl ForwardMassLedger {
             self.tree.root,
             0,
         ];
+        #[cfg(test)]
+        let fault = TEST_LEDGER_FAULT.with(std::cell::Cell::take);
+        let booked = release.map_or_else(bytemuck::Zeroable::zeroed, |release| release.booked);
+        #[cfg(test)]
+        let booked = fault.map_or(booked, |fault| fault.booking(booked));
         let params = ctx
             .device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
                 label: Some("forward ledger boundary parameters"),
-                contents: bytemuck::cast_slice(&words),
+                contents: bytemuck::bytes_of(&AuditParams { words, booked }),
                 usage: wgpu::BufferUsages::UNIFORM,
             });
+        let reduced = &params;
         #[cfg(test)]
-        let fault = TEST_LEDGER_FAULT.with(std::cell::Cell::take);
+        let omitting = fault.and_then(|fault| fault.reduction_params(ctx, words));
         #[cfg(test)]
-        match fault {
-            Some(LedgerFault::ClearStops) => {
-                encoder.clear_buffer(
-                    &transport
-                        .expect("injected stop fault needs transport")
-                        .stop_words,
-                    0,
-                    None,
-                );
-            }
-            None | Some(LedgerFault::AirborneDigit { .. }) => {}
-            Some(LedgerFault::NegativeMasses(slots)) => {
-                let negative = ctx
-                    .device
-                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                        label: Some("injected negative masses"),
-                        contents: bytemuck::bytes_of(&(-1.0_f32)),
-                        usage: wgpu::BufferUsages::COPY_SRC,
-                    });
-                for slot in slots {
-                    let mass = (slot * std::mem::size_of::<Particle>() + 24) as u64;
-                    encoder.copy_buffer_to_buffer(&negative, 0, &staged.particle_buffer, mass, 4);
-                }
-            }
-            Some(fault) => {
-                let (buffer, offset, bits) = match fault {
-                    LedgerFault::CreditLiveExit => (
-                        &transport
-                            .expect("injected stop fault needs transport")
-                            .stop_words,
-                        0,
-                        4_u32,
-                    ),
-                    LedgerFault::NegativeMass => {
-                        (&staged.particle_buffer, 24, (-1.0_f32).to_bits())
-                    }
-                    LedgerFault::ClearStops
-                    | LedgerFault::NegativeMasses(_)
-                    | LedgerFault::AirborneDigit { .. } => unreachable!("handled elsewhere"),
-                };
-                let fault = ctx
-                    .device
-                    .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                        label: Some("injected ledger transition fault"),
-                        contents: bytemuck::bytes_of(&bits),
-                        usage: wgpu::BufferUsages::COPY_SRC,
-                    });
-                encoder.copy_buffer_to_buffer(&fault, 0, buffer, offset, 4);
-            }
+        let reduced = omitting.as_ref().unwrap_or(reduced);
+        #[cfg(test)]
+        if let Some(fault) = fault {
+            fault.encode_transition(ctx, staged, transport, encoder);
         }
         self.partial.encode(
             ctx,
             &[
                 &original.particle_buffer,
                 &released.particle_buffer,
-                payload.unwrap_or(&self.empty),
+                release.map_or(&self.empty, |release| &release.payload),
                 &staged.particle_buffer,
                 transport.map_or(&self.empty, |step| &step.stop_words),
                 &self.tree.partials,
-                &params,
+                reduced,
             ],
             self.tree.leaves * AUDIT_WORKGROUP,
             encoder,
@@ -407,17 +409,8 @@ impl ForwardMassLedger {
             );
         }
         #[cfg(test)]
-        if let Some(LedgerFault::AirborneDigit { digit, value }) = fault {
-            let value = ctx
-                .device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("injected stock fault"),
-                    contents: bytemuck::bytes_of(&value),
-                    usage: wgpu::BufferUsages::COPY_SRC,
-                });
-            let airborne = 1 + 4 * MAX_SPECIES * MASS_DIGITS + digit;
-            let word = u64::from(self.tree.root) * PARTIAL_SUM_WORDS + airborne as u64;
-            encoder.copy_buffer_to_buffer(&value, 0, &self.tree.partials, word * 4, 4);
+        if let Some(fault) = fault {
+            fault.encode_sums(ctx, &self.tree, encoder);
         }
         self.audit.encode(
             ctx,
@@ -495,6 +488,26 @@ impl ForwardTimeLoopDriver {
         (groups, tree.partials.size())
     }
 
+    /// Whether booked injection equals observed stock plus exits in every digit, per species.
+    #[cfg(test)]
+    pub(crate) async fn test_ledger_closes_without_residual(
+        &self,
+    ) -> Result<Vec<bool>, TimeLoopError> {
+        let step = self
+            .latest_submitted_ledger_step
+            .ok_or(TimeLoopError::MassLedgerUnavailable)?;
+        let inventory = self.mass_ledger.download(&self.gpu_context, step).await?;
+        Ok((0..self.ledger_species_count())
+            .map(|slot| {
+                let mut accounted = inventory.last.airborne[slot].0.map(u64::from);
+                for (sum, exit) in accounted.iter_mut().zip(inventory.horizontal_exit[slot].0) {
+                    *sum += u64::from(exit);
+                }
+                ExactMass::from_digit_sums(accounted).0 == inventory.injected[slot].0
+            })
+            .collect())
+    }
+
     /// Read the last committed production ledger boundary in the stable v1
     /// observation format. Time is relative to the configured start, in seconds.
     ///
@@ -510,7 +523,7 @@ impl ForwardTimeLoopDriver {
         let species = (0..self.ledger_species_count())
             .map(|slot| {
                 let before = inventory.last.before[slot].kilograms();
-                let injection = inventory.last.released[slot].kilograms();
+                let injection = inventory.released[slot].kilograms();
                 let sample = inventory.last.sample[slot].kilograms();
                 let exits = inventory.last.horizontal_exit[slot].kilograms();
                 let airborne = inventory.last.airborne[slot].kilograms();
@@ -556,7 +569,7 @@ impl ForwardTimeLoopDriver {
         let species: Vec<_> = (0..self.ledger_species_count())
             .map(|slot| MassInventory {
                 injected_kg: inventory.injected[slot].kilograms(),
-                airborne_kg: inventory.airborne[slot].kilograms(),
+                airborne_kg: inventory.last.airborne[slot].kilograms(),
                 horizontal_exit_kg: inventory.horizontal_exit[slot].kilograms(),
                 wet_kg: f64::from(inventory.wet[slot]),
                 dry_kg: f64::from(inventory.dry[slot]),
@@ -617,6 +630,37 @@ mod tests {
             value >>= 24;
         }
         result
+    }
+
+    #[test]
+    fn test_release_booking_is_the_exact_sum_of_the_payload_masses() {
+        let mut batch = vec![<Particle as bytemuck::Zeroable>::zeroed(); 1000];
+        // Units of 2^-60 kg hold every bit of these masses.
+        let mut expected = [0_i128; MAX_SPECIES];
+        for (index, particle) in batch.iter_mut().enumerate() {
+            particle.mass = [0.1, 1.0e7, 5.9e-5 * index as f32, 0.0];
+            for (sum, mass) in expected.iter_mut().zip(particle.mass) {
+                *sum += (f64::from(mass) * 2.0_f64.powi(60)) as i128;
+            }
+        }
+        let units = |stock: ExactMass| {
+            // Digit 0 counts 2^-149 kg. The lowest 89 bits are zero in units of 2^-60 kg.
+            assert!(stock.0[..3].iter().all(|digit| *digit == 0));
+            stock.0[3..8].iter().rev().fold(0_i128, |value, digit| {
+                (value << MASS_DIGIT_BITS) + i128::from(*digit)
+            }) >> 17
+        };
+        assert_eq!(book_release(&batch).map(units), expected);
+        batch.reverse();
+        assert_eq!(book_release(&batch).map(units), expected);
+        assert_eq!(book_release(&batch[..1]).map(units)[0], expected[0] / 1000);
+        for bits in [1, 0x007f_ffff, 0x0080_0000, 0x7f7f_ffff] {
+            batch[0].mass = [f32::from_bits(bits); MAX_SPECIES];
+            assert_eq!(
+                book_release(&batch[..1])[3].0,
+                digits(f32::from_bits(bits)).0
+            );
+        }
     }
 
     #[test]

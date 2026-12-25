@@ -3,18 +3,27 @@
 //
 // Every sum, difference and comparison of masses is exact (#505). Only a finished residual
 // and its allowance are rounded to binary32, so the accepted tolerance is the same.
+//
+// The expected stock follows from booked transfers only (#509): the injection that the release
+// producer booked on the host, minus the credited exits. No observed stock is ever carried into
+// a later step, so an error of the observation cannot become its own reference. An equal
+// relative error of all device sums does not cancel either, because the injection is not one
+// of them (docs/mass-ledger.md, "Independent inventory").
 struct State {
     // Sticky error code, first bad step, first bad particle/species lane, commit decision.
     status: vec4<u32>,
-    // Exact cumulative reservoirs, DIGITS words per species.
-    injected: array<u32, 52>, airborne: array<u32, 52>, horizontal: array<u32, 52>,
+    // Exact cumulative booked transfers, DIGITS words per species.
+    injected: array<u32, 52>, horizontal: array<u32, 52>,
     // Reservoirs without a producer. Any mass in them is an error until one owns it.
     wet: vec4<f32>, dry: vec4<f32>, decayed: vec4<f32>, age_exit: vec4<f32>,
     min_mass_exit: vec4<f32>, age_and_mass_exit: vec4<f32>,
-    last: array<u32, 260>,
+    // Booked release and observed quantities of the last accepted step.
+    released: array<u32, 52>, last: array<u32, 208>,
 }
 struct Params { capacity: u32, first_release: u32, release_count: u32, species: u32,
-    step: u32, outgoing: u32, root: u32, pad: u32 };
+    step: u32, outgoing: u32, root: u32, pad: u32,
+    // Released mass of this step as the release producer booked it, DIGITS words per species.
+    booked: array<vec4<u32>, 13> };
 @group(0) @binding(0) var<storage, read> partials: array<PartialSums>;
 @group(0) @binding(1) var<storage, read> advection: array<u32>;
 @group(0) @binding(2) var<storage, read_write> ledger: State;
@@ -24,8 +33,9 @@ const INFINITY_BITS: u32 = 0x7f800000u;
 
 // Working sums, DIGITS words each. One flat array, because the HLSL compiler of the DX12
 // backend cannot index an array that a function takes or returns.
-// Registers 0 to 4 hold the observed quantities of the current species.
-const CARRIED_AIRBORNE: u32 = 5u;
+// Registers 0 to 3 hold the observed quantities of the current species.
+const RELEASED: u32 = 4u;
+const EXPECTED_AIRBORNE: u32 = 5u;
 const ACCOUNTED: u32 = 6u;
 const CHANGE: u32 = 7u;
 const RESIDUAL: u32 = 8u;
@@ -113,23 +123,29 @@ fn closes(expected: u32, observation: u32, scale: u32) -> bool {
     // A zero reference admits no residual, also none that the device flushes to zero.
     return allowed > 0.0 && bitcast<f32>(rounded_bits(RESIDUAL)) <= allowed;
 }
+fn booked(digit: u32) -> u32 { return params.booked[digit / 4u][digit % 4u]; }
 fn load(species: u32) {
-    for (var i = 0u; i < 5u * DIGITS; i++) {
+    for (var i = 0u; i < 4u * DIGITS; i++) {
         let quantity = i / DIGITS;
         masses[i] = partials[params.root].digits[first_digit(quantity, species) + i % DIGITS];
     }
     for (var i = 0u; i < DIGITS; i++) {
-        masses[CARRIED_AIRBORNE * DIGITS + i] = ledger.airborne[species * DIGITS + i];
+        masses[RELEASED * DIGITS + i] = booked(species * DIGITS + i);
         masses[(INJECTED + species) * DIGITS + i] = ledger.injected[species * DIGITS + i];
         masses[(EXITS + species) * DIGITS + i] = ledger.horizontal[species * DIGITS + i];
     }
 }
-// The closure clauses of one species.
+// The opening stock is what the transfers before this step leave airborne.
+fn opening_closes(species: u32) -> bool {
+    if (exceeds(EXITS + species, INJECTED + species)) { return false; }
+    subtract(EXPECTED_AIRBORNE, INJECTED + species, EXITS + species);
+    return closes(EXPECTED_AIRBORNE, BEFORE, EXPECTED_AIRBORNE);
+}
+// The closure clauses of one species after the transfers of this step.
 fn species_closes(species: u32) -> bool {
     if (ledger.wet[species] != 0.0 || ledger.dry[species] != 0.0 || ledger.decayed[species] != 0.0
         || ledger.age_exit[species] != 0.0 || ledger.min_mass_exit[species] != 0.0
         || ledger.age_and_mass_exit[species] != 0.0) { return false; }
-    if (!closes(CARRIED_AIRBORNE, BEFORE, CARRIED_AIRBORNE)) { return false; }
     // Release: the stock grows by the credit.
     if (exceeds(BEFORE, SAMPLE)) { return false; }
     subtract(CHANGE, SAMPLE, BEFORE);
@@ -154,19 +170,20 @@ fn main() {
     var refused = NO_FAULT;
     for (var species = 0u; species < SPECIES; species++) {
         load(species);
+        let opens = opening_closes(species);
         add(INJECTED + species, INJECTED + species, RELEASED);
         add(EXITS + species, EXITS + species, HORIZONTAL_EXIT);
         add(ACCOUNTED, AIRBORNE, EXITS + species);
         add(TOTAL_INJECTED, TOTAL_INJECTED, INJECTED + species);
         add(TOTAL_ACCOUNTED, TOTAL_ACCOUNTED, ACCOUNTED);
-        if (refused == NO_FAULT && !species_closes(species)) { refused = species; }
+        if (refused == NO_FAULT && !(opens && species_closes(species))) { refused = species; }
     }
     if (refused != NO_FAULT) { reject(3u, refused); return; }
     if (!closes(TOTAL_INJECTED, TOTAL_ACCOUNTED, TOTAL_INJECTED)) { reject(4u, NO_FAULT); return; }
     for (var i = 0u; i < SPECIES * DIGITS; i++) {
         ledger.injected[i] = masses[INJECTED * DIGITS + i];
         ledger.horizontal[i] = masses[EXITS * DIGITS + i];
-        ledger.airborne[i] = partials[params.root].digits[first_digit(AIRBORNE, 0u) + i];
+        ledger.released[i] = booked(i);
     }
     for (var i = 0u; i < SUM_DIGITS; i++) { ledger.last[i] = partials[params.root].digits[i]; }
     ledger.status = vec4<u32>(0u, params.step, NO_FAULT, 1u);

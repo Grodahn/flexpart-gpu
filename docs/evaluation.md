@@ -508,6 +508,7 @@ unchanged and aggregates no metric value. #59 references metrics by
 physics issues.
 
 [Ensemble statistics](ensemble-statistics.md) (#58) is the consumer of this handoff.
+[Scientific verdicts](scientific-verdicts.md) (#59) apply registered rules to its summary.
 
 ### Real-artifact demonstration
 

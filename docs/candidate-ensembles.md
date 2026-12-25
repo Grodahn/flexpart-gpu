@@ -118,7 +118,7 @@ member has `member_id`, `seed_index`, `philox_key`, `philox_counter`, `execution
 - **#58** ([ensemble statistics](ensemble-statistics.md)): compute observables from `raw` and name the member by `execution_id`. A second
   execution of one request holds the same realizations and does not increase the sample size.
   Different output does not show independence. Do not mix adapters or execution paths.
-- **#59:** an incomplete ensemble is not a result. Thresholds belong to that issue; check
+- **#59:** an incomplete ensemble is not a result. The [verdict engine](scientific-verdicts.md) applies registered rules; check
   `qualification` and `evidence` before any statement on the production model.
 - **#60:** load the original ensemble with `corpus.oracle_ensemble` and this one here. The
   pairing, the #52 input verdict and the paired #53 manifest belong to that issue. The run

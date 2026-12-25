@@ -301,6 +301,7 @@ Choose the artifact contract being changed.
 - Shared provenance: `python scripts/provenance/test_run_provenance.py`.
 - Evaluation report and deterministic invariants (#54): `python scripts/evaluate/test_evaluate.py` and `python scripts/evaluate/test_invariants.py` (positive, adversarial, contract-mutation and CLI exit-code cases).
 - Distributional metric contract (#55): `python scripts/evaluate/test_distributional.py` (analytical particle/grid/paired cases, adversarial states, contract mutation, CLI and aggregation handoff), with `python scripts/evaluate/test_metrics.py` for the shared formulas.
+- Ensemble statistics (#58): `python scripts/evaluate/test_ensemble_statistics.py` (analytical samples, published t values, small, constant and incomplete ensembles, invariant failures, refused pairing and #52 reports). Statistics only, no verdict.
 - Canonical case validation: `cargo test --lib validation::case::` (all eight private responsibility modules).
 - Focused case checks: choose the owner below; use [shared fixtures/schema helper](../../src/validation/case/test_support.rs) only when needed to interpret a test.
 

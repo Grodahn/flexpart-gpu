@@ -115,7 +115,7 @@ member has `member_id`, `seed_index`, `philox_key`, `philox_counter`, `execution
 `run_manifest`, `raw`, `search_root` and the verified `receipt`.
 
 - **#54 / #55:** one member is enough; `evaluate_member` shows the call.
-- **#58:** compute observables from `raw` and name the member by `execution_id`. A second
+- **#58** ([ensemble statistics](ensemble-statistics.md)): compute observables from `raw` and name the member by `execution_id`. A second
   execution of one request holds the same realizations and does not increase the sample size.
   Different output does not show independence. Do not mix adapters or execution paths.
 - **#59:** an incomplete ensemble is not a result. Thresholds belong to that issue; check

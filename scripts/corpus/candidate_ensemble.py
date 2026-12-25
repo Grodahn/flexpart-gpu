@@ -437,13 +437,18 @@ def compare_members(members):
                 "indistinguishable": [pair["members"] for pair in pairs[False] if pair["first_difference"] is None]}}
 
 
-def evaluate_member(project, request, member):
-    """Pass one member alone through the evaluation command, with its #54 gate and #55 extraction."""
+def member_report(project, request, member):
+    """The evaluation report of one member alone, with its #54 gate and #55 metric records."""
     arguments = evaluate_case.build_parser().parse_args([
         "--case", "corpus-seeds", "--candidate-seeds", str(member["raw"]),
         "--case-def", str(project / request["case"]["manifest_path"]),
         "--run-manifest", str(member["run_manifest"]), "--output", os.devnull])
-    report = evaluate_case.run_corpus_seeds(arguments, evaluate_case.load_oracle_manifest(arguments.oracle_manifest))
+    return evaluate_case.run_corpus_seeds(arguments, evaluate_case.load_oracle_manifest(arguments.oracle_manifest))
+
+
+def evaluate_member(project, request, member):
+    """Pass one member alone through the evaluation command and summarize the result."""
+    report = member_report(project, request, member)
     realization, = report["deterministic_invariants"]["realizations"]
     return {"member_id": member["member_id"], "overall_status": report["overall_status"],
             "status_detail": report["status_detail"],

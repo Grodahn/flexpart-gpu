@@ -3,6 +3,19 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## A missing mass audit is found by the next one (#530)
+
+**Impact**: none for complete runs, their particles and ledgers are bit-identical.
+**Files**: `src/shaders/forward_mass_ledger.wgsl`
+
+The completion counters prove the eight passes before the audit, but not the audit itself. If it did not run in a
+step without a release or an exit, the next audit closed all balances and the run was accepted. A state that was
+invalid only in the step without an audit stayed unknown. The audit now accepts a step only directly after the
+accepted step before it. It refuses a gap with code 5 and lane 8. No buffer, dispatch or host wait was added.
+
+**Validation**: the audit left out in the first, a middle and the last step, without a host readback in between
+([tests](../src/gpu/meteorology/pass_completion_tests.rs), [report](benchmarks/missing-audit-530-v1.md)). Production-path integration evidence, no parity claim.
+
 ## Reused intermediate buffers of the forward transport (#548)
 
 **Impact**: none, the particles and the ledger are bit-identical.

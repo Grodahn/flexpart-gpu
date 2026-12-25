@@ -78,7 +78,10 @@ const LEGACY_DIAGNOSTIC_PATH: &str = "legacy-diagnostic-timestep";
 struct ParticleRecord {
     lon_deg: f64,
     lat_deg: f64,
-    z_m: f32,
+    /// Height above ground [m], the exact value of the `f32` device state. As `f32`, JSON would
+    /// hold the shortest decimal, which a reader parses as another number than the one that the
+    /// metrics below use.
+    z_m: f64,
     mass_kg: f64,
 }
 
@@ -709,7 +712,7 @@ fn compute_metrics(
     let total: f64 = records.iter().map(|r| r.mass_kg).sum();
     let com_lon = records.iter().map(|r| r.lon_deg).sum::<f64>() / n;
     let com_lat = records.iter().map(|r| r.lat_deg).sum::<f64>() / n;
-    let com_z = records.iter().map(|r| r.z_m as f64).sum::<f64>() / n;
+    let com_z = records.iter().map(|r| r.z_m).sum::<f64>() / n;
     // Meters relative to center latitude for covariance.
     let lat_rad = com_lat * std::f64::consts::PI / 180.0;
     let m_per_deg_lon = R_EARTH_M * lat_rad.cos() * std::f64::consts::PI / 180.0;
@@ -722,7 +725,7 @@ fn compute_metrics(
         .iter()
         .map(|r| (r.lat_deg - com_lat) * m_per_deg_lat)
         .collect();
-    let up: Vec<f64> = records.iter().map(|r| r.z_m as f64 - com_z).collect();
+    let up: Vec<f64> = records.iter().map(|r| r.z_m - com_z).collect();
     let var = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>() / n;
     let cov = |a: &[f64], b: &[f64]| a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>() / n;
     let c_ee = var(&east);
@@ -734,7 +737,7 @@ fn compute_metrics(
     let det = c_ee * c_nn - c_en * c_en;
     let disc = (trace * trace - 4.0 * det).max(0.0).sqrt();
     let eig = [(trace + disc) / 2.0, (trace - disc) / 2.0];
-    let mut zs: Vec<f64> = records.iter().map(|r| r.z_m as f64).collect();
+    let mut zs: Vec<f64> = records.iter().map(|r| r.z_m).collect();
     zs.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let quantile = |p: f64| {
         let pos = p * (zs.len() - 1) as f64;
@@ -889,7 +892,7 @@ fn run_advective_case(
             ParticleRecord {
                 lon_deg: gx * dx + xlon0,
                 lat_deg: gy * dy + ylat0,
-                z_m: p.pos_z,
+                z_m: f64::from(p.pos_z),
                 mass_kg: f64::from(p.mass[0]),
             }
         })
@@ -1161,7 +1164,7 @@ fn run_driver_case(
             ParticleRecord {
                 lon_deg: gx * dx + xlon0,
                 lat_deg: gy * dy + ylat0,
-                z_m: p.pos_z,
+                z_m: f64::from(p.pos_z),
                 mass_kg: f64::from(p.mass[0]),
             }
         })
@@ -1637,6 +1640,25 @@ mod tests {
             0..1
         );
         assert!(resolve_seed_indices(ADVECTIVE_CASE, &deterministic, None, Some(1)).is_err());
+    }
+
+    #[test]
+    fn raw_heights_reproduce_the_metrics_exactly() {
+        let heights = [92.499_92_f32, 328.166, 1_321.029_3];
+        let records = heights.map(|height| ParticleRecord {
+            lon_deg: 10.0,
+            lat_deg: 10.0,
+            z_m: f64::from(height),
+            mass_kg: 1.0,
+        });
+        let written: Vec<f64> = records
+            .iter()
+            .map(|record| serde_json::to_value(record).expect("record")["z_m"].to_string())
+            .map(|decimal| decimal.parse().expect("height"))
+            .collect();
+        assert_eq!(written, heights.map(f64::from));
+        let mean = written.iter().sum::<f64>() / 3.0;
+        assert_eq!(compute_metrics(&records, 3.0, 9.0, 9.0).z_mean_m, mean);
     }
 
     #[test]

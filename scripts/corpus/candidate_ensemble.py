@@ -446,6 +446,7 @@ def evaluate_member(project, request, member):
     report = evaluate_case.run_corpus_seeds(arguments, evaluate_case.load_oracle_manifest(arguments.oracle_manifest))
     realization, = report["deterministic_invariants"]["realizations"]
     return {"member_id": member["member_id"], "overall_status": report["overall_status"],
+            "status_detail": report["status_detail"],
             "bound_execution_id": (realization["execution_identity"] or {}).get("execution_id"),
             "invariants": {record["invariant_id"]: record["verdict"] for record in realization["invariants"]},
             "metric_records": dict(Counter(record["status"] for record in report["distributional_metrics"]["records"]))}

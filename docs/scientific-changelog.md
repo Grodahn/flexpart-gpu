@@ -15,6 +15,17 @@ one buffer of up to 64 MiB. Bytes, hash and error are the same.
 analyses with equal hashes; stage B of #466 with 1,000,000 bit-identical particles
 ([report](benchmarks/snapshot-identity-547-v1.md)). No parity claim.
 
+## Deposition resources only for enabled operators (#546)
+
+**Impact**: none, all particles and probabilities are bit-identical.
+**Files**: `src/simulation/timeloop/config.rs`, `src/simulation/timeloop/forward.rs` and its modules
+
+`ForwardTimeLoopConfig::deposition` names the deposition operators of a run. A disabled operator has no
+device buffers, pipeline or host scratch, and a step that supplies forcing for it is refused. Deterministic
+runs never have one. The default of the standard mode keeps both, because its callers may supply nonzero
+forcing in any step; zero forcing still only skips the dispatch. Shaders and formulas are unchanged
+([report](benchmarks/deposition-resources-546-v1.md)). Production-path integration evidence, no parity claim.
+
 ## A failed forward step ends the run (#511)
 
 **Impact**: particles are bit-identical. A forward run no longer restores the particles after a failed step.

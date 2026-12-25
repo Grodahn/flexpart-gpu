@@ -12,8 +12,9 @@ use flexpart_gpu::particles::{
 use flexpart_gpu::physics::VelocityToGridScale;
 use flexpart_gpu::release::LegacyReleaseConfig;
 use flexpart_gpu::simulation::{
-    ForwardSpatialSortConfig, ForwardStepForcing, ForwardTimeLoopConfig, ForwardTimeLoopDriver,
-    MetTimeBracket, TimeLoopError,
+    ForwardDepositionOperators, ForwardSpatialSortConfig, ForwardStepForcing, ForwardStepReport,
+    ForwardTimeLoopConfig, ForwardTimeLoopDriver, MetTimeBracket, ParticleForcingField,
+    TimeLoopError,
 };
 use flexpart_gpu::wind::{uniform_wind_field, SurfaceFields, WindFieldGrid};
 use ndarray::Array1;
@@ -1431,4 +1432,225 @@ fn test_forward_timeloop_verified_release_injection_production() {
     }
     let retained = fixture.keep();
     eprintln!("#27 injection evidence: {}", retained.display());
+}
+
+const DEPOSITION_CAPACITY: usize = 8;
+const DEPOSITION_PARTICLES: usize = 3;
+
+/// A two-step diagnostic run in still air whose deposition operators the caller selects.
+fn deposition_driver(deposition: ForwardDepositionOperators) -> ForwardTimeLoopDriver {
+    let releases = [LegacyReleaseConfig {
+        name: "deposition_operators".to_string(),
+        start_time: "20240101000000".to_string(),
+        end_time: "20240101000000".to_string(),
+        lon: 10.0,
+        lat: 5.0,
+        z_min: 1.0,
+        z_max: 1.0,
+        mass_kg: 1.0,
+        particle_count: DEPOSITION_PARTICLES as u64,
+        species_masses_kg: None,
+        raw: BTreeMap::new(),
+    }];
+    let grid = GridDomain {
+        xlon0: 0.0,
+        ylat0: 0.0,
+        dx: 1.0,
+        dy: 1.0,
+        nx: 64,
+        ny: 64,
+    };
+    let config = ForwardTimeLoopConfig {
+        start_timestamp: "20240101000000".to_string(),
+        end_timestamp: "20240101000001".to_string(),
+        deposition,
+        ..ForwardTimeLoopConfig::default()
+    };
+    gpu_context::open_owner(
+        ForwardTimeLoopDriver::new_legacy_diagnostic(config, &releases, grid, DEPOSITION_CAPACITY),
+        ForwardTimeLoopDriver::meteorology_context,
+    )
+    .expect("deposition operator regression requires a WGSL adapter")
+}
+
+fn deposition_step(
+    driver: &mut ForwardTimeLoopDriver,
+    forcing: &ForwardStepForcing,
+) -> Result<ForwardStepReport, TimeLoopError> {
+    let wind = uniform_wind_field(&synthetic_wind_grid(64, 64, 16), 0.0, 0.0, 0.0);
+    let surface = synthetic_surface_fields(64, 64);
+    let start = driver.end_time_seconds() - 1;
+    let met = MetTimeBracket {
+        canonical: None,
+        wind_t0: &wind,
+        wind_t1: &wind,
+        surface_t0: &surface,
+        surface_t1: &surface,
+        time_t0_seconds: start,
+        time_t1_seconds: start + 1,
+    };
+    pollster::block_on(driver.run_legacy_diagnostic_timestep(&met, forcing))
+}
+
+fn deposition_forcing(dry: bool, wet: bool) -> ForwardStepForcing {
+    let value = |active, value| ParticleForcingField::Uniform(if active { value } else { 0.0 });
+    ForwardStepForcing {
+        dry_deposition_velocity_m_s: vec![value(dry, 0.8)],
+        wet_scavenging_coefficient_s_inv: vec![value(wet, 0.3)],
+        wet_precipitating_fraction: value(wet, 0.5),
+        ..ForwardStepForcing::default()
+    }
+}
+
+/// Buffers and compute pipelines that exist on the device of the driver, without pending frees.
+fn device_resources(driver: &ForwardTimeLoopDriver) -> [isize; 2] {
+    let ctx = driver.meteorology_context();
+    ctx.queue.submit([]);
+    ctx.device.poll(wgpu::Maintain::Wait);
+    let counters = ctx.device.get_internal_counters().hal;
+    [counters.buffers.read(), counters.compute_pipelines.read()]
+}
+
+#[test]
+fn test_forward_timeloop_disabled_deposition_has_no_resources_and_same_results() {
+    let _gpu_test_guard = lock_gpu_tests();
+    let mut neither = None;
+    // Dry deposition owns two buffers, wet deposition three, and each has one pipeline.
+    for (dry, wet, added) in [
+        (false, false, [0, 0]),
+        (true, false, [2, 1]),
+        (false, true, [3, 1]),
+        (true, true, [5, 2]),
+    ] {
+        let forcing = deposition_forcing(dry, wet);
+        let run = |operators| {
+            let mut driver = deposition_driver(operators);
+            let resources = device_resources(&driver);
+            let reports = [0, 1].map(|_| deposition_step(&mut driver, &forcing).expect("GPU step"));
+            pollster::block_on(driver.finalize()).expect("finalize");
+            (resources, reports, driver.into_particle_store())
+        };
+        let (resources, reports, particles) = run(ForwardDepositionOperators { dry, wet });
+        let [buffers, pipelines] = *neither.get_or_insert(resources);
+        assert!(buffers > 0 && pipelines > 0, "the device counts resources");
+        assert_eq!(
+            resources,
+            [buffers + added[0], pipelines + added[1]],
+            "dry={dry} wet={wet}"
+        );
+
+        for report in &reports {
+            assert_eq!(report.dry_deposition_probability.is_empty(), !dry);
+            assert_eq!(report.wet_deposition_probability.is_empty(), !wet);
+        }
+        let mass = particles.get(0).expect("released particle").mass[0];
+        assert_eq!(mass < 1.0 / DEPOSITION_PARTICLES as f32, dry || wet);
+        eprintln!("DEPOSITION-OPERATORS-546: dry={dry} wet={wet} buffers_and_pipelines={resources:?} mass={mass}");
+
+        // The default keeps both operators. The same forcing gives the same bits.
+        if dry && wet {
+            continue;
+        }
+        let (_, default_reports, default_particles) = run(ForwardDepositionOperators::default());
+        assert_eq!(
+            bytemuck::cast_slice::<_, u8>(particles.as_slice()),
+            bytemuck::cast_slice::<_, u8>(default_particles.as_slice())
+        );
+        for (report, default) in reports.iter().zip(&default_reports) {
+            assert_eq!(
+                report.dry_deposition_probability,
+                default.dry_deposition_probability
+            );
+            assert_eq!(
+                report.wet_deposition_probability,
+                default.wet_deposition_probability
+            );
+        }
+    }
+}
+
+#[test]
+fn test_forward_timeloop_disabled_deposition_refuses_forcing_without_a_change() {
+    let _gpu_test_guard = lock_gpu_tests();
+    let mut driver = deposition_driver(ForwardDepositionOperators::NONE);
+    let start = driver.current_time_seconds();
+    let zero = ForwardStepForcing::default();
+    let slots = |value| ParticleForcingField::PerParticle(vec![value; DEPOSITION_CAPACITY]);
+    for (operator, forcing) in [
+        ("dry", deposition_forcing(true, false)),
+        ("wet", deposition_forcing(false, true)),
+        // Explicit slots are a request, even if they are all zero.
+        (
+            "dry",
+            ForwardStepForcing {
+                dry_deposition_velocity_m_s: vec![slots(0.0)],
+                ..zero.clone()
+            },
+        ),
+        (
+            "wet",
+            ForwardStepForcing {
+                wet_precipitating_fraction: ParticleForcingField::Uniform(0.5),
+                ..zero.clone()
+            },
+        ),
+        (
+            "wet",
+            ForwardStepForcing {
+                wet_scavenging_coefficient_s_inv: vec![ParticleForcingField::Uniform(0.3)],
+                ..zero.clone()
+            },
+        ),
+    ] {
+        let error = deposition_step(&mut driver, &forcing).expect_err("disabled operator");
+        assert!(
+            matches!(error, TimeLoopError::DepositionOperatorDisabled(name) if name == operator),
+            "{operator}: {error}"
+        );
+        assert_eq!(driver.current_time_seconds(), start);
+        assert_eq!(driver.particle_store().active_count(), 0);
+    }
+    let report = deposition_step(&mut driver, &zero).expect("the refused steps changed nothing");
+    assert_eq!(
+        (report.step_index, report.released_count),
+        (0, DEPOSITION_PARTICLES)
+    );
+}
+
+#[test]
+fn test_forward_timeloop_enabled_deposition_keeps_resources_through_zero_forcing() {
+    let _gpu_test_guard = lock_gpu_tests();
+    let probability = 0.5 * (1.0 - (-0.3_f32).exp());
+    // Uniform zero skips the dispatch. Explicit zero slots run it and report zero probabilities.
+    for explicit in [false, true] {
+        let mut driver = deposition_driver(ForwardDepositionOperators::default());
+        let mut zero = ForwardStepForcing::default();
+        if explicit {
+            let slots = || ParticleForcingField::PerParticle(vec![0.0; DEPOSITION_CAPACITY]);
+            zero.dry_deposition_velocity_m_s = vec![slots()];
+            zero.wet_scavenging_coefficient_s_inv = vec![slots()];
+            zero.wet_precipitating_fraction = slots();
+        }
+        let first = deposition_step(&mut driver, &zero).expect("zero forcing");
+        assert_eq!(first.dry_deposition_probability.is_empty(), !explicit);
+        assert_eq!(first.wet_deposition_probability.is_empty(), !explicit);
+        assert!(first
+            .dry_deposition_probability
+            .iter()
+            .chain(&first.wet_deposition_probability)
+            .all(|lanes| *lanes == [0.0; 4]));
+        let before = device_resources(&driver);
+
+        let second =
+            deposition_step(&mut driver, &deposition_forcing(true, true)).expect("active forcing");
+        assert_eq!(
+            device_resources(&driver),
+            before,
+            "a step may not add resources"
+        );
+        for slot in 0..DEPOSITION_PARTICLES {
+            assert!(second.dry_deposition_probability[slot][0] > 0.0);
+            assert!((second.wet_deposition_probability[slot][0] - probability).abs() < 1.0e-5);
+        }
+    }
 }

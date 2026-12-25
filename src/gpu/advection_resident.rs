@@ -280,12 +280,8 @@ pub(crate) struct ResidentAdvectionKernels {
 impl ResidentAdvectionKernels {
     /// Build all transport pipelines once per driver, surfacing scoped device errors.
     pub(crate) fn new(ctx: &GpuContext) -> Result<Self, MeteorologyCompositionError> {
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
-        ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
-        let sampling = SharedWindKernels::supported(ctx).then(|| SharedWindKernels::new(ctx));
-        let kernels = Self {
-            sampling,
+        with_device_errors(ctx, || Self {
+            sampling: SharedWindKernels::supported(ctx).then(|| SharedWindKernels::new(ctx)),
             predictor: QueryPass::new(
                 ctx,
                 "Petterssen predictor query",
@@ -310,25 +306,102 @@ impl ResidentAdvectionKernels {
                 include_str!("../shaders/advection_step_commit.wgsl"),
                 &[true, true, false],
             ),
-        };
-        let errors: Vec<_> = (0..3)
-            .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
-            .collect();
-        if !errors.is_empty() {
-            return Err(MeteorologyCompositionError::ResidentDevice(format!(
-                "{errors:?}"
-            )));
-        }
-        Ok(kernels)
+        })
     }
 }
 
-/// Device-owned timestep values/status, retained through the deferred host checkpoint.
-/// The six independent status regions cannot clear each other's fatal word.
+/// Create device objects and return every device error of their creation.
+fn with_device_errors<T>(
+    ctx: &GpuContext,
+    create: impl FnOnce() -> T,
+) -> Result<T, MeteorologyCompositionError> {
+    ctx.device.push_error_scope(wgpu::ErrorFilter::Internal);
+    ctx.device.push_error_scope(wgpu::ErrorFilter::OutOfMemory);
+    ctx.device.push_error_scope(wgpu::ErrorFilter::Validation);
+    let created = create();
+    let errors: Vec<_> = (0..3)
+        .filter_map(|_| pollster::block_on(ctx.device.pop_error_scope()))
+        .collect();
+    if errors.is_empty() {
+        Ok(created)
+    } else {
+        Err(MeteorologyCompositionError::ResidentDevice(format!(
+            "{errors:?}"
+        )))
+    }
+}
+
+/// Size of a resident storage buffer [bytes], within the limits of the device.
+fn storage_bytes(ctx: &GpuContext, words: u64) -> Result<u64, MeteorologyCompositionError> {
+    let invalid = MeteorologyCompositionError::Incompatible;
+    let bytes = words
+        .checked_mul(4)
+        .ok_or_else(|| invalid("advection size overflow"))?;
+    let limits = ctx.device.limits();
+    let largest = limits
+        .max_buffer_size
+        .min(u64::from(limits.max_storage_buffer_binding_size));
+    if bytes == 0 || bytes > largest {
+        return Err(invalid("advection resources exceed device limits"));
+    }
+    Ok(bytes)
+}
+
+/// Fatal transport status of one simulation run (#510).
+///
+/// Six regions of `capacity + 1` words, `stage * 3 + component`: a shared fatal word, then the
+/// reason of each lane. The last word is the arithmetic failure of the corrector.
+///
+/// A driver creates it once, before the first step, and keeps it until the run ends. The device
+/// zeroes it once. The kernels only ever raise the seven fatal words, so a failed step refuses
+/// itself and every later step of the run, whatever meteorology or step resources those use.
+/// The buffer has no `COPY_DST` usage: the device rejects a clear, a copy and a host write.
+///
+/// The words report failures only. A clean status does not show that a pass ran, and a lane
+/// reason can be left over from an earlier step. See "Failure status and proof of execution" in
+/// `docs/GPU_CONTRACT.md`.
+pub(crate) struct ResidentTransportStatus {
+    words: wgpu::Buffer,
+    /// The regions depend on it, so another capacity would read other words as fatal words.
+    capacity: usize,
+    owner_context: std::sync::Arc<()>,
+}
+impl ResidentTransportStatus {
+    /// Allocate the status of a new run with `capacity` particle slots.
+    /// # Errors
+    /// Rejects sizes beyond the device limits and returns every device error.
+    pub(crate) fn new(
+        ctx: &GpuContext,
+        capacity: usize,
+    ) -> Result<Self, MeteorologyCompositionError> {
+        let size = storage_bytes(ctx, 6 * (capacity as u64 + 1) + 1)?;
+        let words = with_device_errors(ctx, || {
+            ctx.device.create_buffer(&wgpu::BufferDescriptor {
+                label: Some("Petterssen run status"),
+                size,
+                usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
+                mapped_at_creation: false,
+            })
+        })?;
+        Ok(Self {
+            words,
+            capacity,
+            owner_context: std::sync::Arc::clone(&ctx.identity),
+        })
+    }
+
+    fn belongs_to(&self, ctx: &GpuContext, particles: &ParticleBuffers) -> bool {
+        std::sync::Arc::ptr_eq(&self.owner_context, &ctx.identity)
+            && self.capacity == particles.capacity()
+    }
+}
+
+/// Device-owned timestep values, retained through the deferred host checkpoint.
 #[derive(Clone)]
 pub(crate) struct ResidentAdvectionStep {
     // Deferred checkpoints retain the complete run target and all source uploads.
     _prepared_sources: Vec<std::sync::Arc<super::shared_height_w::PreparedSharedHeightW>>,
+    /// The words of the [`ResidentTransportStatus`] of the run.
     pub(crate) status: wgpu::Buffer,
     pub(crate) stop_words: wgpu::Buffer,
     pub(crate) values: wgpu::Buffer,
@@ -354,6 +427,7 @@ impl ResidentAdvectionStep {
         ctx: &GpuContext,
         original: &ParticleBuffers,
         staged: &ParticleBuffers,
+        status: &ResidentTransportStatus,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
         grid: &HorizontalGrid,
@@ -373,6 +447,9 @@ impl ResidentAdvectionStep {
                 "advection particle owners/capacity/prefix mismatch",
             ));
         }
+        if !status.belongs_to(ctx, original) {
+            return Err(invalid("advection status of another run"));
+        }
         if !signed_dt.is_finite()
             || !scale.x_grid_per_meter.is_finite()
             || !scale.y_grid_per_meter.is_finite()
@@ -389,20 +466,9 @@ impl ResidentAdvectionStep {
             .map_err(|_| invalid("advection prefix overflow"))?;
         let boundary = SharedHeightTransportBoundary::new(ctx, fields, grid)?;
         let allocation = |words: u64, label| -> Result<wgpu::Buffer, MeteorologyCompositionError> {
-            let bytes = words
-                .checked_mul(4)
-                .ok_or_else(|| invalid("advection size overflow"))?;
-            if bytes == 0
-                || bytes
-                    > ctx.device.limits().max_buffer_size.min(u64::from(
-                        ctx.device.limits().max_storage_buffer_binding_size,
-                    ))
-            {
-                return Err(invalid("advection resources exceed device limits"));
-            }
             Ok(ctx.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some(label),
-                size: bytes,
+                size: storage_bytes(ctx, words)?,
                 usage: wgpu::BufferUsages::STORAGE
                     | wgpu::BufferUsages::COPY_SRC
                     | wgpu::BufferUsages::COPY_DST,
@@ -446,10 +512,7 @@ impl ResidentAdvectionStep {
                 u64::from(capacity),
                 "Petterssen step-private scientific stops",
             )?,
-            status: allocation(
-                6 * (u64::from(capacity) + 1) + 1,
-                "Petterssen six-stage status",
-            )?,
+            status: status.words.clone(),
             values: allocation(6 * u64::from(capacity), "Petterssen six sampled components")?,
             params: ctx
                 .device
@@ -470,6 +533,7 @@ impl ResidentAdvectionStep {
         ctx: &GpuContext,
         original: &ParticleBuffers,
         staged: &ParticleBuffers,
+        status: &ResidentTransportStatus,
         settling: &crate::simulation::timeloop::settling::TransportSettlingRoute,
         fields: &[CanonicalGpuField<'_>; 3],
         qualification: &SharedWindQualification,
@@ -492,6 +556,7 @@ impl ResidentAdvectionStep {
             ctx,
             original,
             staged,
+            status,
             settling,
             fields,
             grid,
@@ -530,7 +595,7 @@ impl ResidentAdvectionStep {
             0,
             original.particle_buffer.size(),
         );
-        encoder.clear_buffer(&result.status, 0, None);
+        // The stop words classify the exits of this step only. The status is never cleared.
         encoder.clear_buffer(&result.stop_words, 0, None);
         sampler.encode_qualification(ctx, qualification, encoder);
         for (stage, time) in (0_u32..).zip(times) {

@@ -152,6 +152,8 @@ An ordinary calculation or `encode_*` API must not hide D2H.
 - canonical meteorology resources: source bracket/resource lifetime;
 - derived runtime geometry: lifetime of its canonical geometry source;
 - accumulated amount/rate resources: represented interval lifetime;
+- fatal transport status: run lifetime, never cleared or replaced
+  ([rule](#failure-status-and-proof-of-execution));
 - uniforms/query parameters: timestep or dispatch lifetime;
 - readback staging buffers: explicit output/validation lifetime only.
 
@@ -179,6 +181,47 @@ with a failing GPU execution claim.
 The current `FLEXPART_GPU_PBL_CPU=1` switch is an explicit migration/diagnostic
 override, not a GPU-supported production result and not valid GPU evidence. #77
 owns the final canonical consumer migration.
+
+### Failure status and proof of execution
+
+A failure status and a proof of execution answer different questions. Neither replaces the other.
+
+**The failure status only reports failures.** The transport status
+(`ResidentTransportStatus` in [`advection_resident.rs`](../src/gpu/advection_resident.rs)) has seven
+fatal words: one for each of the six sampling regions and one for the corrector.
+
+- *Lifetime:* one simulation run. A driver creates the buffer once, before the first step. No step,
+  change of meteorology or step resource replaces it. A new run needs a new driver and gets a new
+  buffer. If a run is split into cohorts (#163), each cohort is a run in this sense.
+- *Fatal words are only raised.* Nothing clears them. The buffer has no `COPY_DST` usage, so the
+  device rejects a clear, a copy and a host write. After a failure the guard, the corrector, the
+  backward commit and the ledger refuse this step and all later steps. No host readback is needed.
+- *Lane reasons are not evidence.* A sampling pass overwrites them in every step. If it does not
+  run, the reasons of an earlier step remain, also the value "valid".
+- *Stop words are different.* They classify the exits of one step and are cleared in every step.
+
+**A clean status does not show that a pass ran.** An unwritten word and the word of a successful
+pass are both zero. #487 left out a transport pass: all status words stayed zero, and every mass
+balance closed, because particles that do not move keep their mass. A closed ledger is therefore no
+proof of transport either.
+
+These mechanisms secure the execution of a production step:
+
+| Mechanism | What it shows | What it does not show |
+| --- | --- | --- |
+| One encoder and one submission per step. `wgpu` validates the command buffer as a whole. A rejected submission or a lost device panics in `wgpu`, because the repository installs no handler for uncaptured device errors. | No part of a recorded step is left out silently. | That every pass was recorded |
+| `ResidentAdvectionStep::encode` records all transport passes without a condition. `dispatch_1d` derives the workgroups from the particle capacity. | By construction, every pass is recorded for every slot. | It is a property of the code and is not observed at run time. |
+| The ledger audit writes the step number and its decision. The host accepts a result only for the expected step with a commit, after a confirmed device wait. | The audit of this step ran on the device. | That the transport passes before it ran for every slot |
+| The predictor state is new in each step. In the stage-local X mode the corrector checks the owner of each lane. | That mode detects a missing predictor for every lane except lane 0. | The other passes, and the fixed X scale |
+| Tests compare the particles with analytic or FLEXPART results on a recorded adapter. | The passes compute the expected motion. | A production run |
+
+So production relies on construction and on tests for the completeness of the transport passes. It
+has no device evidence of it. Timestamps and pass labels of a benchmark prove the execution of that
+benchmark only. #530 owns a completion record that the device writes and the audit checks. It is
+required before #511 removes the per-step transaction.
+
+A new GPU stage must state both: where its failures are reported, and what shows that it ran. It
+must not use "no failure reported" as the answer to the second question.
 
 ## Numerical policy
 

@@ -80,14 +80,16 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "29759a728b2b3f7333de66ed5953a93c859ab22eb652130e05066278e163d31b",
+        "60a55017259ba455bdc5439ee023f0e944a5b5e500a191f33b3e64d8c85bb20d",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
-        "#476: The prepared winds are checked once per bracket, and each stage reads the verdict."),
+        "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
+        "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "7a0732dbddc2a96e048e0487a4e8dff7a7d04d1e0b339930ca6681f42d603781",
+        "bb6ba0e62b022610621fea9a8fc4407d3fbc461a6125d1a14b97c96bd2c62792",
         "#471: The scalar sampling kernels are no longer built in every step. "
-        "#476: The step passes the verdict of its bracket and reports its submission."),
+        "#476: The step passes the verdict of its bracket and reports its submission. "
+        "#510: It also passes the status of the run."),
     "src/gpu/shared_height.rs": (
         "b67702a5046d910f84573a7296e717754aa09448b957328aeec9916a8cc5d4b2",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same."),

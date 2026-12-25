@@ -1876,6 +1876,9 @@ mod bracket_identity_tests;
 #[path = "wind_qualification_tests.rs"]
 mod wind_qualification_tests;
 
+#[path = "transport_status_tests.rs"]
+mod transport_status_tests;
+
 #[path = "step_time_tests.rs"]
 mod step_time_tests;
 

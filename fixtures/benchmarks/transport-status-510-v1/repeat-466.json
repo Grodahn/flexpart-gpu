@@ -1,0 +1,39 @@
+{
+ "schema": "flexpart-gpu.m1-scale-repeat.v1",
+ "workload": {
+  "id": "M1-SCALE-B-466-v1",
+  "sha256": "b455dc7366ef15c5fc43118e9511d83af20103901d9176662902dba8767d89eb"
+ },
+ "reference_revision": "418ebc2ce9dc0279d174d32b02508bab271c2f4e",
+ "candidate_revision": "29e4c8a32e5df946015fc08f2dc309e0454c1771",
+ "reference_report_sha256": "5f3d60cfa0f72d5f22e37cd7930dae63903f68608aec8c2f57efbc5d66e3a3e2",
+ "candidate_report_sha256": "15176b1c7b5b459face763701444b45ec329b7f9daf47808a4c7d713cc8621be",
+ "candidate_executable_sha256": "358004f23a6d5a6855a38e1b786c3ddba956084c81ffcf6513c37c7a02791b37",
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "cases": 24,
+ "particle_steps": 2304,
+ "compared": [
+  "workload",
+  "preparation_sha256",
+  "adapter",
+  "heights_m_agl",
+  "prepared_winds",
+  "cases",
+  "mass_ledgers"
+ ],
+ "different": {
+  "candidate": [],
+  "candidate-repeat": []
+ },
+ "bit_identical": true
+}

@@ -1,6 +1,6 @@
 //! Snapshot identities that stay bound to the data they were computed from (#473).
 //!
-//! The identity is the SHA-256 of the compact serde encoding of the complete snapshot, the
+//! The identity is the [`ContentIdentityScheme::CURRENT`] digest of the complete snapshot, the
 //! same function that records `source_snapshot_sha256` in the #30 geometry lineage. One
 //! ERA5 analysis encodes to tens of megabytes, so a resource with a longer life than one
 //! check computes the identity once and then keeps it together with its data.
@@ -10,8 +10,8 @@
 //! [`IdentifiedSnapshot`] owns them, a [`SnapshotRef`] borrows them. Changed data need a new
 //! value and therefore a new hash.
 
-use super::vertical::{sha256_serialized, VerticalTransformError};
-use super::Snapshot;
+use super::vertical::VerticalTransformError;
+use super::{ContentIdentityScheme, Snapshot};
 use std::borrow::Cow;
 use std::ops::Deref;
 
@@ -146,10 +146,11 @@ mod sealed {
     impl Sealed for super::SnapshotRef<'_> {}
 }
 
-fn snapshot_sha256(snapshot: &Snapshot) -> Result<String, VerticalTransformError> {
+/// The only function that computes the identity of a snapshot for a simulation.
+pub(crate) fn snapshot_sha256(snapshot: &Snapshot) -> Result<String, VerticalTransformError> {
     #[cfg(test)]
     tests::count_hash();
-    sha256_serialized(snapshot, "canonical_snapshot")
+    ContentIdentityScheme::CURRENT.sha256(snapshot)
 }
 
 #[cfg(test)]
@@ -162,8 +163,8 @@ pub(crate) mod tests {
         static HASHED_SNAPSHOTS: Cell<usize> = const { Cell::new(0) };
     }
 
-    /// Every function that hashes a complete snapshot calls this.
-    pub(crate) fn count_hash() {
+    /// [`snapshot_sha256`] calls this for every complete hash.
+    pub(super) fn count_hash() {
         HASHED_SNAPSHOTS.with(|count| count.set(count.get() + 1));
     }
 
@@ -199,10 +200,9 @@ pub(crate) mod tests {
             .source_snapshot_sha256
             .clone();
         assert_eq!(identity(&source), recorded);
-        assert_eq!(
-            crate::gpu::meteorology::snapshot_hash(&source).expect("hash"),
-            recorded
-        );
+        ContentIdentityScheme::CanonicalBinaryV1
+            .verify(&source, &recorded)
+            .expect("new identities are binary");
     }
 
     #[test]

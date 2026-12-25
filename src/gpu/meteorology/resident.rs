@@ -18,6 +18,7 @@ use crate::gpu::{
     buffers::ParticleBuffers,
     vertical::{encode_vertical_batch, VerticalBatchBuffers},
 };
+use crate::meteorology::ContentIdentityScheme;
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
 use wgpu::util::DeviceExt;
@@ -569,6 +570,8 @@ pub struct ResidentSampleMetadata {
     pub temporal_bracket: Option<TemporalBracketMetadata>,
     /// Selected source identities, in execution order.
     pub source_snapshot_sha256: Vec<String>,
+    /// Scheme of `source_snapshot_sha256`. Records from before #553 have no such field.
+    pub source_identity_scheme: ContentIdentityScheme,
     /// Selected source field times, in execution order.
     pub source_times: Vec<FieldTime>,
     /// #30 geometry identities, in source order.
@@ -797,6 +800,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
                 application: b.application,
                 weights: b.weights,
             }),
+            source_identity_scheme: ContentIdentityScheme::CURRENT,
             source_snapshot_sha256: selected.iter().map(|s| s.snapshot_sha256.clone()).collect(),
             source_times: selected.iter().map(|s| s.field.time.clone()).collect(),
             geometry_identity: selected

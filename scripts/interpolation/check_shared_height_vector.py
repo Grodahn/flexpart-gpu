@@ -16,6 +16,7 @@ from check_shared_height_gpu import require, require_f32_values
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
+import meteorology_identity  # noqa: E402
 SHADERS=('shared_height_uv','shared_height_w_remap','interior_w_slope','shared_height_query_status',
     'resident_query_adapter','horizontal_interpolation','vertical_sample','temporal_interpolation',
     'particle_query','resident_status_reset','resident_sample_status','resident_fixture_consumer')
@@ -108,10 +109,10 @@ def check(path,software=False,hardware=False):
     require(len(report['serialized_sources']) == 2, 'source serializations')
     for source, snapshot, serialized in zip(report['sources'], snapshots, report['serialized_sources']):
         require(equivalent(json.loads(serialized), snapshot) and
-                hashlib.sha256(serialized.encode()).hexdigest() == source['snapshot_sha256'], 'source snapshot hash')
+                meteorology_identity.snapshot_sha256(serialized) == source['snapshot_sha256'], 'source snapshot hash')
         require(source['grid'] == snapshot['horizontal_grid'], 'source grid')
         require(source['time'] == next(f['time'] for f in snapshot['fields'] if f['id'] == 'wind_u'), 'source time')
-        require(source['geometry_provenance']['source_snapshot_sha256'] == source['snapshot_sha256'], 'geometry lineage')
+        require(meteorology_identity.recorded(source['geometry_provenance']) == source['snapshot_sha256'], 'geometry lineage')
     for metadata_name in ('host_metadata','resident_metadata'):
         require(len(report[metadata_name])==45,'metadata coverage')
         for index,metadata in enumerate(report[metadata_name]):
@@ -127,7 +128,8 @@ def check(path,software=False,hardware=False):
             require(shared=={'preparation':'shared_height_uvw_190','target_identity_sha256':target['identity_sha256'],
                 'target_height_sha256':target['height_sha256'],'source_input_sha256':[s['input_sha256'] for s in report['sources']],
                 'corrected_w':report['w_sources']},'complete vector provenance')
-            require(metadata['source_snapshot_sha256']==[s['snapshot_sha256'] for s in report['sources']] and
+            require(metadata['source_identity_scheme']==meteorology_identity.CURRENT and
+                metadata['source_snapshot_sha256']==[s['snapshot_sha256'] for s in report['sources']] and
                 metadata['geometry_identity']==[s['geometry_identity'] for s in report['sources']] and
                 metadata['source_times']==[s['time'] for s in report['sources']],'bracket sources')
             selection=metadata['request']['time'] if metadata_name=='host_metadata' else metadata['time']
@@ -182,8 +184,8 @@ def check(path,software=False,hardware=False):
         metadata=record['uv_metadata'][index];source=metadata['source'];motion=record['w_sources'][index]
         for key,value,serialized_key in (('snapshot',snapshot,'serialized_sources'),('native',native,'serialized_native_motion')):
             serialized=record[serialized_key][index];require(equivalent(json.loads(serialized),value), 'serialized '+key)
-        require(source['snapshot_sha256']==digest(record['serialized_sources'][index].encode()) and
-                source['geometry_provenance']['source_snapshot_sha256']==source['snapshot_sha256'], 'snapshot/geometry identity')
+        require(source['snapshot_sha256']==meteorology_identity.snapshot_sha256(record['serialized_sources'][index]) and
+                meteorology_identity.recorded(source['geometry_provenance'])==source['snapshot_sha256'], 'snapshot/geometry identity')
         require(metadata['target']==target and metadata['unit']=='meter_per_second' and metadata['fields']==['wind_u','wind_v'], 'same target and prepared U/V')
         require(equivalent(json.loads(record['serialized_uv_metadata'][index]),metadata) and
                 motion['prepared_uv_sha256']==digest(record['serialized_uv_metadata'][index].encode()), 'prepared U/V identity')
@@ -198,7 +200,7 @@ def check(path,software=False,hardware=False):
         require(native['kind']=='pressure_velocity_omega' and native['unit']=='pascal_per_second' and
                 native['sign']=='positive_pressure_increasing' and native['vertical_staggering']=='level_interface', 'native physical metadata')
         norm=motion['normalization']
-        require(norm['source_native_motion_sha256']==digest(record['serialized_native_motion'][index].encode()) and
+        require(meteorology_identity.recorded(norm)==meteorology_identity.motion_sha256(record['serialized_native_motion'][index]) and
                 norm['source_id']==native['provenance']['source_id'] and
                 norm['algorithm_id']=='omega_interface_flexpart11_pinmconv_v1' and
                 norm['source_kind']=='pressure_velocity_omega' and norm['source_unit']=='pascal_per_second' and

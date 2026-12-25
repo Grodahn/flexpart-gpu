@@ -552,7 +552,7 @@ fn test_production_forward_backward_resident_petterssen_atomicity() {
                     rows.push(json!({"backward":backward,"varying":varying,"active_count":count,"capacity":130,
                 "failure":failure,"mixed_lane_failure":failure.is_some() && count > 1,"status":status,"metadata":metadata,"sampled_values":values,"queries":queries,"adapter":adapter,"atomic_preservation":failure.is_some() && backward,
                 "live_particles_after_failure":failure.map(|_| particles.iter().filter(|p| p.is_active()).count()),
-                "source_snapshot_sha256":[snapshot_hash(&s0).unwrap(),snapshot_hash(&s1).unwrap()],
+                "source_identity_scheme":ContentIdentityScheme::CURRENT,"source_snapshot_sha256":[snapshot_sha256(&s0).unwrap(),snapshot_sha256(&s1).unwrap()],
                 "query_roundtrip":false,"owning_submissions":1,"input_file":input_file,"input_sha256":input_hash}));
                 }
             }
@@ -1666,7 +1666,7 @@ fn test_forward_mass_ledger_production() {
         }
         let s1 = analytic_snapshot(START_SECONDS + 60 * last as i64, false);
         let inputs = json!({"candidate_implementation": "forward-mass-ledger-v1",
-            "source_snapshot_sha256": [snapshot_hash(&s0).unwrap(), snapshot_hash(&s1).unwrap()],
+            "source_identity_scheme": ContentIdentityScheme::CURRENT, "source_snapshot_sha256": [snapshot_sha256(&s0).unwrap(), snapshot_sha256(&s1).unwrap()],
             "releases": releases, "timestep_seconds": 60, "x_grid_per_meter": 0.01,
             "y_grid_per_meter": 0.0, "z_grid_per_meter": 1.0, "end_seconds": last * 60});
         let input_sha256 = format!("{:x}", Sha256::digest(serde_json::to_vec(&inputs).unwrap()));

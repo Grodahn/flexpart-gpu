@@ -11,7 +11,7 @@
 use super::advection_production_tests::{
     analytic_snapshot, bracket, gas_settling, runtime, START_SECONDS,
 };
-use super::snapshot_hash;
+use super::{snapshot_sha256, ContentIdentityScheme};
 use crate::{
     coords::GridDomain,
     gpu::GpuAdapterEvidence,
@@ -333,7 +333,7 @@ fn test_production_deposition_consumes_coefficients_on_canonical_transaction() {
                 rows.push(json!({"backward":false, "capacity":CAPACITY, "active_count":ACTIVE,
                     "unsupported_forward_credits":rejected, "atomic_preservation":true,
                     "missing_canonical_rejected":true, "stable_retry_injected_kg":ledger.total.injected_kg,
-                    "adapter":adapter, "source_snapshot_sha256":[snapshot_hash(&s0).unwrap(),snapshot_hash(&s1).unwrap()]}));
+                    "adapter":adapter, "source_identity_scheme":ContentIdentityScheme::CURRENT, "source_snapshot_sha256":[snapshot_sha256(&s0).unwrap(),snapshot_sha256(&s1).unwrap()]}));
                 continue;
             };
             assert!(
@@ -396,7 +396,7 @@ fn test_production_deposition_consumes_coefficients_on_canonical_transaction() {
                 "short_forcing_rejected":outcome.rejected_short_forcing,
                 "adapter":outcome.adapter,"sampled_lanes":sampled,
                 "deposition_meteorology_inputs":"none: coefficients are externally supplied process inputs",
-                "source_snapshot_sha256":[snapshot_hash(&s0).unwrap(),snapshot_hash(&s1).unwrap()]}));
+                "source_identity_scheme":ContentIdentityScheme::CURRENT, "source_snapshot_sha256":[snapshot_sha256(&s0).unwrap(),snapshot_sha256(&s1).unwrap()]}));
         }
     }
     let revision = std::process::Command::new("git")

@@ -15,6 +15,7 @@ from check_shared_height_gpu import check_oracle_inputs, require
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from check_original_fixtures import require_oracle_identity, verified_report  # noqa: E402
+import meteorology_identity  # noqa: E402
 SHADERS = ('shared_height_uv', 'shared_height_query_status', 'resident_query_adapter',
            'horizontal_interpolation', 'vertical_sample', 'temporal_interpolation',
            'particle_query', 'resident_status_reset', 'resident_sample_status', 'resident_fixture_consumer')
@@ -110,10 +111,10 @@ def check(path, software=False, hardware=False):
     require(len(report['serialized_sources']) == 2, 'source serializations')
     for source, snapshot, serialized in zip(report['sources'], snapshots, report['serialized_sources']):
         require(json.loads(serialized) == snapshot and
-                hashlib.sha256(serialized.encode()).hexdigest() == source['snapshot_sha256'], 'source snapshot hash')
+                meteorology_identity.snapshot_sha256(serialized) == source['snapshot_sha256'], 'source snapshot hash')
         require(source['grid'] == snapshot['horizontal_grid'], 'source grid')
         require(source['time'] == next(f['time'] for f in snapshot['fields'] if f['id'] == 'wind_u'), 'source time')
-        require(source['geometry_provenance']['source_snapshot_sha256'] == source['snapshot_sha256'], 'geometry lineage')
+        require(meteorology_identity.recorded(source['geometry_provenance']) == source['snapshot_sha256'], 'geometry lineage')
     for metadata_name in ('host_metadata', 'resident_metadata'):
         require(len(report[metadata_name]) == 18, 'metadata count')
         for index, metadata in enumerate(report[metadata_name]):
@@ -123,7 +124,8 @@ def check(path, software=False, hardware=False):
             require(shared == {'preparation': 'shared_height_uv_184',
                     'target_identity_sha256': target['identity_sha256'], 'target_height_sha256': target['height_sha256'],
                     'source_input_sha256': [s['input_sha256'] for s in report['sources']]}, 'prepared source/target metadata')
-            require(metadata['source_snapshot_sha256'] == [s['snapshot_sha256'] for s in report['sources']]
+            require(metadata['source_identity_scheme'] == meteorology_identity.CURRENT
+                    and metadata['source_snapshot_sha256'] == [s['snapshot_sha256'] for s in report['sources']]
                     and metadata['geometry_identity'] == [s['geometry_identity'] for s in report['sources']]
                     and metadata['source_times'] == [s['time'] for s in report['sources']], 'selected source metadata')
             query = queries[index % 9 + 1]

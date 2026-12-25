@@ -66,13 +66,15 @@ use crate::meteorology::{
         PackingDecreaseAdmission,
     },
     horizontal::{horizontal_sample_geometry, HorizontalError, HorizontalSampleGeometry},
+    snapshot_sha256,
     temporal::{RequestedSampleTime, TemporalBracket, TemporalError, ValidatedTemporalSeries},
     vertical::{
         NormalizedVerticalMotionProvenance, VerticalRuntimeView, VerticalTransformError,
         VerticalTransformProvenance,
     },
-    ContractError, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering, Requirements,
-    SignConvention, Snapshot, TemporalKind, VerticalReference, VerticalStaggering,
+    ContentIdentityScheme, ContractError, Field, FieldId, FieldTime, HorizontalGrid,
+    HorizontalStaggering, Requirements, SignConvention, Snapshot, TemporalKind, VerticalReference,
+    VerticalStaggering,
 };
 
 /// One error boundary for canonical validation, unsupported composition and GPU stages.
@@ -247,6 +249,8 @@ pub struct MeteorologySampleMetadata {
     pub source_times: Vec<FieldTime>,
     /// Hashes of complete canonical snapshots in the same order as `source_times`.
     pub source_snapshot_sha256: Vec<String>,
+    /// Scheme of `source_snapshot_sha256`. Records from before #553 have no such field.
+    pub source_identity_scheme: ContentIdentityScheme,
     /// #30 runtime geometry identities for selected sources, when applicable.
     pub geometry_identity: Vec<String>,
     /// Complete #30 geometry provenance; consumers need not reconstruct it.
@@ -389,15 +393,6 @@ pub struct CanonicalGpuField<'ctx> {
     /// `members`. It holds their times and no values, so it does not need the snapshots.
     time_series: Option<ValidatedTemporalSeries>,
     accumulation: Option<AccumulatedSource>,
-}
-
-pub(crate) fn snapshot_hash(snapshot: &Snapshot) -> Result<String, serde_json::Error> {
-    #[cfg(test)]
-    crate::meteorology::count_hash();
-    Ok(format!(
-        "{:x}",
-        Sha256::digest(serde_json::to_vec(snapshot)?)
-    ))
 }
 
 impl<'ctx> CanonicalGpuField<'ctx> {
@@ -628,6 +623,7 @@ impl<'ctx> CanonicalGpuField<'ctx> {
             value_count,
             source_times: history.iter().map(|s| s.field.time.clone()).collect(),
             // Interval deltas depend on the complete declared observation sequence.
+            source_identity_scheme: ContentIdentityScheme::CURRENT,
             source_snapshot_sha256: history.iter().map(|s| s.snapshot_sha256.clone()).collect(),
             geometry_identity: selected
                 .iter()
@@ -671,7 +667,7 @@ fn upload_member<'ctx>(
     field: &Field,
     runtime: Option<VerticalRuntimeView<'ctx>>,
 ) -> Result<SourceMember<'ctx>, MeteorologyCompositionError> {
-    let hash = snapshot_hash(snapshot)?;
+    let hash = snapshot_sha256(snapshot)?;
     let grid = &snapshot.horizontal_grid;
     let horizontal_count = grid.nx * grid.ny;
     let mut columns = None;
@@ -777,7 +773,7 @@ pub(crate) fn validate_runtime_binding(
     hash: &str,
 ) -> Result<(), MeteorologyCompositionError> {
     let grid = &snapshot.horizontal_grid;
-    if runtime.provenance().source_snapshot_sha256 != hash
+    if !runtime.provenance().is_derived_from(hash)
         || runtime.dimensions()
             != (
                 grid.nx,

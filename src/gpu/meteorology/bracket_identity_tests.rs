@@ -156,7 +156,7 @@ fn test_bracket_adoption_consumes_carried_identity_and_rejects_changed_sources()
         carried,
         plain
             .each_ref()
-            .map(|s| super::snapshot_hash(s).expect("hash"))
+            .map(|s| super::snapshot_sha256(s).expect("hash"))
     );
 
     // The slot keeps its owners for the same sources, whatever carries the identity.

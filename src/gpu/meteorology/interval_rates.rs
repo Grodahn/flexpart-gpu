@@ -62,7 +62,7 @@ impl CanonicalGpuField<'_> {
                 "interval-rate grids exist only for accumulated-since-reset fields",
             ))?;
         let first = &self.members[0];
-        let grid = &first.snapshot.horizontal_grid;
+        let grid = &first.grid;
         let cell_count = grid.nx * grid.ny;
         if first.field.time.kind != TemporalKind::AccumulatedSinceReset
             || first.field.vertical_staggering != VerticalStaggering::NotApplicable

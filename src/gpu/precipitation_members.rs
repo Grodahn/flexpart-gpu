@@ -45,7 +45,7 @@ use crate::meteorology::{
     accumulation::PackingDecreaseAdmission,
     accumulation::RATE_HANDOFF_UNIT,
     temporal::{Tolerance, DEFAULT_ABS_TOL, DEFAULT_REL_TOL},
-    Calendar, FieldId, FieldTime, HorizontalGrid, SignConvention, Unit,
+    Calendar, ContentIdentityScheme, FieldId, FieldTime, HorizontalGrid, SignConvention, Unit,
 };
 
 use super::buffers::wait_for_submitted_work;
@@ -336,6 +336,8 @@ pub struct PrecipitationMemberMetadata {
     pub cell_count: usize,
     /// Shared complete canonical source snapshot hashes in source order.
     pub source_snapshot_sha256: Vec<String>,
+    /// Scheme of `source_snapshot_sha256`. Records from before #553 have no such field.
+    pub source_identity_scheme: ContentIdentityScheme,
     /// Shared validated #75 intervals in physical order.
     pub intervals: Vec<AccumulatedIntervalMetadataRecord>,
     /// Large-scale precipitation source identity.
@@ -644,6 +646,7 @@ pub fn prepare_precipitation_members<'a, 'ctx>(
         sequence_start_epoch_seconds: sequence.sequence_start_epoch_seconds,
         horizontal_grid: lsp.horizontal_grid.clone(),
         cell_count: lsp.cell_count,
+        source_identity_scheme: ContentIdentityScheme::CURRENT,
         source_snapshot_sha256: lsp.source_snapshot_sha256.clone(),
         intervals: lsp.intervals.clone(),
         large_scale: source_identity(&lsp),

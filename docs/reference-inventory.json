@@ -685,6 +685,17 @@
    "comparison": "Analytical tolerances in the consuming tests."
   },
   {
+   "id": "MET-CONTENT-IDENTITY-553",
+   "title": "Test vectors of the versioned content identities of canonical meteorology",
+   "kind": "generated_fixture",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/content-identity-v1.json"
+   ],
+   "sha256": "053d3231c3de0964bb0243c0d3dde4083f044d1447d5eec392f5f0c857a3ffb0",
+   "comparison": "Exact digests from the Rust encoder and from the independent encoder scripts/meteorology_identity.py."
+  },
+  {
    "id": "PHYS-SETTLING-035",
    "title": "Spherical settling velocity routine oracle on FLEXPART 11.2",
    "kind": "direct_routine_oracle",
@@ -752,6 +763,17 @@
    ],
    "sha256": "2625697718ca64ca660f30b766decb9f47613a51cb81713b21b7161fd092498c",
    "comparison": "Conditional placement comparison recorded in the #204 decision; no trajectory acceptance (#292)."
+  },
+  {
+   "id": "VERTICAL-COORDINATE-405",
+   "title": "Record of the #405 study: rounding and device cost of vertical coordinate formats",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "docs/research/vertical-coordinate-precision-405/"
+   ],
+   "sha256": "e140cc6eae82b2ce8626d27174a9f6de0c9d13a91061b67f62f0d2ff4e46b064",
+   "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
   },
   {
    "id": "PHYS-LEDGER-038",
@@ -1117,7 +1139,7 @@
     "evaluation/",
     "fixtures/corpus/thresholds.json"
    ],
-   "sha256": "f9406cad2c97a94e763d75d89f66f492cdabeda6a2acf88ee4be0d7ab5d24d6c"
+   "sha256": "e914c5bb632793bd3e348371576239c25587fd769b42c1e796345bdc61a9ae45"
   },
   {
    "id": "CORPUS-INDEX",
@@ -1281,6 +1303,17 @@
    "sha256": "bea3639e1caf4bfed0880dd2e8a1d16bc54377e346ffbb9ba686ea4f65474413"
   },
   {
+   "id": "NATIVE-UPLOADS-542",
+   "title": "Receipt of the release of the native uploads: time, memory, requested buffers and bitwise repetition of #466 and #446 (#542)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/native-uploads-542-v1/"
+   ],
+   "sha256": "d39aad345a936e9b429f69a87f5a82aa0e6359fc57cd7846249eaa5140c91d23",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "M1-SNAPSHOT-IDENTITY-547",
    "title": "Receipt of the snapshot identity: time, bytes and memory of three encodings on nine analyses, and stage B of #466 before and after with bit-identical particles (#547)",
    "kind": "benchmark",
@@ -1289,6 +1322,16 @@
     "fixtures/scale/snapshot-identity-547-v1/"
    ],
    "sha256": "863e0208f4d9ba4515fa34e087739591ffff95c7467c9aef00ebc8e31e9c7941"
+  },
+  {
+   "id": "METEOROLOGY-IDENTITY-553",
+   "title": "Receipt of the binary identity of canonical meteorology: host time and memory, stage B of #466 before and after with bit-identical particles, repetition of #446 (#553)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-identity-553-v1/"
+   ],
+   "sha256": "1ac72d6560a7f3ecdd87ec3bc2dcc86bfbbeca0dc291a9bb00f1cc699aa6ff23"
   },
   {
    "id": "BRACKET-RESOURCES-541",
@@ -1408,6 +1451,28 @@
    ],
    "sha256": "9102d86b28a1de17ac5461bac09a71ea390106d3d68493a2414fdeb9adbfe0d4",
    "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "TRANSPORT-SCRATCH-548",
+   "title": "Cost of one step, run time, memory and the bit-identical particles of #466 before and after the forward run reuses its intermediate transport buffers",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/transport-scratch-548-v1/"
+   ],
+   "sha256": "90c1ca824c1e8ea45befb3ebb8b99d7b279123f9b638188f15e665533135c3a2",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
+   "id": "CELL-FRACTION-538",
+   "title": "Ten seeds of a spread population, the bit-identical particles of #466 and #446, and the cost of two forms of the carried cell fraction",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/benchmarks/cell-fraction-538-v1/"
+   ],
+   "sha256": "989cc5769267fc6834a6ee1a292eb8d18820da8099d653d27e42b13a18f255d2",
+   "comparison": "Bit identity with the previous candidate revision and a binary64 reference of the same operands, not an original FLEXPART run. Timing never implies correctness."
   }
  ],
  "retired_reference_names": {

@@ -63,6 +63,10 @@ class ResidentAdvectionEvidenceTests(unittest.TestCase):
     def test_missing_case_rejected(self):
         self.reject(lambda r: r["rows"].pop())
 
+    def test_other_identity_scheme_rejected(self):
+        for scheme in ("canonical-json-v1", "canonical-binary-v2", None):
+            self.reject(lambda r, scheme=scheme: self.successful(r).__setitem__("source_identity_scheme", scheme))
+
     def test_stale_revision_rejected(self):
         self.reject(lambda r: r.__setitem__("candidate_revision", "0" * 40))
 

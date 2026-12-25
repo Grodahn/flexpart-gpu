@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import shutil
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -213,6 +214,20 @@ class AggregateTests(unittest.TestCase):
         with patch.object(evidence.subprocess, 'run', return_value=result):
             with self.assertRaisesRegex(ValueError, 'resident advection failed-command'):
                 evidence.run_resident_audit(self.root, self.root, 'failed-command')
+
+    def test_replayed_checks_can_import_the_shared_validators(self):
+        checkout, bundle = self.root / 'checkout', self.root / 'replayed'
+        for directory in ('src', 'tests', 'fixtures', 'scripts'):
+            (checkout / directory).mkdir(parents=True)
+        (checkout / 'scripts/shared_validator.py').write_text('LOADED = True\n')
+        bundle.mkdir()
+        patch.stopall()
+        with patch.object(evidence, 'ROOT', checkout):
+            evidence.prepare_sources(bundle)
+            code = "import sys; sys.path.insert(0, 'scripts'); import shared_validator; assert shared_validator.LOADED"
+            self.assertEqual(subprocess.run([sys.executable, '-c', code], cwd=bundle, capture_output=True).returncode, 0)
+            with self.assertRaisesRegex(ValueError, 'unexpected source'):
+                evidence.prepare_sources(bundle)
 
     def test_seal_rejects_copy_that_differs_from_validated_source(self):
         domain = self.domains[1]

@@ -34,10 +34,10 @@ use flexpart_gpu::{
             NativeVerticalMotionKind, NativeVerticalMotionProvenance, NativeVerticalMotionSign,
             NativeVerticalMotionUnit, VerticalTransformResult,
         },
-        Axis, Calendar, Field, FieldId, FieldTime, HorizontalGrid, HorizontalStaggering,
-        IdentifiedSnapshot, LongitudeDomain, Requirements, SchemaIdentity, Snapshot, StorageOrder,
-        TemporalKind, VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering,
-        VerticalReference, VerticalStaggering, FIELD_SPECS,
+        Axis, Calendar, ContentIdentityScheme, Field, FieldId, FieldTime, HorizontalGrid,
+        HorizontalStaggering, IdentifiedSnapshot, LongitudeDomain, Requirements, SchemaIdentity,
+        Snapshot, StorageOrder, TemporalKind, VerticalCoordinate, VerticalCoordinateKind,
+        VerticalOrdering, VerticalReference, VerticalStaggering, FIELD_SPECS,
     },
     particles::Particle,
     physics::VelocityToGridScale,
@@ -63,8 +63,6 @@ use std::{
 
 const WORKLOAD_SCHEMA: &str = "flexpart-gpu.m1-scale-workload.v1";
 const PREPARATION_SCHEMA: &str = "flexpart-gpu.m1-scale-preparation.v1";
-/// #184/#188 resident completion status; every other value is a failure.
-const PREPARED_STATUS_COMPLETE: u32 = 2;
 /// Reference surface pressure of the hybrid level values [Pa]. Metadata only.
 const REFERENCE_SURFACE_PRESSURE_PA: f32 = 101_325.0;
 /// Sphere radius of the original grid conversion [m] (`par_mod.f90`, `r_earth`).
@@ -406,17 +404,11 @@ impl<'a> Loader<'a> {
         let w = Arc::new(self.w.prepare(self.ctx, &motion_source, &mut encoder)?);
         self.ctx.queue.submit(Some(encoder.finish()));
         let upload_ms = milliseconds(upload);
-        // This small readback also waits for the preparation on the device.
+        // This small readback of the statuses also waits for the preparation on the device.
         let wait = Instant::now();
-        for words in [
-            uv.read_status(self.ctx).await?,
-            w.read_status(self.ctx).await?,
-        ] {
-            ensure!(
-                words.iter().all(|word| *word == PREPARED_STATUS_COMPLETE),
-                "incomplete U/V/W preparation of {stamp}"
-            );
-        }
+        w.release_native_uploads(self.ctx)
+            .await
+            .with_context(|| format!("U/V/W preparation of {stamp}"))?;
         self.records.push(
             json!({"analysis": stamp, "read_and_hash_ms": decode_ms,
             "identity_part_ms": identity_ms, "geometry_ms": geometry_ms,
@@ -738,11 +730,8 @@ async fn adopt_only(run: &Run, loader: &mut Loader<'_>, repetitions: usize) -> R
 fn snapshot_costs(member: &Member, adopted: &str) -> Result<Value> {
     let snapshot: &Snapshot = &member.snapshot;
     let timer = Instant::now();
-    let bytes = serde_json::to_vec(snapshot)?;
-    let serialize_ms = milliseconds(timer);
-    let timer = Instant::now();
-    let digest = sha256_hex(&bytes);
-    let digest_ms = milliseconds(timer);
+    let digest = ContentIdentityScheme::CURRENT.sha256(snapshot)?;
+    let identity_ms = milliseconds(timer);
     ensure!(digest == adopted, "adopted identity differs from its data");
     let timer = Instant::now();
     let copy = std::hint::black_box(snapshot.clone());
@@ -752,13 +741,11 @@ fn snapshot_costs(member: &Member, adopted: &str) -> Result<Value> {
         required_fields: std::iter::once(FieldId::WindU).collect(),
     })?;
     let validate_ms = milliseconds(timer);
-    Ok(
-        json!({"analysis": member.stamp, "snapshot_sha256": digest, "serialized_bytes": bytes.len(),
-        "serialization_capacity_bytes": bytes.capacity(),
+    Ok(json!({"analysis": member.stamp, "snapshot_sha256": digest,
+        "identity_scheme": ContentIdentityScheme::CURRENT,
         "value_bytes": 4 * snapshot.fields.iter().map(|f| f.values.len()).sum::<usize>(),
-        "serialize_ms": serialize_ms, "digest_ms": digest_ms, "clone_ms": clone_ms,
-        "validate_ms": validate_ms}),
-    )
+        "identity_ms": identity_ms, "clone_ms": clone_ms,
+        "validate_ms": validate_ms}))
 }
 
 /// Integrate all runs through the brackets and record the wall time of each part.
@@ -1028,10 +1015,7 @@ fn main() -> Result<()> {
     pollster::block_on(execute(&arguments))
 }
 
-// Identity research of #547. Test builds only.
-#[cfg(test)]
-#[path = "m1-scale-run/canonical_binary.rs"]
-mod canonical_binary;
+// Identity benchmark of #547 and #553. Test builds only.
 #[cfg(test)]
 #[path = "m1-scale-run/identity_cost.rs"]
 mod identity_cost;

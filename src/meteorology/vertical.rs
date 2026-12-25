@@ -32,7 +32,6 @@ pub use motion::{
     NormalizedVerticalMotion, NormalizedVerticalMotionProvenance,
 };
 pub use pressure::{reconstruct_hybrid_pressure, HybridPressureGrid};
-pub(super) use provenance::sha256_serialized;
 pub use provenance::VerticalTransformProvenance;
 pub(crate) use provenance::PRESSURE_ALGORITHM_IDS;
 pub use runtime::{

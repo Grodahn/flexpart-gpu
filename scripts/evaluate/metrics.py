@@ -710,3 +710,113 @@ def aggregate_seed_values(values):
         "ci95_mean": ([float(ci[0]), float(ci[1])] if ci is not None else None),
         "sufficient_for_parity_claim": bool(n >= 10),
     }
+
+
+# ---------------------------------------------------------------------------
+# Ensemble statistics (Issue #58)
+# ---------------------------------------------------------------------------
+
+def _beta_continued_fraction(a, b, x):
+    """Continued fraction of the incomplete beta function (DLMF 8.17.22), modified Lentz method."""
+    tiny = 1e-300
+    c, d = 1.0, 1.0 - (a + b) * x / (a + 1.0)
+    d = 1.0 / (d if abs(d) > tiny else tiny)
+    result = d
+    for m in range(1, 10_000):
+        for numerator in (m * (b - m) * x / ((a + 2 * m - 1.0) * (a + 2 * m)),
+                          -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1.0))):
+            d = 1.0 + numerator * d
+            d = 1.0 / (d if abs(d) > tiny else tiny)
+            c = 1.0 + numerator / c
+            c = c if abs(c) > tiny else tiny
+            result *= d * c
+        if abs(d * c - 1.0) < 1e-15:
+            return result
+    raise ValueError("incomplete beta function did not converge")
+
+
+def _regularized_incomplete_beta(a, b, x):
+    if x <= 0.0 or x >= 1.0:
+        return 0.0 if x <= 0.0 else 1.0
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                     + a * math.log(x) + b * math.log1p(-x))
+    if x < (a + 1.0) / (a + b + 2.0):
+        return front * _beta_continued_fraction(a, b, x) / a
+    return 1.0 - front * _beta_continued_fraction(b, a, 1.0 - x) / b
+
+
+def student_t_quantile(probability, degrees_of_freedom):
+    """Quantile of Student's t distribution for real degrees of freedom, by bisection.
+
+    The upper tail is ``I_x(df/2, 1/2) / 2`` with ``x = df / (df + t^2)`` (Abramowitz and
+    Stegun 1964, Eq. 26.7.1). Accurate to about 1e-12 relative for the usual levels.
+    """
+    if not 0.0 < probability < 1.0 or not degrees_of_freedom > 0:
+        raise ValueError("t quantile needs 0 < p < 1 and positive degrees of freedom")
+    if probability == 0.5:
+        return 0.0
+    if probability < 0.5:
+        return -student_t_quantile(1.0 - probability, degrees_of_freedom)
+    tail, df = 1.0 - probability, float(degrees_of_freedom)
+
+    def upper_tail(t):
+        return 0.5 * _regularized_incomplete_beta(df / 2.0, 0.5, df / (df + t * t))
+
+    low, high = 0.0, 1.0
+    while upper_tail(high) > tail:
+        low, high = high, high * 2.0
+    for _ in range(200):
+        middle = 0.5 * (low + high)
+        if middle in (low, high):
+            break
+        low, high = (middle, high) if upper_tail(middle) > tail else (low, middle)
+    return 0.5 * (low + high)
+
+
+def sample_statistics(values, quantiles, confidence_level):
+    """Statistics of independent samples of one scalar, with a Student t interval for the mean.
+
+    The sums are correctly rounded, so the result does not depend on the order of the values.
+    Spread and interval are None for one value. Whether a small or constant sample supports a
+    conclusion is decided by ``ensemble_statistics``, not here. Unlike
+    :func:`aggregate_seed_values`, the interval is valid for small samples.
+    """
+    data = [float(v) for v in values]
+    if not data or not all(math.isfinite(v) for v in data):
+        raise ValueError("sample statistics need finite values")
+    n = len(data)
+    mean_value = math.fsum(data) / n
+    result = {"n": n, "mean": mean_value, "sample_std": None, "standard_error": None,
+              "min": min(data), "max": max(data), "median": float(median(data)),
+              "quantiles": unweighted_quantiles_linear(data, quantiles)["quantiles"],
+              "confidence_interval": None}
+    if n >= 2:
+        result["sample_std"] = math.sqrt(math.fsum((v - mean_value) ** 2 for v in data) / (n - 1))
+        result["standard_error"] = result["sample_std"] / math.sqrt(n)
+        result["confidence_interval"] = _t_interval(
+            mean_value, result["standard_error"], n - 1, confidence_level)
+    return result
+
+
+def _t_interval(estimate, standard_error, degrees_of_freedom, confidence_level):
+    half_width = student_t_quantile(0.5 + confidence_level / 2.0, degrees_of_freedom) * standard_error
+    return {"level": confidence_level, "lower": estimate - half_width, "upper": estimate + half_width}
+
+
+def welch_difference(candidate, oracle, confidence_level):
+    """Difference candidate minus oracle of two independent sample means (Welch 1947).
+
+    Both arguments are results of :func:`sample_statistics`. The unequal variances and sizes
+    of both ensembles enter the standard error and the Welch-Satterthwaite degrees of freedom.
+    """
+    if min(candidate["n"], oracle["n"]) < 2:
+        raise ValueError("an unpaired difference needs at least two realizations per ensemble")
+    parts = [side["sample_std"] ** 2 / side["n"] for side in (candidate, oracle)]
+    if min(parts) <= 0.0:
+        raise ValueError("an unpaired difference needs a spread in both ensembles")
+    # Scaled by the larger part, so that very small variances do not underflow when squared.
+    scaled = [part / max(parts) for part in parts]
+    freedom = sum(scaled) ** 2 / (scaled[0] ** 2 / (candidate["n"] - 1) + scaled[1] ** 2 / (oracle["n"] - 1))
+    difference, error = candidate["mean"] - oracle["mean"], math.sqrt(sum(parts))
+    return {"mean_difference": difference, "standard_error": error, "degrees_of_freedom": freedom,
+            "confidence_interval": _t_interval(difference, error, freedom, confidence_level)}

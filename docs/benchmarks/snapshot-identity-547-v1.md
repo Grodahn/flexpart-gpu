@@ -1,5 +1,7 @@
 # Cost of the snapshot identity (#547)
 
+> **Later change:** #553 made the binary form the identity of new data. Its [format](../meteorology-content-identity.md) and [measurement](meteorology-identity-553-v1.md) have their own documents. This report shows the state of #547; its commands need that revision.
+
 The identity text now goes to SHA-256 in blocks of 64 KiB instead of one buffer of 64 MiB. **All hashes stay the same, the buffer is gone, and hashing is about 8 % faster.** A binary form would be about 3 times faster but gives other hashes. It stays a research candidate, and [#553](https://github.com/Grodahn/flexpart-gpu/issues/553) asks for the decision. This is no parity claim.
 
 ## Where the time goes
@@ -42,8 +44,8 @@ The identity contains no validation. `Snapshot::validate` is a separate step of 
 
 ## Decision
 
-- **B is in production**, in [`sha256_serialized`](../../src/meteorology/vertical/provenance.rs). An encoding error still gives `ProvenanceSerialization` and no hash.
-- **C is not in production.** Its [encoder](../../src/bin/m1-scale-run/canonical_binary.rs) exists in test builds only. It would save about 3.0 s of a 24 h run.
+- **B is in production**, in `sha256_serialized` of `src/meteorology/vertical/provenance.rs`. An encoding error still gives `ProvenanceSerialization` and no hash.
+- **C is not in production.** Its encoder (`src/bin/m1-scale-run/canonical_binary.rs`, now [here](../../src/meteorology/content_identity/binary.rs)) exists in test builds only. It would save about 3.0 s of a 24 h run.
 - **`snapshot_hash` in `gpu/meteorology.rs` is unchanged.** It serves the diagnostic upload of native fields and does not run in stage B. The M1 registration binds that file. A test keeps both functions equal.
 - No bound source changed, so no new binding is needed.
 

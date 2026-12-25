@@ -434,11 +434,11 @@
       ],
       [
        "Prove field-specific canonical meteorology composition",
-       "b3c4809f60668f7b41dbf9617b1044f51547ac7e6d65e47832b925a6b30c84df"
+       "795b2806c2b070d0abdcbf23266af740ceef890f0c80c93d4a5f86327193033b"
       ],
       [
        "Prove canonical driver input and resident resource readiness (#173)",
-       "b64b2120e4a384f616a6c2587a019cd4eae7fe392e6338dd1f6e6fe98fddd074"
+       "22b1689305cc809d0787f296b22fe6c766e85382de91eb24a105cc80cc12132d"
       ],
       [
        "Record dependency cache checksums",

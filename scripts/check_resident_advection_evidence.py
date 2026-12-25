@@ -7,6 +7,8 @@ import math
 from pathlib import Path
 import subprocess
 
+import meteorology_identity
+
 
 LEDGER_REFUSAL = 2  # The forward mass ledger raises this bit in the last word when it refuses a step (#511).
 
@@ -51,7 +53,8 @@ def audit(root=Path("target/ci-gate/resident-advection-production")):
         input_bytes = (root / row["input_file"]).read_bytes()
         assert hashlib.sha256(input_bytes).hexdigest() == row["input_sha256"]
         inputs = json.loads(input_bytes)
-        assert [hashlib.sha256(s.encode()).hexdigest() for s in inputs["snapshot_json"]] == row["source_snapshot_sha256"]
+        assert row["source_identity_scheme"] == meteorology_identity.CURRENT
+        assert [meteorology_identity.snapshot_sha256(s) for s in inputs["snapshot_json"]] == row["source_snapshot_sha256"]
         assert len(inputs["runtimes"]) == len(inputs["native_motion_json"]) == 2
         audit_status(row["status"], 130, row["active_count"], failure is None,
                      ledger_refused=failure is not None and not row["backward"])

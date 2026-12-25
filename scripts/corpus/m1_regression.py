@@ -10,14 +10,22 @@ result, no comparison with the original and no scientific acceptance.
 Compared are the prepared winds and, for all five cases, every recorded value of every step:
 particle positions, queries, sampled winds, predictor words, stops, status words, fates and
 mass ledgers. The accepted observation is bound by its hash in the #446 run manifest.
+
+The accepted observation names its meteorology by JSON digests, a new one by the binary identity
+of #553. The new report records both digests of each snapshot and native motion. The comparison
+restates the new names in the old scheme, so other content still differs from the accepted one.
 """
 import argparse
 import json
 from pathlib import Path
 import shutil
+import sys
 
 import m1_registered_run as registered_run
 from m1_registered_run import FIXTURE, digest, load, require, write_json
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from meteorology_identity import CURRENT, JSON_V1  # noqa: E402
 
 TEST = "test_m1_unregistered_regression"
 SCHEMA = "flexpart-gpu.m1-unregistered-regression.v1"
@@ -29,8 +37,14 @@ PROCESS_KEYS = {"observed_wall_ms", "submit_wall_ms", "device_context_identity",
 # The accepted code published a copy of the particles in each step. #511 removed that pass, and no value
 # belongs to it. All other operators and their order are still compared.
 RETIRED_OPERATOR = "ledger-publish"
+# The accepted code wrote the lane as the owner of a predictor state. Since #548 the buffer is reused, so the
+# word also names the step. Exactly this one value is accepted for it.
+OWNER_WORD = 5
 PARTS = ("adapter", "input", "target", "units", "observed_identity", "cases")
 SHOWN_DIFFERENCES = 20
+# The snapshots and the native motions of the three analyses.
+CONTENTS = 6
+GEOMETRY, GEOMETRY_SCHEME = "snapshot=", f":identity={CURRENT}"
 
 
 def accepted_observation(run):
@@ -55,6 +69,29 @@ def differences(accepted, observed, path=""):
     return [] if type(accepted) is type(observed) and repr(accepted) == repr(observed) else [path]
 
 
+def historical_digests(observed):
+    """JSON digest of each binary digest, as the new run computed both for the same content."""
+    recorded = observed.get("content_identities", {})
+    require(recorded.get("schemes") == [CURRENT, JSON_V1], "no content identities in both schemes")
+    digests = dict(recorded["sha256"])
+    require(len(digests) == len(set(digests.values())) == CONTENTS, "incomplete content identities")
+    return digests
+
+
+def in_historical_scheme(value, digests):
+    """Restate the meteorology identities as before #553. Everything else is unchanged."""
+    if isinstance(value, dict):
+        require(value.get("source_identity_scheme", CURRENT) == CURRENT, "unknown identity scheme")
+        return {key: in_historical_scheme(item, digests) for key, item in value.items() if key != "source_identity_scheme"}
+    if isinstance(value, list):
+        return [in_historical_scheme(item, digests) for item in value]
+    if isinstance(value, str) and value.startswith(GEOMETRY):
+        require(value.endswith(GEOMETRY_SCHEME), "geometry identity without its scheme")
+        name, separator, rest = value.removeprefix(GEOMETRY).removesuffix(GEOMETRY_SCHEME).partition(":")
+        return GEOMETRY + digests.get(name, name) + separator + rest
+    return digests.get(value, value) if isinstance(value, str) else value
+
+
 def leaves(value):
     if isinstance(value, dict):
         return sum(leaves(item) for key, item in value.items() if key not in PROCESS_KEYS)
@@ -63,15 +100,33 @@ def leaves(value):
     return 1
 
 
+def step_tag(step):
+    """The step part of an owner word, as `RetirementRecords::tag` writes it."""
+    return (step + 1) << 4
+
+
+def with_step_owners(cases):
+    """The accepted cases with the owner words that the reused predictor buffer needs. Unowned lanes stay."""
+    def lane_of(lane, step):
+        words = lane.get("predictor_state_words")
+        if not words or words[OWNER_WORD] != lane["lane"]:
+            return lane
+        return lane | {"predictor_state_words": [*words[:OWNER_WORD], lane["lane"] ^ step_tag(step), *words[OWNER_WORD + 1:]]}
+    return {name: case | {"steps": [step | {"lanes": [lane_of(lane, index) for lane in step["lanes"]]}
+                                    for index, step in enumerate(case["steps"])]} for name, case in cases.items()}
+
+
 def compare(accepted, observed):
     """Bitwise verdict of one regression report against the accepted observation."""
     require(observed["schema"] == SCHEMA and observed["claim"] == "NO_REGISTERED_RESULT", "no regression report")
     require(observed["state"] == "COMPLETE" and observed["permit_sha256"] is None, "incomplete regression report")
     require(len(accepted["cases"]) == 5 and all(case["state"] == "COMPLETE" for case in observed["cases"].values()),
             "incomplete cases")
-    accepted = accepted | {"cases": {name: case | {"steps": [
+    accepted = accepted | {"cases": with_step_owners({name: case | {"steps": [
         step | {"operators": [name for name in step["operators"] if name != RETIRED_OPERATOR]} for step in case["steps"]]}
-        for name, case in accepted["cases"].items()}}
+        for name, case in accepted["cases"].items()})}
+    digests = historical_digests(observed)
+    observed = observed | {name: in_historical_scheme(observed[name], digests) for name in PARTS}
     parts = {name: differences(accepted[name], observed[name], name) for name in PARTS}
     changed = [path for paths in parts.values() for path in paths]
     return {

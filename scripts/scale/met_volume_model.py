@@ -72,14 +72,21 @@ def per_analysis(grid: Grid) -> dict[str, int]:
 
 
 def per_bracket(grid: Grid) -> dict[str, int]:
-    """Bytes that two resident analyses keep today, and what transport reads."""
+    """Bytes that two resident analyses keep today, and the short maximum while one is loaded."""
     one = per_analysis(grid)
     return {
         # The adopted bracket itself keeps metadata only, whose size does not depend on the grid (#541).
         "host_members": MEMBERS * (one["snapshot"] + one["geometry"]),
-        "gpu_required": MEMBERS * one["prepared"],
-        "gpu_retained": MEMBERS * (one["prepared"] + one["native_lanes"]),
+        # Transport reads all of it.
+        "gpu_retained": MEMBERS * one["prepared"],
+        # The native lanes of an analysis live until its preparation is complete (#542).
+        "gpu_loading": MEMBERS * one["prepared"] + one["native_lanes"],
     }
+
+
+def removed_by_542(grid: Grid) -> int:
+    """Device bytes of the native lanes that one bracket kept before #542."""
+    return MEMBERS * per_analysis(grid)["native_lanes"]
 
 
 def removed_by_541(grid: Grid) -> dict[str, int]:
@@ -105,16 +112,17 @@ def table(header: list[str], rows: list[list[str]]) -> str:
 
 def report() -> str:
     analysis_keys = ("source", "decoded", "snapshot", "geometry", "prepared")
-    bracket_keys = ("host_members", "gpu_required", "gpu_retained")
+    bracket_keys = ("host_members", "gpu_retained", "gpu_loading")
     first = table(
         ["One analysis", "Columns", *analysis_keys],
         [[g.name, f"{g.columns:,}", *(text(per_analysis(g)[k]) for k in analysis_keys)] for g in GRIDS],
     )
     second = table(
-        ["One bracket", *bracket_keys, "host before #541", "gpu before #541"],
+        ["One bracket", *bracket_keys, "gpu before #542", "host before #541", "gpu before #541"],
         [[g.name, *(text(per_bracket(g)[k]) for k in bracket_keys),
+          text(per_bracket(g)["gpu_retained"] + removed_by_542(g)),
           text(per_bracket(g)["host_members"] + removed_by_541(g)["host"]),
-          text(per_bracket(g)["gpu_retained"] + removed_by_541(g)["gpu"])] for g in GRIDS],
+          text(per_bracket(g)["gpu_retained"] + removed_by_542(g) + removed_by_541(g)["gpu"])] for g in GRIDS],
     )
     third = table(
         ["Period", "Analyses", "source", "snapshot", "prepared"],

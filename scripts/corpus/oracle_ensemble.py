@@ -418,8 +418,8 @@ def compare_members(members):
                 "distinct_concentration_sets": len({concentration_hashes(member["run"]) for member in firsts})}}
 
 
-def evaluate_member(project, request, member):
-    """Pass one member alone through the existing #54 gate and #55 extraction."""
+def member_report(project, request, member):
+    """The #54 gate and the #55 metric records of one member alone, as report blocks."""
     sys.path.insert(0, str(project / "scripts/evaluate"))
     import distributional
     import evaluate_case
@@ -435,7 +435,6 @@ def evaluate_member(project, request, member):
     evidence["case_id"] = evaluate_case._bound_case_id(context, labeled)
     gate = invariants.build_gate(invariants.load_contract(), case, [evidence], provenance=context,
                                  case_manifest_sha256=case_sha256)
-    realization, = gate["realizations"]
     grid = case["output_grid"]
     extraction = distributional.ExtractionContext(
         distributional.load_contract(), gate, case_id=case["case_id"], case_manifest_sha256=case_sha256,
@@ -443,10 +442,17 @@ def evaluate_member(project, request, member):
     records, _ = evaluate_case.oracle_metric_records(
         extraction, evidence, case["release"]["species"]["id"], evaluate_case.declared_quantities(case))
     block = distributional.build_block(extraction, records, extraction_scope="one oracle ensemble member")
+    return {"deterministic_invariants": gate, "distributional_metrics": block}
+
+
+def evaluate_member(project, request, member):
+    """Pass one member alone through the existing #54 gate and #55 extraction and summarize it."""
+    report = member_report(project, request, member)
+    realization, = report["deterministic_invariants"]["realizations"]
     identity = realization["execution_identity"] or {}
     return {"member_id": member["member_id"], "bound_execution_id": identity.get("execution_id"),
             "invariants": {record["invariant_id"]: record["verdict"] for record in realization["invariants"]},
-            "metric_records": dict(Counter(record["status"] for record in block["records"]))}
+            "metric_records": dict(Counter(record["status"] for record in report["distributional_metrics"]["records"]))}
 
 
 def member_is_consumable(member, evaluation):

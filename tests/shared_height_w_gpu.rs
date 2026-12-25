@@ -3,6 +3,7 @@
 mod gpu_context;
 
 use flexpart_gpu::gpu::evidence::GpuEvidenceSchema;
+use flexpart_gpu::gpu::meteorology::MeteorologyCompositionError;
 use flexpart_gpu::gpu::{shared_height::*, shared_height_w::*, vertical::sha256_hex, *};
 use flexpart_gpu::meteorology::{vertical::*, *};
 use flexpart_gpu::reference::routine_report::{self, load_report};
@@ -802,4 +803,122 @@ fn test_shared_w_fail_closed_inputs_context_lifetimes_and_status() {
     let output = consume(&ctx, op.source(), op.w(), op.status(), &mut e);
     ctx.queue.submit(Some(e.finish()));
     assert!(read(&ctx, &output).iter().all(|v| v[3] == 0.0));
+}
+
+/// One vector against a target of its own. `submit` decides whether the device executes it.
+fn prepared_vector(
+    ctx: &GpuContext,
+    preparers: &(SharedHeightPreparer, SharedHeightWPreparer),
+    snapshots: [&Snapshot; 2],
+    submit: bool,
+) -> (SharedHeightSource, PreparedSharedHeightW) {
+    let upload = |s: &Snapshot| {
+        let geometry = reconstruct_vertical_geometry_with_motion(s, &native(1)).unwrap();
+        let source = SharedHeightSource::upload(ctx, s, geometry.runtime_view().unwrap()).unwrap();
+        (geometry, source)
+    };
+    let [(_, initial), (geometry, source)] = snapshots.map(upload);
+    let mut encoder = ctx.device.create_command_encoder(&Default::default());
+    let mode = SharedHeightInitialization::RegionalMother;
+    let target = preparers.0.initialize(ctx, &initial, mode, &mut encoder);
+    let uv = preparers
+        .0
+        .prepare(ctx, &source, &target.unwrap(), &mut encoder);
+    let view = geometry.runtime_view().unwrap();
+    let motion =
+        SharedHeightWSource::upload(ctx, snapshots[1], view, Arc::new(uv.unwrap())).unwrap();
+    let w = preparers.1.prepare(ctx, &motion, &mut encoder).unwrap();
+    if submit {
+        ctx.queue.submit(Some(encoder.finish()));
+    }
+    (source, w)
+}
+
+#[test]
+fn test_native_uploads_are_released_only_after_a_proven_completion() {
+    const COLUMNS: isize = 9;
+    const LEVELS: isize = 4;
+    let ctx = gpu_context::open().unwrap();
+    let preparers = pollster::block_on(async {
+        let uv = SharedHeightPreparer::new(&ctx).await.unwrap();
+        (uv, SharedHeightWPreparer::new(&ctx).await.unwrap())
+    });
+    let release = |w: &PreparedSharedHeightW| pollster::block_on(w.release_native_uploads(&ctx));
+    // Live buffers of the device and their bytes. `wgpu` frees upload staging and dropped buffers
+    // only with a submission and the poll after it.
+    let alive = || {
+        ctx.queue.submit(None);
+        ctx.device.poll(wgpu::Maintain::Wait);
+        let hal = ctx.device.get_internal_counters().hal;
+        (hal.buffers.read(), hal.buffer_memory.read())
+    };
+    let prepare_again = |source: &SharedHeightSource, w: &PreparedSharedHeightW| {
+        let mut encoder = ctx.device.create_command_encoder(&Default::default());
+        let mode = SharedHeightInitialization::RegionalMother;
+        let target = w.source().uv().target();
+        [
+            preparers
+                .0
+                .initialize(&ctx, source, mode, &mut encoder)
+                .err(),
+            preparers
+                .0
+                .prepare(&ctx, source, target, &mut encoder)
+                .err(),
+            preparers.1.prepare(&ctx, w.source(), &mut encoder).err(),
+        ]
+    };
+    let warm = snapshot(1);
+    // Valid data whose heights do not bracket the target of the warm analysis.
+    let mut cold = warm.clone();
+    for field in &mut cold.fields {
+        if matches!(
+            field.id,
+            FieldId::Temperature | FieldId::Temperature2m | FieldId::Dewpoint2m
+        ) {
+            field.values.fill(100.0);
+        }
+    }
+
+    for (name, second, submit) in [("not submitted", &warm, false), ("failed", &cold, true)] {
+        let (source, w) = prepared_vector(&ctx, &preparers, [&warm, second], submit);
+        let before = alive();
+        assert!(
+            matches!(
+                release(&w),
+                Err(MeteorologyCompositionError::IncompletePreparation(_))
+            ),
+            "{name}"
+        );
+        assert_eq!(alive(), before, "{name}: nothing is released");
+        assert!(prepare_again(&source, &w).iter().all(Option::is_none));
+        // Transport accepts a column only with status 2.
+        let status = pollster::block_on(w.read_status(&ctx)).unwrap();
+        assert!(status.iter().any(|word| *word != 2), "{name}");
+    }
+
+    let (source, w) = prepared_vector(&ctx, &preparers, [&warm, &warm], true);
+    let observe = || {
+        let winds = pollster::block_on(async {
+            let [u, v] = w.source().uv().read_winds(&ctx).await.unwrap();
+            [u, v, w.read_wind(&ctx).await.unwrap()]
+        });
+        let bits = winds.map(|values| values.into_iter().map(f32::to_bits).collect::<Vec<_>>());
+        (bits, serde_json::to_string(&w.metadata()).unwrap())
+    };
+    let (complete, before) = (observe(), alive());
+    release(&w).unwrap();
+    let after = alive();
+    assert_eq!(before.0 - after.0, 2, "both native uploads are gone");
+    // The adapter rounds the size of a buffer up.
+    assert!(before.1 - after.1 >= (16 + 8) * COLUMNS * LEVELS);
+    assert_eq!(observe(), complete, "winds and identities");
+    assert!(w.require_reuse(&ctx, w.source()).is_ok());
+    for error in prepare_again(&source, &w) {
+        assert!(matches!(
+            error,
+            Some(MeteorologyCompositionError::NativeUploadReleased(_))
+        ));
+    }
+    release(&w).expect("a second release has nothing to do");
 }

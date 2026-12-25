@@ -264,7 +264,8 @@ it `INTEGRITY_ERROR` (exit 2); `PASS` and `BLOCKED` never raise
 - Oracle: binary `header` and every `grid_conc_*` concentration, wet and
   dry block (`io_fortran.read_grid_conc_blocks` rejects truncated,
   inconsistent or trailing records as `ORACLE_OUTPUT_INCOMPLETE`), plus a
-  `partposit_*` dump when present. No regridding or resampling happens.
+  `partposit_*` dump and the [native particle masses](#native-particle-masses-of-the-original-564)
+  when present. No regridding or resampling happens.
   FLEXPART's sparse format uses the value sign as a run delimiter, so
   decoded oracle cells are non-negative by construction; the finite check
   still covers every cell.
@@ -301,11 +302,36 @@ case inventory and the recorded ledgers with `metrics.mass_budget`. The
 legacy `MASS_BUDGET_CLOSE` threshold evaluation consumes the worst
 evaluated closure error.
 
+### Native particle masses of the original (#564)
+
+`scripts/run-corpus.sh oracle` switches `MASS` on in the consumed `PARTOPTIONS` of the six
+originals without deposition and decay. The runner then copies `m001` from `partoutput_*.nc`
+in the original image to `native_particle_mass.json`, together with the particle counters of
+the log and the hashes of both sources
+([decoder](../scripts/corpus/decode_native_particle_mass.py)). All three files are bound by #53.
+
+`INV-MASS-CLOSURE` sums the masses at every recorded output time and compares each sum with
+`release.inventory.quantity_kg` under the unchanged `MASS_BUDGET_CLOSE`. The worst time decides.
+The corpus originals use `IPOUT=2`, so they record the end of the simulation only.
+
+| Condition | Result |
+| --- | --- |
+| no masses, fill value `-1`, more than one species, another release or run mode | `BLOCKED` `MASS_LEDGER_UNAVAILABLE` |
+| terminated particles: 11.2 keeps their last mass for one output interval without a mark | `BLOCKED` `MISSING_TERMINATION_RESERVOIR` |
+| enabled deposition or decay | `BLOCKED` `MISSING_RESERVOIR` |
+| unit other than `kg`; wrong output times; missing particles | `UNIT_MISMATCH`; `OUTPUT_WINDOW_MISMATCH`; `PARTICLE_COUNT_INCONSISTENT` |
+| lost, additional, negative mass | `MASS_DEFICIT`, `MASS_EXCESS`, `NEGATIVE_VALUE` |
+
+The [retained runs](../fixtures/corpus/proofs/native-mass-closure-564-v1/README.md) show the
+result of each case. This is evidence about the original, not about parity.
+
 ### Unavailable evidence and physics (BLOCKED, follow-up owned elsewhere)
 
-- Oracle kilogram mass ledger: FLEXPART 11.1 binary output carries
-  mass-proportional grid sums only, so oracle closure and the oracle
-  disabled-decay bound are `BLOCKED`.
+- Oracle kilogram mass ledger of a run without native particle masses (every run
+  from before #564, and `DRY-007`/`WET-008`): grid sums are only proportional to
+  mass, so oracle closure and the oracle disabled-decay bound are `BLOCKED`.
+- Deposited mass of the original (`WETDEPOSITION`, `DRYDEPOSITION` in `PARTOPTIONS`):
+  the meaning is not verified, so cases with deposition stay `BLOCKED` (#37, #34).
 - Oracle particle positions: `partposit` is NetCDF-only in FLEXPART, so oracle
   analytic advection is `BLOCKED` unless a dump is supplied.
 - Candidate gridded output: corpus seed files carry end-state particles
@@ -399,7 +425,8 @@ degenerate behavior, owner and process references.
   cell from the field's declared `measure`), `cell_sample_unweighted` (one
   sample per aligned cell), `none` (ledger values). Candidate seeds yield
   both particle weightings; the oracle `partposit` reader decodes no masses,
-  so oracle particle records are count-weighted only.
+  so oracle particle records are count-weighted only. The native masses of #564
+  are read for the mass budget only.
 - Horizontal distances use the equirectangular local-tangent projection at
   the weighted mean latitude with R = 6371 km, identical to `corpus-run`.
   Covariances are population moments (divide by total weight) in km^2;

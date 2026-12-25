@@ -33,6 +33,8 @@ if [ "${OS:-}" = "Windows_NT" ]; then
   HOST_PYTHON="${CORPUS_PYTHON:-python}"
 fi
 CANDIDATE_DIR="${PROJECT_ROOT}/target/corpus/candidate"
+# Originals without deposition and decay write native particle masses (#564).
+PARTICLE_MASS_CASES="ADV-ANA-001 WIND-UNI-002 WIND-SHEAR-003 PBL-STABLE-004 PBL-NEUTRAL-005 PBL-UNSTABLE-006"
 SYNTHETIC_CASES="ADV-ANA-001 WIND-UNI-002 WIND-SHEAR-003 PBL-STABLE-004 PBL-NEUTRAL-005 PBL-UNSTABLE-006 DRY-007 WET-008 REPEAT-009"
 
 log_info() { echo "[INFO]  $*"; }
@@ -74,6 +76,17 @@ run_candidate() {
   cargo run --release --bin corpus-run -- --case "${case}" --seeds "${seeds}" --out-dir "${CANDIDATE_DIR}"
 }
 
+# Switch the one MASS field of a PARTOPTIONS copy on; everything else keeps its bytes.
+enable_particle_mass() {
+  local options="$1"
+  sed -i -E 's/^([[:space:]]*MASS[[:space:]]*=[[:space:]]*)\.false\./\1.true./' "${options}"
+  if [ "$(grep -cE '^[[:space:]]*MASS[[:space:]]*=' "${options}")" != "1" ] ||
+      ! grep -qE '^[[:space:]]*MASS[[:space:]]*=[[:space:]]*\.true\.' "${options}"; then
+    log_error "PARTOPTIONS has no unique MASS field: ${options}"
+    exit 1
+  fi
+}
+
 # Prepare the run directory from the versioned fixture and hand execution,
 # input binding and the receipt to write_oracle_run_manifest.py.
 run_oracle() {
@@ -112,6 +125,9 @@ run_oracle() {
   for name in IGBP_int1.dat sfcdata.t sfcdepo.t PARTOPTIONS; do
     cp "${sources}/options/${name}" "${rundir}/options/"
   done
+  case " ${PARTICLE_MASS_CASES} " in
+    *" ${fixture_case} "*) enable_particle_mass "${rundir}/options/PARTOPTIONS" ;;
+  esac
   printf '%s\n' ./options/ ./output/ /oracle-meteo/ /oracle-meteo/AVAILABLE \
     "============================================" > "${rundir}/pathnames"
   "${HOST_PYTHON}" "${SCRIPT_DIR}/write_oracle_run_manifest.py" qualified-corpus \

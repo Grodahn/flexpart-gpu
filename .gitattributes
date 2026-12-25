@@ -69,6 +69,7 @@ scripts/oracle_seedable_release.py text eol=lf
 scripts/write_oracle_run_manifest.py text eol=lf
 scripts/audit_oracle_stochastic_11_2.py text eol=lf
 scripts/corpus/inspect_oracle_netcdf.py text eol=lf
+scripts/corpus/decode_native_particle_mass.py text eol=lf
 
 # Issue #335 original stochastic execution receipts and rejection evidence.
 fixtures/corpus/proofs/corpus-stochastic-11.2-v1/** -text !eol whitespace=cr-at-eol
@@ -78,6 +79,8 @@ fixtures/corpus/proofs/corpus-stochastic-11.2-v1/controls/rejection.log -diff
 
 # #57 indexes name the exact bytes of the member receipts and runner logs.
 fixtures/corpus/proofs/oracle-ensemble-57-v1/** -text !eol whitespace=cr-at-eol
+# #564 binds the transcripts to the same kind of receipts.
+fixtures/corpus/proofs/native-mass-closure-564-v1/** -text !eol whitespace=cr-at-eol
 # #56 does the same for the candidate members.
 fixtures/corpus/proofs/candidate-ensemble-56-v1/** -text !eol whitespace=cr-at-eol
 

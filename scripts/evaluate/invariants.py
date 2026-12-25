@@ -76,6 +76,11 @@ CONDITION_OPS = ("equals", "present")
 # threshold file that changes the operator must not be applied silently.
 REQUIRED_CRITERION_OPERATORS = {"INV-MASS-CLOSURE": "abs_lt"}
 
+# Run mode in which FLEXPART 11.2 partoutput m001 is the airborne mass in kg of one released
+# particle: forward, mass source, no domain filling, no warm start (forward-release-mass.md).
+NATIVE_MASS_RUN_MODE = {"ldirect": 1, "ind_source": 1, "mdomainfill": 0, "ipin": 0}
+NATIVE_MASS_VARIABLE, NATIVE_MASS_UNIT, NATIVE_MASS_FILL = "m001", "kg", -1.0
+
 # Enabled-process -> artifact reservoir name used by the mass identity.
 PROCESS_RESERVOIRS = (
     ("dry_deposition", "dry_deposited_kg"),
@@ -309,7 +314,7 @@ def particle_evidence(role, realization_id, *, case_id, particles, particle_coun
 
 
 def gridded_evidence(role, realization_id, *, case_id, fields, grid, chronology,
-                     particle_positions=None, artifacts=None):
+                     particle_positions=None, native_mass=None, artifacts=None):
     """Normalize one gridded realization (FLEXPART header + grid_conc files).
 
     ``fields`` is a list of ``{"field_id", "kind", "unit", "values",
@@ -317,12 +322,13 @@ def gridded_evidence(role, realization_id, *, case_id, fields, grid, chronology,
     ``wet_deposition``. ``grid`` uses report keys ``nx/ny/nz/xlon0/ylat0/
     dx/dy/heights_m``. ``chronology`` holds ``start_epoch_s``,
     ``interval_s``, ``averaging_s``, ``sampling_s`` and
-    ``timestamps_epoch_s``.
+    ``timestamps_epoch_s``. ``native_mass`` is the transcript of the native
+    particle masses (``io_fortran.read_native_particle_mass``) or None.
     """
     return {"role": role, "realization_id": realization_id, "kind": KIND_GRIDDED,
             "case_id": case_id, "seed_index": None, "fields": list(fields),
             "grid": grid, "chronology": chronology,
-            "particle_positions": particle_positions,
+            "particle_positions": particle_positions, "native_mass": native_mass,
             "artifacts": list(artifacts or [])}
 
 
@@ -343,7 +349,16 @@ def _particle_fields(evidence):
 def _evidence_fields(evidence):
     if evidence["kind"] == KIND_PARTICLES:
         return _particle_fields(evidence)
-    return evidence["fields"]
+    return evidence["fields"] + _native_mass_fields(evidence.get("native_mass"))
+
+
+def _native_mass_fields(native_mass):
+    """Recorded native masses. The fill value means "no value"; closure blocks on it."""
+    return [{"field_id": f"partoutput/{species['variable']}@{time}s", "kind": "particle_mass",
+             "unit": species["unit"], "values": [v for v in values if v != species["fill_value"]],
+             "expected_cells": None}
+            for species in (native_mass or {}).get("species", [])
+            for time, values in zip(native_mass["times_s"], species["values"])]
 
 
 # ---------------------------------------------------------------------------
@@ -536,6 +551,51 @@ def check_field_nonnegative(ctx, evidence):
 # Family 3: mass and reservoir closure
 # ---------------------------------------------------------------------------
 
+def _native_mass_problem(ctx, native):
+    """Return ``(error_id, detail)`` unless every native mass has one clear meaning.
+
+    The original keeps the last mass of a recently terminated particle and marks it only in
+    the logged counters, so a run with terminated particles has no usable sum.
+    """
+    case = ctx.case_def
+    try:
+        start, total = _flexpart_stamp_epoch(case["integration"]["start"]), case["integration"]["total_s"]
+        interval, count = case["output"]["interval_s"], case["release"]["particle_count"]
+        declared = range(interval, total + 1, interval)
+        timing = case["release"]["timing"]["kind"], _flexpart_stamp_epoch(case["release"]["timing"]["at"])
+    except (KeyError, TypeError, ValueError) as exc:
+        return "CASE_FIELD_UNAVAILABLE", f"case release or output times are not usable: {exc!r}"
+    if timing != ("instant", start):
+        return "MASS_LEDGER_UNAVAILABLE", "native masses are supported for one release at the start only"
+    if native["run_mode"] != NATIVE_MASS_RUN_MODE:
+        return "MASS_LEDGER_UNAVAILABLE", f"unsupported run mode {native['run_mode']}"
+    if [species["variable"] for species in native["species"]] != [NATIVE_MASS_VARIABLE]:
+        return "MASS_LEDGER_UNAVAILABLE", "native masses are supported for exactly one species"
+    species, = native["species"]
+    if species["unit"] != NATIVE_MASS_UNIT:
+        return "UNIT_MISMATCH", f"native particle mass has unit {species['unit']!r}, expected kg"
+    if species["fill_value"] != NATIVE_MASS_FILL:
+        return "MASS_LEDGER_UNAVAILABLE", f"unknown native fill value {species['fill_value']!r}"
+    origin = datetime.fromtimestamp(start, timezone.utc).strftime("seconds since %Y-%m-%d %H:%M")
+    # IPOUT decides whether particles are written at every output time or only at the end.
+    times = native["times_s"]
+    if (native["time_unit"] != origin or times != sorted(set(times)) or not set(times) <= set(declared)
+            or total not in times or len(species["values"]) != len(times)):
+        return "OUTPUT_WINDOW_MISMATCH", (f"native mass times {times} ({native['time_unit']}) are no output "
+                                          f"times {list(declared)} up to the end of the simulation")
+    if len(native["counters"]) != len(times):
+        return "PARTICLE_LEDGER_UNAVAILABLE", "the original logged no particle counters for each output"
+    if (native["particle_ids"] != list(range(1, count + 1))
+            or any(len(values) != count for values in species["values"])
+            or any(counter["spawned"] != count for counter in native["counters"])):
+        return "PARTICLE_COUNT_INCONSISTENT", f"the native output does not hold the {count} released particles"
+    if any(counter["terminated"] or counter["alive"] != count for counter in native["counters"]):
+        return "MISSING_TERMINATION_RESERVOIR", "the original terminated particles; their mass has no ledger"
+    if any(value == NATIVE_MASS_FILL for values in species["values"] for value in values):
+        return "MASS_LEDGER_UNAVAILABLE", "the original recorded no mass for a released particle"
+    return None
+
+
 def check_mass_closure(ctx, evidence):
     invariant = "INV-MASS-CLOSURE"
     gated, reason = _gated(ctx, invariant)
@@ -546,9 +606,10 @@ def check_mass_closure(ctx, evidence):
         return _record(ctx, invariant, INTEGRITY_ERROR, error_id="UPSTREAM_FIELD_INTEGRITY",
                        detail=f"fields {sorted(ctx.bad_fields)} failed INV-FIELD-*",
                        applicability_reason=reason, threshold=threshold)
-    if evidence["kind"] != KIND_PARTICLES:
+    native = None if evidence["kind"] == KIND_PARTICLES else evidence.get("native_mass")
+    if evidence["kind"] != KIND_PARTICLES and native is None:
         return _record(ctx, invariant, BLOCKED, error_id="MASS_LEDGER_UNAVAILABLE",
-                       detail="FLEXPART binary output carries no kilogram mass ledger; "
+                       detail="the run recorded no native particle masses (PARTOPTIONS MASS); "
                               "mass-proportional grid sums need a calibration that is not a ledger",
                        applicability_reason=reason, threshold=threshold)
     released = _case_value(ctx, "release.inventory.quantity_kg")
@@ -556,6 +617,14 @@ def check_mass_closure(ctx, evidence):
         return _record(ctx, invariant, BLOCKED, error_id="CASE_FIELD_UNAVAILABLE",
                        detail="case lacks a positive release.inventory.quantity_kg",
                        applicability_reason=reason, threshold=threshold)
+    if native is not None:
+        problem = _native_mass_problem(ctx, native)
+        if problem:
+            error_id, detail = problem
+            return _record(ctx, invariant, ctx.contract["error_ids"][error_id], error_id=error_id,
+                           detail=detail, applicability_reason=reason, threshold=threshold)
+        states = list(zip(native["times_s"], native["species"][0]["values"]))
+        return _close_budget(ctx, evidence, released, states, reason, threshold)
     declared = evidence.get("declared_initial_mass_kg")
     if declared is not None and abs(declared - released) / released >= float(threshold["value"]):
         return _record(ctx, invariant, INTEGRITY_ERROR, error_id="INITIAL_MASS_CONTRADICTS_CASE",
@@ -577,6 +646,12 @@ def check_mass_closure(ctx, evidence):
                        detail=f"{count - active} particles were deactivated without a "
                               "termination ledger; termination is not deposition",
                        applicability_reason=reason, threshold=threshold)
+    return _close_budget(ctx, evidence, released, [(None, masses)], reason, threshold)
+
+
+def _close_budget(ctx, evidence, released, states, reason, threshold):
+    """Close ``(time_s, particle masses)`` states against the release; the worst state decides."""
+    invariant, reservoirs = "INV-MASS-CLOSURE", evidence.get("reservoirs") or {}
     terms, excluded = {}, {}
     for process, reservoir in PROCESS_RESERVOIRS:
         switch = _case_value(ctx, f"physics_switches.{process}")
@@ -584,7 +659,7 @@ def check_mass_closure(ctx, evidence):
             return _record(ctx, invariant, BLOCKED, error_id="CASE_FIELD_UNAVAILABLE",
                            detail=f"case lacks boolean physics_switches.{process}",
                            applicability_reason=reason, threshold=threshold)
-        present = reservoir in evidence["reservoirs"]
+        present = reservoir in reservoirs
         if switch and not present:
             return _record(ctx, invariant, BLOCKED, error_id="MISSING_RESERVOIR",
                            detail=f"{process} is enabled but the artifact has no {reservoir} "
@@ -592,19 +667,24 @@ def check_mass_closure(ctx, evidence):
                            applicability_reason=reason, threshold=threshold,
                            missing_reservoir=reservoir)
         if switch:
-            terms[reservoir] = float(evidence["reservoirs"][reservoir])
+            terms[reservoir] = float(reservoirs[reservoir])
         elif present:
-            excluded[reservoir] = float(evidence["reservoirs"][reservoir])
-    airborne = math.fsum(float(m) for m in masses)
-    budget = metrics.mass_budget(released, airborne,
-                                 dry_deposited_kg=terms.get("dry_deposited_kg", 0.0),
-                                 wet_deposited_kg=terms.get("wet_deposited_kg", 0.0),
-                                 decayed_kg=terms.get("decayed_kg", 0.0))
+            excluded[reservoir] = float(reservoirs[reservoir])
+    budgets = [(time, metrics.mass_budget(released, math.fsum(float(m) for m in masses),
+                                          dry_deposited_kg=terms.get("dry_deposited_kg", 0.0),
+                                          wet_deposited_kg=terms.get("wet_deposited_kg", 0.0),
+                                          decayed_kg=terms.get("decayed_kg", 0.0)))
+               for time, masses in states]
+    worst_time, budget = max(budgets, key=lambda item: abs(item[1]["relative_error"]))
     identity = "released = airborne" + "".join(f" + {name}" for name in terms)
     extra = {"identity": identity, "measured": budget, "included_reservoirs": sorted(terms),
              "excluded_disabled_reservoirs": excluded, "residual_kg": budget["absolute_error_kg"],
              "residual_relative": budget["relative_error"], "unit": "kg",
              "threshold": threshold, "applicability_reason": reason}
+    if worst_time is not None:
+        extra["worst_time_s"] = worst_time
+        extra["output_times"] = [{"time_s": time, "remaining_mass_kg": item["remaining_mass_kg"],
+                                  "residual_relative": item["relative_error"]} for time, item in budgets]
     if abs(budget["relative_error"]) < float(threshold["value"]):
         return _record(ctx, invariant, PASS, detail=f"{identity} closes", **extra)
     error_id = "MASS_DEFICIT" if budget["absolute_error_kg"] < 0 else "MASS_EXCESS"

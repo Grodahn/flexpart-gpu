@@ -1354,6 +1354,17 @@
    "sha256": "1ac72d6560a7f3ecdd87ec3bc2dcc86bfbbeca0dc291a9bb00f1cc699aa6ff23"
   },
   {
+   "id": "METEOROLOGY-PREPARATION-COST-570",
+   "title": "Receipts of the cost of each part of the meteorology preparation, on the MX150 laptop and in the cloud (#570)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-preparation-cost-570-v1/"
+   ],
+   "sha256": "4c12b0d47d5cc9e6fad6f12246a2aafb6f16c452668b6bc2c1ac96a66aaadcfa",
+   "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and the software adapter times of cloud.json are no hardware evidence."
+  },
+  {
    "id": "BRACKET-RESOURCES-541",
    "title": "Receipt of the bracket adoption without copies and empty planes: time, memory, requested buffers and bitwise repetition of #466 and #446 (#541)",
    "kind": "benchmark",

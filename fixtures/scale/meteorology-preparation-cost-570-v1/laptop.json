@@ -1,0 +1,1043 @@
+{
+ "schema": "flexpart-gpu.meteorology-preparation-cost.receipt.v1",
+ "issue": 570,
+ "revision": "54c207b422afd596981d8dcfffda50b1ab133978",
+ "machine": "i7-9850H, MX150",
+ "statistic": "seconds for all analyses; median of the repetitions of a process, then median and range of the processes",
+ "arms": {
+  "plain": {
+   "domain": "b",
+   "preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694",
+   "analyses": 9,
+   "grid": [
+    121,
+    81,
+    137
+   ],
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "threads_available": 12,
+   "allocations": {
+    "geometry": {
+     "calls": 49072,
+     "peak_additional_bytes": 37859037,
+     "requested_bytes": 64912055
+    },
+    "identity": {
+     "calls": 3,
+     "peak_additional_bytes": 65600,
+     "requested_bytes": 66252
+    },
+    "read_bundle": {
+     "calls": 54,
+     "peak_additional_bytes": 81395906,
+     "requested_bytes": 81401122
+    },
+    "uv_upload": {
+     "calls": 39265,
+     "peak_additional_bytes": 21652211,
+     "requested_bytes": 43145688
+    },
+    "w_upload": {
+     "calls": 28,
+     "peak_additional_bytes": 10829082,
+     "requested_bytes": 10839732
+    }
+   },
+   "device_timestamps": false,
+   "processes": 3,
+   "raw_sha256": [
+    "aced24162ef667425f13984008cb3464e3f1cb64c28e0ffc86d8355d2c8052ef",
+    "6ae0e0d2f87c45d9f9af02574b03f34f2a442bbe220620437177cb88fd50408e",
+    "6399569d99e62133e1c66fc5c1c82de8d683fa1d3f34ce5492585b24ecf6f4c3"
+   ],
+   "seconds": {
+    "exclusive_s": {
+     "file_read": {
+      "n": 3,
+      "median": 0.07004519999999999,
+      "min": 0.0683478,
+      "max": 0.07120839999999999
+     },
+     "file_digest": {
+      "n": 3,
+      "median": 0.9025969,
+      "min": 0.8868263,
+      "max": 0.9036079
+     },
+     "endian_decode": {
+      "n": 3,
+      "median": 0.0409966,
+      "min": 0.0401561,
+      "max": 0.0410515
+     },
+     "field_copies": {
+      "n": 3,
+      "median": 0.0430366,
+      "min": 0.041775,
+      "max": 0.0434079
+     },
+     "read_remainder": {
+      "n": 3,
+      "median": 0.04446720000000002,
+      "min": 0.04213069999999998,
+      "max": 0.046541400000000024
+     },
+     "snapshot_identity": {
+      "n": 3,
+      "median": 0.9840485,
+      "min": 0.9675438000000001,
+      "max": 0.9852541
+     },
+     "motion_identity": {
+      "n": 3,
+      "median": 0.24050390000000002,
+      "min": 0.2385929,
+      "max": 0.2428895
+     },
+     "three_validations": {
+      "n": 3,
+      "median": 0.16865820000000004,
+      "min": 0.16810830000000002,
+      "max": 0.16925459999999998
+     },
+     "geometry_arithmetic": {
+      "n": 3,
+      "median": 0.9569097999999999,
+      "min": 0.9393882000000001,
+      "max": 0.968942
+     },
+     "lane_packing": {
+      "n": 3,
+      "median": 0.38916809999999996,
+      "min": 0.3832287,
+      "max": 0.39191739999999997
+     },
+     "lane_digests": {
+      "n": 3,
+      "median": 1.0742933000000001,
+      "min": 1.0523159,
+      "max": 1.0834876
+     },
+     "staging_copies": {
+      "n": 3,
+      "median": 0.0214128,
+      "min": 0.0208979,
+      "max": 0.0215669
+     },
+     "buffer_allocation": {
+      "n": 3,
+      "median": 0.0078306,
+      "min": 0.0077735,
+      "max": 0.0082775
+     },
+     "encoding_and_submission": {
+      "n": 3,
+      "median": 0.003792,
+      "min": 0.0037092,
+      "max": 0.0038106999999999998
+     },
+     "upload_remainder": {
+      "n": 3,
+      "median": 0.01908040000000003,
+      "min": 0.005776899999999969,
+      "max": 0.02590449999999999
+     },
+     "device_wait_and_status": {
+      "n": 3,
+      "median": 0.45128359999999995,
+      "min": 0.4321839,
+      "max": 0.4675397
+     }
+    },
+    "production_s": {
+     "read_and_hash_ms": {
+      "n": 3,
+      "median": 2.0759855000000003,
+      "min": 2.0451575,
+      "max": 2.0844222
+     },
+     "geometry_ms": {
+      "n": 3,
+      "median": 1.3122394,
+      "min": 1.2889161000000002,
+      "max": 1.3217812999999998
+     },
+     "upload_encode_submit_ms": {
+      "n": 3,
+      "median": 1.5802777000000001,
+      "min": 1.5415907,
+      "max": 1.5891967999999999
+     },
+     "device_wait_and_status_ms": {
+      "n": 3,
+      "median": 0.45128359999999995,
+      "min": 0.4321839,
+      "max": 0.4675397
+     }
+    },
+    "geometry_s": {
+     "pressure": {
+      "n": 3,
+      "median": 0.1670556,
+      "min": 0.164208,
+      "max": 0.1699606
+     },
+     "heights": {
+      "n": 3,
+      "median": 0.5496388000000001,
+      "min": 0.5380709,
+      "max": 0.5554815
+     },
+     "motion_conversion": {
+      "n": 3,
+      "median": 0.22901390000000002,
+      "min": 0.22782920000000004,
+      "max": 0.23840499999999995
+     }
+    },
+    "device_s": {
+     "copy_wait": {
+      "n": 3,
+      "median": 0.1925588,
+      "min": 0.1838931,
+      "max": 0.1970167
+     },
+     "pass_wait": {
+      "n": 3,
+      "median": 0.34876710000000005,
+      "min": 0.3326601,
+      "max": 0.37012090000000003
+     },
+     "status_readback": {
+      "n": 3,
+      "median": 0.0562376,
+      "min": 0.0552354,
+      "max": 0.056504099999999995
+     }
+    },
+    "parts_s": {
+     "copy_submit": {
+      "n": 3,
+      "median": 0.0010693999999999999,
+      "min": 0.0010628,
+      "max": 0.0011683
+     },
+     "copy_wait": {
+      "n": 3,
+      "median": 0.1925588,
+      "min": 0.1838931,
+      "max": 0.1970167
+     },
+     "encoder_finish": {
+      "n": 3,
+      "median": 8e-06,
+      "min": 7.6e-06,
+      "max": 8.1e-06
+     },
+     "endian_decode": {
+      "n": 3,
+      "median": 0.0409966,
+      "min": 0.0401561,
+      "max": 0.0410515
+     },
+     "experiment_direct_decode": {
+      "n": 3,
+      "median": 0.0485674,
+      "min": 0.0478493,
+      "max": 0.048671
+     },
+     "experiment_five_digests_on_threads": {
+      "n": 3,
+      "median": 1.0694823,
+      "min": 1.0284431,
+      "max": 1.0992198
+     },
+     "experiment_geometry_1_bands": {
+      "n": 3,
+      "median": 0.8344365,
+      "min": 0.8194755,
+      "max": 0.8489407999999999
+     },
+     "experiment_geometry_2_bands": {
+      "n": 3,
+      "median": 0.4081441,
+      "min": 0.40676260000000003,
+      "max": 0.409196
+     },
+     "experiment_geometry_4_bands": {
+      "n": 3,
+      "median": 0.23691559999999998,
+      "min": 0.22604839999999998,
+      "max": 0.2378383
+     },
+     "experiment_geometry_6_bands": {
+      "n": 3,
+      "median": 0.1920505,
+      "min": 0.1774228,
+      "max": 0.19240680000000002
+     },
+     "experiment_interface_pressure_in_storage_order": {
+      "n": 3,
+      "median": 0.0081949,
+      "min": 0.00818,
+      "max": 0.008356
+     },
+     "experiment_uv_pack_in_storage_order": {
+      "n": 3,
+      "median": 0.0739934,
+      "min": 0.0724792,
+      "max": 0.07467499999999999
+     },
+     "field_copies": {
+      "n": 3,
+      "median": 0.0430366,
+      "min": 0.041775,
+      "max": 0.0434079
+     },
+     "file_digest": {
+      "n": 3,
+      "median": 0.9025969,
+      "min": 0.8868263,
+      "max": 0.9036079
+     },
+     "file_read_cached": {
+      "n": 3,
+      "median": 0.07004519999999999,
+      "min": 0.0683478,
+      "max": 0.07120839999999999
+     },
+     "file_read_cached_into_used_memory": {
+      "n": 3,
+      "median": 0.045744599999999996,
+      "min": 0.0440653,
+      "max": 0.045913600000000006
+     },
+     "file_read_uncached": {
+      "n": 3,
+      "median": 0.4992332,
+      "min": 0.4987668,
+      "max": 0.4999759
+     },
+     "geometry_pressure_with_validate": {
+      "n": 3,
+      "median": 0.22322329999999999,
+      "min": 0.2215694,
+      "max": 0.22618000000000002
+     },
+     "geometry_with_motion": {
+      "n": 3,
+      "median": 1.3095549000000002,
+      "min": 1.2854146,
+      "max": 1.3124713
+     },
+     "geometry_without_motion": {
+      "n": 3,
+      "median": 0.8290298,
+      "min": 0.8155548,
+      "max": 0.8350933
+     },
+     "motion_identity": {
+      "n": 3,
+      "median": 0.24050390000000002,
+      "min": 0.2385929,
+      "max": 0.2428895
+     },
+     "output_buffer_allocation": {
+      "n": 3,
+      "median": 0.0001001,
+      "min": 9.2e-05,
+      "max": 0.0001153
+     },
+     "pass_submit": {
+      "n": 3,
+      "median": 0.0010072000000000002,
+      "min": 0.0008211000000000001,
+      "max": 0.0012055
+     },
+     "pass_wait": {
+      "n": 3,
+      "median": 0.34876710000000005,
+      "min": 0.3326601,
+      "max": 0.37012090000000003
+     },
+     "snapshot_identity": {
+      "n": 3,
+      "median": 0.9718758000000001,
+      "min": 0.9629008,
+      "max": 0.9720326
+     },
+     "snapshot_validate_once": {
+      "n": 3,
+      "median": 0.0562194,
+      "min": 0.0560361,
+      "max": 0.0564182
+     },
+     "status_readback": {
+      "n": 3,
+      "median": 0.0562376,
+      "min": 0.0552354,
+      "max": 0.056504099999999995
+     },
+     "uv_buffer_allocation": {
+      "n": 3,
+      "median": 0.0051982,
+      "min": 0.0050807000000000005,
+      "max": 0.0052984
+     },
+     "uv_lane_digest": {
+      "n": 3,
+      "median": 0.7135041999999999,
+      "min": 0.701529,
+      "max": 0.7254431
+     },
+     "uv_pack": {
+      "n": 3,
+      "median": 0.28240839999999995,
+      "min": 0.2774622,
+      "max": 0.283697
+     },
+     "uv_prepare_call": {
+      "n": 3,
+      "median": 0.0006433999999999999,
+      "min": 0.0006404,
+      "max": 0.0006995
+     },
+     "uv_staging_copy": {
+      "n": 3,
+      "median": 0.014709,
+      "min": 0.0143536,
+      "max": 0.0148275
+     },
+     "uv_unmap": {
+      "n": 3,
+      "median": 0.0002077,
+      "min": 0.0002049,
+      "max": 0.0002251
+     },
+     "uv_upload_total": {
+      "n": 3,
+      "median": 1.1095921,
+      "min": 1.090165,
+      "max": 1.1199405
+     },
+     "w_buffer_allocation": {
+      "n": 3,
+      "median": 0.0025535,
+      "min": 0.0025323,
+      "max": 0.0025775
+     },
+     "w_lane_digest": {
+      "n": 3,
+      "median": 0.3580445,
+      "min": 0.3507869,
+      "max": 0.3586671
+     },
+     "w_pack": {
+      "n": 3,
+      "median": 0.10588030000000001,
+      "min": 0.10576650000000001,
+      "max": 0.10811230000000001
+     },
+     "w_prepare_call": {
+      "n": 3,
+      "median": 0.0008745999999999999,
+      "min": 0.0008481000000000001,
+      "max": 0.0009168
+     },
+     "w_staging_copy": {
+      "n": 3,
+      "median": 0.0067664,
+      "min": 0.0067416,
+      "max": 0.0068434
+     },
+     "w_unmap": {
+      "n": 3,
+      "median": 0.0001051,
+      "min": 0.000104,
+      "max": 0.0001073
+     },
+     "w_upload_total": {
+      "n": 3,
+      "median": 0.4835587,
+      "min": 0.473381,
+      "max": 0.48494400000000004
+     }
+    },
+    "adoption_without_driver_s": {
+     "total": {
+      "n": 3,
+      "median": 0.4621216,
+      "min": 0.44779359999999996,
+      "max": 0.4621728
+     },
+     "eight_validations": {
+      "n": 3,
+      "median": 0.4003792,
+      "min": 0.3876752,
+      "max": 0.40345600000000004
+     }
+    }
+   }
+  },
+  "timestamps": {
+   "domain": "b",
+   "preparation_sha256": "15b28b721481b7c8f445587d80005af94a4eb1c395af22827f850b8073e8d694",
+   "analyses": 9,
+   "grid": [
+    121,
+    81,
+    137
+   ],
+   "adapter": {
+    "adapter_class": "hardware_gpu",
+    "backend": "vulkan",
+    "device_id": 7312,
+    "device_type": "discrete_gpu",
+    "driver": "NVIDIA",
+    "driver_info": "582.42",
+    "name": "NVIDIA GeForce MX150",
+    "software_fallback_requested": false,
+    "vendor_id": 4318
+   },
+   "threads_available": 12,
+   "allocations": {
+    "geometry": {
+     "calls": 49072,
+     "peak_additional_bytes": 37859037,
+     "requested_bytes": 64912055
+    },
+    "identity": {
+     "calls": 3,
+     "peak_additional_bytes": 65600,
+     "requested_bytes": 66252
+    },
+    "read_bundle": {
+     "calls": 54,
+     "peak_additional_bytes": 81395906,
+     "requested_bytes": 81401122
+    },
+    "uv_upload": {
+     "calls": 39268,
+     "peak_additional_bytes": 21652331,
+     "requested_bytes": 43145808
+    },
+    "w_upload": {
+     "calls": 31,
+     "peak_additional_bytes": 10829082,
+     "requested_bytes": 10839852
+    }
+   },
+   "device_timestamps": true,
+   "processes": 1,
+   "raw_sha256": [
+    "dfd9b0bc297769524d4aa71c4297c9a4c5c77842067ef9d86123ad6dbf5df3fd"
+   ],
+   "seconds": {
+    "exclusive_s": {
+     "file_read": {
+      "n": 1,
+      "median": 0.0693831,
+      "min": 0.0693831,
+      "max": 0.0693831
+     },
+     "file_digest": {
+      "n": 1,
+      "median": 0.8788518000000001,
+      "min": 0.8788518000000001,
+      "max": 0.8788518000000001
+     },
+     "endian_decode": {
+      "n": 1,
+      "median": 0.0408175,
+      "min": 0.0408175,
+      "max": 0.0408175
+     },
+     "field_copies": {
+      "n": 1,
+      "median": 0.0418791,
+      "min": 0.0418791,
+      "max": 0.0418791
+     },
+     "read_remainder": {
+      "n": 1,
+      "median": 0.04337580000000004,
+      "min": 0.04337580000000004,
+      "max": 0.04337580000000004
+     },
+     "snapshot_identity": {
+      "n": 1,
+      "median": 0.9661247,
+      "min": 0.9661247,
+      "max": 0.9661247
+     },
+     "motion_identity": {
+      "n": 1,
+      "median": 0.2416123,
+      "min": 0.2416123,
+      "max": 0.2416123
+     },
+     "three_validations": {
+      "n": 1,
+      "median": 0.1191513,
+      "min": 0.1191513,
+      "max": 0.1191513
+     },
+     "geometry_arithmetic": {
+      "n": 1,
+      "median": 0.9257497000000001,
+      "min": 0.9257497000000001,
+      "max": 0.9257497000000001
+     },
+     "lane_packing": {
+      "n": 1,
+      "median": 0.3819749,
+      "min": 0.3819749,
+      "max": 0.3819749
+     },
+     "lane_digests": {
+      "n": 1,
+      "median": 1.0484129,
+      "min": 1.0484129,
+      "max": 1.0484129
+     },
+     "staging_copies": {
+      "n": 1,
+      "median": 0.0210052,
+      "min": 0.0210052,
+      "max": 0.0210052
+     },
+     "buffer_allocation": {
+      "n": 1,
+      "median": 0.0079048,
+      "min": 0.0079048,
+      "max": 0.0079048
+     },
+     "encoding_and_submission": {
+      "n": 1,
+      "median": 0.0038022999999999998,
+      "min": 0.0038022999999999998,
+      "max": 0.0038022999999999998
+     },
+     "upload_remainder": {
+      "n": 1,
+      "median": 0.03623320000000006,
+      "min": 0.03623320000000006,
+      "max": 0.03623320000000006
+     },
+     "device_wait_and_status": {
+      "n": 1,
+      "median": 0.40329,
+      "min": 0.40329,
+      "max": 0.40329
+     }
+    },
+    "production_s": {
+     "read_and_hash_ms": {
+      "n": 1,
+      "median": 2.0338177,
+      "min": 2.0338177,
+      "max": 2.0338177
+     },
+     "geometry_ms": {
+      "n": 1,
+      "median": 1.244624,
+      "min": 1.244624,
+      "max": 1.244624
+     },
+     "upload_encode_submit_ms": {
+      "n": 1,
+      "median": 1.5408312000000002,
+      "min": 1.5408312000000002,
+      "max": 1.5408312000000002
+     },
+     "device_wait_and_status_ms": {
+      "n": 1,
+      "median": 0.40329,
+      "min": 0.40329,
+      "max": 0.40329
+     }
+    },
+    "geometry_s": {
+     "pressure": {
+      "n": 1,
+      "median": 0.1608983,
+      "min": 0.1608983,
+      "max": 0.1608983
+     },
+     "heights": {
+      "n": 1,
+      "median": 0.5454373,
+      "min": 0.5454373,
+      "max": 0.5454373
+     },
+     "motion_conversion": {
+      "n": 1,
+      "median": 0.2136799,
+      "min": 0.2136799,
+      "max": 0.2136799
+     }
+    },
+    "device_s": {
+     "copy_wait": {
+      "n": 1,
+      "median": 0.1792104,
+      "min": 0.1792104,
+      "max": 0.1792104
+     },
+     "pass_wait": {
+      "n": 1,
+      "median": 0.3188284,
+      "min": 0.3188284,
+      "max": 0.3188284
+     },
+     "status_readback": {
+      "n": 1,
+      "median": 0.0353529,
+      "min": 0.0353529,
+      "max": 0.0353529
+     },
+     "device_uv_pass": {
+      "n": 1,
+      "median": 0.09217126399999999,
+      "min": 0.09217126399999999,
+      "max": 0.09217126399999999
+     },
+     "device_w_passes": {
+      "n": 1,
+      "median": 0.193619968,
+      "min": 0.193619968,
+      "max": 0.193619968
+     }
+    },
+    "parts_s": {
+     "copy_submit": {
+      "n": 1,
+      "median": 0.0009829,
+      "min": 0.0009829,
+      "max": 0.0009829
+     },
+     "copy_wait": {
+      "n": 1,
+      "median": 0.1792104,
+      "min": 0.1792104,
+      "max": 0.1792104
+     },
+     "device_uv_pass": {
+      "n": 1,
+      "median": 0.09217126399999999,
+      "min": 0.09217126399999999,
+      "max": 0.09217126399999999
+     },
+     "device_w_passes": {
+      "n": 1,
+      "median": 0.193619968,
+      "min": 0.193619968,
+      "max": 0.193619968
+     },
+     "encoder_finish": {
+      "n": 1,
+      "median": 1.6400000000000002e-05,
+      "min": 1.6400000000000002e-05,
+      "max": 1.6400000000000002e-05
+     },
+     "endian_decode": {
+      "n": 1,
+      "median": 0.0408175,
+      "min": 0.0408175,
+      "max": 0.0408175
+     },
+     "experiment_direct_decode": {
+      "n": 1,
+      "median": 0.0485107,
+      "min": 0.0485107,
+      "max": 0.0485107
+     },
+     "experiment_five_digests_on_threads": {
+      "n": 1,
+      "median": 1.0264408,
+      "min": 1.0264408,
+      "max": 1.0264408
+     },
+     "experiment_geometry_1_bands": {
+      "n": 1,
+      "median": 0.7976776999999999,
+      "min": 0.7976776999999999,
+      "max": 0.7976776999999999
+     },
+     "experiment_geometry_2_bands": {
+      "n": 1,
+      "median": 0.3869181,
+      "min": 0.3869181,
+      "max": 0.3869181
+     },
+     "experiment_geometry_4_bands": {
+      "n": 1,
+      "median": 0.2232158,
+      "min": 0.2232158,
+      "max": 0.2232158
+     },
+     "experiment_geometry_6_bands": {
+      "n": 1,
+      "median": 0.1809325,
+      "min": 0.1809325,
+      "max": 0.1809325
+     },
+     "experiment_interface_pressure_in_storage_order": {
+      "n": 1,
+      "median": 0.008236499999999999,
+      "min": 0.008236499999999999,
+      "max": 0.008236499999999999
+     },
+     "experiment_uv_pack_in_storage_order": {
+      "n": 1,
+      "median": 0.074995,
+      "min": 0.074995,
+      "max": 0.074995
+     },
+     "field_copies": {
+      "n": 1,
+      "median": 0.0418791,
+      "min": 0.0418791,
+      "max": 0.0418791
+     },
+     "file_digest": {
+      "n": 1,
+      "median": 0.8788518000000001,
+      "min": 0.8788518000000001,
+      "max": 0.8788518000000001
+     },
+     "file_read_cached": {
+      "n": 1,
+      "median": 0.0693831,
+      "min": 0.0693831,
+      "max": 0.0693831
+     },
+     "file_read_cached_into_used_memory": {
+      "n": 1,
+      "median": 0.0443994,
+      "min": 0.0443994,
+      "max": 0.0443994
+     },
+     "file_read_uncached": {
+      "n": 1,
+      "median": 0.4944345,
+      "min": 0.4944345,
+      "max": 0.4944345
+     },
+     "geometry_pressure_with_validate": {
+      "n": 1,
+      "median": 0.2004701,
+      "min": 0.2004701,
+      "max": 0.2004701
+     },
+     "geometry_with_motion": {
+      "n": 1,
+      "median": 1.2404123,
+      "min": 1.2404123,
+      "max": 1.2404123
+     },
+     "geometry_without_motion": {
+      "n": 1,
+      "median": 0.7856247000000001,
+      "min": 0.7856247000000001,
+      "max": 0.7856247000000001
+     },
+     "motion_identity": {
+      "n": 1,
+      "median": 0.2416123,
+      "min": 0.2416123,
+      "max": 0.2416123
+     },
+     "output_buffer_allocation": {
+      "n": 1,
+      "median": 0.0001297,
+      "min": 0.0001297,
+      "max": 0.0001297
+     },
+     "pass_submit": {
+      "n": 1,
+      "median": 0.001083,
+      "min": 0.001083,
+      "max": 0.001083
+     },
+     "pass_wait": {
+      "n": 1,
+      "median": 0.3188284,
+      "min": 0.3188284,
+      "max": 0.3188284
+     },
+     "snapshot_identity": {
+      "n": 1,
+      "median": 0.9706138000000001,
+      "min": 0.9706138000000001,
+      "max": 0.9706138000000001
+     },
+     "snapshot_validate_once": {
+      "n": 1,
+      "median": 0.039717100000000005,
+      "min": 0.039717100000000005,
+      "max": 0.039717100000000005
+     },
+     "status_readback": {
+      "n": 1,
+      "median": 0.0353529,
+      "min": 0.0353529,
+      "max": 0.0353529
+     },
+     "uv_buffer_allocation": {
+      "n": 1,
+      "median": 0.0052558,
+      "min": 0.0052558,
+      "max": 0.0052558
+     },
+     "uv_lane_digest": {
+      "n": 1,
+      "median": 0.6982648,
+      "min": 0.6982648,
+      "max": 0.6982648
+     },
+     "uv_pack": {
+      "n": 1,
+      "median": 0.2768965,
+      "min": 0.2768965,
+      "max": 0.2768965
+     },
+     "uv_prepare_call": {
+      "n": 1,
+      "median": 0.000716,
+      "min": 0.000716,
+      "max": 0.000716
+     },
+     "uv_staging_copy": {
+      "n": 1,
+      "median": 0.0144452,
+      "min": 0.0144452,
+      "max": 0.0144452
+     },
+     "uv_unmap": {
+      "n": 1,
+      "median": 0.0002089,
+      "min": 0.0002089,
+      "max": 0.0002089
+     },
+     "uv_upload_total": {
+      "n": 1,
+      "median": 1.0746254,
+      "min": 1.0746254,
+      "max": 1.0746254
+     },
+     "w_buffer_allocation": {
+      "n": 1,
+      "median": 0.0025147,
+      "min": 0.0025147,
+      "max": 0.0025147
+     },
+     "w_lane_digest": {
+      "n": 1,
+      "median": 0.3501481,
+      "min": 0.3501481,
+      "max": 0.3501481
+     },
+     "w_pack": {
+      "n": 1,
+      "median": 0.1051433,
+      "min": 0.1051433,
+      "max": 0.1051433
+     },
+     "w_prepare_call": {
+      "n": 1,
+      "median": 0.0009254,
+      "min": 0.0009254,
+      "max": 0.0009254
+     },
+     "w_staging_copy": {
+      "n": 1,
+      "median": 0.0065321,
+      "min": 0.0065321,
+      "max": 0.0065321
+     },
+     "w_unmap": {
+      "n": 1,
+      "median": 0.0001047,
+      "min": 0.0001047,
+      "max": 0.0001047
+     },
+     "w_upload_total": {
+      "n": 1,
+      "median": 0.4738986,
+      "min": 0.4738986,
+      "max": 0.4738986
+     }
+    },
+    "adoption_without_driver_s": {
+     "total": {
+      "n": 1,
+      "median": 0.33842439999999996,
+      "min": 0.33842439999999996,
+      "max": 0.33842439999999996
+     },
+     "eight_validations": {
+      "n": 1,
+      "median": 0.27665280000000003,
+      "min": 0.27665280000000003,
+      "max": 0.27665280000000003
+     }
+    }
+   }
+  }
+ },
+ "runner_s": {
+  "read_and_hash_ms": {
+   "n": 6,
+   "median": 2.1244604999999996,
+   "min": 2.0945291999999998,
+   "max": 2.2315879
+  },
+  "geometry_ms": {
+   "n": 6,
+   "median": 1.28025265,
+   "min": 1.2739701,
+   "max": 1.3691664000000001
+  },
+  "upload_encode_submit_ms": {
+   "n": 6,
+   "median": 1.57378995,
+   "min": 1.5558219999999998,
+   "max": 1.6515847000000001
+  },
+  "device_wait_and_status_ms": {
+   "n": 6,
+   "median": 0.12019595,
+   "min": 0.1180012,
+   "max": 0.1224218
+  },
+  "identity_part_ms": {
+   "n": 6,
+   "median": 1.0132642,
+   "min": 1.0052149000000001,
+   "max": 1.0399975
+  },
+  "bracket_adoption_ms": {
+   "n": 6,
+   "median": 0.35797959999999995,
+   "min": 0.350123,
+   "max": 0.3689923
+  },
+  "model_wall_ms": {
+   "n": 6,
+   "median": 11.78471175,
+   "min": 7.8402342,
+   "max": 15.4727649
+  }
+ }
+}

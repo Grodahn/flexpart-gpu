@@ -1175,6 +1175,11 @@ mod native_weather;
 #[path = "m1-scale-run/identity_cost.rs"]
 mod identity_cost;
 
+// Cost of each part of the preparation (#570). Test builds only.
+#[cfg(test)]
+#[path = "m1-scale-run/preparation_cost.rs"]
+mod preparation_cost;
+
 #[cfg(all(test, feature = "eccodes"))]
 #[path = "m1-scale-run/native_weather_tests.rs"]
 mod native_weather_tests;

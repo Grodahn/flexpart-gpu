@@ -554,7 +554,7 @@
    "paths": [
     "fixtures/meteorology/prepared-flex-extract-v1/"
    ],
-   "sha256": "768a20d26fedcf93d5afcbbacfe2ce172a35791d2a26d8f66cd8f07770915bdd",
+   "sha256": "b73cddc4d4836009ad987057f634e1c1fe6c9be5b4219dacdd3c4fa2831dd88d",
    "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
   },
   {

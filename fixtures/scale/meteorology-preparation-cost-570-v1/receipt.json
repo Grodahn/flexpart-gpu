@@ -1,0 +1,977 @@
+{
+ "schema": "flexpart-gpu.meteorology-preparation-cost.receipt.v1",
+ "issue": 570,
+ "revision": "8f874f945979fa7271a4f1b7a5659c7e143fa103",
+ "machine": "cloud container, Intel Xeon 2.30 GHz, 4 logical CPUs, llvmpipe; synthetic analyses of the stage B size",
+ "statistic": "seconds for all analyses; median of the repetitions of a process, then median and range of the processes",
+ "arms": {
+  "sha-instructions": {
+   "domain": "synthetic",
+   "preparation_sha256": "a53afb77ba2b3111146791e4ce69afddf071699fe002c5771d9d687e383f29fe",
+   "analyses": 9,
+   "grid": [
+    121,
+    81,
+    137
+   ],
+   "adapter": {
+    "adapter_class": "software_wgsl",
+    "backend": "vulkan",
+    "device_id": 0,
+    "device_type": "cpu",
+    "driver": "llvmpipe",
+    "driver_info": "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)",
+    "name": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "software_fallback_requested": true,
+    "vendor_id": 65541
+   },
+   "threads_available": 4,
+   "allocations": {
+    "geometry": {
+     "calls": 49072,
+     "peak_additional_bytes": 37858982,
+     "requested_bytes": 64912000
+    },
+    "identity": {
+     "calls": 3,
+     "peak_additional_bytes": 65600,
+     "requested_bytes": 66252
+    },
+    "read_bundle": {
+     "calls": 53,
+     "peak_additional_bytes": 81395866,
+     "requested_bytes": 81400926
+    },
+    "uv_upload": {
+     "calls": 39265,
+     "peak_additional_bytes": 21652211,
+     "requested_bytes": 43145688
+    },
+    "w_upload": {
+     "calls": 28,
+     "peak_additional_bytes": 10829027,
+     "requested_bytes": 10839677
+    }
+   },
+   "device_timestamps": false,
+   "processes": 3,
+   "raw_sha256": [
+    "258aa0c87305908ff137afbdc38a67e8b5e5b62428202915be12576fa4def32d",
+    "01dd43c179eea3052d0fa67bbc8ef1af3133b3072d01f7692c178327a440e919",
+    "fae42c8fd5278639fafa3b59d70746ed1909ef3fa49117845d72b571850b1770"
+   ],
+   "seconds": {
+    "exclusive_s": {
+     "file_read": {
+      "n": 3,
+      "median": 0.042738511,
+      "min": 0.038214410000000004,
+      "max": 0.047440275
+     },
+     "file_digest": {
+      "n": 3,
+      "median": 0.204214838,
+      "min": 0.200388436,
+      "max": 0.208856637
+     },
+     "endian_decode": {
+      "n": 3,
+      "median": 0.066273785,
+      "min": 0.053269766999999996,
+      "max": 0.07881740500000001
+     },
+     "field_copies": {
+      "n": 3,
+      "median": 0.070844967,
+      "min": 0.056700078,
+      "max": 0.072326381
+     },
+     "read_remainder": {
+      "n": 3,
+      "median": -0.023773497000000005,
+      "min": -0.03566887499999996,
+      "max": -0.012973861999999961
+     },
+     "snapshot_identity": {
+      "n": 3,
+      "median": 0.31629285900000004,
+      "min": 0.313659877,
+      "max": 0.326916241
+     },
+     "motion_identity": {
+      "n": 3,
+      "median": 0.082158536,
+      "min": 0.078065945,
+      "max": 0.082618122
+     },
+     "three_validations": {
+      "n": 3,
+      "median": 0.264110949,
+      "min": 0.23450748300000002,
+      "max": 0.28019779499999997
+     },
+     "geometry_arithmetic": {
+      "n": 3,
+      "median": 1.139840592,
+      "min": 1.074975382,
+      "max": 1.202960871
+     },
+     "lane_packing": {
+      "n": 3,
+      "median": 0.592682907,
+      "min": 0.55934713,
+      "max": 0.666544665
+     },
+     "lane_digests": {
+      "n": 3,
+      "median": 0.243427744,
+      "min": 0.230193302,
+      "max": 0.244681769
+     },
+     "staging_copies": {
+      "n": 3,
+      "median": 0.043290651,
+      "min": 0.04086717299999999,
+      "max": 0.045654896
+     },
+     "buffer_allocation": {
+      "n": 3,
+      "median": 0.034221148,
+      "min": 0.031592749,
+      "max": 0.035205841999999994
+     },
+     "encoding_and_submission": {
+      "n": 3,
+      "median": 0.003975931,
+      "min": 0.0036132750000000004,
+      "max": 0.004385277
+     },
+     "upload_remainder": {
+      "n": 3,
+      "median": 0.003713077999999961,
+      "min": -0.007670906000000001,
+      "max": 0.011564419000000029
+     },
+     "device_wait_and_status": {
+      "n": 3,
+      "median": 0.567025687,
+      "min": 0.529330302,
+      "max": 0.601390085
+     }
+    },
+    "production_s": {
+     "read_and_hash_ms": {
+      "n": 3,
+      "median": 0.668566015,
+      "min": 0.648805276,
+      "max": 0.6953824590000001
+     },
+     "geometry_ms": {
+      "n": 3,
+      "median": 1.3884950349999998,
+      "min": 1.309379649,
+      "max": 1.48823407
+     },
+     "upload_encode_submit_ms": {
+      "n": 3,
+      "median": 1.037090583,
+      "min": 0.944464192,
+      "max": 1.061913607
+     },
+     "device_wait_and_status_ms": {
+      "n": 3,
+      "median": 0.567025687,
+      "min": 0.529330302,
+      "max": 0.601390085
+     }
+    },
+    "geometry_s": {
+     "pressure": {
+      "n": 3,
+      "median": 0.161605367,
+      "min": 0.141009285,
+      "max": 0.164868471
+     },
+     "heights": {
+      "n": 3,
+      "median": 0.747809291,
+      "min": 0.654752023,
+      "max": 0.775250699
+     },
+     "motion_conversion": {
+      "n": 3,
+      "median": 0.2695010280000001,
+      "min": 0.262328833,
+      "max": 0.290924048
+     }
+    },
+    "device_s": {
+     "copy_wait": {
+      "n": 3,
+      "median": 0.069338612,
+      "min": 0.067643856,
+      "max": 0.072697232
+     },
+     "pass_wait": {
+      "n": 3,
+      "median": 0.49767863,
+      "min": 0.473853347,
+      "max": 0.54226927
+     },
+     "status_readback": {
+      "n": 3,
+      "median": 0.006051092,
+      "min": 0.005018422,
+      "max": 0.006111822
+     }
+    },
+    "parts_s": {
+     "copy_submit": {
+      "n": 3,
+      "median": 0.000519672,
+      "min": 0.000452805,
+      "max": 0.00057741
+     },
+     "copy_wait": {
+      "n": 3,
+      "median": 0.069338612,
+      "min": 0.067643856,
+      "max": 0.072697232
+     },
+     "encoder_finish": {
+      "n": 3,
+      "median": 1.2411e-05,
+      "min": 1.1675e-05,
+      "max": 1.3697000000000001e-05
+     },
+     "endian_decode": {
+      "n": 3,
+      "median": 0.066273785,
+      "min": 0.053269766999999996,
+      "max": 0.07881740500000001
+     },
+     "experiment_direct_decode": {
+      "n": 3,
+      "median": 0.044117778999999996,
+      "min": 0.040646588000000004,
+      "max": 0.045131321999999995
+     },
+     "experiment_five_digests_on_threads": {
+      "n": 3,
+      "median": 0.433482899,
+      "min": 0.421404413,
+      "max": 0.452755533
+     },
+     "experiment_geometry_1_bands": {
+      "n": 3,
+      "median": 1.01433869,
+      "min": 1.010925461,
+      "max": 1.099603764
+     },
+     "experiment_geometry_2_bands": {
+      "n": 3,
+      "median": 0.552886842,
+      "min": 0.47432098,
+      "max": 0.591581728
+     },
+     "experiment_geometry_4_bands": {
+      "n": 3,
+      "median": 0.320517879,
+      "min": 0.311159031,
+      "max": 0.349248342
+     },
+     "experiment_geometry_6_bands": {
+      "n": 3,
+      "median": 0.351447208,
+      "min": 0.32621751,
+      "max": 0.35300070499999997
+     },
+     "experiment_interface_pressure_in_storage_order": {
+      "n": 3,
+      "median": 0.007816626,
+      "min": 0.0076360840000000004,
+      "max": 0.010615591
+     },
+     "experiment_uv_pack_in_storage_order": {
+      "n": 3,
+      "median": 0.066930042,
+      "min": 0.06500465,
+      "max": 0.07911520799999999
+     },
+     "field_copies": {
+      "n": 3,
+      "median": 0.070844967,
+      "min": 0.056700078,
+      "max": 0.072326381
+     },
+     "file_digest": {
+      "n": 3,
+      "median": 0.204214838,
+      "min": 0.200388436,
+      "max": 0.208856637
+     },
+     "file_read_cached": {
+      "n": 3,
+      "median": 0.042738511,
+      "min": 0.038214410000000004,
+      "max": 0.047440275
+     },
+     "file_read_cached_into_used_memory": {
+      "n": 3,
+      "median": 0.04083378,
+      "min": 0.040776724,
+      "max": 0.043850849
+     },
+     "file_read_uncached": {
+      "n": 3,
+      "median": 0.09157762200000001,
+      "min": 0.088805013,
+      "max": 0.093389991
+     },
+     "geometry_pressure_with_validate": {
+      "n": 3,
+      "median": 0.252920014,
+      "min": 0.219178446,
+      "max": 0.255539338
+     },
+     "geometry_with_motion": {
+      "n": 3,
+      "median": 1.4494093479999999,
+      "min": 1.2943965370000001,
+      "max": 1.456607216
+     },
+     "geometry_without_motion": {
+      "n": 3,
+      "median": 1.092043952,
+      "min": 0.9520996300000001,
+      "max": 1.106254825
+     },
+     "motion_identity": {
+      "n": 3,
+      "median": 0.082158536,
+      "min": 0.078065945,
+      "max": 0.082618122
+     },
+     "output_buffer_allocation": {
+      "n": 3,
+      "median": 7.6924e-05,
+      "min": 6.7223e-05,
+      "max": 9.009899999999999e-05
+     },
+     "pass_submit": {
+      "n": 3,
+      "median": 0.0005176149999999999,
+      "min": 0.00044919999999999997,
+      "max": 0.0005399039999999999
+     },
+     "pass_wait": {
+      "n": 3,
+      "median": 0.49767863,
+      "min": 0.473853347,
+      "max": 0.54226927
+     },
+     "snapshot_identity": {
+      "n": 3,
+      "median": 0.32777089,
+      "min": 0.31683259399999997,
+      "max": 0.337342354
+     },
+     "snapshot_validate_once": {
+      "n": 3,
+      "median": 0.08803698299999999,
+      "min": 0.078169161,
+      "max": 0.093399265
+     },
+     "status_readback": {
+      "n": 3,
+      "median": 0.006051092,
+      "min": 0.005018422,
+      "max": 0.006111822
+     },
+     "uv_buffer_allocation": {
+      "n": 3,
+      "median": 0.023170771000000003,
+      "min": 0.021108866,
+      "max": 0.023232254
+     },
+     "uv_lane_digest": {
+      "n": 3,
+      "median": 0.162917127,
+      "min": 0.155177792,
+      "max": 0.166391299
+     },
+     "uv_pack": {
+      "n": 3,
+      "median": 0.47871387,
+      "min": 0.45455597799999997,
+      "max": 0.506595855
+     },
+     "uv_prepare_call": {
+      "n": 3,
+      "median": 0.001293619,
+      "min": 0.001129027,
+      "max": 0.001387263
+     },
+     "uv_staging_copy": {
+      "n": 3,
+      "median": 0.029647801999999997,
+      "min": 0.028474956,
+      "max": 0.031391641
+     },
+     "uv_unmap": {
+      "n": 3,
+      "median": 0.000159684,
+      "min": 0.000152292,
+      "max": 0.000197601
+     },
+     "uv_upload_total": {
+      "n": 3,
+      "median": 0.767189394,
+      "min": 0.748765272,
+      "max": 0.7879134010000001
+     },
+     "w_buffer_allocation": {
+      "n": 3,
+      "median": 0.011574156,
+      "min": 0.010461892,
+      "max": 0.01205947
+     },
+     "w_lane_digest": {
+      "n": 3,
+      "median": 0.079617121,
+      "min": 0.07477102,
+      "max": 0.08018289199999999
+     },
+     "w_pack": {
+      "n": 3,
+      "median": 0.134106197,
+      "min": 0.106293835,
+      "max": 0.15994881
+     },
+     "w_prepare_call": {
+      "n": 3,
+      "median": 0.001420272,
+      "min": 0.0013510949999999999,
+      "max": 0.001547383
+     },
+     "w_staging_copy": {
+      "n": 3,
+      "median": 0.013695947,
+      "min": 0.012413474,
+      "max": 0.014263254999999999
+     },
+     "w_unmap": {
+      "n": 3,
+      "median": 0.000118825,
+      "min": 0.000111607,
+      "max": 0.000124811
+     },
+     "w_upload_total": {
+      "n": 3,
+      "median": 0.233611116,
+      "min": 0.213147306,
+      "max": 0.25942558000000004
+     }
+    },
+    "adoption_without_driver_s": {
+     "total": {
+      "n": 3,
+      "median": 0.686784156,
+      "min": 0.5941850399999999,
+      "max": 0.693370276
+     },
+     "eight_validations": {
+      "n": 3,
+      "median": 0.5712630879999999,
+      "min": 0.494042464,
+      "max": 0.574173392
+     }
+    }
+   }
+  },
+  "sha-software": {
+   "domain": "synthetic",
+   "preparation_sha256": "a53afb77ba2b3111146791e4ce69afddf071699fe002c5771d9d687e383f29fe",
+   "analyses": 9,
+   "grid": [
+    121,
+    81,
+    137
+   ],
+   "adapter": {
+    "adapter_class": "software_wgsl",
+    "backend": "vulkan",
+    "device_id": 0,
+    "device_type": "cpu",
+    "driver": "llvmpipe",
+    "driver_info": "Mesa 25.2.8-0ubuntu0.24.04.5 (LLVM 20.1.2)",
+    "name": "llvmpipe (LLVM 20.1.2, 256 bits)",
+    "software_fallback_requested": true,
+    "vendor_id": 65541
+   },
+   "threads_available": 4,
+   "allocations": {
+    "geometry": {
+     "calls": 49072,
+     "peak_additional_bytes": 37858982,
+     "requested_bytes": 64912000
+    },
+    "identity": {
+     "calls": 3,
+     "peak_additional_bytes": 65600,
+     "requested_bytes": 66252
+    },
+    "read_bundle": {
+     "calls": 53,
+     "peak_additional_bytes": 81395866,
+     "requested_bytes": 81400926
+    },
+    "uv_upload": {
+     "calls": 39265,
+     "peak_additional_bytes": 21652211,
+     "requested_bytes": 43145688
+    },
+    "w_upload": {
+     "calls": 28,
+     "peak_additional_bytes": 10829027,
+     "requested_bytes": 10839677
+    }
+   },
+   "device_timestamps": false,
+   "processes": 3,
+   "raw_sha256": [
+    "f67868964940870c30ace939659d0cb9493b29d261acd06101ec06d5c4e8ccd1",
+    "12457c5658e6cf6e7bc630960927ed8aea8ac61ffb05158524a5cf7a8d5e8395",
+    "7b45729e0a5b8ffc5f1c3043cf4e31e683b6c8e5108d7d05b850f2dc7514cd2d"
+   ],
+   "seconds": {
+    "exclusive_s": {
+     "file_read": {
+      "n": 3,
+      "median": 0.040660850000000005,
+      "min": 0.040391777,
+      "max": 0.04480677
+     },
+     "file_digest": {
+      "n": 3,
+      "median": 0.700135773,
+      "min": 0.696841911,
+      "max": 0.740267888
+     },
+     "endian_decode": {
+      "n": 3,
+      "median": 0.063114269,
+      "min": 0.050048868999999996,
+      "max": 0.064924816
+     },
+     "field_copies": {
+      "n": 3,
+      "median": 0.043583263000000004,
+      "min": 0.042245179,
+      "max": 0.050080685
+     },
+     "read_remainder": {
+      "n": 3,
+      "median": -0.0019431679999999715,
+      "min": -0.024345565999999947,
+      "max": 0.013405092000000039
+     },
+     "snapshot_identity": {
+      "n": 3,
+      "median": 0.729284902,
+      "min": 0.729054204,
+      "max": 0.750835811
+     },
+     "motion_identity": {
+      "n": 3,
+      "median": 0.193011797,
+      "min": 0.18822460000000002,
+      "max": 0.197781206
+     },
+     "three_validations": {
+      "n": 3,
+      "median": 0.219268971,
+      "min": 0.21599601599999999,
+      "max": 0.26718777
+     },
+     "geometry_arithmetic": {
+      "n": 3,
+      "median": 1.075651872,
+      "min": 1.062126496,
+      "max": 1.11917417
+     },
+     "lane_packing": {
+      "n": 3,
+      "median": 0.583021067,
+      "min": 0.555481212,
+      "max": 0.591482613
+     },
+     "lane_digests": {
+      "n": 3,
+      "median": 0.865334897,
+      "min": 0.819720733,
+      "max": 0.919626342
+     },
+     "staging_copies": {
+      "n": 3,
+      "median": 0.041471555,
+      "min": 0.040694392,
+      "max": 0.043371757000000004
+     },
+     "buffer_allocation": {
+      "n": 3,
+      "median": 0.031051226,
+      "min": 0.030924304,
+      "max": 0.032525048
+     },
+     "encoding_and_submission": {
+      "n": 3,
+      "median": 0.003867219,
+      "min": 0.003791151,
+      "max": 0.0038757519999999997
+     },
+     "upload_remainder": {
+      "n": 3,
+      "median": 0.004674077000000022,
+      "min": -0.016098318,
+      "max": 0.01609275200000002
+     },
+     "device_wait_and_status": {
+      "n": 3,
+      "median": 0.546831459,
+      "min": 0.528747688,
+      "max": 0.552584584
+     }
+    },
+    "production_s": {
+     "read_and_hash_ms": {
+      "n": 3,
+      "median": 1.530329058,
+      "min": 1.5279813340000001,
+      "max": 1.613399211
+     },
+     "geometry_ms": {
+      "n": 3,
+      "median": 1.43547644,
+      "min": 1.391405078,
+      "max": 1.4423693800000001
+     },
+     "upload_encode_submit_ms": {
+      "n": 3,
+      "median": 1.60520191,
+      "min": 1.568692781,
+      "max": 1.646959295
+     },
+     "device_wait_and_status_ms": {
+      "n": 3,
+      "median": 0.546831459,
+      "min": 0.528747688,
+      "max": 0.552584584
+     }
+    },
+    "geometry_s": {
+     "pressure": {
+      "n": 3,
+      "median": 0.153478457,
+      "min": 0.14934080400000002,
+      "max": 0.15366560799999998
+     },
+     "heights": {
+      "n": 3,
+      "median": 0.6940997630000001,
+      "min": 0.6514753390000001,
+      "max": 0.748272412
+     },
+     "motion_conversion": {
+      "n": 3,
+      "median": 0.302822535,
+      "min": 0.271267216,
+      "max": 0.30845095899999997
+     }
+    },
+    "device_s": {
+     "copy_wait": {
+      "n": 3,
+      "median": 0.065145578,
+      "min": 0.064326467,
+      "max": 0.067265186
+     },
+     "pass_wait": {
+      "n": 3,
+      "median": 0.479361362,
+      "min": 0.477060035,
+      "max": 0.5144008320000001
+     },
+     "status_readback": {
+      "n": 3,
+      "median": 0.00520685,
+      "min": 0.004535238,
+      "max": 0.005334106
+     }
+    },
+    "parts_s": {
+     "copy_submit": {
+      "n": 3,
+      "median": 0.00050982,
+      "min": 0.000503381,
+      "max": 0.000547369
+     },
+     "copy_wait": {
+      "n": 3,
+      "median": 0.065145578,
+      "min": 0.064326467,
+      "max": 0.067265186
+     },
+     "encoder_finish": {
+      "n": 3,
+      "median": 1.2457e-05,
+      "min": 1.1845e-05,
+      "max": 1.2694e-05
+     },
+     "endian_decode": {
+      "n": 3,
+      "median": 0.063114269,
+      "min": 0.050048868999999996,
+      "max": 0.064924816
+     },
+     "experiment_direct_decode": {
+      "n": 3,
+      "median": 0.041613779000000004,
+      "min": 0.040708722,
+      "max": 0.044834851999999994
+     },
+     "experiment_five_digests_on_threads": {
+      "n": 3,
+      "median": 1.227559192,
+      "min": 1.212396643,
+      "max": 1.2400402549999998
+     },
+     "experiment_geometry_1_bands": {
+      "n": 3,
+      "median": 0.9838188620000001,
+      "min": 0.9553492290000001,
+      "max": 1.031412467
+     },
+     "experiment_geometry_2_bands": {
+      "n": 3,
+      "median": 0.5416379010000001,
+      "min": 0.5315385810000001,
+      "max": 0.58014138
+     },
+     "experiment_geometry_4_bands": {
+      "n": 3,
+      "median": 0.315055188,
+      "min": 0.30492508500000004,
+      "max": 0.343416993
+     },
+     "experiment_geometry_6_bands": {
+      "n": 3,
+      "median": 0.347233484,
+      "min": 0.331036123,
+      "max": 0.359559956
+     },
+     "experiment_interface_pressure_in_storage_order": {
+      "n": 3,
+      "median": 0.006851174000000001,
+      "min": 0.00639196,
+      "max": 0.006933512
+     },
+     "experiment_uv_pack_in_storage_order": {
+      "n": 3,
+      "median": 0.060221142,
+      "min": 0.056669343,
+      "max": 0.064456896
+     },
+     "field_copies": {
+      "n": 3,
+      "median": 0.043583263000000004,
+      "min": 0.042245179,
+      "max": 0.050080685
+     },
+     "file_digest": {
+      "n": 3,
+      "median": 0.700135773,
+      "min": 0.696841911,
+      "max": 0.740267888
+     },
+     "file_read_cached": {
+      "n": 3,
+      "median": 0.040660850000000005,
+      "min": 0.040391777,
+      "max": 0.04480677
+     },
+     "file_read_cached_into_used_memory": {
+      "n": 3,
+      "median": 0.039053646,
+      "min": 0.038905615000000004,
+      "max": 0.041310051
+     },
+     "file_read_uncached": {
+      "n": 3,
+      "median": 0.091043143,
+      "min": 0.09004879,
+      "max": 0.092839949
+     },
+     "geometry_pressure_with_validate": {
+      "n": 3,
+      "median": 0.22521379000000002,
+      "min": 0.221339476,
+      "max": 0.234527429
+     },
+     "geometry_with_motion": {
+      "n": 3,
+      "median": 1.458770841,
+      "min": 1.455247122,
+      "max": 1.565598367
+     },
+     "geometry_without_motion": {
+      "n": 3,
+      "median": 0.987437911,
+      "min": 0.952562283,
+      "max": 1.068130095
+     },
+     "motion_identity": {
+      "n": 3,
+      "median": 0.193011797,
+      "min": 0.18822460000000002,
+      "max": 0.197781206
+     },
+     "output_buffer_allocation": {
+      "n": 3,
+      "median": 6.6544e-05,
+      "min": 6.2055e-05,
+      "max": 7.2475e-05
+     },
+     "pass_submit": {
+      "n": 3,
+      "median": 0.00048685899999999997,
+      "min": 0.00048293399999999997,
+      "max": 0.000508457
+     },
+     "pass_wait": {
+      "n": 3,
+      "median": 0.479361362,
+      "min": 0.477060035,
+      "max": 0.5144008320000001
+     },
+     "snapshot_identity": {
+      "n": 3,
+      "median": 0.773766058,
+      "min": 0.74604737,
+      "max": 0.832104019
+     },
+     "snapshot_validate_once": {
+      "n": 3,
+      "median": 0.073089657,
+      "min": 0.071998672,
+      "max": 0.08906259
+     },
+     "status_readback": {
+      "n": 3,
+      "median": 0.00520685,
+      "min": 0.004535238,
+      "max": 0.005334106
+     },
+     "uv_buffer_allocation": {
+      "n": 3,
+      "median": 0.020671993,
+      "min": 0.020501296,
+      "max": 0.021679355
+     },
+     "uv_lane_digest": {
+      "n": 3,
+      "median": 0.56595565,
+      "min": 0.5471358770000001,
+      "max": 0.604752127
+     },
+     "uv_pack": {
+      "n": 3,
+      "median": 0.46230323399999995,
+      "min": 0.447007122,
+      "max": 0.486692639
+     },
+     "uv_prepare_call": {
+      "n": 3,
+      "median": 0.001128068,
+      "min": 0.0011081889999999999,
+      "max": 0.0012734019999999999
+     },
+     "uv_staging_copy": {
+      "n": 3,
+      "median": 0.028165801,
+      "min": 0.027851831999999997,
+      "max": 0.02924607
+     },
+     "uv_unmap": {
+      "n": 3,
+      "median": 0.000149427,
+      "min": 0.000140497,
+      "max": 0.000156583
+     },
+     "uv_upload_total": {
+      "n": 3,
+      "median": 1.1730816709999998,
+      "min": 1.145327001,
+      "max": 1.1732301440000001
+     },
+     "w_buffer_allocation": {
+      "n": 3,
+      "median": 0.010574014,
+      "min": 0.010487828000000001,
+      "max": 0.010803453000000001
+     },
+     "w_lane_digest": {
+      "n": 3,
+      "median": 0.282389703,
+      "min": 0.27523782,
+      "max": 0.299379247
+     },
+     "w_pack": {
+      "n": 3,
+      "median": 0.108602344,
+      "min": 0.104789974,
+      "max": 0.12071783300000001
+     },
+     "w_prepare_call": {
+      "n": 3,
+      "median": 0.001409613,
+      "min": 0.001373808,
+      "max": 0.001476822
+     },
+     "w_staging_copy": {
+      "n": 3,
+      "median": 0.013024044,
+      "min": 0.012842560000000001,
+      "max": 0.014125687
+     },
+     "w_unmap": {
+      "n": 3,
+      "median": 0.00010900499999999999,
+      "min": 0.000108725,
+      "max": 0.000112445
+     },
+     "w_upload_total": {
+      "n": 3,
+      "median": 0.426407589,
+      "min": 0.412565366,
+      "max": 0.434808933
+     }
+    },
+    "adoption_without_driver_s": {
+     "total": {
+      "n": 3,
+      "median": 0.574279376,
+      "min": 0.555508604,
+      "max": 0.6587591639999999
+     },
+     "eight_validations": {
+      "n": 3,
+      "median": 0.489861408,
+      "min": 0.48033508799999997,
+      "max": 0.561710992
+     }
+    }
+   }
+  }
+ }
+}

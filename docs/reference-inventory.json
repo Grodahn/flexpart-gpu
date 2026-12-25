@@ -1344,6 +1344,17 @@
    "sha256": "1ac72d6560a7f3ecdd87ec3bc2dcc86bfbbeca0dc291a9bb00f1cc699aa6ff23"
   },
   {
+   "id": "METEOROLOGY-PREPARATION-COST-570",
+   "title": "Receipt of the cost of each part of the meteorology preparation, on synthetic analyses and a software adapter (#570)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/meteorology-preparation-cost-570-v1/"
+   ],
+   "sha256": "d1fa90027529160116e7168f60fbb30b2b8ea01161a24b6ea30661eef8a975cd",
+   "comparison": "Equal digests with the production preparation, not an original FLEXPART run. Timing never implies correctness, and software adapter times are no hardware evidence."
+  },
+  {
    "id": "BRACKET-RESOURCES-541",
    "title": "Receipt of the bracket adoption without copies and empty planes: time, memory, requested buffers and bitwise repetition of #466 and #446 (#541)",
    "kind": "benchmark",

@@ -87,7 +87,7 @@ Each member has `member_id`, `requested_identity`, `repetition`, `execution_id`,
 - **#58** ([ensemble statistics](ensemble-statistics.md)): compute observables from `raw` of each member and name the member by `execution_id`.
   Group by `requested_identity`. Repetitions of one identity are the same realization
   and do not increase the sample size. Independence of different identities is not shown here.
-- **#59:** an incomplete ensemble is not a result. Thresholds belong to that issue.
+- **#59:** an incomplete ensemble is not a result. The [verdict engine](scientific-verdicts.md) applies registered rules.
 - **#60:** run or load the original ensemble here. Candidate runs and pairing belong to that
   issue. Candidate and original seeds are separate number spaces.
 

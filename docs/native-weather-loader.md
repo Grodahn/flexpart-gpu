@@ -87,7 +87,8 @@ frozen `preparation.json` of #466. The runner requires that both declare the sam
 
 ## Local acceptance
 
-This run is open. It needs ecCodes on a machine with a hardware Vulkan adapter, and the prepared stage B folder with
+This run is open. It needs Linux with ecCodes and a hardware Vulkan adapter, because the `eccodes` crate uses Unix
+functions and does not build on Windows. It also needs the prepared stage B folder with
 the hashes of the [receipt](../fixtures/scale/m1-scale-b-466-v1/preparation.json). No download of weather data.
 Take `gpu-measurement.lock` in `$FLEXPART_DATA_ROOT/Target` first, so that no timing campaign is disturbed.
 

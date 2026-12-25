@@ -32,6 +32,8 @@ const PARTICLE_WORDS: usize = Particle::GPU_SIZE / 4;
 const HEIGHT_WORD: usize = 2;
 /// `time_split`, which no production kernel reads or writes.
 const SECOND_HEIGHT_WORD: usize = 19;
+/// `cell_y`, next to the first height words; its content is not needed in this kernel.
+const ADJACENT_HEIGHT_WORD: usize = 4;
 
 #[derive(Clone, Copy, PartialEq)]
 enum Input {
@@ -39,6 +41,26 @@ enum Input {
     Ordinary,
     /// Heights within 1 mm of a metre edge, so about half of the updates carry or borrow.
     Edge,
+    /// The ordinary input with the second height word in the first 32 bytes of the record, as a
+    /// reordered layout would place it.
+    OrdinaryAdjacent,
+}
+
+impl Input {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Ordinary => "ordinary",
+            Self::Edge => "edge",
+            Self::OrdinaryAdjacent => "ordinary_adjacent_words",
+        }
+    }
+
+    fn second_height_word(self) -> usize {
+        match self {
+            Self::OrdinaryAdjacent => ADJACENT_HEIGHT_WORD,
+            _ => SECOND_HEIGHT_WORD,
+        }
+    }
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -69,7 +91,9 @@ fn hash(lane: u32, stream: u32) -> f32 {
 fn start(lane: u32, input: Input) -> (f64, f32) {
     let (height, wind) = (hash(lane, 1), 2.0 * hash(lane, 2) - 1.0);
     match input {
-        Input::Ordinary => (f64::from(50.0 + height * 19_900.0), wind * WIND_M_S),
+        Input::Ordinary | Input::OrdinaryAdjacent => {
+            (f64::from(50.0 + height * 19_900.0), wind * WIND_M_S)
+        }
         Input::Edge => {
             let edge = f64::from((100.0 + height * 8000.0).floor());
             (
@@ -90,11 +114,28 @@ fn particles(height: Height, input: Input) -> Vec<Particle> {
             particle.vel_w = wind;
             particle.pos_z = f32::from_bits(words[0]);
             if height.words() == 2 {
-                particle.time_split = words[1].cast_signed();
+                if input == Input::OrdinaryAdjacent {
+                    particle.cell_y = words[1].cast_signed();
+                } else {
+                    particle.time_split = words[1].cast_signed();
+                }
             }
             particle
         })
         .collect()
+}
+
+/// Exchange the places of `cell_y` and the second height word in the WGSL record.
+fn with_adjacent_words(kernel: &str) -> Result<String> {
+    let (cell, second) = ("cell_y: i32", "height_second: u32");
+    ensure!(
+        kernel.matches(cell).count() == 1 && kernel.matches(second).count() == 1,
+        "unexpected particle record"
+    );
+    Ok(kernel
+        .replace(cell, "@SECOND@")
+        .replace(second, cell)
+        .replace("@SECOND@", second))
 }
 
 /// Uniform block of `benchmark.wgsl` for one signed step.
@@ -130,8 +171,8 @@ fn submit(context: &GpuContext, run: &Run, updates: u32) -> f64 {
 
 /// Largest height difference [m] between one device update and the host emulation. The device may
 /// contract `h + w * dt`, so equal bits are not required.
-fn check_first_update(before: &[u32], after: &[u32], height: Height) -> Result<f64> {
-    let words = |record: &[u32]| [record[HEIGHT_WORD], record[SECOND_HEIGHT_WORD]];
+fn check_first_update(before: &[u32], after: &[u32], height: Height, input: Input) -> Result<f64> {
+    let words = |record: &[u32]| [record[HEIGHT_WORD], record[input.second_height_word()]];
     let mut largest = 0.0_f64;
     let mut moved = 0;
     for (old, new) in before
@@ -170,10 +211,16 @@ fn median(values: &[f64]) -> f64 {
 fn build(context: &GpuContext, levels: &[f32]) -> Result<(Vec<Run>, Vec<Value>)> {
     let mut runs = Vec::new();
     let mut checks = Vec::new();
-    for input in [Input::Ordinary, Input::Edge] {
+    for input in [Input::Ordinary, Input::Edge, Input::OrdinaryAdjacent] {
         for height in ALL {
-            let splits = [Height::MetreSplit, Height::MetreSplitBranched];
-            if input == Input::Edge && !splits.contains(&height) {
+            let measured = match input {
+                Input::Ordinary => true,
+                Input::Edge => {
+                    matches!(height, Height::MetreSplit | Height::MetreSplitBranched)
+                }
+                Input::OrdinaryAdjacent => height == Height::MetreSplit,
+            };
+            if !measured {
                 continue;
             }
             let records = particles(height, input);
@@ -186,7 +233,7 @@ fn build(context: &GpuContext, levels: &[f32]) -> Result<(Vec<Run>, Vec<Value>)>
             let level_buffer = upload(context, bytemuck::cast_slice(&level_words), Usage::STORAGE);
             let uniforms = [STEP_S, -STEP_S].map(|dt| parameters(height, levels, dt));
             let mut kinds = vec![Work::Update];
-            if input == Input::Ordinary && height != Height::MetreSplitBranched {
+            if input != Input::Edge && height != Height::MetreSplitBranched {
                 kinds.push(Work::SampleProjected);
                 if matches!(height, Height::MetreSplit | Height::FixedPoint) {
                     kinds.push(Work::SampleNative);
@@ -198,7 +245,11 @@ fn build(context: &GpuContext, levels: &[f32]) -> Result<(Vec<Run>, Vec<Value>)>
                     Work::SampleProjected => "particles[lane].turb_w = sample_projected(h);",
                     Work::SampleNative => "particles[lane].turb_w = sample_native(h);",
                 };
-                let source = [height.wgsl(), &KERNEL.replace("//SAMPLE", sample)].concat();
+                let mut kernel = KERNEL.replace("//SAMPLE", sample);
+                if input == Input::OrdinaryAdjacent {
+                    kernel = with_adjacent_words(&kernel)?;
+                }
+                let source = [height.wgsl(), &kernel].concat();
                 let bindings = [
                     Binding::Storage { read_only: false },
                     Binding::Storage { read_only: true },
@@ -233,8 +284,8 @@ fn build(context: &GpuContext, levels: &[f32]) -> Result<(Vec<Run>, Vec<Value>)>
             submit(context, first.expect("the update run was just added"), 1);
             let after = download(context, &buffer, bytes)?;
             checks.push(json!({
-                "candidate": height.name(), "edge_input": input == Input::Edge, "lanes": CHECKED,
-                "largest_difference_from_host_m": check_first_update(&before, &after, height)?,
+                "candidate": height.name(), "input": input.name(), "lanes": CHECKED,
+                "largest_difference_from_host_m": check_first_update(&before, &after, height, input)?,
             }));
         }
     }
@@ -266,7 +317,7 @@ pub fn run(context: &GpuContext) -> Result<Value> {
             let median_ms = median(&run.samples_ms);
             json!({
                 "candidate": run.height.name(),
-                "input": match run.input { Input::Ordinary => "ordinary", Input::Edge => "edge" },
+                "input": run.input.name(),
                 "work": match run.work {
                     Work::Update => "update",
                     Work::SampleProjected => "update_and_projected_sample",

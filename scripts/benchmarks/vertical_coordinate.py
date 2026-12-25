@@ -56,6 +56,13 @@ def load(path):
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def host_builds():
+    """Compilers of any session; their load reaches the submission times."""
+    listing = subprocess.run(["tasklist", "/fo", "csv", "/nh"] if os.name == "nt" else ["ps", "-eo", "comm"],
+                             check=True, capture_output=True, text=True, errors="replace").stdout.lower()
+    return [name for name in ("rustc", "cargo") if name in listing]
+
+
 def shader_hashes():
     return {name: digest(SHADERS / f"{stem}.wgsl") for name, stem in SOURCES.items()}
 
@@ -77,7 +84,7 @@ def measurement_lock(path, deadline):
     path, free = Path(path), 0
     while True:
         require(time.time() < deadline, "the machine did not become free")
-        free = 0 if path.exists() or other_processes() else free + 1
+        free = 0 if path.exists() or other_processes() or host_builds() else free + 1
         if free > QUIET_POLLS:
             try:
                 path.mkdir()
@@ -114,7 +121,7 @@ def run(arguments):
             disturbed = set()
             process = subprocess.Popen([probe, "performance", str(target)], env=environment)
             while process.poll() is None:
-                disturbed.update(other_processes(process.pid))
+                disturbed.update(other_processes(process.pid) + host_builds())
                 time.sleep(2)
             require(process.returncode == 0, "the probe failed")
             require(not disturbed, f"{target.name} was disturbed by {sorted(disturbed)}")
@@ -268,6 +275,8 @@ def audit(path=RECORD):
     require(timing["adapter"]["adapter_class"] == "hardware_gpu", "no hardware timing")
     measured = {row["candidate"] for row in timing["runs"] if row["work"] == "update"}
     require(measured == set(CANDIDATES), "a candidate has no timing")
+    require(any(row["input"] == "ordinary_adjacent_words" for row in timing["runs"]),
+            "the placement of the second word has no timing")
     return document
 
 

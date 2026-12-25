@@ -750,7 +750,7 @@
    "paths": [
     "docs/research/vertical-coordinate-precision-405/"
    ],
-   "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+   "sha256": "e140cc6eae82b2ce8626d27174a9f6de0c9d13a91061b67f62f0d2ff4e46b064",
    "comparison": "Research probe outside the production path (src/bin/vertical-coordinate-probe.rs). It adds retained FLEXPART 11.2 operands in several formats; no trajectory acceptance (#292)."
   },
   {

@@ -255,7 +255,7 @@ pub fn vertical_geometry_identity(runtime: VerticalRuntimeView<'_>) -> String {
     let provenance = runtime.provenance();
     let (nx, ny, nz) = runtime.dimensions();
     format!(
-        "snapshot={}:ordering={:?}:levels={}:nx={}:ny={}:pressure={}:height={}:wheight={}",
+        "snapshot={}:ordering={:?}:levels={}:nx={}:ny={}:pressure={}:height={}:wheight={}:identity={}",
         provenance.source_snapshot_sha256,
         provenance.source_vertical_ordering,
         nz,
@@ -263,7 +263,8 @@ pub fn vertical_geometry_identity(runtime: VerticalRuntimeView<'_>) -> String {
         ny,
         provenance.pressure_algorithm_id,
         provenance.height_algorithm_id,
-        provenance.w_height_algorithm_id
+        provenance.w_height_algorithm_id,
+        provenance.source_identity_scheme
     )
 }
 

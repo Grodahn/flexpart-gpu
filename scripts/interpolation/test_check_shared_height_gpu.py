@@ -7,7 +7,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
-from check_shared_height_gpu import check
+from check_shared_height_gpu import check, meteorology_identity
 
 
 class EvidenceTests(unittest.TestCase):
@@ -126,7 +126,7 @@ class EvidenceTests(unittest.TestCase):
                         field['values'][0] += 1
                     serialized = json.dumps(snapshot, separators=(',', ':'))
                     record['serialized_sources'][1] = serialized
-                    digest = hashlib.sha256(serialized.encode()).hexdigest()
+                    digest = meteorology_identity.snapshot_sha256(serialized)
                     source = record['sources'][1]
                     old_digest = source['snapshot_sha256']
                     source['snapshot_sha256'] = digest

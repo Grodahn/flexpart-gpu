@@ -18,6 +18,18 @@ FLEXPART has no such buffers. The backward driver still allocates new ones.
 ([tests](../src/gpu/meteorology/transport_scratch_tests.rs), [report](benchmarks/transport-scratch-548-v1.md)).
 Production-path integration evidence, no parity claim.
 
+## Versioned binary identity of canonical meteorology (#553)
+
+**Impact**: none on results. New runs record other meteorology digests than before and name their scheme.
+**Files**: `src/meteorology/content_identity.rs`, `src/meteorology/identity.rs`, `src/meteorology/vertical/provenance.rs`,
+`motion.rs`, `src/gpu/meteorology.rs`, `src/gpu/meteorology/resident.rs`, `src/gpu/precipitation_members.rs`,
+`src/gpu/vertical/provenance.rs`
+
+Snapshots and native vertical motion get SHA-256 of a frozen binary encoding (`canonical-binary-v1`) instead of
+SHA-256 of their JSON text. The JSON identity stays for the verification of older evidence, which is not changed.
+Values, buffers, shaders and dispatches are the same ([format](meteorology-content-identity.md),
+[report](benchmarks/meteorology-identity-553-v1.md)). Production-path integration evidence, no parity claim.
+
 ## A cell fraction that rounds to one belongs to the next cell (#538)
 
 **Impact**: runs that ended with `code 1` now finish. Every position that was valid before keeps its bits.

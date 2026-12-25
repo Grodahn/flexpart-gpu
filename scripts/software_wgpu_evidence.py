@@ -270,8 +270,8 @@ def aggregate(root, results, env):
 
 
 def prepare_sources(bundle):
-    """Expose current source and frozen fixtures to the original validators."""
-    for directory in ('src', 'tests', 'fixtures'):
+    """Expose current source, frozen fixtures and shared validators to the original checks."""
+    for directory in ('src', 'tests', 'fixtures', 'scripts'):
         destination = bundle / directory
         require(not destination.exists(), 'unexpected source in downloaded artifact')
         if os.name == 'nt':

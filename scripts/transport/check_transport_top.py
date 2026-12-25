@@ -15,6 +15,7 @@ from top_boundary_fixture import audit, require
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from oracle_routine_probe import verify_family  # noqa: E402
+import meteorology_identity  # noqa: E402
 
 SHARED_HEIGHT = ROOT / 'fixtures/interpolation/shared-height-v2'
 TARGET_INPUT = ROOT / 'fixtures/transport/top-boundary-v3/input.txt'
@@ -91,7 +92,7 @@ def source_inputs(inputs, geometry, direction, baseline):
         native = json.loads(native_json)
         require(native['kind'] == 'pressure_velocity_omega' and native['values'] == [0]*16, 'explicit zero-omega preparation input')
         normalization = inputs['runtimes'][member-1]['vertical_velocity']['provenance']
-        require(digest(native_json.encode()) == normalization['source_native_motion_sha256'], 'native normalization hash')
+        require(meteorology_identity.motion_sha256(native_json) == meteorology_identity.recorded(normalization), 'native normalization hash')
     return snapshots
 
 
@@ -144,8 +145,9 @@ def check(path, software=False, hardware=False):
         ordered = [0, 1] if direction == 1 else [1, 0]
         for source, index in zip(inputs['controlled_shared_winds'], ordered):
             uv = source['prepared_w']['prepared_uv']
-            require(uv['target'] == target and uv['source']['snapshot_sha256'] == digest(inputs['snapshot_json'][index].encode()), 'source target/snapshot identity')
+            require(uv['target'] == target and uv['source']['snapshot_sha256'] == meteorology_identity.snapshot_sha256(inputs['snapshot_json'][index]), 'source target/snapshot identity')
             require(uv['source']['geometry_provenance'] == inputs['runtimes'][index]['provenance'], 'geometry provenance')
+            require(meteorology_identity.recorded(uv['source']['geometry_provenance']) == uv['source']['snapshot_sha256'], 'geometry source identity')
             require(source['prepared_w']['source']['normalization'] == inputs['runtimes'][index]['vertical_velocity']['provenance'], 'normalization identity')
             require(source['source_time']['valid_time_epoch_seconds'] == START + index * 3600 * direction, 'source chronology')
             require(snapshots[index]['horizontal_grid'] == target['initial_source']['grid'], 'mother grid identity')
@@ -177,7 +179,8 @@ def check(path, software=False, hardware=False):
                 require(shared['preparation'] == 'shared_height_uvw_190' and len(shared['corrected_w']) == 2
                         and shared['target_identity_sha256'] == target['identity_sha256']
                         and shared['target_height_sha256'] == target['height_sha256'], 'complete prepared target identity')
-                require(metadata['source_snapshot_sha256'] == [digest(inputs['snapshot_json'][i].encode()) for i in ordered], 'sample source identity')
+                require(metadata['source_identity_scheme'] == meteorology_identity.CURRENT and metadata['source_snapshot_sha256'] ==
+                        [meteorology_identity.snapshot_sha256(inputs['snapshot_json'][i]) for i in ordered], 'sample source identity')
                 for p, w in zip(inputs['controlled_shared_winds'],shared['corrected_w']):
                     require(w['normalization'] == p['prepared_w']['source']['normalization']
                             and w['prepared_uv_sha256'] == p['prepared_w']['source']['prepared_uv_sha256'], 'sample W normalization/correction identity')
@@ -312,7 +315,7 @@ def check_flagged(path, report, software, hardware, fixture, baseline):
         ordered=[0,1] if ref['direction']==1 else [1,0]
         for control,index in zip(inputs['controlled_shared_winds'],ordered):
             uv=control['prepared_w']['prepared_uv']
-            require(uv['target']==target and uv['source']['snapshot_sha256']==digest(inputs['snapshot_json'][index].encode()), 'flagged prepared source target')
+            require(uv['target']==target and uv['source']['snapshot_sha256']==meteorology_identity.snapshot_sha256(inputs['snapshot_json'][index]), 'flagged prepared source target')
             fraction=f32(f32(index*3600-ref['epoch_1200_s']*1200)/600)
             expected_u=f32(f32(ref['direction']*0.5)/f32(600*f32(1/111200)))
             expected_w=[f32(ref['direction']*f32(f32(ref['old_w_unsigned_m_s']+f32(f32(ref['end_w_unsigned_m_s']-ref['old_w_unsigned_m_s'])*fraction))+f32(ref['x_slope_unsigned_m_s']*(i%2)))) for i in range(16)]

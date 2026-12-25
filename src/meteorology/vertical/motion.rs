@@ -1,8 +1,7 @@
 //! Explicit native motion semantics and same-Snapshot geometric normalization.
 
-use super::super::{Snapshot, SnapshotSource, VerticalStaggering};
+use super::super::{ContentIdentityScheme, Snapshot, SnapshotSource, VerticalStaggering};
 use super::interfaces::pressure_velocity_interfaces_to_geometric;
-use super::provenance::sha256_serialized;
 use super::{reconstruct_vertical_geometry, VerticalTransformError, VerticalTransformResult};
 use serde::{Deserialize, Serialize};
 
@@ -107,8 +106,9 @@ impl NormalizedVerticalMotion {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct NormalizedVerticalMotionProvenance {
     pub source_id: String,
-    /// SHA-256 of the compact serde representation of the complete native
-    /// motion contract supplied to this transform.
+    /// Scheme of `source_native_motion_sha256`. Records from before #553 have no such field.
+    pub source_identity_scheme: ContentIdentityScheme,
+    /// Content identity of the complete native motion contract supplied to this transform.
     pub source_native_motion_sha256: String,
     pub source_kind: NativeVerticalMotionKind,
     pub source_unit: NativeVerticalMotionUnit,
@@ -221,10 +221,8 @@ pub(super) fn normalize_vertical_motion(
         values_ms,
         provenance: NormalizedVerticalMotionProvenance {
             source_id: native_motion.provenance.source_id.clone(),
-            source_native_motion_sha256: sha256_serialized(
-                native_motion,
-                "native_vertical_motion",
-            )?,
+            source_identity_scheme: ContentIdentityScheme::CURRENT,
+            source_native_motion_sha256: ContentIdentityScheme::CURRENT.sha256(native_motion)?,
             source_kind: native_motion.kind,
             source_unit: native_motion.unit,
             source_sign: native_motion.sign,

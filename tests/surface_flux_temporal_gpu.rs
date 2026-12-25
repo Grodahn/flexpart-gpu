@@ -329,7 +329,10 @@ fn test_surface_flux_temporal_gpu_matches_direct_oracle_for_each_approved_field(
             {
                 assert_eq!(
                     *hash,
-                    sha256_hex(&serde_json::to_vec(series[index]).unwrap())
+                    metadata
+                        .source_identity_scheme
+                        .sha256(series[index])
+                        .unwrap()
                 );
             }
             assert!(!handoff

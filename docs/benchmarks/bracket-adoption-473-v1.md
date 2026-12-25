@@ -62,7 +62,7 @@ A new registered M1 execution is blocked at these three sources. That is intende
 
 ## Remaining limits
 
-- Preparation of one analysis still hashes the snapshot three times: geometry reconstruction, U/V upload and W upload, about 1.1 s of 2.1 s. These functions are bound by the M1 registration too, and preparation belongs to #167.
+- Preparation of one analysis still hashes the snapshot three times: geometry reconstruction, U/V upload and W upload, about 1.1 s of 2.1 s. These functions are bound by the M1 registration too, and preparation belongs to #167. (#486 removed these three hashes later, see [its report](snapshot-preparation-486-v1.md).)
 - About 0.23 s of the adoption remains. It copies each snapshot three times and creates empty planes for the prepared components.
 - The diagnostic path that uploads native fields (`CanonicalGpuField::upload`) still hashes for itself.
 - Only one machine was measured.

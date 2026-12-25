@@ -11,6 +11,8 @@ Snapshot against its opaque #30 runtime view, then explicitly uploads physical
 bottom-to-top lanes. Each lane contains AGL height, U, V and local pressure.
 Artificial ground is exactly zero with required U10/V10 values. The source
 records snapshot, geometry, coordinate, time, grid, input and device identities.
+The snapshot identity comes from an `IdentifiedSnapshot`, or a plain `Snapshot` is
+hashed for the check against the runtime view (#486).
 There is no new hypsometric calculation, CPU remapping or intermediate readback.
 
 `SharedHeightPreparer::initialize` selects the first column with surface

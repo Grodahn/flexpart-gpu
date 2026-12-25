@@ -1,0 +1,473 @@
+{
+ "schema": "flexpart-gpu.snapshot-preparation-486.v1",
+ "workload": "M1-SCALE-B-466-v1",
+ "particles": 1000,
+ "simulated_hours": 24,
+ "revisions": {
+  "before": "d9d84d79891e194104e0ff33b1b16f37df44b686",
+  "after": "e1d0715747d5eccab2667b0f4ad78245629d6333"
+ },
+ "executables_sha256": {
+  "before": "c353e90880c9fda0ed90aafbab28e0b448c9eb6611417d47d549876aa1ce69bf",
+  "after": "61f44d1cc47a801694740df5e961f63900ef1269335c22f49ec0214edb4c7a98"
+ },
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "order": "one excluded warm-up run for each arm, then before after, after before, before after",
+ "host_load_before_each_run": [
+  "w-before 02:29:54 load=4 builds=0",
+  "w-after 02:30:18 load=2 builds=0",
+  "1-before 02:30:31 load=0 builds=0",
+  "1-after 02:30:54 load=1 builds=0",
+  "2-after 02:31:07 load=1 builds=0",
+  "2-before 02:31:20 load=42 builds=0",
+  "3-before 02:31:43 load=4 builds=0",
+  "3-after 02:32:05 load=4 builds=0"
+ ],
+ "timing": {
+  "before": {
+   "run_seconds": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 20.189,
+     "min": 20.14,
+     "max": 20.549,
+     "by_run": [
+      20.549,
+      20.189,
+      20.14
+     ]
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 19.509,
+     "min": 19.464,
+     "max": 19.872,
+     "by_run": [
+      19.872,
+      19.509,
+      19.464
+     ]
+    },
+    "transport_s": {
+     "n": 3,
+     "median": 0.525,
+     "min": 0.523,
+     "max": 0.526,
+     "by_run": [
+      0.523,
+      0.525,
+      0.526
+     ]
+    },
+    "bracket_adoption_s": {
+     "n": 3,
+     "median": 1.707,
+     "min": 1.706,
+     "max": 1.711,
+     "by_run": [
+      1.707,
+      1.711,
+      1.706
+     ]
+    }
+   },
+   "sum_of_9_analyses_ms": {
+    "read_and_hash_ms": {
+     "n": 3,
+     "median": 4318.071,
+     "min": 4302.995,
+     "max": 4388.718,
+     "by_run": [
+      4388.718,
+      4302.995,
+      4318.071
+     ]
+    },
+    "identity_part_ms": {
+     "n": 3,
+     "median": 3233.26,
+     "min": 3213.404,
+     "max": 3282.241,
+     "by_run": [
+      3282.241,
+      3213.404,
+      3233.26
+     ]
+    },
+    "geometry_ms": {
+     "n": 3,
+     "median": 5200.683,
+     "min": 5164.1,
+     "max": 5310.138,
+     "by_run": [
+      5310.138,
+      5200.683,
+      5164.1
+     ]
+    },
+    "upload_encode_submit_ms": {
+     "n": 3,
+     "median": 7947.419,
+     "min": 7922.954,
+     "max": 8114.664,
+     "by_run": [
+      8114.664,
+      7947.419,
+      7922.954
+     ]
+    },
+    "device_wait_and_status_ms": {
+     "n": 3,
+     "median": 350.715,
+     "min": 346.216,
+     "max": 352.85,
+     "by_run": [
+      350.715,
+      346.216,
+      352.85
+     ]
+    }
+   },
+   "one_analysis_ms": {
+    "read_and_hash_ms": {
+     "n": 3,
+     "median": 478.982,
+     "min": 478.748,
+     "max": 483.924,
+     "by_run": [
+      483.924,
+      478.982,
+      478.748
+     ]
+    },
+    "identity_part_ms": {
+     "n": 3,
+     "median": 357.884,
+     "min": 356.339,
+     "max": 363.501,
+     "by_run": [
+      363.501,
+      356.339,
+      357.884
+     ]
+    },
+    "geometry_ms": {
+     "n": 3,
+     "median": 577.156,
+     "min": 573.692,
+     "max": 587.196,
+     "by_run": [
+      587.196,
+      577.156,
+      573.692
+     ]
+    },
+    "upload_encode_submit_ms": {
+     "n": 3,
+     "median": 883.0,
+     "min": 879.896,
+     "max": 897.851,
+     "by_run": [
+      897.851,
+      883.0,
+      879.896
+     ]
+    },
+    "device_wait_and_status_ms": {
+     "n": 3,
+     "median": 52.889,
+     "min": 51.824,
+     "max": 55.506,
+     "by_run": [
+      52.889,
+      51.824,
+      55.506
+     ]
+    }
+   },
+   "process": {
+    "peak_working_set_bytes": {
+     "n": 3,
+     "median": 545406976,
+     "min": 545198080,
+     "max": 545411072,
+     "by_run": [
+      545198080,
+      545406976,
+      545411072
+     ]
+    },
+    "peak_commit_bytes": {
+     "n": 3,
+     "median": 907149312,
+     "min": 906055680,
+     "max": 907628544,
+     "by_run": [
+      907149312,
+      907628544,
+      906055680
+     ]
+    }
+   }
+  },
+  "after": {
+   "run_seconds": {
+    "model_wall_s": {
+     "n": 3,
+     "median": 10.148,
+     "min": 9.933,
+     "max": 10.161,
+     "by_run": [
+      10.148,
+      10.161,
+      9.933
+     ]
+    },
+    "meteorology_s": {
+     "n": 3,
+     "median": 9.693,
+     "min": 9.548,
+     "max": 9.706,
+     "by_run": [
+      9.693,
+      9.706,
+      9.548
+     ]
+    },
+    "transport_s": {
+     "n": 3,
+     "median": 0.301,
+     "min": 0.234,
+     "max": 0.307,
+     "by_run": [
+      0.301,
+      0.307,
+      0.234
+     ]
+    },
+    "bracket_adoption_s": {
+     "n": 3,
+     "median": 1.699,
+     "min": 1.694,
+     "max": 1.703,
+     "by_run": [
+      1.703,
+      1.699,
+      1.694
+     ]
+    }
+   },
+   "sum_of_9_analyses_ms": {
+    "read_and_hash_ms": {
+     "n": 3,
+     "median": 4320.378,
+     "min": 4273.731,
+     "max": 4336.819,
+     "by_run": [
+      4320.378,
+      4336.819,
+      4273.731
+     ]
+    },
+    "identity_part_ms": {
+     "n": 3,
+     "median": 3228.871,
+     "min": 3185.374,
+     "max": 3245.772,
+     "by_run": [
+      3228.871,
+      3245.772,
+      3185.374
+     ]
+    },
+    "geometry_ms": {
+     "n": 3,
+     "median": 1981.255,
+     "min": 1962.056,
+     "max": 1988.099,
+     "by_run": [
+      1981.255,
+      1988.099,
+      1962.056
+     ]
+    },
+    "upload_encode_submit_ms": {
+     "n": 3,
+     "median": 1537.058,
+     "min": 1516.572,
+     "max": 1542.269,
+     "by_run": [
+      1542.269,
+      1537.058,
+      1516.572
+     ]
+    },
+    "device_wait_and_status_ms": {
+     "n": 3,
+     "median": 144.437,
+     "min": 102.552,
+     "max": 146.277,
+     "by_run": [
+      146.277,
+      144.437,
+      102.552
+     ]
+    }
+   },
+   "one_analysis_ms": {
+    "read_and_hash_ms": {
+     "n": 3,
+     "median": 480.261,
+     "min": 473.417,
+     "max": 481.15,
+     "by_run": [
+      480.261,
+      481.15,
+      473.417
+     ]
+    },
+    "identity_part_ms": {
+     "n": 3,
+     "median": 359.71,
+     "min": 352.33,
+     "max": 359.833,
+     "by_run": [
+      359.71,
+      359.833,
+      352.33
+     ]
+    },
+    "geometry_ms": {
+     "n": 3,
+     "median": 220.346,
+     "min": 216.619,
+     "max": 220.925,
+     "by_run": [
+      220.346,
+      220.925,
+      216.619
+     ]
+    },
+    "upload_encode_submit_ms": {
+     "n": 3,
+     "median": 170.12,
+     "min": 167.52,
+     "max": 170.619,
+     "by_run": [
+      170.619,
+      170.12,
+      167.52
+     ]
+    },
+    "device_wait_and_status_ms": {
+     "n": 3,
+     "median": 12.943,
+     "min": 10.941,
+     "max": 13.226,
+     "by_run": [
+      13.226,
+      12.943,
+      10.941
+     ]
+    }
+   },
+   "process": {
+    "peak_working_set_bytes": {
+     "n": 3,
+     "median": 545312768,
+     "min": 545132544,
+     "max": 545333248,
+     "by_run": [
+      545312768,
+      545132544,
+      545333248
+     ]
+    },
+    "peak_commit_bytes": {
+     "n": 3,
+     "median": 974090240,
+     "min": 973692928,
+     "max": 974733312,
+     "by_run": [
+      973692928,
+      974090240,
+      974733312
+     ]
+    }
+   }
+  }
+ },
+ "counting_build": "separate program with counters for complete snapshot hashes and host allocations; not used for times",
+ "counts": {
+  "before": {
+   "complete_snapshot_hashes_in_run": 36,
+   "analyses": 9,
+   "hashes_by_part": {
+    "load": 9,
+    "geometry": 9,
+    "upload": 18
+   },
+   "heap_peak_of_run_bytes": 322690834,
+   "median_analysis": {
+    "load": {
+     "hashes": 1,
+     "allocated_bytes": 215618636,
+     "peak_extra_bytes": 94246370,
+     "retained_bytes": 27137570
+    },
+    "geometry": {
+     "hashes": 1,
+     "allocated_bytes": 266172811,
+     "peak_extra_bytes": 99491402,
+     "retained_bytes": 37793501
+    },
+    "upload": {
+     "hashes": 2,
+     "allocated_bytes": 322490126,
+     "peak_extra_bytes": 67126345,
+     "retained_bytes": 24510
+    }
+   }
+  },
+  "after": {
+   "complete_snapshot_hashes_in_run": 9,
+   "analyses": 9,
+   "hashes_by_part": {
+    "load": 9,
+    "geometry": 0,
+    "upload": 0
+   },
+   "heap_peak_of_run_bytes": 322690833,
+   "median_analysis": {
+    "load": {
+     "hashes": 1,
+     "allocated_bytes": 215618636,
+     "peak_extra_bytes": 94246370,
+     "retained_bytes": 27137570
+    },
+    "geometry": {
+     "hashes": 0,
+     "allocated_bytes": 131954907,
+     "peak_extra_bytes": 71347869,
+     "retained_bytes": 37793501
+    },
+    "upload": {
+     "hashes": 0,
+     "allocated_bytes": 54054862,
+     "peak_extra_bytes": 21652099,
+     "retained_bytes": 24510
+    }
+   }
+  }
+ }
+}

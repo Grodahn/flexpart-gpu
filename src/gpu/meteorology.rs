@@ -389,6 +389,8 @@ pub struct CanonicalGpuField<'ctx> {
 }
 
 pub(crate) fn snapshot_hash(snapshot: &Snapshot) -> Result<String, serde_json::Error> {
+    #[cfg(test)]
+    crate::meteorology::count_hash();
     Ok(format!(
         "{:x}",
         Sha256::digest(serde_json::to_vec(snapshot)?)

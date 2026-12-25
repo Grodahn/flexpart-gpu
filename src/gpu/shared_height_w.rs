@@ -6,7 +6,7 @@
 
 use super::{
     buffers::GpuBufferError,
-    meteorology::{snapshot_hash, validate_runtime_binding, MeteorologyCompositionError},
+    meteorology::{validate_runtime_binding, MeteorologyCompositionError},
     shared_height::{validate_shared_height_limits, PreparedBuffer, PreparedSharedHeightUv},
     vertical::{sha256_hex, vertical_geometry_identity},
     GpuContext,
@@ -16,7 +16,7 @@ use crate::meteorology::{
         NativeVerticalMotionKind, NativeVerticalMotionSign, NativeVerticalMotionUnit,
         NormalizedVerticalMotionProvenance, VerticalRuntimeView,
     },
-    Snapshot, VerticalOrdering, VerticalStaggering,
+    SnapshotSource, VerticalOrdering, VerticalStaggering,
 };
 use bytemuck::{Pod, Zeroable};
 use serde::Serialize;
@@ -222,17 +222,21 @@ fn physical_interface_lanes(
 impl SharedHeightWSource {
     /// Upload matching opaque #30 normalized interface motion, reusing #184's native centers.
     /// No raw motion, corrected W or independently chosen target can enter this API.
+    /// The snapshot must have the identity that U/V and geometry name. Plain data are hashed.
     /// # Errors
     /// Reject mismatched source/context/geometry and unsupported motion or geometry.
-    pub fn upload(
+    #[allow(clippy::needless_pass_by_value)] // every source is a reference
+    pub fn upload<'a>(
         ctx: &GpuContext,
-        snapshot: &Snapshot,
+        snapshot: impl SnapshotSource<'a>,
         runtime: VerticalRuntimeView<'_>,
         uv: Arc<PreparedSharedHeightUv>,
     ) -> Result<Self, Error> {
         uv.require_reuse(ctx, uv.source(), uv.target())?;
         let source = uv.source_identity();
-        if snapshot_hash(snapshot)? != source.snapshot_sha256
+        let bound = snapshot.bind()?;
+        let snapshot = bound.snapshot();
+        if bound.sha256() != source.snapshot_sha256
             || vertical_geometry_identity(runtime) != source.geometry_identity
             || runtime.provenance() != &source.geometry_provenance
         {

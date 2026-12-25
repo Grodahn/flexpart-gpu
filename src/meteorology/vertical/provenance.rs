@@ -1,6 +1,6 @@
 //! Canonical transform identity and serialized input lineage.
 
-use super::super::{Snapshot, VerticalOrdering, VerticalReference};
+use super::super::{SnapshotRef, VerticalOrdering, VerticalReference};
 use super::VerticalTransformError;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -32,11 +32,14 @@ pub struct VerticalTransformProvenance {
 
 impl VerticalTransformProvenance {
     /// Bind derived geometry to its immutable Snapshot and existing algorithm identities.
-    pub(super) fn from_snapshot(snapshot: &Snapshot) -> Result<Self, VerticalTransformError> {
-        Ok(Self {
+    ///
+    /// The caller binds the snapshot, so data that carry their identity are not hashed again.
+    pub(super) fn from_snapshot(source: &SnapshotRef<'_>) -> Self {
+        let snapshot = source.snapshot();
+        Self {
             source_schema_id: snapshot.schema.id.clone(),
             source_schema_version: snapshot.schema.version,
-            source_snapshot_sha256: sha256_serialized(snapshot, "canonical_snapshot")?,
+            source_snapshot_sha256: source.sha256().to_string(),
             source_vertical_ordering: snapshot.vertical_coordinate.ordering,
             source_level_count: snapshot.vertical_coordinate.level_values.len(),
             pressure_algorithm_id: PRESSURE_ALGORITHM_IDS[0].to_string(),
@@ -46,7 +49,7 @@ impl VerticalTransformProvenance {
             pressure_reconstruction: "p_interface=a_interface+b_interface*local_surface_pressure; p_level=mean(adjacent_a)+mean(adjacent_b)*local_surface_pressure (binary32, separate multiply and add)".to_string(),
             height_reconstruction: "FLEXPART-11.1 verttransform_ecmwf_heights hypsometric integration from surface virtual temperature (T2m/dewpoint) through model-level T/q".to_string(),
             height_reference: "agl_integrated_from_local_surface; asl=agl+orography_asl".to_string(),
-        })
+        }
     }
 }
 

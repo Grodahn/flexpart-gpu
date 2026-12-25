@@ -33,7 +33,7 @@ pub use field::{
 };
 pub use grid::{HorizontalGrid, LongitudeDomain};
 #[cfg(test)]
-pub(crate) use identity::tests::hashes_during;
+pub(crate) use identity::tests::{count_hash, hashes_during};
 pub use identity::{IdentifiedSnapshot, SnapshotRef, SnapshotSource};
 pub use quantization::{
     GribPackingProvenance, SourceQuantization, CANONICAL_KG_PER_SQUARE_METER_PER_METRE,

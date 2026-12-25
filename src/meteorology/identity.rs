@@ -91,6 +91,9 @@ impl<'a> SnapshotRef<'a> {
 /// [`SnapshotRef`] lend the identity that they already carry. The trait is sealed: no other
 /// type can claim an identity.
 pub trait SnapshotSource<'a>: sealed::Sealed {
+    /// Borrow the data without an identity, for checks that come before the hash.
+    fn snapshot(&self) -> &'a Snapshot;
+
     /// Bind the borrowed data to their identity.
     ///
     /// # Errors
@@ -99,6 +102,10 @@ pub trait SnapshotSource<'a>: sealed::Sealed {
 }
 
 impl<'a> SnapshotSource<'a> for &'a Snapshot {
+    fn snapshot(&self) -> &'a Snapshot {
+        self
+    }
+
     fn bind(&self) -> Result<SnapshotRef<'a>, VerticalTransformError> {
         Ok(SnapshotRef {
             snapshot: self,
@@ -108,6 +115,11 @@ impl<'a> SnapshotSource<'a> for &'a Snapshot {
 }
 
 impl<'a> SnapshotSource<'a> for &'a IdentifiedSnapshot {
+    fn snapshot(&self) -> &'a Snapshot {
+        let identified: &'a IdentifiedSnapshot = self;
+        &identified.snapshot
+    }
+
     fn bind(&self) -> Result<SnapshotRef<'a>, VerticalTransformError> {
         let identified: &'a IdentifiedSnapshot = self;
         Ok(SnapshotRef {
@@ -118,6 +130,10 @@ impl<'a> SnapshotSource<'a> for &'a IdentifiedSnapshot {
 }
 
 impl<'a> SnapshotSource<'a> for SnapshotRef<'a> {
+    fn snapshot(&self) -> &'a Snapshot {
+        self.snapshot
+    }
+
     fn bind(&self) -> Result<SnapshotRef<'a>, VerticalTransformError> {
         Ok(self.clone())
     }
@@ -146,7 +162,8 @@ pub(crate) mod tests {
         static HASHED_SNAPSHOTS: Cell<usize> = const { Cell::new(0) };
     }
 
-    pub(super) fn count_hash() {
+    /// Every function that hashes a complete snapshot calls this.
+    pub(crate) fn count_hash() {
         HASHED_SNAPSHOTS.with(|count| count.set(count.get() + 1));
     }
 

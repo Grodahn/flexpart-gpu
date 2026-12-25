@@ -139,7 +139,7 @@ fn test_shared_height_all_public_query_rows_identity_and_fatal_atomicity() {
     let sources: Vec<_> = refs
         .iter()
         .zip(&views)
-        .map(|(s, v)| SharedHeightSource::upload(&ctx, s, *v).unwrap())
+        .map(|(s, v)| SharedHeightSource::upload(&ctx, *s, *v).unwrap())
         .collect();
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
     let target = preparer

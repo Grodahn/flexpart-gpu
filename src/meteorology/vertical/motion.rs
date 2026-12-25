@@ -1,6 +1,6 @@
 //! Explicit native motion semantics and same-Snapshot geometric normalization.
 
-use super::super::{Snapshot, VerticalStaggering};
+use super::super::{Snapshot, SnapshotSource, VerticalStaggering};
 use super::interfaces::pressure_velocity_interfaces_to_geometric;
 use super::provenance::sha256_serialized;
 use super::{reconstruct_vertical_geometry, VerticalTransformError, VerticalTransformResult};
@@ -130,11 +130,12 @@ pub struct NormalizedVerticalMotionProvenance {
 /// are intentionally derived from the same Snapshot in one operation so callers
 /// cannot combine pressure/height geometry from one meteorological state with
 /// surface pressure or ordering metadata from another.
-pub fn reconstruct_vertical_geometry_with_motion(
-    snapshot: &Snapshot,
+pub fn reconstruct_vertical_geometry_with_motion<'a>(
+    source: impl SnapshotSource<'a>,
     native_motion: &NativeVerticalMotion,
 ) -> Result<VerticalTransformResult, VerticalTransformError> {
-    let mut result = reconstruct_vertical_geometry(snapshot)?;
+    let snapshot = source.snapshot();
+    let mut result = reconstruct_vertical_geometry(source)?;
     result.vertical_velocity = Some(normalize_vertical_motion(snapshot, &result, native_motion)?);
     Ok(result)
 }

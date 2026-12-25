@@ -281,7 +281,7 @@ fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
     let sources: Vec<_> = refs
         .iter()
         .zip(&views)
-        .map(|(s, v)| SharedHeightSource::upload(&ctx, s, *v).unwrap())
+        .map(|(s, v)| SharedHeightSource::upload(&ctx, *s, *v).unwrap())
         .collect();
     let mut encoder = ctx.device.create_command_encoder(&Default::default());
     let target = preparer
@@ -301,7 +301,7 @@ fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
         .iter()
         .zip(&views)
         .zip(&prepared)
-        .map(|((s, g), uv)| SharedHeightWSource::upload(&ctx, s, *g, Arc::clone(uv)).unwrap())
+        .map(|((s, g), uv)| SharedHeightWSource::upload(&ctx, *s, *g, Arc::clone(uv)).unwrap())
         .collect();
     let w: Vec<_> = w_sources
         .iter()
@@ -794,7 +794,7 @@ fn test_shared_vector_all_public_query_rows_identity_and_fatal_atomicity() {
             .iter()
             .zip(&views)
             .zip(&fault_uv)
-            .map(|((s, g), uv)| SharedHeightWSource::upload(&ctx, s, *g, Arc::clone(uv)).unwrap())
+            .map(|((s, g), uv)| SharedHeightWSource::upload(&ctx, *s, *g, Arc::clone(uv)).unwrap())
             .collect();
         let mut unused = ctx.device.create_command_encoder(&Default::default());
         let fault_w: Vec<_> = fault_w_sources

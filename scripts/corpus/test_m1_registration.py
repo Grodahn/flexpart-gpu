@@ -64,10 +64,11 @@ CHANGED_AFTER_EXECUTION = {
         "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
         "instead of rounded f32 sums. No particle value passes through this shader."),
     "src/gpu/meteorology.rs": (
-        "c8bd6bdd2615609d0d058a36f28f601c7d8df02aa0b00a5ae211d3b730636a37",
+        "7380bb4520a0b0f2058ec1f1f742721efede2477c0c2ee923a73c5ea91018e0a",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
-        "#476: The scalar route reads the target heights through the read-only access."),
+        "#476: The scalar route reads the target heights through the read-only access. "
+        "#486: Test builds count the complete snapshot hashes."),
     "src/gpu/meteorology/resident.rs": (
         "530ca1a43d05617f1a96e7c0b23ac1c9529b9c751c64b44361e11ae82984d55a",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
@@ -91,11 +92,13 @@ CHANGED_AFTER_EXECUTION = {
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run."),
     "src/gpu/shared_height.rs": (
-        "b67702a5046d910f84573a7296e717754aa09448b957328aeec9916a8cc5d4b2",
-        "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same."),
+        "5192d2f51f0355926e1a3f6f1408976a05a84fb3e7c0aa927906bee902f7167c",
+        "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "
+        "#486: The upload takes the snapshot identity from its source instead of hashing again."),
     "src/gpu/shared_height_w.rs": (
-        "ba12a6c2a3cca7798daed1e1daf8e4df858dd1cb0b970cd60b621746b5b01837",
-        "#476: The same record for W. Kernels, inputs and values are the same."),
+        "e9ec2a3576849fce3d47d6c5d0e69d66d288c10fafe4445fb837cb98741e557c",
+        "#476: The same record for W. Kernels, inputs and values are the same. "
+        "#486: The same source of the snapshot identity as for U and V."),
     "src/gpu/meteorology/transport_boundary.rs": (
         "84b902bba59a76ad723a7a0abbf400e195ba246a393cf10083d0f8de7dbae14d",
         "#476: The size check reads the target heights through the read-only access."),

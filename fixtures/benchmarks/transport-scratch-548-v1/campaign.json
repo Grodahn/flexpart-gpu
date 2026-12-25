@@ -1,0 +1,326 @@
+{
+ "schema": "flexpart-gpu.transport-scratch-548.v1",
+ "issue": 548,
+ "date": "2026-12-25",
+ "workload": "stage B of #466, 1,000,000 particles; 24 h with 96 steps, and its first 3 h for the cost of one step",
+ "revisions": {
+  "before": "4c20892ca5cb57b8a883e39545b377bf50877562",
+  "after": "098826fdc3664e61ceca253c58a8d9adb64f33aa",
+  "clear": "1038029174489bec3ae99ba682c6d2bbbebf7cc1 with one added clear of each reused buffer in every step; a diagnosis, no product"
+ },
+ "programs_sha256": {
+  "main": {
+   "before": {
+    "plain": "9f119b2888493241e931ddf4ea52cf07fc99920e858876933f99e6fe9fa524ff",
+    "probe": "6573ef566e260643ff999e3b1841394b3dae7da0d4117e785a5fa4a2ba77bfc2"
+   },
+   "after": {
+    "plain": "79c490243f3de33f1ed7fe8cd520d9b14c5c7a31e6bee6a87f92f577a5441b4e",
+    "probe": "cff0fe56b4b3be125cf5aac5f7f1f818c3702c162079823465b3805643d73aaa"
+   },
+   "clear": {
+    "plain": "141f67d70ba2da0c3340caa9a619423bd4d8476b943aada0f9ad0df463b86322",
+    "probe": "b0ae181b8663a4e3128cc67d025eb05f4f7d0869f6176c6f9ff278927757ca75"
+   }
+  },
+  "day": {
+   "before": {
+    "plain": "9f119b2888493241e931ddf4ea52cf07fc99920e858876933f99e6fe9fa524ff",
+    "probe": "6573ef566e260643ff999e3b1841394b3dae7da0d4117e785a5fa4a2ba77bfc2"
+   },
+   "after": {
+    "plain": "79c490243f3de33f1ed7fe8cd520d9b14c5c7a31e6bee6a87f92f577a5441b4e",
+    "probe": "cff0fe56b4b3be125cf5aac5f7f1f818c3702c162079823465b3805643d73aaa"
+   }
+  },
+  "particles": {
+   "before": {
+    "plain": "9f119b2888493241e931ddf4ea52cf07fc99920e858876933f99e6fe9fa524ff",
+    "probe": "6573ef566e260643ff999e3b1841394b3dae7da0d4117e785a5fa4a2ba77bfc2"
+   },
+   "after": {
+    "plain": "79c490243f3de33f1ed7fe8cd520d9b14c5c7a31e6bee6a87f92f577a5441b4e",
+    "probe": "cff0fe56b4b3be125cf5aac5f7f1f818c3702c162079823465b3805643d73aaa"
+   }
+  }
+ },
+ "adapter": {
+  "adapter_class": "hardware_gpu",
+  "backend": "vulkan",
+  "device_id": 7312,
+  "device_type": "discrete_gpu",
+  "driver": "NVIDIA",
+  "driver_info": "582.42",
+  "name": "NVIDIA GeForce MX150",
+  "software_fallback_requested": false,
+  "vendor_id": 4318
+ },
+ "order": "one process at a time, rotated with every repetition",
+ "exclusive": "Other sessions paused. A watcher repeats a run when a foreign compiler or GPU program appears.",
+ "pause": "The user paused the step campaign after 14 of its 18 runs for about 35 minutes. The rest ran after it.",
+ "discarded": "In a first campaign the program after was by mistake equal to before (same SHA-256). It is not used, apart from the spread of two equal programs.",
+ "attempts": {
+  "main": [
+   {
+    "rep": 0,
+    "kind": "host",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:09:24"
+   },
+   {
+    "rep": 0,
+    "kind": "host",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:09:40"
+   },
+   {
+    "rep": 0,
+    "kind": "host",
+    "arm": "clear",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:09:56"
+   },
+   {
+    "rep": 0,
+    "kind": "gpu",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:10:13"
+   },
+   {
+    "rep": 0,
+    "kind": "gpu",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:10:29"
+   },
+   {
+    "rep": 0,
+    "kind": "gpu",
+    "arm": "clear",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:10:46"
+   },
+   {
+    "rep": 1,
+    "kind": "host",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:11:02"
+   },
+   {
+    "rep": 1,
+    "kind": "host",
+    "arm": "clear",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:11:19"
+   },
+   {
+    "rep": 1,
+    "kind": "host",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:11:36"
+   },
+   {
+    "rep": 1,
+    "kind": "gpu",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:11:52"
+   },
+   {
+    "rep": 1,
+    "kind": "gpu",
+    "arm": "clear",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:12:08"
+   },
+   {
+    "rep": 1,
+    "kind": "gpu",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:12:25"
+   },
+   {
+    "rep": 2,
+    "kind": "host",
+    "arm": "clear",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:12:41"
+   },
+   {
+    "rep": 2,
+    "kind": "host",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:12:57"
+   },
+   {
+    "rep": 2,
+    "kind": "host",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:48:54"
+   },
+   {
+    "rep": 2,
+    "kind": "gpu",
+    "arm": "clear",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:49:11"
+   },
+   {
+    "rep": 2,
+    "kind": "gpu",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:49:28"
+   },
+   {
+    "rep": 2,
+    "kind": "gpu",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:49:43"
+   }
+  ],
+  "day": [
+   {
+    "rep": 0,
+    "kind": "day",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:50:31"
+   },
+   {
+    "rep": 0,
+    "kind": "day",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:51:17"
+   },
+   {
+    "rep": 0,
+    "kind": "memory",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:52:05"
+   },
+   {
+    "rep": 0,
+    "kind": "memory",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:52:51"
+   },
+   {
+    "rep": 1,
+    "kind": "day",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:53:37"
+   },
+   {
+    "rep": 1,
+    "kind": "day",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:54:25"
+   },
+   {
+    "rep": 1,
+    "kind": "memory",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:55:12"
+   },
+   {
+    "rep": 1,
+    "kind": "memory",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:56:00"
+   },
+   {
+    "rep": 2,
+    "kind": "day",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:56:48"
+   },
+   {
+    "rep": 2,
+    "kind": "day",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:57:35"
+   },
+   {
+    "rep": 2,
+    "kind": "memory",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:58:21"
+   },
+   {
+    "rep": 2,
+    "kind": "memory",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "11:59:08"
+   }
+  ],
+  "particles": [
+   {
+    "rep": 0,
+    "kind": "particles",
+    "arm": "before",
+    "attempt": 0,
+    "foreign": [],
+    "time": "12:00:19"
+   },
+   {
+    "rep": 0,
+    "kind": "particles",
+    "arm": "after",
+    "attempt": 0,
+    "foreign": [],
+    "time": "12:01:27"
+   }
+  ]
+ }
+}

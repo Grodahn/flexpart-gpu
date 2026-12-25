@@ -192,7 +192,11 @@ async fn replay_step(
         .expect("admitted #284 regional grid");
     if regional {
         // The corrector consumed the same lane's placed predictor straight from device memory.
-        assert_eq!(state[5], 0, "predictor state belongs to lane 0");
+        assert_eq!(
+            Some(state[5]),
+            crate::gpu::retirement_records::RetirementRecords::tag(0),
+            "predictor state belongs to lane 0 of the first step"
+        );
         assert_eq!(
             [state[1], state[2], state[3], state[4]],
             [

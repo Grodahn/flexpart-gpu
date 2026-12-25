@@ -98,35 +98,39 @@ CHANGED_AFTER_EXECUTION = {
         "1b4fc2eee794459d6f722dd7365320c20219fac96c74c460a6a88d4eff5c6f2d",
         "#471: The validated blend weights can be read by the sampler. No existing function changed."),
     "src/gpu/advection_resident.rs": (
-        "323054245fc342daaf0c1cd0efb2fda57de402e76dc23b04d22d19924b8f2762",
+        "daeaa2d006909dc6ac935b2d3d02c07301542ddab04ccdeb15ff5b0b0785eee2",
         "#471: Both stages use one U/V/W sampler for the two bracketing levels. Control words, order of the stages, "
         "predictor, corrector and guard are the same. "
         "#476: The prepared winds are checked once per bracket, and each stage reads the verdict. "
         "#510: The status buffer belongs to the run and is not cleared in every step. No kernel changed. "
         "#530: The passes have one completion counter each. "
         "#511: The corrector writes into the one population. The order of the passes is the same. "
-        "#538: Test builds can run the two position passes alone."),
+        "#538: Test builds can run the two position passes alone. "
+        "#548: The large intermediate buffers belong to the run. Passes and their order are the same."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "b5b5a3c89185f49b02a88c0b6f399e9edf1308a7711f5f1d8cd116a8e86fa694",
+        "ab48e41b95d08d398c945e6dfd774519d4445bd886bd1e2a24a552afdea20c08",
         "#530: It counts its finished workgroups. "
         "#511: It writes an empty retirement record or the record of this step. "
-        "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits."),
+        "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits. "
+        "#548: The owner word also names the step. No arithmetic changed."),
     "src/shaders/advection_corrector.wgsl": (
-        "edd160a623d61a74caeede7c16584c3336a3114301da276216e97ce27cff7032",
+        "ad00f6234f6138c7749440f5803153a3aff8d637e6f106460d155bf10a586657",
         "#530: The same counter. "
         "#511: It updates the particle in place and writes nothing after a failure. "
-        "#538: The same carry."),
+        "#538: The same carry. "
+        "#548: It checks that owner word. No arithmetic changed."),
     "src/shaders/advection_step_guard.wgsl": (
         "8697363f6e2635b10acda482a9d7cbb43d823305fb651240a4af94f87bf105af",
         "#530: The same counter. "
         "#511: It ends every trajectory of the one population after a failure."),
     "src/simulation/timeloop/forward/operators.rs": (
-        "bd77d1442121e02790f34afb75c853c545eec77c0b71e0d414d05945c8344661",
+        "b2c27fa66accae00494d7b24d0e2c5da3b8478185d441acfd896e8c4a78ffeb6",
         "#471: The scalar sampling kernels are no longer built in every step. "
         "#476: The step passes the verdict of its bracket and reports its submission. "
         "#510: It also passes the status of the run. "
         "#511: Every operator works on the one population. "
-        "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none."),
+        "#546: Dry and wet deposition take their resources from the enabled operator. Deterministic runs own none. "
+        "#548: The first transport step allocates the reused buffers."),
     "src/gpu/shared_height.rs": (
         "acca19887c873a355b7d4ddb41fe254538688a28a3cb0d3872245060089474f0",
         "#476: The prepared buffers record whether a raw handle was lent. Kernel, inputs and values are the same. "

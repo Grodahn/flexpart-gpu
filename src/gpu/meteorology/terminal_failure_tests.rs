@@ -191,12 +191,12 @@ fn test_lost_device_never_completes_a_run() {
 /// Bytes per particle of every buffer with one entry per particle after a step.
 ///
 /// A second population would add 96 bytes. Without one, no step can copy or publish a population.
-const BYTES_PER_PARTICLE: [u64; 13] = [
+const BYTES_PER_PARTICLE: [u64; 14] = [
     96, // particles
     24, // transport status of the run
     4,  // retirement records of the run
     16, 16, 16, 16, 4, // deposition rates, probabilities and fraction
-    48, 24, // predictor state and sampled winds of the step
+    32, 48, 24, // query lanes, predictor state and sampled winds, reused by every step (#548)
     64, 96, // evidence of the last step in test builds: queries and corrected particles
     3,  // partial sums
 ];

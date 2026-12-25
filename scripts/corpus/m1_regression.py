@@ -37,6 +37,9 @@ PROCESS_KEYS = {"observed_wall_ms", "submit_wall_ms", "device_context_identity",
 # The accepted code published a copy of the particles in each step. #511 removed that pass, and no value
 # belongs to it. All other operators and their order are still compared.
 RETIRED_OPERATOR = "ledger-publish"
+# The accepted code wrote the lane as the owner of a predictor state. Since #548 the buffer is reused, so the
+# word also names the step. Exactly this one value is accepted for it.
+OWNER_WORD = 5
 PARTS = ("adapter", "input", "target", "units", "observed_identity", "cases")
 SHOWN_DIFFERENCES = 20
 # The snapshots and the native motions of the three analyses.
@@ -97,15 +100,31 @@ def leaves(value):
     return 1
 
 
+def step_tag(step):
+    """The step part of an owner word, as `RetirementRecords::tag` writes it."""
+    return (step + 1) << 4
+
+
+def with_step_owners(cases):
+    """The accepted cases with the owner words that the reused predictor buffer needs. Unowned lanes stay."""
+    def lane_of(lane, step):
+        words = lane.get("predictor_state_words")
+        if not words or words[OWNER_WORD] != lane["lane"]:
+            return lane
+        return lane | {"predictor_state_words": [*words[:OWNER_WORD], lane["lane"] ^ step_tag(step), *words[OWNER_WORD + 1:]]}
+    return {name: case | {"steps": [step | {"lanes": [lane_of(lane, index) for lane in step["lanes"]]}
+                                    for index, step in enumerate(case["steps"])]} for name, case in cases.items()}
+
+
 def compare(accepted, observed):
     """Bitwise verdict of one regression report against the accepted observation."""
     require(observed["schema"] == SCHEMA and observed["claim"] == "NO_REGISTERED_RESULT", "no regression report")
     require(observed["state"] == "COMPLETE" and observed["permit_sha256"] is None, "incomplete regression report")
     require(len(accepted["cases"]) == 5 and all(case["state"] == "COMPLETE" for case in observed["cases"].values()),
             "incomplete cases")
-    accepted = accepted | {"cases": {name: case | {"steps": [
+    accepted = accepted | {"cases": with_step_owners({name: case | {"steps": [
         step | {"operators": [name for name in step["operators"] if name != RETIRED_OPERATOR]} for step in case["steps"]]}
-        for name, case in accepted["cases"].items()}}
+        for name, case in accepted["cases"].items()})}
     digests = historical_digests(observed)
     observed = observed | {name: in_historical_scheme(observed[name], digests) for name in PARTS}
     parts = {name: differences(accepted[name], observed[name], name) for name in PARTS}

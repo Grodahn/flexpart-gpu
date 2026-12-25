@@ -11,10 +11,13 @@ use crate::{
     coords::GridDomain,
     gpu::{
         shared_height::{
-            PreparedBuffer, SharedHeightInitialization, SharedHeightPreparer, SharedHeightSource,
+            PreparedBuffer, PreparedSharedHeightUv, SharedHeightInitialization,
+            SharedHeightPreparer, SharedHeightSource,
         },
-        shared_height_w::{SharedHeightWPreparer, SharedHeightWSource},
+        shared_height_w::{PreparedSharedHeightW, SharedHeightWPreparer, SharedHeightWSource},
+        GpuContext,
     },
+    meteorology::{vertical::VerticalRuntimeView, Snapshot},
     physics::VelocityToGridScale,
     release::ReleaseSpec,
     simulation::{
@@ -93,16 +96,15 @@ struct Step {
     published: bool,
 }
 
-/// Run both brackets with one nonfinite U value in analysis `fault`, outside every stencil.
-/// Returns all steps, the scans of each bracket and the verdict of the final ledger check.
-fn run(fault: Option<usize>) -> (Vec<Step>, [u32; 2], bool) {
-    let mut driver = driver();
-    let snapshots = [0, 1, 2].map(|i| analytic_snapshot(START_SECONDS + i * STEPS, true));
-    let runtimes = snapshots
-        .each_ref()
-        .map(|s| runtime(s, "#476 declared synthetic geometry"));
-    let views = runtimes.each_ref().map(|r| r.runtime_view().unwrap());
-    let ctx = driver.meteorology_context();
+/// Prepare three adjacent analyses on one target, so that two brackets share the middle one.
+pub(super) fn prepare_analyses(
+    ctx: &GpuContext,
+    snapshots: &[Snapshot; 3],
+    views: [VerticalRuntimeView<'_>; 3],
+) -> (
+    [Arc<PreparedSharedHeightUv>; 3],
+    [Arc<PreparedSharedHeightW>; 3],
+) {
     let uv_preparer = pollster::block_on(SharedHeightPreparer::new(ctx)).unwrap();
     let w_preparer = pollster::block_on(SharedHeightWPreparer::new(ctx)).unwrap();
     let sources =
@@ -128,6 +130,20 @@ fn run(fault: Option<usize>) -> (Vec<Step>, [u32; 2], bool) {
         Arc::new(w_preparer.prepare(ctx, &source, &mut encoder).unwrap())
     });
     ctx.queue.submit(Some(encoder.finish()));
+    (uv, w)
+}
+
+/// Run both brackets with one nonfinite U value in analysis `fault`, outside every stencil.
+/// Returns all steps, the scans of each bracket and the verdict of the final ledger check.
+fn run(fault: Option<usize>) -> (Vec<Step>, [u32; 2], bool) {
+    let mut driver = driver();
+    let snapshots = [0, 1, 2].map(|i| analytic_snapshot(START_SECONDS + i * STEPS, true));
+    let runtimes = snapshots
+        .each_ref()
+        .map(|s| runtime(s, "#476 declared synthetic geometry"));
+    let views = runtimes.each_ref().map(|r| r.runtime_view().unwrap());
+    let ctx = driver.meteorology_context();
+    let (uv, w) = prepare_analyses(ctx, &snapshots, views);
     if let Some(analysis) = fault {
         // Last column of the lowest level; the particles stay in the west of the domain.
         let [u, _, _] = uv[analysis].resident().map(PreparedBuffer::read_only);

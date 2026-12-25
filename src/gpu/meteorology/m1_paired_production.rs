@@ -221,11 +221,13 @@ fn query_position(q: &ResidentQueryLane) -> [f64; 3] {
 async fn observe_step(
     driver: &ForwardTimeLoopDriver,
     source: &crate::simulation::CanonicalMeteorologyIdentity,
+    step: usize,
     start: i64,
     previous: Option<&Value>,
 ) -> Value {
     let (particles, status, metadata, winds, queries) = driver.test_advection_state().await;
     let predictor_words = driver.test_predictor_state().await;
+    let step_tag = crate::gpu::retirement_records::RetirementRecords::tag(step).unwrap();
     let stops = driver.test_stop_words().await;
     let corrected = driver.test_corrected_advection().await;
     let pair = source.source_times.map(|time| time.epoch_seconds);
@@ -313,7 +315,8 @@ async fn observe_step(
         assert_eq!(particle.is_active(), live && !exited);
         if endpoint.active == 1 {
             assert_eq!(current_status(1), [2; 3]);
-            assert_eq!(predictor[5] as usize, lane);
+            // The owner word names the lane and the step, because the buffer is reused (#548).
+            assert_eq!((predictor[5] ^ step_tag) as usize, lane);
             assert_eq!(
                 [predictor[1] as i32, predictor[3] as i32],
                 [endpoint.cell_x, endpoint.cell_y]
@@ -431,6 +434,7 @@ async fn run_case(
         let mut observed = observe_step(
             driver,
             source,
+            step,
             start,
             out["steps"].as_array().unwrap().last(),
         )

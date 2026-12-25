@@ -6,8 +6,8 @@ use super::transport_status_tests::with_meteorology;
 use super::wind_qualification_tests::{sources, CAPACITY};
 use super::*;
 use crate::gpu::advection_resident::{
-    ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
-    PREDICTOR_STATE_REGIONS,
+    ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportScratch,
+    ResidentTransportStatus, PREDICTOR_STATE_REGIONS,
 };
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::ParticleBuffers;
@@ -391,6 +391,7 @@ fn test_a_crossing_below_the_resolution_does_not_end_the_run() {
         let population = ParticleBuffers::from_particles(ctx, &start);
         let status = ResidentTransportStatus::new(ctx, CAPACITY).unwrap();
         let records = RetirementRecords::new(ctx, CAPACITY);
+        let scratch = ResidentTransportScratch::new(ctx, CAPACITY).unwrap();
         let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
         let settling = TransportSettlingRoute::from_specs(
             ctx,
@@ -418,6 +419,7 @@ fn test_a_crossing_below_the_resolution_does_not_end_the_run() {
                     &population,
                     &status,
                     &records,
+                    &scratch,
                     step,
                     &settling,
                     owners.fields(),

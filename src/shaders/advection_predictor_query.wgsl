@@ -28,7 +28,7 @@ struct Params { capacity: u32, active_count: u32, nx: u32, ny: u32,
 @group(0) @binding(5) var<storage, read> target_status: array<u32>;
 // Private predictor state (PREDICTOR_STATE_REGIONS lane-major regions). Region 0 is the raw
 // predictor height: the corrector consumes this exact value and boundary decision. Regions
-// 1-5 carry the placed split X/Y and owning lane; 6-8 retain this stage's X-scale operands.
+// 1-5 carry the placed split X/Y and the owner (lane ^ record_tag); 6-8 retain this stage's X-scale operands.
 @group(0) @binding(6) var<storage, read_write> predictor_state: array<u32>;
 @group(0) @binding(7) var<storage, read_write> stops: array<u32>;
 @group(0) @binding(8) var<uniform> params: Params;
@@ -148,7 +148,8 @@ fn predict(lane: u32) {
     store(2u, lane, bitcast<u32>(x.y));
     store(3u, lane, bitcast<u32>(p.cell_y + i32(y.x)));
     store(4u, lane, bitcast<u32>(y.y));
-    store(5u, lane, lane);
+    // The buffer is reused, so the owner also names the step.
+    store(5u, lane, lane ^ params.record_tag);
     // advance_mod.f90:889-895: stop retains z and does not suppress correction.
     let stopped = params.stop_route != 0u && predicted_z >= top;
     if (stopped) { stops[lane] = params.record_tag | 1u; }

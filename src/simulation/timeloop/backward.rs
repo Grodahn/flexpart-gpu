@@ -2,7 +2,8 @@
 
 use crate::coords::GridDomain;
 use crate::gpu::advection_resident::{
-    ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
+    ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportScratch,
+    ResidentTransportStatus,
 };
 use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::retirement_records::RetirementRecords;
@@ -700,6 +701,11 @@ impl BackwardTimeLoopDriver {
                     &self.staged_particles,
                     &self.transport_status,
                     &self.retirement_records,
+                    // New in each step: this driver does not check that every pass ran.
+                    &ResidentTransportScratch::new(
+                        &self.gpu_context,
+                        self.staged_particles.capacity(),
+                    )?,
                     0,
                     self.transport_settling
                         .as_ref()

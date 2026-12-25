@@ -7,8 +7,8 @@
 use super::wind_qualification_tests::{compaction, driver, sources, CAPACITY};
 use super::*;
 use crate::gpu::advection_resident::{
-    PredictorStateFault, ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportStatus,
-    TEST_PREDICTOR_STATE_FAULT, TEST_QUERY_FAULT,
+    PredictorStateFault, ResidentAdvectionKernels, ResidentAdvectionStep, ResidentTransportScratch,
+    ResidentTransportStatus, TEST_PREDICTOR_STATE_FAULT, TEST_QUERY_FAULT,
 };
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::ParticleBuffers;
@@ -36,7 +36,7 @@ enum Lifetime {
     Step,
 }
 
-fn particles() -> Vec<Particle> {
+pub(super) fn particles() -> Vec<Particle> {
     (0..CAPACITY as i32)
         .map(|lane| {
             Particle::new(&ParticleInit {
@@ -78,12 +78,13 @@ pub(super) fn with_meteorology<R>(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn encode_step(
+pub(super) fn encode_step(
     ctx: &GpuContext,
     owners: &CanonicalMeteorologyResources<'_>,
     particles: &ParticleBuffers,
     status: &ResidentTransportStatus,
     records: &RetirementRecords,
+    scratch: &ResidentTransportScratch,
     kernels: &ResidentAdvectionKernels,
     step: usize,
     encoder: &mut wgpu::CommandEncoder,
@@ -103,6 +104,7 @@ fn encode_step(
         particles,
         status,
         records,
+        scratch,
         step,
         &settling,
         owners.fields(),
@@ -119,7 +121,7 @@ fn encode_step(
 }
 
 /// The seven words that a kernel raises on a failure.
-fn fatal_words(status: &[u32]) -> Vec<u32> {
+pub(super) fn fatal_words(status: &[u32]) -> Vec<u32> {
     let words = status.iter().step_by(CAPACITY + 1).take(7);
     words.copied().collect()
 }
@@ -135,6 +137,7 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<Particle>>, V
         let population = ParticleBuffers::from_particles(ctx, &particles());
         let revived = ParticleBuffers::from_particles(ctx, &particles());
         let records = RetirementRecords::new(ctx, CAPACITY);
+        let scratch = ResidentTransportScratch::new(ctx, CAPACITY).unwrap();
         let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
         let new_status = || ResidentTransportStatus::new(ctx, CAPACITY).unwrap();
         let mut status = new_status();
@@ -171,6 +174,7 @@ fn transport(fault: Option<Fault>, lifetime: Lifetime) -> (Vec<Vec<Particle>>, V
                 &population,
                 &status,
                 &records,
+                &scratch,
                 &kernels,
                 step,
                 &mut encoder,
@@ -234,6 +238,7 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
         let ctx = driver.meteorology_context();
         let population = ParticleBuffers::from_particles(ctx, &particles());
         let records = RetirementRecords::new(ctx, CAPACITY);
+        let scratch = ResidentTransportScratch::new(ctx, CAPACITY).unwrap();
         let kernels = ResidentAdvectionKernels::new(ctx).unwrap();
         let encode = |status: &ResidentTransportStatus| {
             let mut encoder = ctx
@@ -245,6 +250,7 @@ fn test_transport_status_cannot_be_cleared_or_exchanged() {
                 &population,
                 status,
                 &records,
+                &scratch,
                 &kernels,
                 0,
                 &mut encoder,

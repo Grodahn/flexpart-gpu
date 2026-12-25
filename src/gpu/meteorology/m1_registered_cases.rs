@@ -585,7 +585,8 @@ fn test_m1_registered_observer_records_exit_without_later_position() {
                 .await
                 .unwrap();
             let start = START_SECONDS + step * STEP_SECONDS;
-            let mut observed = observe_step(&driver, &identity, start, steps.last()).await;
+            let mut observed =
+                observe_step(&driver, &identity, steps.len(), start, steps.last()).await;
             observed["ledger"] = json!(driver.download_mass_ledger_balance().await.unwrap());
             steps.push(observed);
         }

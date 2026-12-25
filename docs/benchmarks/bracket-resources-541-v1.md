@@ -82,10 +82,11 @@ Three runs per revision in alternating order, without particle output. Median an
 | --- | --- |
 | Final particles, 1,000,000 records, one run per revision | bit-identical, SHA-256 `77cd286b…35fb`, also equal to V2 |
 | 24 science cases of #466 and one repetition | bit-identical: positions, fates, ledgers, heights and prepared winds |
-| M1 device observation, five cases of #446 | @M1@ compared values, 0 differ. This is no registered result |
+| M1 device observation, five cases of #446 | 81,796 compared values, 0 differ. This is no registered result |
 | Rejections of changed, exchanged or stale data (#473, #476) | existing tests, unchanged, pass |
 
-The last three rows ran on `@REV@`, which also contains #546.
+The science cases ran on `d21c8f2` and the M1 cases on `384c318`, which has the same library. The tests ran on
+a software adapter. All of them precede the merge with #546, which changes no meteorology file.
 
 ## Remaining temporary peaks
 

@@ -4,6 +4,8 @@
 //!
 //! Native #29/#30 data remain unchanged. The run target retains its initial source;
 //! each prepared member retains both source and target until the final consumer.
+//! Only a preparation reads the native upload. `PreparedSharedHeightW::release_native_uploads`
+//! ends its life after the device has completed U, V and W (#542). The identities stay.
 //! Encoding never submits, polls or downloads. Consumers must bind both statuses
 //! and accept values only when target and every required column have status 2.
 //! Pending=0/1, invalid=3, nonfinite result=4 are failures, never usable outputs.
@@ -23,7 +25,7 @@ use bytemuck::{Pod, Zeroable};
 use serde::Serialize;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Arc,
+    Arc, PoisonError, RwLock,
 };
 use wgpu::util::DeviceExt;
 
@@ -69,6 +71,39 @@ pub struct SharedHeightSourceIdentity {
     pub input_sha256: String,
 }
 
+/// Native lanes of one analysis, which only its preparation reads (#542).
+///
+/// The slot is empty after the release. A preparation that is already encoded keeps the buffer
+/// through its bind group, so a release never takes data away from recorded work.
+pub(crate) struct NativeUpload {
+    name: &'static str,
+    buffer: RwLock<Option<wgpu::Buffer>>,
+}
+impl NativeUpload {
+    pub(crate) fn new(ctx: &GpuContext, name: &'static str, contents: &[u8]) -> Self {
+        let buffer = ctx
+            .device
+            .create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                label: Some(name),
+                contents,
+                usage: wgpu::BufferUsages::STORAGE,
+            });
+        Self {
+            name,
+            buffer: RwLock::new(Some(buffer)),
+        }
+    }
+    /// Handle for the read-only binding of a preparation. A released upload is an error.
+    pub(crate) fn lend(&self) -> Result<wgpu::Buffer, Error> {
+        let slot = self.buffer.read().unwrap_or_else(PoisonError::into_inner);
+        slot.clone().ok_or(Error::NativeUploadReleased(self.name))
+    }
+    /// Give up the buffer. The caller has proven that its preparation is complete.
+    pub(crate) fn release(&self) {
+        *self.buffer.write().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+}
+
 /// Immutable explicit H2D source owner. Clone shares buffers, never overwrites a member.
 #[derive(Clone)]
 pub struct SharedHeightSource(Arc<Source>);
@@ -77,7 +112,7 @@ struct Source {
     columns: u32,
     identity: SharedHeightSourceIdentity,
     coordinate_sha256: String,
-    native: wgpu::Buffer,
+    native: NativeUpload,
     initial_heights: Vec<f32>,
     initial_pressure_pa: f32,
 }
@@ -369,13 +404,7 @@ impl SharedHeightSource {
             columns,
             identity,
             coordinate_sha256: sha256_hex(&serde_json::to_vec(&snapshot.vertical_coordinate)?),
-            native: ctx
-                .device
-                .create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some("shared-height explicit native upload"),
-                    contents: bytes,
-                    usage: wgpu::BufferUsages::STORAGE,
-                }),
+            native: NativeUpload::new(ctx, "shared-height explicit native upload", bytes),
             initial_heights,
             initial_pressure_pa: pressure.values[0],
         })))
@@ -530,7 +559,7 @@ impl SharedHeightPreparer {
 
     /// Encode the accepted GPU column selection/copy once. Retain the returned target for the run.
     /// # Errors
-    /// Other initializer variants fail before encoding. A grid without a
+    /// Other initializer variants and a released source fail before encoding. A grid without a
     /// qualifying column produces a failed device status.
     pub fn initialize(
         &self,
@@ -589,14 +618,15 @@ impl SharedHeightPreparer {
             [&dummy_u, &dummy_v, &dummy_status],
             true,
             encoder,
-        );
+        )?;
         Ok(target)
     }
 
     /// Encode a new immutable member against the retained target in the caller encoder.
     /// Both bracket members can coexist; no target is regenerated or source overwritten.
     /// # Errors
-    /// Source/target device, grid, vertical-coordinate or level-count mismatch fails closed.
+    /// Source/target device, grid, vertical-coordinate or level-count mismatch and a released
+    /// source fail closed.
     pub fn prepare(
         &self,
         ctx: &GpuContext,
@@ -636,7 +666,7 @@ impl SharedHeightPreparer {
             ],
             false,
             encoder,
-        );
+        )?;
         Ok(prepared)
     }
 
@@ -648,7 +678,8 @@ impl SharedHeightPreparer {
         outputs: [&wgpu::Buffer; 3],
         initialize: bool,
         encoder: &mut wgpu::CommandEncoder,
-    ) {
+    ) -> Result<(), Error> {
+        let native = source.0.native.lend()?;
         let columns = source.0.columns;
         let params = Parameters {
             columns,
@@ -664,7 +695,7 @@ impl SharedHeightPreparer {
                 usage: wgpu::BufferUsages::UNIFORM,
             });
         let resources = [
-            &source.0.native,
+            &native,
             target.0.heights.read_only(),
             target.0.status.read_only(),
             outputs[0],
@@ -701,6 +732,7 @@ impl SharedHeightPreparer {
         pass.set_bind_group(1, &self.empty, &[]);
         pass.set_bind_group(2, &params_group, &[]);
         pass.dispatch_workgroups(if initialize { 1 } else { columns.div_ceil(64) }, 1, 1);
+        Ok(())
     }
 }
 
@@ -721,7 +753,7 @@ impl PreparedSharedHeightUv {
     }
 
     /// Lend native center heights without another geometry upload or reconstruction.
-    pub(crate) fn native(&self) -> &wgpu::Buffer {
+    pub(crate) fn native(&self) -> &NativeUpload {
         &self.source.0.native
     }
 

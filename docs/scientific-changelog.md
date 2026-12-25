@@ -15,6 +15,16 @@ SHA-256 of their JSON text. The JSON identity stays for the verification of olde
 Values, buffers, shaders and dispatches are the same ([format](meteorology-content-identity.md),
 [report](benchmarks/meteorology-identity-553-v1.md)). Production-path integration evidence, no parity claim.
 
+## Native uploads end with the preparation (#542)
+
+**Impact**: none, all particles, ledgers and prepared winds are bit-identical.
+**Files**: `src/gpu/shared_height.rs`, `src/gpu/shared_height_w.rs`, `src/bin/m1-scale-run.rs`
+
+`PreparedSharedHeightW::release_native_uploads` gives up the native U/V and W uploads after the device has
+reported every column of U, V and W as complete. An incomplete preparation releases nothing, and a released
+source cannot be prepared again. No time step waits for this, and shaders and dispatches are unchanged
+([report](benchmarks/native-uploads-542-v1.md)). Production-path integration evidence, no parity claim.
+
 ## Snapshot identity without a complete text buffer (#547)
 
 **Impact**: none on results. All recorded identities and particles are the same.

@@ -1281,6 +1281,17 @@
    "sha256": "bea3639e1caf4bfed0880dd2e8a1d16bc54377e346ffbb9ba686ea4f65474413"
   },
   {
+   "id": "NATIVE-UPLOADS-542",
+   "title": "Receipt of the release of the native uploads: time, memory, requested buffers and bitwise repetition of #466 and #446 (#542)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/native-uploads-542-v1/"
+   ],
+   "sha256": "d39aad345a936e9b429f69a87f5a82aa0e6359fc57cd7846249eaa5140c91d23",
+   "comparison": "Bit identity with the previous candidate revision, not an original FLEXPART run. Timing never implies correctness."
+  },
+  {
    "id": "M1-SNAPSHOT-IDENTITY-547",
    "title": "Receipt of the snapshot identity: time, bytes and memory of three encodings on nine analyses, and stage B of #466 before and after with bit-identical particles (#547)",
    "kind": "benchmark",

@@ -122,6 +122,12 @@ pub enum MeteorologyCompositionError {
     /// A required source, dimension, query or runtime is absent.
     #[error("missing canonical composition input: {0}")]
     Missing(&'static str),
+    /// The device has not finished this preparation, or it failed there.
+    #[error("the shared-height preparation is not complete: {0}")]
+    IncompletePreparation(&'static str),
+    /// The native upload was released after its preparation, so nothing can be prepared from it.
+    #[error("the native upload was released after its preparation: {0}")]
+    NativeUploadReleased(&'static str),
     /// Provenance cannot be serialized.
     #[error(transparent)]
     Provenance(#[from] serde_json::Error),

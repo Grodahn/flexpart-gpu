@@ -299,6 +299,14 @@
       [
        "Compare the genuine prepared analysis with an independent decode (#540)",
        "cf0f818202c97bb585bd011cb7c7305ff452fbfa1568bc703ec042181f1c0823"
+      ],
+      [
+       "Test the declarations of a native prepared dataset (#579)",
+       "eb99f9d988003746979545f5b4dedb3b249e0dd8ee9287282d41cd0e428bc1b3"
+      ],
+      [
+       "Compare both weather readers on the production path (#579)",
+       "9dc096376a595816dd152aa835874e89bba276b5988e43c04a318e4e13787248"
       ]
      ]
     }

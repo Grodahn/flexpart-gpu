@@ -1,0 +1,55 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.oracle-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "fd5d44389d3cf670c22f4fb942747b69cf8aeb59b1898a50c3822c2fa9d7a92f",
+  "created_utc": "2026-12-24T23:38:01Z",
+  "state": "INCOMPLETE",
+  "request": {
+    "case": {
+      "case_id": "ADV-ANA-001-FP112",
+      "case_manifest_sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json"
+    },
+    "selection": "declared",
+    "oracle_kind": "pristine-oracle",
+    "mode": "default",
+    "strategy": null,
+    "reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "environment": "resolute-eccodes-2.34.1",
+      "manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98"
+    },
+    "members": [
+      {
+        "member_id": "pristine.repetition-1",
+        "requested_identity": null,
+        "repetition": 1
+      }
+    ]
+  },
+  "build": null,
+  "members": [
+    {
+      "member_id": "pristine.repetition-1",
+      "state": "FAILED",
+      "run_directory": null,
+      "run_manifest_sha256": null,
+      "run_id": null,
+      "execution_id": null,
+      "log_sha256": "c5f8e89f7daaf15f6f8d7f54dea14eac558165a548e7f28ed018ba8703aaf121",
+      "failure": "ValueError: missing unique execution path: D:\\dev\\FLEXPART-GPU\\Target\\corpus\\oracle-ensembles\\pristine-oracle\\ADV-ANA-001-FP112\\ensemble.31aomdfd\\logs\\pristine.repetition-1.log"
+    }
+  ],
+  "counts": {
+    "requested": 1,
+    "completed": 0,
+    "failed": 1,
+    "missing": 0
+  },
+  "problems": [],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

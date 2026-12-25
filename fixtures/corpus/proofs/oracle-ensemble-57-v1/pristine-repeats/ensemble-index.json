@@ -1,0 +1,126 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.oracle-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "b044d575ee36ece8229885a7b8b5e38cdfc6f36823e5e49dd0aeec53da843aae",
+  "created_utc": "2026-12-24T23:38:57Z",
+  "state": "COMPLETE",
+  "request": {
+    "case": {
+      "case_id": "ADV-ANA-001-FP112",
+      "case_manifest_sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json"
+    },
+    "selection": "pristine-repeats",
+    "oracle_kind": "pristine-oracle",
+    "mode": "default",
+    "strategy": null,
+    "reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "environment": "resolute-eccodes-2.34.1",
+      "manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98"
+    },
+    "members": [
+      {
+        "member_id": "pristine.repetition-1",
+        "requested_identity": null,
+        "repetition": 1
+      },
+      {
+        "member_id": "pristine.repetition-2",
+        "requested_identity": null,
+        "repetition": 2
+      },
+      {
+        "member_id": "pristine.repetition-3",
+        "requested_identity": null,
+        "repetition": 3
+      },
+      {
+        "member_id": "pristine.repetition-4",
+        "requested_identity": null,
+        "repetition": 4
+      },
+      {
+        "member_id": "pristine.repetition-5",
+        "requested_identity": null,
+        "repetition": 5
+      }
+    ]
+  },
+  "build": {
+    "oracle_kind": "pristine-oracle",
+    "oracle_executable_sha256": "904211d6497d46e8e37a02691e35225f123ccb5206b3166cb238e003ad7303d1",
+    "build_receipt_sha256": "8c20f2e9ec1c4be424655cd712ab041ba7df06fa3f2093eaab72f65a468847da",
+    "instrument_build_sha256": null,
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+      "version": 1
+    },
+    "cpu_runtime": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "inputs_identity_sha256": "5056ce01b6ca38207ee9bdca28d43dd52a4f1bfc4d00f49aedb69bf9d369f89e"
+  },
+  "members": [
+    {
+      "member_id": "pristine.repetition-1",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-resolute-eccodes-2.34.1/run.9UJoYSiC",
+      "run_manifest_sha256": "cbf4aa441dce4977e3422608665646eb862316e6821e0594cec76064a6335696",
+      "run_id": "b7b433d1b9d74490623443634dd877aa3608603c695451f20027c8e2d58a7e75",
+      "execution_id": "2bc9b01c6e5fbc323e349b9d0fb47f44f2a128116e8d6787a4a13b5385dfec96",
+      "log_sha256": "14fdfb993339febe53792911ddb5aea8aa09580c86d8c7b70aa7a9d467998cce",
+      "failure": null
+    },
+    {
+      "member_id": "pristine.repetition-2",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-resolute-eccodes-2.34.1/run.Ji81oLQp",
+      "run_manifest_sha256": "c736b555307dc3bd001a0aa4096f457e3bbf97b8382009fc928e52fda48e392c",
+      "run_id": "5d796a09f836ccb888d9ebb3e9c24112469b96580283fbaab91af5a1959c1544",
+      "execution_id": "e25f2d06099c12358bf6a4ea0b83a67413f07a340ad40162d16da43c680a7ffe",
+      "log_sha256": "eac3202069365d673193deba0bd68f17d0a8089884472686231b0042e898fa32",
+      "failure": null
+    },
+    {
+      "member_id": "pristine.repetition-3",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-resolute-eccodes-2.34.1/run.0jieZEEt",
+      "run_manifest_sha256": "b0681979fde8db1ee82539326f33dbeb59e4d194aae4aafa4bec190846bc7aa6",
+      "run_id": "e5e7849fbeb2b1944a11129cd23feb9ff1c555208847363c7edeabb7b485343a",
+      "execution_id": "5309611ea40de60bc6e87f3c17fa05ed7916afd043447b35dac00d4bb0d29fcd",
+      "log_sha256": "dd604acdbe75b2b592a3956c286cde6a8f557e597c281b3d1f3727fbe70cd8c7",
+      "failure": null
+    },
+    {
+      "member_id": "pristine.repetition-4",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-resolute-eccodes-2.34.1/run.fKNpw5g8",
+      "run_manifest_sha256": "8421a44b9d4fdd3ffc068dbdd6bc1d4e3262cf2e4fa3fd783b90f47ce5302789",
+      "run_id": "2ace4160e00848f90a155119db4d117b0569dd6df2d133300507b467d7dba8d0",
+      "execution_id": "2fb04f38a474acff5f6b8ead047b25a0cad2ab0727f36135f4791064c27070fe",
+      "log_sha256": "be0e0ec97210bdc570b218e2f458ebf0309ac51cdb25b46e9c75304e04bd06f0",
+      "failure": null
+    },
+    {
+      "member_id": "pristine.repetition-5",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-resolute-eccodes-2.34.1/run.6CznDr2U",
+      "run_manifest_sha256": "a0e920c8c3a739790c1601a684bcae8e85ca5281403775358d928e948e5542cd",
+      "run_id": "f503118d4ca766840e04c4978cd8a72c60df29cf164a7b6968835eb5656a3b16",
+      "execution_id": "932796f1aa67ce0e6b112ad0443d53c95301e388131b7696fd89c982580aef41",
+      "log_sha256": "6e94ee1d7e09ae809f2e06059b36301aa20881bef30220518e925ea1ea26d11d",
+      "failure": null
+    }
+  ],
+  "counts": {
+    "requested": 5,
+    "completed": 5,
+    "failed": 0,
+    "missing": 0
+  },
+  "problems": [],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

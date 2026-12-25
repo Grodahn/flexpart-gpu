@@ -256,5 +256,7 @@ exactly one execution record of its role (case id, case-manifest hash and
   semantics, meteorology-equivalence logic — never implemented here.
 - #51: case semantics, execution-profile references, stochastic
   intent, expected artifact classes — referenced only.
+- #57: the index of repeated and multi-identity originals
+  ([oracle ensembles](oracle-ensembles.md)); it refers to these manifests.
 - Scientific metrics/thresholds, ensemble aggregation and oracle
   execution redesign are out of scope.

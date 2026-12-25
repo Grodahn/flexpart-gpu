@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Grodahn/flexpart-gpu/schemas/oracle-ensemble-index-v1.schema.json",
+  "title": "FLEXPART oracle ensemble index v1 (#57)",
+  "description": "References the #53 run manifest of every requested oracle realization. It repeats no member provenance and holds no statistic or verdict.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "ensemble_id", "created_utc", "state", "request", "build", "members", "counts", "problems", "scientific_verdict"],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {"id": {"const": "flexpart-gpu.oracle-ensemble-index"}, "version": {"const": 1}}
+    },
+    "ensemble_id": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical JSON of this document without ensemble_id and created_utc."},
+    "created_utc": {"type": "string", "minLength": 20, "description": "Informational; never an identity input."},
+    "state": {"enum": ["COMPLETE", "INCOMPLETE"]},
+    "request": {"$ref": "#/$defs/request"},
+    "build": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/build"}]},
+    "members": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/member"}},
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requested", "completed", "failed", "missing"],
+      "properties": {
+        "requested": {"type": "integer", "minimum": 1},
+        "completed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "missing": {"type": "integer", "minimum": 0}
+      }
+    },
+    "problems": {"type": "array", "items": {"type": "string", "minLength": 1}, "description": "Violations between members, such as two builds or a reused execution."},
+    "scientific_verdict": {"const": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "path": {"type": "string", "pattern": "^[^/\\\\:][^\\\\:]*$", "description": "POSIX path below the corpus root (Target/corpus)."},
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {"id": {"type": "string", "minLength": 1}, "version": {"type": "integer", "minimum": 1}}
+    },
+    "request": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["case", "selection", "oracle_kind", "mode", "strategy", "reference", "members"],
+      "properties": {
+        "case": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["case_id", "case_manifest_sha256", "case_schema_version", "manifest_path"],
+          "properties": {
+            "case_id": {"type": "string", "minLength": 1},
+            "case_manifest_sha256": {"$ref": "#/$defs/sha256"},
+            "case_schema_version": {"const": 2},
+            "manifest_path": {"type": "string", "minLength": 1}
+          }
+        },
+        "selection": {"enum": ["declared", "prescribed", "pristine-repeats"], "description": "declared: seed and repetitions of the case manifest. prescribed: prescribed_identities of the #323 contract, once each. pristine-repeats: pristine_repeatability of the #323 contract."},
+        "oracle_kind": {"enum": ["pristine-oracle", "seedable-validation-oracle"]},
+        "mode": {"enum": ["default", "requested_identity"]},
+        "strategy": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["strategy", "version", "contract_path", "contract_sha256"],
+              "properties": {
+                "strategy": {"type": "string", "minLength": 1},
+                "version": {"type": "integer", "minimum": 1},
+                "contract_path": {"type": "string", "minLength": 1},
+                "contract_sha256": {"$ref": "#/$defs/sha256"}
+              }
+            }
+          ]
+        },
+        "reference": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["version", "pinned_commit", "environment", "manifest_sha256"],
+          "properties": {
+            "version": {"type": "string", "minLength": 1},
+            "pinned_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+            "environment": {"type": "string", "minLength": 1},
+            "manifest_sha256": {"$ref": "#/$defs/sha256"}
+          }
+        },
+        "members": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/realization"}}
+      }
+    },
+    "realization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["member_id", "requested_identity", "repetition"],
+      "properties": {
+        "member_id": {"type": "string", "pattern": "^(pristine|default|identity-[1-9][0-9]*)\\.repetition-[1-9][0-9]*$"},
+        "requested_identity": {"type": ["integer", "null"]},
+        "repetition": {"type": "integer", "minimum": 1}
+      }
+    },
+    "build": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["oracle_kind", "oracle_executable_sha256", "build_receipt_sha256", "instrument_build_sha256", "execution_profile", "cpu_runtime", "inputs_identity_sha256"],
+      "properties": {
+        "oracle_kind": {"enum": ["pristine-oracle", "seedable-validation-oracle"]},
+        "oracle_executable_sha256": {"$ref": "#/$defs/sha256"},
+        "build_receipt_sha256": {"$ref": "#/$defs/sha256"},
+        "instrument_build_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+        "execution_profile": {"$ref": "#/$defs/profile"},
+        "cpu_runtime": {"type": "string", "minLength": 1},
+        "inputs_identity_sha256": {"$ref": "#/$defs/sha256", "description": "SHA-256 of the canonical JSON of the input map that all members share."}
+      }
+    },
+    "member": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["member_id", "state", "run_directory", "run_manifest_sha256", "run_id", "execution_id", "log_sha256", "failure"],
+      "properties": {
+        "member_id": {"type": "string", "minLength": 1},
+        "state": {"enum": ["COMPLETED", "FAILED", "MISSING"]},
+        "run_directory": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/path"}]},
+        "run_manifest_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+        "run_id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+        "execution_id": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+        "log_sha256": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/sha256"}]},
+        "failure": {"oneOf": [{"type": "null"}, {"type": "string", "minLength": 1}]}
+      }
+    }
+  }
+}

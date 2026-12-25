@@ -1,0 +1,131 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.oracle-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "d3e2308e4f1062fc77eb9ed75d6575f87e5a8d4423937130437cef2d9885ca5b",
+  "created_utc": "2026-12-24T23:32:23Z",
+  "state": "COMPLETE",
+  "request": {
+    "case": {
+      "case_id": "WIND-UNI-002-FP112",
+      "case_manifest_sha256": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/WIND-UNI-002-FP112.json"
+    },
+    "selection": "declared",
+    "oracle_kind": "seedable-validation-oracle",
+    "mode": "requested_identity",
+    "strategy": {
+      "strategy": "flexpart-11.2-validation-seed-offset",
+      "version": 1,
+      "contract_path": "reference/oracle-stochastic-identity-11.2-v1.json",
+      "contract_sha256": "61feeb3a1b764f3ac3ee79e721fcdeb44e6f6c69f626974ae7d9b13098a07fc4"
+    },
+    "reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "environment": "resolute-eccodes-2.34.1",
+      "manifest_sha256": "b953d1ca29f8cdda88de51522b1d336fbc8afa56cf191785415b1add2d0dad98"
+    },
+    "members": [
+      {
+        "member_id": "identity-1.repetition-1",
+        "requested_identity": 1,
+        "repetition": 1
+      },
+      {
+        "member_id": "identity-1.repetition-2",
+        "requested_identity": 1,
+        "repetition": 2
+      },
+      {
+        "member_id": "identity-1.repetition-3",
+        "requested_identity": 1,
+        "repetition": 3
+      },
+      {
+        "member_id": "identity-1.repetition-4",
+        "requested_identity": 1,
+        "repetition": 4
+      },
+      {
+        "member_id": "identity-1.repetition-5",
+        "requested_identity": 1,
+        "repetition": 5
+      }
+    ]
+  },
+  "build": {
+    "oracle_kind": "seedable-validation-oracle",
+    "oracle_executable_sha256": "b3f64c303ae4efe8af4ff1039cd72dbe154dcf3f88c953a29c007169c98cfc79",
+    "build_receipt_sha256": "8c20f2e9ec1c4be424655cd712ab041ba7df06fa3f2093eaab72f65a468847da",
+    "instrument_build_sha256": "90b994960b69d591d9f054fa7cfdcc689df8f73dff7e4e93f6c6e49e7008136a",
+    "execution_profile": {
+      "id": "flexpart-11.2-single-thread.resolute-eccodes-2.34.1",
+      "version": 1
+    },
+    "cpu_runtime": "sha256:2fa7636a75341458c473959e299338b76942f3bc0cd7f0282f5d0de7f96963f2",
+    "inputs_identity_sha256": "e773d0220c599fac72a15d8bcacf8164e9d48018887a9fb8daf209ca7444c680"
+  },
+  "members": [
+    {
+      "member_id": "identity-1.repetition-1",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.DfvwQo8X",
+      "run_manifest_sha256": "3fdd412f8d84579c2a209d109faad9565284640b9c369a0d112e86e0820f9079",
+      "run_id": "99095045deec50e947ce58d57620519c2467799d6760e73bcdbb278363910522",
+      "execution_id": "61f39bfe83a9a9e1fac73705cfaeedbaee0b3ca22c9776672546a25adadd4f34",
+      "log_sha256": "37113a7f245de58ca4d4a1fc9bc9816c3e820f22b041e1fc4b1e6f712cb48200",
+      "failure": null
+    },
+    {
+      "member_id": "identity-1.repetition-2",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.fKPurcss",
+      "run_manifest_sha256": "64577cef66df9378f2e9e55e76395aa5aeb924988fd80f9143e2701a6b20c420",
+      "run_id": "b34337346275667891e49dfcb30eaacd19182acf0010baeb4e7681045e8541b3",
+      "execution_id": "8f8dc67e986d2cf360aa0c62b5795dbbe74dbb4430cde7af63d8834f0bfa7add",
+      "log_sha256": "b659f70c74bda9deba9ca9a9941881fcf7a5216ed1f3c949b6ccc3a37b3189aa",
+      "failure": null
+    },
+    {
+      "member_id": "identity-1.repetition-3",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.qiOx5N3z",
+      "run_manifest_sha256": "a2e548344531f48dbb8dcf98e774429512db970551dc3ebd4f6ed6e28e0a0ede",
+      "run_id": "0e30c7e693ecbbb6021898e02f99e2216b48dc12dfcdfc02d39abcada5bd2809",
+      "execution_id": "6dd07f768bbdc37e4c978a7e7741f96068e29c3283659b490d255780d7799a9a",
+      "log_sha256": "6160349dd9409a082cbf017ddb73c36f3a2021845c7e404a7142ffbb7513e585",
+      "failure": null
+    },
+    {
+      "member_id": "identity-1.repetition-4",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.Uso6TKYZ",
+      "run_manifest_sha256": "d408a55eda9a05081d69d9ef9a9ddeb76f2a38dbdca640300a36f1dc7ccd40c0",
+      "run_id": "9a4e4355144f98abeb76398a1f18bbdc09c6bcf2a27c97a813e83105217c9ff5",
+      "execution_id": "aa758e3ff0e9aadf3151779214b504551019e9a8deaeeb303a5bf1bea76a25cc",
+      "log_sha256": "e5cfdc138a83fcef63e525a04fa104aa6b91943e8dba4f393151a3384221bb1d",
+      "failure": null
+    },
+    {
+      "member_id": "identity-1.repetition-5",
+      "state": "COMPLETED",
+      "run_directory": "oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.oLUYrSQP",
+      "run_manifest_sha256": "4e84b6e64fc7f2f1b4ac42523690f7e001369159a3ceae265b99a05c9e92bec9",
+      "run_id": "ea56cf915463cb55122366af730215cb6d726d4581a2642965f7ec669f79aaaa",
+      "execution_id": "2c6de5ae3c333d51be81cee4f1fd78e1e52214c5c9cf1dc6db114b90f4268e3b",
+      "log_sha256": "ae6a23b134ab5f96082c3cbad2a3b6e20ed6573b4c1069d4260d764602300d14",
+      "failure": null
+    }
+  ],
+  "counts": {
+    "requested": 5,
+    "completed": 5,
+    "failed": 0,
+    "missing": 0
+  },
+  "problems": [],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

@@ -1,0 +1,269 @@
+{
+  "schema": "flexpart-gpu.oracle-ensemble-characterization.v1",
+  "ensemble_id": "d6709762ae23a4488aca9c7c1f8e32effc65042421feecd5f7bde4fe3be4a53a",
+  "index_sha256": "f22e1c4d6544089c94537a9ceafbf51f905a18ec70b5bfa3c9793b4fff7c02ae",
+  "case_id": "WIND-UNI-002-FP112",
+  "oracle_kind": "seedable-validation-oracle",
+  "state": "CHARACTERIZED",
+  "repeated_identities": [],
+  "distinct_identities": {
+    "identities": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "pairs_compared": 45,
+    "indistinguishable_pairs": [],
+    "distinct_concentration_sets": 10
+  },
+  "member_evaluation": [
+    {
+      "member_id": "identity-1.repetition-1",
+      "bound_execution_id": "d37899180643acf6374a74248a0fa3bd3be824295e7a21351d38cc7deaa375eb",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-2.repetition-1",
+      "bound_execution_id": "a2dd736e7e7ee6ad3c598f3b672b648ec63c6a12e1f6dc496f69edd2033100f8",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-3.repetition-1",
+      "bound_execution_id": "de2750bdc8713d766d6fed29cec17e5d893287f83e7ecd8a83e70eaf4ba47be6",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-4.repetition-1",
+      "bound_execution_id": "5f00c06091b47df97b2bc9b3ded00d9c9befc61e95b29ea2b521f21fdd1373c2",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-5.repetition-1",
+      "bound_execution_id": "7425982fc98cacd2b0d11e0d0bdb9f9f8a7126d88bce26f21b2d474d1c94ab68",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-6.repetition-1",
+      "bound_execution_id": "705915da8681dfb348bec9cffaf75ad830c31c134c9ec20bddc1f4ef8e971d8c",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-7.repetition-1",
+      "bound_execution_id": "07205f59a08c53c29687b9d57f605005cbe83e063842966079afb45738a7d65a",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-8.repetition-1",
+      "bound_execution_id": "4c424e78f50c594cc425e14fc41780dde2b37ad47ef6a122a2ee4357f729829b",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-9.repetition-1",
+      "bound_execution_id": "c060656ea48c72ec674eab97c755f82ce261110d94e338c1fe453606f79c4a22",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    },
+    {
+      "member_id": "identity-10.repetition-1",
+      "bound_execution_id": "17b85cee8959214395206b1940e28084aaac0f152b6c8acce5d2672011b05cab",
+      "invariants": {
+        "INV-FIELD-FINITE": "PASS",
+        "INV-FIELD-NONNEGATIVE": "PASS",
+        "INV-CASE-IDENTITY": "PASS",
+        "INV-OUTPUT-UNITS": "PASS",
+        "INV-MASS-CLOSURE": "BLOCKED",
+        "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+        "INV-DISABLED-DECAY-NO-LOSS": "BLOCKED",
+        "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+        "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+        "INV-OUTPUT-GRID": "PASS",
+        "INV-OUTPUT-CHRONOLOGY": "PASS",
+        "INV-PROVENANCE-BINDING": "PASS"
+      },
+      "metric_records": {
+        "MISSING_EVIDENCE": 17,
+        "COMPUTED": 16,
+        "UNSUPPORTED": 2
+      }
+    }
+  ],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

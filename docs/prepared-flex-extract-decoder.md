@@ -12,11 +12,11 @@ relation to `readwind_ecmwf` of FLEXPART 11.2 and all differences.
 | Values, units, order and lineage on a synthetic file | Checked against an independent ecCodes decode and against the bundle reader of `m1-scale-run` |
 | Real ERA5 T, U, V and q on 137 levels, 65 x 41 cells | Equal to the retained digests of #237. The other records of that test are synthetic. |
 | Rejections | Checked for each class in the table below |
-| Genuine prepared analysis in CI | **Missing**, the file is not in the repository yet |
-| All 11 analyses of stage B equal `member.f32` | **Missing**, needs the local data |
+| Genuine prepared analysis in CI | Equal to an independent ecCodes decode: 65 x 41 cells, 137 levels, 693 records ([digests](../fixtures/meteorology/prepared-flex-extract-v1/1994102321.json)) |
+| All 11 analyses of stage B equal `member.f32` | Equal bit for bit, with snapshot and motion of `read_bundle` ([receipt](../fixtures/meteorology/prepared-flex-extract-v1/stage-b.json)) |
 
-Until both missing checks pass, nothing here shows that genuine `calc_etadot` output decodes bit for bit.
-Passing them is decoder evidence, not transport parity and no provider admission.
+Genuine `calc_etadot` output of these two grids decodes bit for bit. This is decoder evidence, not transport
+parity and no provider admission. The times in the receipt are no benchmark.
 
 ## Contract
 
@@ -41,6 +41,8 @@ time, grid and hybrid A/B of all interfaces. The decoder infers none of them.
 
 ## Local acceptance
 
+Both checks passed on 2026-12-25 with ecCodes 2.34.1 on Ubuntu 24.04. These commands repeat them. CI repeats only the first.
+
 Linux or WSL with ecCodes 2.34.1, for example Ubuntu 24.04 with the packages that
 [the workflow](../.github/workflows/era5-etex-decoder.yml) installs. No GPU and no download.
 
@@ -59,7 +61,8 @@ First install the CI fixture. The tool refuses any other file and decodes it ind
 cargo test --locked --features eccodes --test prepared_flex_extract
 ```
 
-Then compare all stage B analyses. The report is written only if every analysis is equal:
+Then compare all stage B analyses. The report is written only if every analysis is equal, and never over an
+existing file, so a repetition needs another output path:
 
 ```bash
 FLEXPART_GPU_540_PREPARED="$PREPARED_STAGE_B" FLEXPART_GPU_540_OUTPUT="$PWD/fixtures/meteorology/prepared-flex-extract-v1/stage-b.json" cargo test --release --locked --features eccodes --bin m1-scale-run -- --ignored --exact --nocapture prepared_decoder::test_prepared_decoder_equals_all_stage_b_bundles
@@ -80,8 +83,8 @@ stop and report the field; do not add a tolerance.
 
 ## Handoff
 
-- **#519 (old readers):** this decoder replaces what `src/io/grib2.rs` was kept for, once the two missing checks
-  pass. It uses no code of `grib2.rs`, `netcdf.rs` or `transform_hybrid_sigma_to_height`.
+- **#519 (old readers):** this decoder replaces what `src/io/grib2.rs` was kept for. Both checks
+  on genuine data passed. It uses no code of `grib2.rs`, `netcdf.rs` or `transform_hybrid_sigma_to_height`.
   `VerticalTransformError` still has to move. Pressure levels and NetCDF have no successor here.
 - **#167 (cache):** key an entry on the `file_sha256`, `decoder_id`, `schema` and `preprocessor` of the provenance,
   the complete declaration, and the snapshot and motion identities of #553. `decoder_id` changes with every

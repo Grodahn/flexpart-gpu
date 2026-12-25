@@ -51,10 +51,10 @@ cargo build --release
 ### Optional features
 
 ```bash
-# Enable GRIB2 reading (requires eccodes)
+# Enable the canonical ERA5 and prepared flex_extract decoders (requires eccodes)
 cargo build --release --features eccodes
 
-# Enable NetCDF I/O
+# Enable NetCDF output
 cargo build --release --features netcdf
 ```
 

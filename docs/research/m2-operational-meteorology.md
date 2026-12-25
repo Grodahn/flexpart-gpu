@@ -270,6 +270,14 @@ No cohort scheduler is designed here.
 
 ## F. Legacy readers (#519)
 
+**Done.** #519 removed the first three surfaces below and `compute_hybrid_level_pressure_pa`, which had
+no other caller. Supported input is the native ERA5/ETEX fixture and the prepared flex_extract analysis.
+This does not exclude GRIB2 or NetCDF later: a new reader must produce a validated canonical snapshot and
+needs its own provider decision in #32. One finding differs from the table: the vertical domain and
+`src/gpu` never used the `VerticalTransformError` of `src/io/vertical_transform.rs`. They use their own type
+of the same name in `src/meteorology/vertical/error.rs`, which is unchanged. The unused one is gone.
+The rest of this section is the analysis as written before the removal.
+
 | Surface | Disposition | Reason |
 | --- | --- | --- |
 | `src/io/grib2.rs` | **REPLACE** by #540 | it is the only existing GRIB2 field-and-record reading code, but it writes level ids into `heights_m` and guesses pressure from level values. The record reading is reusable as a model; the snapshot construction is not. |

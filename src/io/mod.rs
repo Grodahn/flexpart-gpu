@@ -1,20 +1,16 @@
 //! I/O modules for meteorological data and model output.
 //!
-//! Current MVP coverage:
-//! - GRIB2 ERA5 read path for core 3-D fields (`u`, `v`, `w`, `t`, `q`) via
-//!   a feature-gated ecCodes adapter.
-//! - NetCDF read path for core 3-D fields (`u`, `v`, `w`, `t`, `q`) via
-//!   a feature-gated NetCDF adapter.
-//! - Conversion into existing wind structures (`WindFieldGrid`, `WindField3D`).
-//! - Hybrid sigma-pressure vertical transform into geometric heights (IO-03).
+//! - Decoders for canonical snapshots (feature `eccodes`): the native ERA5/ETEX fixture
+//!   and prepared `flex_extract` analyses.
+//! - Preparation of surface fields and PBL parameters.
 //! - Temporal interpolation between two meteorological snapshots (IO-04).
-//! - NetCDF output writer for concentration/deposition grids (I-03).
+//! - NetCDF output writer for concentration/deposition grids (I-03, feature `netcdf`).
+//!
+//! A new meteorology reader must produce a validated [`crate::meteorology::Snapshot`].
 
 /// Bounded canonical model-level ingestion for the native ERA5/ETEX fixture.
 #[cfg(feature = "eccodes")]
 pub mod era5_etex;
-pub mod grib2;
-pub mod netcdf;
 #[cfg(feature = "netcdf")]
 pub mod netcdf_output;
 pub mod pbl_params;
@@ -22,18 +18,9 @@ pub mod pbl_params;
 #[cfg(feature = "eccodes")]
 pub mod prepared_flex_extract;
 pub mod temporal;
-pub mod vertical_transform;
 
 /// Compatibility path for the shared PBL diagnostic options.
 pub use crate::pbl::PblComputationOptions;
-pub use grib2::{
-    build_era5_mvp_from_records, load_era5_mvp_from_grib2, Era5GribGridMetadata, Era5GribRecord,
-    Era5MvpSnapshot, Era5MvpSnapshotMetadata, Grib2ReaderError,
-};
-pub use netcdf::{
-    load_mvp_from_netcdf, load_mvp_from_netcdf_with_options, NetcdfMvpReadOptions,
-    NetcdfMvpSnapshot, NetcdfMvpSnapshotMetadata, NetcdfMvpVariableNames, NetcdfReaderError,
-};
 #[cfg(feature = "netcdf")]
 pub use netcdf_output::{
     write_gridded_output_netcdf, DepositionGridOutput, DepositionGridShape, GriddedOutputMetadata,
@@ -49,8 +36,4 @@ pub use pbl_params::{
 pub use temporal::{
     interpolate_surface_fields_linear, interpolate_wind_field_linear, TemporalInterpolationError,
     TimeBoundsBehavior,
-};
-pub use vertical_transform::{
-    compute_hybrid_level_pressure_pa, transform_hybrid_sigma_to_height, HybridVerticalTransform,
-    VerticalTransformError,
 };

@@ -131,14 +131,15 @@ affects time, not results.
 The scheduler checks the cover on the ranges again. The existing `verify_cohort_cover` needs a list of
 all indices and is not suitable for large populations.
 
-## Open decision: several sources
+## Several sources
 
 `DeterministicAdvectionOnly` accepts exactly one release, and an existing test requires the refusal of
-two. #577 asks for overlapping sources "as supported by existing contract". Two ways are possible:
+two. The maintainer decided on 2026-12-25 to keep this rule for #577:
 
-- **Keep the rule (recommended).** Host tests compare the release words of partitioned and complete
-  schedules for several overlapping sources. Device runs use one source. The scheduler refuses more.
-- **Lift the rule.** This changes the contract of #273 and needs its own issue and evidence.
+- Host tests compare the release words of partitioned and complete schedules for several overlapping
+  sources. Device runs use one source.
+- The scheduler refuses several sources, as the driver does.
+- Several sources on the device would change the contract of #273 and need their own issue and evidence.
 
 ## Planned checks
 

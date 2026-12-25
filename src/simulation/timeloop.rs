@@ -43,7 +43,7 @@ mod forcing;
 mod forward;
 #[cfg(test)]
 pub(crate) use forward::{
-    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT,
+    LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,
 };
 mod meteorology;
 mod options;

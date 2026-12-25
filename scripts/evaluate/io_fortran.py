@@ -12,6 +12,8 @@ and physical values are ``abs(value)``. The run-index parity shortcut used
 by older ETEX helpers is not used here.
 """
 
+import hashlib
+import json
 import math
 import struct
 from pathlib import Path
@@ -313,6 +315,33 @@ def find_partposit_files(output_dir):
     """Sorted ``partposit_*`` paths; empty list when the oracle wrote none."""
     directory = Path(output_dir)
     return sorted(p for p in directory.glob("partposit_*") if p.is_file())
+
+
+NATIVE_MASS_FILE = "native_particle_mass.json"
+NATIVE_MASS_KEYS = {"schema", "native_file", "native_sha256", "log_sha256", "run_mode", "time_unit",
+                    "times_s", "particle_ids", "species", "counters"}
+
+
+def read_native_particle_mass(raw_dir):
+    """Read the transcript of the native particle masses next to ``raw_dir`` (#564).
+
+    ``scripts/corpus/decode_native_particle_mass.py`` writes it in the original image.
+    Returns ``(document, consumed_paths)``, or ``(None, [])`` for a run without it.
+    A transcript that does not belong to the native file and log raises ``ValueError``.
+    """
+    raw_dir = Path(raw_dir)
+    path = raw_dir.parent / NATIVE_MASS_FILE
+    if not path.is_file():
+        return None, []
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if (not isinstance(document, dict) or set(document) != NATIVE_MASS_KEYS
+            or document["schema"] != "flexpart-gpu.native-particle-mass.v1"):
+        raise ValueError(f"unknown particle mass transcript: {path}")
+    native, log = raw_dir / Path(document["native_file"]).name, raw_dir.parent / "fortran.log"
+    for source, expected in ((native, document["native_sha256"]), (log, document["log_sha256"])):
+        if not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != expected:
+            raise ValueError(f"the particle mass transcript does not belong to {source.name}")
+    return document, [path, native, log]
 
 
 def parse_header_txt(path):

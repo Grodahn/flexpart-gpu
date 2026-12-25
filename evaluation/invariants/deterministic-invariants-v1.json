@@ -121,15 +121,15 @@
       "scope": "realization",
       "roles": ["candidate", "oracle"],
       "applies_when": [{"path": "simulation_direction", "op": "equals", "value": "forward"}],
-      "required_artifacts": ["#51 case release.inventory.quantity_kg", "candidate particle masses, particle_count, active_particles", "deposited_dry_kg / deposited_wet_kg / decayed_kg for each enabled process", "oracle: a kilogram mass ledger (not produced by FLEXPART 11.1 binary output)"],
+      "required_artifacts": ["#51 case release.inventory.quantity_kg", "candidate particle masses, particle_count, active_particles", "deposited_dry_kg / deposited_wet_kg / decayed_kg for each enabled process", "oracle: native partoutput particle masses m001 in kg at every recorded output time including the simulation end (PARTOPTIONS MASS), transcribed in native_particle_mass.json with the logged particle counters; one species, one instantaneous release at the start"],
       "quantities": [{"name": "released mass", "unit": "kg"}, {"name": "airborne mass", "unit": "kg"}, {"name": "enabled-process reservoirs", "unit": "kg"}],
       "normalization": "relative residual (airborne + enabled reservoirs - released) / released, computed by scripts/evaluate/metrics.py::mass_budget",
       "owner": "scripts/evaluate/invariants.py::check_mass_closure (mathematics in metrics.mass_budget)",
       "comparison": {"policy": "threshold", "threshold": {"source": "scientific-thresholds", "criterion": "MASS_BUDGET_CLOSE"}},
       "pass": "|relative residual| below MASS_BUDGET_CLOSE.",
       "fail": "MASS_DEFICIT (silent mass disappearance) or MASS_EXCESS (double counting or mass creation).",
-      "missing_evidence": "BLOCKED: MISSING_RESERVOIR for an enabled process without a ledger, MISSING_TERMINATION_RESERVOIR when particles were deactivated without a termination ledger, PARTICLE_LEDGER_UNAVAILABLE without particle counts, MASS_LEDGER_UNAVAILABLE for oracle runs without a kilogram ledger, CASE_MANIFEST_UNAVAILABLE without a #51 case.",
-      "integrity_error": "UPSTREAM_FIELD_INTEGRITY when a consumed field failed INV-FIELD-*; INITIAL_MASS_CONTRADICTS_CASE when the artifact's declared initial mass differs from the case inventory by more than MASS_BUDGET_CLOSE."
+      "missing_evidence": "BLOCKED: MISSING_RESERVOIR for an enabled process without a ledger, MISSING_TERMINATION_RESERVOIR when particles were deactivated without a termination ledger, PARTICLE_LEDGER_UNAVAILABLE without particle counts, MASS_LEDGER_UNAVAILABLE for oracle runs without native particle masses or with masses of unclear meaning (fill value, several species, unsupported release or run mode), CASE_MANIFEST_UNAVAILABLE without a #51 case.",
+      "integrity_error": "UPSTREAM_FIELD_INTEGRITY when a consumed field failed INV-FIELD-*; INITIAL_MASS_CONTRADICTS_CASE when the artifact's declared initial mass differs from the case inventory by more than MASS_BUDGET_CLOSE; for native oracle masses UNIT_MISMATCH, OUTPUT_WINDOW_MISMATCH and PARTICLE_COUNT_INCONSISTENT."
     },
     {
       "id": "INV-DISABLED-DRY-DEPOSITION-ZERO",

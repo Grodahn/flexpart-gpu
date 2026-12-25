@@ -72,12 +72,12 @@ CHANGED_AFTER_EXECUTION = {
         "#530, #511: It names the shaders of the completion counters and of the release. The expected trace has no "
         "publication."),
     "src/shaders/forward_mass_ledger.wgsl": (
-        "f2f6e9da0f881456e30ba2ca521c28612ac55c3a5b23a8e758e0fe03aea58515",
+        "c4aeb6384bb3e8ab7ff01c913b0a93e250faf7333db3d12d08d19ddbc5f7d4b9",
         "#505: The closure clauses and the tolerance are the same. They compare exact sums of the stored masses "
         "instead of rounded f32 sums. No particle value passes through this shader. "
         "#509: The expected stock follows from booked transfers instead of the previous observation. "
         "Clauses and tolerance are the same. "
-        "#530: It refuses a step whose passes did not all run. "
+        "#530: It refuses a step whose passes did not all run, or whose step before has no accepted audit. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
         "ac9a6da184d3a24f210f20f53734ff000fa7018d969811906f9a0ecccf940bac",

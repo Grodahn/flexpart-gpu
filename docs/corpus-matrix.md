@@ -34,8 +34,9 @@ overrides it.
   (`LDIRECT=1, IND_SOURCE=1`). The binary header records the release
   inventory and the decoder checks it against RELEASES.
   [Original executable evidence and migration](science/forward-release-mass.md).
-  The standard corpus run writes binary concentration output (`grid_conc_*`). Per-particle
-  partposit dumps are NetCDF-only, so the decoded
+  The standard corpus run writes binary concentration output (`grid_conc_*`). The cases without
+  deposition also write [native particle masses](evaluation.md#native-particle-masses-of-the-original-564).
+  Per-particle partposit dumps are NetCDF-only, so the decoded
   `oracle_summary.json` (concentration, dry/wet deposition grid sums,
   vertical profile, center of mass) is the paired oracle artifact.
 - **Status**: `implemented` runs on both programs (or documents a precise

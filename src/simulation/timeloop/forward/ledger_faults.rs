@@ -14,6 +14,8 @@ use wgpu::util::DeviceExt;
 
 thread_local! {
     pub(crate) static TEST_LEDGER_FAULT: std::cell::Cell<Option<LedgerFault>> = const { std::cell::Cell::new(None) };
+    /// Leave out the next audit dispatch, after all counted passes of its step (#530).
+    pub(crate) static TEST_MISSING_AUDIT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Observed quantities in the order of `exact_mass_sum.wgsl`, as bits of a selection.

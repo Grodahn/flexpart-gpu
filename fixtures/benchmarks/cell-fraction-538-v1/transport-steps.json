@@ -1,0 +1,621 @@
+{
+ "schema": "flexpart-gpu.cell-fraction-steps.v1",
+ "issue": 538,
+ "revisions": {
+  "before": "9fe38b04c07b48ba14b723becc1c87f0341d6d5e",
+  "conditional": "622f444b5a6f3beacc08d84e97064a62a6eb2b77",
+  "select": "622f444b5a6f3beacc08d84e97064a62a6eb2b77 with the function of the variant select in both kernels, as it was merged later"
+ },
+ "executable_sha256": {
+  "before": {
+   "plain": "47a1643b3c8ee0c2b6608225eca8508b3ab438a4c5ea0c55c8dbcda3f69026b9",
+   "probe": "34c06d22e534273a2d6d1141778190d3a3d6260e3c06fa3a0539a06877ac3d96"
+  },
+  "conditional": {
+   "plain": "b26a569cce1629c2b5134f390a17e53d2192e3128a0075c30d5fce67a8a248d1",
+   "probe": "3bd75eca5f026ec21fe88d5f1711da6f8c89dae93b82e2256de5f182c3586126"
+  },
+  "select": {
+   "plain": "073b9ee598fdf66f66e1d72430d0d1b47d1975485d652d5a0f892aa3c84010a6",
+   "probe": "2fec88cdaeb76d6bda9da06c1193fec629030d603547ad96cb8470c073ebe6c0"
+  }
+ },
+ "workloads": {
+  "point": "release of M1-SCALE-B-466-v1",
+  "box": "release box of m1_scale_exits.py with seed 3, which every arm finishes"
+ },
+ "three_hours_with_timestamps": {
+  "point/1000000": {
+   "before": {
+    "device_step_ms": {
+     "median": 22.6888,
+     "min": 22.6775,
+     "max": 22.7092,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 71.4304,
+     "min": 70.244,
+     "max": 71.9468,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 6.5314,
+     "min": 6.5111,
+     "max": 6.5392,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 4.6657,
+     "min": 4.6632,
+     "max": 4.6674,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.4665,
+     "min": 0.466,
+     "max": 0.4677,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "conditional": {
+    "device_step_ms": {
+     "median": 22.8567,
+     "min": 22.8383,
+     "max": 24.1203,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 70.2104,
+     "min": 70.0796,
+     "max": 75.7724,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 6.6557,
+     "min": 6.6481,
+     "max": 6.9153,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 4.6684,
+     "min": 4.6609,
+     "max": 4.695,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.4671,
+     "min": 0.4667,
+     "max": 0.5089,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "select": {
+    "device_step_ms": {
+     "median": 22.1962,
+     "min": 22.1594,
+     "max": 22.8434,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 70.064,
+     "min": 68.3382,
+     "max": 71.4356,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 6.5276,
+     "min": 6.4418,
+     "max": 6.6483,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 4.6617,
+     "min": 4.6539,
+     "max": 4.6637,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.4443,
+     "min": 0.4442,
+     "max": 0.4667,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   }
+  },
+  "point/100000": {
+   "before": {
+    "device_step_ms": {
+     "median": 3.0556,
+     "min": 3.0065,
+     "max": 3.0566,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 19.5726,
+     "min": 18.9474,
+     "max": 20.2662,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 0.7179,
+     "min": 0.7141,
+     "max": 0.7253,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 0.5066,
+     "min": 0.5059,
+     "max": 0.5072,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.0544,
+     "min": 0.0542,
+     "max": 0.0546,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "conditional": {
+    "device_step_ms": {
+     "median": 3.0269,
+     "min": 3.0003,
+     "max": 3.029,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 19.8232,
+     "min": 18.9768,
+     "max": 20.1516,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 0.7357,
+     "min": 0.7301,
+     "max": 0.7393,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 0.5054,
+     "min": 0.5028,
+     "max": 0.5078,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.0542,
+     "min": 0.054,
+     "max": 0.0546,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "select": {
+    "device_step_ms": {
+     "median": 2.9635,
+     "min": 2.9542,
+     "max": 3.0116,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 19.7232,
+     "min": 18.906,
+     "max": 20.297,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 0.7285,
+     "min": 0.7271,
+     "max": 0.7331,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 0.506,
+     "min": 0.505,
+     "max": 0.5062,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.0543,
+     "min": 0.0538,
+     "max": 0.0545,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   }
+  },
+  "box/1000000": {
+   "before": {
+    "device_step_ms": {
+     "median": 143.4358,
+     "min": 143.3303,
+     "max": 144.9789,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 529.0372,
+     "min": 524.6904,
+     "max": 550.2104,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 6.3538,
+     "min": 6.3412,
+     "max": 6.405,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 4.6197,
+     "min": 4.6178,
+     "max": 4.6256,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.4876,
+     "min": 0.4856,
+     "max": 0.4896,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "conditional": {
+    "device_step_ms": {
+     "median": 144.6124,
+     "min": 143.4737,
+     "max": 144.8684,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 525.9256,
+     "min": 525.2402,
+     "max": 541.5602,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 6.3995,
+     "min": 6.3343,
+     "max": 6.458,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 4.621,
+     "min": 4.61,
+     "max": 4.6216,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.4859,
+     "min": 0.4855,
+     "max": 0.4882,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "select": {
+    "device_step_ms": {
+     "median": 144.6461,
+     "min": 143.4624,
+     "max": 144.6963,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 527.5724,
+     "min": 525.624,
+     "max": 542.4024,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 6.3906,
+     "min": 6.3193,
+     "max": 6.3908,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 4.6183,
+     "min": 4.616,
+     "max": 4.6252,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.4844,
+     "min": 0.4836,
+     "max": 0.4902,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   }
+  },
+  "box/100000": {
+   "before": {
+    "device_step_ms": {
+     "median": 15.3283,
+     "min": 15.2054,
+     "max": 15.3856,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 66.1064,
+     "min": 65.3358,
+     "max": 66.2106,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 0.715,
+     "min": 0.6929,
+     "max": 0.7378,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 0.4997,
+     "min": 0.499,
+     "max": 0.5011,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.0572,
+     "min": 0.0552,
+     "max": 0.0575,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "conditional": {
+    "device_step_ms": {
+     "median": 15.3272,
+     "min": 15.2637,
+     "max": 15.3385,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 66.3598,
+     "min": 65.8774,
+     "max": 66.6254,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 0.7131,
+     "min": 0.7028,
+     "max": 0.7182,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 0.496,
+     "min": 0.4944,
+     "max": 0.4996,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.0574,
+     "min": 0.0548,
+     "max": 0.0578,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   },
+   "select": {
+    "device_step_ms": {
+     "median": 15.2125,
+     "min": 15.0651,
+     "max": 15.3836,
+     "processes": 3
+    },
+    "host_step_ms": {
+     "median": 65.6102,
+     "min": 65.277,
+     "max": 66.0026,
+     "processes": 3
+    },
+    "Petterssen predictor query": {
+     "median": 0.6999,
+     "min": 0.667,
+     "max": 0.7248,
+     "processes": 3
+    },
+    "Petterssen corrector": {
+     "median": 0.4912,
+     "min": 0.4892,
+     "max": 0.4981,
+     "processes": 3
+    },
+    "Petterssen downstream eligibility": {
+     "median": 0.0552,
+     "min": 0.0529,
+     "max": 0.0574,
+     "processes": 3
+    },
+    "warm_steps": {
+     "median": 11,
+     "min": 11,
+     "max": 11,
+     "processes": 3
+    }
+   }
+  }
+ },
+ "day_without_probe": {
+  "point/1000000": {
+   "before": {
+    "transport_s": {
+     "median": 3.5097,
+     "min": 3.4905,
+     "max": 3.5267,
+     "processes": 3
+    },
+    "warm_step_ms": {
+     "median": 34.818,
+     "min": 34.6663,
+     "max": 35.0921,
+     "processes": 3
+    }
+   },
+   "conditional": {
+    "transport_s": {
+     "median": 3.5416,
+     "min": 3.5136,
+     "max": 3.5424,
+     "processes": 3
+    },
+    "warm_step_ms": {
+     "median": 35.3128,
+     "min": 34.9424,
+     "max": 35.4052,
+     "processes": 3
+    }
+   },
+   "select": {
+    "transport_s": {
+     "median": 3.5232,
+     "min": 3.4927,
+     "max": 3.538,
+     "processes": 3
+    },
+    "warm_step_ms": {
+     "median": 35.1337,
+     "min": 34.7219,
+     "max": 35.3092,
+     "processes": 3
+    }
+   }
+  },
+  "point/100000": {
+   "before": {
+    "transport_s": {
+     "median": 0.5174,
+     "min": 0.4703,
+     "max": 0.5333,
+     "processes": 3
+    },
+    "warm_step_ms": {
+     "median": 4.6863,
+     "min": 4.186,
+     "max": 4.9418,
+     "processes": 3
+    }
+   },
+   "conditional": {
+    "transport_s": {
+     "median": 0.4837,
+     "min": 0.471,
+     "max": 0.5381,
+     "processes": 3
+    },
+    "warm_step_ms": {
+     "median": 4.2467,
+     "min": 4.1461,
+     "max": 4.8165,
+     "processes": 3
+    }
+   },
+   "select": {
+    "transport_s": {
+     "median": 0.4906,
+     "min": 0.4839,
+     "max": 0.5264,
+     "processes": 3
+    },
+    "warm_step_ms": {
+     "median": 4.2574,
+     "min": 4.2568,
+     "max": 4.8123,
+     "processes": 3
+    }
+   }
+  }
+ },
+ "final_particles": {
+  "1000000": {
+   "before": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+   },
+   "conditional": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+   },
+   "select": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "77cd286b7340eecc028b37c88218163d719d0862654597a575d4b65e473335fb"
+   }
+  },
+  "100000": {
+   "before": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "95c151e829d915ed9e3c997733a39a6cac4db13815658c11b30af4af509ed926"
+   },
+   "conditional": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "95c151e829d915ed9e3c997733a39a6cac4db13815658c11b30af4af509ed926"
+   },
+   "select": {
+    "epoch_s": 783021600,
+    "file": "particles.bin",
+    "sha256": "95c151e829d915ed9e3c997733a39a6cac4db13815658c11b30af4af509ed926"
+   }
+  }
+ },
+ "attempts": 60,
+ "disturbed_and_repeated": 0
+}

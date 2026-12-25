@@ -4,7 +4,9 @@ A forward run with a spread population no longer ends because one particle cross
 distance. With 1,000,000 particles over 24 h, **all ten predeclared seeds finish. Before, one of them did.**
 The correction costs no measurable step time.
 
-"Before" is revision `@@BEFORE`, "now" is `@@AFTER`. All numbers are from one NVIDIA MX150 with Vulkan.
+"Before" is revision `9fe38b0`, "now" is `27b10a1`. The forms of the carry were timed on `622f444`, which has
+the same kernels except for the form. The run with 100,000 particles was compared on `622f444` only. All numbers
+are from one NVIDIA MX150 with Vulkan.
 
 ## Cause and change
 
@@ -16,7 +18,7 @@ fraction, so the next step failed with code 1 and ended the run.
 [`advection_corrector.wgsl`](../../src/shaders/advection_corrector.wgsl) now stores such a place as fraction 0
 of the next cell, which is the edge itself.
 
-- **Exits do not change.** The kernels decide about them before the split, from the unrounded cell edges.
+- **Exits do not change.** The kernels decide about them before they split the position.
 - **The carry cannot leave the grid.** It only follows a step over the edge of the cell where the particle
   was, so the next cell is that cell again. On a periodic grid the cell wraps as before.
 - The sampler still refuses a fraction of 1.0. Invalid winds, cells and predictor states are refused as before.
@@ -31,9 +33,9 @@ FLEXPART 11.2 keeps one binary64 position and derives the cell from it, so it ha
 | --- | --- |
 | Seeds 1 to 10, 1,000,000 particles, 24 h | Now all 10 finish. Mass balance exact, and the ledger equals the counted population in every step. Before, only seed 3 finished; the others ended at step 7 to 64 with code 1 |
 | Seed 3, which both revisions finish | All particles bit-identical in each of the 96 steps |
-| 24 science cases of #466 | @@SCIENCE |
+| 24 science cases of #466 | bit-identical: 10,808 compared values and all prepared winds |
 | M1 device observation, five cases of #446 | 81,796 compared values, 0 differ. This is no registered result |
-| Final particles of stage B of #466, 100,000 and 1,000,000 | @@FINAL |
+| Final particles of stage B of #466, 100,000 and 1,000,000 | bit-identical, SHA-256 `95c151e8…d926` and `77cd286b…35fb`. The second is the value of the [integrated benchmark V2](integrated-transport-v2.md) |
 | [Both kernels](../../src/gpu/meteorology/cell_fraction_tests.rs) on displacements around every kind of edge | Equal to the former arithmetic except for the carry, and within one rounding of a binary64 reference |
 | Four production steps after such a crossing, without a readback | No failure. With the former kernels, the same test fails |
 
@@ -65,7 +67,8 @@ Three processes per form in rotated order on an otherwise idle machine, median a
 - The unchanged eligibility pass also ran up to 5 % faster in the `select` runs with 1,000,000 particles. So the
   runs did not all have the same device speed, and `select` is not faster than before.
 - The spread release is the box of the seeds with seed 3. The earlier revision finishes it too. Its device step takes
-  143 to 145 ms in all forms, because spread particles make the wind sampling slower. This is not a cost of #538.
+  143 to 145 ms in all forms. 125 ms of it are the wind sampling, which takes 3.9 ms in the point release. This is
+  not a cost of #538.
 
 The coordinate update alone, 1,000,000 lanes and both axes, 200 rounds in one process, device time:
 

@@ -8,15 +8,17 @@ import unittest
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "scripts/benchmarks"), str(ROOT / "scripts/scale")]
 import before_after  # noqa: E402
+import integrated_transport_v3 as v3  # noqa: E402
 from buffer_allocations import allocations  # noqa: E402
 import pass_times  # noqa: E402
-from m1_scale_exits import PARTICLE_KG, shares  # noqa: E402
+from m1_scale_exits import MASS_KG, PARTICLE_KG, RELEASE, shares  # noqa: E402
 from m1_step_cost import READBACK_ENCODER, STEP_ENCODER  # noqa: E402
 from process_memory import parse_sample  # noqa: E402
 
 RECEIPTS = ROOT / "fixtures/benchmarks/integrated-transport-v1"
 RECEIPTS_V2 = ROOT / "fixtures/benchmarks/integrated-transport-v2"
 REPORT_V2 = ROOT / "docs/benchmarks/integrated-transport-v2.md"
+REPORT_V3 = ROOT / "docs/benchmarks/integrated-transport-v3.md"
 
 
 def load(name, folder=RECEIPTS):
@@ -196,6 +198,65 @@ class SecondReceiptTest(unittest.TestCase):
         self.assertTrue(all(row["completed"] for row in memory.values()))
         peak = memory["scale-candidate-2000000"]["sampled_peak_mib"]
         self.assertIn(f"{peak['gpu_dedicated']:,.0f} + {peak['gpu_shared']:.0f}", self.report)
+
+
+
+class ThirdReceiptTest(unittest.TestCase):
+    """Point release and spread population of #574."""
+
+    def setUp(self):
+        self.receipt = load("v3.json", ROOT / "fixtures/benchmarks/integrated-transport-v3")
+        self.workloads = self.receipt["workloads"]
+        self.report = REPORT_V3.read_text(encoding="utf-8")
+
+    def cells(self, label):
+        [row] = [line for line in self.report.splitlines() if line.startswith(f"| {label} |")]
+        return row
+
+    def test_spread_manifest_is_the_frozen_point_workload_with_the_box_of_538(self):
+        point, spread = (load(name, ROOT / "fixtures/scale") for name in ("m1-scale-b-v1.json", "m1-scale-b-spread-v1.json"))
+        self.assertEqual((spread["exits"], spread["mass_kg_per_particle"]), (RELEASE, MASS_KG))
+        changed = {key for key in point.keys() | spread.keys() if point.get(key) != spread.get(key)}
+        self.assertEqual(changed, {"id", "base_workload", "mass_kg_per_particle", "exits", "performance_particles"})
+
+    def test_ledger_counts_reject_a_returning_or_divided_particle(self):
+        ledger = {"airborne_kg_by_step": [3 * PARTICLE_KG, 1 * PARTICLE_KG, 1 * PARTICLE_KG]}
+        self.assertEqual(v3.counts(ledger, PARTICLE_KG), [3, 1])
+        self.assertEqual(v3.active_steps([3, 1], 4), 7)
+        for wrong in ([1 * PARTICLE_KG, 3 * PARTICLE_KG, 0.0], [1.5 * PARTICLE_KG, 0.0]):
+            with self.assertRaises(ValueError):
+                v3.counts({"airborne_kg_by_step": wrong}, PARTICLE_KG)
+
+    def test_one_program_measured_both_workloads_and_every_result_is_exact(self):
+        stages = self.receipt["stages"].values()
+        self.assertEqual(len({(s["candidate_revision"], s["candidate_executable_sha256"], s["preparation_sha256"]) for s in stages}), 1)
+        self.assertTrue(all(value for value in self.receipt["regression"].values()))
+        for workload in self.workloads.values():
+            self.assertEqual((workload["timed"]["model_wall_s"]["n"], len(workload["live_by_step"])), (3, 96))
+            self.assertEqual((workload["adapter"]["backend"], workload["adapter"]["adapter_class"]), ("vulkan", "hardware_gpu"))
+            self.assertAlmostEqual(sum(workload["probe"]["device_ms_by_step"]), workload["probe"]["device_ms"], delta=0.1)
+
+    def test_the_report_repeats_the_receipt(self):
+        point, spread = self.workloads["point"], self.workloads["spread"]
+        for label, key in (("**Complete process**", "wall_s"), ("**Model time**", "model_wall_s"), ("Weather preparation", "meteorology_s"),
+                           ("**Transport** with ledger readback", "transport_s")):
+            for workload in (point, spread):
+                value = workload["timed"][key]
+                text = self.cells(label).replace("**", "")
+                self.assertIn(f"{value['median']:.2f} ({value['min']:.2f} to {value['max']:.2f})", text)
+        for label, name in (("**Wind sampling, both stages**", v3.WIND_SAMPLING), ("Predictor", "Petterssen predictor query"),
+                            ("Particle query", "particle query producer"), ("Corrector", "Petterssen corrector")):
+            for workload in (point, spread):
+                self.assertIn(f"{workload['probe']['total_ms'][name]:,.0f}", self.cells(label))
+        for kind in ("Dispatched", "Active"):
+            for workload in (point, spread):
+                self.assertIn(f"{workload['particle_steps_per_transport_s'][kind.lower()]['median'] / 1e6:.1f} million", self.cells(f"**{kind} per transport second**"))
+        self.assertIn(f"{spread['live_by_step'][-1]:,}", self.cells("Living particles after 24 h"))
+        nanoseconds = [w["probe"]["total_ms"][v3.WIND_SAMPLING] / w["particle_steps"]["active"] * 1e6 for w in (point, spread)]
+        self.assertIn(f"{nanoseconds[1]:.0f} instead of {nanoseconds[0]:.1f} ns", self.report)
+        for column in ("gpu_dedicated", "gpu_shared"):
+            label = f"GPU {column[4:]}, sampled peak"
+            self.assertIn(f"| {point['memory']['sampled_peak_mib'][column]:.0f} | {spread['memory']['sampled_peak_mib'][column]:.0f} |", self.cells(label))
 
 
 if __name__ == "__main__":

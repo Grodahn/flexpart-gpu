@@ -9,6 +9,7 @@
 //! * `performance` starts one driver with all particles at one declared point and times it.
 //! * `exits` spreads the particles of one release over a box, so that a part of a large population
 //!   leaves the domain in many steps (#535). It checks and records the complete particle state.
+//!   The output `spread-ledger` of `performance` times the same release without these readbacks (#574).
 //!
 //! `--native-grib` before the mode reads the `complete.grib` files with the Rust decoder (#579)
 //! instead of the `member.f32` bundles. Both go through the same weather stream.
@@ -92,7 +93,7 @@ struct Workload {
     species_sha256: String,
     science: Vec<PointRelease>,
     performance: PointRelease,
-    /// Only for the mode `exits`.
+    /// Only for the mode `exits` and the output `spread-ledger`.
     exits: Option<BoxRelease>,
 }
 
@@ -610,6 +611,14 @@ impl Session<'_> {
                 ]
             }
             "adoption" => vec![self.run(&point.id, &point.geometry(), 1, false).await?],
+            _ if output == Output::SpreadLedger => {
+                let release = w.exits.as_ref().context("workload without exits")?;
+                let count = counts[1].parse()?;
+                vec![
+                    self.run(&release.id, &release.geometry(), count, false)
+                        .await?,
+                ]
+            }
             _ => {
                 let (count, sync) = (counts[1].parse()?, output == Output::Files);
                 vec![self.run(&point.id, &point.geometry(), count, sync).await?]
@@ -696,6 +705,8 @@ enum Output {
     Files,
     /// The device ledger only.
     Ledger,
+    /// As [`Ledger`](Self::Ledger), for the release box of the mode `exits` (#574).
+    SpreadLedger,
     /// The observations of [`ExitRecord`].
     Exits,
     /// The files of [`Files`](Self::Files), but the particles leave the device only for a file.
@@ -708,12 +719,13 @@ enum Output {
 
 impl Output {
     /// Names of the outputs of the mode `performance`. The first two are those of #466 and #535.
-    const PERFORMANCE: [(&str, Self); 5] = [
+    const PERFORMANCE: [(&str, Self); 6] = [
         ("ledger", Self::Ledger),
         ("checkpoints", Self::Files),
         ("checkpoints-when-due", Self::FilesWhenDue),
         ("resident-checkpoints", Self::ResidentFiles),
         ("resident-final", Self::ResidentFinal),
+        ("spread-ledger", Self::SpreadLedger),
     ];
 
     fn performance(name: &str) -> Option<Self> {
@@ -739,7 +751,7 @@ impl Output {
         match self {
             Self::Files | Self::FilesWhenDue | Self::ResidentFiles => elapsed % interval == 0,
             Self::ResidentFinal => elapsed == duration,
-            Self::Report | Self::Ledger | Self::Exits => false,
+            Self::Report | Self::Ledger | Self::SpreadLedger | Self::Exits => false,
         }
     }
 
@@ -750,6 +762,7 @@ impl Output {
                 "particle checkpoint file at every output time; device readback after every step"
             }
             Self::Ledger => "device mass ledger after every step",
+            Self::SpreadLedger => "device mass ledger after every step; spread release",
             Self::Exits => "device mass ledger and observed population after every step",
             Self::FilesWhenDue => {
                 "particle checkpoint file and particle readback at every output time; device mass ledger after every step"
@@ -1119,7 +1132,7 @@ async fn execute(arguments: &[String], native: bool) -> Result<()> {
 const USAGE: &str = "\
 usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR OUTPUT PARTICLES
-         OUTPUT: ledger|checkpoints|checkpoints-when-due|resident-checkpoints|resident-final
+         OUTPUT: ledger|checkpoints|checkpoints-when-due|resident-checkpoints|resident-final|spread-ledger
        m1-scale-run exits WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR PARTICLES
        m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS
        m1-scale-run --native-grib MODE ...
@@ -1221,6 +1234,7 @@ mod tests {
         };
         let half_hours: Vec<i64> = (1..=48).map(|index| index * 1800).collect();
         assert_eq!(policy("ledger"), (true, false, vec![]));
+        assert_eq!(policy("spread-ledger"), policy("ledger"));
         assert_eq!(policy("checkpoints"), (true, false, half_hours.clone()));
         assert_eq!(
             policy("checkpoints-when-due"),

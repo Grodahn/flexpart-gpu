@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -132,8 +133,13 @@ def comparison_commands_for(successor: str, report: Path) -> list[tuple[str, lis
     corpus = REPO / "scripts" / "corpus"
     candidate = run / "candidate"
     oracle = run / "oracle"
+    archive = run / "retained-producer"
+    options = archive / successor / "options"
     equivalence = run / "input-equivalence.json"
+    diagnostic = run / "input-equivalence-diagnostic.json"
+    selection = run / "input-selection.json"
     manifest = run / "run-manifest.json"
+    case = REPO / "fixtures" / "corpus" / "cases" / f"{successor}.json"
     # Cargo honours CARGO_TARGET_DIR; the provenance must hash the binary it ran.
     target_dir = REPO / os.environ.get("CARGO_TARGET_DIR", "target")
     executable = target_dir / "release" / ("corpus-run.exe" if os.name == "nt" else "corpus-run")
@@ -141,9 +147,7 @@ def comparison_commands_for(successor: str, report: Path) -> list[tuple[str, lis
     retained = [sys.executable, str(corpus / "retained_original.py")]
     return [
         ("retained-original", [*retained, "stage", *selected, "--oracle-dir", str(oracle)]),
-        ("input-equivalence", [
-            sys.executable, str(corpus / "input_equivalence.py"),
-            "--reference-successor", successor, "--output", str(equivalence)]),
+        ("retained-producer", [*retained, "materialize", *selected, "--artifact-root", str(archive)]),
         ("candidate", [
             "cargo", "run", "--release", "--bin", "corpus-run", "--", *selected,
             "--seeds", "1", "--out-dir", str(candidate)]),
@@ -151,27 +155,37 @@ def comparison_commands_for(successor: str, report: Path) -> list[tuple[str, lis
             sys.executable, str(corpus / "audit_corpus_inputs.py"),
             "--candidate-dir", str(candidate), "--oracle-dir", str(oracle),
             "--require-oracle", *selected]),
-        ("comparison", [
-            sys.executable, str(corpus / "compare_corpus.py"),
-            "--candidate-dir", str(candidate), "--oracle-dir", str(oracle),
-            "--output", str(report), *selected,
-            "--require-input-equivalence", str(equivalence)]),
         ("manifest", [
             *retained, "manifest", *selected, "--oracle-dir", str(oracle),
             "--candidate-dir", str(candidate), "--candidate-exe", str(executable),
-            "--consumed", str(equivalence), "--consumed", str(report),
+            "--artifact-root", str(archive), "--selection-output", str(selection),
             "--output", str(manifest)]),
+        ("input-equivalence", [
+            sys.executable, str(corpus / "input_equivalence.py"), "--case-file", str(case),
+            "--oracle-dir", str(options), "--run-manifest", str(manifest),
+            "--selection", str(selection), "--search-root", str(archive),
+            "--search-root", str(candidate), "--output", str(equivalence)]),
         ("evaluation", [
             sys.executable, str(REPO / "scripts" / "evaluate" / "evaluate_case.py"),
             "--case", "corpus-seeds",
             "--candidate-seeds", str(candidate / successor / "seed_000.json"),
-            "--case-def", str(REPO / "fixtures" / "corpus" / "cases" / f"{successor}.json"),
-            "--fortran-output", str(oracle / successor / "raw"),
+            "--case-def", str(case), "--fortran-output", str(archive / successor / "raw"),
             "--run-manifest", str(manifest),
+            "--input-equivalence-selection", str(selection),
+            "--input-equivalence-oracle-dir", str(options),
+            "--provenance-search-root", str(archive), "--provenance-search-root", str(candidate),
             "--require-input-equivalence", str(equivalence),
             "--oracle-manifest", str(REPO / "reference" / "flexpart-11.2.json"),
             "--candidate-executable", str(executable),
             "--output", str(run / "evaluation.json")]),
+        ("input-equivalence-diagnostic", [
+            sys.executable, str(corpus / "input_equivalence.py"),
+            "--reference-successor", successor, "--output", str(diagnostic)]),
+        ("comparison", [
+            sys.executable, str(corpus / "compare_corpus.py"),
+            "--candidate-dir", str(candidate), "--oracle-dir", str(oracle),
+            "--output", str(report), *selected,
+            "--require-input-equivalence", str(diagnostic)]),
     ]
 
 
@@ -274,8 +288,11 @@ def main() -> None:
     mirrored_terminal_bytes = 0
     oracle_dir = output_dir / "oracle"
     commands = comparison_commands_for(case_id, report) if paired else oracle_commands_for(case_id)
+    expected_run_id = None
     for stage_name, command in commands:
         stage_started = time.monotonic()
+        if stage_name == "evaluation":
+            command = [*command, "--expected-run-id", expected_run_id]
         try:
             completed = subprocess.run(
                 command,
@@ -304,6 +321,13 @@ def main() -> None:
             "log": str(log_path.resolve()),
         }
         cache_status_error = None
+        if exit_code == 0 and stage_name == "manifest":
+            try:
+                expected_run_id = json.loads(completed.stdout)["run_id"]
+                if not isinstance(expected_run_id, str) or re.fullmatch(r"[0-9a-f]{64}", expected_run_id) is None:
+                    raise ValueError("invalid producer run ID")
+            except (KeyError, TypeError, ValueError) as error:
+                cache_status_error = f"invalid producer manifest summary: {error}"
         if exit_code == 0 and stage_name == "oracle":
             try:
                 run_root = oracle_run_root(combined)
@@ -358,6 +382,8 @@ def main() -> None:
     scientific_verdict = "NOT_EVALUATED"
     if "retained-original" in successful_stages:
         evidence.append(str((oracle_dir / case_id).resolve()))
+    if "retained-producer" in successful_stages:
+        evidence.append(str((output_dir / "retained-producer").resolve()))
     if paired:
         if "candidate" in successful_stages:
             evidence.append(str((output_dir / "candidate" / case_id).resolve()))
@@ -373,6 +399,9 @@ def main() -> None:
                 diagnostic_tail = [f"comparison report unavailable: {error}"]
         if "manifest" in successful_stages:
             evidence.append(str(report.with_name("run-manifest.json").resolve()))
+            evidence.append(str(report.with_name("input-selection.json").resolve()))
+        if "input-equivalence" in successful_stages:
+            evidence.append(str(report.with_name("input-equivalence.json").resolve()))
 
     oracle_summary = {
         "kind": f"FLEXPART-{reference.version}-pristine",

@@ -179,7 +179,7 @@ def candidate_revision(root):
     return git("rev-parse", "HEAD"), bool(git("status", "--porcelain"))
 
 
-def build_manifest(root, case_id, oracle_dir, candidate_dir, candidate_exe, consumed):
+def build_manifest(root, case_id, oracle_dir, candidate_dir, candidate_exe, consumed, *, candidate_inputs=()):
     """Bind the candidate seeds and the retained original execution in one #53 manifest."""
     reference = require_staged(root, case_id, oracle_dir / case_id)
     run = reference["run"]
@@ -188,12 +188,12 @@ def build_manifest(root, case_id, oracle_dir, candidate_dir, candidate_exe, cons
     revision, dirty = candidate_revision(root)
     executable = digest(candidate_exe)
     build = provenance.candidate_build_identity(revision, executable)
-    inputs = provenance.normalize_artifact_map({
-        str(path.resolve()): digest(path)
-        for path in (reference["case"], reference["selection"].manifest_path,
-                     root / "fixtures/corpus/corpus.json",
-                     root / "fixtures/corpus/thresholds.json",
-                     reference["receipt"], reference["build"], *consumed)})
+    inputs = {path.relative_to(root).as_posix(): digest(path)
+              for path in (reference["case"], reference["selection"].manifest_path,
+                           root / "fixtures/corpus/corpus.json",
+                           root / "fixtures/corpus/thresholds.json",
+                           reference["receipt"], reference["build"], *candidate_inputs)}
+    inputs.update(provenance.normalize_artifact_map({str(path.resolve()): digest(path) for path in consumed}))
     executions = []
     adapters = set()
     for path in sorted((candidate_dir / case_id).glob("seed_*.json")):
@@ -228,6 +228,29 @@ def build_manifest(root, case_id, oracle_dir, candidate_dir, candidate_exe, cons
                f"{digest(reference['receipt'])}; FLEXPART was not run."])
 
 
+def build_bound_producer(root, case_id, oracle_dir, candidate_dir, candidate_exe, artifact_root):
+    """Select the exact #52 producer inputs and the two actual output owners."""
+    from input_equivalence import equivalence_input_paths, load_case
+
+    case = root / "fixtures/corpus/cases" / f"{case_id}.json"
+    paths = equivalence_input_paths(case, load_case(case), artifact_root / case_id / "options", retained=True)
+    manifest = build_manifest(root, case_id, oracle_dir, candidate_dir, candidate_exe, [],
+                              candidate_inputs=paths["candidate"].values())
+    selection = {"run_id": manifest["run_id"], "retained_original": True}
+    for role, base, output in (
+            ("candidate", root, candidate_dir / case_id / "seed_000.json"),
+            ("oracle", artifact_root, artifact_root / case_id / "raw/header")):
+        output_root = candidate_dir if role == "candidate" else artifact_root
+        owners = provenance.executions_for_artifact(manifest, output, role, search_roots=[output_root],
+                                                    expected_key=output.relative_to(output_root).as_posix())
+        if len(owners) != 1:
+            raise ValueError(f"expected one {role} output producer")
+        selection[f"{role}_execution_id"] = owners[0]["execution_id"]
+        selection[f"{role}_keys"] = {label: path.relative_to(base).as_posix()
+                                    for label, path in paths[role].items()}
+    return manifest, selection
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -240,6 +263,7 @@ def main():
     parser.add_argument("--consumed", type=Path, action="append", default=[],
                         help="Report bound as an input of the candidate evaluation (repeatable).")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--selection-output", type=Path)
     args = parser.parse_args()
     if args.action in {"stage", "manifest"} and not args.oracle_dir:
         parser.error(f"{args.action} needs --oracle-dir")
@@ -247,6 +271,8 @@ def main():
         parser.error(f"{args.action} needs --artifact-root")
     if args.action == "manifest" and not (args.candidate_dir and args.candidate_exe and args.output):
         parser.error("manifest needs --candidate-dir, --candidate-exe and --output")
+    if args.selection_output and (args.action != "manifest" or not args.artifact_root or args.consumed):
+        parser.error("--selection-output needs manifest and --artifact-root with producer inputs only")
     try:
         if args.action == "materialize":
             print(json.dumps(materialize_archive(REPO, args.case_id, args.artifact_root)))
@@ -257,8 +283,14 @@ def main():
         if args.action == "stage":
             print(json.dumps(stage(REPO, args.case_id, args.oracle_dir)))
             return
-        manifest = build_manifest(REPO, args.case_id, args.oracle_dir, args.candidate_dir,
-                                  args.candidate_exe, args.consumed)
+        if args.selection_output:
+            manifest, selection = build_bound_producer(REPO, args.case_id, args.oracle_dir,
+                                                       args.candidate_dir, args.candidate_exe, args.artifact_root)
+            provenance.ensure_non_overwriting_write(args.selection_output,
+                                                   (json.dumps(selection, indent=2) + "\n").encode("utf-8"))
+        else:
+            manifest = build_manifest(REPO, args.case_id, args.oracle_dir, args.candidate_dir,
+                                      args.candidate_exe, args.consumed)
         payload = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
         provenance.ensure_non_overwriting_write(args.output, payload)
         print(json.dumps({"run_id": manifest["run_id"],

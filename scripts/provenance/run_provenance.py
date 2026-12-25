@@ -671,10 +671,12 @@ def _resolve_artifact_file(name: str, search_roots: list[Path]) -> Path | None:
     candidate = Path(name)
     if candidate.is_file():
         return candidate
+    exact = {(root / name).resolve() for root in search_roots if (root / name).is_file()}
+    if len(exact) > 1:
+        raise ProvenanceError(f"duplicate artifact identity: {name!r} matches multiple exact roots")
+    if exact:
+        return exact.pop()
     for root in search_roots:
-        direct = root / name
-        if direct.is_file():
-            return direct
         # Case-scoped keys such as "<case>/header" also match when the
         # search root is already the case directory: fall back to the
         # basename in that layout.

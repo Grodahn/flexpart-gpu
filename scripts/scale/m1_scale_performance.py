@@ -7,6 +7,9 @@ their order reverses with every repetition. Two output scopes stay apart:
 * ``ledger``       no particle output; the candidate reads its small device ledger every step
 * ``checkpoints``  particle output at every output time of the workload
 
+``before`` is an earlier candidate revision with a frozen stage of its own (``--before``). It runs
+in the same alternation, so the comparison of two revisions does not rest on another day.
+
 ``original-1`` and ``original-6`` are separate baselines of the same executable. The original
 reads and writes in container memory, the candidate on the data drive.
 
@@ -35,6 +38,7 @@ WARMUP_PARTICLES = 1000  # Loads images, drivers and caches. Not part of a resul
 CANDIDATE_LIMIT_S = 3600  # A lost device can leave the process waiting forever.
 SCOPES = {"ledger": 0, "checkpoints": 1}  # IPOUT of the original
 ENGINES = ("candidate", "original-1", "original-6")
+GPU_ENGINES = ("candidate", "before")
 
 
 class MemoryCounters(ctypes.Structure):
@@ -91,6 +95,7 @@ def run_candidate(run, folder, scope, particles):
     adoption = sum(row["adoption_ms"] for row in steps) / 1000
     parts = {name: sum(row[name] for row in analyses) / 1000 for name in
              ("read_and_hash_ms", "geometry_ms", "upload_encode_submit_ms", "device_wait_and_status_ms")}
+    identity = sum(row["identity_part_ms"] for row in analyses) / 1000  # Part of read_and_hash_ms.
     readback = sum(row["ledger_readback_ms"] for row in steps) / 1000
     # The binary overwrites one checkpoint file. Keep its hash only.
     (folder / "result/particles.bin").unlink(missing_ok=True)
@@ -98,7 +103,7 @@ def run_candidate(run, folder, scope, particles):
         "model_wall_s": report["integration_wall_ms"] / 1000, "startup_s": sum(report["startup"].values()) / 1000,
         "step_s": transport, "ledger_readback_s": readback, "output_s": sum(row["output_ms"] for row in steps) / 1000,
         "meteorology_s": sum(parts.values()) + adoption,
-        "meteorology_parts_s": parts | {"bracket_adoption": adoption},
+        "meteorology_parts_s": parts | {"bracket_adoption": adoption}, "snapshot_identity_s": identity,
         "first_step_s": steps[0]["step_ms"] / 1000, "warm_step_median_s": statistics.median(
             (row["step_ms"] + row["ledger_readback_ms"]) / 1000 for row in steps[1:]),
         "particle_steps": sum(active), "transport_s": transport + readback, "ledger": ledger["terminal"]["total"],
@@ -160,14 +165,20 @@ def main():
     parser.add_argument("output", type=Path, help="new directory")
     parser.add_argument("--particles", type=int, nargs="+", required=True)
     parser.add_argument("--scopes", nargs="+", choices=SCOPES, default=list(SCOPES))
-    parser.add_argument("--engines", nargs="+", choices=ENGINES, default=list(ENGINES))
+    parser.add_argument("--engines", nargs="+", choices=(*ENGINES, "before"), default=list(ENGINES))
+    parser.add_argument("--before", type=Path, help="frozen stage of the earlier revision, for the engine 'before'")
     parser.add_argument("--repetitions", type=int, default=3)
     parser.add_argument("--no-warmup", action="store_true")
     parser.add_argument("--collect", action="store_true", help="run nothing, summarize an existing output directory")
     args = parser.parse_args()
     workload, preparation = load(args.run / "workload.json"), load(prepared_of(args.run) / "preparation.json")
     stage = load(args.run / "stage.json")
-    require(digest(args.run / "m1-scale-run.exe") == stage["candidate_executable_sha256"], "candidate changed")
+    require(("before" in args.engines) == (args.before is not None), "the engine 'before' and --before belong together")
+    runs = {"candidate": args.run} | ({"before": args.before} if args.before else {})
+    stages = {name: load(run / "stage.json") for name, run in runs.items()}
+    for name, run in runs.items():
+        require(digest(run / "m1-scale-run.exe") == stages[name]["candidate_executable_sha256"], f"{name} changed")
+        require(all(stages[name][key] == stage[key] for key in ("workload_sha256", "preparation_sha256")), "stages of different workloads")
     if not args.collect:
         args.output.mkdir(parents=True)
     plan = [] if args.no_warmup else [(True, 0, args.scopes[0], WARMUP_PARTICLES, engine) for engine in args.engines]
@@ -187,8 +198,8 @@ def main():
                                 "particles": particles, "engine": engine, "exit_code": None, "error": "interrupted"})
             continue
         folder.mkdir()
-        if engine == "candidate":
-            row = run_candidate(args.run, folder, scope, particles)
+        if engine in GPU_ENGINES:
+            row = run_candidate(runs[engine], folder, scope, particles)
         else:
             row = run_original(args.run, folder, scope, particles, int(engine.split("-")[1]), workload, preparation)
         row = {"index": index, "warmup": warmup, "repetition": repetition, "scope": scope, "particles": particles,
@@ -197,12 +208,14 @@ def main():
         records.append(row)
         print(json.dumps({key: row.get(key) for key in
                           ("index", "engine", "scope", "particles", "exit_code", "wall_s", "model_wall_s", "transport_s")}), flush=True)
-        if engine == "candidate" and row["exit_code"]:
+        if engine in GPU_ENGINES and row["exit_code"]:
             break
     simulated = (moment(workload["end"]) - moment(workload["start"])).total_seconds()
     write_json(args.output / "performance.json", {
         "schema": "flexpart-gpu.m1-scale-performance.v1", "workload": workload["id"], "stage_sha256": digest(args.run / "stage.json"),
         "candidate_revision": stage["candidate_revision"], "candidate_executable_sha256": stage["candidate_executable_sha256"],
+        **({"before_revision": stages["before"]["candidate_revision"],
+            "before_executable_sha256": stages["before"]["candidate_executable_sha256"]} if args.before else {}),
         "planned_runs": len(plan), "complete": len(records) == len(plan) and not any(r["exit_code"] != 0 for r in records),
         "summary": summarize(records, simulated), "records": records})
 

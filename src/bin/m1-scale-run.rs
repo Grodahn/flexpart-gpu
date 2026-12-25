@@ -7,6 +7,8 @@
 //!   checkpoint. Its times are no performance evidence.
 //! * `adoption` adopts the first bracket repeatedly without transport and times the parts (#473).
 //! * `performance` starts one driver with all particles at one declared point and times it.
+//! * `exits` spreads the particles of one release over a box, so that a part of a large population
+//!   leaves the domain in many steps (#535). It checks and records the complete particle state.
 //!
 //! Only the two analyses of the current bracket are resident. The next one replaces the
 //! older one, as in `getfields_mod.f90`. All analyses share the heights of the first one.
@@ -84,6 +86,8 @@ struct Workload {
     species_sha256: String,
     science: Vec<PointRelease>,
     performance: PointRelease,
+    /// Only for the mode `exits`.
+    exits: Option<BoxRelease>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -92,6 +96,39 @@ struct PointRelease {
     lon_deg: f64,
     lat_deg: f64,
     z_m_agl: f64,
+}
+
+impl PointRelease {
+    fn geometry(&self) -> String {
+        format!(
+            "LON={},LAT={},Z1={z},Z2={z}",
+            self.lon_deg,
+            self.lat_deg,
+            z = self.z_m_agl
+        )
+    }
+}
+
+/// Uniform release box. The device draws each position from the seed and the logical particle
+/// number, so the first particles are the same for every population size.
+#[derive(Deserialize)]
+struct BoxRelease {
+    id: String,
+    lon_deg: [f64; 2],
+    lat_deg: [f64; 2],
+    z_m_agl: [f64; 2],
+    sampling_seed: u64,
+}
+
+impl BoxRelease {
+    fn geometry(&self) -> String {
+        let ([west, east], [south, north], [bottom, top]) =
+            (self.lon_deg, self.lat_deg, self.z_m_agl);
+        format!(
+            "LON_MIN={west},LON_MAX={east},LAT_MIN={south},LAT_MAX={north},Z1={bottom},Z2={top},SAMPLING_SEED={}",
+            self.sampling_seed
+        )
+    }
 }
 
 #[derive(Deserialize)]
@@ -418,6 +455,51 @@ struct Run {
     driver: ForwardTimeLoopDriver,
     ledger: Vec<LedgerStep>,
     checkpoints: Vec<Value>,
+    exits: ExitRecord,
+}
+
+/// Slots whose complete track the mode `exits` keeps.
+const TRACKED_SLOTS: usize = 1000;
+
+/// What the mode `exits` observes in the downloaded population after every step.
+#[derive(Default)]
+struct ExitRecord {
+    live: Vec<bool>,
+    live_by_step: Vec<usize>,
+    state_sha256_by_step: Vec<String>,
+    tracks: Vec<Vec<Value>>,
+}
+
+impl ExitRecord {
+    /// Count the live particles without the device ledger, and refuse a changed identity,
+    /// mass or species and a particle that returns after its exit.
+    fn observe(&mut self, particles: &[Particle], mass_kg: f64) -> Result<()> {
+        #[allow(clippy::cast_possible_truncation)] // a particle holds its mass in binary32
+        let mass_kg = mass_kg as f32;
+        if self.live.is_empty() {
+            self.live = vec![true; particles.len()];
+            self.tracks = vec![Vec::new(); particles.len().min(TRACKED_SLOTS)];
+        }
+        for (slot, (p, live)) in particles.iter().zip(&mut self.live).enumerate() {
+            ensure!(*live || !p.is_active(), "particle {slot} returned");
+            *live = p.is_active();
+            ensure!(
+                !*live
+                    || (p.release_point == 0
+                        && p.mass[0].to_bits() == mass_kg.to_bits()
+                        && p.mass[1..].iter().all(|mass| mass.to_bits() == 0)),
+                "release, mass or species of particle {slot} changed"
+            );
+        }
+        self.live_by_step
+            .push(self.live.iter().filter(|live| **live).count());
+        self.state_sha256_by_step
+            .push(sha256_hex(&state_bytes(particles)));
+        for (track, particle) in self.tracks.iter_mut().zip(particles) {
+            track.push(checkpoint(particle));
+        }
+        Ok(())
+    }
 }
 
 /// Grid position, height and mass of one particle, or null after its exit.
@@ -441,18 +523,14 @@ struct Session<'a> {
 }
 
 impl Session<'_> {
-    async fn run(&self, release: &PointRelease, count: usize, sync: bool) -> Result<Run> {
+    async fn run(&self, id: &str, geometry: &str, count: usize, sync: bool) -> Result<Run> {
         let w = self.workload;
         let grid = &self.preparation.grid;
         let source = format!(
-            "NAME={},START={start},END={start},LON={},LAT={},Z1={z},Z2={z},VERTICAL_REF=agl,MASS_KG={},PARTICLES={count},SPECIES={}",
-            release.id,
-            release.lon_deg,
-            release.lat_deg,
+            "NAME={id},START={start},END={start},{geometry},VERTICAL_REF=agl,MASS_KG={},PARTICLES={count},SPECIES={}",
             w.mass_kg_per_particle * f64::from(u32::try_from(count)?),
             self.species.name,
             start = w.start,
-            z = release.z_m_agl,
         );
         let species = [self.species.clone()];
         let declared = ReleaseConfig::parse_many(&source, Path::new(&w.id))?;
@@ -497,11 +575,40 @@ impl Session<'_> {
         )
         .await?;
         Ok(Run {
-            id: release.id.clone(),
+            id: id.to_string(),
             count,
             driver,
             ledger: Vec::new(),
             checkpoints: Vec::new(),
+            exits: ExitRecord::default(),
+        })
+    }
+
+    /// The drivers of one mode. `counts` are the arguments after the output directory.
+    async fn runs(&self, mode: &str, output: Output, counts: &[String]) -> Result<Vec<Run>> {
+        let w = self.workload;
+        let point = &w.performance;
+        Ok(match mode {
+            "science" => {
+                let mut runs = Vec::new();
+                for release in &w.science {
+                    runs.push(self.run(&release.id, &release.geometry(), 1, true).await?);
+                }
+                runs
+            }
+            "exits" => {
+                let release = w.exits.as_ref().context("workload without exits")?;
+                let count = counts[0].parse()?;
+                vec![
+                    self.run(&release.id, &release.geometry(), count, true)
+                        .await?,
+                ]
+            }
+            "adoption" => vec![self.run(&point.id, &point.geometry(), 1, false).await?],
+            _ => {
+                let (count, sync) = (counts[1].parse()?, output == Output::Files);
+                vec![self.run(&point.id, &point.geometry(), count, sync).await?]
+            }
         })
     }
 
@@ -537,12 +644,12 @@ enum Output {
     Files,
     /// The device ledger only.
     Ledger,
+    /// The observations of [`ExitRecord`].
+    Exits,
 }
 
-/// Write x, y (binary64 grid units), z [m AGL] and mass [kg] of every slot.
-///
-/// The run goes on, so the file is provisional until the last step is confirmed.
-fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<(ProvisionalOutput, String)> {
+/// x, y (binary64 grid units), z [m AGL] and mass [kg] of every slot.
+fn state_bytes(particles: &[Particle]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(particles.len() * 24);
     for p in particles {
         let live = p.is_active();
@@ -556,6 +663,14 @@ fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<(ProvisionalO
         bytes.extend_from_slice(&if live { p.pos_z } else { f32::NAN }.to_le_bytes());
         bytes.extend_from_slice(&if live { p.mass[0] } else { 0.0 }.to_le_bytes());
     }
+    bytes
+}
+
+/// Write x, y (binary64 grid units), z [m AGL] and mass [kg] of every slot.
+///
+/// The run goes on, so the file is provisional until the last step is confirmed.
+fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<(ProvisionalOutput, String)> {
+    let bytes = state_bytes(particles);
     let file = ProvisionalOutput::write(path, &bytes)?;
     Ok((file, sha256_hex(&bytes)))
 }
@@ -728,6 +843,7 @@ async fn integrate(
                         last_checkpoint = json!({"file": "particles.bin", "sha256": hash,
                             "epoch_s": time + w.dt_seconds});
                     }
+                    Output::Exits => run.exits.observe(particles, w.mass_kg_per_particle)?,
                     Output::Files | Output::Ledger => {}
                 }
                 output_ms += milliseconds(timer);
@@ -798,6 +914,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
     let process = Instant::now();
     let (mode, output) = match (arguments[0].as_str(), arguments.get(4).map(String::as_str)) {
         ("science", None) => ("science", Output::Report),
+        ("exits", Some(_)) => ("exits", Output::Exits),
         ("performance", Some("ledger")) => ("performance", Output::Ledger),
         ("performance", Some("checkpoints")) => ("performance", Output::Files),
         ("adoption", Some(_)) => ("adoption", Output::Ledger),
@@ -839,18 +956,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
         ctx: Arc::clone(&ctx),
     };
     let timer = Instant::now();
-    let mut runs = Vec::new();
-    if mode == "science" {
-        for release in &workload.science {
-            runs.push(session.run(release, 1, true).await?);
-        }
-    } else if mode == "adoption" {
-        runs.push(session.run(&workload.performance, 1, false).await?);
-    } else {
-        let count = arguments[5].parse()?;
-        let sync = output == Output::Files;
-        runs.push(session.run(&workload.performance, count, sync).await?);
-    }
+    let mut runs = session.runs(mode, output, &arguments[4..]).await?;
     let driver_ms = milliseconds(timer);
     let timer = Instant::now();
     let mut loader = Loader::new(&ctx, &preparation, folder).await?;
@@ -874,6 +980,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
             Output::Files =>
                 "particle checkpoint file at every output time; device readback after every step",
             Output::Ledger => "device mass ledger after every step",
+            Output::Exits => "device mass ledger and observed population after every step",
         });
     }
     report["startup"] = json!({"context_ms": context_ms, "driver_ms": driver_ms,
@@ -886,6 +993,11 @@ async fn execute(arguments: &[String]) -> Result<()> {
             .collect::<serde_json::Map<_, _>>()
             .into();
     }
+    if output == Output::Exits {
+        let observed = &runs[0].exits;
+        report["exits"] = json!({"live_by_step": observed.live_by_step,
+            "state_sha256_by_step": observed.state_sha256_by_step, "tracks": observed.tracks});
+    }
     report["process_wall_ms"] = json!(milliseconds(process));
     report["state"] = json!("COMPLETE");
     write_new(&result.join("report.json"), &report)
@@ -894,6 +1006,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
 const USAGE: &str = "\
 usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR ledger|checkpoints PARTICLES
+       m1-scale-run exits WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR PARTICLES
        m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS";
 
 fn main() -> Result<()> {

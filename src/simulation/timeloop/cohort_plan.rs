@@ -1,0 +1,840 @@
+//! Deterministic memory plan that splits a logical particle population into cohorts (#575).
+//!
+//! Every resident cohort is one [`ForwardTimeLoopDriver`](super::ForwardTimeLoopDriver) with a
+//! particle capacity of its own. The planner chooses the largest capacity that every per-buffer,
+//! dispatch and budget limit admits, and then the largest number of cohorts that fit together.
+//! It only calculates: it opens no device, allocates no population and does not schedule.
+//!
+//! The estimate covers the deterministic forward transport and refuses every other feature.
+//! `docs/cohort-planning.md` owns the memory model, the margins and the handoff to #577. #163 owns
+//! the complete contract of cohort execution.
+
+mod inventory;
+
+pub use inventory::{ResourceLifetime, ResourceOwner, ResourcePlace};
+
+use super::config::{ForwardTimeLoopConfig, ForwardTimeLoopMode};
+use super::options::{is_compaction_enabled, is_validation_mode};
+use crate::gpu::retirement_records::RetirementRecords;
+use crate::gpu::workgroups_1d;
+use crate::particle_identity::{LogicalParticleIdentityError, LogicalParticlePopulation};
+use inventory::{resources, Resource, Space};
+use serde::Serialize;
+use std::ops::Range;
+use thiserror::Error;
+
+/// Policy ceiling of one buffer and one storage binding [bytes], decimal gigabytes (#163).
+/// It does not promise that a device supports this size: smaller device limits prevail.
+pub const BUFFER_POLICY_CEILING_BYTES: u64 = 2_000_000_000;
+
+/// Invocations per workgroup of every kernel that runs over particles or columns.
+const WORKGROUP_SIZE: u32 = 64;
+/// Storage bindings of the transport wind sampler, `SharedWindKernels::supported`.
+const REQUIRED_STORAGE_BUFFERS: u32 = 11;
+/// A step samples between two analyses.
+const BRACKET_ANALYSES: u32 = 2;
+/// The common heights need the ground and two model levels.
+const MIN_LEVELS: u32 = 3;
+const BASIS_POINTS: u16 = 10_000;
+
+/// Rejected planning request. No error is ever answered with a smaller population.
+#[derive(Debug, PartialEq, Eq, Error)]
+pub enum CohortPlanError {
+    /// The run uses a feature whose resources the estimate does not contain.
+    #[error("the cohort plan does not cover this feature: {0}")]
+    UnsupportedFeature(&'static str),
+    /// The complete population is outside the range of the logical identity (#168).
+    #[error(transparent)]
+    LogicalPopulation(#[from] LogicalParticleIdentityError),
+    /// The retirement records cannot name every step.
+    #[error("{intervals} transport intervals exceed the {max} that the retirement records name")]
+    StepRange {
+        /// Requested transport intervals.
+        intervals: u64,
+        /// Largest supported number.
+        max: u64,
+    },
+    /// The device cannot bind the transport wind sampler.
+    #[error(
+        "transport needs {required} storage buffers per shader stage, the device has {available}"
+    )]
+    StorageBuffersPerStage {
+        /// Bindings of the sampler.
+        required: u32,
+        /// Device limit.
+        available: u32,
+    },
+    /// Unusable meteorology description.
+    #[error("invalid meteorology residency: {0}")]
+    Meteorology(&'static str),
+    /// A margin or reserve leaves nothing, or is no valid share.
+    #[error("the safety margin of the {0} leaves no usable bytes")]
+    Margin(&'static str),
+    /// A size does not fit in 64 bits.
+    #[error("byte size of {0} overflows")]
+    SizeOverflow(&'static str),
+    /// Not even one particle fits.
+    #[error("no cohort fits: {0}")]
+    NoAdmissibleCohort(LimitingConstraint),
+}
+
+/// Bytes that a limit keeps free, as an absolute size or as a share of the limit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SafetyMargin {
+    /// Fixed number of bytes.
+    Bytes(u64),
+    /// Share in hundredths of a percent, rounded up to a whole byte.
+    BasisPoints(u16),
+}
+
+impl SafetyMargin {
+    /// Recommended margin of one buffer: 5 %. Requested sizes are exact, so it only covers what a
+    /// backend or a later header adds to one buffer. It is a policy and not a measured value.
+    pub const DEFAULT_PER_BUFFER: Self = Self::BasisPoints(500);
+
+    fn of(self, limit: u64, name: &'static str) -> Result<u64, CohortPlanError> {
+        let margin = match self {
+            Self::Bytes(bytes) => Some(bytes),
+            Self::BasisPoints(share) => u64::try_from(
+                (u128::from(limit) * u128::from(share)).div_ceil(u128::from(BASIS_POINTS)),
+            )
+            .ok(),
+        };
+        margin
+            .filter(|margin| *margin < limit)
+            .ok_or(CohortPlanError::Margin(name))
+    }
+}
+
+/// Configured memory of one kind and the part of it that no planned resource may use.
+///
+/// The budget is an explicit input. No portable interface reports free device memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct MemoryBudget {
+    /// Memory that the run may use in total [bytes].
+    pub configured_bytes: u64,
+    /// Reserve for allocator blocks, pipelines and driver memory.
+    pub reserve: SafetyMargin,
+}
+
+/// Host memory of the run.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+pub struct HostMemory {
+    /// Bytes that the caller holds independently of the cohorts, such as canonical snapshots and
+    /// vertical geometry. The planner does not know the provider and takes the value as given.
+    pub declared_fixed_bytes: u64,
+    /// Limit for the declared and the planned bytes. `None` reports the estimate without a limit.
+    pub budget: Option<MemoryBudget>,
+}
+
+/// Device limits that bound a cohort. Take them from the opened device, not from the adapter:
+/// `GpuContext` requests only some adapter limits and leaves the others at the `WebGPU` default.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct CohortDeviceLimits {
+    /// Largest buffer [bytes].
+    pub max_buffer_size: u64,
+    /// Largest storage binding [bytes].
+    pub max_storage_buffer_binding_size: u64,
+    /// Storage bindings of one compute stage.
+    pub max_storage_buffers_per_shader_stage: u32,
+    /// Workgroups in one dimension of a dispatch.
+    pub max_compute_workgroups_per_dimension: u32,
+}
+
+impl From<&wgpu::Limits> for CohortDeviceLimits {
+    fn from(limits: &wgpu::Limits) -> Self {
+        Self {
+            max_buffer_size: limits.max_buffer_size,
+            max_storage_buffer_binding_size: u64::from(limits.max_storage_buffer_binding_size),
+            max_storage_buffers_per_shader_stage: limits.max_storage_buffers_per_shader_stage,
+            max_compute_workgroups_per_dimension: limits.max_compute_workgroups_per_dimension,
+        }
+    }
+}
+
+/// Features of a forward run that need memory. Only [`Self::DETERMINISTIC`] is supported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(clippy::struct_excessive_bools)] // independent run options, each refused by name
+pub struct CohortRunFeatures {
+    /// Operator selection of the run.
+    pub mode: ForwardTimeLoopMode,
+    /// Active-particle compaction (`FLEXPART_GPU_COMPACTION`).
+    pub compaction: bool,
+    /// Separated turbulence kernels (`FLEXPART_GPU_VALIDATION`).
+    pub separated_turbulence: bool,
+    /// Host spatial sort.
+    pub spatial_sort: bool,
+    /// Readback of deposition probabilities.
+    pub deposition_probabilities: bool,
+    /// Concentration grids (`accumulate_concentration_grid`).
+    pub concentration_output: bool,
+}
+
+impl CohortRunFeatures {
+    /// Deterministic transport of one stable passive gas, without gridded output.
+    pub const DETERMINISTIC: Self = Self {
+        mode: ForwardTimeLoopMode::DeterministicAdvectionOnly,
+        compaction: false,
+        separated_turbulence: false,
+        spatial_sort: false,
+        deposition_probabilities: false,
+        concentration_output: false,
+    };
+
+    /// Features that a driver with this configuration has in this process. The driver reads the
+    /// same environment switches. Gridded output is a separate call, so the caller names it.
+    #[must_use]
+    pub fn of_run(
+        config: &ForwardTimeLoopConfig,
+        mode: ForwardTimeLoopMode,
+        concentration_output: bool,
+    ) -> Self {
+        Self {
+            mode,
+            compaction: is_compaction_enabled(),
+            separated_turbulence: is_validation_mode(),
+            spatial_sort: config.spatial_sort.is_some(),
+            deposition_probabilities: config.collect_deposition_probabilities_each_step,
+            concentration_output,
+        }
+    }
+
+    fn require_supported(self) -> Result<(), CohortPlanError> {
+        // Without `..`, so that a new feature does not compile until it is planned or refused.
+        let Self {
+            mode,
+            compaction,
+            separated_turbulence,
+            spatial_sort,
+            deposition_probabilities,
+            concentration_output,
+        } = self;
+        for (active, name) in [
+            (
+                mode != ForwardTimeLoopMode::DeterministicAdvectionOnly,
+                "forward physics beyond deterministic advection",
+            ),
+            (compaction, "particle compaction"),
+            (separated_turbulence, "separated turbulence kernels"),
+            (spatial_sort, "host spatial sort"),
+            (deposition_probabilities, "deposition probability output"),
+            (concentration_output, "concentration output"),
+        ] {
+            if active {
+                return Err(CohortPlanError::UnsupportedFeature(name));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Whether the resident cohorts use one set of prepared analyses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MeteorologyOwnership {
+    /// All drivers are opened with `ForwardTimeLoopDriver::new_on_context` on one context and
+    /// adopt each bracket through one `CanonicalMeteorologySlot`, as `m1-scale-run` does.
+    SharedBracket,
+    /// Every driver prepares its own analyses, for example because each has its own context.
+    ReplicatedPerCohort,
+}
+
+/// Prepared analyses that exist at the same time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct MeteorologyResidency {
+    /// Columns in X of the meteorological grid, which is also the release grid.
+    pub nx: u32,
+    /// Columns in Y.
+    pub ny: u32,
+    /// Common heights including the artificial ground, one more than the model levels.
+    pub levels: u32,
+    /// Shared or replicated preparation.
+    pub ownership: MeteorologyOwnership,
+    /// Analyses that stay prepared: two for a bracket. A cache with lookahead adds its own.
+    pub resident_analyses: u32,
+    /// Analyses that are loaded while all resident ones still exist. One is the safe value for a
+    /// change of bracket, because the device frees a dropped analysis only after its last step.
+    pub loading_analyses: u32,
+    /// Whether the caller keeps the native uploads instead of calling
+    /// `PreparedSharedHeightW::release_native_uploads`.
+    pub native_uploads_retained: bool,
+}
+
+impl MeteorologyResidency {
+    /// One bracket for all resident cohorts, with released native uploads and one analysis loading.
+    #[must_use]
+    pub const fn shared_bracket(nx: u32, ny: u32, levels: u32) -> Self {
+        Self {
+            nx,
+            ny,
+            levels,
+            ownership: MeteorologyOwnership::SharedBracket,
+            resident_analyses: BRACKET_ANALYSES,
+            loading_analyses: 1,
+            native_uploads_retained: false,
+        }
+    }
+
+    fn columns(&self) -> Result<u64, CohortPlanError> {
+        let columns = u64::from(self.nx) * u64::from(self.ny);
+        // The kernels count columns and wind nodes with 32 bits.
+        if columns
+            .checked_mul(u64::from(self.levels))
+            .is_none_or(|nodes| nodes > u64::from(u32::MAX))
+        {
+            return Err(CohortPlanError::SizeOverflow("meteorology nodes"));
+        }
+        Ok(columns)
+    }
+
+    fn validate(&self, limits: CohortDeviceLimits) -> Result<(), CohortPlanError> {
+        let columns = self.columns()?;
+        let groups = columns.div_ceil(u64::from(WORKGROUP_SIZE));
+        let problem = if columns == 0 || self.levels < MIN_LEVELS {
+            "the grid needs columns, a ground level and two model levels"
+        } else if self.resident_analyses < BRACKET_ANALYSES {
+            "a bracket needs two resident analyses"
+        } else if groups > u64::from(limits.max_compute_workgroups_per_dimension) {
+            "the wind preparation exceeds the workgroups of one dispatch dimension"
+        } else {
+            return Ok(());
+        };
+        Err(CohortPlanError::Meteorology(problem))
+    }
+}
+
+/// Complete input of one plan.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CohortPlanRequest {
+    /// Complete logical population of the simulation, never one cohort.
+    pub logical_particles: u64,
+    /// Transport intervals of the horizon, without the closing boundary step.
+    pub transport_intervals: u64,
+    /// Operators and outputs of the run.
+    pub features: CohortRunFeatures,
+    /// Prepared weather that is resident with the particles.
+    pub meteorology: MeteorologyResidency,
+    /// Limits of the opened device.
+    pub device_limits: CohortDeviceLimits,
+    /// Margin below the cap of each single buffer and binding.
+    pub per_buffer_margin: SafetyMargin,
+    /// Device memory for the sum of all resources.
+    pub gpu_budget: MemoryBudget,
+    /// Host memory, which has its own budget.
+    pub host: HostMemory,
+}
+
+/// Kind of limit that stopped a larger cohort or a larger batch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case", tag = "kind", content = "resource")]
+pub enum LimitingResource {
+    /// Effective cap of one storage binding, reached by this resource.
+    StorageBinding(&'static str),
+    /// Effective cap of one buffer, reached by this resource.
+    BufferAllocation(&'static str),
+    /// Workgroups of a dispatch over all particle slots.
+    DispatchWorkgroups,
+    /// Aggregate device memory after the reserve.
+    GpuBudget,
+    /// Aggregate host memory after the reserve.
+    HostBudget,
+}
+
+/// The first limit that the next larger choice would break. Bytes, except for a dispatch, which
+/// counts the workgroups of its largest dimension.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct LimitingConstraint {
+    /// Broken limit.
+    pub limit: LimitingResource,
+    /// Need of the next larger choice.
+    pub required: u64,
+    /// Usable amount after margin or reserve.
+    pub available: u64,
+}
+
+impl std::fmt::Display for LimitingConstraint {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "{:?} requires {} and has {}",
+            self.limit, self.required, self.available
+        )
+    }
+}
+
+/// Per-buffer caps after the policy ceiling, the device limits and the margin [bytes].
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct EffectiveBufferCaps {
+    /// Policy ceiling before any margin.
+    pub policy_ceiling_bytes: u64,
+    /// Margin below the smaller of policy and buffer limit.
+    pub allocation_margin_bytes: u64,
+    /// Largest planned buffer.
+    pub allocation_bytes: u64,
+    /// Margin below the smallest of policy, buffer and binding limit.
+    pub storage_binding_margin_bytes: u64,
+    /// Largest planned storage binding.
+    pub storage_binding_bytes: u64,
+}
+
+impl EffectiveBufferCaps {
+    fn new(limits: CohortDeviceLimits, margin: SafetyMargin) -> Result<Self, CohortPlanError> {
+        let allocation = BUFFER_POLICY_CEILING_BYTES.min(limits.max_buffer_size);
+        let binding = allocation.min(limits.max_storage_buffer_binding_size);
+        let allocation_margin_bytes = margin.of(allocation, "buffer allocation")?;
+        let storage_binding_margin_bytes = margin.of(binding, "storage binding")?;
+        Ok(Self {
+            policy_ceiling_bytes: BUFFER_POLICY_CEILING_BYTES,
+            allocation_margin_bytes,
+            allocation_bytes: allocation - allocation_margin_bytes,
+            storage_binding_margin_bytes,
+            storage_binding_bytes: binding - storage_binding_margin_bytes,
+        })
+    }
+}
+
+/// One resource at the planned capacity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct ResourceEstimate {
+    /// Name in `docs/cohort-planning.md`.
+    pub name: &'static str,
+    /// Counted once, or once per resident cohort.
+    pub owner: ResourceOwner,
+    /// When it exists.
+    pub lifetime: ResourceLifetime,
+    /// Where it exists.
+    pub place: ResourcePlace,
+    /// Number of equal buffers of one owner.
+    pub buffers: u64,
+    /// Bytes of one buffer.
+    pub bytes_per_buffer: u64,
+}
+
+/// Estimated bytes in one kind of memory. Calculated from requested sizes, never measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct MemoryEstimate {
+    /// Configured budget, if this memory has one.
+    pub configured_bytes: Option<u64>,
+    /// Part of the budget that stays unused by plan.
+    pub reserve_bytes: u64,
+    /// Resources that all resident cohorts share, including the loading of an analysis.
+    pub shared_bytes: u64,
+    /// What one full cohort holds during its complete horizon.
+    pub cohort_resident_bytes: u64,
+    /// Peak of one full cohort, including its largest transient phase.
+    pub cohort_peak_bytes: u64,
+    /// Part of the cohort peak that does not depend on the capacity.
+    pub cohort_fixed_bytes: u64,
+    /// The other part, divided by the capacity and rounded up.
+    pub bytes_per_particle: u64,
+    /// Largest sum over the shared and all cohort-owned resources of any resident batch.
+    pub batch_peak_bytes: u64,
+}
+
+/// Partition of the population into cohorts and resident batches, with its memory estimate.
+///
+/// Cohort `i` owns the contiguous logical indices of [`Self::cohort`]. A batch completes the whole
+/// horizon before the next one starts. Only the last cohort can be smaller, and its driver has
+/// exactly its own number of slots.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CohortPlan {
+    /// Identity of this report format.
+    pub schema: &'static str,
+    /// Complete logical population.
+    pub logical_particles: u64,
+    /// Particle slots of every cohort except possibly the last.
+    pub cohort_capacity: u64,
+    /// Number of cohorts.
+    pub cohort_count: u64,
+    /// Particles of the last cohort.
+    pub last_cohort_particles: u64,
+    /// Full cohorts that fit together. The last batch can hold a partial cohort in addition.
+    pub resident_full_cohorts: u64,
+    /// Largest number of cohorts in one batch.
+    pub max_resident_cohorts: u64,
+    /// Number of batches, which is the number of passes over the horizon.
+    pub batch_count: u64,
+    /// Why the capacity is not larger; `None` if one cohort holds the population.
+    pub capacity_limit: Option<LimitingConstraint>,
+    /// Why a batch is not larger; `None` if all cohorts are resident together.
+    pub residency_limit: Option<LimitingConstraint>,
+    /// Device limits of the request.
+    pub device_limits: CohortDeviceLimits,
+    /// Caps of one buffer and one binding.
+    pub buffer_caps: EffectiveBufferCaps,
+    /// Meteorology of the request.
+    pub meteorology: MeteorologyResidency,
+    /// Device memory.
+    pub gpu: MemoryEstimate,
+    /// Host memory. `shared_bytes` contains the bytes that the caller declared.
+    pub host: MemoryEstimate,
+    /// Every resource at the planned capacity.
+    pub resources: Vec<ResourceEstimate>,
+    /// Conditions under which the estimate holds.
+    pub assumptions: &'static [&'static str],
+}
+
+/// Conditions that the planner cannot check.
+const ASSUMPTIONS: &[&str] = &[
+    "sizes are requested bytes; the reserve must cover allocator blocks, pipelines and driver memory",
+    "staging memory counts against the device and the host budget, because wgpu names no heap",
+    "upload transients of all resident cohorts coincide, and one release can fill a whole cohort",
+    "a batch is dropped and the device is polled before the next batch is allocated",
+    "a shared bracket needs drivers on one context that adopt it through one slot",
+    "the driver still demands the whole population as capacity; #577 owns cohort admission",
+];
+
+impl CohortPlan {
+    /// Calculate the plan. The same request always gives the same plan.
+    ///
+    /// # Errors
+    /// Refuses unsupported features, invalid inputs, overflowing sizes and limits that do not even
+    /// admit one particle. It never reduces the population.
+    pub fn new(request: &CohortPlanRequest) -> Result<Self, CohortPlanError> {
+        request.features.require_supported()?;
+        LogicalParticlePopulation::new(request.logical_particles)?;
+        let max_intervals = RetirementRecords::MAX_STEPS as u64 - 1;
+        if request.transport_intervals > max_intervals {
+            return Err(CohortPlanError::StepRange {
+                intervals: request.transport_intervals,
+                max: max_intervals,
+            });
+        }
+        let limits = request.device_limits;
+        if limits.max_storage_buffers_per_shader_stage < REQUIRED_STORAGE_BUFFERS {
+            return Err(CohortPlanError::StorageBuffersPerStage {
+                required: REQUIRED_STORAGE_BUFFERS,
+                available: limits.max_storage_buffers_per_shader_stage,
+            });
+        }
+        request.meteorology.validate(limits)?;
+        let model = MemoryModel {
+            resources: resources(&request.meteorology)?,
+            caps: EffectiveBufferCaps::new(limits, request.per_buffer_margin)?,
+            max_workgroups: limits.max_compute_workgroups_per_dimension,
+            gpu: Usable::new(Some(request.gpu_budget), 0, "device memory budget")?,
+            host: Usable::new(
+                request.host.budget,
+                request.host.declared_fixed_bytes,
+                "host memory budget",
+            )?,
+        };
+        model.plan(request)
+    }
+
+    /// Logical indices of cohort `index`, or `None` beyond the last one.
+    #[must_use]
+    pub fn cohort(&self, index: u64) -> Option<Range<u64>> {
+        (index < self.cohort_count).then(|| {
+            let start = index * self.cohort_capacity;
+            start..(start + self.cohort_capacity).min(self.logical_particles)
+        })
+    }
+
+    /// Indices of the cohorts in batch `index`, or `None` beyond the last one.
+    #[must_use]
+    pub fn batch(&self, index: u64) -> Option<Range<u64>> {
+        (index < self.batch_count).then(|| {
+            let start = index * self.resident_full_cohorts;
+            let end = if index + 1 == self.batch_count {
+                self.cohort_count
+            } else {
+                start + self.resident_full_cohorts
+            };
+            start..end
+        })
+    }
+}
+
+/// Usable bytes of one kind of memory. Without a budget the estimate has no limit.
+struct Usable {
+    configured: Option<u64>,
+    reserve: u64,
+    declared: u64,
+}
+
+impl Usable {
+    fn new(
+        budget: Option<MemoryBudget>,
+        declared: u64,
+        name: &'static str,
+    ) -> Result<Self, CohortPlanError> {
+        let reserve = budget.map_or(Ok(0), |budget| {
+            budget.reserve.of(budget.configured_bytes, name)
+        })?;
+        Ok(Self {
+            configured: budget.map(|budget| budget.configured_bytes),
+            reserve,
+            declared,
+        })
+    }
+
+    fn bytes(&self) -> u64 {
+        self.configured
+            .map_or(u64::MAX, |configured| configured - self.reserve)
+    }
+}
+
+struct MemoryModel {
+    resources: Vec<Resource>,
+    caps: EffectiveBufferCaps,
+    max_workgroups: u32,
+    gpu: Usable,
+    host: Usable,
+}
+
+const SPACES: [(Space, LimitingResource); 2] = [
+    (Space::Gpu, LimitingResource::GpuBudget),
+    (Space::Host, LimitingResource::HostBudget),
+];
+
+fn add(a: u64, b: u64) -> Result<u64, CohortPlanError> {
+    a.checked_add(b)
+        .ok_or(CohortPlanError::SizeOverflow("aggregate memory"))
+}
+
+fn multiply(a: u64, b: u64) -> Result<u64, CohortPlanError> {
+    a.checked_mul(b)
+        .ok_or(CohortPlanError::SizeOverflow("aggregate memory"))
+}
+
+impl MemoryModel {
+    fn usable(&self, space: Space) -> &Usable {
+        match space {
+            Space::Gpu => &self.gpu,
+            Space::Host => &self.host,
+        }
+    }
+
+    fn sum(
+        &self,
+        space: Space,
+        capacity: u64,
+        select: impl Fn(&Resource) -> bool,
+    ) -> Result<u64, CohortPlanError> {
+        self.resources
+            .iter()
+            .filter(|resource| resource.place.counts_in(space) && select(resource))
+            .try_fold(0, |sum, resource| add(sum, resource.total_bytes(capacity)?))
+    }
+
+    fn shared_bytes(&self, space: Space) -> Result<u64, CohortPlanError> {
+        // Shared resources do not depend on the capacity.
+        let planned = self.sum(space, 0, |r| r.owner == ResourceOwner::Shared)?;
+        add(planned, self.usable(space).declared)
+    }
+
+    /// Peak of one cohort over its exclusive phases, for the selected resources.
+    fn cohort_peak(
+        &self,
+        space: Space,
+        capacity: u64,
+        select: impl Fn(&Resource) -> bool,
+    ) -> Result<u64, CohortPlanError> {
+        use ResourceLifetime::{ParticleReadback, Preparation, Release, Run};
+        let phase = |lifetimes: &[ResourceLifetime]| {
+            self.sum(space, capacity, |r| {
+                r.owner == ResourceOwner::Cohort && lifetimes.contains(&r.lifetime) && select(r)
+            })
+        };
+        let transient = phase(&[Release])?.max(phase(&[ParticleReadback])?);
+        add(phase(&[Run, Preparation])?, transient)
+    }
+
+    /// Bytes of a batch of full cohorts and an optional partial one.
+    fn batch_peak(
+        &self,
+        space: Space,
+        capacity: u64,
+        full: u64,
+        partial: Option<u64>,
+    ) -> Result<u64, CohortPlanError> {
+        let cohorts = multiply(self.cohort_peak(space, capacity, |_| true)?, full)?;
+        let partial = partial.map_or(Ok(0), |n| self.cohort_peak(space, n, |_| true))?;
+        add(self.shared_bytes(space)?, add(cohorts, partial)?)
+    }
+
+    /// The first aggregate limit that a batch breaks.
+    fn batch_violation(
+        &self,
+        capacity: u64,
+        full: u64,
+        partial: Option<u64>,
+    ) -> Result<Option<LimitingConstraint>, CohortPlanError> {
+        for (space, limit) in SPACES {
+            let required = self.batch_peak(space, capacity, full, partial)?;
+            let available = self.usable(space).bytes();
+            if required > available {
+                return Ok(Some(LimitingConstraint {
+                    limit,
+                    required,
+                    available,
+                }));
+            }
+        }
+        Ok(None)
+    }
+
+    /// The first limit that a single cohort of `capacity` slots breaks. A capacity that breaks one
+    /// also breaks it at every larger capacity, because all sizes are monotone.
+    fn violation(&self, capacity: u64) -> Result<Option<LimitingConstraint>, CohortPlanError> {
+        for resource in &self.resources {
+            let required = resource.buffer_bytes(capacity)?;
+            let binding = (
+                LimitingResource::StorageBinding(resource.name),
+                self.caps.storage_binding_bytes,
+            );
+            let allocation = (
+                LimitingResource::BufferAllocation(resource.name),
+                self.caps.allocation_bytes,
+            );
+            // The binding cap includes the allocation cap.
+            let (limit, available) = match resource.place {
+                ResourcePlace::DeviceStorage => binding,
+                ResourcePlace::Staging => allocation,
+                // Control buffers are a sum of small buffers and have no single size to compare.
+                ResourcePlace::DeviceControl | ResourcePlace::Host => continue,
+            };
+            if required > available {
+                return Ok(Some(LimitingConstraint {
+                    limit,
+                    required,
+                    available,
+                }));
+            }
+        }
+        let slots = u32::try_from(capacity)
+            .map_err(|_| CohortPlanError::SizeOverflow("cohort capacity"))?;
+        let [x, y] = workgroups_1d(slots, WORKGROUP_SIZE);
+        if x.max(y) > self.max_workgroups {
+            return Ok(Some(LimitingConstraint {
+                limit: LimitingResource::DispatchWorkgroups,
+                required: u64::from(x.max(y)),
+                available: u64::from(self.max_workgroups),
+            }));
+        }
+        self.batch_violation(capacity, 1, None)
+    }
+
+    /// Largest capacity up to `population`, and the limit that stops the next one.
+    fn capacity(
+        &self,
+        population: u64,
+    ) -> Result<(u64, Option<LimitingConstraint>), CohortPlanError> {
+        if let Some(constraint) = self.violation(1)? {
+            return Err(CohortPlanError::NoAdmissibleCohort(constraint));
+        }
+        let Some(mut limit) = self.violation(population)? else {
+            return Ok((population, None));
+        };
+        let (mut admitted, mut refused) = (1, population);
+        while refused - admitted > 1 {
+            let middle = admitted + (refused - admitted) / 2;
+            match self.violation(middle)? {
+                None => admitted = middle,
+                Some(constraint) => (refused, limit) = (middle, constraint),
+            }
+        }
+        Ok((admitted, Some(limit)))
+    }
+
+    /// Full cohorts that fit together. One always fits, because `capacity` was admitted.
+    fn resident_full_cohorts(&self, capacity: u64) -> Result<u64, CohortPlanError> {
+        let mut resident = u64::MAX;
+        for (space, _) in SPACES {
+            let free = self
+                .usable(space)
+                .bytes()
+                .saturating_sub(self.shared_bytes(space)?);
+            resident = resident.min(free / self.cohort_peak(space, capacity, |_| true)?);
+        }
+        Ok(resident)
+    }
+
+    fn estimate(
+        &self,
+        space: Space,
+        capacity: u64,
+        batches: [(u64, Option<u64>); 2],
+    ) -> Result<MemoryEstimate, CohortPlanError> {
+        let usable = self.usable(space);
+        let cohort_peak_bytes = self.cohort_peak(space, capacity, |_| true)?;
+        let scaled = self.cohort_peak(space, capacity, Resource::grows_with_capacity)?;
+        let [first, last] =
+            batches.map(|(full, partial)| self.batch_peak(space, capacity, full, partial));
+        Ok(MemoryEstimate {
+            configured_bytes: usable.configured,
+            reserve_bytes: usable.reserve,
+            shared_bytes: self.shared_bytes(space)?,
+            cohort_resident_bytes: self.sum(space, capacity, |r| {
+                r.owner == ResourceOwner::Cohort && r.lifetime == ResourceLifetime::Run
+            })?,
+            cohort_peak_bytes,
+            cohort_fixed_bytes: cohort_peak_bytes - scaled,
+            bytes_per_particle: scaled.div_ceil(capacity),
+            batch_peak_bytes: first?.max(last?),
+        })
+    }
+
+    fn plan(self, request: &CohortPlanRequest) -> Result<CohortPlan, CohortPlanError> {
+        let population = request.logical_particles;
+        let (capacity, capacity_limit) = self.capacity(population)?;
+        let full = population / capacity;
+        let partial = Some(population % capacity).filter(|rest| *rest > 0);
+        let cohort_count = full + u64::from(partial.is_some());
+        let resident = self.resident_full_cohorts(capacity)?.min(full);
+
+        // The partial cohort joins the last batch whenever it fits there, which saves a complete
+        // pass over the horizon.
+        let mut last = full - (full.div_ceil(resident) - 1) * resident;
+        let mut batch_count = full.div_ceil(resident);
+        if partial.is_some() && self.batch_violation(capacity, last, partial)?.is_some() {
+            batch_count += 1;
+            last = 0;
+        }
+        let residency_limit = if batch_count == 1 {
+            None
+        } else if resident < full {
+            self.batch_violation(capacity, resident + 1, None)?
+        } else {
+            self.batch_violation(capacity, resident, partial)?
+        };
+        let batches = [(resident.min(full - last).max(last), None), (last, partial)];
+        Ok(CohortPlan {
+            schema: "flexpart-gpu.cohort-plan.v1",
+            logical_particles: population,
+            cohort_capacity: capacity,
+            cohort_count,
+            last_cohort_particles: partial.unwrap_or(capacity),
+            resident_full_cohorts: resident,
+            max_resident_cohorts: resident.max(last + u64::from(partial.is_some())),
+            batch_count,
+            capacity_limit,
+            residency_limit,
+            device_limits: request.device_limits,
+            buffer_caps: self.caps,
+            meteorology: request.meteorology,
+            gpu: self.estimate(Space::Gpu, capacity, batches)?,
+            host: self.estimate(Space::Host, capacity, batches)?,
+            resources: self
+                .resources
+                .iter()
+                .map(|resource| {
+                    Ok(ResourceEstimate {
+                        name: resource.name,
+                        owner: resource.owner,
+                        lifetime: resource.lifetime,
+                        place: resource.place,
+                        buffers: resource.buffers,
+                        bytes_per_buffer: resource.buffer_bytes(capacity)?,
+                    })
+                })
+                .collect::<Result<_, CohortPlanError>>()?,
+            assumptions: ASSUMPTIONS,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests;

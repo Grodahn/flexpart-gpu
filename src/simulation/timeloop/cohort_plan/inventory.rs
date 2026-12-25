@@ -1,0 +1,379 @@
+//! Memory resources of one deterministic forward run, with their size, owner and lifetime.
+//!
+//! This is the only place that lists them for planning. Sizes come from the owners of the
+//! buffers where these expose them. `tests/cohort_plan_gpu.rs` compares the list with the memory
+//! that the production driver really allocates. `docs/cohort-planning.md` explains the entries.
+
+use super::{CohortPlanError, MeteorologyOwnership, MeteorologyResidency};
+use crate::gpu::advection_resident::{ResidentTransportStatus, PREDICTOR_STATE_REGIONS};
+use crate::gpu::meteorology::resident::ResidentQueryLane;
+use crate::gpu::release::ReleaseSampling;
+use crate::particles::Particle;
+use crate::simulation::timeloop::forward::LedgerBufferBytes;
+use serde::Serialize;
+use std::mem::size_of;
+
+/// Bytes of one device word or binary32 value.
+const WORD: u64 = size_of::<u32>() as u64;
+const PARTICLE_BYTES: u64 = size_of::<Particle>() as u64;
+const SAMPLING_BYTES: u64 = size_of::<ReleaseSampling>() as u64;
+/// Slot index in a host list.
+const HOST_INDEX_BYTES: u64 = size_of::<usize>() as u64;
+/// U, V and W of both Petterssen stages.
+const SAMPLED_WINDS: u64 = 6;
+/// Surface input of the PBL diagnosis [bytes per column], `SurfaceCellInputGpu`.
+const SURFACE_INPUT_BYTES: u64 = 12 * WORD;
+/// Fields of one `PblBuffers`. The driver owns two sets, also without a PBL operator.
+const PBL_FIELDS: u64 = 7;
+const PBL_SETS: u64 = 2;
+/// Upload lanes per column and level: `[height, U, V, surface pressure]`.
+const NATIVE_UV_WORDS: u64 = 4;
+/// Upload lanes per column and level: `[height, W]` on the interfaces.
+const NATIVE_W_WORDS: u64 = 2;
+/// Allowance for the uniform buffers of one step, one release and the reduction tree [bytes].
+/// A warm step creates 2,016 bytes (`docs/benchmarks/transport-scratch-548-v1.md`).
+const STEP_CONTROL_ALLOWANCE: u64 = 8_192;
+/// Allowance for target status, qualification word, placeholders and uniforms of the wind
+/// preparation [bytes].
+const PREPARATION_CONTROL_ALLOWANCE: u64 = 4_096;
+
+/// Who holds a resource, which decides how often a resident batch needs it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceOwner {
+    /// Exists once for all resident cohorts.
+    Shared,
+    /// Exists once in every resident cohort, because each driver allocates its own.
+    Cohort,
+}
+
+/// When a resource exists.
+///
+/// `Run` and `Preparation` can coincide with every other lifetime. `Release` and `ParticleReadback`
+/// exclude each other inside one cohort: a readback first waits for the submitted steps, which
+/// frees the upload memory.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourceLifetime {
+    /// Until the driver or the bracket is dropped.
+    Run,
+    /// While one analysis is loaded and prepared.
+    Preparation,
+    /// From the construction of the driver until the device has completed a release step.
+    Release,
+    /// During an explicit particle output.
+    ParticleReadback,
+}
+
+/// Which memory and which per-buffer caps a resource uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ResourcePlace {
+    /// Device buffer that kernels bind completely as storage.
+    DeviceStorage,
+    /// Sum of small device buffers, far below every cap.
+    DeviceControl,
+    /// Transfer buffer visible to the host. `wgpu` does not report its heap, so it counts against
+    /// both the device and the host budget.
+    Staging,
+    /// Host memory only.
+    Host,
+}
+
+impl ResourcePlace {
+    pub(super) fn counts_in(self, space: Space) -> bool {
+        match space {
+            Space::Gpu => self != Self::Host,
+            Space::Host => matches!(self, Self::Staging | Self::Host),
+        }
+    }
+}
+
+/// Memory with a budget of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Space {
+    Gpu,
+    Host,
+}
+
+/// Bytes of one buffer as a function of the cohort capacity. Every law is monotone.
+#[derive(Debug, Clone, Copy)]
+pub(super) enum Size {
+    Fixed(u64),
+    PerParticle { bytes: u64, header: u64 },
+    MassPartialSums,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Resource {
+    pub(super) name: &'static str,
+    pub(super) owner: ResourceOwner,
+    pub(super) lifetime: ResourceLifetime,
+    pub(super) place: ResourcePlace,
+    /// Number of equal buffers.
+    pub(super) buffers: u64,
+    pub(super) size: Size,
+}
+
+impl Resource {
+    fn overflow(&self) -> CohortPlanError {
+        CohortPlanError::SizeOverflow(self.name)
+    }
+
+    /// Bytes of one buffer, the value that the per-buffer caps apply to.
+    pub(super) fn buffer_bytes(&self, capacity: u64) -> Result<u64, CohortPlanError> {
+        match self.size {
+            Size::Fixed(bytes) => Some(bytes),
+            Size::PerParticle { bytes, header } => bytes
+                .checked_mul(capacity)
+                .and_then(|b| b.checked_add(header)),
+            Size::MassPartialSums => u32::try_from(capacity)
+                .ok()
+                .map(|capacity| LedgerBufferBytes::of(capacity).partial_sums),
+        }
+        .ok_or_else(|| self.overflow())
+    }
+
+    /// Bytes of all equal buffers.
+    pub(super) fn total_bytes(&self, capacity: u64) -> Result<u64, CohortPlanError> {
+        self.buffer_bytes(capacity)?
+            .checked_mul(self.buffers)
+            .ok_or_else(|| self.overflow())
+    }
+
+    pub(super) fn grows_with_capacity(&self) -> bool {
+        !matches!(self.size, Size::Fixed(_))
+    }
+}
+
+/// Product of sizes that a caller controls.
+fn product(name: &'static str, factors: &[u64]) -> Result<u64, CohortPlanError> {
+    factors
+        .iter()
+        .try_fold(1_u64, |product, factor| product.checked_mul(*factor))
+        .ok_or(CohortPlanError::SizeOverflow(name))
+}
+
+/// Every resource of a run whose meteorology has the residency `met`.
+pub(super) fn resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, CohortPlanError> {
+    let mut all = population_resources();
+    all.extend(transfer_resources());
+    all.extend(surface_resources(met.columns()?)?);
+    all.extend(meteorology_resources(met)?);
+    Ok(all)
+}
+
+/// One buffer of every cohort.
+fn cohort_resource(
+    name: &'static str,
+    lifetime: ResourceLifetime,
+    place: ResourcePlace,
+    size: Size,
+) -> Resource {
+    Resource {
+        name,
+        owner: ResourceOwner::Cohort,
+        lifetime,
+        place,
+        buffers: 1,
+        size,
+    }
+}
+
+const fn per_particle(bytes: u64) -> Size {
+    Size::PerParticle { bytes, header: 0 }
+}
+
+/// Device state that every cohort keeps for the whole run.
+fn population_resources() -> Vec<Resource> {
+    let status_header = ResidentTransportStatus::words(0) * WORD;
+    let status = Size::PerParticle {
+        bytes: ResidentTransportStatus::words(1) * WORD - status_header,
+        header: status_header,
+    };
+    [
+        ("particles", per_particle(PARTICLE_BYTES)),
+        ("transport_status", status),
+        ("retirement_records", per_particle(WORD)),
+        ("mass_partial_sums", Size::MassPartialSums),
+        (
+            "transport_queries",
+            per_particle(size_of::<ResidentQueryLane>() as u64),
+        ),
+        ("transport_winds", per_particle(SAMPLED_WINDS * WORD)),
+        (
+            "transport_predictor_state",
+            per_particle(PREDICTOR_STATE_REGIONS * WORD),
+        ),
+        // The driver keeps the payload of the latest step for `download_last_release`. The batches
+        // of two consecutive steps are disjoint, so together they never exceed the cohort.
+        ("release_templates", per_particle(PARTICLE_BYTES)),
+    ]
+    .map(|(name, size)| {
+        cohort_resource(
+            name,
+            ResourceLifetime::Run,
+            ResourcePlace::DeviceStorage,
+            size,
+        )
+    })
+    .into()
+}
+
+/// Release input, particle output and the host copies of the population.
+fn transfer_resources() -> Vec<Resource> {
+    use ResourceLifetime::{ParticleReadback, Release, Run};
+    use ResourcePlace::{DeviceStorage, Host, Staging};
+
+    [
+        ("release_sampling", Release, DeviceStorage, SAMPLING_BYTES),
+        // `create_buffer_init` fills a staging buffer of equal size. It lives until the device has
+        // completed the next submission, which for the first two is the first release step.
+        ("particles_upload", Release, Staging, PARTICLE_BYTES),
+        ("release_templates_upload", Release, Staging, PARTICLE_BYTES),
+        ("release_sampling_upload", Release, Staging, SAMPLING_BYTES),
+        (
+            "particle_readback",
+            ParticleReadback,
+            Staging,
+            PARTICLE_BYTES,
+        ),
+        // Host copy of every slot and its stack of free slots (`ParticleStore`).
+        (
+            "host_particle_store",
+            Run,
+            Host,
+            PARTICLE_BYTES + HOST_INDEX_BYTES,
+        ),
+        // Prepared batch, its sampling geometry and the released slots of the step report.
+        (
+            "host_release_batch",
+            Release,
+            Host,
+            PARTICLE_BYTES + SAMPLING_BYTES + HOST_INDEX_BYTES,
+        ),
+        // `download_buffer_typed` holds the raw bytes and the typed copy together.
+        (
+            "host_particle_readback",
+            ParticleReadback,
+            Host,
+            2 * PARTICLE_BYTES,
+        ),
+    ]
+    .map(|(name, lifetime, place, bytes)| {
+        cohort_resource(name, lifetime, place, per_particle(bytes))
+    })
+    .into()
+}
+
+/// Buffers of a driver that do not grow with its population.
+fn surface_resources(columns: u64) -> Result<Vec<Resource>, CohortPlanError> {
+    use ResourceLifetime::{Release, Run};
+    use ResourcePlace::{DeviceControl, DeviceStorage, Staging};
+
+    let ledger = LedgerBufferBytes::of(0);
+    // The inventory, its staging copy for an observation and the stand-in for an absent release.
+    let control = 2 * ledger.state + ledger.absent_input + STEP_CONTROL_ALLOWANCE;
+    let surface = product("pbl_surface_input", &[columns, SURFACE_INPUT_BYTES])?;
+    let field = Size::Fixed(product("pbl_fields", &[columns, WORD])?);
+    let pbl = |name, lifetime, place| Resource {
+        buffers: PBL_FIELDS * PBL_SETS,
+        ..cohort_resource(name, lifetime, place, field)
+    };
+    Ok(vec![
+        cohort_resource(
+            "pbl_surface_input",
+            Run,
+            DeviceStorage,
+            Size::Fixed(surface),
+        ),
+        pbl("pbl_fields", Run, DeviceStorage),
+        pbl("pbl_fields_upload", Release, Staging),
+        cohort_resource(
+            "ledger_and_step_control",
+            Run,
+            DeviceControl,
+            Size::Fixed(control),
+        ),
+    ])
+}
+
+fn meteorology_resources(met: &MeteorologyResidency) -> Result<Vec<Resource>, CohortPlanError> {
+    use ResourceLifetime::{Preparation, Run};
+    use ResourcePlace::{DeviceControl, DeviceStorage, Host, Staging};
+
+    let owner = match met.ownership {
+        MeteorologyOwnership::SharedBracket => ResourceOwner::Shared,
+        MeteorologyOwnership::ReplicatedPerCohort => ResourceOwner::Cohort,
+    };
+    let columns = met.columns()?;
+    let levels = u64::from(met.levels);
+    let [resident, loading] = [met.resident_analyses, met.loading_analyses].map(u64::from);
+    let nodes = |name, words| product(name, &[columns, levels, words, WORD]);
+    let entry = |name, lifetime, place, buffers, bytes| Resource {
+        name,
+        owner,
+        lifetime,
+        place,
+        buffers,
+        size: Size::Fixed(bytes),
+    };
+    let wind = nodes("prepared_winds", 1)?;
+    let uv = nodes("native_uv_upload", NATIVE_UV_WORDS)?;
+    let w = nodes("native_w_upload", NATIVE_W_WORDS)?;
+    let status = product("wind_column_status", &[columns, WORD])?;
+    let retained = if met.native_uploads_retained {
+        resident
+    } else {
+        0
+    };
+    let mut all = vec![
+        entry("prepared_winds", Run, DeviceStorage, 3 * resident, wind),
+        entry(
+            "wind_column_status",
+            Run,
+            DeviceStorage,
+            2 * resident,
+            status,
+        ),
+        entry("target_heights", Run, DeviceStorage, 1, levels * WORD),
+        entry(
+            "preparation_control",
+            Run,
+            DeviceControl,
+            1,
+            PREPARATION_CONTROL_ALLOWANCE,
+        ),
+        entry("native_uv_retained", Run, DeviceStorage, retained, uv),
+        entry("native_w_retained", Run, DeviceStorage, retained, w),
+        entry(
+            "loading_winds",
+            Preparation,
+            DeviceStorage,
+            3 * loading,
+            wind,
+        ),
+        entry(
+            "loading_column_status",
+            Preparation,
+            DeviceStorage,
+            2 * loading,
+            status,
+        ),
+        entry("native_uv_upload", Preparation, DeviceStorage, loading, uv),
+        entry("native_w_upload", Preparation, DeviceStorage, loading, w),
+        entry("native_uv_staging", Preparation, Staging, loading, uv),
+        entry("native_w_staging", Preparation, Staging, loading, w),
+        entry(
+            "column_status_readback",
+            Preparation,
+            Staging,
+            2 * loading,
+            status,
+        ),
+        entry("host_native_uv_lanes", Preparation, Host, loading, uv),
+        entry("host_native_w_lanes", Preparation, Host, loading, w),
+    ];
+    all.retain(|resource| resource.buffers > 0);
+    Ok(all)
+}

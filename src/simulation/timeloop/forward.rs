@@ -38,6 +38,7 @@ use crate::simulation::timeloop::reports::ForwardStepReport;
 mod deposition;
 mod forcing;
 mod ledger;
+pub(super) use ledger::LedgerBufferBytes;
 #[cfg(test)]
 pub(crate) use ledger::{
     LedgerFault, ALL_SUMS, EXIT_SUM, FLAGS_WORD, MASS_WORD, TEST_LEDGER_FAULT, TEST_MISSING_AUDIT,

@@ -1,0 +1,642 @@
+use super::*;
+use crate::particle_identity::MAX_LOGICAL_PARTICLE_POPULATION;
+use serde_json::Value;
+
+const GIB: u64 = 1 << 30;
+const NO_MARGIN: SafetyMargin = SafetyMargin::Bytes(0);
+/// Stage B grid of #466: 121 x 81 columns, 137 model levels and the ground.
+const STAGE_B: MeteorologyResidency = MeteorologyResidency::shared_bracket(121, 81, 138);
+
+fn budget(configured_bytes: u64) -> MemoryBudget {
+    MemoryBudget {
+        configured_bytes,
+        reserve: NO_MARGIN,
+    }
+}
+
+/// Limits and budgets that never bind, so that each test lowers exactly one of them.
+fn request(logical_particles: u64) -> CohortPlanRequest {
+    CohortPlanRequest {
+        logical_particles,
+        transport_intervals: 288,
+        features: CohortRunFeatures::DETERMINISTIC,
+        meteorology: MeteorologyResidency::shared_bracket(4, 4, 4),
+        device_limits: CohortDeviceLimits {
+            max_buffer_size: u64::MAX,
+            max_storage_buffer_binding_size: u64::MAX,
+            max_storage_buffers_per_shader_stage: 11,
+            max_compute_workgroups_per_dimension: 65_535,
+        },
+        per_buffer_margin: NO_MARGIN,
+        gpu_budget: budget(1 << 50),
+        host: HostMemory::default(),
+    }
+}
+
+/// Smallest device budget that admits `cohorts` resident cohorts of `capacity` slots.
+fn budget_for(request: &CohortPlanRequest, capacity: u64, cohorts: u64) -> u64 {
+    let plan = CohortPlan::new(&CohortPlanRequest {
+        logical_particles: capacity,
+        ..*request
+    })
+    .expect("one cohort");
+    assert_eq!(plan.cohort_count, 1);
+    plan.gpu.shared_bytes + cohorts * plan.gpu.cohort_peak_bytes
+}
+
+/// Checks that cohorts and batches cover every logical particle once and that every batch fits.
+fn assert_complete(plan: &CohortPlan) {
+    let mut next_particle = 0;
+    for index in 0..plan.cohort_count {
+        let cohort = plan.cohort(index).expect("cohort");
+        assert_eq!(cohort.start, next_particle);
+        assert!(!cohort.is_empty() && cohort.end - cohort.start <= plan.cohort_capacity);
+        next_particle = cohort.end;
+    }
+    assert_eq!(next_particle, plan.logical_particles);
+    assert_eq!(plan.cohort(plan.cohort_count), None);
+    let mut next_cohort = 0;
+    let mut largest = 0;
+    for index in 0..plan.batch_count {
+        let batch = plan.batch(index).expect("batch");
+        assert_eq!(batch.start, next_cohort);
+        assert!(!batch.is_empty());
+        largest = largest.max(batch.end - batch.start);
+        next_cohort = batch.end;
+    }
+    assert_eq!(next_cohort, plan.cohort_count);
+    assert_eq!(plan.batch(plan.batch_count), None);
+    assert_eq!(largest, plan.max_resident_cohorts);
+    for memory in [plan.gpu, plan.host] {
+        if let Some(configured) = memory.configured_bytes {
+            assert!(memory.batch_peak_bytes <= configured - memory.reserve_bytes);
+        }
+    }
+}
+
+#[test]
+fn test_cohort_plan_policy_ceiling_gives_documented_capacities() {
+    // Examples of #163: 96-byte records in a decimal 2 GB buffer.
+    let mut request = request(40_000_000);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 20_833_333);
+    assert_eq!(
+        plan.capacity_limit,
+        Some(LimitingConstraint {
+            limit: LimitingResource::StorageBinding("particles"),
+            required: 2_000_000_064,
+            available: 2_000_000_000,
+        })
+    );
+    assert_eq!((plan.cohort_count, plan.batch_count), (2, 1));
+    assert_eq!(plan.last_cohort_particles, 19_166_667);
+    assert_complete(&plan);
+
+    request.per_buffer_margin = SafetyMargin::DEFAULT_PER_BUFFER;
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 19_791_666);
+    assert_eq!(plan.buffer_caps.allocation_bytes, 1_900_000_000);
+    assert_eq!(plan.cohort_count, 3);
+    assert_complete(&plan);
+}
+
+#[test]
+fn test_cohort_plan_smaller_device_limits_prevail_over_policy() {
+    let mut request = request(10_000);
+    request.device_limits.max_storage_buffer_binding_size = 96 * 1_000 + 95;
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 1_000);
+    assert_eq!((plan.cohort_count, plan.batch_count), (10, 1));
+    assert_eq!(
+        plan.buffer_caps.allocation_bytes,
+        BUFFER_POLICY_CEILING_BYTES
+    );
+
+    // The binding cap also obeys the smaller allocation limit.
+    request.device_limits.max_buffer_size = 96 * 500;
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 500);
+    assert_eq!(plan.buffer_caps.storage_binding_bytes, 96 * 500);
+    assert_complete(&plan);
+}
+
+#[test]
+fn test_cohort_plan_margin_and_reserve_are_separate() {
+    let mut request = request(1_000);
+    request.device_limits.max_buffer_size = 100_000;
+    request.device_limits.max_storage_buffer_binding_size = 100_000;
+    request.per_buffer_margin = SafetyMargin::Bytes(4_000);
+    assert_eq!(CohortPlan::new(&request).expect("plan").cohort_count, 1);
+    request.per_buffer_margin = SafetyMargin::Bytes(4_001);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.cohort_capacity, plan.gpu.reserve_bytes), (999, 0));
+
+    request.per_buffer_margin = NO_MARGIN;
+    let exact = budget_for(&request, 1_000, 1);
+    request.gpu_budget = MemoryBudget {
+        configured_bytes: exact + 7,
+        reserve: SafetyMargin::Bytes(7),
+    };
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.cohort_count, plan.gpu.reserve_bytes), (1, 7));
+    assert_eq!(plan.gpu.batch_peak_bytes, exact);
+    request.gpu_budget.reserve = SafetyMargin::Bytes(8);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 999);
+    assert_eq!(
+        plan.capacity_limit,
+        Some(LimitingConstraint {
+            limit: LimitingResource::GpuBudget,
+            required: exact,
+            available: exact - 1,
+        })
+    );
+}
+
+#[test]
+fn test_cohort_plan_margin_share_rounds_up_and_must_leave_bytes() {
+    assert_eq!(SafetyMargin::BasisPoints(1).of(10_001, "x"), Ok(2));
+    assert_eq!(SafetyMargin::BasisPoints(0).of(10, "x"), Ok(0));
+    for margin in [
+        SafetyMargin::BasisPoints(10_000),
+        SafetyMargin::BasisPoints(u16::MAX),
+        SafetyMargin::Bytes(u64::MAX),
+    ] {
+        assert_eq!(margin.of(u64::MAX, "x"), Err(CohortPlanError::Margin("x")));
+    }
+}
+
+#[test]
+fn test_cohort_plan_exact_multiple_and_single_particle_tail() {
+    let mut request = request(3_000);
+    request.device_limits.max_buffer_size = 96_000;
+    for (particles, cohorts, last) in [(3_000, 3, 1_000), (3_001, 4, 1), (2_999, 3, 999)] {
+        request.logical_particles = particles;
+        let plan = CohortPlan::new(&request).expect("plan");
+        assert_eq!(plan.cohort_capacity, 1_000);
+        assert_eq!(
+            (plan.cohort_count, plan.last_cohort_particles),
+            (cohorts, last)
+        );
+        assert_complete(&plan);
+    }
+}
+
+#[test]
+fn test_cohort_plan_batches_reuse_the_same_budget() {
+    let mut request = request(7_500);
+    request.device_limits.max_buffer_size = 96_000;
+    let exact = budget_for(&request, 1_000, 3);
+    request.gpu_budget = budget(exact);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.cohort_capacity, plan.cohort_count), (1_000, 8));
+    assert_eq!((plan.resident_full_cohorts, plan.batch_count), (3, 3));
+    // 0..3, 3..6 and the last full cohort with the tail.
+    assert_eq!(plan.batch(2), Some(6..8));
+    assert_eq!(plan.gpu.batch_peak_bytes, exact);
+    let limit = plan.residency_limit.expect("budget limits the batch");
+    assert_eq!(limit.limit, LimitingResource::GpuBudget);
+    assert_eq!(limit.available, exact);
+    assert!(matches!(
+        plan.capacity_limit
+            .expect("binding limits the cohort")
+            .limit,
+        LimitingResource::StorageBinding("particles")
+    ));
+    assert_complete(&plan);
+
+    request.gpu_budget = budget(exact - 1);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.resident_full_cohorts, plan.batch_count), (2, 4));
+    assert_complete(&plan);
+}
+
+#[test]
+fn test_cohort_plan_tail_joins_a_full_batch_only_if_it_fits() {
+    let mut request = request(2_010);
+    request.device_limits.max_buffer_size = 96_000;
+    let two = budget_for(&request, 1_000, 2);
+    let tail = budget_for(&request, 10, 1) - budget_for(&request, 10, 0);
+    request.gpu_budget = budget(two + tail);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.resident_full_cohorts, plan.batch_count), (2, 1));
+    assert_eq!((plan.max_resident_cohorts, plan.residency_limit), (3, None));
+    assert_eq!(plan.gpu.batch_peak_bytes, two + tail);
+    assert_complete(&plan);
+
+    request.gpu_budget = budget(two + tail - 1);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.max_resident_cohorts, plan.batch_count), (2, 2));
+    assert_eq!(plan.batch(1), Some(2..3));
+    assert_eq!(plan.residency_limit.expect("limit").required, two + tail);
+    assert_complete(&plan);
+}
+
+#[test]
+fn test_cohort_plan_every_budget_covers_the_population_and_is_maximal() {
+    let mut request = request(977);
+    request.device_limits.max_buffer_size = 96 * 100;
+    let minimum = budget_for(&request, 1, 1);
+    for step in 0..400 {
+        let configured = minimum + step * 997;
+        request.gpu_budget = budget(configured);
+        let plan = CohortPlan::new(&request).expect("plan");
+        assert_complete(&plan);
+        if plan.cohort_capacity < 100 {
+            assert!(
+                budget_for(&request_unlimited(&request), plan.cohort_capacity + 1, 1) > configured
+            );
+        }
+    }
+}
+
+fn request_unlimited(request: &CohortPlanRequest) -> CohortPlanRequest {
+    CohortPlanRequest {
+        gpu_budget: budget(1 << 50),
+        ..*request
+    }
+}
+
+#[test]
+fn test_cohort_plan_replicated_meteorology_lowers_residency() {
+    let mut request = request(8_000);
+    request.device_limits.max_buffer_size = 1_000_000;
+    request.device_limits.max_storage_buffer_binding_size = 96_000;
+    request.meteorology = MeteorologyResidency::shared_bracket(16, 16, 8);
+    request.gpu_budget = budget(budget_for(&request, 1_000, 8));
+    let shared = CohortPlan::new(&request).expect("plan");
+    assert_eq!((shared.resident_full_cohorts, shared.batch_count), (8, 1));
+
+    request.meteorology.ownership = MeteorologyOwnership::ReplicatedPerCohort;
+    let replicated = CohortPlan::new(&request).expect("plan");
+    assert_eq!(replicated.cohort_capacity, shared.cohort_capacity);
+    assert!(replicated.resident_full_cohorts < 8);
+    assert_eq!(replicated.gpu.shared_bytes, 0);
+    assert_eq!(
+        replicated.gpu.cohort_peak_bytes,
+        shared.gpu.cohort_peak_bytes + shared.gpu.shared_bytes
+    );
+    assert_complete(&replicated);
+}
+
+#[test]
+fn test_cohort_plan_resident_analyses_and_retained_uploads_add_their_bytes() {
+    let mut request = request(1_000);
+    request.meteorology = STAGE_B;
+    let bytes =
+        |request: &CohortPlanRequest| CohortPlan::new(request).expect("plan").gpu.shared_bytes;
+    let base = bytes(&request);
+    let columns = 121 * 81;
+    let analysis = 12 * columns * 138 + 8 * columns;
+    request.meteorology.resident_analyses = 5;
+    assert_eq!(bytes(&request), base + 3 * analysis);
+    request.meteorology.native_uploads_retained = true;
+    assert_eq!(
+        bytes(&request),
+        base + 3 * analysis + 5 * 24 * columns * 138
+    );
+}
+
+#[test]
+fn test_cohort_plan_fixed_buffer_above_a_cap_is_refused_by_name() {
+    // The native U/V upload is the largest meteorological buffer and larger than one particle.
+    let mut request = request(10);
+    request.meteorology = STAGE_B;
+    request.device_limits.max_storage_buffer_binding_size = 21_640_607;
+    assert_eq!(
+        CohortPlan::new(&request),
+        Err(CohortPlanError::NoAdmissibleCohort(LimitingConstraint {
+            limit: LimitingResource::StorageBinding("native_uv_upload"),
+            required: 21_640_608,
+            available: 21_640_607,
+        }))
+    );
+}
+
+#[test]
+fn test_cohort_plan_headers_and_reduction_tree_are_counted() {
+    let model = resources(&STAGE_B).expect("inventory");
+    let bytes = |name: &str, capacity| {
+        model
+            .iter()
+            .find(|resource| resource.name == name)
+            .expect("resource")
+            .buffer_bytes(capacity)
+            .expect("size")
+    };
+    assert_eq!(bytes("transport_status", 0), 60);
+    assert_eq!(bytes("transport_status", 10), 300);
+    // 628 bytes per partial sum: 1 leaf, 2 leaves and a root, 257 leaves and two more levels.
+    assert_eq!(bytes("mass_partial_sums", 256), 628);
+    assert_eq!(bytes("mass_partial_sums", 257), 3 * 628);
+    assert_eq!(bytes("mass_partial_sums", 65_537), (257 + 2 + 1) * 628);
+}
+
+/// A header can decide the capacity although the particle record has more bytes per slot.
+#[test]
+fn test_cohort_plan_larger_temporary_buffer_than_particle_buffer_limits_capacity() {
+    let mut model = model_of(&request(1_000));
+    model.resources.push(Resource {
+        name: "artificial_temporary",
+        owner: ResourceOwner::Cohort,
+        lifetime: ResourceLifetime::ParticleReadback,
+        place: ResourcePlace::Staging,
+        buffers: 1,
+        size: inventory::Size::PerParticle {
+            bytes: 200,
+            header: 100,
+        },
+    });
+    model.caps.allocation_bytes = 100_000;
+    model.caps.storage_binding_bytes = 100_000;
+    let plan = model.plan(&request(1_000)).expect("plan");
+    assert_eq!(plan.cohort_capacity, 499);
+    assert_eq!(
+        plan.capacity_limit,
+        Some(LimitingConstraint {
+            limit: LimitingResource::BufferAllocation("artificial_temporary"),
+            required: 100_100,
+            available: 100_000,
+        })
+    );
+}
+
+fn model_of(request: &CohortPlanRequest) -> MemoryModel {
+    MemoryModel {
+        resources: resources(&request.meteorology).expect("inventory"),
+        caps: EffectiveBufferCaps::new(request.device_limits, NO_MARGIN).expect("caps"),
+        max_workgroups: request.device_limits.max_compute_workgroups_per_dimension,
+        gpu: Usable::new(Some(request.gpu_budget), 0, "gpu").expect("budget"),
+        host: Usable::new(None, 0, "host").expect("budget"),
+    }
+}
+
+#[test]
+fn test_cohort_plan_dispatch_workgroups_limit_capacity() {
+    let mut request = request(1_000);
+    request.device_limits.max_compute_workgroups_per_dimension = 3;
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 192);
+    assert_eq!(
+        plan.capacity_limit,
+        Some(LimitingConstraint {
+            limit: LimitingResource::DispatchWorkgroups,
+            required: 4,
+            available: 3,
+        })
+    );
+}
+
+#[test]
+fn test_cohort_plan_host_budget_limits_residency_and_capacity() {
+    let mut request = request(4_000);
+    request.device_limits.max_buffer_size = 96_000;
+    let host = CohortPlan::new(&CohortPlanRequest {
+        logical_particles: 1_000,
+        ..request
+    })
+    .expect("plan")
+    .host;
+    assert_eq!(host.configured_bytes, None);
+    let declared = 5_000;
+    request.host = HostMemory {
+        declared_fixed_bytes: declared,
+        budget: Some(budget(
+            declared + host.shared_bytes + 2 * host.cohort_peak_bytes,
+        )),
+    };
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!((plan.cohort_capacity, plan.batch_count), (1_000, 2));
+    assert_eq!(plan.host.shared_bytes, host.shared_bytes + declared);
+    assert_eq!(
+        plan.residency_limit.expect("limit").limit,
+        LimitingResource::HostBudget
+    );
+    assert_complete(&plan);
+
+    request.host.declared_fixed_bytes += host.cohort_peak_bytes + 1;
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.cohort_capacity, 999);
+    assert_eq!(
+        plan.capacity_limit.expect("limit").limit,
+        LimitingResource::HostBudget
+    );
+}
+
+#[test]
+fn test_cohort_plan_zero_and_insufficient_budgets_are_refused() {
+    let mut request = request(10);
+    let one = budget_for(&request, 1, 1);
+    request.gpu_budget = budget(0);
+    assert_eq!(
+        CohortPlan::new(&request),
+        Err(CohortPlanError::Margin("device memory budget"))
+    );
+    request.gpu_budget = budget(one - 1);
+    assert_eq!(
+        CohortPlan::new(&request),
+        Err(CohortPlanError::NoAdmissibleCohort(LimitingConstraint {
+            limit: LimitingResource::GpuBudget,
+            required: one,
+            available: one - 1,
+        }))
+    );
+    request.gpu_budget = budget(one);
+    assert_eq!(CohortPlan::new(&request).expect("plan").cohort_capacity, 1);
+}
+
+#[test]
+fn test_cohort_plan_logical_range_is_that_of_the_identity_contract() {
+    for particles in [0, MAX_LOGICAL_PARTICLE_POPULATION + 1, u64::MAX] {
+        assert!(matches!(
+            CohortPlan::new(&request(particles)),
+            Err(CohortPlanError::LogicalPopulation(_))
+        ));
+    }
+    let plan = CohortPlan::new(&request(MAX_LOGICAL_PARTICLE_POPULATION)).expect("plan");
+    assert_eq!(plan.cohort_count, 104);
+    assert_complete(&plan);
+}
+
+#[test]
+fn test_cohort_plan_overflow_is_refused_and_never_wraps() {
+    let mut huge = request(10);
+    huge.meteorology.nx = u32::MAX;
+    huge.meteorology.ny = u32::MAX;
+    assert_eq!(
+        CohortPlan::new(&huge),
+        Err(CohortPlanError::SizeOverflow("meteorology nodes"))
+    );
+    let mut declared = request(10);
+    declared.host.declared_fixed_bytes = u64::MAX;
+    assert_eq!(
+        CohortPlan::new(&declared),
+        Err(CohortPlanError::SizeOverflow("aggregate memory"))
+    );
+    let particles = resources(&STAGE_B).expect("inventory")[0];
+    assert_eq!(
+        particles.buffer_bytes(u64::MAX / 95),
+        Err(CohortPlanError::SizeOverflow("particles"))
+    );
+}
+
+#[test]
+fn test_cohort_plan_unsupported_features_are_refused_by_name() {
+    let refused = |change: fn(&mut CohortRunFeatures)| {
+        let mut request = request(10);
+        change(&mut request.features);
+        match CohortPlan::new(&request) {
+            Err(CohortPlanError::UnsupportedFeature(name)) => name,
+            other => panic!("unexpected result {other:?}"),
+        }
+    };
+    let names = [
+        refused(|f| f.mode = ForwardTimeLoopMode::Standard),
+        refused(|f| f.compaction = true),
+        refused(|f| f.separated_turbulence = true),
+        refused(|f| f.spatial_sort = true),
+        refused(|f| f.deposition_probabilities = true),
+        refused(|f| f.concentration_output = true),
+    ];
+    let distinct: std::collections::BTreeSet<_> = names.iter().collect();
+    assert_eq!(distinct.len(), names.len());
+
+    // The default configuration reads probabilities back, so it is not covered either.
+    let mode = ForwardTimeLoopMode::DeterministicAdvectionOnly;
+    let config = ForwardTimeLoopConfig::default();
+    assert!(CohortRunFeatures::of_run(&config, mode, false).deposition_probabilities);
+}
+
+#[test]
+fn test_cohort_plan_invalid_device_steps_and_meteorology_are_refused() {
+    let mut few_bindings = request(10);
+    few_bindings.device_limits = CohortDeviceLimits::from(&wgpu::Limits::default());
+    assert_eq!(
+        CohortPlan::new(&few_bindings),
+        Err(CohortPlanError::StorageBuffersPerStage {
+            required: 11,
+            available: 8
+        })
+    );
+    let mut steps = request(10);
+    steps.transport_intervals = RetirementRecords::MAX_STEPS as u64;
+    assert!(matches!(
+        CohortPlan::new(&steps),
+        Err(CohortPlanError::StepRange { .. })
+    ));
+    for change in [
+        |m: &mut MeteorologyResidency| m.nx = 0,
+        |m: &mut MeteorologyResidency| m.levels = 2,
+        |m: &mut MeteorologyResidency| m.resident_analyses = 1,
+        |m: &mut MeteorologyResidency| (m.nx, m.ny) = (65_536, 128),
+    ] {
+        let mut request = request(10);
+        change(&mut request.meteorology);
+        assert!(matches!(
+            CohortPlan::new(&request),
+            Err(CohortPlanError::Meteorology(_))
+        ));
+    }
+}
+
+#[test]
+fn test_cohort_plan_report_is_deterministic_and_serializable() {
+    let request = request(50_000_000);
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan, CohortPlan::new(&request).expect("plan"));
+    let json: Value = serde_json::to_value(&plan).expect("JSON");
+    assert_eq!(json["schema"], "flexpart-gpu.cohort-plan.v1");
+    assert_eq!(json["capacity_limit"]["limit"]["kind"], "storage_binding");
+    assert_eq!(json["capacity_limit"]["limit"]["resource"], "particles");
+    assert_eq!(json["resources"][0]["owner"], "cohort");
+}
+
+/// Requested buffer sizes that #546 and #542 recorded from the stage B run of #466.
+#[test]
+fn test_cohort_plan_stage_b_sizes_match_retained_receipts() {
+    let mut request = request(1_000_000);
+    request.meteorology = STAGE_B;
+    let plan = CohortPlan::new(&request).expect("plan");
+    let planned = |name: &str| {
+        plan.resources
+            .iter()
+            .find(|resource| resource.name == name)
+            .expect("planned resource")
+            .bytes_per_buffer
+    };
+    let receipt: Value = serde_json::from_str(include_str!(
+        "../../../../fixtures/scale/native-uploads-542-v1/receipt.json"
+    ))
+    .expect("receipt");
+    let recorded = receipt["requested_gpu_buffers_from_64_kib"]["after"]["once_or_per_bracket"]
+        .as_array()
+        .expect("recorded buffers");
+    // `pbl_*`, column status and readback staging have 39,204 bytes each.
+    let mut compared = 0;
+    for (label, name) in [
+        ("particles_storage", "particles"),
+        ("admitted release particle templates", "release_templates"),
+        ("release sampling geometry", "release_sampling"),
+        ("Petterssen run status", "transport_status"),
+        ("retirement records of the run", "retirement_records"),
+        ("forward mass partial sums", "mass_partial_sums"),
+        ("shared-height explicit native upload", "native_uv_upload"),
+        ("explicit normalized W interface upload", "native_w_upload"),
+        ("prepared shared U m/s", "prepared_winds"),
+        ("prepared shared W m/s", "prepared_winds"),
+        ("pbl_surface_input", "pbl_surface_input"),
+        ("pbl_hmix", "pbl_fields"),
+        ("shared U/V column status", "wind_column_status"),
+    ] {
+        let entry = recorded
+            .iter()
+            .find(|entry| entry["name"] == label)
+            .expect("recorded buffer");
+        assert_eq!(entry["bytes"].as_u64(), Some(planned(name)), "{label}");
+        compared += 1;
+    }
+    assert_eq!(compared, 13);
+    // Scratch of #548: 48, 32 and 24 bytes per particle.
+    assert_eq!(planned("transport_predictor_state"), 48_000_000);
+    assert_eq!(planned("transport_queries"), 32_000_000);
+    assert_eq!(planned("transport_winds"), 24_000_000);
+}
+
+/// The stage B example of `docs/cohort-planning.md`.
+#[test]
+fn test_cohort_plan_stage_b_example_is_the_documented_one() {
+    let mut request = request(100_000_000);
+    request.meteorology = STAGE_B;
+    request.device_limits.max_buffer_size = i32::MAX as u64;
+    request.device_limits.max_storage_buffer_binding_size = i32::MAX as u64;
+    request.per_buffer_margin = SafetyMargin::DEFAULT_PER_BUFFER;
+    let documented = [
+        (2, 2_607_928, 39, 1, 39, 1_717_986_864),
+        (8, 10_995_680, 10, 1, 10, 6_871_947_264),
+        (24, 19_791_666, 6, 2, 5, 12_918_402_504_u64),
+    ];
+    for (gib, capacity, cohorts, resident, batches, peak) in documented {
+        request.gpu_budget = MemoryBudget {
+            configured_bytes: gib * GIB,
+            reserve: SafetyMargin::BasisPoints(2_000),
+        };
+        let plan = CohortPlan::new(&request).expect("plan");
+        assert_complete(&plan);
+        assert_eq!(
+            (
+                plan.cohort_capacity,
+                plan.cohort_count,
+                plan.max_resident_cohorts,
+                plan.batch_count,
+                plan.gpu.batch_peak_bytes
+            ),
+            (capacity, cohorts, resident, batches, peak)
+        );
+    }
+    request.logical_particles = 1_000_000;
+    let plan = CohortPlan::new(&request).expect("plan");
+    assert_eq!(plan.gpu.shared_bytes, 113_931_472);
+    assert_eq!(plan.gpu.cohort_resident_bytes, 327_495_060);
+    assert_eq!(plan.gpu.batch_peak_bytes, 729_975_388);
+    assert_eq!(plan.host.batch_peak_bytes, 561_549_088);
+}

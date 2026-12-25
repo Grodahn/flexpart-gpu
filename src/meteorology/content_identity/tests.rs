@@ -3,7 +3,7 @@
 use super::*;
 use crate::meteorology::{
     vertical::{reconstruct_vertical_geometry, VerticalTransformProvenance},
-    Accumulation, FieldId, Requirements, Unit, VerticalOrdering,
+    Accumulation, Requirements, Unit, VerticalOrdering,
 };
 use serde_json::{json, Value};
 use std::collections::BTreeSet;

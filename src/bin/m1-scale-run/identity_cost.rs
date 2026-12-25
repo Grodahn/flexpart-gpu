@@ -8,7 +8,7 @@
 //!
 //! It exists in test builds only, so the counting allocator never reaches the runner. The timing
 //! needs the prepared stage B data and is ignored by default; see
-//! `docs/benchmarks/snapshot-identity-547-v1.md`.
+//! `docs/benchmarks/meteorology-identity-553-v1.md`.
 
 use super::{milliseconds, read_bundle, sha256_hex, Preparation};
 use flexpart_gpu::meteorology::{

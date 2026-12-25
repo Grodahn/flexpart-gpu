@@ -33,8 +33,9 @@ if [ "${OS:-}" = "Windows_NT" ]; then
   HOST_PYTHON="${CORPUS_PYTHON:-python}"
 fi
 CANDIDATE_DIR="${PROJECT_ROOT}/target/corpus/candidate"
-# Originals without deposition and decay write native particle masses (#564).
-PARTICLE_MASS_CASES="ADV-ANA-001 WIND-UNI-002 WIND-SHEAR-003 PBL-STABLE-004 PBL-NEUTRAL-005 PBL-UNSTABLE-006"
+# Originals without deposition and decay write native particle masses (#564). Runs without the
+# -FP112 suffix keep the pinned options: ci-gate.sh reproduces the qualified ADV-ANA-001 with them.
+PARTICLE_MASS_CASES="ADV-ANA-001-FP112 WIND-UNI-002-FP112 WIND-SHEAR-003-FP112 PBL-STABLE-004-FP112 PBL-NEUTRAL-005-FP112 PBL-UNSTABLE-006-FP112"
 SYNTHETIC_CASES="ADV-ANA-001 WIND-UNI-002 WIND-SHEAR-003 PBL-STABLE-004 PBL-NEUTRAL-005 PBL-UNSTABLE-006 DRY-007 WET-008 REPEAT-009"
 
 log_info() { echo "[INFO]  $*"; }
@@ -126,7 +127,7 @@ run_oracle() {
     cp "${sources}/options/${name}" "${rundir}/options/"
   done
   case " ${PARTICLE_MASS_CASES} " in
-    *" ${fixture_case} "*) enable_particle_mass "${rundir}/options/PARTOPTIONS" ;;
+    *" ${case} "*) enable_particle_mass "${rundir}/options/PARTOPTIONS" ;;
   esac
   printf '%s\n' ./options/ ./output/ /oracle-meteo/ /oracle-meteo/AVAILABLE \
     "============================================" > "${rundir}/pathnames"

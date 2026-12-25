@@ -53,8 +53,11 @@ cmp <(sed 's/^  MASS=  .false./  MASS=  .true./' "${SCRATCH}/source/options/PART
 run oracle DRY-007-FP112 >/dev/null
 cmp "${SCRATCH}/source/options/PARTOPTIONS" <(consumed_partoptions DRY-007-FP112) ||
   fail "a deposition case changed its particle output"
+run oracle ADV-ANA-001 >/dev/null
+cmp "${SCRATCH}/source/options/PARTOPTIONS" <(consumed_partoptions ADV-ANA-001) ||
+  fail "the qualified ADV-ANA-001 route changed its particle output"
 write_partoptions ""
-if run oracle WIND-UNI-002 >/dev/null 2>&1; then fail "accepted PARTOPTIONS without a MASS field"; fi
+if run oracle WIND-UNI-002-FP112 >/dev/null 2>&1; then fail "accepted PARTOPTIONS without a MASS field"; fi
 write_partoptions $'  MASS=  .false., !\n'
 
 # Seed spellings reach the instrument unchanged, even an empty one.

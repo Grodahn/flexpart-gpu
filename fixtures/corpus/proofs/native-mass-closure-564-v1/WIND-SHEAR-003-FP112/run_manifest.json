@@ -3,8 +3,8 @@
     "id": "flexpart-gpu.run-manifest",
     "version": 1
   },
-  "run_id": "a277c36cb7df6bc52a461eb1b61831e975626adb01d88853e57e00afc422831c",
-  "created_utc": "2026-12-25T16:03:11Z",
+  "run_id": "b0f010e2f4177e68cf341f1773b61ea18ad86d1cac3de00e541de97524f8953d",
+  "created_utc": "2026-12-25T16:41:53Z",
   "cases": [
     {
       "case_id": "WIND-SHEAR-003-FP112",
@@ -49,7 +49,7 @@
   },
   "executions": [
     {
-      "execution_id": "5ec15a295720ae08be17d2b987c63b1be553d6f772fa0ea49f4ec35faa0b51b4",
+      "execution_id": "cf3fbc651e981326292e532411116e71c484120e90f2fe7ae872ebcb0f100a2e",
       "role": "oracle",
       "case_id": "WIND-SHEAR-003-FP112",
       "case_manifest_sha256": "7dac0bba85ee5790ede85bdbfefbacb291d19824617c36373afbdbfe3e960d5b",
@@ -96,7 +96,7 @@
         "WIND-SHEAR-003-FP112/repository/fixtures/corpus/fortran/WIND-SHEAR-003/INPUT_DERIVATION.json": "d0cdbfb48b483324e3cca02498e628f32da68d30a87376f71f4fe848a0956643",
         "WIND-SHEAR-003-FP112/repository/fixtures/corpus/fortran/WIND-SHEAR-003/METEO.txt": "e86365987704d8bdf471bd569ff4f0cfa3a300068f16216a05119f2ae7fd235e",
         "WIND-SHEAR-003-FP112/repository/scripts/write_oracle_run_manifest.py": "cc5f10253bbe9058f9c9121a4aa29dc8a304f374416673214eac34ecbce1778a",
-        "WIND-SHEAR-003-FP112/repository/scripts/run-corpus.sh": "0e6af00129ccdaa4ffb10b151f1de0cc9505914b02b196daaa5e8f7f4388e2ea",
+        "WIND-SHEAR-003-FP112/repository/scripts/run-corpus.sh": "cb2b5099c10b8d639e3a41e2c531cb5e880ed143776fdc8b1b383adb564a894a",
         "WIND-SHEAR-003-FP112/repository/scripts/corpus/decode_oracle_output.py": "24c8ad8d6a24c8525917bdd3510e2f7f75fa61066f0d14764c47ef276fb39818",
         "WIND-SHEAR-003-FP112/repository/scripts/corpus/decode_native_particle_mass.py": "e435eb19eee81ca2d04ebd3817a9da1841c0f93b3202a04d0ecd779c8daa4da2",
         "WIND-SHEAR-003-FP112/repository/scripts/corpus/inspect_oracle_netcdf.py": "58562c375aabe6034753555e1f9c63ecc0fa14a31a76d22a176a9a8511f8183c",
@@ -133,9 +133,9 @@
         "WIND-SHEAR-003-FP112/instrument/admission.json": "087b7d2d0c2bbdd22c85fd1123dd3ee2b2c4c70b075f8a609882ac44667be934"
       },
       "outputs_sha256": {
-        "WIND-SHEAR-003-FP112/fortran.log": "d3e9f1eb680abec7a8dd338ad724872cd093883c2bb4e1cf8716ef31d335d4c1",
-        "WIND-SHEAR-003-FP112/native_particle_mass.json": "cc36d56cec827364769bcd992949c8638a41e04ff2a10cecd1b3b1280dd1f7b7",
-        "WIND-SHEAR-003-FP112/oracle_summary.json": "127399e60b5a0b646fbc49f538203587c75eed276f70fde643e93b791d759f08",
+        "WIND-SHEAR-003-FP112/fortran.log": "f92887b99306d8283d230012929c807a41ac1126aac6795674642bc4b8c9cc7e",
+        "WIND-SHEAR-003-FP112/native_particle_mass.json": "6ad803cb2418dfcb61462841fe478702e0d006f5b597dbd717a916c7895c40dc",
+        "WIND-SHEAR-003-FP112/oracle_summary.json": "60af3e25916db8c19a8a63f86a0575b08666aeef9b2f546dcd5b54632cdee8d3",
         "WIND-SHEAR-003-FP112/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
         "WIND-SHEAR-003-FP112/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
         "WIND-SHEAR-003-FP112/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
@@ -146,10 +146,10 @@
         "WIND-SHEAR-003-FP112/raw/header_txt_releases": "d2061692785e49e40ca0ee4292289de5e6d9c577f81f80cbc311a8ab6f656e21",
         "WIND-SHEAR-003-FP112/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
         "WIND-SHEAR-003-FP112/raw/PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
-        "WIND-SHEAR-003-FP112/raw/partoutput_20240101000000_init.nc": "f885c727c317d26a1f96a6b0edcf1baf603cf10619a97e814f5201cafbbffb67",
+        "WIND-SHEAR-003-FP112/raw/partoutput_20240101000000_init.nc": "5cfbe399c09191ce607a4f1dbcf56d3edca7d1c88af01e87837c98c50b4d206a",
         "WIND-SHEAR-003-FP112/raw/RELEASES.namelist": "6368d0725a64bf6976400489feb7d9941aade4b18e223ad0b75d58faf982f42f",
         "WIND-SHEAR-003-FP112/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
-        "WIND-SHEAR-003-FP112/raw/totals.nc": "cf8e53c3091e3f5eb2775e18141a1760a5da245dbbe81aa88dd3300d051e9fbb",
+        "WIND-SHEAR-003-FP112/raw/totals.nc": "1ca5eaffc1615a6655a58f518f86326d8a79fed2ba90715dcfe35a969d8d81de",
         "WIND-SHEAR-003-FP112/runtime_profile.json": "ed9059329b635af7e9e969e867aa6081dec7545d70312eff648fabfe8cbb1618",
         "WIND-SHEAR-003-FP112/stochastic_identity.json": "4503d93ee5b8cae19d7c42095fdb420080fc7e410cc7bf41f2067352175124d5"
       },
@@ -163,7 +163,7 @@
       "WIND-SHEAR-003-FP112/repository/fixtures/corpus/fortran/WIND-SHEAR-003/INPUT_DERIVATION.json": "d0cdbfb48b483324e3cca02498e628f32da68d30a87376f71f4fe848a0956643",
       "WIND-SHEAR-003-FP112/repository/fixtures/corpus/fortran/WIND-SHEAR-003/METEO.txt": "e86365987704d8bdf471bd569ff4f0cfa3a300068f16216a05119f2ae7fd235e",
       "WIND-SHEAR-003-FP112/repository/scripts/write_oracle_run_manifest.py": "cc5f10253bbe9058f9c9121a4aa29dc8a304f374416673214eac34ecbce1778a",
-      "WIND-SHEAR-003-FP112/repository/scripts/run-corpus.sh": "0e6af00129ccdaa4ffb10b151f1de0cc9505914b02b196daaa5e8f7f4388e2ea",
+      "WIND-SHEAR-003-FP112/repository/scripts/run-corpus.sh": "cb2b5099c10b8d639e3a41e2c531cb5e880ed143776fdc8b1b383adb564a894a",
       "WIND-SHEAR-003-FP112/repository/scripts/corpus/decode_oracle_output.py": "24c8ad8d6a24c8525917bdd3510e2f7f75fa61066f0d14764c47ef276fb39818",
       "WIND-SHEAR-003-FP112/repository/scripts/corpus/decode_native_particle_mass.py": "e435eb19eee81ca2d04ebd3817a9da1841c0f93b3202a04d0ecd779c8daa4da2",
       "WIND-SHEAR-003-FP112/repository/scripts/corpus/inspect_oracle_netcdf.py": "58562c375aabe6034753555e1f9c63ecc0fa14a31a76d22a176a9a8511f8183c",
@@ -200,9 +200,9 @@
       "WIND-SHEAR-003-FP112/instrument/admission.json": "087b7d2d0c2bbdd22c85fd1123dd3ee2b2c4c70b075f8a609882ac44667be934"
     },
     "outputs": {
-      "WIND-SHEAR-003-FP112/fortran.log": "d3e9f1eb680abec7a8dd338ad724872cd093883c2bb4e1cf8716ef31d335d4c1",
-      "WIND-SHEAR-003-FP112/native_particle_mass.json": "cc36d56cec827364769bcd992949c8638a41e04ff2a10cecd1b3b1280dd1f7b7",
-      "WIND-SHEAR-003-FP112/oracle_summary.json": "127399e60b5a0b646fbc49f538203587c75eed276f70fde643e93b791d759f08",
+      "WIND-SHEAR-003-FP112/fortran.log": "f92887b99306d8283d230012929c807a41ac1126aac6795674642bc4b8c9cc7e",
+      "WIND-SHEAR-003-FP112/native_particle_mass.json": "6ad803cb2418dfcb61462841fe478702e0d006f5b597dbd717a916c7895c40dc",
+      "WIND-SHEAR-003-FP112/oracle_summary.json": "60af3e25916db8c19a8a63f86a0575b08666aeef9b2f546dcd5b54632cdee8d3",
       "WIND-SHEAR-003-FP112/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
       "WIND-SHEAR-003-FP112/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
       "WIND-SHEAR-003-FP112/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
@@ -213,10 +213,10 @@
       "WIND-SHEAR-003-FP112/raw/header_txt_releases": "d2061692785e49e40ca0ee4292289de5e6d9c577f81f80cbc311a8ab6f656e21",
       "WIND-SHEAR-003-FP112/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
       "WIND-SHEAR-003-FP112/raw/PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
-      "WIND-SHEAR-003-FP112/raw/partoutput_20240101000000_init.nc": "f885c727c317d26a1f96a6b0edcf1baf603cf10619a97e814f5201cafbbffb67",
+      "WIND-SHEAR-003-FP112/raw/partoutput_20240101000000_init.nc": "5cfbe399c09191ce607a4f1dbcf56d3edca7d1c88af01e87837c98c50b4d206a",
       "WIND-SHEAR-003-FP112/raw/RELEASES.namelist": "6368d0725a64bf6976400489feb7d9941aade4b18e223ad0b75d58faf982f42f",
       "WIND-SHEAR-003-FP112/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
-      "WIND-SHEAR-003-FP112/raw/totals.nc": "cf8e53c3091e3f5eb2775e18141a1760a5da245dbbe81aa88dd3300d051e9fbb",
+      "WIND-SHEAR-003-FP112/raw/totals.nc": "1ca5eaffc1615a6655a58f518f86326d8a79fed2ba90715dcfe35a969d8d81de",
       "WIND-SHEAR-003-FP112/runtime_profile.json": "ed9059329b635af7e9e969e867aa6081dec7545d70312eff648fabfe8cbb1618",
       "WIND-SHEAR-003-FP112/stochastic_identity.json": "4503d93ee5b8cae19d7c42095fdb420080fc7e410cc7bf41f2067352175124d5"
     }
@@ -248,7 +248,7 @@
   "layout": {
     "version": 1,
     "base": "target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1",
-    "run_dir": "target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.RGxXEUrm/oracle/WIND-SHEAR-003-FP112",
+    "run_dir": "target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.FkqOyUy4/oracle/WIND-SHEAR-003-FP112",
     "non_overwriting": true
   },
   "execution_receipt": {

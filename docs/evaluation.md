@@ -305,7 +305,7 @@ evaluated closure error.
 ### Native particle masses of the original (#564)
 
 `scripts/run-corpus.sh oracle` switches `MASS` on in the consumed `PARTOPTIONS` of the six
-originals without deposition and decay. The runner then copies `m001` from `partoutput_*.nc`
+originals without deposition and decay (`-FP112` identities only). The runner then copies `m001` from `partoutput_*.nc`
 in the original image to `native_particle_mass.json`, together with the particle counters of
 the log and the hashes of both sources
 ([decoder](../scripts/corpus/decode_native_particle_mass.py)). All three files are bound by #53.

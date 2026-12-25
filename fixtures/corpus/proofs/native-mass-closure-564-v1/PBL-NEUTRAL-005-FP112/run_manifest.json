@@ -3,8 +3,8 @@
     "id": "flexpart-gpu.run-manifest",
     "version": 1
   },
-  "run_id": "8dd3ecd01996a0774e99791b63a92e4d3a20597205451fc9ee01c6ca3d13688b",
-  "created_utc": "2026-12-25T16:03:12Z",
+  "run_id": "fd1033a55d30736b8357a51f421690d4df7406816ad80b0466a0c0e1a7c3bbca",
+  "created_utc": "2026-12-25T16:41:54Z",
   "cases": [
     {
       "case_id": "PBL-NEUTRAL-005-FP112",
@@ -49,7 +49,7 @@
   },
   "executions": [
     {
-      "execution_id": "8d268a8df9b571d2579fe6e71929158301eba125bf99bf4fd14581c362ce83a2",
+      "execution_id": "76d50cc07f2b6a9b71911c9f7a6affe477af2a782b61073962d8f973a16152a1",
       "role": "oracle",
       "case_id": "PBL-NEUTRAL-005-FP112",
       "case_manifest_sha256": "20281bf553d5d665e45f15fba8355549fb9f85d1a5b48bbb52ad2cac868a3a8f",
@@ -96,7 +96,7 @@
         "PBL-NEUTRAL-005-FP112/repository/fixtures/corpus/fortran/PBL-NEUTRAL-005/INPUT_DERIVATION.json": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f",
         "PBL-NEUTRAL-005-FP112/repository/fixtures/corpus/fortran/PBL-NEUTRAL-005/METEO.txt": "3852d5bccc4c36e6688c517d4cd23904e83885124a13d9858b1c46a465b0a0c3",
         "PBL-NEUTRAL-005-FP112/repository/scripts/write_oracle_run_manifest.py": "cc5f10253bbe9058f9c9121a4aa29dc8a304f374416673214eac34ecbce1778a",
-        "PBL-NEUTRAL-005-FP112/repository/scripts/run-corpus.sh": "0e6af00129ccdaa4ffb10b151f1de0cc9505914b02b196daaa5e8f7f4388e2ea",
+        "PBL-NEUTRAL-005-FP112/repository/scripts/run-corpus.sh": "cb2b5099c10b8d639e3a41e2c531cb5e880ed143776fdc8b1b383adb564a894a",
         "PBL-NEUTRAL-005-FP112/repository/scripts/corpus/decode_oracle_output.py": "24c8ad8d6a24c8525917bdd3510e2f7f75fa61066f0d14764c47ef276fb39818",
         "PBL-NEUTRAL-005-FP112/repository/scripts/corpus/decode_native_particle_mass.py": "e435eb19eee81ca2d04ebd3817a9da1841c0f93b3202a04d0ecd779c8daa4da2",
         "PBL-NEUTRAL-005-FP112/repository/scripts/corpus/inspect_oracle_netcdf.py": "58562c375aabe6034753555e1f9c63ecc0fa14a31a76d22a176a9a8511f8183c",
@@ -133,9 +133,9 @@
         "PBL-NEUTRAL-005-FP112/instrument/admission.json": "087b7d2d0c2bbdd22c85fd1123dd3ee2b2c4c70b075f8a609882ac44667be934"
       },
       "outputs_sha256": {
-        "PBL-NEUTRAL-005-FP112/fortran.log": "b86ab79e9bb64e5686493ca2d09fb69cff9a91007a39b1a4845f4a63f891d5c7",
-        "PBL-NEUTRAL-005-FP112/native_particle_mass.json": "6fcae80e6016c82c68020e67b37137e46c458caf0174846ac80b74298e96e2ac",
-        "PBL-NEUTRAL-005-FP112/oracle_summary.json": "465099897df770f2398a1500a1f841dc195dfee31e8f466cdb70af30ffd47e27",
+        "PBL-NEUTRAL-005-FP112/fortran.log": "d632cc05d719845433ea6ac67dc664b777c198495f21c2c2eaf574244d8e3413",
+        "PBL-NEUTRAL-005-FP112/native_particle_mass.json": "397d8ed7371d4388e489b53921d839dfabb87a0a11f7cd6c8d1555182fb3c654",
+        "PBL-NEUTRAL-005-FP112/oracle_summary.json": "96ec374db090bfbca711e37b85722bd3ab24d0588350d4794b46fdf3876cd471",
         "PBL-NEUTRAL-005-FP112/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
         "PBL-NEUTRAL-005-FP112/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
         "PBL-NEUTRAL-005-FP112/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
@@ -146,10 +146,10 @@
         "PBL-NEUTRAL-005-FP112/raw/header_txt_releases": "bed23309d02bb3dc26919fbdf247a84e992a4d851999b2f35dc507d6dba5f9cf",
         "PBL-NEUTRAL-005-FP112/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
         "PBL-NEUTRAL-005-FP112/raw/PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
-        "PBL-NEUTRAL-005-FP112/raw/partoutput_20240101000000_init.nc": "00d5ac7e05a8e19f78ccdb21621a3ac09440bacb068f47f750461440241da121",
+        "PBL-NEUTRAL-005-FP112/raw/partoutput_20240101000000_init.nc": "4f1efb1fb7cd19f9758464ce60f2ced1788f66418788f0b1b184a29cece16249",
         "PBL-NEUTRAL-005-FP112/raw/RELEASES.namelist": "3f0ad3b023d9421015c6b0818b5078ad95cbf6fbf676614cf50b82f89103c401",
         "PBL-NEUTRAL-005-FP112/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
-        "PBL-NEUTRAL-005-FP112/raw/totals.nc": "f1116b6457ff7b208f339aaa81e6112c2a29daf5707354460563915ffa3d5c04",
+        "PBL-NEUTRAL-005-FP112/raw/totals.nc": "354d30f7aa728e2c00433df3a0be4f907376dfe234bacbf3874c863bbef4a06b",
         "PBL-NEUTRAL-005-FP112/runtime_profile.json": "ed9059329b635af7e9e969e867aa6081dec7545d70312eff648fabfe8cbb1618",
         "PBL-NEUTRAL-005-FP112/stochastic_identity.json": "4503d93ee5b8cae19d7c42095fdb420080fc7e410cc7bf41f2067352175124d5"
       },
@@ -163,7 +163,7 @@
       "PBL-NEUTRAL-005-FP112/repository/fixtures/corpus/fortran/PBL-NEUTRAL-005/INPUT_DERIVATION.json": "e1e29698387bb74b604de92774dc23bc8be5f7c5ae82436d38222a362409ed6f",
       "PBL-NEUTRAL-005-FP112/repository/fixtures/corpus/fortran/PBL-NEUTRAL-005/METEO.txt": "3852d5bccc4c36e6688c517d4cd23904e83885124a13d9858b1c46a465b0a0c3",
       "PBL-NEUTRAL-005-FP112/repository/scripts/write_oracle_run_manifest.py": "cc5f10253bbe9058f9c9121a4aa29dc8a304f374416673214eac34ecbce1778a",
-      "PBL-NEUTRAL-005-FP112/repository/scripts/run-corpus.sh": "0e6af00129ccdaa4ffb10b151f1de0cc9505914b02b196daaa5e8f7f4388e2ea",
+      "PBL-NEUTRAL-005-FP112/repository/scripts/run-corpus.sh": "cb2b5099c10b8d639e3a41e2c531cb5e880ed143776fdc8b1b383adb564a894a",
       "PBL-NEUTRAL-005-FP112/repository/scripts/corpus/decode_oracle_output.py": "24c8ad8d6a24c8525917bdd3510e2f7f75fa61066f0d14764c47ef276fb39818",
       "PBL-NEUTRAL-005-FP112/repository/scripts/corpus/decode_native_particle_mass.py": "e435eb19eee81ca2d04ebd3817a9da1841c0f93b3202a04d0ecd779c8daa4da2",
       "PBL-NEUTRAL-005-FP112/repository/scripts/corpus/inspect_oracle_netcdf.py": "58562c375aabe6034753555e1f9c63ecc0fa14a31a76d22a176a9a8511f8183c",
@@ -200,9 +200,9 @@
       "PBL-NEUTRAL-005-FP112/instrument/admission.json": "087b7d2d0c2bbdd22c85fd1123dd3ee2b2c4c70b075f8a609882ac44667be934"
     },
     "outputs": {
-      "PBL-NEUTRAL-005-FP112/fortran.log": "b86ab79e9bb64e5686493ca2d09fb69cff9a91007a39b1a4845f4a63f891d5c7",
-      "PBL-NEUTRAL-005-FP112/native_particle_mass.json": "6fcae80e6016c82c68020e67b37137e46c458caf0174846ac80b74298e96e2ac",
-      "PBL-NEUTRAL-005-FP112/oracle_summary.json": "465099897df770f2398a1500a1f841dc195dfee31e8f466cdb70af30ffd47e27",
+      "PBL-NEUTRAL-005-FP112/fortran.log": "d632cc05d719845433ea6ac67dc664b777c198495f21c2c2eaf574244d8e3413",
+      "PBL-NEUTRAL-005-FP112/native_particle_mass.json": "397d8ed7371d4388e489b53921d839dfabb87a0a11f7cd6c8d1555182fb3c654",
+      "PBL-NEUTRAL-005-FP112/oracle_summary.json": "96ec374db090bfbca711e37b85722bd3ab24d0588350d4794b46fdf3876cd471",
       "PBL-NEUTRAL-005-FP112/raw/COMMAND.namelist": "2a6527e5380f6a5b1c6333715063a4e943f329874a2507eae6bd4051c8cd4e07",
       "PBL-NEUTRAL-005-FP112/raw/dates": "ffe80f4cacf16ce048e9c249a4bc63b348e55109b94d3011f19f600a6be33020",
       "PBL-NEUTRAL-005-FP112/raw/factor_drygrid": "d8db86fbccd5aae34dada7aba2fce468988c095db260ba26d415cb3d0cfe8c82",
@@ -213,10 +213,10 @@
       "PBL-NEUTRAL-005-FP112/raw/header_txt_releases": "bed23309d02bb3dc26919fbdf247a84e992a4d851999b2f35dc507d6dba5f9cf",
       "PBL-NEUTRAL-005-FP112/raw/OUTGRID.namelist": "09a0d2a9391deb99ca642ee6ef1081fd503e58c8b9f9ce394656a4e1c5e4ad11",
       "PBL-NEUTRAL-005-FP112/raw/PARTOPTIONS.namelist": "42d251dd0806b016d521c1a9e241c3945e05d7e7ab5e6f71116c3fc17dfac6c5",
-      "PBL-NEUTRAL-005-FP112/raw/partoutput_20240101000000_init.nc": "00d5ac7e05a8e19f78ccdb21621a3ac09440bacb068f47f750461440241da121",
+      "PBL-NEUTRAL-005-FP112/raw/partoutput_20240101000000_init.nc": "4f1efb1fb7cd19f9758464ce60f2ced1788f66418788f0b1b184a29cece16249",
       "PBL-NEUTRAL-005-FP112/raw/RELEASES.namelist": "3f0ad3b023d9421015c6b0818b5078ad95cbf6fbf676614cf50b82f89103c401",
       "PBL-NEUTRAL-005-FP112/raw/SPECIES_024.namelist": "55c674f0193c9d3857d7685b103f549548103b410e3d7243b161b11db7c3967c",
-      "PBL-NEUTRAL-005-FP112/raw/totals.nc": "f1116b6457ff7b208f339aaa81e6112c2a29daf5707354460563915ffa3d5c04",
+      "PBL-NEUTRAL-005-FP112/raw/totals.nc": "354d30f7aa728e2c00433df3a0be4f907376dfe234bacbf3874c863bbef4a06b",
       "PBL-NEUTRAL-005-FP112/runtime_profile.json": "ed9059329b635af7e9e969e867aa6081dec7545d70312eff648fabfe8cbb1618",
       "PBL-NEUTRAL-005-FP112/stochastic_identity.json": "4503d93ee5b8cae19d7c42095fdb420080fc7e410cc7bf41f2067352175124d5"
     }
@@ -248,7 +248,7 @@
   "layout": {
     "version": 1,
     "base": "target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1",
-    "run_dir": "target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.aRknxpOC/oracle/PBL-NEUTRAL-005-FP112",
+    "run_dir": "target/corpus/oracle-releases/11.2-seedable-resolute-eccodes-2.34.1/run.uOrqIPMM/oracle/PBL-NEUTRAL-005-FP112",
     "non_overwriting": true
   },
   "execution_receipt": {

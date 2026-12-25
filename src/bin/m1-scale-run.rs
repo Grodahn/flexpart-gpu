@@ -12,7 +12,10 @@
 //!
 //! Only the two analyses of the current bracket are resident. The next one replaces the
 //! older one, as in `getfields_mod.f90`. All analyses share the heights of the first one.
-//! Every step reads the device mass ledger, which carries the sticky status of the step.
+//!
+//! Every step reads the device mass ledger, which carries the sticky status of the run. Only the two
+//! `resident` outputs of `performance` do not (#549): there the driver confirms the status at each
+//! output and at the end, and the report says that the ledger of the single steps is missing.
 #![warn(clippy::all, clippy::pedantic)]
 
 use anyhow::{bail, ensure, Context, Result};
@@ -47,7 +50,9 @@ use flexpart_gpu::{
         ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
         ForwardXDisplacementScaling, ProvisionalOutput, TransportSettlingConfig,
     },
-    validation::mass_ledger::{LedgerStep, MassLedger, MassLedgerSchema, SpeciesRequest},
+    validation::mass_ledger::{
+        LedgerStep, MassLedger, MassLedgerSchema, SpeciesRequest, MASS_LEDGER_RELATIVE_TOLERANCE,
+    },
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -633,6 +638,53 @@ impl Session<'_> {
             "airborne_kg_by_step": balance.iter().map(|b| b.total.airborne_kg).collect::<Vec<_>>()}),
         )
     }
+
+    /// Close a run whose steps kept no ledger record (#549), and check its end.
+    ///
+    /// The device audited every step, and its first refusal is sticky, so [`finalize`] covers all
+    /// steps. The host then compares the cumulative device balance with the declared release and
+    /// with the particles of the last output. The observations of the single steps are lost: the
+    /// device keeps the latest one only. So this is no #38 audit, and the record says so.
+    ///
+    /// [`finalize`]: ForwardTimeLoopDriver::finalize
+    async fn close_resident(&self, run: &mut Run, duration: i64) -> Result<Value> {
+        run.driver.finalize().await?;
+        let balance = run.driver.download_mass_ledger_balance().await?;
+        let [boundary] = run.ledger.as_slice() else {
+            bail!("a resident run reads the ledger of its last boundary only");
+        };
+        ensure!(
+            boundary.time_seconds == duration.unsigned_abs(),
+            "the ledger is not of the end of the run"
+        );
+        let requested = self.workload.mass_kg_per_particle * f64::from(u32::try_from(run.count)?);
+        // The end boundary moves nothing, so the particles of the last output are the final ones.
+        let live = run.driver.particle_store().as_slice().iter();
+        let live: Vec<f64> = live
+            .filter(|p| p.is_active())
+            .map(|p| f64::from(p.mass[0]))
+            .collect();
+        let total = &balance.total;
+        for (name, expected, found) in [
+            ("release", requested, total.injected_kg),
+            ("final particles", total.airborne_kg, live.iter().sum()),
+            (
+                "balance",
+                total.injected_kg,
+                total.airborne_kg + total.horizontal_exit_kg,
+            ),
+        ] {
+            ensure!(
+                (expected - found).abs() <= MASS_LEDGER_RELATIVE_TOLERANCE * expected,
+                "{name}: {found} kg instead of {expected} kg"
+            );
+        }
+        Ok(
+            json!({"state": "END_VERIFIED_STEPS_NOT_RECORDED", "terminal": balance,
+            "live_particles": live.len(),
+            "missing_evidence": "ledger observations of all steps before the end of the run"}),
+        )
+    }
 }
 
 /// What a mode keeps from each step.
@@ -646,6 +698,70 @@ enum Output {
     Ledger,
     /// The observations of [`ExitRecord`].
     Exits,
+    /// The files of [`Files`](Self::Files), but the particles leave the device only for a file.
+    FilesWhenDue,
+    /// As [`FilesWhenDue`](Self::FilesWhenDue), and no step reads the ledger.
+    ResidentFiles,
+    /// No readback before the end of the run. The final particles are the only file.
+    ResidentFinal,
+}
+
+impl Output {
+    /// Names of the outputs of the mode `performance`. The first two are those of #466 and #535.
+    const PERFORMANCE: [(&str, Self); 5] = [
+        ("ledger", Self::Ledger),
+        ("checkpoints", Self::Files),
+        ("checkpoints-when-due", Self::FilesWhenDue),
+        ("resident-checkpoints", Self::ResidentFiles),
+        ("resident-final", Self::ResidentFinal),
+    ];
+
+    fn performance(name: &str) -> Option<Self> {
+        let known = Self::PERFORMANCE.iter().find(|(known, _)| *known == name);
+        known.map(|(_, output)| *output)
+    }
+
+    /// Whether the host reads the ledger of every step. Otherwise only the end has a record.
+    fn reads_every_ledger(self) -> bool {
+        !matches!(self, Self::ResidentFiles | Self::ResidentFinal)
+    }
+
+    /// Whether the runner reads the particles itself when a file is due (#549).
+    fn reads_particles_when_due(self) -> bool {
+        matches!(
+            self,
+            Self::FilesWhenDue | Self::ResidentFiles | Self::ResidentFinal
+        )
+    }
+
+    /// Whether a particle file is due `elapsed` seconds after the start.
+    fn file_due(self, elapsed: i64, interval: i64, duration: i64) -> bool {
+        match self {
+            Self::Files | Self::FilesWhenDue | Self::ResidentFiles => elapsed % interval == 0,
+            Self::ResidentFinal => elapsed == duration,
+            Self::Report | Self::Ledger | Self::Exits => false,
+        }
+    }
+
+    fn description(self) -> &'static str {
+        match self {
+            Self::Report => "every checkpoint in this report",
+            Self::Files => {
+                "particle checkpoint file at every output time; device readback after every step"
+            }
+            Self::Ledger => "device mass ledger after every step",
+            Self::Exits => "device mass ledger and observed population after every step",
+            Self::FilesWhenDue => {
+                "particle checkpoint file and particle readback at every output time; device mass ledger after every step"
+            }
+            Self::ResidentFiles => {
+                "particle checkpoint file and particle readback at every output time; device mass ledger at the end only"
+            }
+            Self::ResidentFinal => {
+                "final particle file; no readback of particles or ledger before the end"
+            }
+        }
+    }
 }
 
 /// x, y (binary64 grid units), z [m AGL] and mass [kg] of every slot.
@@ -786,11 +902,17 @@ async fn integrate(
             && stamps.windows(2).all(|p| p[0].1 < p[1].1),
         "analyses must cover the run from an exact first analysis"
     );
+    ensure!(
+        !output.reads_particles_when_due()
+            || output.file_due(end - start, w.checkpoint_interval_seconds, end - start),
+        "the last particle output must be at the end of the run"
+    );
     let forcing = ForwardStepForcing::default();
     let total = Instant::now();
     let mut steps = Vec::new();
     let mut prepared = Vec::new();
     let mut last_checkpoint = Value::Null;
+    let mut checkpoint_files = Vec::new();
     let mut provisional = None;
     let mut first = loader.load(&stamps[0].0).await?;
     if output == Output::Report {
@@ -820,37 +942,50 @@ async fn integrate(
         for time in (first.epoch..second.epoch.min(end)).step_by(usize::try_from(w.dt_seconds)?) {
             let mut row = json!({"epoch_s": time, "adoption_ms": if time == first.epoch {adoption_ms} else {0.0}});
             let (mut step_ms, mut ledger_ms, mut output_ms) = (0.0, 0.0, 0.0);
+            let mut readback_ms = 0.0;
+            let elapsed = time + w.dt_seconds - start;
+            let file_due = output.file_due(elapsed, w.checkpoint_interval_seconds, end - start);
             for (run, owner) in runs.iter_mut().zip(&owners) {
                 ensure!(run.driver.current_time_seconds() == time, "driver time");
                 let timer = Instant::now();
                 run.driver.run_timestep(owner.as_ref(), &forcing).await?;
                 step_ms += milliseconds(timer);
-                let timer = Instant::now();
-                run.ledger
-                    .push(run.driver.download_mass_ledger_step().await?);
-                ledger_ms += milliseconds(timer);
+                if output.reads_every_ledger() {
+                    let timer = Instant::now();
+                    run.ledger
+                        .push(run.driver.download_mass_ledger_step().await?);
+                    ledger_ms += milliseconds(timer);
+                }
+                if file_due && output.reads_particles_when_due() {
+                    // Fails when the device has refused any step so far, also an unread one.
+                    let timer = Instant::now();
+                    run.driver.sync_particle_store().await?;
+                    readback_ms += milliseconds(timer);
+                }
                 let timer = Instant::now();
                 let particles = run.driver.particle_store().as_slice();
                 match output {
                     Output::Report => run.checkpoints.push(checkpoint(&particles[0])),
-                    Output::Files
-                        if (time + w.dt_seconds - start) % w.checkpoint_interval_seconds == 0 =>
-                    {
+                    _ if file_due => {
                         // One file is rewritten, so that a long run needs no terabyte.
                         let (file, hash) =
                             write_checkpoint(particles, &folder.join("particles.bin"))?;
                         provisional = Some(file);
                         last_checkpoint = json!({"file": "particles.bin", "sha256": hash,
                             "epoch_s": time + w.dt_seconds});
+                        checkpoint_files.push(last_checkpoint.clone());
                     }
                     Output::Exits => run.exits.observe(particles, w.mass_kg_per_particle)?,
-                    Output::Files | Output::Ledger => {}
+                    _ => {}
                 }
                 output_ms += milliseconds(timer);
             }
             row["step_ms"] = json!(step_ms);
             row["ledger_readback_ms"] = json!(ledger_ms);
             row["output_ms"] = json!(output_ms);
+            if output.reads_particles_when_due() {
+                row["particle_readback_ms"] = json!(readback_ms);
+            }
             steps.push(row);
         }
         if closing {
@@ -868,7 +1003,12 @@ async fn integrate(
     let mut ledgers = serde_json::Map::new();
     for run in runs.iter_mut() {
         let id = run.id.clone();
-        ledgers.insert(id, session.close(run, end - start).await?);
+        let ledger = if output.reads_every_ledger() {
+            session.close(run, end - start).await?
+        } else {
+            session.close_resident(run, end - start).await?
+        };
+        ledgers.insert(id, ledger);
     }
     if let Some(file) = provisional {
         let [run] = runs else {
@@ -877,7 +1017,8 @@ async fn integrate(
         file.confirm(&mut run.driver).await?;
     }
     Ok(
-        json!({"integration_wall_ms": integration_ms, "steps": steps, "last_checkpoint": last_checkpoint,
+        json!({"integration_wall_ms": integration_ms, "confirmed_wall_ms": milliseconds(total),
+        "steps": steps, "last_checkpoint": last_checkpoint, "checkpoint_files": checkpoint_files,
         "prepared_winds": prepared, "analyses": loader.records, "mass_ledgers": ledgers,
         "simulated_seconds": end - start}),
     )
@@ -915,8 +1056,10 @@ async fn execute(arguments: &[String]) -> Result<()> {
     let (mode, output) = match (arguments[0].as_str(), arguments.get(4).map(String::as_str)) {
         ("science", None) => ("science", Output::Report),
         ("exits", Some(_)) => ("exits", Output::Exits),
-        ("performance", Some("ledger")) => ("performance", Output::Ledger),
-        ("performance", Some("checkpoints")) => ("performance", Output::Files),
+        ("performance", Some(name)) => (
+            "performance",
+            Output::performance(name).with_context(|| USAGE)?,
+        ),
         ("adoption", Some(_)) => ("adoption", Output::Ledger),
         _ => bail!("{USAGE}"),
     };
@@ -975,13 +1118,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
     report["device_limits"] = device_limits(&ctx);
     report["particles"] = json!(runs.iter().map(|r| r.count).sum::<usize>());
     if mode != "adoption" {
-        report["output"] = json!(match output {
-            Output::Report => "every checkpoint in this report",
-            Output::Files =>
-                "particle checkpoint file at every output time; device readback after every step",
-            Output::Ledger => "device mass ledger after every step",
-            Output::Exits => "device mass ledger and observed population after every step",
-        });
+        report["output"] = json!(output.description());
     }
     report["startup"] = json!({"context_ms": context_ms, "driver_ms": driver_ms,
         "preparer_ms": preparer_ms});
@@ -1005,7 +1142,8 @@ async fn execute(arguments: &[String]) -> Result<()> {
 
 const USAGE: &str = "\
 usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
-       m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR ledger|checkpoints PARTICLES
+       m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR OUTPUT PARTICLES
+         OUTPUT: ledger|checkpoints|checkpoints-when-due|resident-checkpoints|resident-final
        m1-scale-run exits WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR PARTICLES
        m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS";
 
@@ -1059,6 +1197,37 @@ mod tests {
             sha256,
         };
         (folder, path, member)
+    }
+
+    /// The outputs of V1 and V2 keep their meaning, and each new one omits what its name says.
+    #[test]
+    fn test_m1_scale_outputs_read_back_only_what_they_name() {
+        let day = 86_400;
+        let policy = |name: &str| {
+            let output = Output::performance(name).expect(name);
+            let files: Vec<i64> = (1..=day / 900)
+                .map(|step| step * 900)
+                .filter(|elapsed| output.file_due(*elapsed, 1800, day))
+                .collect();
+            (
+                output.reads_every_ledger(),
+                output.reads_particles_when_due(),
+                files,
+            )
+        };
+        let half_hours: Vec<i64> = (1..=48).map(|index| index * 1800).collect();
+        assert_eq!(policy("ledger"), (true, false, vec![]));
+        assert_eq!(policy("checkpoints"), (true, false, half_hours.clone()));
+        assert_eq!(
+            policy("checkpoints-when-due"),
+            (true, true, half_hours.clone())
+        );
+        assert_eq!(policy("resident-checkpoints"), (false, true, half_hours));
+        assert_eq!(policy("resident-final"), (false, true, vec![day]));
+        assert!(Output::performance("resident").is_none());
+        assert!(Output::PERFORMANCE
+            .iter()
+            .all(|(name, _)| USAGE.contains(name)));
     }
 
     #[test]

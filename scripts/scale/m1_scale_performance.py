@@ -90,7 +90,11 @@ def run_candidate(run, folder, scope, particles):
     steps, analyses = report["steps"], report["analyses"]
     # Every particle has 1 kg, so the airborne mass is the active particle count.
     # The count after every step, as in the census of the original.
-    active = ledger["airborne_kg_by_step"][:len(steps)]
+    active = ledger.get("airborne_kg_by_step", [])[:len(steps)]
+    if not active:
+        # A resident run has no count of the single steps (#549). None returns, so without an exit all lived.
+        require(ledger["terminal"]["total"]["horizontal_exit_kg"] == 0, "unknown particle steps of a resident run with exits")
+        active = [ledger["terminal"]["total"]["airborne_kg"]] * len(steps)
     transport = sum(row["step_ms"] for row in steps) / 1000
     adoption = sum(row["adoption_ms"] for row in steps) / 1000
     parts = {name: sum(row[name] for row in analyses) / 1000 for name in
@@ -107,7 +111,10 @@ def run_candidate(run, folder, scope, particles):
         "first_step_s": steps[0]["step_ms"] / 1000, "warm_step_median_s": statistics.median(
             (row["step_ms"] + row["ledger_readback_ms"]) / 1000 for row in steps[1:]),
         "particle_steps": sum(active), "transport_s": transport + readback, "ledger": ledger["terminal"]["total"],
-        "last_checkpoint": report["last_checkpoint"], "simulated_s": report["simulated_seconds"]}
+        "last_checkpoint": report["last_checkpoint"], "simulated_s": report["simulated_seconds"]} | (
+        # Only the outputs of #549 read the particles apart from the step.
+        {"particle_readback_s": sum(row["particle_readback_ms"] for row in steps) / 1000} if "particle_readback_ms" in steps[0] else {}) | (
+        {"confirmed_wall_s": report["confirmed_wall_ms"] / 1000} if "confirmed_wall_ms" in report else {})
 
 
 def run_original(run, folder, scope, particles, threads, workload, preparation):

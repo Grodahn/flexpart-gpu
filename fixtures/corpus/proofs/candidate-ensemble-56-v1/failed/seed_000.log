@@ -1,0 +1,2 @@
+WIND-UNI-002-FP112 seed 0: 1000 active, air 1.000000 kg, dry-dep 0.000000 kg, wet-dep 0.000000 kg, closure 4.75e-8 (closed) (adapter: llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu)
+corpus-run complete: 1 case(s) under /home/user/flexpart-gpu/target/corpus/candidate-ensembles/WIND-UNI-002-FP112/hardware-refused-2/members/seed_000

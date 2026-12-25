@@ -1154,6 +1154,16 @@
    "sha256": "28a01ec0a45946c60ad1e1eeea8b8c24577cb92f015565c8f3782c6730d9943e"
   },
   {
+   "id": "CANDIDATE-ENSEMBLES-56",
+   "title": "Indexes, member receipts and characterizations of repeated ten-identity candidate executions on software WGSL (#56).",
+   "kind": "infrastructure",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/candidate-ensemble-56-v1/"
+   ],
+   "sha256": "a9b507d00c919ad712012d0c69d9221324f813fb60a7ad95587f5a9b0493542d"
+  },
+  {
    "id": "ORACLE-ENV-RESOLUTE-ECCODES-2-34-1",
    "title": "Manifest, build and ADV-ANA-001 execution receipts of the reference environment (#358).",
    "kind": "infrastructure",

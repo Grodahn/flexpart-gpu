@@ -459,5 +459,82 @@ class ConsumerTest(EnsembleTestCase):
                          {"compared": 3, "indistinguishable": [["seed_000", "seed_001"]]})
 
 
+class RetainedEnsembleTest(unittest.TestCase):
+    """The committed indexes and receipts of the real executions."""
+
+    ENSEMBLES = {"declared": (STOCHASTIC, "declared", 10), "repeated": (STOCHASTIC, "declared", 10),
+                 "leading-subset": (STOCHASTIC, "leading-subset", 2), "deterministic": (DETERMINISTIC, "declared", 1)}
+
+    def load(self, name):
+        directory = PROOF / name
+        index = json.loads((directory / contract.INDEX_NAME).read_bytes())
+        receipts = {entry["member_id"]: json.loads(
+            (directory / "members" / f"{entry['member_id']}.json").read_bytes()) for entry in index["members"]}
+        return directory, index, receipts
+
+    def test_receipts_match_the_complete_indexes(self):
+        for name, (case, selection, size) in self.ENSEMBLES.items():
+            with self.subTest(name):
+                directory, index, receipts = self.load(name)
+                ensemble.check_index(ROOT, index)
+                self.assertEqual((index["request"]["case"]["case_id"], index["request"]["selection"]["kind"],
+                                  index["counts"]["completed"]), (case, selection, size))
+                self.assertEqual({path.stem for path in (directory / "members").iterdir()}, set(receipts))
+                for member, entry in zip(index["request"]["members"], index["members"]):
+                    execution = ensemble.check_receipt(index["request"], member, receipts[entry["member_id"]])
+                    self.assertEqual(execution["execution_id"], entry["execution_id"])
+                    self.assertEqual(ensemble.digest(directory / "members" / f"{entry['member_id']}.json"),
+                                     entry["run_manifest_sha256"])
+                paired = {entry["member_id"]: (receipts[entry["member_id"]], entry["run_directory"])
+                          for entry in index["members"]}
+                self.assertEqual(contract.member_problems(paired, ensemble.shared_identity), [])
+                self.assertEqual(ensemble.execution_summary(index["request"], paired), index["execution"])
+                self.assertEqual(index["execution"]["evidence"], "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE")
+
+    def test_characterization_shows_ten_distinct_consumable_realizations(self):
+        for name, pairs in (("declared", 45), ("leading-subset", 1), ("deterministic", 0)):
+            directory, index, _ = self.load(name)
+            report = json.loads((directory / ensemble.CHARACTERIZATION_NAME).read_bytes())
+            self.assertEqual((report["state"], report["ensemble_id"], report["index_sha256"]),
+                             ("CHARACTERIZED", index["ensemble_id"], ensemble.digest(directory / contract.INDEX_NAME)))
+            self.assertEqual(report["distinct_identity_pairs"], {"compared": pairs, "indistinguishable": []})
+            self.assertTrue(all(map(ensemble.member_is_consumable, index["members"], report["member_evaluation"])))
+
+    def test_repeated_ensemble_has_the_same_executions(self):
+        (first_path, first, _), (second_path, second, _) = self.load("declared"), self.load("repeated")
+        report = json.loads((second_path / f"repetition-of.{first['ensemble_name']}.json").read_bytes())
+        self.assertEqual((report["state"], [row["index_sha256"] for row in report["ensembles"]]), (
+            "REPEATED", [ensemble.digest(path / contract.INDEX_NAME) for path in (first_path, second_path)]))
+        self.assertEqual(first["request"], second["request"])
+        self.assertNotEqual(first["ensemble_id"], second["ensemble_id"])
+        identities = [entry["execution_id"] for entry in first["members"]]
+        self.assertEqual(identities, [entry["execution_id"] for entry in second["members"]])
+        self.assertEqual(len(set(identities)), 10)
+
+    def test_real_raw_member_is_consumed_alone(self):
+        """The retained output passes the hash check, the #54 gate and the #55 extraction again."""
+        directory, index, _ = self.load("declared")
+        request, member = index["request"], index["request"]["members"][0]
+        raw = PROOF / "raw/seed_000.json"
+        ensemble.check_output(request, member, raw)
+        with tempfile.TemporaryDirectory() as temporary:
+            target = ensemble.raw_output(request, member, Path(temporary))
+            target.parent.mkdir()
+            shutil.copyfile(raw, target)
+            shutil.copyfile(directory / "members/seed_000.json", Path(temporary) / "run_manifest.json")
+            ensemble.verify_member(ROOT, request, member, Path(temporary))
+            entry = {**index["members"][0], "raw": target, "run_manifest": Path(temporary) / "run_manifest.json"}
+            evaluation = ensemble.evaluate_member(ROOT, request, entry)
+        self.assertTrue(ensemble.member_is_consumable(entry, evaluation), evaluation)
+
+    def test_refused_adapter_is_not_complete(self):
+        index = json.loads((PROOF / "failed" / contract.INDEX_NAME).read_bytes())
+        self.assertEqual(index["counts"], {"requested": 1, "completed": 0, "failed": 1, "missing": 0})
+        self.assertIn("violates the declared policy", index["members"][0]["failure"])
+        self.assertEqual(index["members"][0]["log_sha256"], ensemble.digest(PROOF / "failed/seed_000.log"))
+        with self.assertRaisesRegex(ensemble.EnsembleError, "incomplete"):
+            ensemble.check_index(ROOT, index)
+
+
 if __name__ == "__main__":
     unittest.main()

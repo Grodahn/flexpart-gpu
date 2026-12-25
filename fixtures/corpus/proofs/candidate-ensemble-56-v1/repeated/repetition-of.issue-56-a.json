@@ -1,0 +1,87 @@
+{
+  "schema": "flexpart-gpu.candidate-ensemble-repetition.v1",
+  "case_id": "WIND-UNI-002-FP112",
+  "state": "REPEATED",
+  "ensembles": [
+    {
+      "ensemble_name": "issue-56-a",
+      "ensemble_id": "4cef8c964affc1658c5354e19e993b110d0f764478a02db8205d7c899f1e0c07",
+      "index_sha256": "e3f92e8adc06d0d9841a0f1bf59d5b6f3e051a85687aa493bdada8d83a6936a8"
+    },
+    {
+      "ensemble_name": "issue-56-b",
+      "ensemble_id": "de137ca85fd9a3daca99c6606b99781de3e5119b9964fc59a78d1f514234b0a0",
+      "index_sha256": "a4c7ae65d032af1b3db7ebd35a33bc4f0e775655400764c8c4af7d045e2f83af"
+    }
+  ],
+  "execution": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu",
+    "evidence": "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE",
+    "execution_path": "legacy-diagnostic-timestep",
+    "qualification": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS",
+    "inputs_identity_sha256": "0bf0eb65160b6fbe77f73e2a77fcaa99e4f9011a35343c4ac0d543aa2793232f"
+  },
+  "members": [
+    {
+      "member_id": "seed_000",
+      "execution_id": "14e74f6fae5524810333a94ca7ad3a7499784dbef8277eb636c5f60f7be3fade",
+      "repeated_execution_id": "14e74f6fae5524810333a94ca7ad3a7499784dbef8277eb636c5f60f7be3fade",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_001",
+      "execution_id": "f5d47e28c369971c75924726fde6b315b8dae45a30be37e93263c367610171ee",
+      "repeated_execution_id": "f5d47e28c369971c75924726fde6b315b8dae45a30be37e93263c367610171ee",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_002",
+      "execution_id": "db152c2f5d11d8e277663892fe344b7146e50afcaf12eafcfe45a3a04cdc9260",
+      "repeated_execution_id": "db152c2f5d11d8e277663892fe344b7146e50afcaf12eafcfe45a3a04cdc9260",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_003",
+      "execution_id": "b48abf0e190444314dbec14c913a2983094e0941ae5ec5159e0095e07da91322",
+      "repeated_execution_id": "b48abf0e190444314dbec14c913a2983094e0941ae5ec5159e0095e07da91322",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_004",
+      "execution_id": "6d1df0e2b1a9a142a1ca11e81e82b0276b9f654360e0e070af8be42cf4baec21",
+      "repeated_execution_id": "6d1df0e2b1a9a142a1ca11e81e82b0276b9f654360e0e070af8be42cf4baec21",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_005",
+      "execution_id": "ed4fb847b80d1ebc3587de6850d92a8acbbfbc5b359275ea5784fe7a3e6ecdad",
+      "repeated_execution_id": "ed4fb847b80d1ebc3587de6850d92a8acbbfbc5b359275ea5784fe7a3e6ecdad",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_006",
+      "execution_id": "9f991cb29e0b79f3d4268466fd3ded452fd8d0610ab2b540b5c0ae6ba9cfc124",
+      "repeated_execution_id": "9f991cb29e0b79f3d4268466fd3ded452fd8d0610ab2b540b5c0ae6ba9cfc124",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_007",
+      "execution_id": "c68ab29058ca75468b11463c49da27f951f0c78214e1990e6ff3de076d989123",
+      "repeated_execution_id": "c68ab29058ca75468b11463c49da27f951f0c78214e1990e6ff3de076d989123",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_008",
+      "execution_id": "7ea5cb0fa6ff9ffbe7693fd09e8c0921178dcfe5269e28a5f901217a2e3c1fa1",
+      "repeated_execution_id": "7ea5cb0fa6ff9ffbe7693fd09e8c0921178dcfe5269e28a5f901217a2e3c1fa1",
+      "first_difference": null
+    },
+    {
+      "member_id": "seed_009",
+      "execution_id": "b639b3040c4b8173bf6692b0d6029af6006bff4e15d42b53c40c92e6649a2c04",
+      "repeated_execution_id": "b639b3040c4b8173bf6692b0d6029af6006bff4e15d42b53c40c92e6649a2c04",
+      "first_difference": null
+    }
+  ],
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

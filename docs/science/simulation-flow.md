@@ -19,8 +19,8 @@ existing separated turbulence operators and signed negative advection timestep.
 │  Load config ─▶ Build GPU context ─▶ Load meteorology ─▶ Init      │
 │  (COMMAND,       (wgpu adapter,       (ERA5 GRIB/binary,  release   │
 │   RELEASES,       device, queue)        time brackets)    manager,  │
-│   OUTGRID,                             Async prefetch     particle  │
-│   SPECIES)                             (grib2_async.rs)   store     │
+│   OUTGRID,                                                particle  │
+│   SPECIES)                                                store     │
 └─────────────────────────┬───────────────────────────────────────────┘
                           │
                           ▼
@@ -270,8 +270,8 @@ The operator order of both models is in the module documentation of
 |--------|------|---------|
 | Time loop orchestration | `src/simulation/timeloop.rs` | CPU (async) |
 | Release manager | `src/release/mod.rs` | CPU |
-| Met bracket management | `src/io/temporal.rs` | CPU |
-| Async GRIB prefetch | `src/io/grib2_async.rs` | CPU (background thread) |
+| Canonical wind bracket | `src/simulation/timeloop/meteorology.rs` | CPU→GPU on source change |
+| Surface fields at the step time | `src/io/temporal.rs` | CPU |
 | PBL parameters (CPU ref.) | `src/io/pbl_params.rs` | CPU |
 | **Fused Hanna+Langevin (production)** | `src/shaders/langevin_fused.wgsl` | **GPU** |
 | **Fused H+L dispatch** | `src/gpu/langevin_fused.rs` | **CPU→GPU** |

@@ -13,212 +13,78 @@ Fortran code. Rationale:
 
 ## High-Level Structure
 
-```
-┌──────────────────────────────────────────────────────────┐
-│                    Rust Host (CPU)                        │
-│                                                          │
-│  ┌────────────┐ ┌────────────┐ ┌───────────┐            │
-│  │ Config     │ │ Wind I/O   │ │ Particle  │            │
-│  │ & Release  │ │ (GRIB2/    │ │ Release   │            │
-│  │ Parser     │ │  NetCDF)   │ │ Manager   │            │
-│  └─────┬──────┘ └─────┬──────┘ └─────┬─────┘            │
-│        │              │              │                   │
-│        ▼              ▼              ▼                   │
-│  ┌─────────────────────────────────────────────────┐     │
-│  │           Time Loop Manager                     │     │
-│  │  for each timestep:                             │     │
-│  │    1. Release new particles (if needed)          │     │
-│  │    2. Upload wind brackets (once per met change) │     │
-│  │    3. Upload surface fields for GPU PBL          │     │
-│  │    4. Dispatch GPU physics (4 passes per step)   │     │
-│  │    5. Download results (at output times only)    │     │
-│  └──────────────────────┬──────────────────────────┘     │
-│                         │                                │
-│  ┌──────────────────────▼──────────────────────────┐     │
-│  │       GPU Dispatch Layer (wgpu)                 │     │
-│  │  Buffer management, pipeline caching,           │     │
-│  │  command encoding, synchronization              │     │
-│  └──────────────────────┬──────────────────────────┘     │
-└──────────────────────────┬───────────────────────────────┘
-                           │
-┌──────────────────────────▼───────────────────────────────┐
-│                   GPU (WebGPU / WGSL)                    │
-│                                                          │
-│  PRODUCTION PATH (default) ─ 4 dispatches per step:      │
-│  ┌─────────────┐ ┌────────────────────┐ ┌────────────┐ │
-│  │ Advection   │→│ Fused Hanna+       │→│ Dry dep    │ │
-│  │ (3D texture)│ │ Langevin           │ │ + Wet dep  │ │
-│  └─────────────┘ └────────────────────┘ └────────────┘ │
-│                                                          │
-│  VALIDATION PATH (FLEXPART_GPU_VALIDATION=1) ─ 5 disp.: │
-│  ┌─────────────┐ ┌─────────────┐ ┌────────────────────┐ │
-│  │ Advection   │→│ Hanna PBL   │→│ Langevin           │ │
-│  │ (3D texture)│ │ Turbulence  │ │ (+ PBL reflection) │ │
-│  └─────────────┘ └─────────────┘ └────────────────────┘ │
-│  ┌─────────────┐ ┌─────────────┐                        │
-│  │ Dry         │ │ Wet         │                        │
-│  │ Deposition  │ │ Deposition  │                        │
-│  └─────────────┘ └─────────────┘                        │
-│                                                          │
-│  SHARED:                                                 │
-│  ┌─────────────┐ ┌───────────┐ ┌────────────────────┐   │
-│  │ PBL Diag.   │ │ Philox    │ │ Concentration      │   │
-│  │ (GPU)       │ │ RNG       │ │ Gridding           │   │
-│  └─────────────┘ └───────────┘ └────────────────────┘   │
-│                                                          │
-│  Buffers: [particles] [wind_t0+t1] [pbl] [output grid]  │
-└──────────────────────────────────────────────────────────┘
-```
+| Layer | Work | Owner |
+| --- | --- | --- |
+| Host | Configuration, release scheduling, meteorological input, orchestration and output files | `src/config/`, `src/release/`, `src/meteorology/`, `src/io/`, `src/output/`, `src/simulation/` |
+| GPU host layer | Buffers, pipelines and `encode_*` functions that write passes into the encoder of the caller | `src/gpu/` |
+| Device | One WGSL kernel per process | `src/shaders/` |
 
-## Source Tree
+One step of the canonical production route writes all its passes into one command encoder with one
+submission:
 
 ```
-flexpart-gpu/
-├── src/
-│   ├── lib.rs                    # Library root, constants
-│   ├── main.rs                   # Default binary entry point
-│   ├── bin/
-│   │   ├── etex-run.rs           # ETEX real-data simulation driver
-│   │   ├── etex-validation.rs    # ETEX validation harness
-│   │   ├── fortran-validation.rs # Synthetic Fortran comparison driver
-│   │   ├── bench-timeloop.rs     # Standalone timeloop benchmark
-│   │   └── gpu-preflight.rs      # GPU backend detection / smoke test
-│   │   └── reference-check.rs    # Pinned FLEXPART oracle checkout verification
-│   │
-│   ├── simulation/
-│   │   ├── mod.rs                # Public API
-│   │   └── timeloop.rs           # Forward & backward time-loop orchestration
-│   │
-│   ├── physics/                  # CPU reference implementations
-│   │   ├── advection.rs          # Petterssen predictor–corrector
-│   │   ├── hanna.rs              # Hanna (1982) turbulence parameters
-│   │   ├── langevin.rs           # Langevin equation
-│   │   ├── deposition.rs         # Dry deposition (resistance model)
-│   │   ├── wet_scavenging.rs     # Wet scavenging
-│   │   ├── convection.rs         # Emanuel convection (simplified)
-│   │   ├── cbl.rs                # Convective boundary layer profiles
-│   │   ├── interpolation.rs      # Trilinear interpolation
-│   │   └── rng.rs                # Philox CPU reference
-│   │
-│   ├── shaders/                  # WGSL GPU compute kernels
-│   │   ├── langevin_fused.wgsl   # ★ FUSED Hanna+Langevin (production default)
-│   │   │                         #   Inline Hanna PBL + Langevin turbulence
-│   │   ├── hanna_profiles.wgsl   # Shared source: Hanna profiles (no entry point)
-│   │   ├── langevin_update.wgsl  # Shared source: Langevin update (no entry point)
-│   │   ├── advection.wgsl        # Mean-wind advection (validation path)
-│   │   ├── advection_dual_wind.wgsl      # Dual-wind bracket advection
-│   │   ├── advection_texture_dual_wind.wgsl  # 3D texture-sampled variant
-│   │   ├── advection_texture.wgsl        # 3D texture advection (single wind)
-│   │   ├── hanna_params.wgsl     # Hanna σ and T_L computation
-│   │   ├── langevin.wgsl         # Langevin + sub-stepping + PBL reflection
-│   │   ├── dry_deposition.wgsl   # Dry deposition probability
-│   │   ├── wet_deposition.wgsl   # Wet deposition probability
-│   │   ├── pbl_diagnostics.wgsl  # GPU PBL parameter computation
-│   │   ├── compaction.wgsl       # Active particle compaction (prefix-sum)
-│   │   ├── concentration_gridding.wgsl  # Particle → grid accumulation
-│   │   ├── pbl_reflection.wgsl   # Standalone PBL reflection (legacy)
-│   │   ├── convective_mixing.wgsl
-│   │   ├── cbl.wgsl
-│   │   └── philox_rng.wgsl       # Counter-based RNG
-│   │
-│   ├── gpu/                      # GPU dispatch layer (wgpu plumbing)
-│   │   ├── mod.rs                # Public GPU API
-│   │   ├── langevin_fused.rs     # ★ Fused Hanna+Langevin dispatch (production)
-│   │   ├── buffers.rs            # Particle, wind, PBL buffer management
-│   │   ├── advection.rs          # Advection kernel dispatch (+ dual-wind)
-│   │   ├── hanna.rs              # Hanna kernel dispatch
-│   │   ├── langevin.rs           # Langevin kernel dispatch
-│   │   ├── deposition.rs         # Dry deposition dispatch
-│   │   ├── wet_deposition.rs     # Wet deposition dispatch
-│   │   ├── pbl.rs                # GPU PBL diagnostics dispatch
-│   │   ├── compaction.rs         # Active particle compaction dispatch
-│   │   ├── gridding.rs           # Concentration gridding dispatch
-│   │   ├── pbl_reflection.rs     # PBL reflection dispatch
-│   │   ├── convection.rs         # Convective mixing dispatch
-│   │   ├── cbl.rs                # CBL dispatch
-│   │   ├── rng.rs                # RNG dispatch
-│   │   ├── workgroup.rs          # Workgroup auto-tuning
-│   │   └── preflight.rs          # GPU capability detection
-│   │
-│   ├── io/                       # Meteorological I/O
-│   │   ├── mod.rs
-│   │   ├── grib2.rs              # GRIB2 reader (eccodes)
-│   │   ├── grib2_async.rs        # Async GRIB prefetch (background thread)
-│   │   ├── netcdf.rs             # NetCDF reader
-│   │   ├── netcdf_output.rs      # NetCDF output writer
-│   │   ├── vertical_transform.rs # Hybrid σ-pressure → height
-│   │   ├── temporal.rs           # Temporal interpolation between met brackets
-│   │   └── pbl_params.rs         # PBL parameter derivation (u*, L, h)
-│   │
-│   ├── particles/mod.rs          # Particle data structure (96 bytes, repr(C))
-│   ├── coords/mod.rs             # Coordinate transforms (lat/lon ↔ grid ↔ m)
-│   ├── wind/                     # Wind field structures and synthetic generators
-│   │   ├── mod.rs
-│   │   └── synthetic.rs
-│   ├── pbl/mod.rs                # PBL state structures
-│   ├── release/mod.rs            # Particle release manager
-│   ├── config/mod.rs             # Configuration file parser
-│   ├── reference/mod.rs            # Pinned FLEXPART oracle manifest + checkout verification
-│   └── validation/mod.rs         # Validation metrics (RMSE, bias, correlation)
-│
-├── tests/                        # Integration and validation tests
-│   ├── forward_timeloop.rs
-│   ├── backward_timeloop.rs
-│   ├── cpu_gpu_comparison.rs
-│   ├── convection_chain.rs
-│   ├── validation_etex.rs
-│   └── integration/
-│       ├── mass_conservation.rs
-│       ├── physics_validation.rs
-│       ├── scientific_invariants.rs
-│       ├── deposition_decay.rs
-│       └── source_receptor_consistency.rs
-│
-├── benches/advection.rs          # Criterion benchmarks (GPU + CPU)
-│
-├── fixtures/etex/                # ETEX test data and config
-│   ├── real/config/              # Real ETEX-1 configuration
-│   └── scaffold/                 # Synthetic scaffold for CI
-│
-├── scripts/
-│   ├── run-etex.sh               # Paired ETEX oracle/candidate pipeline
-│   ├── compare-fortran.sh        # Synthetic Fortran comparison
-│   ├── gpu-preflight.sh          # GPU backend check
-│   └── etex/                     # ETEX helper scripts (ERA5, obs parsing)
-│
-├── docker/
-│   ├── Dockerfile.gpu            # GPU build image (Ubuntu + Vulkan + Rust)
-│   ├── Dockerfile.fortran        # Fortran oracle image (Ubuntu + gfortran + ecCodes + NetCDF)
-│   ├── docker-compose.yml        # Default compose (any Vulkan GPU)
-│   ├── docker-compose.fortran.yml # Oracle compose (pinned ../flexpart bind mount)
-│   └── docker-compose.nvidia.yml # NVIDIA overlay
+release payload → PBL diagnostics → resident Petterssen advection
+  → fused Hanna + Langevin → deposition and decay when active
+  → mass ledger audit → compaction when enabled → ledger publication
 ```
+
+With canonical input the forward driver rejects active deposition and decay, because the mass ledger
+does not cover them yet (#34, #37, #39).
+
+The passes after the release work on private particle state. Particles become visible only when the
+final publication accepts the whole step. The order is defined in
+[`forward/operators.rs`](../src/simulation/timeloop/forward/operators.rs). See
+[resident advection](resident-advection.md) for the transport stages and
+[simulation flow](science/simulation-flow.md) for each step.
+
+## Source Layout
+
+The [repository map](agent/repo-map.md) lists the files of each task with their contracts and tests.
+It is the only list of single files. This table names the directories.
+
+| Directory | Contents |
+| --- | --- |
+| `src/simulation/` | Forward and backward time loop |
+| `src/gpu/` | GPU context, resources and dispatch; `src/gpu/meteorology/` holds the prepared meteorology and its queries |
+| `src/shaders/` | WGSL kernels and shared WGSL sources without an entry point |
+| `src/meteorology/` | Canonical snapshot, runtime geometry and time contracts, independent of the provider |
+| `src/io/` | Provider input, surface-field preparation and NetCDF output |
+| `src/output/` | Output contracts |
+| `src/physics/` | CPU references for device tests; step parameters and random-number addresses shared with the GPU layer |
+| `src/particles/`, `src/release/`, `src/coords/` | Particle layout, release and coordinates |
+| `src/pbl/`, `src/wind/`, `src/config/` | PBL state, wind containers and synthetic fields, configuration |
+| `src/validation/`, `src/reference/` | Comparison metrics, the mass ledger contract and the reference selection |
+| `src/bin/` | Runners, benchmarks, preflight and evidence tools |
+| `tests/`, `benches/` | Integration tests and Criterion benchmarks |
+| `fixtures/` | Registered inputs, original FLEXPART 11.2 evidence and receipts |
+| `scripts/`, `docker/` | Oracle, comparison and CI tools; container definitions |
 
 ## Execution Paths
 
-The project supports two execution paths, selectable via environment variable:
+The forward driver has two turbulence modes, selected by an environment variable:
 
-| Path | Activation | Purpose |
+| Mode | Activation | Purpose |
 |------|-----------|---------|
-| **Fused H+L** (default) | Default, no env var needed | Production. 4 dispatches: advection → fused Hanna+Langevin → dry dep → wet dep. |
-| **Separated** | `FLEXPART_GPU_VALIDATION=1` | Scientific validation. 5 dispatches: advection → Hanna → Langevin → dry dep → wet dep. |
+| **Fused** (default) | No variable needed | Production. Hanna and Langevin run in one dispatch. |
+| **Separated** | `FLEXPART_GPU_VALIDATION=1` | Diagnosis. Hanna and Langevin run in two dispatches with a parameter buffer between them. |
+
+Both modes use the same resident advection. The backward driver always uses the separated stages.
+
+`run_legacy_diagnostic_timestep` is a different route. It uploads two wind brackets and advects with
+one interpolation factor. It takes no canonical meteorology and is not evidence for the production
+route. `corpus-run`, `fortran-validation`, `bench-timeloop` and one benchmark still use it until their
+inputs provide a canonical bracket (#520). `run_timestep` never falls back to it: input without a
+canonical bracket is an error.
 
 ## CPU / GPU Boundary
 
-- **CPU** handles: config parsing, meteorological I/O (GRIB reading, async
-  prefetch), particle release, output writing, and time-loop orchestration.
-- **GPU** handles: wind temporal interpolation (dual-wind brackets uploaded
-  once per met change, GPU interpolates with α), PBL diagnostics (`u*`, `w*`,
-  `L`, `h` computed on GPU from surface fields), all per-particle physics
-  (advection, turbulence, deposition), active particle compaction, and
-  concentration gridding.
+- **CPU**: configuration, meteorological input, preparation of the surface fields for the step time,
+  release scheduling, output files and orchestration.
+- **GPU**: wind interpolation in space and time, PBL diagnostics, all physics for each particle, the
+  mass ledger, particle compaction and concentration gridding.
 
-In production mode, four dispatches per timestep are encoded into a single
-`wgpu` command encoder: advection, fused Hanna+Langevin, dry deposition, and
-wet deposition. The fused kernel eliminates the intermediate HannaParams buffer.
-In validation mode, five separate dispatches are encoded into the same encoder. See
-[science/simulation-flow.md](science/simulation-flow.md) for the full
-execution sequence.
+Canonical wind and geometry are uploaded when the source bracket changes. Particle state is read back
+only at an explicit boundary.
 
 ## GPU Backend (wgpu / WebGPU)
 
@@ -243,12 +109,12 @@ backends and fails when none of them has a suitable adapter.
 All development and execution can happen inside Docker containers for
 reproducible builds and portable GPU access.
 
-Two images (in separate projects):
+The two main images:
 
 | Image | Location | Purpose |
 |-------|----------|---------|
-| `flexpart-gpu` | `docker/Dockerfile.gpu` (this project) | Ubuntu 22.04 + Vulkan + Rust + eccodes + netcdf |
-| `flexpart-fortran` | `../flexpart-fortran-docker/Dockerfile` (sibling directory) | Fortran FLEXPART for oracle comparison |
+| `flexpart-gpu` | `docker/Dockerfile.gpu` | Ubuntu 22.04 + Vulkan + Rust + eccodes + netcdf |
+| `flexpart-gpu-oracle-fortran` | `docker/Dockerfile.fortran-resolute` | FLEXPART 11.2 for oracle comparison |
 
 Named volumes (`cargo-home`, `cargo-target`) persist the Rust build cache
 between container restarts. Compose files are under `docker/`. See

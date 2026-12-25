@@ -11,7 +11,8 @@ shaders, physics kernels, or advection logic must add an entry here.
 `ForwardTimeLoopConfig::deposition` names the deposition operators of a run. A disabled operator has no
 device buffers, pipeline or host scratch, and a step that supplies forcing for it is refused. Deterministic
 runs never have one. The default of the standard mode keeps both, because its callers may supply nonzero
-forcing in any step; zero forcing still only skips the dispatch. Shaders and formulas are unchanged.
+forcing in any step; zero forcing still only skips the dispatch. Shaders and formulas are unchanged
+([report](benchmarks/deposition-resources-546-v1.md)). Production-path integration evidence, no parity claim.
 
 ## A failed forward step ends the run (#511)
 

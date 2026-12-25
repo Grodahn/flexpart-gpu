@@ -179,20 +179,14 @@ with independent authoritative inputs and the expected producer run and key.
 See [release allocation](release-allocation.md#verified-consumption-308) for the
 artifact bytes. #27 owns injection and artifact registration in that workflow.
 
-### Retained paired archive limitation
+### Retained original artifact root
 
-The #379 compact retained-original path has a valid native-output receipt but
-does not yet provide the complete exact original-input artifact root required
-for this stricter binding. A synthetic candidate combined with its unchanged
-receipt fails full #53 verification at the recorded case-scoped
-`repository/fixtures/corpus/fortran/ADV-ANA-001/INPUT_DERIVATION.json` key; the
-current candidate producer map also lacks the explicit #52 profile/contract
-input keys. [#455](https://github.com/Grodahn/flexpart-gpu/issues/455) owns the
-separate retained original artifact availability prerequisite. [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
+The [#455 archive](research/retained-producer-455.md) materializes all 47
+artifacts from the original `ADV-ANA-001-FP112` execution at their exact #53
+keys. The original receipt travels with the archive and retains `PARTIAL`
+paired attribution. [#457](https://github.com/Grodahn/flexpart-gpu/issues/457)
 owns candidate input registration and compact runner adoption of the bound
-report. The existing diagnostic comparison may run, but its unbound
-preflight report cannot authorize v1 paired scoring. No original receipt or
-artifact hashes were rewritten for #108.
+report. The existing unbound preflight report remains diagnostic.
 
 ## Oracle distinction
 
@@ -262,5 +256,7 @@ exactly one execution record of its role (case id, case-manifest hash and
   semantics, meteorology-equivalence logic — never implemented here.
 - #51: case semantics, execution-profile references, stochastic
   intent, expected artifact classes — referenced only.
+- #57: the index of repeated and multi-identity originals
+  ([oracle ensembles](oracle-ensembles.md)); it refers to these manifests.
 - Scientific metrics/thresholds, ensemble aggregation and oracle
   execution redesign are out of scope.

@@ -114,33 +114,3 @@ pub async fn sample_vertical_grid_gpu(
     }
     Ok(values)
 }
-
-/// Execute the full two-stage W production path on the GPU and read back.
-///
-/// Remap and sample execute as two separate WGSL dispatches sharing one
-/// caller-visible sequence but no host materialization of the intermediate:
-/// this helper encodes both into isolated encoders in order (remap before
-/// sample) for test clarity. Production composition should encode both into
-/// a single caller-owned encoder without intermediate submit/wait.
-///
-/// # Errors
-/// Returns [`GpuVerticalError`] for encoding, dispatch, or readback failure.
-pub async fn sample_vertical_w_gpu_two_stage(
-    ctx: &GpuContext,
-    inputs: &VerticalWInterfaceInputs,
-    shared_grid: &VerticalGridBuffers,
-    queries: &VerticalQueryBuffers,
-    sample_kernel: &VerticalSampleKernel,
-    remap_kernel: &VerticalWRemapKernel,
-) -> Result<Vec<f32>, GpuVerticalError> {
-    dispatch_vertical_remap_w_with_kernel(ctx, inputs, shared_grid, remap_kernel)?;
-    let outputs = create_vertical_output_buffer(ctx, queries.query_count())?;
-    dispatch_vertical_sample_with_kernel(ctx, shared_grid, queries, &outputs, sample_kernel)?;
-    let values = download_vertical_samples(ctx, &outputs).await?;
-    for (index, value) in values.iter().enumerate() {
-        if !value.is_finite() {
-            return Err(GpuVerticalError::NonFiniteOutputValue { query_index: index });
-        }
-    }
-    Ok(values)
-}

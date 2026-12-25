@@ -1130,8 +1130,8 @@ every function). The separated Hanna → Langevin path is retained under
 
 *Note*: A full mega-kernel approach (advection + Hanna + Langevin + deposition
 in one dispatch) was attempted and abandoned due to severe register pressure
-on the target GPU. The mega-kernel source remains in `particle_step.wgsl` /
-`particle_step.rs` for reference only.
+on the target GPU. Its source, `particle_step.wgsl` and `particle_step.rs`, was
+removed in #514; the last revision that contains it is `b92e862`.
 
 ### 2026-03-06 — GPU-side PBL diagnostics
 **Impact**: numerics (minor — f32 vs previous CPU f32, same formulas)

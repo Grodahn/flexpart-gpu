@@ -6,8 +6,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 from unittest import mock
+from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
@@ -134,6 +136,74 @@ class RetainedOriginalTest(unittest.TestCase):
         changed = self.compare(*gate)
         self.assertNotEqual(changed.returncode, 0)
         self.assertIn("retained original refused", changed.stderr)
+
+
+class RetainedProducerArchiveTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name) / "producer"
+        self.reference = retained_original.archive_reference(REPO, CASE)
+
+    def test_materialize_archive_verifies_every_artifact_and_preserves_receipt(self):
+        actual = retained_original.materialize_archive(REPO, CASE, self.root)
+        receipt = self.root / CASE / "run_manifest.json"
+        original_bytes = self.reference["receipt"].read_bytes()
+        self.assertEqual(receipt.read_bytes(), original_bytes)
+        original = json.loads(original_bytes)
+        checked = retained_original.provenance.verify_run_manifest(receipt, search_roots=[self.root])
+        self.assertEqual(checked["state"], "PARTIAL")
+        self.assertEqual(len(checked["verified"]), 47)
+        self.assertEqual(actual["artifacts"], original["artifacts"])
+        self.assertEqual(actual["run_id"], original["run_id"])
+        self.assertEqual(actual["execution_id"], original["executions"][0]["execution_id"])
+        with self.assertRaises(FileExistsError):
+            retained_original.materialize_archive(REPO, CASE, self.root)
+
+    def test_missing_and_wrong_scope_files_cannot_satisfy_an_exact_key(self):
+        retained_original.materialize_archive(REPO, CASE, self.root)
+        original = self.root / CASE / "options" / "RELEASES"
+        payload = original.read_bytes()
+        original.unlink()
+        for wrong_scope in (None, self.root / CASE / "RELEASES",
+                            self.root / "other-case" / "options" / "RELEASES"):
+            with self.subTest(wrong_scope=wrong_scope):
+                if wrong_scope is not None:
+                    wrong_scope.parent.mkdir(parents=True, exist_ok=True)
+                    wrong_scope.write_bytes(payload)
+                with self.assertRaisesRegex(ValueError, "missing exact archive key.*options/RELEASES"):
+                    retained_original.verify_archive(self.reference, self.root)
+        original.write_bytes(payload)
+        with self.assertRaisesRegex(ValueError, "unexpected path in retained producer archive"):
+            retained_original.verify_archive(self.reference, self.root)
+
+    def test_duplicate_archive_member_cannot_be_published(self):
+        archive = self.root.with_suffix(".zip")
+        with ZipFile(archive, "w") as bundle:
+            key = f"{CASE}/options/COMMAND"
+            bundle.writestr(key, "first")
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", UserWarning)
+                bundle.writestr(key, "second")
+        with mock.patch.object(retained_original, "ZipFile", return_value=ZipFile(archive)):
+            with self.assertRaisesRegex(ValueError, "duplicate key"):
+                retained_original.materialize_archive(REPO, CASE, self.root)
+        self.assertFalse(self.root.exists())
+
+    def test_changed_artifact_and_provenance_are_refused(self):
+        retained_original.materialize_archive(REPO, CASE, self.root)
+        artifact = self.root / CASE / "meteo" / "EN2024010100"
+        payload = artifact.read_bytes()
+        artifact.write_bytes(payload + b"x")
+        with self.assertRaisesRegex(ValueError, "hash mismatch.*meteo/EN2024010100"):
+            retained_original.verify_archive(self.reference, self.root)
+        artifact.write_bytes(payload)
+        receipt = self.root / CASE / "run_manifest.json"
+        document = json.loads(receipt.read_bytes())
+        document["run_id"] = "0" * 64
+        receipt.write_text(json.dumps(document), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "receipt bytes changed"):
+            retained_original.verify_archive(self.reference, self.root)
 
 
 if __name__ == "__main__":

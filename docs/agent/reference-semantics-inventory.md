@@ -195,7 +195,8 @@ The sections above keep the state of the baseline. Result of the slices:
 | Unbound interpolation, vertical, precipitation, release, species, settling | Done in #498 (A, anchors) | None |
 | Advection, bound interpolation and vertical kernels, `release/mod.rs`, particle state | Deferred, bound | #499; layout #162 |
 | Output contract, RNG, decay | Retained, already good | None |
-| Legacy advection, interpolation, provider input, `particle_step.wgsl` | Deferred, legacy | #117, #132 |
+| Legacy advection, interpolation, provider input | Deferred, legacy | #117, #132 |
+| `particle_step.wgsl` | Removed in #514 | None |
 
 - Citations in unbound sources that name a missing 10.x file: 75 before, 18 now. 17 are in the
   legacy files above; one names the 10.x origin of `physics/wet_scavenging.rs` on purpose.

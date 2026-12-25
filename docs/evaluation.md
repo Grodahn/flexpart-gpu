@@ -536,7 +536,7 @@ synthetic path is exercised by tests only.
 
 - Fraction above the mixing height needs per-particle mixing-height evidence (#64).
 - Oracle particle mass weighting needs decoded `partposit` masses; FLEXPART
-  11.1 writes `partposit` as NetCDF only (#57).
+  11.1 writes `partposit` as NetCDF only.
 - Paired metrics across different grids need a validated conservative
   regridding contract (follow-up to #7/#16).
 - Kilogram totals of FLEXPART binary grids need a versioned output unit

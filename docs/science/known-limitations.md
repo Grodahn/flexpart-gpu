@@ -99,7 +99,6 @@ The production and validation kernels compile the same `hanna_profiles.wgsl` and
 
 - `src/physics/hanna.rs` and `src/physics/langevin.rs`, the CPU counterparts used by device tests.
 - The vertical substep loop, written in `langevin_fused.wgsl` and `langevin.wgsl`.
-- `src/shaders/particle_step.wgsl`, abandoned and unused (#132).
 
 ## Summary
 

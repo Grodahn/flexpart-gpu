@@ -5,8 +5,9 @@
 //! equivalent to trilinear interpolation for one time level), especially lines
 //! 49-94 and 172-179.
 //!
-//! This module is intentionally deterministic and CPU-only so it can serve as
-//! the ground truth for future GPU parity tests.
+//! Used only by [`crate::physics::advection`], the independent CPU reference of the
+//! device displacement tests. It is no oracle: the FLEXPART 11.2 interpolation and its
+//! evidence belong to [`crate::gpu::horizontal`] and [`crate::gpu::shared_height`].
 
 use crate::wind::WindField3D;
 use ndarray::Array3;

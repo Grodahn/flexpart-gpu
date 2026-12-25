@@ -46,7 +46,6 @@ pub use hanna::{
 pub use interpolation::{interpolate_wind_trilinear, WindVector};
 pub use langevin::{
     box_muller_normals, sample_langevin_noise, update_particle_turbulence_langevin_cpu,
-    update_particle_turbulence_langevin_with_rng_cpu, update_particles_turbulence_langevin_cpu,
     update_particles_turbulence_langevin_with_rng_cpu, LangevinError, LangevinNoise, LangevinStep,
     TurbulentVelocity,
 };

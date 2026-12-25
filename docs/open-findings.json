@@ -13,7 +13,7 @@
  "source": "Complete #326 consolidation with its raw logs and the PASS rows: docs/regression-326/ at 9634d1b08de0d4544953db4d21bc9520ac7339a1",
  "counts": {
   "FAIL": 1,
-  "BLOCKED": 64
+  "BLOCKED": 62
  },
  "owners": {
   "7": "Establish WIND input equivalence, then score horizontal transport on the production path.",
@@ -24,7 +24,6 @@
   "36": "Port the dry-deposition resistance and tables with the corrected 11.2 values.",
   "37": "Integrate settling and dry deposition; establish DRY-007 input equivalence.",
   "44": "Establish ETEX input equivalence, then compare with observations.",
-  "57": "Run and retain repeated 11.2 originals under the #49 criterion.",
   "58": "Define and compute ensemble statistics.",
   "59": "Version an acceptance gate for the paired deterministic case.",
   "60": "Provide the paired stochastic path for registered successors.",
@@ -390,27 +389,6 @@
     263,
     363,
     444
-   ]
-  },
-  {
-   "owner": 57,
-   "verdict": "BLOCKED",
-   "class": "UNQUALIFIED_SCOPE",
-   "basis": "Only one ADV-ANA-001-FP112 original is retained. #57 owns repeated original executions under the #49 criterion; #327 does not require them.",
-   "checks": [
-    {
-     "family": "CORPUS-ADV-001",
-     "consumer": null,
-     "check": "original-repeatability"
-    },
-    {
-     "family": "CORPUS-ADV-001",
-     "consumer": null,
-     "check": "original-repeatability-suite"
-    }
-   ],
-   "related_issues": [
-    327
    ]
   },
   {

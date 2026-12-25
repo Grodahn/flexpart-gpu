@@ -33,7 +33,6 @@ pub enum WorkgroupKernel {
     ConcentrationGridding,
     PblReflection,
     PblDiagnostics,
-    ParticleStep,
 }
 
 impl WorkgroupKernel {
@@ -45,7 +44,7 @@ impl WorkgroupKernel {
         Self::WetDeposition,
         Self::ConcentrationGridding,
     ];
-    pub const ALL_KERNELS: [Self; 10] = [
+    pub const ALL_KERNELS: [Self; 9] = [
         Self::Advection,
         Self::HannaParams,
         Self::Langevin,
@@ -55,7 +54,6 @@ impl WorkgroupKernel {
         Self::ConcentrationGridding,
         Self::PblReflection,
         Self::PblDiagnostics,
-        Self::ParticleStep,
     ];
 
     #[must_use]
@@ -70,7 +68,6 @@ impl WorkgroupKernel {
             Self::ConcentrationGridding => "concentration_gridding",
             Self::PblReflection => "pbl_reflection",
             Self::PblDiagnostics => "pbl_diagnostics",
-            Self::ParticleStep => "particle_step",
         }
     }
 
@@ -86,7 +83,6 @@ impl WorkgroupKernel {
             Self::ConcentrationGridding => "CONCENTRATION_GRIDDING",
             Self::PblReflection => "PBL_REFLECTION",
             Self::PblDiagnostics => "PBL_DIAGNOSTICS",
-            Self::ParticleStep => "PARTICLE_STEP",
         }
     }
 }

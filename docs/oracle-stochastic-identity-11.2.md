@@ -201,7 +201,8 @@ process's matching state marker.
   in both the execution and oracle summary. The qualified pristine executable
   is separate. The audit's run_receipt and instrument cache verification
   functions provide the per-run checks. Manifest-driven ensemble orchestration,
-  completeness/indexing and additional case eligibility are downstream.
+  completeness and indexing are in [oracle ensembles](oracle-ensembles.md).
+  Additional case eligibility is downstream.
 - **#58:** use verified per-realization receipts and exact case inputs,
   not numeric seed equality across RNG namespaces. Repetitions of a given
   identity and the five pristine stochastic repetitions measure repeatability;

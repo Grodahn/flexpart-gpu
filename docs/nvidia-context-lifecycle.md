@@ -118,9 +118,7 @@ context past this module. Tests that always request the software adapter may do 
 ## What is not covered
 
 - **Other processes that release a device and create a new one** still have the
-  defect, for example a benchmark with several drivers (`benches/advection.rs`), or
-  a caller of a helper that creates a context for each call, such as
-  `apply_decay_step_workflow`.
+  defect, for example a benchmark with several drivers (`benches/advection.rs`).
 - Three opt-in device tests need external data and were only compiled:
   `shared_height_era5_gpu`, `m1_v_remap_attribution_312` and
   `m1_w_slope_attribution`. Each opens one context.

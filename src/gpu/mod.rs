@@ -18,11 +18,9 @@ pub mod evidence;
 pub mod gridding;
 pub mod hanna;
 pub mod horizontal;
-pub mod interpolation;
 pub mod langevin;
 pub mod langevin_fused;
 pub mod meteorology;
-pub mod particle_step;
 pub mod pbl;
 pub mod pbl_reflection;
 pub mod precipitation_members;
@@ -39,7 +37,7 @@ pub mod vertical;
 pub mod wet_deposition;
 pub mod workgroup;
 pub use accumulation::{
-    build_accumulated_gpu_report, build_transform_inputs, dispatch_accumulated_intervals_gpu,
+    build_accumulated_gpu_report, build_transform_inputs,
     dispatch_accumulated_intervals_gpu_with_kernel, encode_accumulated_intervals_gpu_with_kernel,
     transform_accumulated_intervals_gpu, transform_classified_intervals_gpu,
     AccumulatedGpuIntervalEvidence, AccumulatedGpuReport, AccumulatedIntervalBuffers,
@@ -47,6 +45,10 @@ pub use accumulation::{
     ClassifiedTransformInputs, GpuAccumulationError, ACCUMULATED_GPU_EVIDENCE_SCHEMA_ID,
     ACCUMULATED_GPU_EVIDENCE_SCHEMA_VERSION, ACCUMULATED_GPU_IMPLEMENTATION_ID,
     TRANSFORM_MODE_DELTA, TRANSFORM_MODE_PACKING_ADMISSION, TRANSFORM_MODE_RESET,
+};
+pub use adapter::{
+    is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
+    InvalidBackendSelector, BACKEND_ENV, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
 };
 pub use advection::{
     advect_particles_dual_wind_gpu, advect_particles_gpu, advect_particles_gpu_with_sampling,
@@ -58,32 +60,25 @@ pub use advection::{
     WindSamplingOptions, WindSamplingPath,
 };
 pub use buffers::{
-    download_buffer_bytes, download_buffer_typed, DualWindBuffers, GpuBufferError,
-    GpuBufferManager, ParticleBuffers, PblBuffers, PblHostData, WindBuffers, WindHostData,
+    download_buffer_bytes, download_buffer_typed, DualWindBuffers, GpuBufferError, ParticleBuffers,
+    PblBuffers, PblHostData, WindBuffers, WindHostData,
 };
-pub use cbl::{
-    sample_cbl_vertical_velocity_gpu, sample_cbl_vertical_velocity_workflow, CblSamplingInput,
-    CblSamplingOutput, GpuCblError, GpuCblWorkflowError,
-};
+pub use cbl::{sample_cbl_vertical_velocity_gpu, CblSamplingInput, CblSamplingOutput, GpuCblError};
 pub use compaction::{
     compact_active_particles, encode_compaction, encode_compaction_with_reorder, CompactionBuffers,
     CompactionPipelines, CompactionResult, GpuCompactionError,
 };
-pub use convection::{
-    apply_convective_mixing_step_workflow, dispatch_convective_mixing_gpu, GpuConvectionError,
-    GpuConvectionWorkflowError,
-};
+pub use convection::{dispatch_convective_mixing_gpu, GpuConvectionError};
 pub use decay::{
-    apply_decay_step_gpu, apply_decay_step_workflow, decay_dispatch_needed, dispatch_decay_gpu,
+    apply_decay_step_gpu, decay_dispatch_needed, dispatch_decay_gpu,
     dispatch_decay_gpu_with_kernel, encode_decay_gpu_with_kernel, DecayDispatchKernel,
-    DecayStepParams, GpuDecayError, GpuDecayWorkflowError,
+    DecayStepParams, GpuDecayError,
 };
 pub use deposition::{
-    apply_dry_deposition_step_gpu, apply_dry_deposition_step_workflow,
-    dispatch_dry_deposition_probability_gpu, dispatch_dry_deposition_probability_gpu_with_kernel,
+    apply_dry_deposition_step_gpu, dispatch_dry_deposition_probability_gpu,
+    dispatch_dry_deposition_probability_gpu_with_kernel,
     encode_dry_deposition_probability_gpu_with_kernel, DryDepositionDispatchKernel,
     DryDepositionIoBuffers, DryDepositionStepParams, GpuDryDepositionError,
-    GpuDryDepositionWorkflowError,
 };
 pub use evidence::{
     compare_finite_values, ComparisonEvidence, ComparisonFailure, ComparisonFailureKind,
@@ -118,9 +113,6 @@ pub use horizontal::{
     HORIZONTAL_ORACLE_OUTPUT_SHA256_GEOGRAPHIC, HORIZONTAL_ORACLE_OUTPUT_SHA256_INTERIOR,
     HORIZONTAL_ORACLE_OUTPUT_SHA256_PERIODIC, HORIZONTAL_ORACLE_REVISION,
 };
-pub use interpolation::{
-    interpolate_wind_trilinear_gpu, GpuWindInterpolationError, WindInterpolationQuery,
-};
 pub(crate) use langevin::encode_update_particles_turbulence_langevin_gpu_with_hanna_output_and_kernel;
 pub use langevin::{
     encode_update_particles_turbulence_langevin_gpu_with_hanna_buffer_and_kernel,
@@ -131,18 +123,6 @@ pub use langevin::{
 };
 pub use langevin_fused::{
     encode_langevin_fused_gpu, GpuLangevinFusedError, LangevinFusedDispatchKernel,
-};
-// Mega-kernel (particle_step) is abandoned due to register pressure.
-// The production path uses langevin_fused + separate advection/deposition.
-// Kept for reference and testing only.
-pub use adapter::{
-    is_software_adapter_requested_from_env, BackendSelector, GpuAdapterOptions,
-    InvalidBackendSelector, BACKEND_ENV, SOFTWARE_ADAPTER_ENV, SOFTWARE_ADAPTER_ENV_ALIAS,
-};
-pub use particle_step::{
-    dispatch_particle_step_gpu, encode_particle_step_gpu, encode_particle_step_gpu_persistent,
-    supports_mega_kernel, GpuParticleStepError, PackedDepositionBuffer, PackedPblBuffer,
-    ParticleStepDispatchKernel, ParticleStepInput, ParticleStepParams, ParticleStepResources,
 };
 pub use pbl::{
     dispatch_pbl_diagnostics_gpu, dispatch_pbl_diagnostics_gpu_with_kernel,
@@ -190,12 +170,12 @@ pub use vertical::{
     encode_vertical_remap_w_with_kernel, encode_vertical_sample_with_kernel,
     encode_vertical_w_two_stage_with_kernels, physical_center_w_column_from_runtime,
     physical_model_column_from_runtime, physical_w_columns_from_runtime, resolve_query_heights_agl,
-    sample_vertical_grid_gpu, sample_vertical_w_gpu_two_stage, vertical_geometry_identity,
-    vertical_inputs_sha256, vertical_model_comparison_policy, vertical_remap_shader_sha256,
-    vertical_sample_shader_sha256, vertical_w_bundle_shader_sha256, vertical_w_comparison_policy,
-    vertical_w_inputs_sha256, GpuVerticalError, VerticalGpuReport, VerticalGpuRow,
-    VerticalGridBuffers, VerticalModelOracleCase, VerticalQueryBuffers, VerticalSampleKernel,
-    VerticalSampleOutput, VerticalWInterfaceInputs, VerticalWRemapKernel, VerticalWSourceLanes,
+    sample_vertical_grid_gpu, vertical_geometry_identity, vertical_inputs_sha256,
+    vertical_model_comparison_policy, vertical_remap_shader_sha256, vertical_sample_shader_sha256,
+    vertical_w_bundle_shader_sha256, vertical_w_comparison_policy, vertical_w_inputs_sha256,
+    GpuVerticalError, VerticalGpuReport, VerticalGpuRow, VerticalGridBuffers,
+    VerticalModelOracleCase, VerticalQueryBuffers, VerticalSampleKernel, VerticalSampleOutput,
+    VerticalWInterfaceInputs, VerticalWRemapKernel, VerticalWSourceLanes,
     VERTICAL_GPU_ABSOLUTE_TOLERANCE, VERTICAL_GPU_CANDIDATE_DESCRIPTION,
     VERTICAL_GPU_IMPLEMENTATION_ID, VERTICAL_GPU_RELATIVE_TOLERANCE_MODEL,
     VERTICAL_GPU_RELATIVE_TOLERANCE_W, VERTICAL_GPU_REPORT_SCHEMA_ID,
@@ -206,11 +186,10 @@ pub use vertical::{
     VERTICAL_W_ORACLE_OUTPUT_SHA256,
 };
 pub use wet_deposition::{
-    apply_wet_deposition_step_gpu, apply_wet_deposition_step_workflow,
-    dispatch_wet_deposition_probability_gpu, dispatch_wet_deposition_probability_gpu_with_kernel,
+    apply_wet_deposition_step_gpu, dispatch_wet_deposition_probability_gpu,
+    dispatch_wet_deposition_probability_gpu_with_kernel,
     encode_wet_deposition_probability_gpu_with_kernel, GpuWetDepositionError,
-    GpuWetDepositionWorkflowError, WetDepositionDispatchKernel, WetDepositionIoBuffers,
-    WetDepositionStepParams,
+    WetDepositionDispatchKernel, WetDepositionIoBuffers, WetDepositionStepParams,
 };
 pub use workgroup::{
     auto_tune_key_kernels, default_autotune_cache_path, render_shader_with_workgroup_size,

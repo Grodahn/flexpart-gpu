@@ -21,10 +21,10 @@ use bytemuck::{Pod, Zeroable};
 use thiserror::Error;
 use wgpu::util::DeviceExt;
 
-use crate::particles::{Particle, ParticleStore, MAX_SPECIES};
+use crate::particles::{Particle, MAX_SPECIES};
 
 use super::buffers::wait_for_submitted_work;
-use super::{GpuBufferError, GpuContext, GpuError, ParticleBuffers};
+use super::{GpuBufferError, GpuContext, ParticleBuffers};
 
 const SHADER_TEMPLATE: &str = include_str!("../shaders/decay.wgsl");
 
@@ -123,17 +123,6 @@ pub enum GpuDecayError {
     #[error("invalid dt_seconds for decay: {dt_seconds}")]
     InvalidTimeStep { dt_seconds: f32 },
     #[error("buffer operation failed: {0}")]
-    Buffer(#[from] GpuBufferError),
-}
-
-/// Errors for the higher-level decay particle workflow helper.
-#[derive(Debug, Error)]
-pub enum GpuDecayWorkflowError {
-    #[error("gpu initialization failed: {0}")]
-    Gpu(#[from] GpuError),
-    #[error("decay dispatch failed: {0}")]
-    Decay(#[from] GpuDecayError),
-    #[error("particle buffer readback failed: {0}")]
     Buffer(#[from] GpuBufferError),
 }
 
@@ -267,30 +256,6 @@ pub async fn apply_decay_step_gpu(
     dispatch_decay_gpu(ctx, particles, params)
 }
 
-/// Workflow helper that updates a CPU particle store through the required GPU path.
-///
-/// A missing adapter is returned as an explicit error; it is never represented
-/// as a successful skipped calculation.
-///
-/// # Errors
-///
-/// Forwards [`GpuDecayWorkflowError`] from GPU dispatch or readback.
-pub async fn apply_decay_step_workflow(
-    particles: &mut ParticleStore,
-    params: DecayStepParams,
-) -> Result<(), GpuDecayWorkflowError> {
-    let ctx = GpuContext::new().await?;
-
-    let gpu_particles = ParticleBuffers::from_store(&ctx, particles);
-    apply_decay_step_gpu(&ctx, &gpu_particles, params).await?;
-
-    let updated_particles = gpu_particles.download_particles(&ctx).await?;
-    particles.as_mut_slice().copy_from_slice(&updated_particles);
-    particles.recount_active();
-
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
     use approx::assert_relative_eq;
@@ -391,37 +356,5 @@ mod tests {
         assert!(!decay_dispatch_needed(&[0.0; MAX_SPECIES]));
         assert!(!decay_dispatch_needed(&[-1.0, 0.0, 0.0, f32::NAN]));
         assert!(decay_dispatch_needed(&[0.0, 1.0e-6, 0.0, 0.0]));
-    }
-
-    #[test]
-    fn test_decay_workflow_runs_or_fails_explicitly() {
-        let mut store = ParticleStore::with_capacity(2);
-        store
-            .add(particle_at(0.5, 0.5, 1.0, [1.0; MAX_SPECIES]))
-            .expect("slot 0 available");
-        store
-            .add(particle_at(1.5, 1.5, 2.0, [1.0; MAX_SPECIES]))
-            .expect("slot 1 available");
-
-        let initial: Vec<[f32; MAX_SPECIES]> = store.as_slice().iter().map(|p| p.mass).collect();
-        let result = pollster::block_on(apply_decay_step_workflow(
-            &mut store,
-            DecayStepParams {
-                dt_seconds: 30.0,
-                decay_constants_s_inv: [0.01, 0.0, 0.0, 0.0],
-            },
-        ));
-        match result {
-            Ok(()) => {
-                assert!(store.as_slice()[0].mass[0] < initial[0][0]);
-                assert!((store.as_slice()[0].mass[1] - initial[0][1]).abs() < f32::EPSILON);
-            }
-            Err(GpuDecayWorkflowError::Gpu(GpuError::NoAdapter)) => {
-                let after: Vec<[f32; MAX_SPECIES]> =
-                    store.as_slice().iter().map(|p| p.mass).collect();
-                assert_eq!(after, initial);
-            }
-            Err(error) => panic!("unexpected workflow error: {error}"),
-        }
     }
 }

@@ -41,6 +41,23 @@ jobs:
         run: |
           /usr/bin/python3 -I scripts/fixtures/prepared_flex_extract.py check 1994102321
           cargo test --locked --features eccodes --test prepared_flex_extract genuine_analysis
+      - name: Test the declarations of a native prepared dataset (#579)
+        run: |
+          cargo test --locked --features eccodes --lib simulation::weather::dataset_manifest
+          cargo test --locked --features eccodes --test prepared_weather_dataset
+      - name: Compare both weather readers on the production path (#579)
+        env:
+          FLEXPART_GPU_SOFTWARE: "1"
+          WGPU_BACKEND: vulkan
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          RUST_TEST_THREADS: "1"
+        run: |
+          sudo apt-get install -y --no-install-recommends mesa-vulkan-drivers
+          icd=$(find /usr/share/vulkan/icd.d -name 'lvp_icd*.json' -print -quit)
+          test -n "$icd"
+          export VK_ICD_FILENAMES="$icd"
+          cargo test --locked --features eccodes --test weather_stream
+          cargo test --release --locked --features eccodes --bin m1-scale-run native_weather
       - name: Build calc_etadot from the pinned flex_extract source (#578)
         run: |
           sudo apt-get install -y --no-install-recommends gfortran libemos-dev python3-genshi

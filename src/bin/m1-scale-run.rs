@@ -11,6 +11,9 @@
 //!   leaves the domain in many steps (#535). It checks and records the complete particle state.
 //!   The output `spread-ledger` of `performance` times the same release without these readbacks (#574).
 //!
+//! `--native-grib` before the mode reads the `complete.grib` files with the Rust decoder (#579)
+//! instead of the `member.f32` bundles. Both go through the same weather stream.
+//!
 //! Only the two analyses of the current bracket are resident. The next one replaces the
 //! older one, as in `getfields_mod.f90`. All analyses share the heights of the first one.
 //!
@@ -20,36 +23,34 @@
 #![warn(clippy::all, clippy::pedantic)]
 
 use anyhow::{bail, ensure, Context, Result};
+#[cfg(feature = "eccodes")]
+use flexpart_gpu::simulation::weather::PreparedDatasetSource;
 use flexpart_gpu::{
     config::{ReleaseConfig, SpeciesConfig},
     coords::GridDomain,
-    gpu::{
-        shared_height::{
-            PreparedSharedHeightUv, SharedHeightInitialization, SharedHeightPreparer,
-            SharedHeightSource, SharedHeightTarget,
-        },
-        shared_height_w::{PreparedSharedHeightW, SharedHeightWPreparer, SharedHeightWSource},
-        GpuAdapterClass, GpuAdapterEvidence, GpuContext,
-    },
+    gpu::{GpuAdapterClass, GpuAdapterEvidence, GpuContext},
     io::TimeBoundsBehavior,
     meteorology::{
         vertical::{
-            reconstruct_vertical_geometry_with_motion, NativeVerticalMotion,
-            NativeVerticalMotionKind, NativeVerticalMotionProvenance, NativeVerticalMotionSign,
-            NativeVerticalMotionUnit, VerticalTransformResult,
+            NativeVerticalMotion, NativeVerticalMotionKind, NativeVerticalMotionProvenance,
+            NativeVerticalMotionSign, NativeVerticalMotionUnit,
         },
         Axis, Calendar, ContentIdentityScheme, Field, FieldId, FieldTime, HorizontalGrid,
-        HorizontalStaggering, IdentifiedSnapshot, LongitudeDomain, Requirements, SchemaIdentity,
-        Snapshot, StorageOrder, TemporalKind, VerticalCoordinate, VerticalCoordinateKind,
-        VerticalOrdering, VerticalReference, VerticalStaggering, FIELD_SPECS,
+        HorizontalStaggering, LongitudeDomain, Requirements, SchemaIdentity, Snapshot,
+        StorageOrder, TemporalKind, VerticalCoordinate, VerticalCoordinateKind, VerticalOrdering,
+        VerticalReference, VerticalStaggering, FIELD_SPECS,
     },
     particles::Particle,
     physics::VelocityToGridScale,
     release::ReleaseTime,
     simulation::{
-        CanonicalMeteorologyBracket, CanonicalMeteorologySlot, ForwardStepForcing,
-        ForwardTimeLoopConfig, ForwardTimeLoopDriver, ForwardTimeLoopMode,
-        ForwardXDisplacementScaling, ProvisionalOutput, TransportSettlingConfig,
+        weather::{
+            PreparedWeather, WeatherInput, WeatherReadError, WeatherRecord, WeatherSource,
+            WeatherStream, WeatherTimeline,
+        },
+        CanonicalMeteorologySlot, ForwardStepForcing, ForwardTimeLoopConfig, ForwardTimeLoopDriver,
+        ForwardTimeLoopMode, ForwardXDisplacementScaling, ProvisionalOutput,
+        TransportSettlingConfig,
     },
     validation::mass_ledger::{
         LedgerStep, MassLedger, MassLedgerSchema, SpeciesRequest, MASS_LEDGER_RELATIVE_TOLERANCE,
@@ -73,6 +74,8 @@ const PREPARATION_SCHEMA: &str = "flexpart-gpu.m1-scale-preparation.v1";
 const REFERENCE_SURFACE_PRESSURE_PA: f32 = 101_325.0;
 /// Sphere radius of the original grid conversion [m] (`par_mod.f90`, `r_earth`).
 const EARTH_RADIUS_M: f32 = 6_371_000.0;
+/// Interval between the prepared analyses of the stages B and C [s].
+const ANALYSIS_INTERVAL_SECONDS: i64 = 10_800;
 
 /// The versioned workload. Every value is also an input of the original run.
 #[derive(Deserialize)]
@@ -169,16 +172,6 @@ struct BundleLayout {
 struct PreparedMember {
     epoch_s: i64,
     sha256: BTreeMap<String, String>,
-}
-
-/// One analysis with its geometry and its resident winds.
-struct Member {
-    stamp: String,
-    epoch: i64,
-    snapshot: IdentifiedSnapshot,
-    geometry: VerticalTransformResult,
-    uv: Arc<PreparedSharedHeightUv>,
-    w: Arc<PreparedSharedHeightW>,
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -339,111 +332,126 @@ fn read_bundle(
     Ok((snapshot, motion))
 }
 
-/// Load analyses one after the other and prepare them against one height target.
-struct Loader<'a> {
-    ctx: &'a GpuContext,
+/// The accepted binary32 bundles (`member.f32`) in the order of their times.
+struct BundleSource<'a> {
     preparation: &'a Preparation,
     folder: &'a Path,
-    uv: SharedHeightPreparer,
-    w: SharedHeightWPreparer,
-    target: Option<SharedHeightTarget>,
-    records: Vec<Value>,
+    members: Vec<(&'a String, &'a PreparedMember)>,
+    timeline: WeatherTimeline,
 }
 
-impl<'a> Loader<'a> {
-    async fn new(
-        ctx: &'a GpuContext,
-        preparation: &'a Preparation,
-        folder: &'a Path,
-    ) -> Result<Self> {
+impl<'a> BundleSource<'a> {
+    fn new(preparation: &'a Preparation, folder: &'a Path) -> Result<Self> {
+        let members: Vec<_> = preparation.members.iter().collect();
+        let epochs = members.iter().map(|(_, member)| member.epoch_s).collect();
         Ok(Self {
-            ctx,
             preparation,
             folder,
-            uv: SharedHeightPreparer::new(ctx).await?,
-            w: SharedHeightWPreparer::new(ctx).await?,
-            target: None,
-            records: Vec::new(),
+            members,
+            timeline: WeatherTimeline::new(epochs, ANALYSIS_INTERVAL_SECONDS)?,
         })
     }
+}
 
-    async fn load(&mut self, stamp: &str) -> Result<Member> {
-        let member = self
-            .preparation
-            .members
-            .get(stamp)
-            .with_context(|| format!("no prepared analysis {stamp}"))?;
+impl WeatherSource for BundleSource<'_> {
+    fn timeline(&self) -> &WeatherTimeline {
+        &self.timeline
+    }
+
+    fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        let (stamp, member) = self.members[index];
         let path = self.folder.join("members").join(stamp);
-        let decode = Instant::now();
-        let (snapshot, motion) = read_bundle(
+        let (snapshot, interface_motion) = read_bundle(
             self.preparation,
             member,
             &path.join(&self.preparation.bundle.file),
         )?;
-        // The one identity of this analysis. Every bracket that adopts it uses this value.
-        let identity = Instant::now();
-        let snapshot = IdentifiedSnapshot::new(snapshot)?;
-        let identity_ms = milliseconds(identity);
-        let decode_ms = milliseconds(decode);
-        let geometry_timer = Instant::now();
-        let geometry = reconstruct_vertical_geometry_with_motion(&snapshot, &motion)?;
-        let geometry_ms = milliseconds(geometry_timer);
-        let upload = Instant::now();
-        let view = geometry.runtime_view()?;
-        let source = SharedHeightSource::upload(self.ctx, &snapshot, view)?;
-        let mut encoder = self
-            .ctx
-            .device
-            .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-        if self.target.is_none() {
-            self.target = Some(self.uv.initialize(
-                self.ctx,
-                &source,
-                SharedHeightInitialization::RegionalMother,
-                &mut encoder,
-            )?);
-        }
-        let target = self.target.as_ref().context("height target")?;
-        let uv = Arc::new(self.uv.prepare(self.ctx, &source, target, &mut encoder)?);
-        let motion_source =
-            SharedHeightWSource::upload(self.ctx, &snapshot, view, Arc::clone(&uv))?;
-        let w = Arc::new(self.w.prepare(self.ctx, &motion_source, &mut encoder)?);
-        self.ctx.queue.submit(Some(encoder.finish()));
-        let upload_ms = milliseconds(upload);
-        // This small readback of the statuses also waits for the preparation on the device.
-        let wait = Instant::now();
-        w.release_native_uploads(self.ctx)
-            .await
-            .with_context(|| format!("U/V/W preparation of {stamp}"))?;
-        self.records.push(
-            json!({"analysis": stamp, "read_and_hash_ms": decode_ms,
-            "identity_part_ms": identity_ms, "geometry_ms": geometry_ms,
-            "upload_encode_submit_ms": upload_ms, "device_wait_and_status_ms": milliseconds(wait)}),
-        );
-        Ok(Member {
-            stamp: stamp.to_string(),
-            epoch: member.epoch_s,
+        Ok(WeatherInput {
             snapshot,
-            geometry,
-            uv,
-            w,
+            interface_motion,
         })
     }
+}
 
-    /// Prepared U, V and W of a member as the device samples them.
-    async fn prepared_winds(&self, member: &Member) -> Result<Vec<u8>> {
-        let [u, v] = member.uv.read_winds(self.ctx).await?;
-        let mut bytes = Vec::new();
-        for values in [u, v, member.w.read_wind(self.ctx).await?] {
-            bytes.extend_from_slice(bytemuck::cast_slice(&values));
+/// The file class that a run reads. Everything after the reader is the same.
+enum StageSource<'a> {
+    /// `member.f32`, the input of all registered M1-SCALE records.
+    Bundle(BundleSource<'a>),
+    /// `complete.grib`, only on request (#579).
+    #[cfg(feature = "eccodes")]
+    Native(PreparedDatasetSource),
+}
+
+impl WeatherSource for StageSource<'_> {
+    fn timeline(&self) -> &WeatherTimeline {
+        match self {
+            Self::Bundle(source) => source.timeline(),
+            #[cfg(feature = "eccodes")]
+            Self::Native(source) => source.timeline(),
         }
-        Ok(bytes)
     }
 
-    async fn heights(&self) -> Result<Vec<f32>> {
-        let target = self.target.as_ref().context("height target")?;
-        Ok(target.read_heights(self.ctx).await?)
+    fn read(&mut self, index: usize) -> Result<WeatherInput, WeatherReadError> {
+        match self {
+            Self::Bundle(source) => source.read(index),
+            #[cfg(feature = "eccodes")]
+            Self::Native(source) => source.read(index),
+        }
     }
+}
+
+type Weather<'a> = WeatherStream<StageSource<'a>>;
+
+#[cfg(feature = "eccodes")]
+fn native_source(
+    receipt: &[u8],
+    preparation: &Preparation,
+    folder: &Path,
+) -> Result<StageSource<'static>> {
+    native_weather::source(receipt, preparation, folder).map(StageSource::Native)
+}
+
+#[cfg(not(feature = "eccodes"))]
+fn native_source(_: &[u8], _: &Preparation, _: &Path) -> Result<StageSource<'static>> {
+    bail!("{NATIVE_WEATHER} needs a build with the feature eccodes")
+}
+
+/// Identity of every loaded analysis, and the lineage of the native files.
+fn native_weather_report(weather: &Weather<'_>) -> Value {
+    let (dataset, provenance) = match weather.source() {
+        StageSource::Bundle(_) => (Value::Null, Value::Null),
+        #[cfg(feature = "eccodes")]
+        StageSource::Native(source) => (json!(source.identity()), json!(source.provenance())),
+    };
+    json!({"file_class": "complete.grib", "loaded_and_prepared": weather.records().len(),
+        "records": weather.records(), "dataset": dataset, "provenance": provenance})
+}
+
+fn stamp_of(preparation: &Preparation, epoch: i64) -> Result<&str> {
+    let mut members = preparation.members.iter();
+    let member = members.find(|(_, member)| member.epoch_s == epoch);
+    Ok(member.context("analysis without a stamp")?.0)
+}
+
+/// The records of the analyses with the names that the reports of #466 introduced.
+fn analysis_records(preparation: &Preparation, records: &[WeatherRecord]) -> Result<Vec<Value>> {
+    let record = |r: &WeatherRecord| {
+        Ok(json!({"analysis": stamp_of(preparation, r.epoch_s)?,
+            "read_and_hash_ms": r.read_ms + r.identity_ms, "identity_part_ms": r.identity_ms,
+            "geometry_ms": r.geometry_ms, "upload_encode_submit_ms": r.upload_encode_submit_ms,
+            "device_wait_and_status_ms": r.device_wait_and_status_ms}))
+    };
+    records.iter().map(record).collect()
+}
+
+/// Prepared U, V and W of an analysis as the device samples them.
+async fn prepared_winds(ctx: &GpuContext, analysis: &PreparedWeather) -> Result<Vec<u8>> {
+    let [u, v] = analysis.uv().read_winds(ctx).await?;
+    let mut bytes = Vec::new();
+    for values in [u, v, analysis.w().read_wind(ctx).await?] {
+        bytes.extend_from_slice(bytemuck::cast_slice(&values));
+    }
+    Ok(bytes)
 }
 
 /// One driver with its records.
@@ -796,46 +804,23 @@ fn write_checkpoint(particles: &[Particle], path: &Path) -> Result<(ProvisionalO
     Ok((file, sha256_hex(&bytes)))
 }
 
-/// The bracket of two prepared analyses, as every mode hands it to the driver.
-fn bracket_of<'m>(
-    first: &'m Member,
-    second: &'m Member,
-) -> Result<CanonicalMeteorologyBracket<'m>> {
-    Ok(CanonicalMeteorologyBracket::from_shared_height_vector(
-        [&first.snapshot, &second.snapshot],
-        [
-            first.geometry.runtime_view()?,
-            second.geometry.runtime_view()?,
-        ],
-        [Arc::clone(&first.uv), Arc::clone(&second.uv)],
-        [Arc::clone(&first.w), Arc::clone(&second.w)],
-    )?)
-}
-
 /// Adopt the first bracket of the run repeatedly, each time as a new one, and time its parts (#473).
 ///
 /// `unit` holds the cost of one operation on each complete snapshot, outside the adoption time.
-async fn adopt_only(run: &Run, loader: &mut Loader<'_>, repetitions: usize) -> Result<Value> {
+async fn adopt_only(
+    session: &Session<'_>,
+    run: &Run,
+    weather: &mut Weather<'_>,
+    repetitions: usize,
+) -> Result<Value> {
     ensure!(repetitions > 0, "at least one adoption");
-    let start = run.driver.current_time_seconds();
-    let stamps: Vec<String> = loader
-        .preparation
-        .members
-        .iter()
-        .filter(|(_, member)| member.epoch_s >= start)
-        .take(2)
-        .map(|(stamp, _)| stamp.clone())
-        .collect();
-    ensure!(stamps.len() == 2, "no bracket at the start of the run");
-    let members = [
-        loader.load(&stamps[0]).await?,
-        loader.load(&stamps[1]).await?,
-    ];
+    let first = weather.next_bracket().await?;
+    let first = first.context("no bracket at the start of the run")?;
     let mut adoptions = Vec::new();
     let mut unit = Vec::new();
     for _ in 0..repetitions {
         let timer = Instant::now();
-        let bracket = bracket_of(&members[0], &members[1])?;
+        let bracket = first.canonical()?;
         let bracket_ms = milliseconds(timer);
         let identity = bracket.identity().clone();
         // A new slot holds no owners, so nothing of the last adoption can be reused.
@@ -848,16 +833,21 @@ async fn adopt_only(run: &Run, loader: &mut Loader<'_>, repetitions: usize) -> R
         ensure!(!prepared.reused, "a new slot cannot reuse a bracket");
         adoptions.push(json!({"bracket_ms": bracket_ms, "driver_ms": driver_ms,
             "adoption_ms": bracket_ms + driver_ms}));
-        for (member, adopted) in members.iter().zip(&identity.source_snapshot_sha256) {
-            unit.push(snapshot_costs(member, adopted)?);
+        for (analysis, adopted) in first
+            .analyses()
+            .iter()
+            .zip(&identity.source_snapshot_sha256)
+        {
+            let stamp = stamp_of(session.preparation, analysis.epoch())?;
+            unit.push(snapshot_costs(stamp, analysis.snapshot(), adopted)?);
         }
     }
-    Ok(json!({"adoptions": adoptions, "unit": unit, "analyses": loader.records}))
+    let analyses = analysis_records(session.preparation, weather.records())?;
+    Ok(json!({"adoptions": adoptions, "unit": unit, "analyses": analyses}))
 }
 
 /// Time each complete pass over one snapshot, and compare the adopted identity with its data.
-fn snapshot_costs(member: &Member, adopted: &str) -> Result<Value> {
-    let snapshot: &Snapshot = &member.snapshot;
+fn snapshot_costs(stamp: &str, snapshot: &Snapshot, adopted: &str) -> Result<Value> {
     let timer = Instant::now();
     let digest = ContentIdentityScheme::CURRENT.sha256(snapshot)?;
     let identity_ms = milliseconds(timer);
@@ -870,7 +860,7 @@ fn snapshot_costs(member: &Member, adopted: &str) -> Result<Value> {
         required_fields: std::iter::once(FieldId::WindU).collect(),
     })?;
     let validate_ms = milliseconds(timer);
-    Ok(json!({"analysis": member.stamp, "snapshot_sha256": digest,
+    Ok(json!({"analysis": stamp, "snapshot_sha256": digest,
         "identity_scheme": ContentIdentityScheme::CURRENT,
         "value_bytes": 4 * snapshot.fields.iter().map(|f| f.values.len()).sum::<usize>(),
         "identity_ms": identity_ms, "clone_ms": clone_ms,
@@ -881,7 +871,7 @@ fn snapshot_costs(member: &Member, adopted: &str) -> Result<Value> {
 #[allow(clippy::too_many_lines)] // one linear sequence with adjacent timing boundaries
 async fn integrate(
     session: &Session<'_>,
-    loader: &mut Loader<'_>,
+    weather: &mut Weather<'_>,
     runs: &mut [Run],
     output: Output,
     folder: &Path,
@@ -889,19 +879,6 @@ async fn integrate(
     let w = session.workload;
     let start = ReleaseTime::parse_utc(&w.start)?.unix_seconds();
     let end = ReleaseTime::parse_utc(&w.end)?.unix_seconds();
-    let stamps: Vec<(String, i64)> = session
-        .preparation
-        .members
-        .iter()
-        .map(|(stamp, member)| (stamp.clone(), member.epoch_s))
-        .filter(|(_, epoch)| *epoch >= start)
-        .collect();
-    ensure!(
-        stamps.first().map(|s| s.1) == Some(start)
-            && stamps.last().is_some_and(|s| s.1 >= end)
-            && stamps.windows(2).all(|p| p[0].1 < p[1].1),
-        "analyses must cover the run from an exact first analysis"
-    );
     ensure!(
         !output.reads_particles_when_due()
             || output.file_due(end - start, w.checkpoint_interval_seconds, end - start),
@@ -914,33 +891,30 @@ async fn integrate(
     let mut last_checkpoint = Value::Null;
     let mut checkpoint_files = Vec::new();
     let mut provisional = None;
-    let mut first = loader.load(&stamps[0].0).await?;
-    if output == Output::Report {
-        prepared.push(save_winds(loader, &first, folder).await?);
-    }
-    for (index, (stamp, epoch)) in stamps.iter().enumerate().skip(1) {
-        if first.epoch >= end {
-            break;
-        }
-        let second = loader.load(stamp).await?;
+    while let Some(bracket) = weather.next_bracket().await? {
+        let [first, second] = bracket.analyses().map(PreparedWeather::epoch);
+        let begin = first.max(start);
         if output == Output::Report {
-            prepared.push(save_winds(loader, &second, folder).await?);
+            // The earlier analysis of every later bracket is saved already.
+            for analysis in &bracket.analyses()[usize::from(!prepared.is_empty())..] {
+                prepared.push(save_winds(session, analysis, folder).await?);
+            }
         }
-        let closing = *epoch >= end || index + 1 == stamps.len();
         let mut owners = Vec::new();
         let adoption = Instant::now();
         // Every driver adopts the same bracket through one slot, so its identity is checked once.
-        let bracket = bracket_of(&first, &second)?;
+        let canonical = bracket.canonical()?;
         let mut slot = CanonicalMeteorologySlot::default();
         for run in runs.iter() {
             let prepared = run
                 .driver
-                .prepare_canonical_meteorology(bracket.clone(), &mut slot)?;
+                .prepare_canonical_meteorology(canonical.clone(), &mut slot)?;
             owners.push(Arc::clone(prepared.resources()));
         }
         let adoption_ms = milliseconds(adoption);
-        for time in (first.epoch..second.epoch.min(end)).step_by(usize::try_from(w.dt_seconds)?) {
-            let mut row = json!({"epoch_s": time, "adoption_ms": if time == first.epoch {adoption_ms} else {0.0}});
+        for time in (begin..second.min(end)).step_by(usize::try_from(w.dt_seconds)?) {
+            let mut row =
+                json!({"epoch_s": time, "adoption_ms": if time == begin {adoption_ms} else {0.0}});
             let (mut step_ms, mut ledger_ms, mut output_ms) = (0.0, 0.0, 0.0);
             let mut readback_ms = 0.0;
             let elapsed = time + w.dt_seconds - start;
@@ -988,7 +962,7 @@ async fn integrate(
             }
             steps.push(row);
         }
-        if closing {
+        if second >= end {
             // The inclusive final boundary closes the ledger without transport.
             for (run, owner) in runs.iter_mut().zip(&owners) {
                 run.driver.run_timestep(owner.as_ref(), &forcing).await?;
@@ -996,9 +970,8 @@ async fn integrate(
                     .push(run.driver.download_mass_ledger_step().await?);
             }
         }
-        drop(owners);
-        first = second;
     }
+    weather.require_complete()?;
     let integration_ms = milliseconds(total);
     let mut ledgers = serde_json::Map::new();
     for run in runs.iter_mut() {
@@ -1016,18 +989,24 @@ async fn integrate(
         };
         file.confirm(&mut run.driver).await?;
     }
+    let analyses = analysis_records(session.preparation, weather.records())?;
     Ok(
         json!({"integration_wall_ms": integration_ms, "confirmed_wall_ms": milliseconds(total),
         "steps": steps, "last_checkpoint": last_checkpoint, "checkpoint_files": checkpoint_files,
-        "prepared_winds": prepared, "analyses": loader.records, "mass_ledgers": ledgers,
+        "prepared_winds": prepared, "analyses": analyses, "mass_ledgers": ledgers,
         "simulated_seconds": end - start}),
     )
 }
 
 /// Keep the winds that the device samples, for the comparison with the original fields.
-async fn save_winds(loader: &Loader<'_>, member: &Member, folder: &Path) -> Result<Value> {
-    let bytes = loader.prepared_winds(member).await?;
-    let name = format!("{}.prepared.f32", member.stamp);
+async fn save_winds(
+    session: &Session<'_>,
+    analysis: &PreparedWeather,
+    folder: &Path,
+) -> Result<Value> {
+    let bytes = prepared_winds(&session.ctx, analysis).await?;
+    let stamp = stamp_of(session.preparation, analysis.epoch())?;
+    let name = format!("{stamp}.prepared.f32");
     fs::write(folder.join(&name), &bytes)?;
     Ok(json!({"file": name, "sha256": sha256_hex(&bytes)}))
 }
@@ -1051,7 +1030,7 @@ fn write_new(path: &Path, value: &Value) -> Result<()> {
     Ok(())
 }
 
-async fn execute(arguments: &[String]) -> Result<()> {
+async fn execute(arguments: &[String], native: bool) -> Result<()> {
     let process = Instant::now();
     let (mode, output) = match (arguments[0].as_str(), arguments.get(4).map(String::as_str)) {
         ("science", None) => ("science", Output::Report),
@@ -1102,12 +1081,19 @@ async fn execute(arguments: &[String]) -> Result<()> {
     let mut runs = session.runs(mode, output, &arguments[4..]).await?;
     let driver_ms = milliseconds(timer);
     let timer = Instant::now();
-    let mut loader = Loader::new(&ctx, &preparation, folder).await?;
+    let source = if native {
+        native_source(&preparation_bytes, &preparation, folder)?
+    } else {
+        StageSource::Bundle(BundleSource::new(&preparation, folder)?)
+    };
+    let [start, end] = [&workload.start, &workload.end].map(|text| ReleaseTime::parse_utc(text));
+    let (start, end) = (start?.unix_seconds(), end?.unix_seconds());
+    let mut weather: Weather<'_> = WeatherStream::new(Arc::clone(&ctx), source, start, end).await?;
     let preparer_ms = milliseconds(timer);
     let mut report = if mode == "adoption" {
-        adopt_only(&runs[0], &mut loader, arguments[4].parse()?).await?
+        adopt_only(&session, &runs[0], &mut weather, arguments[4].parse()?).await?
     } else {
-        integrate(&session, &mut loader, &mut runs, output, result).await?
+        integrate(&session, &mut weather, &mut runs, output, result).await?
     };
     report["schema"] = json!("flexpart-gpu.m1-scale-candidate.v1");
     report["mode"] = json!(mode);
@@ -1122,7 +1108,7 @@ async fn execute(arguments: &[String]) -> Result<()> {
     }
     report["startup"] = json!({"context_ms": context_ms, "driver_ms": driver_ms,
         "preparer_ms": preparer_ms});
-    report["heights_m_agl"] = json!(loader.heights().await?);
+    report["heights_m_agl"] = json!(weather.heights().await?);
     if mode == "science" {
         report["cases"] = runs
             .iter()
@@ -1135,6 +1121,9 @@ async fn execute(arguments: &[String]) -> Result<()> {
         report["exits"] = json!({"live_by_step": observed.live_by_step,
             "state_sha256_by_step": observed.state_sha256_by_step, "tracks": observed.tracks});
     }
+    if native {
+        report["native_weather"] = native_weather_report(&weather);
+    }
     report["process_wall_ms"] = json!(milliseconds(process));
     report["state"] = json!("COMPLETE");
     write_new(&result.join("report.json"), &report)
@@ -1145,10 +1134,21 @@ usage: m1-scale-run science WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR
        m1-scale-run performance WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR OUTPUT PARTICLES
          OUTPUT: ledger|checkpoints|checkpoints-when-due|resident-checkpoints|resident-final|spread-ledger
        m1-scale-run exits WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR PARTICLES
-       m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS";
+       m1-scale-run adoption WORKLOAD.json PREPARED_DIR NEW_OUTPUT_DIR REPETITIONS
+       m1-scale-run --native-grib MODE ...
+         reads complete.grib instead of member.f32; needs the feature eccodes";
+
+/// Selects the native files. Without it every mode reads the files of its registered records.
+const NATIVE_WEATHER: &str = "--native-grib";
 
 fn main() -> Result<()> {
-    let arguments: Vec<_> = std::env::args().skip(1).collect();
+    let mut arguments: Vec<_> = std::env::args().skip(1).collect();
+    let native = arguments
+        .first()
+        .is_some_and(|first| first == NATIVE_WEATHER);
+    if native {
+        arguments.remove(0);
+    }
     ensure!(matches!(arguments.len(), 4..=6), "{USAGE}");
     // Profiling would wait after every step, and the other switches select other paths.
     for (key, value) in [
@@ -1163,13 +1163,21 @@ fn main() -> Result<()> {
             "{key} must be explicitly {value}"
         );
     }
-    pollster::block_on(execute(&arguments))
+    pollster::block_on(execute(&arguments, native))
 }
+
+#[cfg(feature = "eccodes")]
+#[path = "m1-scale-run/native_weather.rs"]
+mod native_weather;
 
 // Identity benchmark of #547 and #553. Test builds only.
 #[cfg(test)]
 #[path = "m1-scale-run/identity_cost.rs"]
 mod identity_cost;
+
+#[cfg(all(test, feature = "eccodes"))]
+#[path = "m1-scale-run/native_weather_tests.rs"]
+mod native_weather_tests;
 
 #[cfg(all(test, feature = "eccodes"))]
 #[path = "m1-scale-run/prepared_decoder.rs"]

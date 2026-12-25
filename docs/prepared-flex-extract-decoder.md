@@ -89,4 +89,5 @@ stop and report the field; do not add a tolerance.
 - **#167 (cache):** key an entry on the `file_sha256`, `decoder_id`, `schema` and `preprocessor` of the provenance,
   the complete declaration, and the snapshot and motion identities of #553. `decoder_id` changes with every
   change of values. The crate and ecCodes versions are recorded for the same purpose. Rain is not in the snapshot.
-- **`m1-scale-run`** still reads `member.f32`. Its switch to this decoder is a separate change.
+- **Runtime (#579):** the [native weather loader](native-weather-loader.md) uses this decoder. `m1-scale-run` reads `member.f32` unless it
+  is started with `--native-grib`.

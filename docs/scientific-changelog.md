@@ -3,6 +3,17 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Weather stream for native prepared analyses (#579)
+
+**Impact**: none on results. The preparation of `m1-scale-run` moved into the library, and its calls and their order are unchanged.
+**Files**: `src/simulation/weather.rs`, `src/simulation/weather/prepared_dataset.rs`, `src/bin/m1-scale-run.rs`
+
+A run can read `complete.grib` with the decoder of #540 instead of the `member.f32` bundles, only on request.
+[Interface, rules and open acceptance](native-weather-loader.md).
+
+**Validation**: equal identities, prepared winds, particles and ledgers with both readers on the production path.
+No parity claim.
+
 ## MVP GRIB2 and NetCDF readers removed (#519)
 
 **Impact**: none on results, no removed item had a caller.

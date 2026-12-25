@@ -1,0 +1,18 @@
+{
+ "schema": "flexpart-gpu.era5-dataset.v1",
+ "id": "m1-scale-c",
+ "product": "reanalysis-era5-complete",
+ "region": {
+  "west": -15,
+  "east": 35,
+  "south": 35,
+  "north": 70
+ },
+ "grid_spacing_deg": 0.25,
+ "model_levels": 137,
+ "start_utc": "1994-10-23T18:00:00Z",
+ "end_utc": "1994-10-25T18:00:00Z",
+ "analysis_interval_hours": 3,
+ "raw_directory": "ERA5/ETEX-1994/complete-m1-scale-c",
+ "prepared_directory": "Prepared/ERA5/m1-scale-c"
+}

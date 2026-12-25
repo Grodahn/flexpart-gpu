@@ -558,6 +558,16 @@
    "comparison": "Exact value digests from the ecCodes Python binding; no numerical tolerance."
   },
   {
+   "id": "ERA5-DATASET-578",
+   "title": "Declarations of ERA5 datasets and the manifest of the accepted stage B preparation (#578)",
+   "kind": "input_definition",
+   "basis": "independent of FLEXPART",
+   "paths": [
+    "fixtures/meteorology/era5-dataset-v1/"
+   ],
+   "sha256": "8986ac148c8a12b2bd5df8545bc6f9aeb6b0a22db745fbcaa88b8f367f9560aa"
+  },
+  {
    "id": "ICON-AUDIT-230",
    "title": "ICON-EU provider feasibility audit",
    "kind": "independent_provider",

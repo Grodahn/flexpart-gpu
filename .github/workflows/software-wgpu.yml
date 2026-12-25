@@ -118,6 +118,9 @@ jobs:
       - name: Prove that bracket adoption copies no analysis (#541)
         id: bracket-adoption-memory-541
         run: cargo test --test bracket_adoption_memory -- --nocapture
+      - name: Prove that the cohort plan covers the memory of resident drivers (#575)
+        id: cohort-plan-575
+        run: cargo test --test cohort_plan_gpu -- --nocapture
       - name: Prove approved instantaneous surface-flux time sampling (#120)
         id: surface-flux-temporal-120
         run: |

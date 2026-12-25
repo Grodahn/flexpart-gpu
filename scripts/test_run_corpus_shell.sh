@@ -27,7 +27,12 @@ esac
 EOF
 chmod +x "${SCRATCH}/python"
 mkdir -p "${SCRATCH}/source/options"
-touch "${SCRATCH}/source/options/"{IGBP_int1.dat,sfcdata.t,sfcdepo.t,PARTOPTIONS}
+touch "${SCRATCH}/source/options/"{IGBP_int1.dat,sfcdata.t,sfcdepo.t}
+write_partoptions() {
+  printf '&PARTOPTIONS\n  HEIGHT=  .true., !\n%s  MASS_AVERAGE=  .false., !\n  /\n' "$1" \
+    > "${SCRATCH}/source/options/PARTOPTIONS"
+}
+write_partoptions $'  MASS=  .false., !\n'
 
 run() { CORPUS_PYTHON="${SCRATCH}/python" FLEXPART_DATA_ROOT="${SCRATCH}/data" bash "${RUNNER}" "$@"; }
 fail() { echo "$*" >&2; exit 1; }
@@ -38,6 +43,22 @@ run oracle ADV-ANA-001-FP112 >/dev/null
   fail "the successor case does not use its predecessor fixture"
 compgen -G "${SCRATCH}/data/Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.*" >/dev/null ||
   fail "unexpected evidence directory"
+
+# Originals without deposition and decay write particle masses; nothing else changes (#564).
+consumed_partoptions() {
+  cat "${SCRATCH}"/data/Target/corpus/oracle-releases/11.2-resolute-eccodes-2.34.1/run.*/fortran_run/"$1"/options/PARTOPTIONS
+}
+cmp <(sed 's/^  MASS=  .false./  MASS=  .true./' "${SCRATCH}/source/options/PARTOPTIONS") \
+  <(consumed_partoptions ADV-ANA-001-FP112) || fail "the run does not switch on exactly the MASS output"
+run oracle DRY-007-FP112 >/dev/null
+cmp "${SCRATCH}/source/options/PARTOPTIONS" <(consumed_partoptions DRY-007-FP112) ||
+  fail "a deposition case changed its particle output"
+run oracle ADV-ANA-001 >/dev/null
+cmp "${SCRATCH}/source/options/PARTOPTIONS" <(consumed_partoptions ADV-ANA-001) ||
+  fail "the qualified ADV-ANA-001 route changed its particle output"
+write_partoptions ""
+if run oracle WIND-UNI-002-FP112 >/dev/null 2>&1; then fail "accepted PARTOPTIONS without a MASS field"; fi
+write_partoptions $'  MASS=  .false., !\n'
 
 # Seed spellings reach the instrument unchanged, even an empty one.
 run oracle WIND-UNI-002 --seedable-mode reject "" >/dev/null

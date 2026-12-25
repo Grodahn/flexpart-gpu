@@ -1,0 +1,404 @@
+{
+  "schema": "flexpart-gpu.native-mass-closure-proof.v1",
+  "scope": "Mass closure of six FLEXPART 11.2 originals; no candidate, no parity.",
+  "retained_1024_kg": {
+    "verdict": "PASS",
+    "error_id": null,
+    "detail": "released = airborne closes",
+    "identity": "released = airborne",
+    "residual_relative": 0.0,
+    "worst_time_s": 1800,
+    "output_times": [
+      {
+        "time_s": 1800,
+        "remaining_mass_kg": 1024.0,
+        "residual_relative": 0.0
+      },
+      {
+        "time_s": 3600,
+        "remaining_mass_kg": 1024.0,
+        "residual_relative": 0.0
+      }
+    ]
+  },
+  "cases": {
+    "ADV-ANA-001-FP112": {
+      "execution_id": "6408db3bbbfca8d9bffbf8023669d60148354fa39ff6fccff2f83161268537af",
+      "closure": {
+        "verdict": "PASS",
+        "error_id": null,
+        "detail": "released = airborne closes",
+        "identity": "released = airborne",
+        "residual_relative": 0.0,
+        "worst_time_s": 3600,
+        "output_times": [
+          {
+            "time_s": 3600,
+            "remaining_mass_kg": 1024.0,
+            "residual_relative": 0.0
+          }
+        ]
+      },
+      "gate": {
+        "verdict": "BLOCKED",
+        "invariants": {
+          "INV-FIELD-FINITE": "PASS",
+          "INV-FIELD-NONNEGATIVE": "PASS",
+          "INV-CASE-IDENTITY": "PASS",
+          "INV-OUTPUT-UNITS": "PASS",
+          "INV-MASS-CLOSURE": "PASS",
+          "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+          "INV-ANALYTIC-UNIFORM-ADVECTION": "BLOCKED NO_VERSIONED_THRESHOLD",
+          "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+          "INV-OUTPUT-GRID": "PASS",
+          "INV-OUTPUT-CHRONOLOGY": "PASS",
+          "INV-PROVENANCE-BINDING": "PASS"
+        }
+      },
+      "mass_switch": {
+        "changed_inputs": [
+          "ADV-ANA-001-FP112/options/PARTOPTIONS"
+        ],
+        "identical_grid_conc": [
+          "grid_conc_20240101003000_001",
+          "grid_conc_20240101010000_001"
+        ],
+        "differing_native_files": [
+          "PARTOPTIONS.namelist",
+          "partoutput_20240101000000_init.nc",
+          "totals.nc"
+        ]
+      },
+      "unchanged_particle_values_sha256": {
+        "lat": "182d95d8d0f57a84cb8fcdfa08a485765ef92ae3579743241d616866d2992fc3",
+        "lat_av": "e619b89451686444b41eab7c020fea551a0f2ad2ed67e763fe4ed7ac24782384",
+        "lon": "c71e72c71866697aab48694a4c9a106d1a2c730a6b31895e0c00a95fbdf5489b",
+        "lon_av": "d698aeb27fa5bbb838e0e0cafb21dcb5f0d3a64829a27dacdd5ba3bb0582eddb",
+        "particle": "6b8b6bd30ff821daf5db90cc071525f5696e366efd1aeb30d0bf60f785a3c26d",
+        "pv": "6f6395d7db9918031e5d7566bd9fd093ee3d7c19047565fba32c7d6feeabd5ad",
+        "pv_av": "33f03aa1431a46419f4958d9775e5d4fb01e6649a2ff1a1b318c1a1e370e2a25",
+        "sh": "8a6930d9e6e64e7ab793126ad4bf02181ffb68f4355aa8f2b4f1a58489dbf288",
+        "time": "74e7e4e7d59630b0f78f31ec2c816f8b30c7db611d0479a7ba7661b08d45c90f",
+        "z": "50e7c57bab7c12e35ff83dfd5f3ab7d092da81d2b2697c15ad471f38e183cf68",
+        "z_av": "50e7c57bab7c12e35ff83dfd5f3ab7d092da81d2b2697c15ad471f38e183cf68"
+      }
+    },
+    "WIND-UNI-002-FP112": {
+      "execution_id": "12d3a86d4b6f6056ae14edce3f0a0339d1a0b3227bdc26354e43375450e70d3f",
+      "closure": {
+        "verdict": "PASS",
+        "error_id": null,
+        "detail": "released = airborne closes",
+        "identity": "released = airborne",
+        "residual_relative": 4.7497451305389404e-08,
+        "worst_time_s": 3600,
+        "output_times": [
+          {
+            "time_s": 3600,
+            "remaining_mass_kg": 1.0000000474974513,
+            "residual_relative": 4.7497451305389404e-08
+          }
+        ]
+      },
+      "gate": {
+        "verdict": "PASS",
+        "invariants": {
+          "INV-FIELD-FINITE": "PASS",
+          "INV-FIELD-NONNEGATIVE": "PASS",
+          "INV-CASE-IDENTITY": "PASS",
+          "INV-OUTPUT-UNITS": "PASS",
+          "INV-MASS-CLOSURE": "PASS",
+          "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+          "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+          "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+          "INV-OUTPUT-GRID": "PASS",
+          "INV-OUTPUT-CHRONOLOGY": "PASS",
+          "INV-PROVENANCE-BINDING": "PASS"
+        }
+      },
+      "mass_switch": {
+        "changed_inputs": [
+          "WIND-UNI-002-FP112/options/PARTOPTIONS"
+        ],
+        "identical_grid_conc": [
+          "grid_conc_20240101003000_001",
+          "grid_conc_20240101010000_001"
+        ],
+        "differing_native_files": [
+          "PARTOPTIONS.namelist",
+          "partoutput_20240101000000_init.nc",
+          "totals.nc"
+        ]
+      },
+      "unchanged_particle_values_sha256": {
+        "lat": "ffd982dd8b296dde8922f45f54cdb1ab33ad431679a9cde29893660be03d81a4",
+        "lat_av": "de17f1e38833b478dc2d75833fc24db17d26d829c8d533afa534be4f1f18441b",
+        "lon": "1b1ee21b1ff849b54806ae7143207a25ac5a5d79c147fd1a38948888be23089d",
+        "lon_av": "4888549fe553e553b9b09b4ac57ca603beab80b27f017ca2c3683178a28a0a54",
+        "particle": "d0255ff699fc2718a5e487c3e1dea502a4e332f84ea02243459eb527f5790fec",
+        "pv": "cd4060e0340c7ab0c0374edef7507cd2a7b349c49b7dac1b1e03734620c791c9",
+        "pv_av": "1e02e894201adf28250b1cd54bc41f78f3a35c0327413f79a4d9ed6f1d2bd655",
+        "sh": "9d352ecfd6397bcc97413655a4923db31f6969bdf33c54f5fc54d92beacec36b",
+        "time": "74e7e4e7d59630b0f78f31ec2c816f8b30c7db611d0479a7ba7661b08d45c90f",
+        "z": "32b2950f8916aee4535b5e794664aab957e43081d70c55cf26988a32d063aa5e",
+        "z_av": "bcc9b8f9630f2fcf7de19eb07dfc3f19866bd26a67c4e64c79cd122a1cd2c4d9"
+      }
+    },
+    "WIND-SHEAR-003-FP112": {
+      "execution_id": "cf3fbc651e981326292e532411116e71c484120e90f2fe7ae872ebcb0f100a2e",
+      "closure": {
+        "verdict": "PASS",
+        "error_id": null,
+        "detail": "released = airborne closes",
+        "identity": "released = airborne",
+        "residual_relative": 4.7497451305389404e-08,
+        "worst_time_s": 3600,
+        "output_times": [
+          {
+            "time_s": 3600,
+            "remaining_mass_kg": 1.0000000474974513,
+            "residual_relative": 4.7497451305389404e-08
+          }
+        ]
+      },
+      "gate": {
+        "verdict": "PASS",
+        "invariants": {
+          "INV-FIELD-FINITE": "PASS",
+          "INV-FIELD-NONNEGATIVE": "PASS",
+          "INV-CASE-IDENTITY": "PASS",
+          "INV-OUTPUT-UNITS": "PASS",
+          "INV-MASS-CLOSURE": "PASS",
+          "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+          "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+          "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+          "INV-OUTPUT-GRID": "PASS",
+          "INV-OUTPUT-CHRONOLOGY": "PASS",
+          "INV-PROVENANCE-BINDING": "PASS"
+        }
+      },
+      "mass_switch": {
+        "changed_inputs": [
+          "WIND-SHEAR-003-FP112/options/PARTOPTIONS"
+        ],
+        "identical_grid_conc": [
+          "grid_conc_20240101003000_001",
+          "grid_conc_20240101010000_001"
+        ],
+        "differing_native_files": [
+          "PARTOPTIONS.namelist",
+          "partoutput_20240101000000_init.nc",
+          "totals.nc"
+        ]
+      },
+      "unchanged_particle_values_sha256": {
+        "lat": "3aedbc636fbdd1448a6c62127ebe2c6a9933b2b42c914bcc506ef882a5d60b66",
+        "lat_av": "f056a45b94483cab325fe6cbc5529bb9996b4b61306355f04837dc1a93fcc771",
+        "lon": "1108cd7330ee20bcb57481753233d6d5b120e2a8c86891bc43ad4d3675920880",
+        "lon_av": "0e0f069fb46ac3b59db3e029c68404361fcc8a313609195cc8d433d9a07cf2c5",
+        "particle": "d0255ff699fc2718a5e487c3e1dea502a4e332f84ea02243459eb527f5790fec",
+        "pv": "e0ea929f425e62cf558c0c38e6f602e3c4518cde440f259613b8455442f32290",
+        "pv_av": "0f719de4a5e15e299f4f1ab203c8cb063e1a76561ebc2f1034ffa3a7835cbf40",
+        "sh": "6a98c6627d4133db0d18e3660b55176bd8cfaaf827ea88940e2a65ab6c3b3969",
+        "time": "74e7e4e7d59630b0f78f31ec2c816f8b30c7db611d0479a7ba7661b08d45c90f",
+        "z": "9d05de7ec0071cc45f9b02ca9616bedc1a0c81b45c7b175d0f1afd507baabde5",
+        "z_av": "fad2452a1f4f0814ac24fd651b91db6572e1494b774706833492454c91478509"
+      }
+    },
+    "PBL-STABLE-004-FP112": {
+      "execution_id": "dcd8bba1e4bbdbcad3d11312d84886eea76478ff97d246daca96e48fdfbed241",
+      "closure": {
+        "verdict": "PASS",
+        "error_id": null,
+        "detail": "released = airborne closes",
+        "identity": "released = airborne",
+        "residual_relative": 4.7497451305389404e-08,
+        "worst_time_s": 3600,
+        "output_times": [
+          {
+            "time_s": 3600,
+            "remaining_mass_kg": 1.0000000474974513,
+            "residual_relative": 4.7497451305389404e-08
+          }
+        ]
+      },
+      "gate": {
+        "verdict": "PASS",
+        "invariants": {
+          "INV-FIELD-FINITE": "PASS",
+          "INV-FIELD-NONNEGATIVE": "PASS",
+          "INV-CASE-IDENTITY": "PASS",
+          "INV-OUTPUT-UNITS": "PASS",
+          "INV-MASS-CLOSURE": "PASS",
+          "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+          "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+          "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+          "INV-OUTPUT-GRID": "PASS",
+          "INV-OUTPUT-CHRONOLOGY": "PASS",
+          "INV-PROVENANCE-BINDING": "PASS"
+        }
+      },
+      "mass_switch": {
+        "changed_inputs": [
+          "PBL-STABLE-004-FP112/options/PARTOPTIONS"
+        ],
+        "identical_grid_conc": [
+          "grid_conc_20240101003000_001",
+          "grid_conc_20240101010000_001"
+        ],
+        "differing_native_files": [
+          "PARTOPTIONS.namelist",
+          "partoutput_20240101000000_init.nc",
+          "totals.nc"
+        ]
+      },
+      "unchanged_particle_values_sha256": {
+        "lat": "1eb7087bffa3e2dc2f57503ed1132bf5f04efdfc9bda44b4c7a46a29fd16326a",
+        "lat_av": "af75bec9aff3aff110dd8b0e127374f96f718145ad6b604341753c110c0e3871",
+        "lon": "d1999738c893748c1a0ae260fae60ad14512a39a0b9d2bc3065b41fe4c5d38b2",
+        "lon_av": "e225e1e461689eafd1ca65e3097829ec2cc51d929daa18de4d342dd8d19b5c9a",
+        "particle": "d0255ff699fc2718a5e487c3e1dea502a4e332f84ea02243459eb527f5790fec",
+        "pv": "9b637b773f454eed8f3860fecdccd32c061c1b61d815288e9e0d95a4fcbbb84a",
+        "pv_av": "1f31e8ccfb1755bb1898b1f3cc01f24c8a42fe5182285d6e6dfbf17a68bd8b9c",
+        "sh": "8ed63e1c62359a42bde55f595936b558f096df68ab99d3fe86e082d763a3ee11",
+        "time": "74e7e4e7d59630b0f78f31ec2c816f8b30c7db611d0479a7ba7661b08d45c90f",
+        "z": "7f66fd69af13d8317e45e25d741ad69730c83abb409b96fe4052c977f4271135",
+        "z_av": "748b5ec78ab507b68462c3c94bf8ed8c84922497d9df06362c99098a1557fc3f"
+      }
+    },
+    "PBL-NEUTRAL-005-FP112": {
+      "execution_id": "76d50cc07f2b6a9b71911c9f7a6affe477af2a782b61073962d8f973a16152a1",
+      "closure": {
+        "verdict": "PASS",
+        "error_id": null,
+        "detail": "released = airborne closes",
+        "identity": "released = airborne",
+        "residual_relative": 4.7497451305389404e-08,
+        "worst_time_s": 3600,
+        "output_times": [
+          {
+            "time_s": 3600,
+            "remaining_mass_kg": 1.0000000474974513,
+            "residual_relative": 4.7497451305389404e-08
+          }
+        ]
+      },
+      "gate": {
+        "verdict": "PASS",
+        "invariants": {
+          "INV-FIELD-FINITE": "PASS",
+          "INV-FIELD-NONNEGATIVE": "PASS",
+          "INV-CASE-IDENTITY": "PASS",
+          "INV-OUTPUT-UNITS": "PASS",
+          "INV-MASS-CLOSURE": "PASS",
+          "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+          "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+          "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+          "INV-OUTPUT-GRID": "PASS",
+          "INV-OUTPUT-CHRONOLOGY": "PASS",
+          "INV-PROVENANCE-BINDING": "PASS"
+        }
+      },
+      "mass_switch": {
+        "changed_inputs": [
+          "PBL-NEUTRAL-005-FP112/options/PARTOPTIONS"
+        ],
+        "identical_grid_conc": [
+          "grid_conc_20240101003000_001",
+          "grid_conc_20240101010000_001"
+        ],
+        "differing_native_files": [
+          "PARTOPTIONS.namelist",
+          "partoutput_20240101000000_init.nc",
+          "totals.nc"
+        ]
+      },
+      "unchanged_particle_values_sha256": {
+        "lat": "6441f8eab4b691aea77ceb766ded07caab983af41a5f9ae94a3ea337772033d9",
+        "lat_av": "8d3ff3771bfb6af97b7ce4614f736baceba731c601c7e2c1d9bbb784d4c4834f",
+        "lon": "668f090be8cb6234395e8f667f28d960c87ff3352b60feff73d70470ef9640f9",
+        "lon_av": "a821d535f77bac73011af8ffbd920965ee0a3a6b37936c9fe2bf21bf81bb3c8f",
+        "particle": "75bf4622457c1933a13a3e70a89a2eb60922dba7dde31b1aa1f8a51daa0b766a",
+        "pv": "445e431cd582ead37f91e21c1f7ef9da38ed1a0db3cd1abfc4c8f5a870bc80b8",
+        "pv_av": "75aac2924aacd5ea9cdf0cdfce191910d9239362cb4df131e0f4cffd879c67eb",
+        "sh": "b17c17f5b137b23a7ad0a8d4acb09d3f78e23a4dcd5a3c4a69b655c4d3c97008",
+        "time": "74e7e4e7d59630b0f78f31ec2c816f8b30c7db611d0479a7ba7661b08d45c90f",
+        "z": "761c41b14c43772a98b2a3d9b32d241a94d001f51559ca9de0d5f9b0d0dfc85b",
+        "z_av": "0edde7c86d0e6ee0edd4e7aa5732c00dc0bab7125b33309921be6b315f9291fc"
+      }
+    },
+    "PBL-UNSTABLE-006-FP112": {
+      "execution_id": "ceb231d886be672965456802c56b582dbd0f8cac43a52df46f1a14e83166be38",
+      "closure": {
+        "verdict": "PASS",
+        "error_id": null,
+        "detail": "released = airborne closes",
+        "identity": "released = airborne",
+        "residual_relative": 4.7497451305389404e-08,
+        "worst_time_s": 3600,
+        "output_times": [
+          {
+            "time_s": 3600,
+            "remaining_mass_kg": 1.0000000474974513,
+            "residual_relative": 4.7497451305389404e-08
+          }
+        ]
+      },
+      "gate": {
+        "verdict": "PASS",
+        "invariants": {
+          "INV-FIELD-FINITE": "PASS",
+          "INV-FIELD-NONNEGATIVE": "PASS",
+          "INV-CASE-IDENTITY": "PASS",
+          "INV-OUTPUT-UNITS": "PASS",
+          "INV-MASS-CLOSURE": "PASS",
+          "INV-DISABLED-DRY-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-WET-DEPOSITION-ZERO": "PASS",
+          "INV-DISABLED-DECAY-NO-LOSS": "PASS",
+          "INV-ANALYTIC-UNIFORM-ADVECTION": "NOT_APPLICABLE",
+          "INV-ANALYTIC-DECAY": "NOT_APPLICABLE",
+          "INV-OUTPUT-GRID": "PASS",
+          "INV-OUTPUT-CHRONOLOGY": "PASS",
+          "INV-PROVENANCE-BINDING": "PASS"
+        }
+      },
+      "mass_switch": {
+        "changed_inputs": [
+          "PBL-UNSTABLE-006-FP112/options/PARTOPTIONS"
+        ],
+        "identical_grid_conc": [
+          "grid_conc_20240101003000_001",
+          "grid_conc_20240101010000_001"
+        ],
+        "differing_native_files": [
+          "PARTOPTIONS.namelist",
+          "partoutput_20240101000000_init.nc",
+          "totals.nc"
+        ]
+      },
+      "unchanged_particle_values_sha256": {
+        "lat": "ffd982dd8b296dde8922f45f54cdb1ab33ad431679a9cde29893660be03d81a4",
+        "lat_av": "de17f1e38833b478dc2d75833fc24db17d26d829c8d533afa534be4f1f18441b",
+        "lon": "1b1ee21b1ff849b54806ae7143207a25ac5a5d79c147fd1a38948888be23089d",
+        "lon_av": "4888549fe553e553b9b09b4ac57ca603beab80b27f017ca2c3683178a28a0a54",
+        "particle": "d0255ff699fc2718a5e487c3e1dea502a4e332f84ea02243459eb527f5790fec",
+        "pv": "cd4060e0340c7ab0c0374edef7507cd2a7b349c49b7dac1b1e03734620c791c9",
+        "pv_av": "1e02e894201adf28250b1cd54bc41f78f3a35c0327413f79a4d9ed6f1d2bd655",
+        "sh": "9d352ecfd6397bcc97413655a4923db31f6969bdf33c54f5fc54d92beacec36b",
+        "time": "74e7e4e7d59630b0f78f31ec2c816f8b30c7db611d0479a7ba7661b08d45c90f",
+        "z": "32b2950f8916aee4535b5e794664aab957e43081d70c55cf26988a32d063aa5e",
+        "z_av": "bcc9b8f9630f2fcf7de19eb07dfc3f19866bd26a67c4e64c79cd122a1cd2c4d9"
+      }
+    }
+  }
+}

@@ -358,6 +358,7 @@ fn repository_policy_forces_lf_for_every_text_fixture_class() {
             || path.starts_with("fixtures/corpus/proofs/flexpart-11.2-resolute-eccodes-2.34.1-v1/")
             || path.starts_with("fixtures/corpus/proofs/etex-release-mass-v1/")
             || path.starts_with("fixtures/corpus/proofs/forward-mass-v2/")
+            || path.starts_with("fixtures/corpus/proofs/native-mass-closure-564-v1/")
             || path.starts_with("fixtures/corpus/proofs/oracle-ensemble-57-v1/")
             || path.starts_with("fixtures/corpus/proofs/candidate-ensemble-56-v1/")
             || path.starts_with("fixtures/benchmarks/early-11.2-oracle-v1-receipts/")

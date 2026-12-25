@@ -1139,7 +1139,7 @@
     "evaluation/",
     "fixtures/corpus/thresholds.json"
    ],
-   "sha256": "e914c5bb632793bd3e348371576239c25587fd769b42c1e796345bdc61a9ae45"
+   "sha256": "28e7a6056ee188de4ceec6991c98c0a27e221b290c1545b417782fa3f4b2d6af"
   },
   {
    "id": "CORPUS-INDEX",
@@ -1185,6 +1185,16 @@
     "fixtures/corpus/proofs/oracle-ensemble-57-v1/"
    ],
    "sha256": "28a01ec0a45946c60ad1e1eeea8b8c24577cb92f015565c8f3782c6730d9943e"
+  },
+  {
+   "id": "ORACLE-11-2-NATIVE-MASS-564",
+   "title": "Native particle masses and MASS on/off receipts of six original executions without deposition (#564).",
+   "kind": "full_executable",
+   "basis": "project",
+   "paths": [
+    "fixtures/corpus/proofs/native-mass-closure-564-v1/"
+   ],
+   "sha256": "19394ab9f3f092836572c01d25a74111e601a7ab06e426b324e9821f37ba420f"
   },
   {
    "id": "CANDIDATE-ENSEMBLES-56",

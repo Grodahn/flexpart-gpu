@@ -76,17 +76,19 @@ CHANGED_AFTER_EXECUTION = {
         "#530: It refuses a step whose passes did not all run. "
         "#511: It checks each slot in one population, and the exits against the booked stock. Same tolerance."),
     "src/gpu/meteorology.rs": (
-        "f672256346818be285b57ec5d50626a60fd209bfa1a9197f0119cea324dbc5dd",
+        "a1c48e657e0018c5ea11abe2287dc69cc96e0acfb35016db83e16c5bdc8ebc26",
         "#471: One module declaration for the sampler. "
         "#475: A field keeps its validated times and selects its sources from them. "
         "#476: The scalar route reads the target heights through the read-only access. "
         "#486: Test builds count the complete snapshot hashes. "
-        "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes."),
+        "#541: A source keeps its grid instead of a snapshot copy, and a prepared one has no level planes. "
+        "#553: New snapshot identities are binary, and the sample metadata name the scheme."),
     "src/gpu/meteorology/resident.rs": (
-        "60f1ab00f47cb144a0e2e2761d500b2c11fb5fbae5fec8feb89d84cf0ec00742",
+        "15f2e97548353b57122275ecf24891e998501e1ee0f1ce47620a69fba128a995",
         "#471: The sample metadata has a function of its own, which the sampler shares. No dispatch changed. "
         "#476: The same read-only access. No dispatch changed. "
-        "#541: The copy targets belong to one sample. Copies and dispatches are the same."),
+        "#541: The copy targets belong to one sample. Copies and dispatches are the same. "
+        "#553: The sample metadata name the identity scheme."),
     "src/meteorology/temporal.rs": (
         "394d8f45dadbeeb858bb9ce0ba29a13756e5951af6eea6f964e5edff846a7148",
         "#475: The checks and the time arithmetic are separate functions, so steps do not read the values again. "

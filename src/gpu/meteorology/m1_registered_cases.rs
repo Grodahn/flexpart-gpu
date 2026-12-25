@@ -208,6 +208,32 @@ fn registered_cases(registration: &Value, staged: &Path) -> Vec<(String, String,
         .collect()
 }
 
+/// Both identities of every snapshot and native motion (#553).
+///
+/// The accepted observation of #446 names its inputs by JSON digests. A regression run names them
+/// by the current scheme. This record lets `m1_regression.py` relate the two for equal content.
+fn content_identities(snapshots: &[&Snapshot; 3], views: &[VerticalRuntimeView<'_>; 3]) -> Value {
+    use crate::meteorology::ContentIdentityScheme;
+    let handoff = replay_dir("FLEXPART_270_HANDOFF");
+    let schemes = [
+        ContentIdentityScheme::CanonicalBinaryV1,
+        ContentIdentityScheme::CanonicalJsonV1,
+    ];
+    let mut rows = Vec::new();
+    for ((member, snapshot), view) in CASES.iter().zip(snapshots).zip(views) {
+        let bytes = fs::read(handoff.join(member).join("motion.json")).unwrap();
+        let motion: NativeVerticalMotion = serde_json::from_slice(&bytes).unwrap();
+        assert!(view
+            .provenance()
+            .is_derived_from(&schemes[0].sha256(*snapshot).unwrap()));
+        rows.push(json!(
+            schemes.map(|scheme| scheme.sha256(*snapshot).unwrap())
+        ));
+        rows.push(json!(schemes.map(|scheme| scheme.sha256(&motion).unwrap())));
+    }
+    json!({"schemes": schemes, "sha256": rows})
+}
+
 /// Prepare fields and drivers, record the identity and, if admitted, run every case.
 async fn observe(report: &mut Value, registration: &Value, execute: bool) -> Result<(), Blocked> {
     let output = replay_dir("FLEXPART_446_FIELDS");
@@ -222,6 +248,9 @@ async fn observe(report: &mut Value, registration: &Value, execute: bool) -> Res
         .map(|(_, geometry)| geometry.runtime_view().unwrap());
     let (_, uv, w) =
         prepare_shared_height(&ctx, &snapshots, &views, &reference_heights, report).await;
+    if report["claim"] == "NO_REGISTERED_RESULT" {
+        report["content_identities"] = content_identities(&snapshots, &views);
+    }
     report["ordinary_upper_placement_m_agl"] = json!(upper_placement(report));
 
     // The winds that the device samples, read back after their preparation.

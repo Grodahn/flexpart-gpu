@@ -72,7 +72,7 @@ def cpu_times():
     return idle.value, kernel.value + user.value  # kernel time contains idle time
 
 
-def measure(executable, workload_file, prepared, folder, arm, particles, scope="ledger"):
+def measure(executable, workload_file, prepared, folder, arm, particles, scope="ledger", limit_s=LIMIT_S):
     environment = {k: v for k, v in os.environ.items() if not k.startswith(("FLEXPART_GPU_", "STEP_PROBE_"))} | CANDIDATE_ENV
     if arm != "plain":
         environment |= {"STEP_PROBE_OUTPUT": str((folder / "events.tsv").resolve()), "STEP_PROBE_GPU": str(int(arm == "gpu"))}
@@ -84,7 +84,7 @@ def measure(executable, workload_file, prepared, folder, arm, particles, scope="
                                    stdout=samples)
         try:
             code = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT, env=environment, cwd=ROOT,
-                                  timeout=LIMIT_S, check=False).returncode
+                                  timeout=limit_s, check=False).returncode
         finally:
             monitor.terminate()
             monitor.wait()

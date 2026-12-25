@@ -50,6 +50,20 @@ class Regression(unittest.TestCase):
             observed["cases"]["C"]["steps"][0]["operators"] = operators
             self.assertFalse(regression.compare(self.accepted, observed)["bit_identical"])
 
+    def test_a_predictor_owner_must_name_its_lane_and_step(self):
+        def with_owners(source, *owners):
+            changed = copy.deepcopy(source)
+            step = changed["cases"]["C"]["steps"][0]
+            changed["cases"]["C"]["steps"] = [copy.deepcopy(step) for _ in owners]
+            for row, owner in zip(changed["cases"]["C"]["steps"], owners):
+                row["lanes"][0] |= {"lane": 3, "predictor_state_words": [7, 7, 7, 7, 7, owner, 7]}
+            return changed
+        unowned = 0xffffffff
+        accepted = with_owners(self.accepted, 3, 3, unowned)
+        self.assertTrue(regression.compare(accepted, with_owners(self.observed, 3 ^ 16, 3 ^ 32, unowned))["bit_identical"])
+        for owners in ((3, 3, unowned), (3 ^ 16, 3 ^ 16, unowned), (2 ^ 16, 3 ^ 32, unowned), (3 ^ 16, 3 ^ 32, 3 ^ 48)):
+            self.assertFalse(regression.compare(accepted, with_owners(self.observed, *owners))["bit_identical"])
+
     def test_other_and_incomplete_reports_are_rejected(self):
         self.assertNotEqual(regression.SCHEMA, scoring.OBSERVATION_SCHEMA)
         for change in ({"schema": scoring.OBSERVATION_SCHEMA}, {"state": "BLOCKED"}, {"claim": "PASS"}, {"permit_sha256": "0"}):

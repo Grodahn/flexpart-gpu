@@ -1,0 +1,279 @@
+{
+ "unit": "ms, MiB and bytes; median, minimum and maximum over the processes",
+ "time": {
+  "after": {
+   "adoption_ms": {
+    "median": 1955.8688,
+    "min": 1942.2,
+    "max": 1980.1586,
+    "runs": 3
+   },
+   "encode_submit_median_ms": {
+    "median": 0.5068,
+    "min": 0.4929,
+    "max": 0.5087,
+    "runs": 3
+   },
+   "first_step_ms": {
+    "median": 160.8816,
+    "min": 158.4127,
+    "max": 163.1146,
+    "runs": 3
+   },
+   "integration_wall_ms": {
+    "median": 13421.3593,
+    "min": 13323.2809,
+    "max": 13437.7786,
+    "runs": 3
+   },
+   "nvidia_smi_used_max_mib": {
+    "median": 605.0,
+    "min": 605.0,
+    "max": 678.0,
+    "runs": 3
+   },
+   "particles": {
+    "median": 1000000,
+    "min": 1000000,
+    "max": 1000000,
+    "runs": 3
+   },
+   "process_wall_ms": {
+    "median": 13991.332,
+    "min": 13881.0183,
+    "max": 14059.1621,
+    "runs": 3
+   },
+   "readback_median_ms": {
+    "median": 23.0092,
+    "min": 22.8623,
+    "max": 23.056,
+    "runs": 3
+   },
+   "simulated_seconds": {
+    "median": 86400,
+    "min": 86400,
+    "max": 86400,
+    "runs": 3
+   },
+   "startup.context_ms": {
+    "median": 438.1302,
+    "min": 430.6627,
+    "max": 439.3352,
+    "runs": 3
+   },
+   "startup.driver_ms": {
+    "median": 66.3084,
+    "min": 64.7417,
+    "max": 157.0354,
+    "runs": 3
+   },
+   "startup.preparer_ms": {
+    "median": 2.2911,
+    "min": 2.2429,
+    "max": 2.8262,
+    "runs": 3
+   },
+   "transport_ms": {
+    "median": 2457.1636,
+    "min": 2446.7174,
+    "max": 2460.0502,
+    "runs": 3
+   },
+   "warm_step_median_ms": {
+    "median": 23.4843,
+    "min": 23.3941,
+    "max": 23.5799,
+    "runs": 3
+   }
+  },
+  "before": {
+   "adoption_ms": {
+    "median": 1915.5932,
+    "min": 1791.0596,
+    "max": 1941.863,
+    "runs": 3
+   },
+   "encode_submit_median_ms": {
+    "median": 3.4927,
+    "min": 3.4603,
+    "max": 3.7369,
+    "runs": 3
+   },
+   "first_step_ms": {
+    "median": 170.4312,
+    "min": 164.3119,
+    "max": 175.8476,
+    "runs": 3
+   },
+   "integration_wall_ms": {
+    "median": 14530.8727,
+    "min": 13734.028,
+    "max": 14600.8641,
+    "runs": 3
+   },
+   "nvidia_smi_used_max_mib": {
+    "median": 605.0,
+    "min": 605.0,
+    "max": 605.0,
+    "runs": 3
+   },
+   "particles": {
+    "median": 1000000,
+    "min": 1000000,
+    "max": 1000000,
+    "runs": 3
+   },
+   "process_wall_ms": {
+    "median": 15083.6853,
+    "min": 14263.6173,
+    "max": 15154.3226,
+    "runs": 3
+   },
+   "readback_median_ms": {
+    "median": 31.5368,
+    "min": 31.4293,
+    "max": 31.6862,
+    "runs": 3
+   },
+   "simulated_seconds": {
+    "median": 86400,
+    "min": 86400,
+    "max": 86400,
+    "runs": 3
+   },
+   "startup.context_ms": {
+    "median": 435.9144,
+    "min": 412.502,
+    "max": 441.318,
+    "runs": 3
+   },
+   "startup.driver_ms": {
+    "median": 64.5137,
+    "min": 64.417,
+    "max": 65.4058,
+    "runs": 3
+   },
+   "startup.preparer_ms": {
+    "median": 2.2271,
+    "min": 2.2244,
+    "max": 2.3236,
+    "runs": 3
+   },
+   "transport_ms": {
+    "median": 3602.4907,
+    "min": 3562.6813,
+    "max": 3617.2747,
+    "runs": 3
+   },
+   "warm_step_median_ms": {
+    "median": 35.1336,
+    "min": 35.0457,
+    "max": 35.3358,
+    "runs": 3
+   }
+  }
+ },
+ "memory": {
+  "after": {
+   "exit_code": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "runs": 3
+   },
+   "free_host_min_mib": {
+    "median": 16462.1484,
+    "min": 16260.8984,
+    "max": 16578.4844,
+    "runs": 3
+   },
+   "peak_commit_bytes": {
+    "median": 1655754752,
+    "min": 1655431168,
+    "max": 1656737792,
+    "runs": 3
+   },
+   "peak_working_set_bytes": {
+    "median": 1060433920,
+    "min": 1060356096,
+    "max": 1060495360,
+    "runs": 3
+   },
+   "sampled_peak_mib.gpu_dedicated": {
+    "median": 607.0,
+    "min": 607.0,
+    "max": 681.0,
+    "runs": 3
+   },
+   "sampled_peak_mib.gpu_shared": {
+    "median": 278.0,
+    "min": 278.0,
+    "max": 278.0,
+    "runs": 3
+   },
+   "sampled_peak_mib.working_set": {
+    "median": 868.0,
+    "min": 868.0,
+    "max": 913.0,
+    "runs": 3
+   },
+   "samples": {
+    "median": 13,
+    "min": 12,
+    "max": 13,
+    "runs": 3
+   }
+  },
+  "before": {
+   "exit_code": {
+    "median": 0,
+    "min": 0,
+    "max": 0,
+    "runs": 3
+   },
+   "free_host_min_mib": {
+    "median": 16302.7695,
+    "min": 16064.793,
+    "max": 16418.3789,
+    "runs": 3
+   },
+   "peak_commit_bytes": {
+    "median": 1656156160,
+    "min": 1655046144,
+    "max": 1656877056,
+    "runs": 3
+   },
+   "peak_working_set_bytes": {
+    "median": 1060446208,
+    "min": 1060327424,
+    "max": 1060528128,
+    "runs": 3
+   },
+   "sampled_peak_mib.gpu_dedicated": {
+    "median": 607.0,
+    "min": 607.0,
+    "max": 607.0,
+    "runs": 3
+   },
+   "sampled_peak_mib.gpu_shared": {
+    "median": 278.0,
+    "min": 278.0,
+    "max": 278.0,
+    "runs": 3
+   },
+   "sampled_peak_mib.working_set": {
+    "median": 867.0,
+    "min": 842.0,
+    "max": 868.0,
+    "runs": 3
+   },
+   "samples": {
+    "median": 13,
+    "min": 13,
+    "max": 14,
+    "runs": 3
+   }
+  }
+ }
+}

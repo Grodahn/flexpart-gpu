@@ -25,7 +25,7 @@ const WORKGROUP: u32 = 64;
 const WARM_UP_ROUNDS: usize = 20;
 const MEASURED_ROUNDS: usize = 200;
 /// A crossing of 2^-26 of a cell, which rounds to the edge.
-const TINY_CROSSING: f32 = 1.0 / (1_u32 << 26) as f32;
+const TINY_CROSSING: f32 = f32::EPSILON / 8.0;
 const PRODUCTION_SOURCES: [&str; 2] = [
     include_str!("../shaders/advection_predictor_query.wgsl"),
     include_str!("../shaders/advection_corrector.wgsl"),
@@ -117,13 +117,13 @@ fn input(margin: f32, carry_share: f32) -> (Vec<Lane>, Vec<[f32; 2]>) {
         .unzip()
 }
 
-struct Device {
+struct Gpu {
     device: wgpu::Device,
     queue: wgpu::Queue,
     adapter: wgpu::AdapterInfo,
 }
 
-impl Device {
+impl Gpu {
     async fn open() -> Result<Self> {
         let backends = wgpu::Backends::from_env().unwrap_or(wgpu::Backends::PRIMARY);
         let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor {
@@ -196,12 +196,19 @@ impl Device {
     }
 }
 
-/// Device time of one pass per variant and round [ms], and the final output of each variant.
+/// Device times of the passes [ms] and the final output of one variant.
+#[derive(Clone, Default)]
+struct Measured {
+    times_ms: Vec<f64>,
+    output: Vec<Lane>,
+}
+
+/// Run every variant once per round, in rotated order.
 fn measure(
-    gpu: &Device,
+    gpu: &Gpu,
     pipelines: &[wgpu::ComputePipeline],
     (lanes, steps): &(Vec<Lane>, Vec<[f32; 2]>),
-) -> Result<(Vec<Vec<f64>>, Vec<Vec<Lane>>)> {
+) -> Result<Vec<Measured>> {
     let storage = |contents: &[u8]| {
         gpu.device
             .create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -231,8 +238,7 @@ fn measure(
         count: 2,
     });
     let period = f64::from(gpu.queue.get_timestamp_period());
-    let mut times = vec![Vec::with_capacity(MEASURED_ROUNDS); pipelines.len()];
-    let mut outputs = vec![Vec::new(); pipelines.len()];
+    let mut measured = vec![Measured::default(); pipelines.len()];
     for round in 0..WARM_UP_ROUNDS + MEASURED_ROUNDS {
         for position in 0..pipelines.len() {
             let variant = (position + round) % pipelines.len();
@@ -269,14 +275,21 @@ fn measure(
             let [start, end]: [u64; 2] = bytemuck::pod_read_unaligned(&bytes);
             if round >= WARM_UP_ROUNDS {
                 #[allow(clippy::cast_precision_loss)]
-                times[variant].push((end - start) as f64 * period / 1.0e6);
+                measured[variant]
+                    .times_ms
+                    .push((end - start) as f64 * period / 1.0e6);
             }
             if round + 1 == WARM_UP_ROUNDS + MEASURED_ROUNDS {
-                outputs[variant] = bytemuck::pod_collect_to_vec(&gpu.read(&output)?);
+                let bytes = gpu.read(&output)?;
+                let (lanes, _) = bytes.as_chunks::<{ size_of::<Lane>() }>();
+                measured[variant].output = lanes
+                    .iter()
+                    .map(|b| bytemuck::pod_read_unaligned(b))
+                    .collect();
             }
         }
     }
-    Ok((times, outputs))
+    Ok(measured)
 }
 
 fn summary(times: &mut [f64]) -> Value {
@@ -286,13 +299,18 @@ fn summary(times: &mut [f64]) -> Value {
 }
 
 /// Number of lanes that need the carry, after a check of all outputs.
-fn check(outputs: &[Vec<Lane>]) -> Result<usize> {
+fn check(variants: &[Measured]) -> Result<usize> {
     let bits = |lane: &Lane| (lane.cell, lane.fraction.map(f32::to_bits));
-    let [former, conditional, select] = outputs else {
+    let [former, conditional, select] = variants else {
         anyhow::bail!("three variants expected");
     };
     let mut carried = 0;
-    for ((old, new), branchless) in former.iter().zip(conditional).zip(select) {
+    for ((old, new), branchless) in former
+        .output
+        .iter()
+        .zip(&conditional.output)
+        .zip(&select.output)
+    {
         ensure!(bits(new) == bits(branchless), "the two carries differ");
         ensure!(
             new.fraction.iter().all(|f| (0.0..1.0).contains(f)),
@@ -309,7 +327,7 @@ fn check(outputs: &[Vec<Lane>]) -> Result<usize> {
 
 fn main() -> Result<()> {
     let path = std::env::args().nth(1).context("usage: <report.json>")?;
-    let gpu = pollster::block_on(Device::open())?;
+    let gpu = pollster::block_on(Gpu::open())?;
     let production = production_split()?;
     let variants = [
         ("former", FORMER),
@@ -325,11 +343,11 @@ fn main() -> Result<()> {
     ];
     let mut results = serde_json::Map::new();
     for (name, margin, share) in inputs {
-        let (mut times, outputs) = measure(&gpu, &pipelines, &input(margin, share))?;
-        let carried = check(&outputs)?;
+        let mut measured = measure(&gpu, &pipelines, &input(margin, share))?;
+        let carried = check(&measured)?;
         let mut row = json!({"lanes_with_a_carry": carried});
-        for ((variant, _), times) in variants.iter().zip(&mut times) {
-            row[*variant] = summary(times);
+        for ((variant, _), measured) in variants.iter().zip(&mut measured) {
+            row[*variant] = summary(&mut measured.times_ms);
         }
         println!("{name}: {row}");
         results.insert(name.into(), row);

@@ -278,7 +278,7 @@ fn run_kernels(ctx: &GpuContext, moves: &[Move], route: Route) -> [Vec<Outcome>;
         if exit != 0 {
             return Outcome::Exit(exit);
         }
-        let [other, moved] = if step.along_y {
+        let [resting, stored] = if step.along_y {
             position
         } else {
             [position[1], position[0]]
@@ -290,11 +290,11 @@ fn run_kernels(ctx: &GpuContext, moves: &[Move], route: Route) -> [Vec<Outcome>;
             (start.cell_y, start.pos_y)
         };
         assert_eq!(
-            other,
+            resting,
             (unmoved.0, unmoved.1.to_bits()),
             "the resting axis moved"
         );
-        Outcome::Placed(moved.0, moved.1)
+        Outcome::Placed(stored.0, stored.1)
     };
     let placed = (0..lanes)
         .map(|lane| {

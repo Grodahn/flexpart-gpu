@@ -3,6 +3,19 @@
 Track physics-affecting changes to flexpart-gpu. Every PR that modifies
 shaders, physics kernels, or advection logic must add an entry here.
 
+## Unused legacy driver resources removed (#518)
+
+**Impact**: none on results, no removed item had a caller.
+**Files**: `src/simulation/timeloop/{forward,error}.rs`, `src/simulation/timeloop/forward/meteorology.rs`, `src/gpu/workgroup.rs`;
+removed: `src/io/grib2_async.rs`, `src/gpu/pbl_reflection.rs`, `src/shaders/pbl_reflection.wgsl`
+
+The forward driver loses its single-wind setup and its GRIB prefetch. The standalone reflection kernel is gone; the
+reflection stays inside the turbulence substep loops ([origin and differences](../src/shaders/langevin_update.wgsl)).
+The variable `FLEXPART_WG_SIZE_PBL_REFLECTION` no longer exists.
+
+**Validation**: forward and backward time loops with and without validation and compaction on software WGSL.
+Production-path integration evidence, no parity claim.
+
 ## A release fraction that rounds to one belongs to the next cell (#565)
 
 **Impact**: release corners just below a cell edge are admitted. Every position that was valid before keeps its bits.

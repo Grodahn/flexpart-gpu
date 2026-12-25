@@ -1,10 +1,9 @@
-//! Prefetch, bracket residency and PBL input preparation before the previous-step wait.
+//! Bracket residency and PBL input preparation before the previous-step wait.
 
 use super::ForwardTimeLoopDriver;
-use crate::gpu::{AdvectionDispatchKernel, DualWindBuffers, WindBuffers, WindSamplingPath};
+use crate::gpu::DualWindBuffers;
 use crate::io::{
-    compute_pbl_parameters_from_met, interpolate_surface_fields_linear, Era5GribGridMetadata,
-    Era5MvpSnapshot, Grib2ReaderError, GribPrefetchHandle, PblMetInputGrids,
+    compute_pbl_parameters_from_met, interpolate_surface_fields_linear, PblMetInputGrids,
 };
 use crate::simulation::timeloop::error::TimeLoopError;
 use crate::simulation::timeloop::meteorology::{
@@ -13,8 +12,6 @@ use crate::simulation::timeloop::meteorology::{
 };
 use crate::simulation::timeloop::options::is_gpu_pbl_enabled;
 use crate::simulation::timeloop::time::interpolation_alpha;
-use crate::wind::WindField3D;
-use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Prepared bracket/PBL inputs and their existing profiling durations.
@@ -85,66 +82,6 @@ impl ForwardTimeLoopDriver {
             },
             &self.canonical_run_target,
         )?)
-    }
-
-    /// Start prefetching the next meteorological file in a background thread.
-    ///
-    /// Call this when the next met file path is known (e.g. based on simulation
-    /// time approaching a bracket boundary). The prefetch runs on a dedicated OS
-    /// thread in parallel with GPU computation. Any previously active prefetch
-    /// is replaced (the orphaned thread will run to completion but its result is
-    /// discarded).
-    pub fn prefetch_met(
-        &mut self,
-        path: impl AsRef<Path> + Send + 'static,
-        expected_grid: Option<Era5GribGridMetadata>,
-    ) {
-        self.grib_prefetch = Some(GribPrefetchHandle::start(path, expected_grid));
-    }
-
-    /// If a prefetch is active and complete, consume and return the result.
-    ///
-    /// Returns `None` if no prefetch is active or if the background thread has
-    /// not finished yet. On success the internal handle is consumed; calling
-    /// this again without a new [`prefetch_met`](Self::prefetch_met) returns
-    /// `None`.
-    pub fn try_consume_prefetch(&mut self) -> Option<Result<Era5MvpSnapshot, Grib2ReaderError>> {
-        if self.grib_prefetch.as_ref().is_some_and(|h| h.is_ready()) {
-            Some(
-                self.grib_prefetch
-                    .take()
-                    .expect("checked Some above")
-                    .await_result(),
-            )
-        } else {
-            None
-        }
-    }
-
-    /// Legacy single-wind upload path, kept for backward compatibility testing.
-    #[allow(dead_code)]
-    pub(super) fn ensure_wind_buffers(&mut self, wind: &WindField3D) -> Result<(), TimeLoopError> {
-        if let Some(buffers) = &self.wind_buffers {
-            buffers.upload_field(&self.gpu_context, wind)?;
-            return Ok(());
-        }
-        self.wind_buffers = Some(WindBuffers::from_field(&self.gpu_context, wind)?);
-        Ok(())
-    }
-
-    /// Legacy single-wind kernel setup, kept for backward compatibility testing.
-    #[allow(dead_code)]
-    pub(super) fn ensure_advection_dispatch_kernel(&mut self, sampling_path: WindSamplingPath) {
-        let recreate = match self.advection_dispatch_kernel.as_ref() {
-            Some(kernel) => kernel.sampling_path() != sampling_path,
-            None => true,
-        };
-        if recreate {
-            self.advection_dispatch_kernel = Some(AdvectionDispatchKernel::new(
-                &self.gpu_context,
-                sampling_path,
-            ));
-        }
     }
 
     /// Upload wind_t0 and wind_t1 to dual-time GPU buffers if the met bracket

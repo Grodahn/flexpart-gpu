@@ -12,12 +12,11 @@ use crate::gpu::advection_resident::{
 use crate::gpu::buffers::wait_for_submitted_work;
 use crate::gpu::retirement_records::RetirementRecords;
 use crate::gpu::{
-    AdvectionDispatchKernel, AdvectionDualWindDispatchKernel, CompactionBuffers,
-    CompactionPipelines, DecayDispatchKernel, DualWindBuffers, GpuContext, HannaDispatchKernel,
-    HannaParamsOutputBuffer, LangevinDispatchKernel, LangevinFusedDispatchKernel, ParticleBuffers,
-    PblBuffers, PblDiagnosticsDispatchKernel, SurfaceFieldBuffer, WindBuffers, WindSamplingPath,
+    AdvectionDualWindDispatchKernel, CompactionBuffers, CompactionPipelines, DecayDispatchKernel,
+    DualWindBuffers, GpuContext, HannaDispatchKernel, HannaParamsOutputBuffer,
+    LangevinDispatchKernel, LangevinFusedDispatchKernel, ParticleBuffers, PblBuffers,
+    PblDiagnosticsDispatchKernel, SurfaceFieldBuffer, WindSamplingPath,
 };
-use crate::io::GribPrefetchHandle;
 use crate::particles::ParticleStore;
 use crate::physics::PhiloxCounter;
 use crate::release::ReleaseManager;
@@ -91,9 +90,6 @@ pub struct ForwardTimeLoopDriver {
     canonical_run_target: super::meteorology::CanonicalRunTarget,
     #[cfg(test)]
     latest_advection: Option<ResidentAdvectionStep>,
-    /// Single-wind buffers (legacy path, kept for backward compatibility).
-    wind_buffers: Option<WindBuffers>,
-    advection_dispatch_kernel: Option<AdvectionDispatchKernel>,
     /// Dual-time wind buffers: t0 and t1 uploaded once per met bracket,
     /// GPU interpolates inline using `alpha` (O-02 / Tier 1.2).
     /// Remains `Option` because the 3-D wind grid shape is only known at
@@ -142,8 +138,6 @@ pub struct ForwardTimeLoopDriver {
     wet_deposition: Option<deposition::WetDeposition>,
     /// Radioactive decay kernel (both production and validation paths).
     decay_dispatch_kernel: DecayDispatchKernel,
-    /// Active GRIB prefetch handle, if a background read is in flight.
-    grib_prefetch: Option<GribPrefetchHandle>,
     /// Whether active-particle compaction is enabled (O-07).
     /// Controlled by `FLEXPART_GPU_COMPACTION=1`.
     use_compaction: bool,
@@ -648,8 +642,6 @@ impl ForwardTimeLoopDriver {
             canonical_run_target: super::meteorology::CanonicalRunTarget::new(),
             #[cfg(test)]
             latest_advection: None,
-            wind_buffers: None,
-            advection_dispatch_kernel: None,
             dual_wind_buffers: None,
             dual_wind_dispatch_kernel,
             current_met_t0_seconds: None,
@@ -667,7 +659,6 @@ impl ForwardTimeLoopDriver {
             langevin_dispatch_kernel,
             dry_deposition,
             wet_deposition,
-            grib_prefetch: None,
             use_compaction,
             compaction_pipelines,
             compaction_buffers,

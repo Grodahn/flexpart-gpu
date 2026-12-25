@@ -80,7 +80,6 @@ acceptance. No particle query or sampled wind travels GPU -> CPU -> GPU.
 | `etex-run` real-file production caller | **Blocked**: legacy inputs supply no validated canonical bracket; default API rejects explicitly | #32; no legacy fallback |
 | `run_legacy_diagnostic_timestep` / `run_legacy_diagnostic_to_end`, existing synthetic corpus/ETEX scaffold, Fortran diagnostics and timestep benchmarks | **Diagnostic only**, explicitly named APIs retaining buffer/texture dual-wind behavior; canonical owners are rejected | #117 owns broader cleanup; these checks are not migrated production evidence |
 | Standalone `gpu::advection` single/dual buffer/texture helpers | **Not applicable** to migrated drivers; retained standalone diagnostics | #117; no calls from canonical operator branch |
-| Legacy single-wind forward setup helpers | **Not applicable**, unused compatibility diagnostics | #117 |
 | PBL, deposition and convection meteorology consumers | **Not migrated** by this change; their existing operators/forcing remain | #113–#115 |
 
 The default API cannot execute a legacy-only bracket successfully. Explicit

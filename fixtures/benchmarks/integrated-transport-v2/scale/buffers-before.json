@@ -1,0 +1,569 @@
+{
+ "schema": "flexpart-gpu.buffer-allocations.v1",
+ "revision": "b92e862f53f31745fa3bd8843428748e9108386d",
+ "listed_from_bytes": 65536,
+ "particles": {
+  "1000": {
+   "every_warm_step": [],
+   "once_or_per_bracket": [
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "horizontal_field_values",
+     "bytes": 39204,
+     "count": 828
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 96000,
+     "count": 3
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "admitted release particle templates",
+     "bytes": 96000,
+     "count": 1
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ],
+   "bytes_every_warm_step": 132524
+  },
+  "10000": {
+   "every_warm_step": [
+    {
+     "name": "Petterssen resident predictor state",
+     "bytes": 480000,
+     "count": 1
+    },
+    {
+     "name": "transport query lanes",
+     "bytes": 320000,
+     "count": 1
+    },
+    {
+     "name": "Petterssen six-stage status",
+     "bytes": 240028,
+     "count": 1
+    },
+    {
+     "name": "Petterssen six sampled components",
+     "bytes": 240000,
+     "count": 1
+    }
+   ],
+   "once_or_per_bracket": [
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "horizontal_field_values",
+     "bytes": 39204,
+     "count": 828
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 960000,
+     "count": 3
+    },
+    {
+     "name": "admitted release particle templates",
+     "bytes": 960000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 480000,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_probability",
+     "bytes": 160000,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_velocity",
+     "bytes": 160000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_probability",
+     "bytes": 160000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_scavenging_coefficient_s_inv",
+     "bytes": 160000,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ],
+   "bytes_every_warm_step": 1320524
+  },
+  "100000": {
+   "every_warm_step": [
+    {
+     "name": "Petterssen resident predictor state",
+     "bytes": 4800000,
+     "count": 1
+    },
+    {
+     "name": "transport query lanes",
+     "bytes": 3200000,
+     "count": 1
+    },
+    {
+     "name": "Petterssen six-stage status",
+     "bytes": 2400028,
+     "count": 1
+    },
+    {
+     "name": "Petterssen six sampled components",
+     "bytes": 2400000,
+     "count": 1
+    },
+    {
+     "name": "Petterssen step-private scientific stops",
+     "bytes": 400000,
+     "count": 1
+    }
+   ],
+   "once_or_per_bracket": [
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "horizontal_field_values",
+     "bytes": 39204,
+     "count": 828
+    },
+    {
+     "name": "particles_storage",
+     "bytes": 9600000,
+     "count": 3
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "admitted release particle templates",
+     "bytes": 9600000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 4800000,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_probability",
+     "bytes": 1600000,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_velocity",
+     "bytes": 1600000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_probability",
+     "bytes": 1600000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_scavenging_coefficient_s_inv",
+     "bytes": 1600000,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_precipitating_fraction",
+     "bytes": 400000,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ],
+   "bytes_every_warm_step": 13200524
+  },
+  "1000000": {
+   "every_warm_step": [
+    {
+     "name": "Petterssen resident predictor state",
+     "bytes": 48000000,
+     "count": 1
+    },
+    {
+     "name": "transport query lanes",
+     "bytes": 32000000,
+     "count": 1
+    },
+    {
+     "name": "Petterssen six-stage status",
+     "bytes": 24000028,
+     "count": 1
+    },
+    {
+     "name": "Petterssen six sampled components",
+     "bytes": 24000000,
+     "count": 1
+    },
+    {
+     "name": "Petterssen step-private scientific stops",
+     "bytes": 4000000,
+     "count": 1
+    }
+   ],
+   "once_or_per_bracket": [
+    {
+     "name": "particles_storage",
+     "bytes": 96000000,
+     "count": 3
+    },
+    {
+     "name": "admitted release particle templates",
+     "bytes": 96000000,
+     "count": 1
+    },
+    {
+     "name": "release sampling geometry",
+     "bytes": 48000000,
+     "count": 1
+    },
+    {
+     "name": "shared-height explicit native upload",
+     "bytes": 21640608,
+     "count": 2
+    },
+    {
+     "name": "horizontal_field_values",
+     "bytes": 39204,
+     "count": 828
+    },
+    {
+     "name": "explicit normalized W interface upload",
+     "bytes": 10820304,
+     "count": 2
+    },
+    {
+     "name": "dry_dep_probability",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "dry_dep_velocity",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_probability",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "wet_dep_scavenging_coefficient_s_inv",
+     "bytes": 16000000,
+     "count": 1
+    },
+    {
+     "name": "prepared shared U m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared V m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "prepared shared W m/s",
+     "bytes": 5410152,
+     "count": 2
+    },
+    {
+     "name": "wet_dep_precipitating_fraction",
+     "bytes": 4000000,
+     "count": 1
+    },
+    {
+     "name": "pbl_surface_input",
+     "bytes": 470448,
+     "count": 1
+    },
+    {
+     "name": "gpu_readback_staging",
+     "bytes": 39204,
+     "count": 4
+    },
+    {
+     "name": "corrected W column status",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_hmix",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_oli",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_sshf",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ssr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_surfstr",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_ustar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "pbl_wstar",
+     "bytes": 39204,
+     "count": 2
+    },
+    {
+     "name": "shared U/V column status",
+     "bytes": 39204,
+     "count": 2
+    }
+   ],
+   "bytes_every_warm_step": 132000524
+  }
+ }
+}

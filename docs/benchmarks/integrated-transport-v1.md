@@ -1,5 +1,7 @@
 # Integrated transport benchmark after #471 to #476
 
+> **Successor:** the [second benchmark](integrated-transport-v2.md) repeats both workloads after #505, #510, #486, #509 and #511, and is the current baseline. The numbers here stay as they were measured.
+
 Joint baseline of 2026-12-24 for the paired synthetic workload of #199 and for stage B of #466 on real ERA5. Every new GPU result comes from one `main` commit, `bbc9366b121f93e4bbef943ba88e453abe89ddb7`, which contains #471, #472, #473, #475 and #476. Earlier receipts are unchanged.
 
 This is deterministic advection on one laptop. It is no parity claim, no operational guarantee and no new scientific acceptance.

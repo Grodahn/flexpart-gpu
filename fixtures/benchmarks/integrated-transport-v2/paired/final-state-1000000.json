@@ -1,0 +1,14 @@
+{
+ "particles": 1000000,
+ "largest_absolute_difference": {
+  "longitude_deg": 0.0,
+  "latitude_deg": 0.0,
+  "height_m": 0.0,
+  "mass_kg": 0.0
+ },
+ "mass_sum_kg": {
+  "candidate": 1000000.0,
+  "original": 1000000.0
+ },
+ "tolerance": null
+}

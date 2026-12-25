@@ -4,7 +4,7 @@ use crate::gpu::meteorology::MeteorologyCompositionError;
 use crate::gpu::{
     GpuAdvectionError, GpuBufferError, GpuCompactionError, GpuConcentrationGriddingError,
     GpuDecayError, GpuDryDepositionError, GpuError, GpuHannaError, GpuLangevinError,
-    GpuLangevinFusedError, GpuPblDiagnosticsError, GpuPblReflectionError, GpuWetDepositionError,
+    GpuLangevinFusedError, GpuPblDiagnosticsError, GpuWetDepositionError,
 };
 use crate::io::{PblParameterError, TemporalInterpolationError};
 use crate::particles::ParticleSortError;
@@ -125,8 +125,6 @@ pub enum TimeLoopError {
     GpuLangevin(#[from] GpuLangevinError),
     #[error("GPU PBL diagnostics dispatch failed: {0}")]
     GpuPblDiagnostics(#[from] GpuPblDiagnosticsError),
-    #[error("GPU PBL reflection dispatch failed: {0}")]
-    GpuPblReflection(#[from] GpuPblReflectionError),
     #[error("GPU dry deposition dispatch failed: {0}")]
     GpuDryDeposition(#[from] GpuDryDepositionError),
     #[error("GPU decay dispatch failed: {0}")]

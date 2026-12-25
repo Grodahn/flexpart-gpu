@@ -203,7 +203,7 @@ this revision:
   next to the height, and do not fill it with other state.
 
 Consumers of a migration: writers are release and injection, the predictor and corrector,
-`langevin_fused.wgsl`, `langevin.wgsl`, `pbl_reflection.wgsl` and `convective_mixing.wgsl`. The
+`langevin_fused.wgsl`, `langevin.wgsl` and `convective_mixing.wgsl`. The
 query kernels, Hanna, CBL, dry deposition and gridding can read a projection. Compaction and the
 release copy move whole records. Host readback, output, sorting and reports need one decoder.
 Predictor, corrector, query kernels and `particles/mod.rs` are bound to the M1 registration.

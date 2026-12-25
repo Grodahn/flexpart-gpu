@@ -29,11 +29,11 @@ a day, 15 min output) are planning input here, not accepted acceptance criteria.
 4. **The transport does not accumulate meteorology in host RAM.** It holds exactly two
    analyses, like the original (`numwfmem=2`). Long periods are therefore not a memory
    problem but a throughput and storage problem.
-5. **The resident cost per bracket is dominated by data that nothing reads.** Host snapshot
-   copies, zero-filled level planes and native preparation lanes are about 86 % of what an
-   adopted bracket keeps at stage B, calculated. At a Europe 0.1° grid this is the
-   difference between about 1.0 GB and about 9.8 GB per bracket. Two focused issues now own
-   that: #541 and #542.
+5. **The resident cost per bracket was dominated by data that nothing reads.** Host snapshot
+   copies, zero-filled level planes and native preparation lanes were about 86 % of what an
+   adopted bracket kept at stage B, calculated. At a Europe 0.1° grid this is the
+   difference between about 1.0 GB and about 9.8 GB per bracket. #541 removed the copies and
+   the planes; #542 owns the lanes, about 1.9 GB of it.
 6. **#167 (cache) is useful but not the first lever, and #163 (cohorts) does not change the
    meteorology cost.** Every cohort runs the full horizon and therefore reads every analysis
    again; the saving lies in the bracket, not in the scheduler.
@@ -168,20 +168,23 @@ larger, because providers serve full domains and all parameters: about 2.85 GB f
 transport subset of IFS 0.1° (17 steps, observed), about 24.5 GB for ICON-EU steps 0–48
 (#230), and 7.42 GB calculated for packed ERA5 analyses over the 0.1° Europe box.
 
-| --- | ---: | ---: | ---: | ---: |
-| #466 stage B, 0.25 deg | 119.0 MB | 195.0 MB | 32.6 MB | 130.0 MB |
-| #466 stage C, 0.25 deg | 344.2 MB | 563.9 MB | 94.3 MB | 375.9 MB |
-| Europe box, 0.25 deg | 576.7 MB | 944.8 MB | 158.0 MB | 629.9 MB |
-| Europe box, 0.1 deg | 3.58 GB | 5.87 GB | 982.2 MB | 3.91 GB |
+| One bracket | host_members | gpu_required | gpu_retained | host before #541 | gpu before #541 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| #466 stage B, 0.25 deg | 119.0 MB | 32.6 MB | 97.5 MB | 314.0 MB | 130.0 MB |
+| #466 stage C, 0.25 deg | 344.2 MB | 94.3 MB | 282.0 MB | 908.0 MB | 375.9 MB |
+| Europe box, 0.25 deg | 576.7 MB | 158.0 MB | 472.6 MB | 1.52 GB | 629.9 MB |
+| Europe box, 0.1 deg | 3.58 GB | 982.2 MB | 2.94 GB | 9.46 GB | 3.91 GB |
 
 
-`host_members` are the two analyses the loader keeps. `host_adoption` is what
-`adopt_shared_height` additionally allocates: three fields times two analyses, each with a
-snapshot copy, a field copy and zero-filled level planes. `gpu_required` is what the
-transport sampler reads; `gpu_retained` adds the native preparation lanes and the plane
-buffers. At stage B, 195.0 MB of 227.6 MB on the host and 97.5 MB of 130.0 MB on the GPU
-are data that nothing reads during transport.
+`host_members` are the two analyses the loader keeps. `gpu_required` is what the transport
+sampler reads; `gpu_retained` adds the native preparation lanes. The last two columns are the
+state before #541, when `adopt_shared_height` also allocated three fields times two analyses, each
+with a snapshot copy, a field copy and zero-filled level planes. At stage B this was 195.0 MB of
+314.0 MB on the host and 32.5 MB of 130.0 MB on the GPU. An adopted bracket now keeps metadata
+only ([report](../benchmarks/bracket-resources-541-v1.md)). The native lanes are left for #542:
+64.9 MB of the 97.5 MB at stage B, which no transport step reads.
 
+| Period | Analyses | source | snapshot | prepared |
 | --- | ---: | ---: | ---: | ---: |
 | #466 stage B, 0.25 deg, 48 h | 17 | 246.3 MB | 369.2 MB | 277.3 MB |
 | #466 stage B, 0.25 deg, 336 h | 113 | 1.64 GB | 2.45 GB | 1.84 GB |
@@ -294,7 +297,7 @@ Reuse before creation. Existing owners: #32 (provider contract), #167 (cache), #
 
 | Order | Issue | Why here |
 | --- | --- | --- |
-| 1 | #541, adopt a bracket without snapshot copies and zero planes | measured, local, no provider decision, largest single share of resident bracket cost |
+| 1, done | #541, adopt a bracket without snapshot copies and zero planes | measured, local, no provider decision, largest single share of resident bracket cost |
 | 2 | #542, release the native preparation lanes | calculated, local, same boundary |
 | 3 | #540, decode prepared analyses in Rust | unblocks #519 and every larger real run; input for a later cache key |
 | 4 | #167, bounded for snapshot and geometry | only sensible once #540 produces the artifact it would key on |
@@ -324,7 +327,7 @@ with #32 and #116; nothing in this analysis justifies a new issue for them. M2-M
 
 | Risk | Kind | Consequence |
 | --- | --- | --- |
-| A Europe 0.1° bracket needs about 9.8 GB on the GPU today, calculated | technical | no 10M particle run on such a grid before #541 and #542 |
+| A Europe 0.1° bracket keeps about 2.9 GB on the GPU and 3.6 GB on the host after #541, calculated | technical | no 10M particle run on such a grid before #542 |
 | Only one Rust decoder exists, for six ETEX times | technical | every larger real run depends on a Python preprocessing step outside the Rust checks |
 | Pressure-level forecast data looks sufficient | scientific | admitting it would silently replace hybrid geometry; #238 is `NO_GO` for exactly this reason |
 | Accumulated-field interval semantics differ per provider | scientific | a full-physics provider route can be blocked by time semantics alone, with a working decoder |

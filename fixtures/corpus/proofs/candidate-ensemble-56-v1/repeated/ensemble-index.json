@@ -1,0 +1,300 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.candidate-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "de137ca85fd9a3daca99c6606b99781de3e5119b9964fc59a78d1f514234b0a0",
+  "created_utc": "2026-12-25T06:57:22Z",
+  "state": "COMPLETE",
+  "ensemble_name": "issue-56-b",
+  "request": {
+    "case": {
+      "case_id": "WIND-UNI-002-FP112",
+      "case_manifest_sha256": "6c05568a7e254eef725f9825cdb9a4b1398f2552ce4cb8d8f833ae283d215fb7",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/WIND-UNI-002-FP112.json"
+    },
+    "selection": {
+      "kind": "declared",
+      "count": 10,
+      "declared_count": 10
+    },
+    "philox_derivation": "wrapping_add_key0_v1",
+    "adapter_policy": {
+      "class": "software",
+      "backend": "vulkan"
+    },
+    "build": {
+      "revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+      "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8"
+    },
+    "case_reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_kind": "seedable-validation-oracle"
+    },
+    "members": [
+      {
+        "member_id": "seed_000",
+        "seed_index": 0,
+        "philox_key": [
+          3737180555,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_001",
+        "seed_index": 1,
+        "philox_key": [
+          3737180556,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_002",
+        "seed_index": 2,
+        "philox_key": [
+          3737180557,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_003",
+        "seed_index": 3,
+        "philox_key": [
+          3737180558,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_004",
+        "seed_index": 4,
+        "philox_key": [
+          3737180559,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_005",
+        "seed_index": 5,
+        "philox_key": [
+          3737180560,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_006",
+        "seed_index": 6,
+        "philox_key": [
+          3737180561,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_007",
+        "seed_index": 7,
+        "philox_key": [
+          3737180562,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_008",
+        "seed_index": 8,
+        "philox_key": [
+          3737180563,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "member_id": "seed_009",
+        "seed_index": 9,
+        "philox_key": [
+          3737180564,
+          305419896
+        ],
+        "philox_counter": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "execution": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu",
+    "evidence": "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE",
+    "execution_path": "legacy-diagnostic-timestep",
+    "qualification": "DIAGNOSTIC_NOT_PRODUCTION_FULL_PHYSICS",
+    "inputs_identity_sha256": "0bf0eb65160b6fbe77f73e2a77fcaa99e4f9011a35343c4ac0d543aa2793232f"
+  },
+  "members": [
+    {
+      "member_id": "seed_000",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_000",
+      "run_manifest_sha256": "55fb6e02248f19e120b9ef03da3de8ea2c3edc801f2eada48b2d729cc7fb5b07",
+      "run_id": "0881c0986413fcda694c2c1f6cd8ea4334000fb2e1f82fbd8f3eb2deded093ed",
+      "execution_id": "14e74f6fae5524810333a94ca7ad3a7499784dbef8277eb636c5f60f7be3fade",
+      "log_sha256": "8f821c54f820746ec5c22d8ad278b89a22e3da588d74c388aab933edb243235c",
+      "failure": null
+    },
+    {
+      "member_id": "seed_001",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_001",
+      "run_manifest_sha256": "0df3d572b045d37457a3aed9bced991d89f9d21b9c8cf964ce833494e000fe01",
+      "run_id": "d855184bd19d064159e37efb235a66f6735b315e6018007d4e1392771afea764",
+      "execution_id": "f5d47e28c369971c75924726fde6b315b8dae45a30be37e93263c367610171ee",
+      "log_sha256": "720685a7a2dc588843233cce14b3b683b4981d65aa0ed59321c9f871fb898f52",
+      "failure": null
+    },
+    {
+      "member_id": "seed_002",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_002",
+      "run_manifest_sha256": "316ced470889774989f377abaec2003033bc0f0691bbe0efde1105fa53f27a5c",
+      "run_id": "ae04426c73e6e3ffceffffd965f8f3e5f28e9bfe756657ceefd6ae6793032bfc",
+      "execution_id": "db152c2f5d11d8e277663892fe344b7146e50afcaf12eafcfe45a3a04cdc9260",
+      "log_sha256": "ff707f7e553aa5b5af906340f8dfe5f9bfad269a0d4215a9a2b7d57d13581aff",
+      "failure": null
+    },
+    {
+      "member_id": "seed_003",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_003",
+      "run_manifest_sha256": "5ffcf89d22845f68c19ecdfe0ef2cf0b8f0cec015f1d3111d6bb6e3f064dfdb0",
+      "run_id": "fa3e9bbd0ea4c6ed77aa9e44d3e10f87247737202f587f731d24aa4265af55c1",
+      "execution_id": "b48abf0e190444314dbec14c913a2983094e0941ae5ec5159e0095e07da91322",
+      "log_sha256": "be8a1112e9ca51d7eeefcc46562f384137a52452676d4b5d7d38154056c8f8dd",
+      "failure": null
+    },
+    {
+      "member_id": "seed_004",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_004",
+      "run_manifest_sha256": "fae102eeacdfff4ebf342bcbd2456c0363319e36ff5010dffa2fe940a4c92622",
+      "run_id": "2b92fa185c3c3dbe7dd7ca697b748bb975ef6268ef3eb4e93aaec17577c32d0c",
+      "execution_id": "6d1df0e2b1a9a142a1ca11e81e82b0276b9f654360e0e070af8be42cf4baec21",
+      "log_sha256": "e290546a86a5b021a74238309574dff9bb4d335181f141cb6449d39b54ed5c78",
+      "failure": null
+    },
+    {
+      "member_id": "seed_005",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_005",
+      "run_manifest_sha256": "8abcb61ab2fefe310e892fca4ca5f0a5fa9891af49a3bc67b33802833a0fcc42",
+      "run_id": "00e93452a749434e25f520ece8c650ceba0260fe75b2aa2772c6c9b93116d84d",
+      "execution_id": "ed4fb847b80d1ebc3587de6850d92a8acbbfbc5b359275ea5784fe7a3e6ecdad",
+      "log_sha256": "b93854a89150580f2871af6773ccdbd36bc30949386d70989fa33d4ee1450390",
+      "failure": null
+    },
+    {
+      "member_id": "seed_006",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_006",
+      "run_manifest_sha256": "83685b10b1f43c1e01ed4b748eb1c43e2947a6ff6b4852bf9a9f16f7a78ec0a0",
+      "run_id": "cc5e3d4e819c24f2a35db32ffacb63cd0ecfc9a33788d123e6ba98dbc750a46c",
+      "execution_id": "9f991cb29e0b79f3d4268466fd3ded452fd8d0610ab2b540b5c0ae6ba9cfc124",
+      "log_sha256": "6f59f593cb7e69f3fc16eec09471dd81877b4e58567bff9bb3e8f99ff937a6c4",
+      "failure": null
+    },
+    {
+      "member_id": "seed_007",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_007",
+      "run_manifest_sha256": "73ba86fe577f7e4042fd1b55fd99e21f64a840d4459000c887b95d7be85c94e1",
+      "run_id": "0273a14c066e92684ea79fcc0d5d756a554efd5686425be04ab9531f5a80ab67",
+      "execution_id": "c68ab29058ca75468b11463c49da27f951f0c78214e1990e6ff3de076d989123",
+      "log_sha256": "9e842ab3f64f7b59c0fd6f0598db0f3f218d96de494da589d0496c63a8b1562e",
+      "failure": null
+    },
+    {
+      "member_id": "seed_008",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_008",
+      "run_manifest_sha256": "066af282fda16bb98f6955d1dd639c17d2c42b25f6ce264a6d3a8c344ba46590",
+      "run_id": "6f206db07a9d8f2a2e2aeba301180cd7303ecd506c894aeee38f5a88974e717e",
+      "execution_id": "7ea5cb0fa6ff9ffbe7693fd09e8c0921178dcfe5269e28a5f901217a2e3c1fa1",
+      "log_sha256": "71703644fcc9c4ede03892064073f65e25faf56e0220a915e245af60ac35f39e",
+      "failure": null
+    },
+    {
+      "member_id": "seed_009",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/WIND-UNI-002-FP112/issue-56-b/members/seed_009",
+      "run_manifest_sha256": "26080053366fc1131b8ffd0fc21533d841ec60c139752f8239346eaa71502c2b",
+      "run_id": "b6eec99b2340353af1b934efcbd2969ae0bfe76b7b522a8aca7f7e56b896c1c5",
+      "execution_id": "b639b3040c4b8173bf6692b0d6029af6006bff4e15d42b53c40c92e6649a2c04",
+      "log_sha256": "6794f003e9fd828501e26e4fed92d9a8309a0a40480944736ad5dbee7cc93636",
+      "failure": null
+    }
+  ],
+  "problems": [],
+  "counts": {
+    "requested": 10,
+    "completed": 10,
+    "failed": 0,
+    "missing": 0
+  },
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

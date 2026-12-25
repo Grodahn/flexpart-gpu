@@ -1,0 +1,76 @@
+{
+  "schema": {
+    "id": "flexpart-gpu.candidate-ensemble-index",
+    "version": 1
+  },
+  "ensemble_id": "1e7ffa10c42be380f42ea160b684b2a34d760392b3dfe30a56e77b2fd2527eeb",
+  "created_utc": "2026-12-25T06:57:17Z",
+  "state": "COMPLETE",
+  "ensemble_name": "issue-56-a",
+  "request": {
+    "case": {
+      "case_id": "ADV-ANA-001-FP112",
+      "case_manifest_sha256": "7c4c5045ae1e7c700116789730d9a32388b5e796f610a0704fd3642780e5d7df",
+      "case_schema_version": 2,
+      "manifest_path": "fixtures/corpus/cases/ADV-ANA-001-FP112.json"
+    },
+    "selection": {
+      "kind": "declared",
+      "count": 1,
+      "declared_count": 1
+    },
+    "philox_derivation": null,
+    "adapter_policy": {
+      "class": "software",
+      "backend": "vulkan"
+    },
+    "build": {
+      "revision": "f9b27f71f37c6b7ff5c5d863cf77efeb62014cc2",
+      "executable_sha256": "4936dc70ac277ddae7d2813d5131425da8f5ea3b4d9fe4292c907978c8125ea8"
+    },
+    "case_reference": {
+      "version": "11.2",
+      "pinned_commit": "d511c8cf8877a7fd1e57c48308706d0930687a62",
+      "execution_profile": {
+        "id": "flexpart-11.2-single-thread",
+        "version": 1
+      },
+      "oracle_kind": "pristine-oracle"
+    },
+    "members": [
+      {
+        "member_id": "seed_000",
+        "seed_index": 0,
+        "philox_key": null,
+        "philox_counter": null
+      }
+    ]
+  },
+  "execution": {
+    "adapter": "llvmpipe (LLVM 20.1.2, 256 bits) backend=Vulkan type=Cpu",
+    "evidence": "SOFTWARE_WGSL_NOT_HARDWARE_EVIDENCE",
+    "execution_path": "isolated-advection-kernel",
+    "qualification": "ISOLATED_KERNEL_NOT_PRODUCTION_FULL_PHYSICS",
+    "inputs_identity_sha256": "cfbd5eada95612e4cdca95d7950c0c6e922c60e33f8720a790c35072030de034"
+  },
+  "members": [
+    {
+      "member_id": "seed_000",
+      "state": "COMPLETED",
+      "run_directory": "candidate-ensembles/ADV-ANA-001-FP112/issue-56-a/members/seed_000",
+      "run_manifest_sha256": "71665f4c946c22a9148f99d0ca440aa8d6d0f33d4b493196a8b0034d44f3a750",
+      "run_id": "5ae6dae902c7b7ec8b92a23f36f8f03bec485df4d88328de12529d7dcb21a86d",
+      "execution_id": "938a5a9615e7c42e42e74e9ddaa24dbb5b585d7b6a6d47203620e36fb9cd6a54",
+      "log_sha256": "37774803e33e1c174f92883e40060cae1885b5a467101c4c76f9e469f27e6ca3",
+      "failure": null
+    }
+  ],
+  "problems": [],
+  "counts": {
+    "requested": 1,
+    "completed": 1,
+    "failed": 0,
+    "missing": 0
+  },
+  "scientific_verdict": "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
+}

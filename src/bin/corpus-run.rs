@@ -10,10 +10,14 @@
 //! revisions, build, adapter, seeds) is recorded by `scripts/run-corpus.sh`
 //! in `target/corpus/run_manifest.json`.
 //!
-//! A deterministic FLEXPART reference successor registered in
-//! `fixtures/corpus/corpus.json` (`reference_successors`) can be selected by its
-//! explicit case ID. It runs the unchanged predecessor physics and records the
+//! A FLEXPART reference successor registered in `fixtures/corpus/corpus.json`
+//! (`reference_successors`) can be selected by its explicit case ID. It runs the
+//! unchanged predecessor physics and candidate RNG identity and records the
 //! successor identity; any other ID outside the corpus is rejected.
+//!
+//! `--seed-index I` runs exactly one declared realization, so that
+//! `scripts/corpus/candidate_ensemble.py` can attribute one process to one
+//! ensemble member (#56). It selects an identity and never derives one.
 //!
 //! Usage:
 //!   cargo run --release --bin corpus-run -- --case WIND-UNI-002 --seeds 10
@@ -21,6 +25,7 @@
 
 use std::cell::OnceCell;
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -60,11 +65,23 @@ const DRIVER_CASES: &[&str] = &[
     "REPEAT-009",
 ];
 
+/// Execution path of [`ADVECTIVE_CASE`]: advection only, no time-loop driver.
+const ISOLATED_ADVECTION_PATH: &str = "isolated-advection-kernel";
+
+/// Execution path of every driver case: `run_legacy_diagnostic_timestep`.
+///
+/// It is a diagnostic route, not the canonical production step (#520 owns the
+/// migration). A migrated runner must record another path here.
+const LEGACY_DIAGNOSTIC_PATH: &str = "legacy-diagnostic-timestep";
+
 #[derive(Serialize)]
 struct ParticleRecord {
     lon_deg: f64,
     lat_deg: f64,
-    z_m: f32,
+    /// Height above ground [m], the exact value of the `f32` device state. As `f32`, JSON would
+    /// hold the shortest decimal, which a reader parses as another number than the one that the
+    /// metrics below use.
+    z_m: f64,
     mass_kg: f64,
 }
 
@@ -78,6 +95,8 @@ const BUDGET_CLOSURE_TOLERANCE_REL: f64 = 1.0e-5;
 #[derive(Serialize)]
 struct SeedOutput {
     case_id: String,
+    /// Route that produced the particles, so that no consumer has to guess it.
+    execution_path: &'static str,
     seed_index: u32,
     philox_key: [u32; 2],
     philox_counter: [u32; 4],
@@ -158,10 +177,20 @@ fn adapter_provenance(context: &GpuContext) -> String {
     )
 }
 
-fn parse_args() -> (Vec<String>, Option<usize>, PathBuf, PathBuf) {
+/// Command line of one runner process.
+struct Arguments {
+    cases: Vec<String>,
+    seeds: Option<usize>,
+    seed_index: Option<u32>,
+    out_dir: PathBuf,
+    fixtures: PathBuf,
+}
+
+fn parse_args() -> Arguments {
     let mut cases: Vec<String> = Vec::new();
     let mut all = false;
     let mut seeds: Option<usize> = None;
+    let mut seed_index: Option<u32> = None;
     let mut out_dir = PathBuf::from("target/corpus/candidate");
     let mut fixtures = PathBuf::from("fixtures/corpus/cases");
     let mut args = std::env::args().skip(1).peekable();
@@ -176,6 +205,10 @@ fn parse_args() -> (Vec<String>, Option<usize>, PathBuf, PathBuf) {
                 let value = args.next().expect("--seeds needs a value");
                 let parsed: usize = value.parse().expect("seeds must be a number");
                 seeds = Some(parsed);
+            }
+            "--seed-index" => {
+                let value = args.next().expect("--seed-index needs a value");
+                seed_index = Some(value.parse().expect("the seed index must be a number"));
             }
             "--out-dir" => {
                 out_dir = PathBuf::from(args.next().expect("--out-dir needs a value"));
@@ -193,7 +226,17 @@ fn parse_args() -> (Vec<String>, Option<usize>, PathBuf, PathBuf) {
     if cases.is_empty() {
         panic!("specify --case <ID> (repeatable) or --all");
     }
-    (cases, seeds, out_dir, fixtures)
+    assert!(
+        seed_index.is_none() || cases.len() == 1,
+        "--seed-index selects one realization of exactly one case"
+    );
+    Arguments {
+        cases,
+        seeds,
+        seed_index,
+        out_dir,
+        fixtures,
+    }
 }
 
 fn candidate_revision() -> String {
@@ -257,13 +300,14 @@ fn find_registered_successor(
     }
 }
 
-/// Admit a registered deterministic successor of `predecessor`.
+/// Admit a registered successor of `predecessor`.
 ///
-/// Only the case identity and the FLEXPART execution profile may differ. This
-/// keeps the physics that produced the predecessor evidence, so the recorded
-/// successor identity never hides a changed input. Stochastic successors are
-/// rejected because their paired identity is not established here.
-fn validate_deterministic_successor(
+/// Only the case identity, the FLEXPART execution profile and the seed strategy
+/// of the original may differ, because all three name the FLEXPART release. The
+/// physics and the candidate Philox identity stay those of the predecessor, so
+/// the recorded successor identity never hides a changed input. Admission is
+/// about candidate execution only; it does not pair candidate and original.
+fn validate_successor(
     registration: &ReferenceSuccessor,
     successor: &ValidationCaseManifest,
     predecessor: &ValidationCaseManifest,
@@ -280,22 +324,20 @@ fn validate_deterministic_successor(
             "case {case_id}: successor registration contradicts its case manifests"
         ));
     }
-    if successor.physics_switches.turbulence
-        || successor.stochastic.candidate_philox.is_some()
-        || successor.stochastic.oracle_seed.is_some()
-    {
-        return Err(format!(
-            "case {case_id}: stochastic reference successors are not supported"
-        ));
-    }
     let mut expected = predecessor.clone();
     expected.case_id.clone_from(&successor.case_id);
     expected
         .execution_profile
         .clone_from(&successor.execution_profile);
+    if let (Some(expected), Some(declared)) = (
+        &mut expected.stochastic.oracle_seed,
+        &successor.stochastic.oracle_seed,
+    ) {
+        expected.strategy.clone_from(&declared.strategy);
+    }
     if *successor != expected {
         return Err(format!(
-            "case {case_id}: successor physics differ from {}",
+            "case {case_id}: successor physics differ or candidate identity differs from {}",
             registration.predecessor
         ));
     }
@@ -322,7 +364,7 @@ fn resolve_execution_case(
     let registration = find_registered_successor(case_id, &read_text(&index_path)?)?;
     let predecessor_path = fixtures.join(format!("{}.json", registration.predecessor));
     let predecessor = load_case_manifest(&predecessor_path, &read_text(&predecessor_path)?)?;
-    validate_deterministic_successor(&registration, manifest, &predecessor)?;
+    validate_successor(&registration, manifest, &predecessor)?;
     Ok(registration.predecessor)
 }
 
@@ -374,6 +416,31 @@ fn resolve_ensemble_count(
             "case {case_id}: --seeds {requested} exceeds declared ensemble count {declared}; refusing to invent seeds"
         )),
         Some(requested) => Ok(requested),
+    }
+}
+
+/// Resolve which declared realizations this process runs.
+///
+/// `--seed-index` selects one realization of the declared ensemble. It cannot be
+/// combined with the leading subset of `--seeds` and cannot leave the ensemble.
+fn resolve_seed_indices(
+    case_id: &str,
+    manifest: &ValidationCaseManifest,
+    cli_seeds: Option<usize>,
+    seed_index: Option<u32>,
+) -> Result<Range<u32>, String> {
+    let count = resolve_ensemble_count(case_id, manifest, cli_seeds)?;
+    let count =
+        u32::try_from(count).map_err(|_| format!("case {case_id}: ensemble count out of range"))?;
+    match seed_index {
+        None => Ok(0..count),
+        Some(_) if cli_seeds.is_some() => Err(format!(
+            "case {case_id}: --seeds and --seed-index exclude each other"
+        )),
+        Some(index) if index >= count => Err(format!(
+            "case {case_id}: --seed-index {index} is outside the declared ensemble of {count}; refusing to invent seeds"
+        )),
+        Some(index) => Ok(index..index + 1),
     }
 }
 
@@ -645,7 +712,7 @@ fn compute_metrics(
     let total: f64 = records.iter().map(|r| r.mass_kg).sum();
     let com_lon = records.iter().map(|r| r.lon_deg).sum::<f64>() / n;
     let com_lat = records.iter().map(|r| r.lat_deg).sum::<f64>() / n;
-    let com_z = records.iter().map(|r| r.z_m as f64).sum::<f64>() / n;
+    let com_z = records.iter().map(|r| r.z_m).sum::<f64>() / n;
     // Meters relative to center latitude for covariance.
     let lat_rad = com_lat * std::f64::consts::PI / 180.0;
     let m_per_deg_lon = R_EARTH_M * lat_rad.cos() * std::f64::consts::PI / 180.0;
@@ -658,7 +725,7 @@ fn compute_metrics(
         .iter()
         .map(|r| (r.lat_deg - com_lat) * m_per_deg_lat)
         .collect();
-    let up: Vec<f64> = records.iter().map(|r| r.z_m as f64 - com_z).collect();
+    let up: Vec<f64> = records.iter().map(|r| r.z_m - com_z).collect();
     let var = |v: &[f64]| v.iter().map(|x| x * x).sum::<f64>() / n;
     let cov = |a: &[f64], b: &[f64]| a.iter().zip(b.iter()).map(|(x, y)| x * y).sum::<f64>() / n;
     let c_ee = var(&east);
@@ -670,7 +737,7 @@ fn compute_metrics(
     let det = c_ee * c_nn - c_en * c_en;
     let disc = (trace * trace - 4.0 * det).max(0.0).sqrt();
     let eig = [(trace + disc) / 2.0, (trace - disc) / 2.0];
-    let mut zs: Vec<f64> = records.iter().map(|r| r.z_m as f64).collect();
+    let mut zs: Vec<f64> = records.iter().map(|r| r.z_m).collect();
     zs.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let quantile = |p: f64| {
         let pos = p * (zs.len() - 1) as f64;
@@ -825,7 +892,7 @@ fn run_advective_case(
             ParticleRecord {
                 lon_deg: gx * dx + xlon0,
                 lat_deg: gy * dy + ylat0,
-                z_m: p.pos_z,
+                z_m: f64::from(p.pos_z),
                 mass_kg: f64::from(p.mass[0]),
             }
         })
@@ -842,6 +909,7 @@ fn run_advective_case(
     .to_string();
     let output = SeedOutput {
         case_id: case_id.to_string(),
+        execution_path: ISOLATED_ADVECTION_PATH,
         seed_index: 0,
         philox_key: [0, 0],
         philox_counter: [0, 0, 0, 0],
@@ -1096,7 +1164,7 @@ fn run_driver_case(
             ParticleRecord {
                 lon_deg: gx * dx + xlon0,
                 lat_deg: gy * dy + ylat0,
-                z_m: p.pos_z,
+                z_m: f64::from(p.pos_z),
                 mass_kg: f64::from(p.mass[0]),
             }
         })
@@ -1119,6 +1187,7 @@ fn run_driver_case(
     .to_string();
     let output = SeedOutput {
         case_id: case_id.to_string(),
+        execution_path: LEGACY_DIAGNOSTIC_PATH,
         seed_index,
         philox_key: key,
         philox_counter: counter,
@@ -1157,7 +1226,13 @@ fn run_driver_case(
 
 fn main() {
     env_logger::init();
-    let (cases, cli_seeds, out_dir, fixtures) = parse_args();
+    let Arguments {
+        cases,
+        seeds: cli_seeds,
+        seed_index,
+        out_dir,
+        fixtures,
+    } = parse_args();
     let revision = candidate_revision();
     fs::create_dir_all(&out_dir).expect("create output directory");
     let process_context = ProcessContext::default();
@@ -1181,14 +1256,20 @@ fn main() {
         // ADV-ANA-001 still uses the isolated advection kernel, but its inputs
         // now come exclusively from the same validated typed manifest.
         if execution_case == ADVECTIVE_CASE {
+            // The deterministic case ignores --seeds, but not a wrong index.
+            if seed_index.is_some() {
+                resolve_seed_indices(case_id, &manifest, None, seed_index)
+                    .unwrap_or_else(|e| panic!("{e}"));
+            }
             run_advective_case(&process_context, case_id, &manifest, &out_dir, &revision)
                 .expect("advective case failed");
         } else {
-            // Declared ensemble count is authoritative; --seeds may only
-            // select a leading subset and is rejected before any GPU work.
-            let run_seeds = resolve_ensemble_count(case_id, &manifest, cli_seeds)
+            // Declared ensemble count is authoritative; --seeds and
+            // --seed-index only select from it and are rejected before any
+            // GPU work.
+            let selected = resolve_seed_indices(case_id, &manifest, cli_seeds, seed_index)
                 .unwrap_or_else(|e| panic!("{e}"));
-            for seed in 0..run_seeds as u32 {
+            for seed in selected {
                 run_driver_case(
                     &process_context,
                     case_id,
@@ -1471,28 +1552,113 @@ mod tests {
     }
 
     #[test]
-    fn every_stochastic_successor_is_rejected() {
+    fn stochastic_successors_keep_the_candidate_identity_of_their_predecessor() {
         let index = read_text(&cases_dir().join("../corpus.json")).expect("corpus index");
         let index: CorpusIndex = serde_json::from_str(&index).expect("corpus index");
-        let others = index
+        let mut admitted = 0;
+        for entry in index
             .reference_successors
             .iter()
-            .filter(|entry| entry.id != SUCCESSOR);
-        assert!(
-            others.clone().count() > 0,
-            "no stochastic successor covered"
-        );
-        for entry in others {
-            let err = resolve_execution_case(&entry.id, &load_manifest(&entry.id), &cases_dir())
-                .expect_err("stochastic");
-            // The ETEX release is no case of this runner at all.
-            let reason = if is_corpus_case(&entry.predecessor) {
-                "stochastic"
-            } else {
-                "contradicts"
-            };
-            assert!(err.contains(reason), "{err}");
+            .filter(|e| e.id != SUCCESSOR)
+        {
+            let successor = load_manifest(&entry.id);
+            let resolved = resolve_execution_case(&entry.id, &successor, &cases_dir());
+            if !is_corpus_case(&entry.predecessor) {
+                // The ETEX release is no case of this runner at all.
+                let err = resolved.expect_err("no corpus case");
+                assert!(err.contains("contradicts"), "{err}");
+                continue;
+            }
+            assert_eq!(resolved.expect("admitted"), entry.predecessor);
+            let predecessor = load_manifest(&entry.predecessor);
+            let count = resolve_ensemble_count(&entry.id, &successor, None).expect("count");
+            assert_eq!(
+                count,
+                resolve_ensemble_count(&entry.predecessor, &predecessor, None).expect("count")
+            );
+            for seed in 0..u32::try_from(count).expect("small ensemble") {
+                assert_eq!(
+                    resolve_candidate_seed(&entry.id, &successor, seed).expect("successor"),
+                    resolve_candidate_seed(&entry.predecessor, &predecessor, seed)
+                        .expect("predecessor")
+                );
+            }
+            admitted += 1;
         }
+        assert!(admitted > 0, "no stochastic successor covered");
+    }
+
+    #[test]
+    fn stochastic_successor_with_another_candidate_or_oracle_identity_is_rejected() {
+        const STOCHASTIC: &str = "WIND-UNI-002-FP112";
+        let predecessor = load_manifest("WIND-UNI-002");
+        let reject = |change: &dyn Fn(&mut ValidationCaseManifest)| {
+            let mut changed = load_manifest(STOCHASTIC);
+            change(&mut changed);
+            let err = validate_successor(&registration(STOCHASTIC), &changed, &predecessor)
+                .expect_err("changed identity");
+            assert!(err.contains("candidate identity differ"), "{err}");
+        };
+        reject(&|m| {
+            m.stochastic
+                .candidate_philox
+                .as_mut()
+                .expect("philox")
+                .base_key[0] += 1;
+        });
+        reject(&|m| {
+            m.stochastic
+                .candidate_philox
+                .as_mut()
+                .expect("philox")
+                .count += 1;
+        });
+        reject(&|m| m.stochastic.oracle_seed = None);
+        reject(&|m| {
+            m.stochastic
+                .oracle_seed
+                .as_mut()
+                .expect("oracle seed")
+                .repetitions += 1;
+        });
+    }
+
+    #[test]
+    fn seed_index_selects_one_declared_realization() {
+        let manifest = load_manifest("WIND-UNI-002");
+        let select = |seeds, index| resolve_seed_indices("WIND-UNI-002", &manifest, seeds, index);
+        assert_eq!(select(None, None).expect("declared"), 0..10);
+        assert_eq!(select(Some(3), None).expect("leading subset"), 0..3);
+        assert_eq!(select(None, Some(9)).expect("last member"), 9..10);
+        let err = select(None, Some(10)).expect_err("outside");
+        assert!(err.contains("outside the declared ensemble"), "{err}");
+        let err = select(Some(3), Some(1)).expect_err("contradiction");
+        assert!(err.contains("exclude each other"), "{err}");
+        let deterministic = load_manifest(ADVECTIVE_CASE);
+        assert_eq!(
+            resolve_seed_indices(ADVECTIVE_CASE, &deterministic, None, Some(0)).expect("single"),
+            0..1
+        );
+        assert!(resolve_seed_indices(ADVECTIVE_CASE, &deterministic, None, Some(1)).is_err());
+    }
+
+    #[test]
+    fn raw_heights_reproduce_the_metrics_exactly() {
+        let heights = [92.499_92_f32, 328.166, 1_321.029_3];
+        let records = heights.map(|height| ParticleRecord {
+            lon_deg: 10.0,
+            lat_deg: 10.0,
+            z_m: f64::from(height),
+            mass_kg: 1.0,
+        });
+        let written: Vec<f64> = records
+            .iter()
+            .map(|record| serde_json::to_value(record).expect("record")["z_m"].to_string())
+            .map(|decimal| decimal.parse().expect("height"))
+            .collect();
+        assert_eq!(written, heights.map(f64::from));
+        let mean = written.iter().sum::<f64>() / 3.0;
+        assert_eq!(compute_metrics(&records, 3.0, 9.0, 9.0).z_mean_m, mean);
     }
 
     #[test]
@@ -1500,27 +1666,21 @@ mod tests {
         let predecessor = load_manifest(ADVECTIVE_CASE);
         let mut changed = load_manifest(SUCCESSOR);
         changed.integration.steps += 1;
-        let err =
-            validate_deterministic_successor(&registration(SUCCESSOR), &changed, &predecessor)
-                .expect_err("changed physics");
+        let err = validate_successor(&registration(SUCCESSOR), &changed, &predecessor)
+            .expect_err("changed physics");
         assert!(err.contains("physics differ"), "{err}");
 
         let mut relabelled = load_manifest(SUCCESSOR);
         relabelled
             .execution_profile
             .clone_from(&predecessor.execution_profile);
-        let err =
-            validate_deterministic_successor(&registration(SUCCESSOR), &relabelled, &predecessor)
-                .expect_err("historical profile under successor identity");
+        let err = validate_successor(&registration(SUCCESSOR), &relabelled, &predecessor)
+            .expect_err("historical profile under successor identity");
         assert!(err.contains("contradicts"), "{err}");
 
         let other = load_manifest("WIND-UNI-002");
-        let err = validate_deterministic_successor(
-            &registration(SUCCESSOR),
-            &load_manifest(SUCCESSOR),
-            &other,
-        )
-        .expect_err("wrong predecessor");
+        let err = validate_successor(&registration(SUCCESSOR), &load_manifest(SUCCESSOR), &other)
+            .expect_err("wrong predecessor");
         assert!(err.contains("contradicts"), "{err}");
     }
 }

@@ -290,5 +290,7 @@ exactly one execution record of its role (case id, case-manifest hash and
   intent, expected artifact classes — referenced only.
 - #57: the index of repeated and multi-identity originals
   ([oracle ensembles](oracle-ensembles.md)); it refers to these manifests.
+- #56: the index of the candidate realizations
+  ([candidate ensembles](candidate-ensembles.md)); it refers to these manifests.
 - Scientific metrics/thresholds, ensemble aggregation and oracle
   execution redesign are out of scope.

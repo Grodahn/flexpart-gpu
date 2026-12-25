@@ -20,7 +20,6 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -29,7 +28,10 @@ from agent_validation import corpus_runner  # noqa: E402
 import audit_oracle_stochastic_11_2 as qualification  # noqa: E402
 from check_corpus_reference_11_2 import audit_shared_inputs  # noqa: E402
 from corpus.audit_corpus_inputs import audit_reference_successor  # noqa: E402
-from corpus.validation_case_schema import validate_case_document  # noqa: E402
+from corpus.ensemble_contract import (  # noqa: E402
+    INDEX_NAME, RECEIPT_ERRORS, EnsembleError, check_index_document, corpus_root, count_members,  # noqa: F401
+    derive_ensemble_id, execute_members, finish_index, member_problems, new_directory, require,  # noqa: F401
+    SCIENTIFIC_VERDICT, write_json)
 import oracle_release_build as release  # noqa: E402
 from oracle_reference import release_pin, resolve_reference  # noqa: E402
 import oracle_seedable_release as seedable  # noqa: E402
@@ -38,9 +40,7 @@ from write_oracle_run_manifest import (  # noqa: E402
 
 SCHEMA = {"id": "flexpart-gpu.oracle-ensemble-index", "version": 1}
 SCHEMA_PATH = "schemas/oracle-ensemble-index-v1.schema.json"
-INDEX_NAME = "ensemble-index.json"
 CHARACTERIZATION_NAME = "characterization.json"
-SCIENTIFIC_VERDICT = "NO_STATISTICAL_INDEPENDENCE_OR_PARITY_VERDICT"
 PRISTINE, SEEDABLE = provenance.ORACLE_PRISTINE, provenance.ORACLE_SEEDABLE
 # run-corpus.sh executes instrument version 1; the ETEX runner owns version 2.
 RUNNER_INSTRUMENT = 1
@@ -49,17 +49,6 @@ CANDIDATE_GAPS = {"executions.candidate", "candidate.revision", "candidate.build
                   "candidate.executable_sha256"}
 # Receipt inputs that define the realization. Tool sources in the same map may change later.
 DURABLE_INPUTS = ("fixtures/corpus/cases/", "fixtures/corpus/fortran/", "reference/")
-RECEIPT_ERRORS = (ValueError, KeyError, TypeError, AttributeError, OSError)
-
-
-class EnsembleError(ValueError):
-    """The request, a member or the index does not describe a complete, attributable ensemble."""
-
-
-def require(condition, message):
-    """Stop instead of accepting an incomplete or contradictory ensemble."""
-    if not condition:
-        raise EnsembleError(message)
 
 
 # --- Request -----------------------------------------------------------------------------
@@ -155,11 +144,6 @@ def resolve_request(project, case_id, selection="declared"):
 
 
 # --- Member receipts ---------------------------------------------------------------------
-
-
-def corpus_root(project):
-    """The directory that run-corpus.sh uses for its evidence."""
-    return (release.shared_cache(project).parent / "corpus").resolve()
 
 
 def run_label(request):
@@ -270,20 +254,7 @@ def shared_identity(receipt):
 
 def ensemble_problems(receipts):
     """Compare the completed members, given as {member_id: (receipt, run_directory)}."""
-    problems = []
-    if receipts:
-        first, *others = receipts
-        expected = shared_identity(receipts[first][0])
-        for member_id in others:
-            observed = shared_identity(receipts[member_id][0])
-            problems += [f"{member_id} differs from {first}: {name}" for name in expected
-                         if observed[name] != expected[name]]
-    for name, values in (
-            ("execution identity", [receipt["executions"][0]["execution_id"] for receipt, _ in receipts.values()]),
-            ("run directory", [directory for _, directory in receipts.values()])):
-        problems += [f"{name} used by {count} members: {value}"
-                     for value, count in sorted(Counter(values).items()) if count > 1]
-    return problems
+    return member_problems(receipts, shared_identity)
 
 
 # --- Index -------------------------------------------------------------------------------
@@ -303,50 +274,16 @@ def build_summary(receipts):
             "inputs_identity_sha256": provenance.hash_bytes(provenance.canonical_json(execution["inputs_sha256"]))}
 
 
-def derive_ensemble_id(index):
-    """Content identity of an index; the creation time is informational."""
-    return provenance.hash_bytes(provenance.canonical_json(
-        {key: value for key, value in index.items() if key not in ("ensemble_id", "created_utc")}))
-
-
-def index_state(members, problems):
-    """An ensemble is complete only with every requested member and without a contradiction."""
-    complete = all(member["state"] == "COMPLETED" for member in members) and not problems
-    return "COMPLETE" if complete else "INCOMPLETE"
-
-
-def count_members(members):
-    states = Counter(member["state"] for member in members)
-    return {"requested": len(members), "completed": states["COMPLETED"], "failed": states["FAILED"],
-            "missing": states["MISSING"]}
-
-
 def build_index(request, members, receipts):
     """Assemble the versioned index from the member entries and verified receipts."""
-    problems = ensemble_problems(receipts)
-    index = {"schema": dict(SCHEMA), "ensemble_id": "", "created_utc": provenance.utc_now_iso(),
-             "state": index_state(members, problems), "request": request, "build": build_summary(receipts),
-             "members": members, "counts": count_members(members), "problems": problems,
-             "scientific_verdict": SCIENTIFIC_VERDICT}
-    index["ensemble_id"] = derive_ensemble_id(index)
-    return index
+    return finish_index({"schema": dict(SCHEMA), "request": request, "build": build_summary(receipts),
+                         "members": members, "problems": ensemble_problems(receipts)})
 
 
 def check_index(project, index):
     """Check an index as a document: schema, identity, exact request and completeness."""
-    validate_case_document(index, source=INDEX_NAME, schema_path=project / SCHEMA_PATH)
-    require(index["ensemble_id"] == derive_ensemble_id(index), "the index content does not match its ensemble id")
-    request = index["request"]
-    require(request == resolve_request(project, request["case"]["case_id"], request["selection"]),
-            "the index request differs from the case manifest")
-    names = [member["member_id"] for member in index["members"]]
-    require(names == [member["member_id"] for member in request["members"]],
-            "missing, extra, duplicate or reordered ensemble members")
-    require(index["counts"] == count_members(index["members"])
-            and index["state"] == index_state(index["members"], index["problems"]),
-            "the index state contradicts its members")
-    require(index["state"] == "COMPLETE",
-            f"the ensemble is incomplete: {index['counts']}, problems: {index['problems']}")
+    check_index_document(project, index, SCHEMA_PATH, lambda request: resolve_request(
+        project, request["case"]["case_id"], request["selection"]))
 
 
 def load_complete_ensemble(index_path, project=ROOT):
@@ -393,16 +330,8 @@ def load_complete_ensemble(index_path, project=ROOT):
 
 def create_ensemble_directory(project, request, name=None):
     """Create a new directory for one ensemble; an existing one is never reused."""
-    parent = corpus_root(project) / "oracle-ensembles" / request["oracle_kind"] / request["case"]["case_id"]
-    parent.mkdir(parents=True, exist_ok=True)
-    if name is None:
-        return Path(tempfile.mkdtemp(prefix="ensemble.", dir=parent))
-    require(re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) is not None, f"invalid ensemble name: {name!r}")
-    try:
-        (parent / name).mkdir()
-    except FileExistsError:
-        raise EnsembleError(f"refusing to reuse the ensemble directory {parent / name}") from None
-    return parent / name
+    return new_directory(corpus_root(project) / "oracle-ensembles" / request["oracle_kind"]
+                         / request["case"]["case_id"], name)
 
 
 def member_command(request, member):
@@ -442,16 +371,6 @@ def finish_member(project, request, member, log, exit_code):
     return entry, receipt
 
 
-def missing_member(member):
-    return {"member_id": member["member_id"], "state": "MISSING", "run_directory": None,
-            "run_manifest_sha256": None, "run_id": None, "execution_id": None, "log_sha256": None,
-            "failure": "not executed"}
-
-
-def write_json(path, document):
-    provenance.ensure_non_overwriting_write(path, (json.dumps(document, indent=2) + "\n").encode())
-
-
 def run_ensemble(project, request, name=None, execute=execute_member):
     """Execute every requested member once and publish the index.
 
@@ -459,23 +378,10 @@ def run_ensemble(project, request, name=None, execute=execute_member):
     members missing. Both cases publish an incomplete index.
     """
     directory = create_ensemble_directory(project, request, name)
-    write_json(directory / "request.json", request)
-    logs = directory / "logs"
-    logs.mkdir()
-    entries = {member["member_id"]: missing_member(member) for member in request["members"]}
-    receipts = {}
-    try:
-        for member in request["members"]:
-            member_id = member["member_id"]
-            log = logs / f"{member_id}.log"
-            exit_code = execute(project, request, member, log)
-            entries[member_id], receipt = finish_member(project, request, member, log, exit_code)
-            if receipt is not None:
-                receipts[member_id] = (receipt, entries[member_id]["run_directory"])
-            print(f"{member_id}: {entries[member_id]['state']}", file=sys.stderr, flush=True)
-    except KeyboardInterrupt:
-        print("interrupted; the remaining members stay missing", file=sys.stderr)
-    index = build_index(request, list(entries.values()), receipts)
+    members, receipts = execute_members(
+        directory, request, lambda member, log: execute(project, request, member, log),
+        lambda member, log, exit_code: finish_member(project, request, member, log, exit_code))
+    index = build_index(request, members, receipts)
     write_json(directory / INDEX_NAME, index)
     return directory / INDEX_NAME, index
 

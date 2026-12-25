@@ -1106,7 +1106,7 @@
     "evaluation/",
     "fixtures/corpus/thresholds.json"
    ],
-   "sha256": "f9406cad2c97a94e763d75d89f66f492cdabeda6a2acf88ee4be0d7ab5d24d6c"
+   "sha256": "e914c5bb632793bd3e348371576239c25587fd769b42c1e796345bdc61a9ae45"
   },
   {
    "id": "CORPUS-INDEX",
@@ -1268,6 +1268,16 @@
     "fixtures/scale/snapshot-preparation-486-v1/"
    ],
    "sha256": "bea3639e1caf4bfed0880dd2e8a1d16bc54377e346ffbb9ba686ea4f65474413"
+  },
+  {
+   "id": "M1-SNAPSHOT-IDENTITY-547",
+   "title": "Receipt of the snapshot identity: time, bytes and memory of three encodings on nine analyses, and stage B of #466 before and after with bit-identical particles (#547)",
+   "kind": "benchmark",
+   "basis": "project",
+   "paths": [
+    "fixtures/scale/snapshot-identity-547-v1/"
+   ],
+   "sha256": "863e0208f4d9ba4515fa34e087739591ffff95c7467c9aef00ebc8e31e9c7941"
   },
   {
    "id": "BRACKET-RESOURCES-541",

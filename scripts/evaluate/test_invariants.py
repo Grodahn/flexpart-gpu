@@ -412,6 +412,13 @@ class AggregationTest(unittest.TestCase):
         self.assertEqual(inv.aggregate_realizations([{"unexpected": 1}])["verdict"], inv.BLOCKED)
         emptied = dict(good, invariants=[])
         self.assertEqual(inv.aggregate_realizations([emptied])["verdict"], inv.BLOCKED)
+        stopped = inv.integrity_block(inv.load_contract(), "NONFINITE_VALUE", "evaluation stopped")
+        result = inv.aggregate_realizations([good, stopped])
+        self.assertEqual(result["verdict"], inv.INTEGRITY_ERROR)
+        self.assertEqual(result["integrity_errors"], stopped["integrity_errors"])
+        self.assertEqual(result["counts"][inv.INTEGRITY_ERROR], 1)
+        without_reason = dict(stopped, integrity_errors=[])
+        self.assertEqual(inv.aggregate_realizations([without_reason])["verdict"], inv.BLOCKED)
         forged = copy.deepcopy(good)
         forged["invariants"][0]["verdict"] = "OK"
         result = inv.aggregate_realizations([forged])

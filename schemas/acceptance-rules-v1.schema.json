@@ -1,0 +1,435 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Grodahn/flexpart-gpu/schemas/acceptance-rules-v1.schema.json",
+  "title": "Scientific acceptance rules v1 (#59)",
+  "description": "One immutable version of the rules of one case. The physics issue or #43 owns every number; a change needs a new version.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "id",
+    "version",
+    "owner_issue",
+    "rationale",
+    "purpose",
+    "case",
+    "contracts",
+    "accepted_candidate_evidence",
+    "deterministic_gates",
+    "equivalence_criteria"
+  ],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "const": "flexpart-gpu.acceptance-rules"
+        },
+        "version": {
+          "const": 1
+        }
+      }
+    },
+    "id": {
+      "$ref": "#/$defs/name"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "owner_issue": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1
+    },
+    "purpose": {
+      "enum": [
+        "scientific",
+        "diagnostic"
+      ],
+      "description": "Diagnostic rules never give a scientific verdict."
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "case_id",
+        "case_manifest_sha256"
+      ],
+      "properties": {
+        "case_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "case_manifest_sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "contracts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "statistics",
+        "metrics",
+        "invariants"
+      ],
+      "properties": {
+        "statistics": {
+          "$ref": "#/$defs/contract"
+        },
+        "metrics": {
+          "$ref": "#/$defs/contract"
+        },
+        "invariants": {
+          "$ref": "#/$defs/contract"
+        }
+      },
+      "description": "The definitions that the numbers were chosen for."
+    },
+    "accepted_candidate_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qualification",
+        "evidence"
+      ],
+      "properties": {
+        "qualification": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 1
+        }
+      },
+      "description": "Another qualification or evidence class of #56 is diagnostic."
+    },
+    "deterministic_gates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/gate"
+      }
+    },
+    "equivalence_criteria": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/criterion"
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "name": {
+      "type": "string",
+      "pattern": "^[A-Z0-9][A-Z0-9_-]*$"
+    },
+    "contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "scalar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "metric_id",
+        "definition_version",
+        "output",
+        "unit",
+        "weighting",
+        "normalization",
+        "quantity",
+        "species",
+        "vertical_reference",
+        "parameters",
+        "time_window",
+        "component",
+        "aggregation_domain"
+      ],
+      "description": "The complete identity of one scalar of the #58 summary. Every field must be equal; null is a value.",
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "definition_version": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "output": {
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "weighting": {
+          "type": "string",
+          "minLength": 1
+        },
+        "normalization": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "species": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "vertical_reference": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parameters": {
+          "type": "object"
+        },
+        "time_window": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "component": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aggregation_domain": {
+          "type": "object"
+        }
+      }
+    },
+    "gate": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "role",
+            "scalar",
+            "limits",
+            "rationale"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "kind": {
+              "const": "every_realization"
+            },
+            "role": {
+              "enum": [
+                "candidate",
+                "oracle"
+              ]
+            },
+            "scalar": {
+              "$ref": "#/$defs/scalar"
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lower",
+                "upper"
+              ],
+              "properties": {
+                "lower": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "upper": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id",
+            "kind",
+            "scalar",
+            "limits",
+            "rationale"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/name"
+            },
+            "kind": {
+              "const": "deterministic_difference"
+            },
+            "scalar": {
+              "$ref": "#/$defs/scalar"
+            },
+            "limits": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lower",
+                "upper"
+              ],
+              "properties": {
+                "lower": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "upper": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "rationale": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "estimand",
+        "scalar",
+        "margins",
+        "confidence_level",
+        "minimum_realizations",
+        "rationale"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/name"
+        },
+        "estimand": {
+          "enum": [
+            "difference_of_means",
+            "ratio_of_means"
+          ],
+          "description": "Candidate minus oracle, or candidate divided by oracle."
+        },
+        "scalar": {
+          "$ref": "#/$defs/scalar"
+        },
+        "margins": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "lower",
+            "upper"
+          ],
+          "properties": {
+            "lower": {
+              "type": "number"
+            },
+            "upper": {
+              "type": "number"
+            }
+          }
+        },
+        "confidence_level": {
+          "type": "number",
+          "exclusiveMinimum": 0.5,
+          "exclusiveMaximum": 1,
+          "description": "Two-sided level of the interval; 0.90 is a pair of one-sided tests at 5%."
+        },
+        "minimum_realizations": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "candidate",
+            "oracle"
+          ],
+          "properties": {
+            "candidate": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "oracle": {
+              "type": "integer",
+              "minimum": 2
+            }
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

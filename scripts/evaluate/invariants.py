@@ -1206,13 +1206,19 @@ def aggregate_realizations(source):
     realization records. Every record of every realization is kept: the
     verdict is the precedence maximum and all FAIL/INTEGRITY_ERROR/BLOCKED
     identifiers are listed. A missing block or record is BLOCKED; an
-    unknown verdict is an INTEGRITY_ERROR. Nothing is averaged.
+    unknown verdict is an INTEGRITY_ERROR. A block without realizations comes
+    from an evaluation that stopped: its integrity errors are kept, and any
+    other such block is BLOCKED. Nothing is averaged.
     """
     blocks = source if isinstance(source, list) else [source]
-    realizations, ensemble, missing = [], [], 0
+    realizations, ensemble, stopped, missing = [], [], [], 0
     for item in blocks:
         if item is None:
             missing += 1
+        elif isinstance(item, dict) and item.get("realizations") == [] and "invariants" not in item:
+            ensemble.extend(item.get("ensemble") or [])
+            stopped.extend(item.get("integrity_errors") or [])
+            missing += not item.get("integrity_errors")
         elif isinstance(item, dict) and "realizations" in item:
             realizations.extend(item.get("realizations") or [])
             ensemble.extend(item.get("ensemble") or [])
@@ -1228,7 +1234,8 @@ def aggregate_realizations(source):
             missing += 1
     for record in ensemble:
         records.append(dict(record, _realization="ensemble"))
-    verdicts = [r.get("verdict") for r in records] + [BLOCKED] * missing
+    verdicts = ([r.get("verdict") for r in records] + [BLOCKED] * missing
+                + [INTEGRITY_ERROR] * len(stopped))
     summary = _summarize(records, None)
     for key in ("failed", "integrity_errors", "missing_evidence"):
         for entry in summary[key]:
@@ -1237,7 +1244,7 @@ def aggregate_realizations(source):
     result = {"verdict": aggregate_verdicts(verdicts),
               "counts": {v: verdicts.count(v) for v in VERDICTS},
               "failed": summary["failed"],
-              "integrity_errors": summary["integrity_errors"] + [
+              "integrity_errors": summary["integrity_errors"] + stopped + [
                   {"realization_id": r.get("_realization"), "invariant_id": r.get("invariant_id"),
                    "error_id": "EVALUATION_INTEGRITY_ERROR",
                    "detail": f"unknown verdict {r.get('verdict')!r}"} for r in unknown],

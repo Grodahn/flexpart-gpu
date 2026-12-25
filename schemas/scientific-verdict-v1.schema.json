@@ -1,0 +1,609 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Grodahn/flexpart-gpu/schemas/scientific-verdict-v1.schema.json",
+  "title": "Scientific verdict v1 (#59)",
+  "description": "Result of one registered set of acceptance rules for one ensemble summary (#58).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "verdict_id",
+    "verdict",
+    "reasons",
+    "case",
+    "summary",
+    "scope",
+    "rules",
+    "deterministic",
+    "stochastic",
+    "criteria_outcome"
+  ],
+  "properties": {
+    "schema": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version"
+      ],
+      "properties": {
+        "id": {
+          "const": "flexpart-gpu.scientific-verdict"
+        },
+        "version": {
+          "const": 1
+        }
+      }
+    },
+    "verdict_id": {
+      "$ref": "#/$defs/sha256",
+      "description": "SHA-256 of the canonical JSON of this document without verdict_id."
+    },
+    "verdict": {
+      "enum": [
+        "INTEGRITY_ERROR",
+        "FAIL",
+        "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+        "BLOCKED_MISSING_EVIDENCE",
+        "INCONCLUSIVE",
+        "DIAGNOSTIC",
+        "PASS"
+      ]
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "verdict",
+          "code",
+          "detail"
+        ],
+        "properties": {
+          "verdict": {
+            "enum": [
+              "INTEGRITY_ERROR",
+              "FAIL",
+              "INPUT_EQUIVALENCE_NOT_DEMONSTRATED",
+              "BLOCKED_MISSING_EVIDENCE",
+              "DIAGNOSTIC"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "description": "Causes outside of the single rules."
+    },
+    "case": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "case_id",
+            "case_manifest_sha256",
+            "case_schema_version",
+            "manifest_path",
+            "stochastic"
+          ],
+          "properties": {
+            "case_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "case_manifest_sha256": {
+              "$ref": "#/$defs/sha256"
+            },
+            "case_schema_version": {
+              "const": 2
+            },
+            "manifest_path": {
+              "type": "string",
+              "minLength": 1
+            },
+            "stochastic": {
+              "type": "boolean"
+            }
+          }
+        }
+      ]
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summary_id",
+        "sha256"
+      ],
+      "properties": {
+        "summary_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sha256"
+            }
+          ]
+        },
+        "sha256": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "qualification",
+        "evidence",
+        "execution_path",
+        "adapter"
+      ],
+      "properties": {
+        "qualification": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "execution_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "adapter": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "What the candidate evidence is. The verdict says nothing about another execution."
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "version",
+        "registration",
+        "predeclaration"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "registration": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version",
+                "path",
+                "sha256",
+                "owner_issue"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "sha256": {
+                  "$ref": "#/$defs/sha256"
+                },
+                "owner_issue": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          ]
+        },
+        "predeclaration": {
+          "enum": [
+            null,
+            "PREDECLARED",
+            "NOT_PREDECLARED",
+            "REVISION_UNAVAILABLE",
+            "REWRITTEN"
+          ]
+        }
+      }
+    },
+    "deterministic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "invariants",
+        "verdict",
+        "gates"
+      ],
+      "properties": {
+        "invariants": {
+          "enum": [
+            null,
+            "PASS",
+            "FAIL",
+            "BLOCKED",
+            "NOT_APPLICABLE",
+            "INTEGRITY_ERROR"
+          ]
+        },
+        "verdict": {
+          "enum": [
+            null,
+            "PASS",
+            "FAIL",
+            "BLOCKED_MISSING_EVIDENCE"
+          ]
+        },
+        "gates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "kind",
+              "verdict",
+              "code",
+              "limits",
+              "observed"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "enum": [
+                  "every_realization",
+                  "deterministic_difference"
+                ]
+              },
+              "verdict": {
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED_MISSING_EVIDENCE"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "limits": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "lower",
+                  "upper"
+                ],
+                "properties": {
+                  "lower": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "upper": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "observed": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "difference"
+                    ],
+                    "properties": {
+                      "difference": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "minimum",
+                      "maximum",
+                      "violations"
+                    ],
+                    "properties": {
+                      "minimum": {
+                        "type": "number"
+                      },
+                      "maximum": {
+                        "type": "number"
+                      },
+                      "violations": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "additionalProperties": false,
+                          "required": [
+                            "members",
+                            "value"
+                          ],
+                          "properties": {
+                            "members": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1
+                              },
+                              "minItems": 1
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "stochastic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "criteria"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            null,
+            "PASS",
+            "FAIL",
+            "BLOCKED_MISSING_EVIDENCE",
+            "INCONCLUSIVE"
+          ]
+        },
+        "criteria": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "estimand",
+              "verdict",
+              "code",
+              "margins",
+              "confidence_level",
+              "observed"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "estimand": {
+                "enum": [
+                  "difference_of_means",
+                  "ratio_of_means"
+                ]
+              },
+              "verdict": {
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED_MISSING_EVIDENCE",
+                  "INCONCLUSIVE"
+                ]
+              },
+              "code": {
+                "type": "string",
+                "minLength": 1
+              },
+              "margins": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "lower",
+                  "upper"
+                ],
+                "properties": {
+                  "lower": {
+                    "type": "number"
+                  },
+                  "upper": {
+                    "type": "number"
+                  }
+                }
+              },
+              "confidence_level": {
+                "type": "number"
+              },
+              "observed": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": false,
+                "required": [
+                  "realizations"
+                ],
+                "properties": {
+                  "realizations": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "candidate",
+                      "oracle"
+                    ],
+                    "properties": {
+                      "candidate": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "oracle": {
+                        "type": "integer",
+                        "minimum": 1
+                      }
+                    }
+                  },
+                  "candidate_mean": {
+                    "type": "number"
+                  },
+                  "oracle_mean": {
+                    "type": "number"
+                  },
+                  "difference": {
+                    "type": "number"
+                  },
+                  "ratio": {
+                    "type": "number"
+                  },
+                  "contrasts": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "lower",
+                      "upper"
+                    ],
+                    "properties": {
+                      "lower": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "margin",
+                          "contrast",
+                          "lower",
+                          "upper",
+                          "standard_error",
+                          "degrees_of_freedom"
+                        ],
+                        "properties": {
+                          "margin": {
+                            "type": "number"
+                          },
+                          "contrast": {
+                            "type": "number"
+                          },
+                          "lower": {
+                            "type": "number"
+                          },
+                          "upper": {
+                            "type": "number"
+                          },
+                          "standard_error": {
+                            "type": "number"
+                          },
+                          "degrees_of_freedom": {
+                            "type": "number"
+                          }
+                        }
+                      },
+                      "upper": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "required": [
+                          "margin",
+                          "contrast",
+                          "lower",
+                          "upper",
+                          "standard_error",
+                          "degrees_of_freedom"
+                        ],
+                        "properties": {
+                          "margin": {
+                            "type": "number"
+                          },
+                          "contrast": {
+                            "type": "number"
+                          },
+                          "lower": {
+                            "type": "number"
+                          },
+                          "upper": {
+                            "type": "number"
+                          },
+                          "standard_error": {
+                            "type": "number"
+                          },
+                          "degrees_of_freedom": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "description": "Candidate minus oracle minus margin, or candidate minus margin times oracle, with its interval."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "criteria_outcome": {
+      "enum": [
+        null,
+        "PASS",
+        "FAIL",
+        "BLOCKED_MISSING_EVIDENCE",
+        "INCONCLUSIVE"
+      ],
+      "description": "Worst result of the gates and criteria alone. It is no verdict if reasons is not empty."
+    }
+  },
+  "$defs": {
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}

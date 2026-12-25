@@ -1,5 +1,8 @@
 # Scientific thresholds
 
+These gates belong to the per-report evaluator. Rules for ensemble summaries are registered in
+[`evaluation/acceptance`](../../docs/scientific-verdicts.md).
+
 Versioned pass/fail gates for evaluation reports. Thresholds live here, not
 in `scripts/evaluate/`, so a code change cannot silently move a gate.
 

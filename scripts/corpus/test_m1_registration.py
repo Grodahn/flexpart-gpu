@@ -104,12 +104,12 @@ CHANGED_AFTER_EXECUTION = {
         "#511: The corrector writes into the one population. The order of the passes is the same. "
         "#538: Test builds can run the two position passes alone."),
     "src/shaders/advection_predictor_query.wgsl": (
-        "a20773b21f7a2612afaa7f1a7dbae1fd3e01ccd529ba4bfdc32d13b0d1e2253c",
+        "b5b5a3c89185f49b02a88c0b6f399e9edf1308a7711f5f1d8cd116a8e86fa694",
         "#530: It counts its finished workgroups. "
         "#511: It writes an empty retirement record or the record of this step. "
         "#538: A fraction that rounds to 1.0 becomes the start of the next cell. Every other position keeps its bits."),
     "src/shaders/advection_corrector.wgsl": (
-        "d2f01a0958d55e8647a3e9123623be70430d64ff810a271849af9f8e67e596c1",
+        "edd160a623d61a74caeede7c16584c3336a3114301da276216e97ce27cff7032",
         "#530: The same counter. "
         "#511: It updates the particle in place and writes nothing after a failure. "
         "#538: The same carry."),

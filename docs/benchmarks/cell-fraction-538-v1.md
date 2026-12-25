@@ -2,7 +2,7 @@
 
 A forward run with a spread population no longer ends because one particle crossed a cell edge by a tiny
 distance. With 1,000,000 particles over 24 h, **all ten predeclared seeds finish. Before, one of them did.**
-@@HEAD
+The correction costs no measurable step time.
 
 "Before" is revision `@@BEFORE`, "now" is `@@AFTER`. All numbers are from one NVIDIA MX150 with Vulkan.
 
@@ -44,8 +44,40 @@ The production driver admits no periodic grid, so that route has kernel-level ev
 ## Cost
 
 Two forms of the carry were compared: an `if`, and `select` without a branch. Their results are bit-identical.
+**`select` is used.** It is as short as the other form and was never measurably slower.
 
-@@COST
+Three processes per form in rotated order on an otherwise idle machine, median and range:
+
+| Workload of #466 | Before | `if` | `select` (used) |
+| --- | ---: | ---: | ---: |
+| Predictor pass, point release, 1,000,000 [ms] | 6.531 (6.511 to 6.539) | 6.656 (6.648 to 6.915) | 6.528 (6.442 to 6.648) |
+| Corrector pass, point release, 1,000,000 [ms] | 4.666 (4.663 to 4.667) | 4.668 (4.661 to 4.695) | 4.662 (4.654 to 4.664) |
+| Predictor pass, spread release, 1,000,000 [ms] | 6.354 (6.341 to 6.405) | 6.399 (6.334 to 6.458) | 6.391 (6.319 to 6.391) |
+| Corrector pass, spread release, 1,000,000 [ms] | 4.620 (4.618 to 4.626) | 4.621 (4.610 to 4.622) | 4.618 (4.616 to 4.625) |
+| Predictor pass, point release, 100,000 [ms] | 0.718 (0.714 to 0.725) | 0.736 (0.730 to 0.739) | 0.729 (0.727 to 0.733) |
+| Corrector pass, point release, 100,000 [ms] | 0.507 (0.506 to 0.507) | 0.505 (0.503 to 0.508) | 0.506 (0.505 to 0.506) |
+| Warm step without probe, 1,000,000 [ms] | 34.8 (34.7 to 35.1) | 35.3 (34.9 to 35.4) | 35.1 (34.7 to 35.3) |
+| Warm step without probe, 100,000 [ms] | 4.69 (4.19 to 4.94) | 4.25 (4.15 to 4.82) | 4.26 (4.26 to 4.81) |
+| Transport of 24 h, 1,000,000 [s] | 3.51 (3.49 to 3.53) | 3.54 (3.51 to 3.54) | 3.52 (3.49 to 3.54) |
+
+- **The differences are close to the resolution.** With `if`, the predictor took about 2 % longer in the point
+  release, and the ranges do not overlap. With `select` this shows only at 100,000 particles, by 0.01 ms.
+- The unchanged eligibility pass also ran up to 5 % faster in the `select` runs with 1,000,000 particles. So the
+  runs did not all have the same device speed, and `select` is not faster than before.
+- The spread release is the box of the seeds with seed 3. The earlier revision finishes it too. Its device step takes
+  143 to 145 ms in all forms, because spread particles make the wind sampling slower. This is not a cost of #538.
+
+The coordinate update alone, 1,000,000 lanes and both axes, 200 rounds in one process, device time:
+
+| Input | Before | `if` | `select` (used) |
+| --- | ---: | ---: | ---: |
+| No edge crossed | 0.9460 ms | 0.9474 ms | 0.9463 ms |
+| Ordinary steps | 0.9439 ms | 0.9456 ms | 0.9442 ms |
+| Half of the lanes need the carry | 0.9440 ms | 0.9457 ms | 0.9444 ms |
+| All lanes need the carry | 0.9441 ms | 0.9457 ms | 0.9445 ms |
+
+The range from the 5th to the 95th percentile is about 0.003 ms. The cost does not depend on the number of
+carries. This isolated kernel mostly measures memory access and proves nothing about the production cost.
 
 ## Other writers of cell and fraction
 
